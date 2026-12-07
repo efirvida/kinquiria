@@ -16,7 +16,10 @@ import { FolderMenu } from "./FolderMenu";
 import { checkName, type NewKind, reasonOf } from "./newEntry";
 import { OpenFiles, PREFIX } from "./OpenFiles";
 import { baseName, dirName, type Entry } from "./types";
-import { useDocuments, useFile } from "./useFile";
+import { isLeaving } from "./unsaved";
+import { useCloseAsk } from "./useCloseAsk";
+import { useFile } from "./useFile";
+import type { FilesSession } from "./useFilesSession";
 import { useFileTree } from "./useFileTree";
 
 type DockTab = string;
@@ -28,18 +31,22 @@ const DOCK_TABS: readonly TabSpec<DockTab>[] = [
 ];
 
 /** The Files activity: the project tree, the open files, and the dock (files.html). */
-export function FilesShell({ projectName }: { projectName: string | undefined }) {
+export function FilesShell({
+  projectName,
+  session,
+}: {
+  projectName: string | undefined;
+  session: FilesSession;
+}) {
   // files.html and its states draw the dock 380 px wide.
   useDockDefault(380);
   const tree = useFileTree();
-  const [tabs, setTabs] = useState<readonly string[]>([]);
-  const [active, setActive] = useState<string>();
+  const { documents, tabs, setTabs, active, setActive } = session;
   const [menu, setMenu] = useState<MenuRequest>();
   // What the person last chose in the tree: the file open, or a folder; New file and New folder start from it.
   const [chosen, setChosen] = useState<{ path: string; dir: boolean }>();
   const [creating, setCreating] = useState<{ kind: NewKind; dir: string }>();
   const bridge = useBridge();
-  const documents = useDocuments();
   const file = useFile(documents, active);
   const [caret, setCaret] = useState<{ path: string; line: number; column: number }>();
   // What the open viewer adds to the side panel, the head, the dock and the status bar (ADR-0060 §4).
@@ -66,15 +73,15 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
   const [chosenDock, setDockTab] = useState<DockTab>();
 
   const { refresh } = tree;
-  useEvent("files.changed", ({ paths, revisions }) => {
-    refresh(paths);
-    void documents.changed(paths, revisions);
-  });
+  useEvent("files.changed", ({ paths }) => refresh(paths));
 
-  const openPath = useCallback((path: string) => {
-    setTabs((current) => (current.includes(path) ? current : [...current, path]));
-    setActive(path);
-  }, []);
+  const openPath = useCallback(
+    (path: string) => {
+      setTabs((current) => (current.includes(path) ? current : [...current, path]));
+      setActive(path);
+    },
+    [setTabs, setActive],
+  );
   const open = useCallback((entry: Entry) => openPath(entry.path), [openPath]);
 
   // A file another view asked Files to open (the Manuscripts entry opens the main manuscript).
@@ -83,16 +90,50 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
     if (pending !== undefined) openPath(pending);
   }, [openPath]);
 
-  const close = useCallback(
+  // The latest tabs, for a close that finishes after a save.
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
+  const dropTab = useCallback(
     (path: string) => {
-      const index = tabs.indexOf(path);
-      const remaining = tabs.filter((candidate) => candidate !== path);
+      const current = tabsRef.current;
+      const index = current.indexOf(path);
+      const remaining = current.filter((candidate) => candidate !== path);
       documents.close(path);
       setTabs(remaining);
-      if (path === active) setActive(remaining[Math.min(index, remaining.length - 1)]);
+      if (path === activeRef.current) {
+        const next = remaining[Math.min(index, remaining.length - 1)];
+        setActive(next);
+        // The tab that had the focus is gone with the dialog: the next tab takes it, as a person closing by keyboard expects.
+        setTimeout(() => {
+          if (next !== undefined && document.activeElement === document.body)
+            document.getElementById(tabId(PREFIX, next))?.focus();
+        });
+      }
     },
-    [tabs, active, documents],
+    [documents, setTabs, setActive],
   );
+
+  // A tab with unsaved text asks before it closes (files-close-unsaved.html); a clean tab closes at once.
+  const closeAsk = useCloseAsk();
+  const beginAsk = closeAsk.begin;
+  const asking = closeAsk.open;
+  const close = useCallback(
+    (path: string) => {
+      if (asking || isLeaving()) return;
+      const dirty = documents.dirtyPaths([path]);
+      if (dirty.length === 0) dropTab(path);
+      else beginAsk({ store: documents, paths: dirty, proceed: () => dropTab(path) });
+    },
+    [asking, documents, dropTab, beginAsk],
+  );
+
+  // The session reads whether a question about one of these tabs is open.
+  useEffect(() => {
+    session.asking.current = asking;
+    return () => {
+      session.asking.current = false;
+    };
+  }, [session, asking]);
 
   // Ctrl+W (Cmd+W on a Mac) closes the tab being read, wherever the focus is in this view.
   useEffect(() => {
@@ -328,6 +369,7 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
           </div>
         )}
       </aside>
+      {closeAsk.dialog}
       {menu && (
         <FolderMenu
           entry={menu.entry}

@@ -234,3 +234,69 @@ export async function openFilesCsvParity(page: Page, projectDir: string, state: 
     await page.locator(".sheet-host .jss_selectall").click({ button: "right" });
   }
 }
+
+export type FilesCloseState = "one" | "many" | "save-failed" | "tab";
+
+/** files-close-unsaved.html: the files-text sample, and sections/results.tex, which the page's third tab holds. */
+export async function seedFilesCloseParity(app: LibraryApp): Promise<void> {
+  await seedFilesTextParity(app, "edit");
+  // The mockup's third tab is sections/results.tex at the project's top: the file is written there, not in the manuscript's folder.
+  const sections = join(app.fixture.projectDir, "sections");
+  await mkdir(sections, { recursive: true });
+  await writeFile(join(sections, "results.tex"), "\\section{Results}\nThe S--N curve of the coupons.\n");
+}
+
+/**
+ * files-close-unsaved.html: coupons.csv is clean, batch-notes.txt and sections/results.tex have unsaved text, and batch-notes.txt is
+ * the tab being read. #one and #save-failed are reached by closing it (Ctrl+W); a save that fails is answered by a stand-in for a
+ * full disk, with the page's own words; #many by switching project; #tab by doing nothing more.
+ */
+export async function openFilesCloseParity(page: Page, projectDir: string, state: FilesCloseState): Promise<void> {
+  await openFilesTextParity(page, projectDir, "edit");
+  const tree = ownerTree(page);
+  await tree.getByRole("treeitem", { name: /^sections\// }).click();
+  await tree.getByRole("treeitem", { name: /^results\.tex/ }).click();
+  const results = page.getByRole("textbox", { name: /^results\.tex/ });
+  await results.waitFor({ state: "attached" });
+  await results.focus();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type(" ");
+  await page.getByRole("tab", { name: /^results\.tex/ }).locator(".mod-dot").waitFor();
+  await page.getByRole("tab", { name: /^batch-notes\.txt/ }).click();
+  await page.getByRole("textbox", { name: "batch-notes.txt", exact: true }).waitFor({ state: "attached" });
+  if (state === "tab") return;
+  if (state === "many") {
+    await page.getByTitle("Switch project", { exact: true }).first().click();
+    return;
+  }
+  await page.getByRole("textbox", { name: "batch-notes.txt", exact: true }).focus();
+  await page.keyboard.press("Control+w");
+  await page.getByRole("alertdialog").waitFor();
+  if (state === "one") return;
+  await page.getByRole("alertdialog").getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("alertdialog", { name: "batch-notes.txt was not saved" }).waitFor();
+}
+
+/** A full disk, as the server would say it, for the one request that writes a file: the stand-in of the #save-failed state. */
+export async function stubFullDisk(page: Page): Promise<void> {
+  await page.route("**/rpc", async (route) => {
+    const body = route.request().postDataJSON() as { id: string; method: string };
+    if (body.method !== "files.write") return route.continue();
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ id: body.id, ok: false, error: { code: "io", message: "The disk is full. Free some space, then save again." } }),
+    });
+  });
+}
+
+/** The desktop host answers `project.session`; the web build has no such host, so #many gets a stand-in that names the open project. */
+export async function stubDesktopSession(page: Page, projectDir: string, name: string): Promise<void> {
+  await page.route("**/rpc", async (route) => {
+    const body = route.request().postDataJSON() as { id: string; method: string };
+    if (body.method !== "project.session") return route.continue();
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ id: body.id, ok: true, result: { active: { path: projectDir, name }, recent: [], last: null, error: null } }),
+    });
+  });
+}

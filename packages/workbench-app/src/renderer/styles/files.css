@@ -3,6 +3,7 @@
  * does not need to say for real data. Tokens only; no colours of its own.
  */
 @import url("../../../../../docs/design/mockups/files-new.css");
+@import url("../../../../../docs/design/mockups/files-close-unsaved.css");
 
 
 /* The summary and the rows share the columns, whatever the file has: both fill the width. */
@@ -105,3 +106,6 @@
 /* Save with nothing to save, and the unsaved mark beside the title (owner, 2026-11-25) */
 .viewer-head .btn-primary[aria-disabled="true"] { opacity: 0.55; cursor: default; box-shadow: none; }
 .viewer-title .mod-dot.is-head { display: inline-block; margin-left: var(--s-2); vertical-align: middle; }
+
+/* The close question's title sits against its note as files-close-unsaved.html has it: the app's shared `.modal .dialog-title` margin (workbench.css) would add 2px. */
+.modal.close-ask .dialog-title { margin-bottom: 0; }

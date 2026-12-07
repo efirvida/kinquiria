@@ -9,7 +9,7 @@ export const viewerPanelId = (path: string) => panelId(PREFIX, path);
 
 /**
  * The tabs of the open files: a roving tabindex, arrows, Home and End to move, Delete to close.
- * Each tab shows a close mark for the pointer.
+ * Each tab shows a close mark for the pointer; a tab with unsaved text shows the dot in its place, and asks before it closes.
  */
 export function OpenFiles({
   paths,
@@ -68,6 +68,8 @@ export function OpenFiles({
             title={path}
             aria-selected={path === active}
             aria-controls={viewerPanelId(path)}
+            // The dot is drawn as the other Files mockups draw it, with no name: the state is said in words here, and the tab's name stays the file's.
+            aria-description={dirty(path) ? "Unsaved changes" : undefined}
             tabIndex={path === active ? 0 : -1}
             onClick={() => onSelect(path)}
           >

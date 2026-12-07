@@ -1,5 +1,14 @@
 import type { AppInfo, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { AppearanceSync } from "./appearance/sync";
 import { BridgeProvider, type Request, useEvent, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
@@ -13,6 +22,9 @@ import { TitleBar } from "./ui/TitleBar";
 import { AgentShell } from "./views/agent/AgentShell";
 import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
 import { FilesShell } from "./views/files/FilesShell";
+import { setLeaving, unsavedSource } from "./views/files/unsaved";
+import { useCloseAsk } from "./views/files/useCloseAsk";
+import { useFilesSession } from "./views/files/useFilesSession";
 import { LibraryShell } from "./views/library/LibraryShell";
 import { forgetOpenPdfs } from "./views/reader/openPdfs";
 import { SettingsShell } from "./views/settings/SettingsShell";
@@ -89,6 +101,8 @@ function Workbench({
                   : route === "environments"
                     ? "environments"
                     : "library";
+  // The open files outlive the Files view: leaving it for another activity keeps them.
+  const filesSession = useFilesSession();
   const [libraries, setLibraries] = useState<StatusItem[]>([]);
   const [sessions, setSessions] = useState<string>();
   const [notebookStatus, setNotebookStatus] = useState<ViewStatus>({ items: [], end: [] });
@@ -121,7 +135,9 @@ function Workbench({
           <SettingsShell route={route} projectName={info.data?.projectName} />
         )}
         {view === "agent" && <AgentShell onStatus={setSessions} />}
-        {view === "files" && <FilesShell projectName={info.data?.projectName} />}
+        {view === "files" && (
+          <FilesShell projectName={info.data?.projectName} session={filesSession} />
+        )}
         {view === "manuscript" && <ManuscriptRedirect />}
         {view === "map" && (
           <Suspense
@@ -183,6 +199,47 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
     void controller.start();
     return () => controller.dispose();
   }, [controller]);
+  // Leaving with unsaved text asks first (files-close-unsaved.html): switching project, and closing the window.
+  const leave = useCloseAsk();
+  const beginLeave = leave.begin;
+  const askLeave = useCallback(
+    (then: () => void, cancelled?: () => void) => {
+      const source = unsavedSource();
+      const dirty = source?.dirty() ?? [];
+      if (source === undefined || dirty.length === 0) return then();
+      // One question at a time: a tab being closed is already asking.
+      if (source.asking()) return cancelled?.();
+      setLeaving(true);
+      beginLeave({
+        store: source.store,
+        paths: dirty,
+        proceed: () => {
+          setLeaving(false);
+          then();
+        },
+        cancelled: () => {
+          setLeaving(false);
+          cancelled?.();
+        },
+      });
+    },
+    [beginLeave],
+  );
+  // Main holds the window's close while text is unsaved and asks here; it closes the window when told to.
+  useEffect(
+    () =>
+      bridge.subscribe((event) => {
+        if (event.event !== "window.closing") return;
+        const shell = bridge as unknown as {
+          request(method: string, params: object): Promise<unknown>;
+        };
+        askLeave(
+          () => void shell.request("window.close", {}).catch(() => undefined),
+          () => void shell.request("window.stay", {}).catch(() => undefined),
+        );
+      }),
+    [bridge, askLeave],
+  );
   const firstGeneration = useRef(true);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new project session (generation) resets the navigation.
   useEffect(() => {
@@ -198,12 +255,13 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
         <Workbench
           key={state.generation}
           project={state.session.active}
-          onSwitch={() => controller.show("selector")}
+          onSwitch={() => askLeave(() => controller.show("selector"))}
         />
       ) : (
         <Welcome state={state} controller={controller} />
       )}
       <StartupDialog state={state} controller={controller} />
+      {leave.dialog}
     </>
   );
 }

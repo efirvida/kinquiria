@@ -106,6 +106,22 @@ describe("the preload bridge", () => {
     assert.equal(port.sent.length, 0);
   });
 
+  it("sends the count of unsaved files and the answer to the close question to main over IPC (ADR-0066 s.4)", async () => {
+    const { bridge, port, invoked } = loadPreload();
+    await bridge.request("window.unsaved", { count: 2 });
+    await bridge.request("window.close", {});
+    await bridge.request("window.stay", {});
+    assert.equal(
+      JSON.stringify(invoked),
+      JSON.stringify([
+        { channel: "window.unsaved", params: { count: 2 } },
+        { channel: "window.close", params: {} },
+        { channel: "window.stay", params: {} },
+      ]),
+    );
+    assert.equal(port.sent.length, 0);
+  });
+
   it("exposes exactly request and subscribe, and requires nothing but electron", () => {
     const { exposed, required } = loadPreload();
     assert.deepEqual(Object.keys(exposed), ["workbench"]);

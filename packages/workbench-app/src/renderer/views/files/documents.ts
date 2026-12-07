@@ -79,6 +79,11 @@ export class DocumentStore {
     await this.load(path);
   }
 
+  /** Of `paths`, those whose buffer holds text not saved, in the order given: what closing them would lose. */
+  dirtyPaths(paths: readonly string[]): string[] {
+    return paths.filter((path) => this.entries.get(path)?.handle.dirty === true);
+  }
+
   close(path: string): void {
     this.entries.delete(path);
     this.errors.delete(path);

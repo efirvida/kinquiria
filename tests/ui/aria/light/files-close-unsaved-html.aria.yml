@@ -67,12 +67,8 @@
     - tab "coupons.csv Close coupons.csv":
       - text: ""
       - img "Close coupons.csv"
-    - tab "batch-notes.txt Unsaved changes" [selected]:
-      - text: ""
-      - img "Unsaved changes"
-    - tab "results.tex Unsaved changes":
-      - text: ""
-      - img "Unsaved changes"
+    - tab "batch-notes.txt Unsaved changes" [selected]
+    - tab "results.tex Unsaved changes"
   - heading "data/batch-notes.txt" [level=1]
   - paragraph: /0\.9 kB ·\d+ lines ·UTF-8 ·LF/
   - button "Copy path"

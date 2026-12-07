@@ -23,6 +23,7 @@ import {
   projectHistoryPath,
 } from "./project-lifecycle.js";
 import { createProjectProcess } from "./project-process.js";
+import { createCloseGate } from "./window-close.js";
 
 // `kq-file:` serves the project's bytes to the window (ADR-0060, Stream): images, media and PDFs without a base64
 // round trip. It must be declared before the app is ready. `corsEnabled` lets the window's `fetch` read it, `stream`
@@ -250,10 +251,42 @@ async function start(): Promise<void> {
     start: (path, signal) => startProjectServer(path, signal, window),
     explicit: projectDir !== undefined,
   });
+  // Closing the window, or quitting, with unsaved text asks the page first (ADR-0066 settlement 4): the page reports how many
+  // files hold unsaved text, a close with some is held, and the window closes when the page answers `window.close`.
+  const closeGate = createCloseGate({
+    ask: () => {
+      if (!window.isDestroyed()) port1.postMessage({ event: "window.closing", data: {} });
+    },
+    allow: () => {
+      if (!window.isDestroyed()) window.close();
+    },
+  });
+  window.on("close", (event) => closeGate.onClose(event));
+  // A page that reloads or crashes holds nothing any more: it can never leave the window stuck open.
+  window.webContents.on("did-start-loading", () => closeGate.reset());
+  window.webContents.on("render-process-gone", () => closeGate.reset());
+  ipcMain.handle("window.unsaved", (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    closeGate.setUnsaved((params as { count?: unknown } | undefined)?.count);
+    return true;
+  });
+  ipcMain.handle("window.close", (event) => {
+    if (event.sender !== window.webContents) return false;
+    closeGate.confirm();
+    return true;
+  });
+  ipcMain.handle("window.stay", (event) => {
+    if (event.sender !== window.webContents) return false;
+    closeGate.cancel();
+    return true;
+  });
   let flushed = false;
   let quitting = false;
   app.on("before-quit", (event) => {
     if (flushed) return;
+    // Quitting with unsaved text asks first, before the project is flushed and closed.
+    closeGate.onClose(event);
+    if (event.defaultPrevented) return;
     event.preventDefault();
     if (quitting) return;
     quitting = true;

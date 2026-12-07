@@ -5262,5 +5262,47 @@
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
     "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25): its own filter row, cells, heads and context menu are in the app and not in files-csv-sheet.html. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files close unsaved one",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\",\"button \\\"Close\\\" in page {} icons=[\\\"i-x\\\"]\",\"heading \\\"Save changes to batch-notes.txt?\\\" in page {\\\"level\\\":2} icons=[]\",\"button \\\"Don't save\\\" in page {} icons=[]\",\"button \\\"Cancel\\\" in page {} icons=[]\",\"button \\\"Save\\\" in page {} icons=[\\\"i-check\\\"]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files close unsaved one",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\",\"button \\\"Close\\\" in page {} icons=[\\\"i-x\\\"]\",\"heading \\\"Save changes to batch-notes.txt?\\\" in page {\\\"level\\\":2} icons=[]\",\"button \\\"Don't save\\\" in page {} icons=[]\",\"button \\\"Cancel\\\" in page {} icons=[]\",\"button \\\"Save\\\" in page {} icons=[\\\"i-check\\\"]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files close unsaved many",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\",\"button \\\"Close\\\" in page {} icons=[\\\"i-x\\\"]\",\"heading \\\"# files have unsaved changes\\\" in page {\\\"level\\\":2} icons=[]\",\"list \\\"Files with unsaved changes\\\" in page {} icons=[]\",\"button \\\"Don't save\\\" in page {} icons=[]\",\"button \\\"Cancel\\\" in page {} icons=[]\",\"button \\\"Save all\\\" in page {} icons=[\\\"i-check\\\"]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files close unsaved many",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\",\"button \\\"Close\\\" in page {} icons=[\\\"i-x\\\"]\",\"heading \\\"# files have unsaved changes\\\" in page {\\\"level\\\":2} icons=[]\",\"list \\\"Files with unsaved changes\\\" in page {} icons=[]\",\"button \\\"Don't save\\\" in page {} icons=[]\",\"button \\\"Cancel\\\" in page {} icons=[]\",\"button \\\"Save all\\\" in page {} icons=[\\\"i-check\\\"]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files close unsaved save-failed",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\",\"button \\\"Close\\\" in page {} icons=[\\\"i-x\\\"]\",\"heading \\\"batch-notes.txt was not saved\\\" in page {\\\"level\\\":2} icons=[]\",\"heading \\\"The file could not be written\\\" in page {\\\"level\\\":3} icons=[]\",\"button \\\"Don't save\\\" in page {} icons=[]\",\"button \\\"Cancel\\\" in page {} icons=[]\",\"button \\\"Save\\\" in page {} icons=[\\\"i-check\\\"]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files close unsaved save-failed",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\",\"button \\\"Close\\\" in page {} icons=[\\\"i-x\\\"]\",\"heading \\\"batch-notes.txt was not saved\\\" in page {\\\"level\\\":2} icons=[]\",\"heading \\\"The file could not be written\\\" in page {\\\"level\\\":3} icons=[]\",\"button \\\"Don't save\\\" in page {} icons=[]\",\"button \\\"Cancel\\\" in page {} icons=[]\",\"button \\\"Save\\\" in page {} icons=[\\\"i-check\\\"]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
   }
 ]

@@ -86,7 +86,11 @@ const bridge: WorkbenchBridge = {
     }
     if ((method as string) === "shell.openExternal" ||
       (method as string) === "shell.openPath" ||
-      (method as string) === "appearance.setZoom") {
+      (method as string) === "appearance.setZoom" ||
+      // Closing the window with unsaved text: the page reports a count and answers main's question (main/window-close.ts).
+      (method as string) === "window.unsaved" ||
+      (method as string) === "window.close" ||
+      (method as string) === "window.stay") {
       return ipcRenderer.invoke(method, params) as Promise<Methods[M]["result"]>;
     }
     const id = `p${++counter}`;

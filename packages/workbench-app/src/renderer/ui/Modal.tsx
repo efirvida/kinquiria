@@ -12,6 +12,7 @@ export function Modal({
   title,
   alert,
   labelledBy,
+  describedBy,
   onCancel,
   children,
   header,
@@ -23,6 +24,8 @@ export function Modal({
   alert?: boolean;
   /** The id of a heading in `children`; the dialog is named by it and Modal renders no heading of its own. */
   labelledBy?: string;
+  /** The id of the paragraph in `children` that says what is asked, when the mockup names it (`aria-describedby`). */
+  describedBy?: string;
   onCancel(): void;
   children: ReactNode;
   /** A mockup-shaped header and placement, retaining the shared focus behavior. */
@@ -72,6 +75,7 @@ export function Modal({
         role={alert ? "alertdialog" : "dialog"}
         aria-modal="true"
         aria-labelledby={labelledBy ?? titleId}
+        aria-describedby={describedBy}
         ref={box}
         onKeyDown={onKeyDown}
       >
