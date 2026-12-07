@@ -18,6 +18,9 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
 ## Phase 1 — Green baseline
 
 - [ ] T1.1 UI suite green for what Phase L does not rewrite: `mockups.spec` (20 pages), `library.spec` (3 tests), `shell.spec`, `selection.spec`, `discover.spec:67`. Each failure is named as baseline drift (with the commit or ADR that explains it) or as an app defect; a baseline is renewed only for drift.
+  - Done 2026-12-07 (19116f5): 40 of the 53 failures were baseline drift, each traced to a commit (rail without Manuscripts 18eb57b, Environments link 24fe242, Appearance link b844a6c, dock buttons f09da50, and others) or to a new mockup page with no baseline; `discover.spec:67` is flaky at `openApp` (3 of 3 alone). Rerun of the five specs, both themes: 323 pass, 13 fail.
+  - Left, mockup defects that need the owner's word to edit a mockup: axe `aria-allowed-attr` on `.is-editing` (`agent-dock-grounded.html`, `notebook-dock.html`); axe `aria-required-children` on `.tree` (`files-new.html`); axe on `.cell-kind` in dark (`notebook-keys.html`); a script error on load (`environments-new.html`); hard-coded `#000`/`#fff` (`files-media.css`); and the colour checker not knowing the `--pv-*` scheme colours of `settings-appearance.html`.
+  - To check later: aria baselines `discover-build-error`, `discover-import`, `discover-offline` still say `Environments [disabled]` and pass; they may not be compared.
 - [ ] T1.1b With Phase L: `electron-startup.spec` (3 tests) and `startup-parity` go with L2; `map.spec` (2 tests) and `parity map` go with L7 (the split canvas and notes).
 - [x] T1.2 CI runs `parity.spec.ts`: `ui-tests.yml:35` runs `playwright test`, `playwright.config.ts:4-6` matches every `*.spec.ts`, projects light and dark.
 - [ ] T1.3 Lint warnings: leave; no work.
