@@ -7,7 +7,7 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
 - `pnpm typecheck`: clean. Package tests: 3,327 pass, 0 fail (core 160, formats 63, ledger 183, library 667, discovery 145, harness 741, driver 36, compute 46, writing 36, cli 19, workbench-server 625, workbench-app 606).
 - `pnpm lint`: was failing on one import order (`MediaViewer.tsx`), fixed; 108 warnings remain.
 - `main` is 189 commits ahead of and 5 behind `origin/main`. Nothing pushed since October.
-- UI suite (Playwright): see "Phase 1" (result recorded there).
+- UI suite (Playwright, light and dark, 45.9 min): 1,356 passed, 65 failed, 21 skipped. Failures by spec (both themes counted): `mockups.spec` 40 (20 mockup pages), `library.spec` 6, `electron-startup.spec` 6, `map.spec` 4, `startup-parity` 2, `shell.spec` 2, `selection.spec` 2 (settings-appearance.html), `parity.spec` 2 (map), `discover.spec` 1 (dark only: likely flaky). Log: `/tmp/kq-ui.txt` (throwaway).
 
 ## Phase 0 — Freeze and back up
 
@@ -17,7 +17,8 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
 
 ## Phase 1 — Green baseline
 
-- [ ] T1.1 Full UI suite green on `main`: fix or re-baseline `library.spec` (3), the aria baselines that expect Environments disabled (~14), `mockups.spec` (4), `startup-parity`, the Welcome label ("Open folder…"), `parity map`.
+- [ ] T1.1 UI suite green for what Phase L does not rewrite: `mockups.spec` (20 pages), `library.spec` (3 tests), `shell.spec`, `selection.spec`, `discover.spec:67`. Each failure is named as baseline drift (with the commit or ADR that explains it) or as an app defect; a baseline is renewed only for drift.
+- [ ] T1.1b With Phase L: `electron-startup.spec` (3 tests) and `startup-parity` go with L2; `map.spec` (2 tests) and `parity map` go with L7 (the split canvas and notes).
 - [x] T1.2 CI runs `parity.spec.ts`: `ui-tests.yml:35` runs `playwright test`, `playwright.config.ts:4-6` matches every `*.spec.ts`, projects light and dark.
 - [ ] T1.3 Lint warnings: leave; no work.
 
