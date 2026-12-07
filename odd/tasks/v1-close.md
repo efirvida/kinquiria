@@ -42,7 +42,23 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
 - [ ] T4.1 Manuscript build with `latexmk` or Tectonic from `PATH` (ADR-0066 s.5): `manuscript.build` real, log shown, the built PDF opens in the Reader viewer.
 - [ ] T4.2 Agent session from the UI against a live model (Haiku): prompt, tool rows, a dialog answered, a proposal accepted and one refused. Fix what stops it.
 - [ ] T4.3 OpenAlex unsigned state said in Settings > Sources (ADR-0066 s.6).
+- [ ] T4.5 Notes index live in "Maps and notes" (owner, 2026-12-07): the list and reading of notes that `map.html` draws (`map/MapShell.tsx:164-175`, `map/SidePanel.tsx:70`, `map/NotePane.tsx`); editing and backlinks stay unavailable. Needs a server method that lists notes.
+- [ ] T4.6 Welcome's "Getting ready" list live (owner, 2026-12-07; with T2.4): provider, pixi, TeX, search model, each with what was found and a link to its setting (`Welcome.tsx:102`).
+- [ ] T4.7 Folder import names the file in progress (owner, 2026-12-07; #209), as `folder-import.html` draws it.
 - [x] T4.4 `input()` field in the notebook: built end to end (`kernel_worker.py:410`, `notebook.ts:591,681`, `CellView.tsx:723`, `StdinField.tsx:21`).
+
+## Phase L — One hidden folder (ADR-0067; owner, 2026-12-07)
+
+Before Phase 5, so the owner's project is migrated once. Units and their file sets are fixed from the implementation map (see Log).
+
+- [ ] L1 One module owns the layout: `.kinquiria/` and every path inside it; `.workbench/` renamed; defaults for ledger, library, notes, proposals, output records.
+- [ ] L2 A project is a folder with `.kinquiria/project.yaml`: detection, creation (empty folder plus `.kinquiria/`), recent projects, `pnpm ui`.
+- [ ] L3 Notes inside: every reader and writer; note paths in maps.
+- [ ] L4 Notebooks, manuscripts, maps and data found by type anywhere; `locations` only as defaults for new things.
+- [ ] L5 Files tree and file methods refuse `.kinquiria/`; agent file tools do not list it.
+- [ ] L6 Migration on open: detect, show, confirm, move, rewrite paths, record; untouched when it cannot finish. Needs a mockup page for the confirmation.
+- [ ] L7 Notes listed, read and edited in the application (T4.5 with editing), from `map.html`.
+- [ ] L8 Migrate a copy of `p1`; then the real one with the owner.
 
 ## Phase 5 — The journey on the owner's project
 
@@ -63,4 +79,6 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
 ## Log
 
 - 2026-12-07: review done, ADR-0066 and this file written, lint fixed.
+- 2026-12-07: owner decided ADR-0067 for the first version (everything of the application under `.kinquiria/`, notes and `project.yaml` included, free structure for the rest). Phase L added.
+- 2026-12-07: usage review; the owner added T4.5, T4.6, T4.7 to the first version. Left for after: ask about chosen sources, empty states with a next step, the tasks list, a standalone `.bib` export, a shortcuts list.
 - 2026-12-07: code check of the unknowns. Three items the ADR digests reported as not built are built (T3.2, T3.3, T3.4) and so is T4.4; the ADR notes were stale. Really open in Phase 3: T3.1 and T3.5. Manuscript build confirmed absent (`manuscript.ts:232-243` starts no process). Poppler confirmed in `pdf.ts:285-306,325,335,428,437`, with a pdf.js path already used by `evidence.ts` and `acquire-tools.ts`.
