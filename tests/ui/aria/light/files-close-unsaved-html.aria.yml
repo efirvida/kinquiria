@@ -1,0 +1,103 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Files side panel":
+  - heading "Files" [level=2]
+  - button "New file"
+  - button "New folder"
+  - button "Refresh"
+  - text: Blade fatigue study
+  - tree "Project files":
+    - treeitem "data/" [expanded] [level=1]
+    - treeitem "coupons.csv modified" [level=2]:
+      - text: ""
+      - img "modified"
+    - treeitem "spectrum-blocks.csv new" [level=2]:
+      - text: ""
+      - img "new"
+    - treeitem "batch-notes.txt" [level=2] [selected]
+    - treeitem "figures/" [expanded] [level=1]
+    - treeitem "setup.png" [level=2]
+    - treeitem "sn-curve.svg new" [level=2]:
+      - text: ""
+      - img "new"
+    - treeitem /fractograph-b2-\d+\.png/ [level=2]
+    - treeitem "sections/" [expanded] [level=1]
+    - treeitem "abstract.tex" [level=2]
+    - treeitem "methods.tex" [level=2]
+    - treeitem "results.tex modified" [level=2]:
+      - text: ""
+      - img "modified"
+    - treeitem "notebooks/" [expanded] [level=1]
+    - treeitem "fatigue-sn-fit.ipynb modified" [level=2]:
+      - text: ""
+      - img "modified"
+    - treeitem "coupon-cleaning.ipynb" [level=2]
+    - treeitem "main.tex" [level=1]
+    - treeitem "refs.bib generated" [level=1]
+    - treeitem ".gentle/" [level=1]
+  - text: Modified 3 New 2
+- main "File viewer":
+  - tablist "Open files":
+    - tab "coupons.csv Close coupons.csv":
+      - text: ""
+      - img "Close coupons.csv"
+    - tab "batch-notes.txt Unsaved changes" [selected]:
+      - text: ""
+      - img "Unsaved changes"
+    - tab "results.tex Unsaved changes":
+      - text: ""
+      - img "Unsaved changes"
+  - heading "data/batch-notes.txt" [level=1]
+  - paragraph: /0\.9 kB ·\d+ lines ·UTF-8 ·LF/
+  - button "Copy path"
+  - button "Save Ctrl+S"
+  - textbox "batch-notes.txt"
+- complementary "Dock, collapsed":
+  - button "Open the Agent panel"
+  - button "Open the Review panel"
+  - button "Open the Claim panel"
+- contentinfo "Status bar":
+  - button "5 changed"
+  - button "kernel idle"
+  - button "env base a1b2c3d4":
+    - text: ""
+    - code: a1b2c3d4
+  - button "2 running"
+  - button /Ln \d+, Col \d+/
+  - button "UTF-8"
+  - button "Plain Text"
+  - button "LF"
+  - button "Sandboxed"
+- alertdialog "Save changes to batch-notes.txt?":
+  - button "Close"
+  - heading "Save changes to batch-notes.txt?" [level=2]
+  - paragraph: batch-notes.txt has changes that are not saved. If you close it without saving, those changes are lost.
+  - button "Don't save"
+  - button "Cancel"
+  - button "Save"

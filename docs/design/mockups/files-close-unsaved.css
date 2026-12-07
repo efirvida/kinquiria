@@ -1,0 +1,18 @@
+/* The question asked before a tab with unsaved changes closes (files-close-unsaved.html). Loaded after files-text.css.
+   Tokens only; no colours of its own. The dialog is the notebook restart question's dialog (.scrim, .dialog.modal, .dialog-actions). */
+
+/* As wide as the app's other confirmations */
+.close-ask { width: min(440px, calc(100vw - 2 * var(--s-6))); }
+
+/* Text is --ink, not --ink-muted: the researchers who use this need 7:1, and the muted token reaches 6.2:1 */
+.close-ask .dialog-note, .close-ask .dialog-list li { color: var(--ink); }
+.close-ask .dialog-note b { font-weight: 600; }
+
+/* Don't save sits apart on the left, away from Cancel and Save */
+.close-ask .ask-discard { margin-right: auto; }
+
+/* The failure notice inside the dialog: the library's red notice (files-manuscript-build.css draws it for the build), without the editor margin */
+.close-ask .notice { margin: var(--s-3) 0 0; }
+.close-ask .notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); }
+.close-ask .notice.is-error > .i { color: var(--refuted); }
+.close-ask .notice p { margin-top: 2px; color: var(--ink); font-size: var(--text-sm); }
