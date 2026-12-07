@@ -52,6 +52,11 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
 ## Phase 4 — Missing steps of the journey
 
 - [ ] T4.1 Manuscript build with `latexmk` or Tectonic from `PATH` (ADR-0066 s.5): `manuscript.build` real, log shown, the built PDF opens in the Reader viewer.
+  - Built 2026-12-07 (514fd22 and the commit after it); left open until a real tool has built once. The server runs latexmk, else Tectonic, with no shell and shell escape off, a 5 minute limit and a log capped at 256 KiB; auxiliary files go to `.workbench/build/<path>/` and the PDF is copied beside the `.tex` (ADR-0067 d.3). A second build of the same manuscript is refused with `conflict`.
+  - New mockup page `files-manuscript-build.html` (states failed, timeout, unavailable, building, built), drafted by the orchestrator because no mockup drew them; **the owner has not reviewed it**. The viewer follows it; parity passes for all its states in both themes, and the side-by-side screenshots of failed, building and unavailable were looked at.
+  - Not verified: a build with a real `latexmk` or Tectonic (this machine has neither; fakes were used); a real timeout (stubbed answer); a PDF over 8 MB in the pane.
+  - Decisions taken, reversible: `.notice.is-error` is one shared rule and its text is ink, not red, everywhere; a refused build is asked again every second until the running one ends; the new states reuse the parity allowances of `files manuscript build` (`parity.spec.ts`); a timeout shows "No PDF" even when an older PDF exists, as the page draws it.
+  - Left: no request signal reaches the build, so closing the server does not stop it; `.workbench/build` is one more literal for L1; "256 KiB" is repeated in the client; the app loads no IBM Plex (T2.3, #222).
 - [ ] T4.2 Agent session from the UI against a live model (Haiku): prompt, tool rows, a dialog answered, a proposal accepted and one refused. Fix what stops it.
 - [ ] T4.3 OpenAlex unsigned state said in Settings > Sources (ADR-0066 s.6).
 - [ ] T4.5 Notes index live in "Maps and notes" (owner, 2026-12-07): the list and reading of notes that `map.html` draws (`map/MapShell.tsx:164-175`, `map/SidePanel.tsx:70`, `map/NotePane.tsx`); editing and backlinks stay unavailable. Needs a server method that lists notes.
