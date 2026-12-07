@@ -17,7 +17,12 @@ import {
   loadLibraryState,
   readAsset,
 } from "@kinquiria/library";
-import { acquireForSource, extractPdfText, registerPdfExtractor } from "./index.js";
+import {
+  acquireForSource,
+  extractPdfText,
+  popplerInstalled,
+  registerPdfExtractor,
+} from "./index.js";
 
 function pdf(pages: string[]): Buffer {
   const objects: string[] = [
@@ -43,24 +48,30 @@ function pdf(pages: string[]): Buffer {
   return Buffer.from(out);
 }
 
+const needsPoppler = { skip: popplerInstalled() ? false : "Poppler is not installed" };
+
 describe("extractPdfText", () => {
-  it("returns one block per page, named by page, whose ranges slice the text back exactly", async () => {
-    const result = await extractPdfText(
-      pdf(["Selected result is 42 units.", "Second page holds 17 units."]),
-    );
-    assert.ok("text" in result);
-    if (!("text" in result)) return;
-    assert.deepEqual(
-      result.blocks.map((b) => [b.kind, b.section]),
-      [
-        ["page", "page 1"],
-        ["page", "page 2"],
-      ],
-    );
-    for (const block of result.blocks)
-      assert.equal(result.text.slice(block.start, block.end), block.text);
-    assert.match(result.blocks[1]?.text ?? "", /Second page holds 17 units/);
-  });
+  it(
+    "returns one block per page, named by page, whose ranges slice the text back exactly",
+    needsPoppler,
+    async () => {
+      const result = await extractPdfText(
+        pdf(["Selected result is 42 units.", "Second page holds 17 units."]),
+      );
+      assert.ok("text" in result);
+      if (!("text" in result)) return;
+      assert.deepEqual(
+        result.blocks.map((b) => [b.kind, b.section]),
+        [
+          ["page", "page 1"],
+          ["page", "page 2"],
+        ],
+      );
+      for (const block of result.blocks)
+        assert.equal(result.text.slice(block.start, block.end), block.text);
+      assert.match(result.blocks[1]?.text ?? "", /Second page holds 17 units/);
+    },
+  );
 
   it("refuses what is not a PDF and does not run a process for it", async () => {
     const result = await extractPdfText(Buffer.from("<html>not a pdf</html>"));
@@ -80,7 +91,11 @@ describe("extractPdfText", () => {
         ASSET_MEDIA_TYPE.pdf,
         pdf(["Hello extractor"]),
       );
-      assert.equal(old.status === "extracted" && old.extractor, "pdf-poppler@1");
+      if (popplerInstalled())
+        assert.equal(old.status === "extracted" && old.extractor, "pdf-poppler@1");
+      // Without Poppler the old reader is still registered and says why it read nothing.
+      else
+        assert.match(old.status === "not_extracted" ? old.reason : "", /Poppler is not installed/);
     } finally {
       restore();
     }

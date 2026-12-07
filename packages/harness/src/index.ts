@@ -13,6 +13,8 @@ export {
   LIBRARY_ROOTS_ENV,
   LOCATOR_PROCEDURES,
   PDF_LIMITS,
+  POPPLER_MISSING,
+  popplerInstalled,
   readPdf,
   workspacePath,
 } from "./pdf.js";

@@ -43,7 +43,11 @@ export interface PdfPage {
   readonly page: number;
   readonly text: string;
 }
-/** Who read the page text: Poppler (`pdftotext`, the default) or pdf.js (no binary, `pdfjs-page-text.ts`). */
+/**
+ * Who read the page text: pdf.js (no binary, `pdfjs-page-text.ts`, the default of the locator check) or
+ * Poppler (`pdftotext`), which is optional: it is used only when asked for by name and says so when it
+ * is not installed (ADR-0066 s.9).
+ */
 export type PdfReaderId = "poppler" | "pdfjs";
 /**
  * The recorded procedure of the locator check for each reader (ADR-0001: a check is bound to a versioned
@@ -281,6 +285,13 @@ export function pdfBytes(
 export function pdfHash(bytes: Buffer): string {
   return `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 }
+/** Poppler is optional (ADR-0066 s.9): asking for it where it is not installed says so. */
+export const POPPLER_MISSING =
+  "Poppler is not installed (/usr/bin/pdfinfo, /usr/bin/pdftotext); the pdfjs reader needs no binary";
+/** Whether the optional Poppler reader can run here. */
+export function popplerInstalled(): boolean {
+  return existsSync("/usr/bin/pdfinfo") && existsSync("/usr/bin/pdftotext");
+}
 function poppler(
   binary: "/usr/bin/pdfinfo" | "/usr/bin/pdftotext",
   args: string[],
@@ -296,7 +307,9 @@ function poppler(
       args,
       { encoding: "utf8", maxBuffer, timeout, signal, killSignal: "SIGKILL", shell: false },
       (error, stdout) => {
-        if (error) reject(error);
+        if (error && (error as NodeJS.ErrnoException).code === "ENOENT")
+          reject(new Error(POPPLER_MISSING, { cause: error }));
+        else if (error) reject(error);
         else resolve(stdout);
       },
     );
@@ -305,7 +318,10 @@ function poppler(
     child.stdin?.end(bytes);
   });
 }
-/** Fixed installed executables and argv; PDF bytes go through stdin, never model paths. */
+/**
+ * The optional Poppler reader. Fixed installed executables and argv; PDF bytes go through stdin, never
+ * model paths. `readPdfWithPdfjs` is the reader that needs no binary.
+ */
 export async function readPdf(request: PdfRequest): Promise<PdfText> {
   const limits = pdfLimits(request.limits);
   const signal = request.signal
@@ -413,7 +429,8 @@ export function checkPdfLocator(
 }
 
 /**
- * Whole-document text for the library: one block per page, in reading order. Poppler runs from
+ * Whole-document text for the library: one block per page, in reading order, by the optional Poppler
+ * reader (kept so the text `pdf-poppler@1` made can be reproduced; new text is read by pdf.js). Poppler runs from
  * fixed paths with the bytes on stdin; the caps are the same as for page-selected reading.
  */
 export async function pdfPagesText(

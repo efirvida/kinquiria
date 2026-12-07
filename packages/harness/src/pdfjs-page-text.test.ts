@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { PDF_FRAGMENT_SPEC } from "@kinquiria/core";
-import { checkPdfLocator, LOCATOR_PROCEDURES, readPdf } from "./pdf.js";
+import { checkPdfLocator, LOCATOR_PROCEDURES, popplerInstalled, readPdf } from "./pdf.js";
 import { readPdfPages, readPdfWithPdfjs } from "./pdfjs-page-text.js";
 
 interface Placed {
@@ -59,6 +59,8 @@ const locator = (assetId: string, page: number, exact?: string) => ({
     ...(exact === undefined ? [] : [{ type: "TextQuoteSelector" as const, exact }]),
   ],
 });
+
+const needsPoppler = { skip: popplerInstalled() ? false : "Poppler is not installed" };
 
 describe("readPdfPages", () => {
   it("gives the page count and one text per page, one line per \\n in reading order", async () => {
@@ -142,18 +144,22 @@ describe("readPdfWithPdfjs and the locator check", () => {
   });
   after(() => rmSync(root, { recursive: true, force: true }));
 
-  it("returns the shape of readPdf: selected pages, every page, the same asset id", async () => {
-    const request = { workspace: root, pdfPath: "paper.pdf", pages: [1] };
-    const fromJs = await readPdfWithPdfjs(request);
-    const fromPoppler = await readPdf(request);
-    assert.equal(fromJs.reader, "pdfjs");
-    assert.equal(fromPoppler.reader, undefined);
-    assert.equal(fromJs.assetId, fromPoppler.assetId);
-    assert.equal(fromJs.pageCount, fromPoppler.pageCount);
-    assert.equal(fromJs.selected.length, 1);
-    assert.match(fromJs.selected[0]?.text ?? "", /Selected result is 42 units/);
-    assert.match(fromJs.pages[1]?.text ?? "", /Private unselected/);
-  });
+  it(
+    "returns the shape of readPdf: selected pages, every page, the same asset id",
+    needsPoppler,
+    async () => {
+      const request = { workspace: root, pdfPath: "paper.pdf", pages: [1] };
+      const fromJs = await readPdfWithPdfjs(request);
+      const fromPoppler = await readPdf(request);
+      assert.equal(fromJs.reader, "pdfjs");
+      assert.equal(fromPoppler.reader, undefined);
+      assert.equal(fromJs.assetId, fromPoppler.assetId);
+      assert.equal(fromJs.pageCount, fromPoppler.pageCount);
+      assert.equal(fromJs.selected.length, 1);
+      assert.match(fromJs.selected[0]?.text ?? "", /Selected result is 42 units/);
+      assert.match(fromJs.pages[1]?.text ?? "", /Private unselected/);
+    },
+  );
 
   it("rejects the page selections and limits readPdf rejects", async () => {
     for (const pages of [[], [0], [3], [1, 1], [1.5], Array(11).fill(1)])
@@ -176,7 +182,7 @@ describe("readPdfWithPdfjs and the locator check", () => {
     );
   });
 
-  it("decides pass, elsewhere and fail the same way with either reader", async () => {
+  it("decides pass, elsewhere and fail the same way with either reader", needsPoppler, async () => {
     const request = { workspace: root, pdfPath: "paper.pdf", pages: [1] };
     const js = await readPdfWithPdfjs(request);
     const poppler = await readPdf(request);

@@ -8,7 +8,7 @@ const common = {
   pages: { type: "array", items: { type: "integer", minimum: 1 }, minItems: 1, maxItems: 10, uniqueItems: true },
   source: { type: "object", properties: { kind: { type: "string", enum: ["source"] }, id: string, revision: string }, required: ["kind", "id", "revision"], additionalProperties: false },
   requestId: { type: "string", pattern: "^[A-Za-z0-9_-]{1,64}$" },
-  reader: { type: "string", enum: ["poppler", "pdfjs"], description: "Page-text reader that judges the locators and is recorded in the check procedure; default poppler" },
+  reader: { type: "string", enum: ["poppler", "pdfjs"], description: "Page-text reader that judges the locators and is recorded in the check procedure; default pdfjs (no binary); poppler only where Poppler is installed" },
   timeoutMs: { type: "integer", minimum: 1, maximum: EXTRACTION_LIMITS.timeoutMs },
 };
 function schema(properties, required) {
@@ -89,7 +89,7 @@ export default function evidence(pi) {
     parameters: schema({ locator: { type: "object", properties: { assetId: string, selectors: { type: "array", items: { type: "object" } } }, required: ["assetId", "selectors"], additionalProperties: false } }, ["locator"]),
     async execute(_id, params, signal, _onUpdate, ctx) {
       return bounded(params, signal, ctx, async (combined) => {
-        const reader = params.reader ?? "poppler";
+        const reader = params.reader ?? "pdfjs";
         const pdf = await (reader === "pdfjs" ? readPdfWithPdfjs : readPdf)({ workspace: params.workspace, pdfPath: params.pdfPath, pages: params.pages, signal: combined });
         combined.throwIfAborted();
         return result({ requestId: params.requestId, source: params.source, assetId: pdf.assetId, reader, decision: checkPdfLocator(params.locator, pdf, { reader }), semanticSupport: "not_run" });

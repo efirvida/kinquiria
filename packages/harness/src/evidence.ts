@@ -46,7 +46,7 @@ export interface ExtractionRequest {
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
   readonly pdfLimits?: Partial<PdfLimits>;
-  /** Who reads the page text and judges the locators; recorded in each check's procedure. Default Poppler. */
+  /** Who reads the page text and judges the locators; recorded in each check's procedure. Default pdf.js, which needs no binary; Poppler is optional (ADR-0066 s.9). */
   readonly reader?: PdfReaderId;
   /** Default rejects collisions; true replaces corresponding drafts/checks, not admissions. */
   readonly restage?: boolean;
@@ -177,7 +177,7 @@ async function extractBounded(
     throw new Error("an existing admitted source ledger is required");
   const ledger = new FileLedger(ledgerRoot);
   await assertSource(ledger, request.source);
-  const reader = request.reader ?? "poppler";
+  const reader = request.reader ?? "pdfjs";
   if (reader !== "poppler" && reader !== "pdfjs") throw new Error("unknown PDF reader");
   const pdf = await (reader === "pdfjs" ? readPdfWithPdfjs : readPdf)({
     workspace: request.workspace,

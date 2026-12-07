@@ -325,7 +325,7 @@ it("requires explicit restaging and replaces the prior check on restage", async 
   assert.deepEqual(snapshot(), before);
 });
 it("does not fake page-only passes for existing region or position selectors", async () => {
-  const pdf = await api.readPdf({ workspace: root, pdfPath: "paper.pdf", pages: [1] });
+  const pdf = await api.readPdfWithPdfjs({ workspace: root, pdfPath: "paper.pdf", pages: [1] });
   const fragment = {
     type: "FragmentSelector" as const,
     conformsTo: PDF_FRAGMENT_SPEC,
@@ -362,7 +362,7 @@ it("does not fake page-only passes for existing region or position selectors", a
     "fail",
   );
 });
-it("records which reader judged the locator, each under its own procedure id, and the old id stays the default", async () => {
+it("records which reader judged the locator, each under its own procedure id, and pdf.js is the default", async () => {
   const procedureOf = async (runId: string, reader?: api.PdfReaderId) => {
     const [draft] = await api.extractPdfClaims({
       ...options(),
@@ -373,12 +373,16 @@ it("records which reader judged the locator, each under its own procedure id, an
     return draft?.locatorCheck?.procedure;
   };
   const poppler = { id: "poppler-page-text-nfkc-whitespace", version: "1" };
-  assert.deepEqual(await procedureOf("default"), poppler);
-  assert.deepEqual(await procedureOf("explicit", "poppler"), poppler);
-  assert.deepEqual(await procedureOf("js", "pdfjs"), {
-    id: "pdfjs-page-text-nfkc-whitespace",
-    version: "1",
-  });
+  const pdfjs = { id: "pdfjs-page-text-nfkc-whitespace", version: "1" };
+  assert.deepEqual(await procedureOf("default"), pdfjs);
+  assert.deepEqual(await procedureOf("js", "pdfjs"), pdfjs);
+  // Poppler is optional (ADR-0066 s.9): asked for by name, it judges under its own id or says it is missing.
+  if (api.popplerInstalled()) assert.deepEqual(await procedureOf("explicit", "poppler"), poppler);
+  else
+    await assert.rejects(
+      api.extractPdfClaims({ ...options(), runId: "explicit", reader: "poppler" }),
+      /Poppler is not installed/,
+    );
   await assert.rejects(
     api.extractPdfClaims({ ...options(), runId: "bad", reader: "other" as api.PdfReaderId }),
     /unknown PDF reader/,

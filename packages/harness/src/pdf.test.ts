@@ -42,7 +42,8 @@ function stream(text: string): string {
   return `<< /Length ${Buffer.byteLength(body)} >>\nstream\n${body}endstream`;
 }
 
-it("rejects a FIFO without blocking the public readPdf deadline", () => {
+const needsPoppler = { skip: api.popplerInstalled() ? false : "Poppler is not installed" };
+it("rejects a FIFO without blocking the public readPdf deadline", needsPoppler, () => {
   const fifo = join(root, "fifo.pdf");
   execFileSync("/usr/bin/mkfifo", [fifo], { timeout: 1000 });
   const request = {
@@ -77,21 +78,26 @@ it("rejects a FIFO without blocking the public readPdf deadline", () => {
   assert.equal(child.stdout, "rejected\n");
   assert.equal(child.stderr, "");
 });
-it("reads selected text using installed Poppler, retaining local pages for comparison", async () => {
-  const pdf = await api.readPdf({ workspace: root, pdfPath: "paper.pdf", pages: [1] });
-  assert.equal(pdf.pageCount, 2);
-  assert.match(pdf.selected[0]?.text ?? "", /Selected result is 42 units/);
-  assert.equal(pdf.selected.length, 1);
-  assert.match(pdf.pages[1]?.text ?? "", /Private unselected/);
-  assert.match(pdf.assetId, /^sha256:[a-f0-9]{64}$/);
-});
+it(
+  "reads selected text using installed Poppler, retaining local pages for comparison",
+  needsPoppler,
+  async () => {
+    const pdf = await api.readPdf({ workspace: root, pdfPath: "paper.pdf", pages: [1] });
+    assert.equal(pdf.pageCount, 2);
+    assert.match(pdf.selected[0]?.text ?? "", /Selected result is 42 units/);
+    assert.equal(pdf.selected.length, 1);
+    assert.match(pdf.pages[1]?.text ?? "", /Private unselected/);
+    assert.match(pdf.assetId, /^sha256:[a-f0-9]{64}$/);
+  },
+);
 for (const [label, options, message] of [
   ["file bytes", { maxPdfBytes: 10 }, /PDF byte limit/],
   ["page count", { maxPages: 1 }, /page count limit/],
   ["text bytes", { maxTextBytes: 5 }, /maxBuffer|text byte limit/],
   ["selected text", { maxSelectedTextBytes: 5 }, /selected text byte limit/],
 ] as const) {
-  it(`bounds ${label}`, async () => {
+  // The byte limit is checked before any process starts.
+  it(`bounds ${label}`, label === "file bytes" ? {} : needsPoppler, async () => {
     await assert.rejects(
       api.readPdf({ workspace: root, pdfPath: "paper.pdf", pages: [1], limits: options }),
       message,
@@ -99,12 +105,17 @@ for (const [label, options, message] of [
   });
 }
 for (const pages of [[], [0], [3], [1, 1], [1.5], Array(11).fill(1)]) {
-  it(`rejects invalid page selection ${JSON.stringify(pages)}`, async () => {
-    await assert.rejects(
-      api.readPdf({ workspace: root, pdfPath: "paper.pdf", pages }),
-      /page selection/,
-    );
-  });
+  // A page beyond the last one is known only after the page count is read.
+  it(
+    `rejects invalid page selection ${JSON.stringify(pages)}`,
+    pages[0] === 3 ? needsPoppler : {},
+    async () => {
+      await assert.rejects(
+        api.readPdf({ workspace: root, pdfPath: "paper.pdf", pages }),
+        /page selection/,
+      );
+    },
+  );
 }
 it("rejects lexical and symlink escapes before reading PDF", async () => {
   symlinkSync("..", join(root, "escape"));
@@ -115,7 +126,7 @@ it("rejects lexical and symlink escapes before reading PDF", async () => {
     );
   }
 });
-it("cancels an in-flight native subprocess through the public signal", async () => {
+it("cancels an in-flight native subprocess through the public signal", needsPoppler, async () => {
   const controller = new AbortController();
   const pending = api.readPdf({
     workspace: root,

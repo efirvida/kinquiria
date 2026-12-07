@@ -42,7 +42,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Harness tests exercise the real native PDF reader (/usr/bin/pdfinfo, pdftotext).
+      # Poppler is optional (ADR-0066 s.9); it is installed here so the tests of that reader run
+      # instead of being skipped (/usr/bin/pdfinfo, pdftotext).
       - name: Install Poppler
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 

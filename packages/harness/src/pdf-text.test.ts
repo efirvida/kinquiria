@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import childProcess from "node:child_process";
 import { syncBuiltinESMExports } from "node:module";
 import { it, mock } from "node:test";
-import { pdfPagesText } from "./pdf.js";
+import { pdfPagesText, popplerInstalled } from "./pdf.js";
+
+const needsPoppler = { skip: popplerInstalled() ? false : "Poppler is not installed" };
 
 // The same object/xref construction as acquire-tools.test.ts, with two text objects.
 function twoColumnPdf(): Buffer {
@@ -28,32 +30,44 @@ function twoColumnPdf(): Buffer {
   return Buffer.from(out);
 }
 
-it("pdfPagesText passes reading-order arguments, not -layout, to pdftotext", async () => {
-  const original = childProcess.execFile;
-  const calls: unknown[][] = [];
-  const capture = mock.method(childProcess, "execFile", (...args: Parameters<typeof original>) => {
-    calls.push(args);
-    return Reflect.apply(original, childProcess, args);
-  });
-  syncBuiltinESMExports();
-  try {
-    await pdfPagesText(twoColumnPdf());
-    assert.deepEqual(
-      calls.filter((args) => args[0] === "/usr/bin/pdftotext").map((args) => args[1]),
-      [["-f", "1", "-l", "1", "-enc", "UTF-8", "-", "-"]],
+it(
+  "pdfPagesText passes reading-order arguments, not -layout, to pdftotext",
+  needsPoppler,
+  async () => {
+    const original = childProcess.execFile;
+    const calls: unknown[][] = [];
+    const capture = mock.method(
+      childProcess,
+      "execFile",
+      (...args: Parameters<typeof original>) => {
+        calls.push(args);
+        return Reflect.apply(original, childProcess, args);
+      },
     );
-  } finally {
-    capture.mock.restore();
     syncBuiltinESMExports();
-  }
-});
+    try {
+      await pdfPagesText(twoColumnPdf());
+      assert.deepEqual(
+        calls.filter((args) => args[0] === "/usr/bin/pdftotext").map((args) => args[1]),
+        [["-f", "1", "-l", "1", "-enc", "UTF-8", "-", "-"]],
+      );
+    } finally {
+      capture.mock.restore();
+      syncBuiltinESMExports();
+    }
+  },
+);
 
-it("pdfPagesText reads the left column contiguously before the right column", async () => {
-  const result = await pdfPagesText(twoColumnPdf());
-  assert.equal(result.pages.length, 1);
-  assert.equal(result.pages[0]?.page, 1);
-  assert.equal(
-    result.pages[0]?.text.replace(/\s+/gu, " ").trim(),
-    "Left first line Left second line Left third line Right first line Right second line Right third line",
-  );
-});
+it(
+  "pdfPagesText reads the left column contiguously before the right column",
+  needsPoppler,
+  async () => {
+    const result = await pdfPagesText(twoColumnPdf());
+    assert.equal(result.pages.length, 1);
+    assert.equal(result.pages[0]?.page, 1);
+    assert.equal(
+      result.pages[0]?.text.replace(/\s+/gu, " ").trim(),
+      "Left first line Left second line Left third line Right first line Right second line Right third line",
+    );
+  },
+);
