@@ -3,16 +3,24 @@
  * a person's own saves, the agent's proposals and the person's decision on them. Every path is
  * confined to the project by the harness's `workspacePath`. The agent never writes a manuscript
  * here: it proposes, a person decides, and a stale proposal applies nothing. Revisions are the
- * `sha256:…` of the file's bytes, the form proposals record. This build has no TeX toolchain, so
- * nothing here starts a process.
+ * `sha256:…` of the file's bytes, the form proposals record. The only process started here is the
+ * build (`manuscript-build.ts`: latexmk or Tectonic from `PATH`, ADR-0066 settlement 5).
  */
+import { randomBytes } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { lstat, readdir, readFile } from "node:fs/promises";
-import { extname, join, normalize, relative, sep } from "node:path";
+import { copyFile, lstat, mkdir, readdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { basename, dirname, extname, join, normalize, relative, sep } from "node:path";
 import { outlineOf, titleOf } from "@kinquiria/formats";
 import { decideProposal, listProposals, workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import {
+  buildArgs,
+  chooseTool,
+  errorLines,
+  systemToolchain,
+  type Toolchain,
+} from "./manuscript-build.js";
 import type { Methods } from "./methods.js";
 import { readViewerSettings } from "./viewers.js";
 
@@ -23,6 +31,7 @@ const MAX_FILES = 1000;
 /** The preamble is where `\title` is; reading further for a list row would be wasted work. */
 const TITLE_SCAN_BYTES = 64 * 1024;
 
+type Failed = Extract<Methods["manuscript.build"]["result"], { status: "failed" }>;
 type ProposalRow = Methods["manuscript.proposals"]["result"]["proposals"][number];
 
 export interface ManuscriptServiceOptions {
@@ -33,7 +42,23 @@ export interface ManuscriptServiceOptions {
   readonly changed: (path: string, revision: string) => void;
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
+  /** Where builds put their files, project-relative: the application's hidden folder for the project plus `build`. */
+  readonly buildRoot?: string;
+  /** Finds and runs latexmk or Tectonic. Default: `PATH` of `env` and real processes. */
+  readonly toolchain?: Toolchain;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  /** The longest a build may run. Default 5 minutes. */
+  readonly timeoutMs?: number;
+  /** The most log bytes kept (the last ones). Default 256 KiB. */
+  readonly maxLogBytes?: number;
+  /** Ends running builds, as when the server closes. */
+  readonly signal?: AbortSignal;
 }
+
+/** The application's hidden folder inside the project, as the other server files name it today (ADR-0067 renames it). */
+export const DEFAULT_BUILD_ROOT = ".workbench/build";
+const BUILD_TIMEOUT_MS = 5 * 60 * 1000;
+const BUILD_LOG_BYTES = 256 * 1024;
 
 const posix = (path: string) => path.split(sep).join("/");
 const isTex = (path: string) => extname(path).toLowerCase() === ".tex";
@@ -41,7 +66,7 @@ const hiddenName = (name: string) => name.startsWith(".") || name === "node_modu
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
 const TOOLCHAIN_REASON =
-  "This build ships no TeX toolchain, so the manuscript cannot be compiled here. Your text is saved and unchanged.";
+  "Building needs latexmk or Tectonic on this computer's PATH, and neither was found. This app installs no TeX toolchain. Your text is saved and unchanged.";
 
 export function createManuscriptService(options: ManuscriptServiceOptions) {
   const proposalsRoot = options.proposalsRoot ?? DEFAULT_PROPOSALS_ROOT;
@@ -83,6 +108,10 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       throw new MethodError("rejected", "not UTF-8 text");
     }
   };
+
+  const toolchain = options.toolchain ?? systemToolchain(options.env ?? process.env);
+  const buildRoot = options.buildRoot ?? DEFAULT_BUILD_ROOT;
+  const building = new Set<string>();
 
   // Saves and decisions touch the same files: take them one at a time.
   let tail: Promise<unknown> = Promise.resolve();
@@ -238,8 +267,83 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         throw new InvalidParams(
           "params.path: give a file, or name the main file in project.yaml (locations.manuscript)",
         );
-      await readTex(confine(path).target);
-      return { status: "toolchain_unavailable", reason: TOOLCHAIN_REASON };
+      const { target, rel, root } = confine(path);
+      await readTex(target);
+      const found = chooseTool(toolchain.find);
+      if (found === undefined) return { status: "toolchain_unavailable", reason: TOOLCHAIN_REASON };
+      // One build of a manuscript at a time, as a second environment or kernel request is refused rather than queued.
+      if (building.has(rel))
+        throw new MethodError("conflict", "this manuscript is already being built");
+      building.add(rel);
+      try {
+        const outRel = posix(join(buildRoot, rel.replace(/\.tex$/i, "")));
+        const outDir = join(root, outRel);
+        await mkdir(outDir, { recursive: true });
+        const stem = basename(target).replace(/\.tex$/i, "");
+        const started = performance.now();
+        const run = await toolchain.run({
+          command: found.command,
+          args: buildArgs(found.tool, outDir, basename(target)),
+          cwd: dirname(target),
+          env: options.env ?? process.env,
+          timeoutMs: options.timeoutMs ?? BUILD_TIMEOUT_MS,
+          maxLogBytes: options.maxLogBytes ?? BUILD_LOG_BYTES,
+          ...(options.signal === undefined ? {} : { signal: options.signal }),
+        });
+        const durationMs = Math.max(0, Math.round(performance.now() - started));
+        const ran = run.startError === undefined ? { tool: found.tool, durationMs } : ({} as const);
+        const built = join(outDir, `${stem}.pdf`);
+        const made =
+          run.exit === 0 &&
+          (await stat(built).then(
+            (info) => info.isFile(),
+            () => false,
+          ));
+        const fail = (cause: Failed["cause"], reason: string): Failed => ({
+          status: "failed",
+          cause,
+          reason,
+          exit: run.exit,
+          errors: errorLines(run.log),
+          log: run.log,
+          logTruncated: run.logTruncated,
+          ...ran,
+        });
+        if (made) {
+          // Beside the .tex (ADR-0067 d.3), written whole or not at all.
+          const beside = join(dirname(target), `${stem}.pdf`);
+          const temporary = join(
+            dirname(target),
+            `.${stem}.${randomBytes(6).toString("hex")}.pdf.tmp`,
+          );
+          try {
+            await copyFile(built, temporary);
+            await rename(temporary, beside);
+          } catch {
+            await rm(temporary, { force: true });
+            return fail("copy_failed", `the PDF was built but could not be written beside ${rel}`);
+          }
+          return {
+            status: "built",
+            pdf: posix(join(dirname(rel), `${stem}.pdf`)),
+            tool: found.tool,
+            durationMs,
+            log: run.log,
+            logTruncated: run.logTruncated,
+          };
+        }
+        return run.startError !== undefined
+          ? fail("not_started", `${found.tool} could not be started: ${run.startError}`)
+          : run.timedOut
+            ? fail("timeout", `${found.tool} was stopped after the time limit`)
+            : run.cancelled
+              ? fail("cancelled", "the build was cancelled")
+              : run.exit === 0
+                ? fail("no_output", `${found.tool} finished but made no PDF`)
+                : fail("exit", `${found.tool} stopped with exit status ${run.exit}`);
+      } finally {
+        building.delete(rel);
+      }
     });
   }
 

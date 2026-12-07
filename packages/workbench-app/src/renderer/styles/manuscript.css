@@ -28,3 +28,6 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
 .proposal-head .ico-agent { color: var(--agent); }
 .dock-scroll > .notice { margin: 0; }
 .dock-scroll > .empty { padding: 0; }
+
+/* The built PDF is the Reader's page column. folder-import.css gives every `.stage` in the app a padded flex column; a PDF page's stage is plain. */
+.pane > .pdf-gutter .stage { display: block; gap: 0; padding: 0; }

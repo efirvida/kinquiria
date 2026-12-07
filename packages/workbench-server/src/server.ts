@@ -421,6 +421,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
     now,
+    env: options.env ?? process.env,
+    buildRoot: join(".workbench", "build"),
     changed: (path, revision) => emit({ event: "manuscript.changed", data: { path, revision } }),
   });
 

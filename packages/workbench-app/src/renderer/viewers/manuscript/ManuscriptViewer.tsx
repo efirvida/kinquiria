@@ -7,7 +7,7 @@ import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
 import { unavailable } from "../../ui/Unavailable";
 import type { LiveContributions, StatusItem, ViewerProps } from "../types";
 import { BuildPanel } from "./BuildPanel";
-import { useBuild } from "./build";
+import { statusOf, useBuild } from "./build";
 import { CitePopup } from "./CitePopup";
 import { Comments } from "./Comments";
 import { DecideDialog } from "./DecideDialog";
@@ -29,6 +29,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const editor = useRef<TextEditorHandle>(null);
   const [line, setLine] = useState(1);
   const { build, run } = useBuild(host, path);
+  const [pages, setPages] = useState<number>();
   const found = useProposals(host, path, document.revision);
   const outline = useOutline(host, document);
   const cite = useCitations(host, editor);
@@ -69,18 +70,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const waiting = waitingOf(found.proposals).length;
   const status = useMemo<readonly StatusItem[]>(
     () => [
-      build.state === "idle"
-        ? { icon: "hammer", text: "no build yet", title: "No build has run in this session" }
-        : build.state === "building"
-          ? { icon: "hammer", text: "building…", title: "Building the PDF" }
-          : {
-              icon: "alert",
-              text: build.state === "failed" ? "build failed" : "build unavailable",
-              title:
-                build.state === "failed"
-                  ? build.message
-                  : "This build ships no TeX toolchain, so no PDF can be made",
-            },
+      statusOf(build),
       {
         icon: "sparkle",
         text: `${waiting} agent proposal${waiting === 1 ? "" : "s"} pending`,
@@ -113,7 +103,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
             id: "build",
             label: "Build",
             icon: "hammer",
-            panel: <BuildPanel file={name} build={build} onBuild={run} />,
+            panel: <BuildPanel file={name} build={build} pages={pages} onBuild={run} />,
           },
           {
             id: "proposals",
@@ -133,7 +123,20 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
       },
       status,
     }),
-    [path, name, outline, goTo, build, run, found.proposals, found.error, notice, onDecide, status],
+    [
+      path,
+      name,
+      outline,
+      goTo,
+      build,
+      pages,
+      run,
+      found.proposals,
+      found.error,
+      notice,
+      onDecide,
+      status,
+    ],
   );
   const { contribute } = host;
   useEffect(() => contribute(contribution), [contribute, contribution]);
@@ -215,7 +218,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
             </div>
           </div>
         </section>
-        <PdfPane file={name} line={line} build={build} />
+        <PdfPane file={name} line={line} build={build} onPages={setPages} />
       </div>
       {deciding && (
         <DecideDialog

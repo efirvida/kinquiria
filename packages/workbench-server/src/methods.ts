@@ -1821,7 +1821,30 @@ export const METHODS = {
   "manuscript.build": {
     // Without a path it builds the main file of `locations.manuscript` in `project.yaml`.
     params: object({}, { path: nonEmpty() }),
-    result: object({ status: lit("toolchain_unavailable"), reason: nonEmpty() }),
+    result: variants("status", {
+      toolchain_unavailable: object({ reason: nonEmpty() }),
+      // The built PDF and the log, project-relative path; `logTruncated` when the start of the log was dropped.
+      // `pdf` is beside the .tex (ADR-0067 d.3); `tool` and `durationMs` are what ran and for how long.
+      built: object({
+        pdf: nonEmpty(),
+        tool: oneOf(["latexmk", "tectonic"]),
+        durationMs: int(),
+        log: str(),
+        logTruncated: bool(),
+      }),
+      // `tool` and `durationMs` are absent when no tool ran (`not_started`).
+      failed: object(
+        {
+          cause: oneOf(["exit", "timeout", "cancelled", "no_output", "copy_failed", "not_started"]),
+          reason: nonEmpty(),
+          exit: nullable(int()),
+          errors: array(str()),
+          log: str(),
+          logTruncated: bool(),
+        },
+        { tool: oneOf(["latexmk", "tectonic"]), durationMs: int() },
+      ),
+    }),
   },
   "map.list": {
     params: empty,

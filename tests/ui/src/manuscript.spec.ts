@@ -147,6 +147,10 @@ test("the renderer CSS, with the Manuscript styles, holds the static colours and
   const tokens = await readFile(`${root}docs/design/tokens.css`, "utf8");
   const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1] as string));
   defined.add("--total-scale-factor"); // set by pdf.js on the page container at run time, read by the reader chrome
+  // The built PDF is drawn by the Reader's components, so reader.css loads with the viewer; its colour swatches read these, which
+  // the Reader's HighlightColours sets on each swatch at run time (the manuscript draws none).
+  defined.add("--sw");
+  defined.add("--sw-rule");
   let built = "";
   for (const href of hrefs) {
     const css = await (await page.context().request.get(href)).text();
@@ -356,7 +360,7 @@ test("Build says the TeX toolchain is not available, with the reason, in the PDF
   await review(page).getByRole("tab", { name: "Build" }).click();
   await review(page).getByRole("button", { name: "Build PDF", exact: true }).click();
   await expect(pane.getByText("TeX toolchain not available in this build")).toBeVisible();
-  await expect(pane.getByText(/ships no TeX toolchain/)).toBeVisible();
+  await expect(pane.getByText(/installs no TeX toolchain/)).toBeVisible();
 });
 
 test("the outline moves the editor by keyboard: arrows move along it, Enter goes to the section", async ({

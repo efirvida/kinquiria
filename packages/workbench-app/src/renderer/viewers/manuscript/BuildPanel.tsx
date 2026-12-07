@@ -1,49 +1,47 @@
 import { Icon } from "../../ui/Icon";
-import type { Build } from "./build";
-
-const CHIP = {
-  idle: { className: "chip chip-notrun", text: "Not run" },
-  building: { className: "chip chip-selected", text: "Building" },
-  unavailable: { className: "chip chip-inconclusive", text: "Unavailable" },
-  failed: { className: "chip chip-refuted", text: "Failed" },
-} as const;
+import { type Build, panelOf } from "./build";
 
 /** The Build dock tab (files-manuscript.html #build): the last build, what writes the files around it, and Build PDF. */
 export function BuildPanel({
   file,
   build,
+  pages,
   onBuild,
 }: {
   file: string;
   build: Build;
+  /** How many pages the built PDF has, once it is open. */
+  pages: number | undefined;
   onBuild(): void;
 }) {
-  const chip = CHIP[build.state];
+  const view = panelOf(build, file, pages);
   return (
     <>
       <div className="dock-head">
         <h2>Build</h2>
-        <span className={chip.className}>{chip.text}</span>
+        <span className={view.chip.className}>
+          {view.chip.icon !== undefined && <Icon name={view.chip.icon} />}
+          {view.chip.text}
+        </span>
       </div>
       <div className="dock-scroll">
         <article className="card build-card" aria-label="Last build">
           <p className="build-line">
-            {build.state === "idle" && "No build yet"}
-            {build.state === "building" && "Building…"}
-            {build.state === "unavailable" && (
-              <>
-                <Icon name="alert" />
-                TeX toolchain not available in this build
-              </>
+            {view.line.icon !== undefined && (
+              <Icon name={view.line.icon} {...(view.line.ok ? { className: "is-on" } : {})} />
             )}
-            {build.state === "failed" && (
+            {view.line.text}
+            {view.line.figure !== undefined && <span className="tnum">{view.line.figure}</span>}
+          </p>
+          <p className="meta">
+            {view.file}
+            {view.pages !== undefined && (
               <>
-                <Icon name="alert" />
-                {build.message}
+                {" · "}
+                <span className="tnum">{view.pages}</span>
               </>
             )}
           </p>
-          <p className="meta">{file.replace(/\.tex$/i, ".pdf")}</p>
           <p className="meta">
             <code>refs.bib</code> is written by the build from the Library, and{" "}
             <code>gs-values.tex</code> from the Ledger.

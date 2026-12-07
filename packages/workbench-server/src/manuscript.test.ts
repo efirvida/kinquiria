@@ -302,7 +302,7 @@ test("decide refuses an unknown proposal and one that targets something other th
     assert.equal(readFileSync(join(h.fixture.projectDir, "notes.md"), "utf8"), "alpha beta");
   }));
 
-test("build says plainly that this build has no TeX toolchain and starts no process", () =>
+test("build without latexmk or Tectonic on PATH says so in words and starts no process", () =>
   withHarness(async (h) => {
     const names = [
       "spawn",
@@ -318,7 +318,9 @@ test("build says plainly that this build has no TeX toolchain and starts no proc
     try {
       const result = await h.call("manuscript.build", { path: h.fixture.manuscript });
       assert.equal(result.status, "toolchain_unavailable");
-      assert.match(result.reason, /TeX/);
+      if (result.status !== "toolchain_unavailable") return;
+      assert.match(result.reason, /latexmk/);
+      assert.match(result.reason, /Tectonic/);
       assert.deepEqual(
         stubs.map((stub) => stub.mock.callCount()),
         names.map(() => 0),
@@ -331,7 +333,7 @@ test("build says plainly that this build has no TeX toolchain and starts no proc
       join(dirname(fileURLToPath(import.meta.url)), "../src/manuscript.ts"),
       "utf8",
     );
-    assert.doesNotMatch(source, /child_process|latexmk|tectonic|pdflatex/);
+    assert.doesNotMatch(source, /child_process|pdflatex/);
     assert.equal(errorOf(await h.raw("manuscript.build", { path: "notes.txt" })).code, "rejected");
   }));
 
