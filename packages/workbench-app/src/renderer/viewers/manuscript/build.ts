@@ -1,30 +1,40 @@
-import { useCallback, useState } from "react";
-import { messageOf } from "../../bridge/refusal";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { messageOf, refusalOf } from "../../bridge/refusal";
 import type { IconName } from "../../ui/Icon";
 import type { StatusItem } from "../types";
+
+export type Tool = "latexmk" | "tectonic";
+/** Why a build failed, as the server says it (`manuscript.build`, `failed.cause`). */
+export type Cause = "exit" | "timeout" | "cancelled" | "no_output" | "copy_failed" | "not_started";
 
 /** What a build of the open file has come to. `built`, `failed` and `unavailable` are the server's three answers (`manuscript.build`). */
 export type Build =
   | { state: "idle" }
-  | { state: "building" }
+  /** `tool` is the one the last answer named: the server chooses it, so a first build does not know it yet. */
+  | { state: "building"; tool?: Tool }
   | { state: "unavailable"; reason: string }
   | {
       state: "built";
       /** The PDF, project-relative, beside the .tex. */
       pdf: string;
-      tool: "latexmk" | "tectonic";
+      tool: Tool;
       durationMs: number;
       log: string;
       logTruncated: boolean;
     }
   | {
       state: "failed";
+      cause: Cause;
       /** Why, in words: the server's reason, or what a refused request said. */
       message: string;
-      /** The error lines of the log, and the log itself; empty when the request never ran a tool. */
+      exit: number | null;
+      /** The error lines of the log, and the log itself; empty when no tool ran. */
       errors: readonly string[];
-      log?: string;
-      logTruncated?: boolean;
+      log: string;
+      logTruncated: boolean;
+      /** Absent when no tool ran. */
+      tool?: Tool;
+      durationMs?: number;
     };
 
 type Answer = {
@@ -48,10 +58,14 @@ export function fromResult(result: Answer): Build {
     case "failed":
       return {
         state: "failed",
+        cause: result.cause,
         message: result.reason,
+        exit: result.exit,
         errors: result.errors,
         log: result.log,
         logTruncated: result.logTruncated,
+        ...(result.tool === undefined ? {} : { tool: result.tool }),
+        ...(result.durationMs === undefined ? {} : { durationMs: result.durationMs }),
       };
   }
 }
@@ -60,70 +74,234 @@ type Host = {
   request(method: "manuscript.build", params: { path: string }): Promise<Answer>;
 };
 
-/** Asks the server to build the open file with the latexmk or Tectonic it finds on the PATH, and keeps what came of it. */
-export function useBuild(host: Host, path: string): { build: Build; run(): void } {
+const toolOf = (build: Build): Tool | undefined =>
+  build.state === "built" || build.state === "failed" || build.state === "building"
+    ? build.tool
+    : undefined;
+
+/** How long a refused build waits before it asks again. */
+const RETRY_MS = 1000;
+
+/**
+ * Asks the server to build the open file with the latexmk or Tectonic it finds on the PATH, and keeps what came of it.
+ * `serial` counts the answers, so the PDF pane opens the file again after each. The server builds one manuscript at a time and
+ * refuses a second request: that is shown as building (files-manuscript-build.html #building), and asked again until the first
+ * build ends.
+ */
+export function useBuild(
+  host: Host,
+  path: string,
+  retryMs: number = RETRY_MS,
+): { build: Build; serial: number; run(): void } {
   const [build, setBuild] = useState<Build>({ state: "idle" });
+  const [serial, setSerial] = useState(0);
+  const live = useRef(true);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+      clearTimeout(timer.current);
+    };
+  }, []);
   const run = useCallback(() => {
-    setBuild({ state: "building" });
-    host.request("manuscript.build", { path }).then(
-      (result) => setBuild(fromResult(result)),
-      (error: unknown) => setBuild({ state: "failed", message: messageOf(error), errors: [] }),
-    );
-  }, [host, path]);
-  return { build, run };
+    const ask = () => {
+      host.request("manuscript.build", { path }).then(
+        (result) => {
+          if (!live.current) return;
+          setBuild(fromResult(result));
+          setSerial((count) => count + 1);
+        },
+        (error: unknown) => {
+          if (!live.current) return;
+          if (refusalOf(error).code === "conflict") {
+            timer.current = setTimeout(ask, retryMs);
+            return;
+          }
+          setBuild({
+            state: "failed",
+            cause: "not_started",
+            message: messageOf(error),
+            exit: null,
+            errors: [],
+            log: "",
+            logTruncated: false,
+          });
+          setSerial((count) => count + 1);
+        },
+      );
+    };
+    setBuild((last) => {
+      const tool = toolOf(last);
+      return { state: "building", ...(tool === undefined ? {} : { tool }) };
+    });
+    ask();
+  }, [host, path, retryMs]);
+  return { build, serial, run };
 }
 
 /** Seconds with one decimal, as the mockup writes them ("2.1"). */
 const seconds = (ms: number): string => (ms / 1000).toFixed(1);
 const nameOf = (path: string): string => path.split("/").at(-1) ?? path;
 const pdfOf = (file: string): string => file.replace(/\.tex$/i, ".pdf");
+const LOG_LIMIT = "256 KiB"; // BUILD_LOG_BYTES of the server's manuscript service: the log it keeps is the last 256 KiB
 
-const NO_TOOLCHAIN = "TeX toolchain not available in this build";
-
-export interface PanelView {
-  readonly chip: { readonly className: string; readonly text: string; readonly icon?: IconName };
-  readonly line: {
-    readonly icon?: IconName;
-    /** The icon is the mockup's green check. */
-    readonly ok?: true;
-    readonly text: string;
-    /** The part the mockup sets in tabular figures. */
-    readonly figure?: string;
-  };
-  /** The PDF's name, and how many pages it has once the PDF is open. */
-  readonly file: string;
-  readonly pages?: string;
+export interface ErrorLine {
+  /** What the mockup sets in code: `file:line` when the line has one, otherwise the whole line, as the server gave it. */
+  readonly code: string;
+  readonly text: string;
 }
 
-/** What the Build dock panel (files-manuscript.html #build) says for a build. `pages` is the open PDF's page count. */
+export type PanelView =
+  /** The card of a build that worked, or of none yet (files-manuscript.html #build). */
+  | {
+      readonly kind: "summary";
+      readonly chip: Chip;
+      readonly line: {
+        readonly icon?: IconName;
+        /** The icon is the mockup's green check. */
+        readonly ok?: true;
+        readonly text: string;
+        /** The part the mockup sets in tabular figures. */
+        readonly figure?: string;
+      };
+      /** The PDF's name, and how many pages it has once the PDF is open. */
+      readonly file: string;
+      readonly pages?: string;
+    }
+  | {
+      readonly kind: "building";
+      readonly chip: Chip;
+      readonly line: string;
+      readonly notes: readonly string[];
+      readonly busy: string;
+      readonly button: { readonly label: string; readonly title: string };
+    }
+  | {
+      readonly kind: "unavailable";
+      readonly chip: Chip;
+      readonly title: string;
+      readonly body: readonly (string | { readonly code: string })[];
+      readonly button: string;
+    }
+  | {
+      readonly kind: "failed";
+      readonly chip: Chip;
+      readonly title: string;
+      readonly sentence: string;
+      /** The tool and how long it ran; absent when no tool ran. */
+      readonly meta?: { readonly tool: Tool; readonly figure: string };
+      readonly errors: readonly ErrorLine[];
+      /** The log has no error line the server could find (only said when there is a log). */
+      readonly noErrors: boolean;
+      readonly log?: { readonly text: string; readonly label: string; readonly cut?: string };
+      readonly button: string;
+    };
+
+interface Chip {
+  readonly className: string;
+  readonly text: string;
+  readonly icon?: IconName;
+  readonly iconClass?: string;
+}
+
+/** The server's reason as a sentence: a tool's name stays as it is, anything else takes a capital; it ends with a full stop. */
+function stated(reason: string): string {
+  const sentence = /^(latexmk|tectonic)\b/.test(reason)
+    ? reason
+    : reason.charAt(0).toUpperCase() + reason.slice(1);
+  return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`;
+}
+
+/** `file:42: message` is the mockup's `<code>file:42</code> message`; any other line is shown whole, as given. */
+function errorLine(line: string): ErrorLine {
+  const found = /^(\S+?:\d+): (.*)$/.exec(line);
+  return found === null
+    ? { code: line, text: "" }
+    : { code: found[1] as string, text: found[2] as string };
+}
+
+const FAILED_BUTTON = "Build PDF again";
+
+/** What the Build dock panel (files-manuscript.html #build and files-manuscript-build.html) says for a build. `pages` is the open PDF's page count. */
 export function panelOf(build: Build, file: string, pages: number | undefined): PanelView {
   switch (build.state) {
     case "idle":
       return {
+        kind: "summary",
         chip: { className: "chip chip-notrun", text: "Not run" },
         line: { text: "No build yet" },
         file: pdfOf(file),
       };
     case "building":
       return {
-        chip: { className: "chip chip-selected", text: "Building" },
-        line: { text: "Building…" },
-        file: pdfOf(file),
+        kind: "building",
+        chip: {
+          className: "chip chip-selected",
+          text: "Building",
+          icon: "refresh",
+          iconClass: "spin",
+        },
+        line: build.tool === undefined ? "Building…" : `Building with ${build.tool}…`,
+        notes: ["The PDF is replaced only when the build ends well."],
+        busy: `${file} is already being built. Build PDF is available again when this build ends.`,
+        button: { label: "Build PDF", title: `${file} is already being built` },
       };
     case "unavailable":
       return {
-        chip: { className: "chip chip-inconclusive", text: "Unavailable" },
-        line: { icon: "alert", text: NO_TOOLCHAIN },
-        file: pdfOf(file),
+        kind: "unavailable",
+        chip: { className: "chip chip-inconclusive", text: "Unavailable", icon: "alert" },
+        title: "No LaTeX tool found",
+        body: [
+          "Building needs ",
+          { code: "latexmk" },
+          " or ",
+          { code: "Tectonic" },
+          ", and neither is on this computer’s PATH. The application does not install them. Install one of them, then build again.",
+        ],
+        button: "Build PDF",
       };
-    case "failed":
+    case "failed": {
+      const timeout = build.cause === "timeout";
+      const log =
+        build.log === ""
+          ? undefined
+          : {
+              text: build.logTruncated ? `[...] (start of the log cut)\n${build.log}` : build.log,
+              label: build.logTruncated
+                ? `Build log, last ${LOG_LIMIT}. Scrollable.`
+                : "Build log. Scrollable.",
+              ...(build.logTruncated
+                ? {
+                    cut: `The start of the log was cut. This shows the last ${LOG_LIMIT.replace(" ", "\u00a0")}.`,
+                  }
+                : {}),
+            };
       return {
-        chip: { className: "chip chip-refuted", text: "Failed" },
-        line: { icon: "alert", text: build.message },
-        file: pdfOf(file),
+        kind: "failed",
+        chip: {
+          className: "chip chip-refuted",
+          text: timeout ? "Timed out" : "Failed",
+          icon: "x-circle",
+        },
+        title: timeout ? "The build took too long" : "The build failed",
+        sentence: timeout
+          ? `${build.message} and made no PDF. Look at the end of the log for a step that repeats, then build again.`
+          : build.cause === "exit"
+            ? `${stated(build.message)} No new PDF was made. Fix the errors below, then build again.`
+            : stated(build.message),
+        ...(build.tool === undefined || build.durationMs === undefined
+          ? {}
+          : { meta: { tool: build.tool, figure: `${seconds(build.durationMs)}\u00a0s` } }),
+        errors: build.errors.map(errorLine),
+        noErrors: build.errors.length === 0 && build.log !== "",
+        ...(log === undefined ? {} : { log }),
+        button: FAILED_BUTTON,
       };
+    }
     case "built":
       return {
+        kind: "summary",
         chip: { className: "chip chip-supported", text: "Succeeded", icon: "check-circle" },
         line: {
           icon: "check-circle",
@@ -137,13 +315,21 @@ export function panelOf(build: Build, file: string, pages: number | undefined): 
   }
 }
 
-/** The build's item in the status bar (files-manuscript.html: "build ✓ 2.1 s", titled "Last build: latexmk, 2.1 s"). */
-export function statusOf(build: Build): StatusItem & { iconClass?: string } {
+/** The build's item in the status bar (files-manuscript.html: "build ✓ 2.1 s", titled "Last build: latexmk, 2.1 s"; files-manuscript-build.html for the rest). `iconClass` is what the mockup puts on the item: the icon carries it here. */
+export function statusOf(build: Build, file: string): StatusItem & { iconClass?: string } {
   switch (build.state) {
     case "idle":
       return { icon: "hammer", text: "no build yet", title: "No build has run in this session" };
     case "building":
-      return { icon: "hammer", text: "building…", title: "Building the PDF" };
+      return {
+        icon: "refresh",
+        iconClass: "spin",
+        text: "building…",
+        title:
+          build.tool === undefined
+            ? `Building ${pdfOf(file)}`
+            : `Building ${pdfOf(file)} with ${build.tool}`,
+      };
     case "built": {
       // The mockup keeps the unit with the number in the item and writes a plain space in its title.
       const time = seconds(build.durationMs);
@@ -154,30 +340,98 @@ export function statusOf(build: Build): StatusItem & { iconClass?: string } {
         title: `Last build: ${build.tool}, ${time} s`,
       };
     }
-    case "failed":
-      return { icon: "alert", text: "build failed", title: build.message };
+    case "failed": {
+      const timeout = build.cause === "timeout";
+      return {
+        icon: "x-circle",
+        iconClass: "is-err",
+        text: timeout ? "build ✗ timed out" : "build ✗ failed",
+        title: `Last build ${timeout ? "timed out" : "failed"}: ${build.message}. Open the Build panel for the log.`,
+      };
+    }
     case "unavailable":
-      return { icon: "alert", text: "build unavailable", title: build.reason };
+      return {
+        icon: "alert",
+        iconClass: "is-warn",
+        text: "build unavailable",
+        title: "Cannot build: neither latexmk nor Tectonic is installed.",
+      };
   }
 }
 
+/** The Build button of the viewer's head: its title says what it builds with, and it cannot be pressed while the file is being built. */
+export function toolbarOf(build: Build, file: string): { title: string; disabled: boolean } {
+  if (build.state === "building")
+    return { title: `${file} is already being built`, disabled: true };
+  if (build.state === "unavailable")
+    return { title: "Build PDF (needs latexmk or Tectonic)", disabled: false };
+  const tool = toolOf(build);
+  return { title: tool === undefined ? "Build PDF" : `Build PDF (${tool})`, disabled: false };
+}
+
+/** A pane with no PDF to show: the mockup's icon, "No PDF yet" and why. */
+export interface NoPdf {
+  kind: "none";
+  icon: IconName;
+  title: string;
+  text: string;
+}
+const NO_PDF_STOPPED: NoPdf = {
+  kind: "none",
+  icon: "x-circle",
+  title: "No PDF yet",
+  text: "The build was stopped before it made a PDF. The build panel says why.",
+};
+
 export type PaneView =
   | { kind: "pdf"; target: { path: string }; name: string }
-  | { kind: "empty"; text: string }
-  | { kind: "unavailable"; title: string; reason: string }
-  | { kind: "failed"; message: string };
+  /** The PDF beside the .tex from the last good build, marked out of date; `none` is what the pane says when there is not one. */
+  | { kind: "previous"; target: { path: string }; name: string; note: string; none: NoPdf | Empty }
+  | NoPdf
+  | Empty;
+interface Empty {
+  kind: "empty";
+  text: string;
+}
 
-/** What the PDF pane shows for a build: the built PDF (opened by its project path, as the Reader opens a file of the project), or why not. */
-export function paneOf(build: Build, file: string): PaneView {
+/**
+ * What the PDF pane shows for a build: the built PDF (opened by its project path, as the Reader opens a file of the project),
+ * the PDF the last good build left beside the `.tex` while a build runs or has failed (the pane finds out whether there is one
+ * by opening it), or why there is none. `path` is the `.tex`'s project path.
+ */
+export function paneOf(build: Build, path: string): PaneView {
+  const beside = pdfOf(path);
   switch (build.state) {
     case "idle":
-      return { kind: "empty", text: `No PDF yet. Build asks the server to compile ${file}.` };
+      return {
+        kind: "empty",
+        text: `No PDF yet. Build asks the server to compile ${nameOf(path)}.`,
+      };
     case "building":
-      return { kind: "empty", text: "Building…" };
+      return {
+        kind: "previous",
+        target: { path: beside },
+        name: nameOf(beside),
+        note: "A new PDF is being built. Until it is ready, this is the PDF from the last successful build.",
+        none: { kind: "empty", text: "Building…" },
+      };
     case "unavailable":
-      return { kind: "unavailable", title: NO_TOOLCHAIN, reason: build.reason };
+      return {
+        kind: "none",
+        icon: "alert",
+        title: "No PDF yet",
+        text: "A PDF needs latexmk or Tectonic, and neither was found. The build panel says what to do.",
+      };
     case "failed":
-      return { kind: "failed", message: build.message };
+      return build.cause === "timeout"
+        ? NO_PDF_STOPPED
+        : {
+            kind: "previous",
+            target: { path: beside },
+            name: nameOf(beside),
+            note: "The last build failed. This is the PDF from the last successful build, so it does not show your latest changes.",
+            none: NO_PDF_STOPPED,
+          };
     case "built":
       return { kind: "pdf", target: { path: build.pdf }, name: nameOf(build.pdf) };
   }

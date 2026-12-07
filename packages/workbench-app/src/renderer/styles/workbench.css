@@ -36,7 +36,9 @@ a.btn { text-decoration: none; }
   background: var(--surface); color: var(--ink); font-size: var(--text-md);
 }
 .notice .i { margin-top: 2px; }
-.notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); color: var(--refuted); }
+/* The red notice as the mockups draw it (library.css, files-manuscript-build.css): the border and the ground are red, the icon too, the words stay ink. */
+.notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); }
+.notice.is-error > .i { color: var(--refuted); }
 .mgr > .notice, .imp > .notice { margin: 0; }
 
 .empty { margin: 0; padding: var(--s-4); color: var(--ink-muted); }

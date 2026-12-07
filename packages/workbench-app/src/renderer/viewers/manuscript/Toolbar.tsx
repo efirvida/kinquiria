@@ -1,8 +1,9 @@
 import { Icon } from "../../ui/Icon";
-import type { Build } from "./build";
+import { type Build, toolbarOf } from "./build";
 
-/** What the manuscript puts in the viewer's head beside Copy path: the mode switch and Build (files-manuscript.html). */
-export function Toolbar({ build, onBuild }: { build: Build; onBuild(): void }) {
+/** What the manuscript puts in the viewer's head beside Copy path: the mode switch and Build (files-manuscript.html, files-manuscript-build.html). */
+export function Toolbar({ file, build, onBuild }: { file: string; build: Build; onBuild(): void }) {
+  const button = toolbarOf(build, file);
   return (
     <>
       {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the mode switch as a div with role="group" */}
@@ -24,9 +25,9 @@ export function Toolbar({ build, onBuild }: { build: Build; onBuild(): void }) {
       <button
         className="btn"
         type="button"
-        title="Build PDF (latexmk)"
-        disabled={build.state === "building"}
-        onClick={onBuild}
+        title={button.title}
+        {...(button.disabled ? { "aria-disabled": true } : {})}
+        onClick={button.disabled ? undefined : onBuild}
       >
         <Icon name="hammer" />
         Build

@@ -17,6 +17,7 @@ import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
 import { type FilesManuscriptState, openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
+import { type BuildParityState, driveBuildState, release } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
 import { type InboxDraft, recordInboxDocuments } from "../../../packages/library/dist/index.js";
@@ -84,6 +85,8 @@ const screens = [
   { screen: "files manuscript complete", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#complete" },
   { screen: "files manuscript comments", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#comments" },
   { screen: "files manuscript build", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#build" },
+  // The build states (files-manuscript-build.html): a build that failed, was stopped at its limit, had no toolchain, is running, and worked.
+  ...(["failed", "timeout", "unavailable", "building", "built"] as const).map((state) => ({ screen: `files manuscript build ${state}`, mockup: "files-manuscript-build.html", route: "#/files", mockupHash: `#${state}` })),
   { screen: "files manuscript agent", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#agent" },
   { screen: "map", mockup: "map.html", route: "#/map" },
   { screen: "notebook", mockup: "notebook.html", route: "#/notebook" },
@@ -390,6 +393,8 @@ for (const pair of screens) {
         await openFilesTextParity(page, app.fixture.projectDir, filesText);
       } else if (filesManuscript !== undefined) {
         await openManuscriptParity(page, filesManuscript);
+        const buildState = pair.screen.split(" ")[3] as BuildParityState | undefined;
+        if (buildState !== undefined) await driveBuildState(page, app, buildState);
       } else if (pair.screen === "reader") {
         await expect(page.locator('.rd-slot[data-page="1"] .rd-text')).toContainText("Fatigue tests");
         // The mockup is on page 2 with one highlight selected: a person goes to page 2, marks a passage and opens its row.
@@ -541,13 +546,16 @@ for (const pair of screens) {
       const actual = await inventory(page, infoResult.projectName, { ...allMockupSymbols(), ...mock.symbols });
       const differences = compare(mock.items, actual.items, result.honestUnavailable);
       result.unavailable = result.honestUnavailable.length;
-      const checked = applyAllowlist(pair.screen, differences, allowlist);
+      // The build states of files-manuscript-build.html share the page's host chrome (tabs, comment gutters, the splitters) with files-manuscript.html#build:
+      // they take that screen's allowances, none of their own. Each state shows a subset of them, so unused ones are not stale there.
+      const allowanceScreen = pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen;
+      const checked = applyAllowlist(allowanceScreen, differences, allowlist);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;
       result.extra = checked.remaining.filter((d) => d.kind === "extra").length;
       result.status = result.missing + result.extra ? "drift" : "match";
       await info.attach("parity-inventory", { body: JSON.stringify({ mock: mock.items, app: actual.items, differences, honestUnavailable: result.honestUnavailable, stale: checked.stale }, null, 2), contentType: "application/json" });
-      expect.soft(checked.stale, "stale parity allowances").toEqual([]);
+      expect.soft(allowanceScreen === pair.screen ? checked.stale : [], "stale parity allowances").toEqual([]);
       expect.soft(blocked, "mockup remote requests").toEqual([]);
       expect.soft(seen.forbidden, "app remote requests").toEqual([]);
       expect(checked.remaining.map((d) => `${d.kind}: ${d.item}`), `Structural drift: ${pair.screen} (${info.project.name})`).toEqual([]);
@@ -555,6 +563,8 @@ for (const pair of screens) {
       if (result.status === "error") result.error = error instanceof Error ? error.message : String(error);
       throw error;
     } finally {
+      // The running build of files-manuscript-build.html#building is held by a stand-in until it is let go.
+      if (pair.screen === "files manuscript build building") await release(app);
       mkdirSync(info.outputDir, { recursive: true });
       writeFileSync(info.outputPath("parity-result.json"), JSON.stringify(result));
       await context.close();

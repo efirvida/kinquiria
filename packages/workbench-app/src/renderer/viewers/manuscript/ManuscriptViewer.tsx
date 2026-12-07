@@ -28,7 +28,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const name = baseName(path);
   const editor = useRef<TextEditorHandle>(null);
   const [line, setLine] = useState(1);
-  const { build, run } = useBuild(host, path);
+  const { build, serial, run } = useBuild(host, path);
   const [pages, setPages] = useState<number>();
   const found = useProposals(host, path, document.revision);
   const outline = useOutline(host, document);
@@ -70,7 +70,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const waiting = waitingOf(found.proposals).length;
   const status = useMemo<readonly StatusItem[]>(
     () => [
-      statusOf(build),
+      statusOf(build, name),
       {
         icon: "sparkle",
         text: `${waiting} agent proposal${waiting === 1 ? "" : "s"} pending`,
@@ -83,7 +83,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
         disabled: true,
       },
     ],
-    [build, waiting],
+    [build, name, waiting],
   );
 
   const contribution = useMemo<LiveContributions>(
@@ -95,7 +95,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
           children: <Outline path={path} outline={outline} onGoTo={goTo} />,
         },
       ],
-      toolbar: <Toolbar build={build} onBuild={run} />,
+      toolbar: <Toolbar file={name} build={build} onBuild={run} />,
       dock: {
         initial: "proposals",
         tabs: [
@@ -218,7 +218,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
             </div>
           </div>
         </section>
-        <PdfPane file={name} line={line} build={build} onPages={setPages} />
+        <PdfPane path={path} line={line} build={build} serial={serial} onPages={setPages} />
       </div>
       {deciding && (
         <DecideDialog

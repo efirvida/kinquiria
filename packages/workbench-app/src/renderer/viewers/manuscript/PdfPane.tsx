@@ -3,7 +3,7 @@ import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
 import { FALLBACK_SIZE, ReaderPages, type Size } from "../../views/reader/ReaderPages";
 import { useOpenPdf } from "../../views/reader/useReader";
-import { type Build, paneOf } from "./build";
+import { type Build, type NoPdf, paneOf } from "./build";
 import "../../../../../../docs/design/mockups/reader.css";
 import "../../views/reader/chrome.css";
 
@@ -14,37 +14,88 @@ const matchesNone = () => NO_MATCHES;
 const nothing = () => undefined;
 const noOverlay = () => null;
 
-/** The pane's head as files-manuscript.html draws it: the PDF's name, `children` (the page count), the "synced to line" chip. */
-function Head({ name, line, children }: { name: string; line: number; children?: ReactNode }) {
+/** The pane's head as files-manuscript.html draws it: the PDF's name, `children` (the page count), then the chip that says where the PDF stands. */
+function Head({ name, children, chip }: { name: string; children?: ReactNode; chip: ReactNode }) {
   return (
     <div className="pane-head">
       <span className="path">{name}</span>
       {children}
       <span className="grow" />
-      <span
-        className="chip chip-notrun"
-        {...unavailable("Following the cursor in the PDF (SyncTeX)")}
-      >
-        <Icon name="refresh" />
-        Synced to line <span className="tnum">{line}</span>
-      </span>
+      {chip}
     </div>
   );
 }
 
+/** The "synced to line" chip: SyncTeX follows the cursor only with a toolchain this app does not drive, so it is drawn unavailable. */
+function Synced({ line }: { line: number }) {
+  return (
+    <span
+      className="chip chip-notrun"
+      {...unavailable("Following the cursor in the PDF (SyncTeX)")}
+    >
+      <Icon name="refresh" />
+      Synced to line <span className="tnum">{line}</span>
+    </span>
+  );
+}
+
+/** files-manuscript-build.html: the PDF is not the current source's. */
+function OutOfDate() {
+  return (
+    <span className="chip chip-inconclusive" title="This PDF does not show the current source">
+      <Icon name="clock" />
+      Out of date
+    </span>
+  );
+}
+
+/** A pane with no PDF, as files-manuscript-build.html draws it (#timeout, #unavailable). */
+function NonePane({ name, view }: { name: string; view: NoPdf }) {
+  return (
+    <section className="pane" aria-label="PDF preview">
+      <Head
+        name={name}
+        chip={
+          <span className="chip chip-notrun">
+            <Icon name="file" />
+            No PDF
+          </span>
+        }
+      />
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup names the focusable scroll area with aria-label on the div */}
+      <div
+        className="pdf-gutter pdf-none"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the mockup's .pdf-gutter is a focusable scroll area (tabindex 0)
+        tabIndex={0}
+        aria-label="No PDF"
+      >
+        <div className="pdf-empty">
+          <Icon name={view.icon} size="lg" />
+          <h2>{view.title}</h2>
+          <p>{view.text}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /**
- * The built PDF, opened the way the Reader opens a file of the project (`useOpenPdf` by path) and drawn by the Reader's own
- * page column (`ReaderPages`), fitted to the pane's width. It tells its owner how many pages the PDF has.
+ * A PDF of the project, opened the way the Reader opens a file of the project (`useOpenPdf` by path) and drawn by the Reader's
+ * own page column (`ReaderPages`), fitted to the pane's width. It tells its owner how many pages the PDF has. The PDF the build
+ * has just made is `built`; the one an earlier build left beside the .tex, while a build runs or has failed, is `previous`: it
+ * carries `note` and the "Out of date" chip, and when there is no such file the pane says `none` instead.
  */
-function BuiltPane({
+function PdfView({
   path,
   name,
   line,
+  previous,
   onPages,
 }: {
   path: string;
   name: string;
   line: number;
+  previous?: { note: string; none: NoPdf | { kind: "empty"; text: string } };
   onPages(pages: number | undefined): void;
 }) {
   const target = useRef({ path }).current;
@@ -91,11 +142,28 @@ function BuiltPane({
 
   const shown = pdf === undefined ? undefined : Math.min(Math.max(1, page), pdf.pages);
   const count = pdf === undefined || shown === undefined ? "" : `page ${shown} of ${pdf.pages}`;
+  // A previous PDF that is not there is the build's news, not a failure of the pane.
+  if (previous !== undefined && opening.state === "failed")
+    return previous.none.kind === "none" ? (
+      <NonePane name={name} view={previous.none} />
+    ) : (
+      <EmptyPane name={name} line={line} text={previous.none.text} />
+    );
+  const old = previous !== undefined && pdf !== undefined;
   return (
     <section className="pane" aria-label="PDF preview">
-      <Head name={name} line={line}>
+      <Head
+        name={name}
+        chip={previous === undefined ? <Synced line={line} /> : old ? <OutOfDate /> : null}
+      >
         {count !== "" && <span className="muted tnum">{count}</span>}
       </Head>
+      {old && (
+        <div className="notice is-warn pdf-note" role="status">
+          <Icon name="clock" />
+          <p>{previous.note}</p>
+        </div>
+      )}
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup names the scroll area ("PDF page 1 of 9") with aria-label on the div */}
       <div
         className="pdf-gutter"
@@ -143,46 +211,64 @@ function BuiltPane({
   );
 }
 
-/**
- * The PDF preview as files-manuscript.html draws it: the PDF's name, the page count and the "synced to line" chip, then the
- * pages. A built PDF is shown by the Reader's own components; a build that has not made one says why, in words. SyncTeX
- * follows the cursor only with a toolchain this app does not drive, so the chip is drawn unavailable.
- */
-export function PdfPane({
-  file,
-  line,
-  build,
-  onPages,
-}: {
-  file: string;
-  line: number;
-  build: Build;
-  onPages(pages: number | undefined): void;
-}) {
-  const view = paneOf(build, file);
-  if (view.kind === "pdf")
-    return <BuiltPane path={view.target.path} name={view.name} line={line} onPages={onPages} />;
+/** The pane before a build, and while one runs with no PDF beside the .tex: a sentence in words. */
+function EmptyPane({ name, line, text }: { name: string; line: number; text: string }) {
   return (
     <section className="pane" aria-label="PDF preview">
-      <Head name={file.replace(/\.tex$/i, ".pdf")} line={line} />
+      <Head name={name} chip={<Synced line={line} />} />
       <div className="pane-body pdf-state" aria-live="polite">
-        {view.kind === "empty" && <p className="empty">{view.text}</p>}
-        {view.kind === "unavailable" && (
-          <div className="notice is-warn">
-            <Icon name="alert" />
-            <div>
-              <p className="build-title">{view.title}</p>
-              <p className="meta">{view.reason}</p>
-            </div>
-          </div>
-        )}
-        {view.kind === "failed" && (
-          <p className="notice is-error">
-            <Icon name="alert" />
-            {view.message}
-          </p>
-        )}
+        <p className="empty">{text}</p>
       </div>
     </section>
   );
 }
+
+/**
+ * The PDF preview as files-manuscript.html and files-manuscript-build.html draw it: the PDF's name and the page count, the chip
+ * that says where the PDF stands (synced, out of date, none), then the pages. A built PDF, and the previous one while a build
+ * runs or has failed, are shown by the Reader's own components; a build that made none says why, in words. `serial` counts the
+ * build's answers: the PDF is opened again after each one.
+ */
+export function PdfPane({
+  path,
+  line,
+  build,
+  serial,
+  onPages,
+}: {
+  /** The .tex's project path. */
+  path: string;
+  line: number;
+  build: Build;
+  serial: number;
+  onPages(pages: number | undefined): void;
+}) {
+  const view = paneOf(build, path);
+  const named = pdfName(path);
+  if (view.kind === "pdf")
+    return (
+      <PdfView
+        key={`${serial}:${view.target.path}`}
+        path={view.target.path}
+        name={view.name}
+        line={line}
+        onPages={onPages}
+      />
+    );
+  if (view.kind === "previous")
+    return (
+      <PdfView
+        key={`${serial}:${view.target.path}`}
+        path={view.target.path}
+        name={view.name}
+        line={line}
+        previous={{ note: view.note, none: view.none }}
+        onPages={onPages}
+      />
+    );
+  if (view.kind === "none") return <NonePane name={named} view={view} />;
+  return <EmptyPane name={named} line={line} text={view.text} />;
+}
+
+const pdfName = (path: string): string =>
+  (path.split("/").at(-1) ?? path).replace(/\.tex$/i, ".pdf");

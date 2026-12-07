@@ -96,7 +96,7 @@ test("every request and event of a walk through the manuscript viewer honours th
   await dock.getByRole("tab", { name: "Build" }).click();
   await dock.getByRole("button", { name: "Build PDF", exact: true }).click();
   await expect(
-    page.getByRole("region", { name: "PDF preview" }).getByText("TeX toolchain not available in this build"),
+    page.getByRole("region", { name: "PDF preview" }).getByRole("heading", { name: "No PDF yet" }),
   ).toBeVisible();
   await log.settle();
 

@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { chmod, mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
+import { fakeLatexmk, PAGES, release, started, stubTimeout } from "./manuscript-build-fake.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 import { openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
 import { guardNetwork } from "./network.ts";
@@ -12,66 +12,9 @@ import { startServer } from "./server.ts";
 /**
  * T4.1: `manuscript.build` is real, and the manuscript viewer shows what came of it. This machine has no latexmk or Tectonic, so a
  * fake `latexmk` is put on the server's PATH: it writes a small valid PDF and exits 0, or prints a LaTeX error and exits 1.
- * With T41_SHOTS set, the Build panel is photographed beside files-manuscript.html#build, in both themes, into .playwright-mcp/t41/.
+ * T4.1b: the states files-manuscript-build.html draws (#failed, #timeout, #unavailable, #building, #built) are built from the server's own
+ * answers. With T41_SHOTS set, the app is photographed beside that page, in both themes, into .playwright-mcp/t41b/.
  */
-
-const PAGES = 9;
-
-/** A valid PDF of `PAGES` pages of Letter size, each with a line of text, written with its cross-reference table. */
-function samplePdf(): string {
-  const objects: string[] = [];
-  const kids = Array.from({ length: PAGES }, (_, index) => 4 + index * 2);
-  objects.push("<< /Type /Catalog /Pages 2 0 R >>");
-  objects.push(`<< /Type /Pages /Kids [${kids.map((id) => `${id} 0 R`).join(" ")}] /Count ${PAGES} >>`);
-  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>");
-  for (let index = 0; index < PAGES; index++) {
-    const stream = `BT /F1 20 Tf 72 700 Td (Fatigue life of bonded joints, page ${index + 1}) Tj ET`;
-    objects.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + index * 2} 0 R >>`,
-    );
-    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-  }
-  let body = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  objects.forEach((object, index) => {
-    offsets.push(body.length);
-    body += `${index + 1} 0 obj\n${object}\nendobj\n`;
-  });
-  const xref = body.length;
-  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (const offset of offsets) body += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return body;
-}
-
-/** The server's PATH is one directory (`<temp>/bin`); `latexmk` goes there. Only shell builtins are used: nothing else is on that PATH. */
-async function fakeLatexmk(app: LibraryApp, outcome: "built" | "failed"): Promise<void> {
-  const bin = join(dirname(app.credentialsPath), "bin");
-  await mkdir(bin, { recursive: true });
-  const script =
-    outcome === "built"
-      ? `#!/bin/sh
-for arg in "$@"; do
-  case "$arg" in -outdir=*) out="\${arg#-outdir=}";; esac
-  file="$arg"
-done
-stem="\${file%.tex}"
-i=0
-while [ $i -lt 700000 ]; do i=$((i+1)); done
-printf '%s' '${samplePdf()}' > "$out/$stem.pdf"
-echo "This is pdfTeX (a stand-in latexmk for the tests)"
-exit 0
-`
-      : `#!/bin/sh
-echo "This is pdfTeX (a stand-in latexmk for the tests)"
-echo "./main.tex:12: Undefined control sequence."
-echo "! Undefined control sequence."
-echo "l.12 \\\\oops"
-exit 1
-`;
-  await writeFile(join(bin, "latexmk"), script);
-  await chmod(join(bin, "latexmk"), 0o755);
-}
 
 /** files-manuscript.html draws "5 changed" in the status bar: a git project with that many changes. */
 function seedChanges(dir: string): void {
@@ -104,76 +47,235 @@ async function open(page: Page, app: LibraryApp, theme: string): Promise<void> {
   await dock(page).getByRole("button", { name: "Build PDF" }).waitFor();
 }
 
+const buildButton = (page: Page) => dock(page).getByRole("button", { name: /^Build PDF/ });
+const card = (page: Page) => dock(page).getByRole("article", { name: "Last build" });
+
 test("a build that worked shows the mockup's build line, the status item and the PDF in the pane", async ({ page, app }, info) => {
   await fakeLatexmk(app, "built");
   await open(page, app, info.project.name);
   await expect(dock(page).getByText("No build yet")).toBeVisible();
-  await dock(page).getByRole("button", { name: "Build PDF" }).click();
+  await buildButton(page).click();
 
-  const card = dock(page).getByRole("article", { name: "Last build" });
   await expect(dock(page).getByText("Succeeded", { exact: true })).toBeVisible();
-  await expect(card.locator(".build-line")).toHaveText(/^Last build: latexmk, \d+\.\d s$/);
-  await expect(card.locator(".build-line .i")).toHaveClass(/is-on/);
-  await expect(card.getByText(`main.pdf · ${PAGES} pages`)).toBeVisible();
+  await expect(card(page).locator(".build-line")).toHaveText(/^Last build: latexmk, \d+\.\d\ss$/);
+  await expect(card(page).locator(".build-line .i")).toHaveClass(/is-on/);
+  await expect(card(page).getByText(`main.pdf · ${PAGES} pages`)).toBeVisible();
 
-  const item = bar(page).getByRole("button", { name: /^build ✓ \d+\.\d s$/ });
+  const item = bar(page).getByRole("button", { name: /^build ✓ \d+\.\d\ss$/ });
   await expect(item).toBeVisible();
-  await expect(item).toHaveAttribute("title", /^Last build: latexmk, \d+\.\d s$/);
+  await expect(item).toHaveAttribute("title", /^Last build: latexmk, \d+\.\d\ss$/);
+  await expect(page.getByRole("button", { name: "Build", exact: true })).toHaveAttribute("title", "Build PDF (latexmk)");
 
   // The built PDF is the Reader's own page column: a canvas per drawn page, the page count in the head and in the scroll area's name.
-  await expect(pane(page).locator("canvas.rd-canvas").first()).toBeVisible();
+  await expect(pane(page).locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
   await expect(pane(page).getByText(`page 1 of ${PAGES}`, { exact: true })).toBeVisible();
   await expect(pane(page).getByLabel(`PDF page 1 of ${PAGES}`)).toBeVisible();
   await expect(pane(page).getByText("main.pdf", { exact: true })).toBeVisible();
+  await expect(pane(page).getByText("Out of date")).toHaveCount(0);
 
   if (process.env.T41_SHOTS) await photograph(page, info.project.name, "built");
 });
 
-test("a build that failed says why in the Build panel, the PDF pane and the status bar", async ({ page, app }, info) => {
+test("#failed: a build that exits with LaTeX errors says why in the panel, lists the error lines and the log, and the pane has no PDF", async ({ page, app }, info) => {
   await fakeLatexmk(app, "failed");
   await open(page, app, info.project.name);
-  await dock(page).getByRole("button", { name: "Build PDF" }).click();
+  await buildButton(page).click();
+
   await expect(dock(page).getByText("Failed", { exact: true })).toBeVisible();
-  await expect(dock(page).getByRole("article", { name: "Last build" }).getByText("latexmk stopped with exit status 1")).toBeVisible();
-  await expect(pane(page).getByText("latexmk stopped with exit status 1")).toBeVisible();
-  await expect(bar(page).getByRole("button", { name: "build failed" })).toHaveAttribute("title", "latexmk stopped with exit status 1");
+  const notice = card(page).getByRole("alert");
+  await expect(notice).toContainText("The build failed");
+  await expect(notice).toContainText("latexmk stopped with exit status 1. No new PDF was made. Fix the errors below, then build again.");
+  await expect(card(page).locator(".build-meta").first()).toHaveText(/^Tool: latexmk · \d+\.\d\ss$/);
+  // The error lines are the server's, as given; `file:line` is the mockup's code.
+  const errors = card(page).getByRole("list", { name: "Errors found in the log" });
+  await expect(errors.getByRole("listitem")).toHaveCount(3);
+  await expect(errors.getByRole("listitem").nth(0)).toHaveText("./main.tex:12 Undefined control sequence.");
+  await expect(errors.getByRole("listitem").nth(0).locator("code")).toHaveText("./main.tex:12");
+  await expect(errors.getByRole("listitem").nth(1).locator("code")).toHaveText("! Undefined control sequence. l.12 \\oops");
+  const log = card(page).getByRole("region", { name: "Build log. Scrollable." });
+  await expect(log).toContainText("This is pdfTeX (a stand-in latexmk for the tests)");
+  // Short log: the start was not cut, so nothing says it was.
+  await expect(card(page).getByText(/start of the log was cut/)).toHaveCount(0);
+  await expect(card(page).getByRole("button", { name: "Build PDF again" })).toBeVisible();
+
+  const item = bar(page).getByRole("button", { name: "build ✗ failed" });
+  await expect(item).toHaveAttribute("title", "Last build failed: latexmk stopped with exit status 1. Open the Build panel for the log.");
+  await expect(item).toHaveCSS("font-weight", "600");
+  await expect(page.getByRole("button", { name: "Build", exact: true })).toHaveAttribute("title", "Build PDF (latexmk)");
+
+  // No PDF was ever made beside main.tex: the pane says so.
+  await expect(pane(page).getByLabel("No PDF")).toBeVisible();
+  await expect(pane(page).getByRole("heading", { name: "No PDF yet" })).toBeVisible();
+  await expect(pane(page).locator(".pane-head .chip", { hasText: "No PDF" })).toBeVisible();
   await expect(pane(page).locator("canvas")).toHaveCount(0);
+});
+
+test("#failed with a log longer than the server keeps: the log says its start was cut, and is a scrollable region", async ({ page, app }, info) => {
+  await fakeLatexmk(app, "long");
+  await open(page, app, info.project.name);
+  await buildButton(page).click();
+  await expect(dock(page).getByText("Failed", { exact: true })).toBeVisible();
+  await expect(card(page).getByText("The start of the log was cut. This shows the last 256\u00a0KiB.")).toBeVisible();
+  const log = card(page).getByRole("region", { name: "Build log, last 256 KiB. Scrollable." });
+  await expect(log).toBeVisible();
+  await expect(log).toContainText("[...] (start of the log cut)");
+  // The errors printed last are still in what is kept.
+  await expect(log).toContainText("Missing $ inserted.");
+  expect(await log.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect(log).toHaveAttribute("tabindex", "0");
+});
+
+test("#failed after a good build: the PDF beside main.tex stays, marked Out of date, with the note", async ({ page, app }, info) => {
+  await fakeLatexmk(app, "built");
+  await open(page, app, info.project.name);
+  await buildButton(page).click();
+  await expect(pane(page).locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
+  await expect(pane(page).getByText("Synced to line")).toBeVisible();
+
+  await fakeLatexmk(app, "long");
+  await buildButton(page).click();
+  await expect(dock(page).getByText("Failed", { exact: true })).toBeVisible();
+  await expect(pane(page).locator(".pane-head .chip", { hasText: "Out of date" })).toHaveAttribute("title", "This PDF does not show the current source");
+  await expect(pane(page).getByRole("status")).toHaveText("The last build failed. This is the PDF from the last successful build, so it does not show your latest changes.");
+  await expect(pane(page).locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
+  await expect(pane(page).getByText(`page 1 of ${PAGES}`, { exact: true })).toBeVisible();
+  await expect(pane(page).getByText("Synced to line")).toHaveCount(0);
+  await expect(pane(page).getByLabel("No PDF")).toHaveCount(0);
   if (process.env.T41_SHOTS) await photograph(page, info.project.name, "failed");
 });
 
-test("a second Build while one runs is refused and the state says so in words", async ({ page, app }, info) => {
-  await fakeLatexmk(app, "built");
+test("#unavailable: with no latexmk or Tectonic on the PATH the panel, the pane, the status bar and the button say so", async ({ page, app }, info) => {
   await open(page, app, info.project.name);
-  const first = app.call("manuscript.build", { path: "manuscript/main.tex" });
-  await expect(async () => {
-    await expect(app.call("manuscript.build", { path: "manuscript/main.tex" })).rejects.toThrow(/already being built/);
-  }).toPass({ timeout: 10_000 });
-  await first;
+  await buildButton(page).click();
+
+  await expect(dock(page).getByText("Unavailable", { exact: true })).toBeVisible();
+  const notice = card(page).getByRole("alert");
+  await expect(notice).toContainText("No LaTeX tool found");
+  await expect(notice).toContainText("Building needs latexmk or Tectonic, and neither is on this computer’s PATH. The application does not install them. Install one of them, then build again.");
+  await expect(notice.locator("code")).toHaveText(["latexmk", "Tectonic"]);
+  await expect(card(page).getByRole("button", { name: "Build PDF", exact: true })).toBeVisible();
+
+  const item = bar(page).getByRole("button", { name: "build unavailable" });
+  await expect(item).toHaveAttribute("title", "Cannot build: neither latexmk nor Tectonic is installed.");
+  await expect(page.getByRole("button", { name: "Build", exact: true })).toHaveAttribute("title", "Build PDF (needs latexmk or Tectonic)");
+  await expect(pane(page).getByLabel("No PDF")).toBeVisible();
+  await expect(pane(page).getByText("A PDF needs latexmk or Tectonic, and neither was found. The build panel says what to do.")).toBeVisible();
+  if (process.env.T41_SHOTS) await photograph(page, info.project.name, "unavailable");
 });
 
-/** The app's Build panel and the mockup's, one beside the other. */
-async function photograph(page: Page, theme: string, state: "built" | "failed"): Promise<void> {
-  const out = join(root, ".playwright-mcp/t41");
+test("#building: while a build runs the panel, the status bar and the buttons say so, and the build then ends well", async ({ page, app }, info) => {
+  await fakeLatexmk(app, "held");
+  await open(page, app, info.project.name);
+  await buildButton(page).click();
+
+  await expect(dock(page).getByText("Building", { exact: true })).toBeVisible();
+  await expect(card(page).getByRole("status")).toHaveText("Building…");
+  await expect(card(page).getByText("The PDF is replaced only when the build ends well.")).toBeVisible();
+  await expect(card(page).getByText("main.tex is already being built. Build PDF is available again when this build ends.")).toBeVisible();
+  const button = card(page).getByRole("button", { name: "Build PDF" });
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+  await expect(button).toHaveAttribute("title", "main.tex is already being built");
+  const toolbar = page.getByRole("button", { name: "Build", exact: true });
+  await expect(toolbar).toHaveAttribute("aria-disabled", "true");
+  await expect(toolbar).toHaveAttribute("title", "main.tex is already being built");
+  await expect(bar(page).getByRole("button", { name: "building…" })).toHaveAttribute("title", "Building main.pdf");
+  // No PDF beside main.tex yet: the pane has nothing of an older build to keep.
+  await expect(pane(page).locator("canvas")).toHaveCount(0);
+
+  await release(app);
+  await expect(dock(page).getByText("Succeeded", { exact: true })).toBeVisible();
+  await expect(pane(page).locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
+  await expect(bar(page).getByRole("button", { name: /^build ✓/ })).toBeVisible();
+});
+
+test("#building with an older PDF beside main.tex: the PDF stays, marked Out of date, until the new one is ready", async ({ page, app }, info) => {
+  await fakeLatexmk(app, "built");
+  await open(page, app, info.project.name);
+  await buildButton(page).click();
+  await expect(pane(page).locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
+
+  await fakeLatexmk(app, "held");
+  await buildButton(page).click();
+  await expect(dock(page).getByText("Building", { exact: true })).toBeVisible();
+  await expect(pane(page).getByRole("status")).toHaveText("A new PDF is being built. Until it is ready, this is the PDF from the last successful build.");
+  await expect(pane(page).locator(".pane-head .chip", { hasText: "Out of date" })).toBeVisible();
+  await expect(pane(page).locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
+  // The running build is known to be latexmk from the last answer.
+  await expect(card(page).getByRole("status")).toHaveText("Building with latexmk…");
+  await expect(bar(page).getByRole("button", { name: "building…" })).toHaveAttribute("title", "Building main.pdf with latexmk");
+  if (process.env.T41_SHOTS) await photograph(page, info.project.name, "building");
+
+  await release(app);
+  await expect(dock(page).getByText("Succeeded", { exact: true })).toBeVisible();
+  await expect(pane(page).getByText("Out of date")).toHaveCount(0);
+  await expect(pane(page).getByText("Synced to line")).toBeVisible();
+});
+
+test("a second Build refused while one runs shows what #building draws, and ends with the build", async ({ page, app }, info) => {
+  await fakeLatexmk(app, "held");
+  await open(page, app, info.project.name);
+  // A build started elsewhere (another window, the agent) holds main.tex; this viewer's request is refused.
+  const first = app.call("manuscript.build", { path: "manuscript/main.tex" });
+  await started(app);
+  await expect(app.call("manuscript.build", { path: "manuscript/main.tex" })).rejects.toThrow(/already being built/);
+
+  await buildButton(page).click();
+  await expect(dock(page).getByText("Building", { exact: true })).toBeVisible();
+  await expect(card(page).getByText("main.tex is already being built. Build PDF is available again when this build ends.")).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "Build PDF" })).toHaveAttribute("aria-disabled", "true");
+  await expect(dock(page).getByText("Failed", { exact: true })).toHaveCount(0);
+
+  await release(app);
+  await first;
+  await expect(dock(page).getByText("Succeeded", { exact: true })).toBeVisible({ timeout: 15_000 });
+});
+
+test("#timeout: a build the server stopped after its time limit says so in the panel, with the server's reason, and the pane has no PDF", async ({ page, app }, info) => {
+  // The server's limit is five minutes and is not an option of the server a test starts, so the answer is the server's own shape
+  // (`manuscript.build`, cause "timeout", the reason its service words) put on the wire by the test.
+  await stubTimeout(page, true);
+  await open(page, app, info.project.name);
+  await buildButton(page).click();
+
+  await expect(dock(page).getByText("Timed out", { exact: true })).toBeVisible();
+  const notice = card(page).getByRole("alert");
+  await expect(notice).toContainText("The build took too long");
+  await expect(notice).toContainText("latexmk was stopped after the time limit and made no PDF. Look at the end of the log for a step that repeats, then build again.");
+  await expect(card(page).locator(".build-meta").first()).toHaveText("Tool: latexmk · 300.0\u00a0s");
+  await expect(card(page).getByText("No error lines were found in the log.")).toBeVisible();
+  await expect(card(page).getByText("The start of the log was cut. This shows the last 256\u00a0KiB.")).toBeVisible();
+  await expect(card(page).getByRole("list", { name: "Errors found in the log" })).toHaveCount(0);
+  await expect(card(page).getByRole("region", { name: "Build log, last 256 KiB. Scrollable." })).toContainText("Run number 3 of rule 'pdflatex'");
+  const item = bar(page).getByRole("button", { name: "build ✗ timed out" });
+  await expect(item).toHaveAttribute("title", "Last build timed out: latexmk was stopped after the time limit. Open the Build panel for the log.");
+  await expect(pane(page).getByLabel("No PDF")).toBeVisible();
+  await expect(pane(page).getByText("The build was stopped before it made a PDF. The build panel says why.")).toBeVisible();
+  if (process.env.T41_SHOTS) await photograph(page, info.project.name, "timeout");
+});
+
+/** The app and the page that specifies it (files-manuscript-build.html at the state's address), one beside the other. */
+async function photograph(page: Page, theme: string, state: string): Promise<void> {
+  const out = join(root, ".playwright-mcp/t41b");
   mkdirSync(out, { recursive: true });
   await page.evaluate(() => document.fonts.ready);
   const app = await page.screenshot();
-  writeFileSync(join(out, `app-build-${state}-${theme}.png`), app);
-  if (state === "failed") return;
+  writeFileSync(join(out, `app-${state}-${theme}.png`), app);
+  const hash = state;
   const server = await startServer();
   const context = await page.context().browser()!.newContext({ colorScheme: theme === "dark" ? "dark" : "light", viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", serviceWorkers: "block" });
   try {
     await guardNetwork(context, server.origin, []);
     const mockup = await context.newPage();
-    await mockup.goto(`${server.origin}/mockups/files-manuscript.html?theme=${theme}#build`, { waitUntil: "networkidle" });
+    await mockup.goto(`${server.origin}/mockups/files-manuscript-build.html?theme=${theme}#${hash}`, { waitUntil: "networkidle" });
     await mockup.evaluate(() => document.fonts.ready);
     const mock = await mockup.screenshot();
-    writeFileSync(join(out, `mockup-build-${theme}.png`), mock);
+    writeFileSync(join(out, `mockup-${state}-${theme}.png`), mock);
     const both = await context.newPage();
     await both.setViewportSize({ width: 2880, height: 900 });
     await both.setContent(
       `<body style="margin:0;display:flex"><div style="width:1440px"><img src="data:image/png;base64,${mock.toString("base64")}" width="1440"></div><div style="width:1440px"><img src="data:image/png;base64,${app.toString("base64")}" width="1440"></div></body>`,
     );
-    writeFileSync(join(out, `side-by-side-build-${theme}.png`), await both.screenshot());
+    writeFileSync(join(out, `side-by-side-${state}-${theme}.png`), await both.screenshot());
   } finally {
     await context.close();
     await server.close();

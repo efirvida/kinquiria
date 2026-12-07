@@ -19,8 +19,6 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
 
 .pdf-state { padding: var(--s-4); background: var(--sunken); }
 .pdf-state > .empty { padding: 0; }
-.pdf-state .notice { margin: 0; }
-.build-title { font-weight: 600; }
 .pane-head .chip[aria-disabled="true"] { cursor: default; }
 
 .proposal .rationale { margin-top: var(--s-2); }
@@ -31,3 +29,45 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
 
 /* The built PDF is the Reader's page column. folder-import.css gives every `.stage` in the app a padded flex column; a PDF page's stage is plain. */
 .pane > .pdf-gutter .stage { display: block; gap: 0; padding: 0; }
+
+/*
+ * The build states (files-manuscript-build.html): the rules of its stylesheet, tokens only. The red notice (`.notice.is-error`) is
+ * the shared rule in workbench.css, not a copy here.
+ */
+.build-card .notice { margin: 0; }
+.build-card .notice p + p { margin-top: 2px; }
+.build-card .notice code { font-size: 11.5px; }
+.notice.pdf-note { margin: var(--s-3) var(--s-3) 0; }
+
+/* The status bar item says its state in the icon and the words; its colour only repeats them. The icon carries the class. */
+.sb-item:has(> .i.is-err) { color: var(--refuted); font-weight: 600; }
+.sb-item:has(> .i.is-warn) { color: var(--inconclusive); font-weight: 600; }
+.spin { animation: spin 1.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Build card, failed: tool line, error list, log */
+.build-meta { margin-top: var(--s-2); }
+.build-sub { margin-top: var(--s-3); font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
+.build-errors { list-style: none; margin: var(--s-1) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-1); }
+.build-errors li { display: flex; align-items: flex-start; gap: var(--s-2); }
+.build-errors .i { flex: none; margin-top: 2px; color: var(--refuted); }
+.build-errors code, .build-log { font-family: var(--font-mono); }
+.build-errors code { font-size: 11.5px; font-weight: 600; overflow-wrap: anywhere; }
+.log-cut { display: flex; align-items: flex-start; gap: var(--s-1); margin-top: var(--s-1); }
+.log-cut .i { flex: none; margin-top: 2px; }
+.build-log {
+  margin: var(--s-1) 0 0; padding: var(--s-2) var(--s-3); max-height: 220px; overflow: auto; border-radius: var(--radius-control);
+  background: var(--sunken); border: 1px solid var(--border); color: var(--ink);
+  font-size: 12.5px; line-height: 19px; white-space: pre; tab-size: 4;
+}
+.build-log:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.build-busy { display: flex; align-items: flex-start; gap: var(--s-1); margin-top: var(--s-2); }
+.build-busy .i { flex: none; margin-top: 2px; }
+.build-line .i.spin { color: var(--primary); }
+
+/* PDF pane without a PDF */
+.pdf-none { display: flex; align-items: center; justify-content: center; }
+.pdf-empty { max-width: 44ch; text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); color: var(--ink); }
+.pdf-empty .i { color: var(--ink-muted); }
+.pdf-empty h2 { font-size: var(--text-lg); font-weight: 600; }
+.pdf-empty p { color: var(--ink-muted); }

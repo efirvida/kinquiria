@@ -349,7 +349,7 @@ test("a stale proposal says so and cannot be accepted, only rejected", async ({ 
   expect(disk(app), "rejecting changes no file").toBe(before);
 });
 
-test("Build says the TeX toolchain is not available, with the reason, in the PDF pane", async ({
+test("Build says no LaTeX tool was found, in the Build panel and in the PDF pane (files-manuscript-build.html #unavailable)", async ({
   page,
   app,
 }) => {
@@ -359,8 +359,9 @@ test("Build says the TeX toolchain is not available, with the reason, in the PDF
   // Build PDF is in the dock's Build tab (the head's Build button asks the same thing).
   await review(page).getByRole("tab", { name: "Build" }).click();
   await review(page).getByRole("button", { name: "Build PDF", exact: true }).click();
-  await expect(pane.getByText("TeX toolchain not available in this build")).toBeVisible();
-  await expect(pane.getByText(/installs no TeX toolchain/)).toBeVisible();
+  await expect(review(page).getByRole("alert").getByText("No LaTeX tool found")).toBeVisible();
+  await expect(pane.getByRole("heading", { name: "No PDF yet" })).toBeVisible();
+  await expect(pane.getByText(/neither was found/)).toBeVisible();
 });
 
 test("the outline moves the editor by keyboard: arrows move along it, Enter goes to the section", async ({
