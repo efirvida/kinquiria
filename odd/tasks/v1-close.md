@@ -28,7 +28,10 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
 ## Phase 2 — Real window and package (the largest unknown, first)
 
 - [ ] T2.1 Run the journey's screens once in a real Electron window and record what fails: Monaco under `file://`, `kq-file`, the CSP, pdf.js in the Reader, `setZoomFactor`, media playback.
-- [ ] T2.2 PDF text extraction without Poppler (ADR-0066 s.9): `packages/harness/src/pdf.ts` no longer needs `pdfinfo`/`pdftotext`.
+- [x] T2.2 PDF text extraction without Poppler (ADR-0066 s.9): `packages/harness/src/pdf.ts` no longer needs `pdfinfo`/`pdftotext`.
+  - Done 2026-12-07 (31d7397), as "made optional", not removed: `pdf-poppler@1` text and `poppler-page-text-nfkc-whitespace@1` checks exist in records, so that reader stays and says "Poppler is not installed" where it is absent. The locator check (`extractPdfClaims`, `evidence_verify_locator`) now reads with pdf.js by default and records the pdf.js procedure id. New text was already read by `pdfjs-text@1`.
+  - Evidence: harness tests in a sandbox with no Poppler (bwrap, `/usr/bin/pdfinfo` and `pdftotext` removed): before, 29 of 741 fail; after, 728 pass, 13 skipped (the tests of the Poppler reader), 0 fail. With Poppler: 741 pass. Typecheck clean, lint clean (108 warnings as before), workbench-server tests 0 fail.
+  - Open: one harness run with Poppler showed 1 failure that six later runs did not repeat; the test was not captured. `README.md:54` still lists Poppler in the container (true for the container; T6.4).
 - [ ] T2.3 Package for Linux (AppImage and deb): builder config, ASAR, the server utility process and the Python kernel worker reachable from the package, fonts bundled (IBM Plex, #222).
 - [ ] T2.4 First-use fetches behind a confirmation: pixi (ADR-0061), embedding model (ADR-0018, #244). Welcome's setup lines say what was found (TeX, pixi, model).
 - [ ] T2.5 Install the package on a clean Linux user and open `p1`.
@@ -86,3 +89,4 @@ Before Phase 5, so the owner's project is migrated once. Units and their file se
 - 2026-12-07: owner decided ADR-0067 for the first version (everything of the application under `.kinquiria/`, notes and `project.yaml` included, free structure for the rest). Phase L added.
 - 2026-12-07: usage review; the owner added T4.5, T4.6, T4.7 to the first version. Left for after: ask about chosen sources, empty states with a next step, the tasks list, a standalone `.bib` export, a shortcuts list.
 - 2026-12-07: code check of the unknowns. Three items the ADR digests reported as not built are built (T3.2, T3.3, T3.4) and so is T4.4; the ADR notes were stale. Really open in Phase 3: T3.1 and T3.5. Manuscript build confirmed absent (`manuscript.ts:232-243` starts no process). Poppler confirmed in `pdf.ts:285-306,325,335,428,437`, with a pdf.js path already used by `evidence.ts` and `acquire-tools.ts`.
+- 2026-12-07: T2.2 done (31d7397). T2.1 started: the existing Electron specs give 2 of 3 passing in `electron.spec.ts` and 3 of 3 failing in `electron-startup.spec.ts` (the startup dialog stays open after choosing a folder; with L2). The `Cannot load "@napi-rs/canvas"` warning comes from `pdfjs-dist/legacy` loaded in Node (it also prints in the harness tests).
