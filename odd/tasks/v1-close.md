@@ -27,7 +27,12 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
 
 ## Phase 2 — Real window and package (the largest unknown, first)
 
-- [ ] T2.1 Run the journey's screens once in a real Electron window and record what fails: Monaco under `file://`, `kq-file`, the CSP, pdf.js in the Reader, `setZoomFactor`, media playback.
+- [x] T2.1 Run the journey's screens once in a real Electron window and record what fails: Monaco under `file://`, `kq-file`, the CSP, pdf.js in the Reader, `setZoomFactor`, media playback.
+  - Done 2026-12-07 by a read-only verifier, headless Ozone on the fixture project (scripts in `/tmp/kq-t21/`, throwaway). No item failed: Monaco mounts and types in `.md`, `.py`, `.tex` and its worker starts under `file://`; `kq-file` serves an image and a PDF, answers a range request with 206 and refuses traversal; zero CSP violations on every screen; the Reader draws pages and the pdf.js worker loads; interface size 130, 85 and 100 % sets the zoom factor; wav, ogg, mp3, opus, VP9 webm and H.264 mp4 play and seek; every rail view and Settings page opens with no page or console error.
+  - Not checked: a visible window, real audio output, a large library PDF, and the packaged build (T2.3, T2.5).
+  - `electron.spec.ts:30` is fragile, not broken: its 5 s wait is shorter than a startup under load (it read "Loading libraries…" at load 27 and passed in 2.8 s at load 2). To fix with L2, which rewrites startup.
+  - For T2.3: the `Cannot load "@napi-rs/canvas"` warning comes from `pdfjs-dist/legacy` in Node and will print in the utility process of the package; a `[SharpElectronLinux]` warning about sharp binaries appears on stderr from a process not identified.
+  - Seen, not judged against a mockup: a `.ipynb` opened from Files shows raw JSON in Monaco; a `.pdf` in Files says "Open in reader — not yet available".
 - [x] T2.2 PDF text extraction without Poppler (ADR-0066 s.9): `packages/harness/src/pdf.ts` no longer needs `pdfinfo`/`pdftotext`.
   - Done 2026-12-07 (31d7397), as "made optional", not removed: `pdf-poppler@1` text and `poppler-page-text-nfkc-whitespace@1` checks exist in records, so that reader stays and says "Poppler is not installed" where it is absent. The locator check (`extractPdfClaims`, `evidence_verify_locator`) now reads with pdf.js by default and records the pdf.js procedure id. New text was already read by `pdfjs-text@1`.
   - Evidence: harness tests in a sandbox with no Poppler (bwrap, `/usr/bin/pdfinfo` and `pdftotext` removed): before, 29 of 741 fail; after, 728 pass, 13 skipped (the tests of the Poppler reader), 0 fail. With Poppler: 741 pass. Typecheck clean, lint clean (108 warnings as before), workbench-server tests 0 fail.
