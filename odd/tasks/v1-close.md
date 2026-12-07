@@ -1,0 +1,66 @@
+# Close the first version (ADR-0066)
+
+Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file is the order of work and its evidence. A unit is done when its check passes; UI units also need CLAUDE.md rule 2 (parity, screenshots light and dark looked at by the orchestrator).
+
+## Baseline, measured 2026-12-07
+
+- `pnpm typecheck`: clean. Package tests: 3,327 pass, 0 fail (core 160, formats 63, ledger 183, library 667, discovery 145, harness 741, driver 36, compute 46, writing 36, cli 19, workbench-server 625, workbench-app 606).
+- `pnpm lint`: was failing on one import order (`MediaViewer.tsx`), fixed; 108 warnings remain.
+- `main` is 189 commits ahead of and 5 behind `origin/main`. Nothing pushed since October.
+- UI suite (Playwright): see "Phase 1" (result recorded there).
+
+## Phase 0 — Freeze and back up
+
+- [x] T0.1 ADR-0066 written.
+- [ ] T0.2 Owner: merge the 5 commits of `origin/main` and push `main` (owner pushes in one batch). **Risk until done: six weeks of work exist on one disk.**
+- [ ] T0.3 Label open issues outside ADR-0066 `post-v1`; close the ones already built (#193 partly, #195, #196, #198, #204, #212, #218, #222 need a check each).
+
+## Phase 1 — Green baseline
+
+- [ ] T1.1 Full UI suite green on `main`: fix or re-baseline `library.spec` (3), the aria baselines that expect Environments disabled (~14), `mockups.spec` (4), `startup-parity`, the Welcome label ("Open folder…"), `parity map`.
+- [x] T1.2 CI runs `parity.spec.ts`: `ui-tests.yml:35` runs `playwright test`, `playwright.config.ts:4-6` matches every `*.spec.ts`, projects light and dark.
+- [ ] T1.3 Lint warnings: leave; no work.
+
+## Phase 2 — Real window and package (the largest unknown, first)
+
+- [ ] T2.1 Run the journey's screens once in a real Electron window and record what fails: Monaco under `file://`, `kq-file`, the CSP, pdf.js in the Reader, `setZoomFactor`, media playback.
+- [ ] T2.2 PDF text extraction without Poppler (ADR-0066 s.9): `packages/harness/src/pdf.ts` no longer needs `pdfinfo`/`pdftotext`.
+- [ ] T2.3 Package for Linux (AppImage and deb): builder config, ASAR, the server utility process and the Python kernel worker reachable from the package, fonts bundled (IBM Plex, #222).
+- [ ] T2.4 First-use fetches behind a confirmation: pixi (ADR-0061), embedding model (ADR-0018, #244). Welcome's setup lines say what was found (TeX, pixi, model).
+- [ ] T2.5 Install the package on a clean Linux user and open `p1`.
+
+## Phase 3 — Stop data loss and wrong results
+
+- [ ] T3.1 Closing a dirty tab asks (ADR-0066 s.4): mockup page drafted, then built. Unsaved-changes mark on the tab.
+- [x] T3.2 A notebook run saves first (ADR-0051): already built, `useRuns.ts` calls `saveForRun` before `notebook.run`; the server reads the saved file (`notebook.ts:642-660`). To confirm on the journey: a run whose save fails does not run.
+- [x] T3.3 Agent notebook edits and runs ask, with the remembered choice (ADR-0052): already built, `harness/src/notebook-gate.ts` `allowNotebookChange`, wired in `notebook-tools.ts:481-493`, store `notebook-permissions.ts`. The ADR's "not built" note is stale (T6.3). To see once live in T4.2.
+- [x] T3.4 Grounded turns that did not retrieve are not shown as cited answers (ADR-0029 d.2): already built as a label, `grounded.ts:252` marks the turn `ungrounded` and `GroundedAnswer.tsx:113-117` says "Not from the selected sources"; citations come only from the hit registry. To see once live in T4.2.
+- [ ] T3.5 Files tree: New file and New folder are live (`FilesShell.tsx:135-150`). Rename and Delete have server methods (`server.ts:883-884`) and no UI; build them only where a mockup draws them.
+
+## Phase 4 — Missing steps of the journey
+
+- [ ] T4.1 Manuscript build with `latexmk` or Tectonic from `PATH` (ADR-0066 s.5): `manuscript.build` real, log shown, the built PDF opens in the Reader viewer.
+- [ ] T4.2 Agent session from the UI against a live model (Haiku): prompt, tool rows, a dialog answered, a proposal accepted and one refused. Fix what stops it.
+- [ ] T4.3 OpenAlex unsigned state said in Settings > Sources (ADR-0066 s.6).
+- [x] T4.4 `input()` field in the notebook: built end to end (`kernel_worker.py:410`, `notebook.ts:591,681`, `CellView.tsx:723`, `StdinField.tsx:21`).
+
+## Phase 5 — The journey on the owner's project
+
+- [ ] T5.1 Import the owner's `referencias.bib` and PDF folder into a copy of `p1`; record counts, refusals and time.
+- [ ] T5.2 Walk steps 1–9 of ADR-0066 on the packaged app, by Playwright first, then by the owner. Each defect: fix if it stops a step, loses data or gives a wrong result; otherwise an issue `post-v1`.
+
+## Phase 6 — Close
+
+- [ ] T6.1 Licences of shipped dependencies listed (Jspreadsheet CE, Monaco, pdf.js, liteparse, franc-min, transformers); a short ADR line for the ones with no record.
+- [ ] T6.2 Dependabot alerts (#217).
+- [ ] T6.3 ADR housekeeping (ADR-0066 s.11): statuses, index, ADR-0013 to Accepted with its superseded points marked.
+- [ ] T6.4 README: install and first steps. CHANGELOG `0.1.0`. Tag.
+
+## Parallel, not blocking
+
+- Owner session for #58 and #60.
+
+## Log
+
+- 2026-12-07: review done, ADR-0066 and this file written, lint fixed.
+- 2026-12-07: code check of the unknowns. Three items the ADR digests reported as not built are built (T3.2, T3.3, T3.4) and so is T4.4; the ADR notes were stale. Really open in Phase 3: T3.1 and T3.5. Manuscript build confirmed absent (`manuscript.ts:232-243` starts no process). Poppler confirmed in `pdf.ts:285-306,325,335,428,437`, with a pdf.js path already used by `evidence.ts` and `acquire-tools.ts`.
