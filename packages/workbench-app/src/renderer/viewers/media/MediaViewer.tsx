@@ -1,6 +1,6 @@
 import { BinaryFacts } from "../../ui/Facts";
-import { Unavailable } from "../../ui/Unavailable";
 import { baseName } from "../../ui/paths";
+import { Unavailable } from "../../ui/Unavailable";
 import type { ViewerProps } from "../types";
 
 /** The address the desktop app serves a project file at (main's `kq-file:` scheme, with `Range`, so seeking works). */
