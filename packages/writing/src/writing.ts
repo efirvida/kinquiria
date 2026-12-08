@@ -119,11 +119,14 @@ export async function snapshotLedger(ledger: FileLedger): Promise<LedgerSnapshot
 
 /**
  * The snapshot of the ledger under `root`, or `undefined` when there is none there. A `FileLedger` creates its folders
- * when it is constructed, so nothing is constructed for a folder that is not a ledger already.
+ * when it is constructed, so nothing is constructed for a folder that is not a ledger already. The ledger is opened read-only:
+ * the index it needs is built in memory and nothing under `ledger/` is written, so reading values never touches a ledger
+ * another process is committing to.
  */
 export async function admittedValues(root: string): Promise<LedgerSnapshot | undefined> {
   if (!existsSync(join(root, "ledger", "journal"))) return undefined;
-  return snapshotLedger(new FileLedger(root));
+  // Read-only: the ledger belongs to whoever commits to it (the agent, `research build`), and a read must not write in it.
+  return snapshotLedger(new FileLedger(root, { readOnly: true }));
 }
 
 export type ValueResolution =

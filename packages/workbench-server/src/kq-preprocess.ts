@@ -19,6 +19,7 @@ import { isReferenceId, type Reference } from "@kinquiria/core";
 import type { KqMacroName } from "@kinquiria/formats";
 import { collectCitations, GENERATED_FOLDER, type MacroUse } from "./citations-scan.js";
 import { splitValueName } from "./kq-values.js";
+import { codePoint, nonAscii } from "./latex-printable.js";
 import type { ReferenceIndex } from "./reference-index.js";
 
 /** The first line of every generated text file, in `%` comment form. A file whose first line differs is not ours. */
@@ -266,6 +267,30 @@ async function readRecord(file: string): Promise<BuildRecord> {
   return { files: [] };
 }
 
+/** What stands in the generated TeX for a character `pdflatex` cannot print: a boxed code point, plain ASCII, robust. */
+export const placeholderFor = (char: string): string =>
+  `\\fbox{\\scriptsize\\texttt{${codePoint(char)}}}`;
+
+/** The lines of generated TeX that LaTeX reads as text (not the `%` comments), with `fit` applied to each. */
+const fitLines = (text: string, fit: (line: string) => string): string =>
+  text
+    .split("\n")
+    .map((line) => (line.startsWith("%") ? line : fit(line)))
+    .join("\n");
+
+const textLines = (text: string): string =>
+  text
+    .split("\n")
+    .filter((line) => !line.startsWith("%"))
+    .join("\n");
+
+/** The reason said when `chars` were replaced, naming each and the remedy. */
+export function unprintableReason(chars: readonly string[]): string {
+  const shown = chars.slice(0, 5).map((char) => `${char} (${codePoint(char)})`);
+  const more = chars.length > shown.length ? ` and ${chars.length - shown.length} more` : "";
+  return `the text has ${shown.join(", ")}${more}, which pdflatex cannot print: a boxed code point is printed in its place so that the build runs. To print the character, build this manuscript with XeLaTeX or LuaLaTeX (Settings, Editor and LaTeX, or the first line "% !TEX program = xelatex"). A font or package of the document that can print it is not known here, so the character is replaced all the same.`;
+}
+
 export interface PreprocessOptions {
   readonly projectDir: string;
   /** The manuscript's `.tex`, absolute and confined to the project. */
@@ -274,6 +299,11 @@ export interface PreprocessOptions {
   readonly recordDir: string;
   readonly references: ReferenceIndex;
   readonly resolvers?: Resolvers;
+  /**
+   * Which of these characters the engine of this build cannot print (`latex-printable.ts`, for `pdflatex`). Absent for an
+   * engine that takes Unicode text (`xelatex`, `lualatex`, Tectonic): the text is then written as it is.
+   */
+  readonly unprintable?: (chars: readonly string[]) => Promise<ReadonlySet<string>>;
 }
 
 export async function preprocessReferences(options: PreprocessOptions): Promise<PreprocessOutcome> {
@@ -315,6 +345,47 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
           file: entry.first.file,
           line: entry.first.line,
         });
+    }
+    // A character the engine cannot print would stop the whole build at a line of a generated file: replaced, and said.
+    let fit = (text: string): string => text;
+    if (options.unprintable !== undefined) {
+      const readAsText = (entry: Entry): string => {
+        const r = entry.resolution as Resolution;
+        if (!r.ok) return `${entry.id}\n${r.reason}`;
+        const files = (r.files ?? []).flatMap((f) =>
+          typeof f.bytes === "string" && f.path.endsWith(".tex") ? [textLines(f.bytes)] : [],
+        );
+        return [r.body, ...files].join("\n");
+      };
+      const bad = await options.unprintable(
+        nonAscii([...entries.values()].map(readAsText).join("\n")),
+      );
+      if (bad.size > 0) {
+        fit = (text) =>
+          [...text].map((char) => (bad.has(char) ? placeholderFor(char) : char)).join("");
+        for (const entry of entries.values()) {
+          const chars = nonAscii(readAsText(entry)).filter((char) => bad.has(char));
+          if (chars.length === 0) continue;
+          const r = entry.resolution as Resolution;
+          if (r.ok)
+            entry.resolution = {
+              ...r,
+              body: fit(r.body),
+              files: r.files?.map((f) =>
+                typeof f.bytes === "string" && f.path.endsWith(".tex")
+                  ? { ...f, bytes: fitLines(f.bytes, fit) }
+                  : f,
+              ),
+            } as Resolution;
+          unresolved.push({
+            id: entry.id,
+            macro: entry.macro,
+            reason: unprintableReason(chars),
+            file: entry.first.file,
+            line: entry.first.line,
+          });
+        }
+      }
     }
     const generated = join(folder, GENERATED_FOLDER);
     const real = await lstat(generated).then(
@@ -364,7 +435,7 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
             `${DEFINITIONS_FILE} exists and the application did not generate it, so it was left as it is and no reference was defined. Rename it or remove it.`,
           );
         else {
-          const text = definitionsText([...entries.values()]);
+          const text = fitLines(definitionsText([...entries.values()]), fit);
           await writeIfChanged(definitions, text);
           written.push({ path: DEFINITIONS_FILE, hash: sha(text) });
         }

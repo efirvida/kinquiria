@@ -21,6 +21,7 @@ import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js
 import { tableResolvers } from "./kq-tables.js";
 import { valueResolvers } from "./kq-values.js";
 import { detectLatex, type LatexEnvironment } from "./latex-environment.js";
+import { unprintableOf } from "./latex-printable.js";
 import {
   chooseTool,
   ENGINES,
@@ -399,6 +400,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           manuscript: target,
           recordDir: outDir,
           references: known,
+          // What the engine of the route cannot print (latex-printable.ts); absent for an engine that takes Unicode text.
+          ...unprintableOf(found, toolchain, options.env ?? process.env),
           resolvers: {
             ...figureResolvers(options.projectDir, dirname(target)),
             ...tableResolvers(options.projectDir, dirname(target)),

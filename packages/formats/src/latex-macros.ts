@@ -40,6 +40,9 @@ const CITE_ARGS = "\\*?(?:\\s*\\[[^\\]]*\\]){0,2}\\s*\\{";
 const CITE = new RegExp(`\\\\(${CITE_NAME})${CITE_ARGS}([^{}]*)\\}`, "g");
 /** The same command with its brace still open at the end of the text: where a citation list opens. */
 const OPEN_CITE = new RegExp(`\\\\${CITE_NAME}${CITE_ARGS}([^{}]*)$`);
+/** `\bibliography{a,b}` (names without `.bib`) and the biblatex resource commands (names with it). */
+const BIBLIOGRAPHY =
+  /\\(bibliography|addbibresource|addglobalbib|addsectionbib)\*?(?:\s*\[[^\]]*\])?\s*\{([^{}]*)\}/g;
 const INPUT = /\\(input|include|subfile)\s*\{([^{}]*)\}/g;
 const KQ_NAME = new RegExp(`\\\\(${Object.keys(KQ_MACROS).join("|")})(?![A-Za-z@])`, "g");
 
@@ -126,6 +129,12 @@ export interface InputUse extends Where {
   readonly name: string;
 }
 
+export interface BibliographyUse extends Where {
+  readonly command: "bibliography" | "addbibresource" | "addglobalbib" | "addsectionbib";
+  /** The database files it names, as the file LaTeX reads: `refs` of `\bibliography` becomes `refs.bib`. */
+  readonly files: readonly string[];
+}
+
 export interface KqUse extends Where {
   readonly macro: KqMacroName;
   /** The text between `[` and `]`, as written. */
@@ -145,6 +154,8 @@ export interface MalformedKqUse extends Where {
 export interface LatexScan {
   readonly cites: readonly CiteUse[];
   readonly inputs: readonly InputUse[];
+  /** The bibliography commands: which `.bib` files the document reads. */
+  readonly bibliographies: readonly BibliographyUse[];
   readonly macros: readonly KqUse[];
   readonly malformed: readonly MalformedKqUse[];
   /** The citation keys, each once, in order of appearance. `*` of `\nocite{*}` is not among them. */
@@ -218,6 +229,17 @@ export function scanLatex(text: string): LatexScan {
       name,
     });
   }
+  const bibliographies: BibliographyUse[] = [];
+  for (const match of visible.matchAll(BIBLIOGRAPHY)) {
+    const command = match[1] as BibliographyUse["command"];
+    const files = (match[2] as string)
+      .split(",")
+      .map((name) => name.trim())
+      .filter((name) => name !== "")
+      .map((name) => (/\.bib$/i.test(name) ? name : `${name}.bib`));
+    const start = match.index as number;
+    bibliographies.push({ ...where(start, start + match[0].length), command, files });
+  }
   const macros: KqUse[] = [];
   const malformed: MalformedKqUse[] = [];
   for (const match of visible.matchAll(KQ_NAME)) {
@@ -256,7 +278,7 @@ export function scanLatex(text: string): LatexScan {
       argumentEnd: argumentStart + raw.trim().length,
     });
   }
-  return { cites, inputs, macros, malformed, keys, nociteAll };
+  return { cites, inputs, bibliographies, macros, malformed, keys, nociteAll };
 }
 
 /**

@@ -3,11 +3,11 @@
  * `PATH`. The ledger is the one a library keeps (`<library root>/ledger`).
  */
 import assert from "node:assert/strict";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { admit, run, tamper } from "./kq-test-ledger.js";
-import { build, dir, have, PAPER, skip, textOf, withTools } from "./kq-test-support.js";
+import { build, dir, have, PAPER, sha, skip, textOf, withTools } from "./kq-test-support.js";
 import type { Harness } from "./test-support.js";
 
 const rootOf = async (h: Harness): Promise<string> => {
@@ -173,5 +173,51 @@ test(
         result.unresolvedReferences?.map((u) => u.reason),
         ["the name has a character a macro name cannot hold"],
       );
+    }),
+);
+
+/** Every file under `folder` with its bytes' digest, and every folder: what a build must leave as it found it. */
+function treeOf(folder: string): string[] {
+  const out: string[] = [];
+  const walk = (at: string, rel: string) => {
+    for (const entry of readdirSync(at, { withFileTypes: true })) {
+      const path = `${rel}/${entry.name}`;
+      if (entry.isDirectory()) {
+        out.push(`${path}/`);
+        walk(join(at, entry.name), path);
+      } else out.push(`${path} ${sha(readFileSync(join(at, entry.name)))}`);
+    }
+  };
+  walk(folder, "");
+  return out.sort();
+}
+
+test(
+  "building reads the ledger and writes nothing in it: not its index folder, not its watermark, even when the index is missing or stale",
+  { skip },
+  () =>
+    withTools(async (h) => {
+      const root = await rootOf(h);
+      await admit(root, [run("R-0001", { mean: 4.25 })]);
+      writeFileSync(join(dir(h), "main.tex"), PAPER("Mean \\kqvalue{R-0001/result.mean}."));
+      const ledger = join(root, "ledger");
+      // The index is a projection that may be missing (an export, a copy) or behind a writer's last commit.
+      rmSync(join(ledger, "index"), { recursive: true, force: true });
+      const before = treeOf(root);
+      const result = await build(h);
+      assert.equal(result.status, "built", JSON.stringify(result));
+      assert.match(await textOf(join(dir(h), "main.pdf")), /Mean 4\.25/);
+      assert.deepEqual(treeOf(root), before);
+      assert.equal(existsSync(join(ledger, "index")), false);
+      // Behind: a watermark that is not what the history says.
+      mkdirSync(join(ledger, "index"));
+      writeFileSync(
+        join(ledger, "index", "watermark.json"),
+        '{"committedTransactions":0,"eventCount":0,"updatedAt":""}\n',
+      );
+      const stale = treeOf(root);
+      const again = await build(h);
+      assert.equal(again.status, "built", JSON.stringify(again));
+      assert.deepEqual(treeOf(root), stale);
     }),
 );

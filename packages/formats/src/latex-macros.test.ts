@@ -148,3 +148,17 @@ describe("where a citation list opens in the editor", () => {
     assert.deepEqual(openCitation("100\\% of \\cite{x"), { from: 15, query: "x" });
   });
 });
+
+describe("the bibliography commands", () => {
+  const files = (text: string) => scanLatex(text).bibliographies.flatMap((use) => use.files);
+  it("reads \\bibliography names (as .bib files) and \\addbibresource files, with options and lists", () => {
+    assert.deepEqual(files("\\bibliography{refs}"), ["refs.bib"]);
+    assert.deepEqual(files("\\bibliography{a, b/c}"), ["a.bib", "b/c.bib"]);
+    assert.deepEqual(files("\\addbibresource{refs.bib}"), ["refs.bib"]);
+    assert.deepEqual(files("\\addbibresource[location=local]{refs.bib}"), ["refs.bib"]);
+  });
+  it("does not read a comment, a verbatim, or \\bibliographystyle", () => {
+    assert.deepEqual(files("% \\bibliography{refs}\n\\bibliographystyle{plain}"), []);
+    assert.deepEqual(files("\\verb|\\bibliography{refs}|"), []);
+  });
+});

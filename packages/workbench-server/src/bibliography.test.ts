@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { chmod, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -194,6 +194,27 @@ test("a manuscript that cites nothing gets no refs.bib, and one already generate
     writeFileSync(MAIN(h), "\\documentclass{article}\n");
     await h.call("manuscript.build", { path: h.fixture.manuscript });
     assert.equal(readFileSync(REFS(h), "utf8"), `${GENERATED_MARK}\n`);
+  }));
+
+test("\\addbibresource{refs.bib} or \\bibliography{refs} with no citation writes the marked, empty refs.bib; another name, a comment or a foreign file does not", () =>
+  withBuild(async (h) => {
+    const run = async (text: string) => {
+      rmSync(REFS(h), { force: true });
+      writeFileSync(MAIN(h), text);
+      await h.call("manuscript.build", { path: h.fixture.manuscript });
+    };
+    await run("\\addbibresource{refs.bib}\n");
+    assert.equal(readFileSync(REFS(h), "utf8"), `${GENERATED_MARK}\n`);
+    await run("\\addbibresource[location=local]{refs.bib}\n");
+    assert.equal(readFileSync(REFS(h), "utf8"), `${GENERATED_MARK}\n`);
+    await run("\\bibliography{other,refs}\n");
+    assert.equal(readFileSync(REFS(h), "utf8"), `${GENERATED_MARK}\n`);
+    await run("\\bibliography{other}\n% \\bibliography{refs}\n");
+    assert.equal(existsSync(REFS(h)), false);
+    writeFileSync(REFS(h), "% mine\n");
+    writeFileSync(MAIN(h), "\\bibliography{refs}\n");
+    await h.call("manuscript.build", { path: h.fixture.manuscript });
+    assert.equal(readFileSync(REFS(h), "utf8"), "% mine\n");
   }));
 
 test("\\nocite{*} writes every source of the project's libraries, each under its own key", () =>

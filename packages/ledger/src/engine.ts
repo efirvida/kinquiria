@@ -202,8 +202,19 @@ export class FileLedger {
 
   readonly root: string;
 
-  constructor(root: string) {
+  /**
+   * A ledger opened only to be read: no folder is created and `reindex()` keeps its index in memory without writing the
+   * watermark hint. It is for a process that does not own the ledger (a manuscript build reading values while the agent
+   * or `research build` may be committing): the hint is rewritten without the writer lock and not atomically, so a reader
+   * that wrote it could overwrite a writer's newer one or leave a short file under a concurrent `watermark()`. Any call
+   * that writes (a commit, a recovery, an export) is not for a read-only ledger.
+   */
+  readonly readOnly: boolean;
+
+  constructor(root: string, options: { readonly readOnly?: boolean } = {}) {
     this.root = root;
+    this.readOnly = options.readOnly === true;
+    if (this.readOnly) return;
     for (const dir of [
       "ledger/journal",
       "ledger/staging",
@@ -1365,6 +1376,7 @@ export class FileLedger {
       stored.committedTransactions === prepares.length &&
       stored.eventCount === events.length;
     if (
+      !this.readOnly &&
       !unchanged &&
       (lastCommitted !== undefined || events.length > 0 || history.all.length > 0)
     ) {

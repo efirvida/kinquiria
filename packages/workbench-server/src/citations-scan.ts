@@ -42,6 +42,8 @@ export interface Collected extends CiteScan {
   readonly malformed: { readonly macro: string; readonly file: string; readonly line: number }[];
   /** Every file named by `\input`, `\include` or `\subfile`, relative to the manuscript's folder, with `.tex` added. */
   readonly inputs: string[];
+  /** Every `.bib` file named by `\bibliography`, `\addbibresource` and the like, as written (`refs` is `refs.bib`). */
+  readonly bibliographies: string[];
 }
 
 /** The folder of the generated files (ADR-0068 decision 7): never read as the person's source. */
@@ -64,6 +66,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   const macros: MacroUse[] = [];
   const malformed: Collected["malformed"][number][] = [];
   const inputs: string[] = [];
+  const bibliographies: string[] = [];
   let nociteAll = false;
   const read = new Set<string>();
 
@@ -118,6 +121,8 @@ export async function collectCitations(projectDir: string, entry: string): Promi
     for (const use of found.macros) macros.push({ ...use, file: shown });
     for (const use of found.malformed)
       malformed.push({ macro: use.macro, file: shown, line: use.line });
+    for (const use of found.bibliographies)
+      for (const file of use.files) if (!bibliographies.includes(file)) bibliographies.push(file);
     for (const { name: input } of found.inputs) {
       const file = extname(input) === "" ? `${input}.tex` : input;
       if (!inputs.includes(file)) inputs.push(file);
@@ -130,5 +135,5 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   }
 
   await visit(entry, undefined);
-  return { keys, nociteAll, notes, macros, malformed, inputs };
+  return { keys, nociteAll, notes, macros, malformed, inputs, bibliographies };
 }

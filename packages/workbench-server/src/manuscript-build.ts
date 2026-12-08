@@ -396,8 +396,17 @@ export interface SequenceResult {
   readonly missing?: "bibtex" | "biber";
 }
 
-/** Whether BibTeX is run with one exit status as a success: 0 clean, 1 with warnings; 2 and above are errors. */
-const bibtexOk = (exit: number | null) => exit === 0 || exit === 1;
+/**
+ * Whether a BibTeX run is a success: exit 0 clean, 1 with warnings; 2 and above are errors, except one: a document whose
+ * `.aux` has `\bibdata` and no `\citation` (a bibliography command and nothing cited) ends with exit status 2 and
+ * "(There was 1 error message)", having written an empty `.bbl`. That is a document with no references, not a failure.
+ */
+export const bibtexOk = (exit: number | null, log = ""): boolean =>
+  exit === 0 ||
+  exit === 1 ||
+  (exit === 2 &&
+    /^I found no \\citation commands---while reading file/m.test(log) &&
+    /^\(There was 1 error message\)/m.test(log));
 
 /**
  * Runs the route. latexmk and Tectonic are one process. A plain engine is driven here: an engine pass; then `biber` when
@@ -531,7 +540,7 @@ export async function runSequence(input: SequenceInput): Promise<SequenceResult>
       return done(last.run, { missing: needs });
     }
     const run = await exec(needs, command, [stem], needs, outDir, bibEnv);
-    if (stopped(run, needs === "bibtex" ? bibtexOk(run.exit) : run.exit === 0))
+    if (stopped(run, needs === "bibtex" ? bibtexOk(run.exit, run.log) : run.exit === 0))
       return done(run, { failedTool: needs });
     again = true;
   }

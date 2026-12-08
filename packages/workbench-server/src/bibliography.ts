@@ -64,7 +64,15 @@ export async function writeBibliography(options: {
   const foreign = existing !== undefined && (existing === null || !isGenerated(existing));
   // Nothing cited and nothing of ours to bring up to date: no file, and no look at the libraries.
   const extra = options.extraKeys ?? [];
-  if (found.keys.length === 0 && !found.nociteAll && extra.length === 0 && existing === undefined)
+  // A bibliography command that names it with no citation still needs the file: BibTeX stops without it.
+  const named = found.bibliographies.some((name) => name.replace(/^\.\//, "") === "refs.bib");
+  if (
+    found.keys.length === 0 &&
+    !found.nociteAll &&
+    extra.length === 0 &&
+    existing === undefined &&
+    !named
+  )
     return { unresolved: [], notes };
 
   const { keys, where } = options.citable();

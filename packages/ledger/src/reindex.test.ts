@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -328,6 +329,44 @@ describe("Ledger contract surface", () => {
 });
 
 describe("reindex (rebuildable, idempotent, never authoritative)", () => {
+  it("in a read-only ledger indexes in memory and writes nothing, with the index folder missing or the hint stale", async () => {
+    await admit("tx-1", fileBytes("first"));
+    const files = (): string[] => {
+      const out: string[] = [];
+      const walk = (at: string, rel: string) => {
+        for (const entry of readdirSync(at, { withFileTypes: true })) {
+          const path = `${rel}/${entry.name}`;
+          if (entry.isDirectory()) {
+            out.push(`${path}/`);
+            walk(join(at, entry.name), path);
+          } else out.push(`${path} ${sha256(readFileSync(join(at, entry.name), "utf8"))}`);
+        }
+      };
+      walk(root, "");
+      return out.sort();
+    };
+    rmSync(join(root, "ledger/index"), { recursive: true, force: true });
+    rmSync(join(root, "ledger/revisions"), { recursive: true, force: true });
+    const before = files();
+    const reader = new FileLedger(root, { readOnly: true });
+    const done = await reader.reindex();
+    assert.equal(done.entities, 1);
+    assert.equal(reader.indexedEntities()[0]?.id, "C-0001");
+    assert.deepEqual(files(), before);
+    // A hint behind the history is left as it is, too.
+    mkdirSync(join(root, "ledger/index"));
+    writeFileSync(
+      join(root, "ledger/index/watermark.json"),
+      '{"committedTransactions":0,"eventCount":0,"updatedAt":""}\n',
+    );
+    const stale = files();
+    await new FileLedger(root, { readOnly: true }).reindex();
+    assert.deepEqual(files(), stale);
+    // The writing ledger of the same folder does bring it up to date.
+    await new FileLedger(root).reindex();
+    assert.notDeepEqual(files(), stale);
+  });
+
   it("rebuilds counts from committed transactions and events", async () => {
     const first = fileBytes("first revision");
     await ledger.commitTransaction({
