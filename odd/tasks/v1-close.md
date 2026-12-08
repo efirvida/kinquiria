@@ -115,7 +115,7 @@ Before packaging is merged. Inventory of 2026-12-07 (read-only verifier): nothin
 - [x] M4d Tables: a generated `tabular` from the kept CSV (ADR-0068 d.5). Needs M4c and the mockup of the Table picker.
 - [x] M4e Values from the ledger: `\kqvalue{<entity>/<field>}` (ADR-0068 d.5). Needs the server to read a ledger, the writing rules extracted to one function, and the owner's answer on the prefix and `\gsval` (ADR-0068, open question 2); the Value picker has no mockup.
 - [x] M4f Source passages with locators: `\kqcite[note]{R-…}` to `\cite[p.~N]{key}` (ADR-0068 d.5). Needs M4a and the keys of M1; the reference picker has no mockup.
-- [ ] M5 Until M4: the Build panel's line about what the build writes is true.
+- [x] M5 (done 2026-12-08: the Build panel's sentence names `refs.bib` and `kq-generated/`; unresolved citations, references and notes are listed, with file and line; parity `files manuscript` 22 of 22; screenshots of built-unresolved looked at in both themes. The owner's `files-manuscript.html:322` still has the old sentence. A build with notes only shows the Notes group in the built state: the draft has no such state yet.) Until M4: the Build panel's line about what the build writes is true.
 - [ ] M6 The `generated` tag on generated files in the tree (`files-manuscript.html:170`).
 - [x] M7 An idle PDF pane opens the PDF that already sits beside the `.tex`.
 
