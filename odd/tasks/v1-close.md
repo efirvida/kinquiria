@@ -87,7 +87,12 @@ Before packaging is merged. Inventory of 2026-12-07 (read-only verifier): nothin
 - [x] M1 One citation key per source Done 2026-12-07 (5979c29): `citation-keys.ts`, keys kept in `.workbench/citation-keys.json`, `citeKey` on `library.sources` rows. (import key, else derived and unique), given by the server and inserted by the completion.
 - [x] M2 (5979c29; a hand build with this machine's `pdflatex` and `bibtex` resolved the citations; unresolved keys are returned and not yet shown) The build writes the generated `refs.bib` beside the manuscript from the `\cite` keys, across the project's libraries; never over a file it did not generate; unresolved keys named.
 - [ ] M3 A real build of a paper with citations on this machine, with Tectonic, then by the UI.
-- [ ] M4 `gs-values.tex` and `\gsval` from the ledger. Needs the macro's exact form and what a drifted or missing value shows.
+- [ ] M4a The macro grammar and the scanner as one module in `@kinquiria/formats`, used by the build's scan, the editor's completion and pills (ADR-0068 d.3, d.10). Replaces the two `\cite` grammars (`citations-scan.ts`, `viewers/manuscript/citations.ts`); no visible change.
+- [ ] M4b The definitions file `kq-generated/references.tex` and the unresolved-reference behaviour: marker rule, removal, `unresolvedReferences` in the build result and its lines in the Build panel (ADR-0068 d.4, d.6). Needs M4a and a mockup page for the lists.
+- [ ] M4c Figures from kept notebook artifacts, end to end: `\kqfigure{R-…}`, the copy with its sidecar, the mark when the kept file changed (ADR-0068 d.5; the owner's example). Needs M4b and the mockup of the Figure picker and preview.
+- [ ] M4d Tables: a generated `tabular` from the kept CSV (ADR-0068 d.5). Needs M4c and the mockup of the Table picker.
+- [ ] M4e Values from the ledger: `\kqvalue{<entity>/<field>}` (ADR-0068 d.5). Needs the server to read a ledger, the writing rules extracted to one function, and the owner's answer on the prefix and `\gsval` (ADR-0068, open question 2); the Value picker has no mockup.
+- [ ] M4f Source passages with locators: `\kqcite[note]{R-…}` to `\cite[p.~N]{key}` (ADR-0068 d.5). Needs M4a and the keys of M1; the reference picker has no mockup.
 - [ ] M5 Until M4: the Build panel's line about what the build writes is true.
 - [ ] M6 The `generated` tag on generated files in the tree (`files-manuscript.html:170`).
 - [ ] M7 An idle PDF pane opens the PDF that already sits beside the `.tex`.
