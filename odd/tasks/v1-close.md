@@ -69,6 +69,19 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
 - [ ] T4.7 Folder import names the file in progress (owner, 2026-12-07; #209), as `folder-import.html` draws it.
 - [x] T4.4 `input()` field in the notebook: built end to end (`kernel_worker.py:410`, `notebook.ts:591,681`, `CellView.tsx:723`, `StdinField.tsx:21`).
 
+## Phase M — The manuscript from `\cite` to the PDF (ADR-0066 amendment of 2026-12-07; owner, same day)
+
+Before packaging is merged. Inventory of 2026-12-07 (read-only verifier): nothing writes `refs.bib` or `gs-values.tex`; the Build panel says the build does (`viewers/manuscript/BuildPanel.tsx:5-12`), which is false today; the completion inserts a derived key, an import writes another, `writing` a third; this machine has `pdflatex` and `bibtex` and neither `latexmk` nor Tectonic, so Build answers unavailable here.
+
+- [ ] M0 Tectonic managed by the application: fetched on first use after confirmation (the pixi pattern, ADR-0061), default compiler; `latexmk` the alternative. Needs a mockup state for the confirmation and the fetch.
+- [ ] M1 One citation key per source (import key, else derived and unique), given by the server and inserted by the completion.
+- [ ] M2 The build writes the generated `refs.bib` beside the manuscript from the `\cite` keys, across the project's libraries; never over a file it did not generate; unresolved keys named.
+- [ ] M3 A real build of a paper with citations on this machine, with Tectonic, then by the UI.
+- [ ] M4 `gs-values.tex` and `\gsval` from the ledger. Needs the macro's exact form and what a drifted or missing value shows.
+- [ ] M5 Until M4: the Build panel's line about what the build writes is true.
+- [ ] M6 The `generated` tag on generated files in the tree (`files-manuscript.html:170`).
+- [ ] M7 An idle PDF pane opens the PDF that already sits beside the `.tex`.
+
 ## Phase L — One hidden folder (ADR-0067; owner, 2026-12-07)
 
 Before Phase 5, so the owner's project is migrated once. Units and their file sets are fixed from the implementation map (see Log).

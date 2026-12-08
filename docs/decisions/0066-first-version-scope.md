@@ -105,3 +105,16 @@ Nothing out of scope is dropped; it waits behind `post-v1`.
 ## Compliance
 
 **Implementation:** none yet. The work, its order and its evidence are in [odd/tasks/v1-close.md](../../odd/tasks/v1-close.md).
+
+## Amendment of 2026-12-07 — the manuscript step is the whole path from `\cite` to the PDF
+
+The owner pointed out the same day that the manuscript editor is not finished: the build ran a TeX tool and nothing else. Settlement 5 and the silence of this record about citations and values are replaced by this, for the first version:
+
+1. **Tectonic is the default compiler, managed by the application.** It is fetched on first use after the person confirms, as pixi is (ADR-0061), and kept in the application's own folder; Kinquiria does not depend on an installed TeX distribution. Tectonic fetches the LaTeX packages a document needs on demand, so a first build needs the network and says so; without the network only what is cached builds, and the build says that in words. This is ADR-0013's "Tectonic for light installs" made the default, as the owner first proposed.
+2. **`latexmk` is the alternative** when it is on `PATH`, for documents Tectonic cannot build (it has no shell escape). The person chooses it; the application does not install it.
+3. **The build prepares the bibliography.** Before compiling, the build reads the `\cite` keys of the manuscript and of the files it inputs, resolves them against the project's libraries, and writes the generated `refs.bib` beside the manuscript (ADR-0013 d.6). It never overwrites a file it did not generate. A key that resolves to nothing is reported by name; the build still runs.
+4. **The key a person types is the key they know.** A source's citation key is the key of the `.bib` it was imported with when it has one, otherwise a key derived from first author and year, made unique in the project. The key is a name for the source in manuscripts and never its identity (ADR-0008). The completion list inserts this key, so what is inserted is what the build resolves.
+5. **Ledger values and notes.** The generated `gs-values.tex` with `\gsval{...}` (ADR-0013 d.6) is in the first version after the bibliography works end to end; until it is built, the application does not say that the build writes it.
+6. **Still after the first version:** comments, tracked changes, ghost proposals, SyncTeX, LTeX+, texlab and the context menu, as before.
+
+Reversible: each point can be changed by the owner; the points were written by the agent from the owner's words of 2026-12-07 and the owner has not read this text.
