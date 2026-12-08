@@ -73,7 +73,8 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
 
 Before packaging is merged. Inventory of 2026-12-07 (read-only verifier): nothing writes `refs.bib` or `gs-values.tex`; the Build panel says the build does (`viewers/manuscript/BuildPanel.tsx:5-12`), which is false today; the completion inserts a derived key, an import writes another, `writing` a third; this machine has `pdflatex` and `bibtex` and neither `latexmk` nor Tectonic, so Build answers unavailable here.
 
-- [ ] M0 Tectonic managed by the application: fetched on first use after confirmation (the pixi pattern, ADR-0061), default compiler; `latexmk` the alternative. Needs a mockup state for the confirmation and the fetch.
+- [ ] M0 The LaTeX setup flow (second amendment, owner 2026-12-07): detect an installed environment, say it and use it; when none, propose installing one, Tectonic by default, the other main ones offered; nothing fetched without confirmation. Needs mockup states (setup, Settings, the Build panel's unavailable state). The build must accept what detection finds (`latexmk`, Tectonic, and a plain `pdflatex`/`xelatex`/`lualatex` with `bibtex`/`biber`), which today it does not.
+- [ ] M8 LTeX+ as the grammar and spelling server of the manuscript editor: fetched with confirmation, run offline as a process, diagnostics and quick fixes in Monaco, the status item live. Needs Java (the release bundles a runtime; size to be measured) and the grammar squiggle and menu the mockup draws.
 - [ ] M1 One citation key per source (import key, else derived and unique), given by the server and inserted by the completion.
 - [ ] M2 The build writes the generated `refs.bib` beside the manuscript from the `\cite` keys, across the project's libraries; never over a file it did not generate; unresolved keys named.
 - [ ] M3 A real build of a paper with citations on this machine, with Tectonic, then by the UI.

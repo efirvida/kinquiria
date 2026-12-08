@@ -118,3 +118,13 @@ The owner pointed out the same day that the manuscript editor is not finished: t
 6. **Still after the first version:** comments, tracked changes, ghost proposals, SyncTeX, LTeX+, texlab and the context menu, as before.
 
 Reversible: each point can be changed by the owner; the points were written by the agent from the owner's words of 2026-12-07 and the owner has not read this text.
+
+### Second amendment of 2026-12-07 — the LaTeX setup flow (owner, in their words)
+
+Points 1 and 2 of the amendment above are replaced by this flow, which the owner gave:
+
+1. **Detect.** At setup the application looks for a LaTeX environment already on the computer. If one exists, the application says which one it found and uses it.
+2. **Propose when there is none.** The application proposes installing one, Tectonic by default, and offers the other main ones. What the application can install by itself without administrator rights is what it installs (Tectonic; a user-level TeX Live such as TinyTeX, if the build of that unit shows it works); for the ones that need the system's installer (a full TeX Live, MiKTeX) it gives the steps and detects the result. Nothing is fetched without the person's confirmation. XeTeX and LuaTeX are engines inside those distributions, not distributions: the engine is a choice of the build, shown where the environment is.
+3. **Grammar and spelling always by LTeX.** The language server for grammar and spelling of LaTeX is LTeX. The owner named `valentjn/ltex`; its last stable release is 16.0.0 with LanguageTool 6.0 and it is no longer developed, so the application uses its maintained continuation, LTeX+ (`ltex-plus/ltex-ls-plus`, release 19.0.0 in 2026, MPL-2.0), which is what ADR-0013 d.6 already records. It runs offline, as a separate process, and is fetched with confirmation like the other tools. This moves LTeX+ from "after the first version" into it. LTeX checks language; it does not complete `\ref` or `\cite` (that is texlab in ADR-0013, still after the first version).
+
+Written by the agent from the owner's message; the substitution of LTeX+ for the named project and the reading of "xatex" as XeTeX are the agent's and are for the owner to confirm.
