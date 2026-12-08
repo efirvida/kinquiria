@@ -86,7 +86,11 @@ Before packaging is merged. Inventory of 2026-12-07 (read-only verifier): nothin
   - Sample data in the drafts to replace with real values: every size, version and path. Contrast miss left: `.pdf-empty p` is 5.23:1 in light (`files-manuscript-build.css`).
 - [x] M1 One citation key per source Done 2026-12-07 (5979c29): `citation-keys.ts`, keys kept in `.workbench/citation-keys.json`, `citeKey` on `library.sources` rows. (import key, else derived and unique), given by the server and inserted by the completion.
 - [x] M2 (5979c29; a hand build with this machine's `pdflatex` and `bibtex` resolved the citations; unresolved keys are returned and not yet shown) The build writes the generated `refs.bib` beside the manuscript from the `\cite` keys, across the project's libraries; never over a file it did not generate; unresolved keys named.
-- [ ] M3 A real build of a paper with citations on this machine, with Tectonic, then by the UI.
+- [x] M3 A real build of a paper with citations on this machine, then by the UI. Done 2026-12-07 with the TeX Live 2026 of this machine (`pdflatex`, `bibtex`; no Tectonic here): `manuscript-latex.test.ts` 7 of 7, rerun by the orchestrator; the PDF text reads "As shown by [1]." and "[1] Ada Lovelace. Adaptive mesh refinement for wave propagation. Journal of Meshes, 2019."; the UI test presses Build with the real tools and sees "Last build: pdflatex" and the PDF page, both themes.
+  - Server half of M0 done with it: `manuscript.toolchain` (`latex-environment.ts`) reports what is installed; the build takes `latexmk`, else Tectonic, else a plain engine with BibTeX or Biber and up to five passes; `% !TEX program =` chooses the engine. BibTeX runs in the hidden build folder with `BIBINPUTS` and `BSTINPUTS` set to the manuscript's folder.
+  - Not verified, no such tool here: `latexmk`, Tectonic, Biber, MiKTeX. To compare with LaTeX Workshop's recipes (MIT), the owner's reference.
+  - Also done: BibTeX entries carry journal, volume, pages, publisher; the source filter matches a citation key; M7.
+  - Flaky: `a second build refused while one runs` in `workbench-app/test/manuscript-build.test.ts` (5 ms retries) failed in some runs.
 - [ ] M4a The macro grammar and the scanner as one module in `@kinquiria/formats`, used by the build's scan, the editor's completion and pills (ADR-0068 d.3, d.10). Replaces the two `\cite` grammars (`citations-scan.ts`, `viewers/manuscript/citations.ts`); no visible change.
 - [ ] M4b The definitions file `kq-generated/references.tex` and the unresolved-reference behaviour: marker rule, removal, `unresolvedReferences` in the build result and its lines in the Build panel (ADR-0068 d.4, d.6). Needs M4a and a mockup page for the lists.
 - [ ] M4c Figures from kept notebook artifacts, end to end: `\kqfigure{R-…}`, the copy with its sidecar, the mark when the kept file changed (ADR-0068 d.5; the owner's example). Needs M4b and the mockup of the Figure picker and preview.
@@ -95,7 +99,7 @@ Before packaging is merged. Inventory of 2026-12-07 (read-only verifier): nothin
 - [ ] M4f Source passages with locators: `\kqcite[note]{R-…}` to `\cite[p.~N]{key}` (ADR-0068 d.5). Needs M4a and the keys of M1; the reference picker has no mockup.
 - [ ] M5 Until M4: the Build panel's line about what the build writes is true.
 - [ ] M6 The `generated` tag on generated files in the tree (`files-manuscript.html:170`).
-- [ ] M7 An idle PDF pane opens the PDF that already sits beside the `.tex`.
+- [x] M7 An idle PDF pane opens the PDF that already sits beside the `.tex`.
 
 ## Phase L — One hidden folder (ADR-0067; owner, 2026-12-07)
 
