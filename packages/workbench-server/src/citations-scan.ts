@@ -33,7 +33,16 @@ export interface MacroUse extends KqUse {
   readonly file: string;
 }
 
+/** A citation key and the first place it is cited: the project-relative file and the 1-based line. */
+export interface CitedAt {
+  readonly key: string;
+  readonly file: string;
+  readonly line: number;
+}
+
 export interface Collected extends CiteScan {
+  /** Each key of `keys` with the first place it is cited, in order of reading. */
+  readonly places: CitedAt[];
   /** In words: files that were not read and why. */
   readonly notes: string[];
   /** The `kq` macros of the manuscript and of the files it brings in, in order of reading (ADR-0068 decision 3). */
@@ -62,6 +71,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   const root = realpathSync(projectDir);
   const folder = dirname(entry);
   const keys: string[] = [];
+  const places: CitedAt[] = [];
   const notes: string[] = [];
   const macros: MacroUse[] = [];
   const malformed: Collected["malformed"][number][] = [];
@@ -117,6 +127,10 @@ export async function collectCitations(projectDir: string, entry: string): Promi
     const found = scanLatex(text);
     const shown = relative(root, real).split(sep).join("/");
     for (const key of found.keys) if (!keys.includes(key)) keys.push(key);
+    for (const cite of found.cites)
+      for (const key of cite.keys)
+        if (key !== "*" && !places.some((place) => place.key === key))
+          places.push({ key, file: shown, line: cite.line });
     if (found.nociteAll) nociteAll = true;
     for (const use of found.macros) macros.push({ ...use, file: shown });
     for (const use of found.malformed)
@@ -135,5 +149,5 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   }
 
   await visit(entry, undefined);
-  return { keys, nociteAll, notes, macros, malformed, inputs, bibliographies };
+  return { keys, places, nociteAll, notes, macros, malformed, inputs, bibliographies };
 }

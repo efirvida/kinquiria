@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
-import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { GENERATED_MARK } from "../../../packages/workbench-server/src/bibliography.ts";
 import { dirname, join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import type { LibraryApp } from "./library-app.ts";
@@ -131,7 +132,7 @@ export async function stubTimeout(page: Page, truncated: boolean): Promise<void>
 }
 
 /** The states of files-manuscript-build.html, by their address. */
-export type BuildParityState = "failed" | "timeout" | "unavailable" | "building" | "built";
+export type BuildParityState = "failed" | "timeout" | "unavailable" | "building" | "built" | "built-unresolved";
 
 /**
  * Reaches a state of files-manuscript-build.html the way a person does, from the Build tab of the open main.tex. The mockup draws a
@@ -143,10 +144,16 @@ export async function driveBuildState(page: Page, app: LibraryApp, state: BuildP
   const press = () => dock.getByRole("button", { name: /^Build PDF/ }).click();
   const pane = page.getByRole("region", { name: "PDF preview" });
   const chip = (text: string) => dock.locator(".dock-head .chip", { hasText: text });
-  if (state === "failed" || state === "building" || state === "built") {
+  if (state === "failed" || state === "building" || state === "built" || state === "built-unresolved") {
+    // The sample's refs.bib is a person's file, which the build leaves alone and says so in a note. The draft's #built, #failed and
+    // #building have no note; only #built-unresolved has exactly this one. So the others get a refs.bib the build may rewrite.
+    if (state !== "built-unresolved") {
+      const file = join(app.fixture.projectDir, "manuscript", "refs.bib");
+      await writeFile(file, `${GENERATED_MARK}\n\n${await readFile(file, "utf8")}`);
+    }
     await fakeLatexmk(app, "built");
     await press();
-    await expect(chip("Succeeded")).toBeVisible();
+    await expect(chip(state === "built-unresolved" ? "Succeeded, 4 not resolved" : "Succeeded")).toBeVisible();
     await expect(pane.locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
   }
   if (state === "failed") {

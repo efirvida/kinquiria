@@ -138,3 +138,24 @@ export async function seedKeptFigure(app: LibraryApp): Promise<void> {
   ].join("\n");
   await writeFile(join(app.fixture.projectDir, "notes", `${KEPT_FIGURE.id}.md`), front);
 }
+
+/**
+ * What files-manuscript-build.html #built-unresolved lists: one citation no source answers to, three references the project does
+ * not have (a figure, a table, a value), put at the end of main.tex. The one note is the build's own: the sample's refs.bib is a
+ * person's file, so the build leaves it alone and says so. The build
+ * finds them itself; nothing about them is stubbed.
+ */
+export const UNRESOLVED_LINES = [
+  String.raw`\input{kq-generated/references}`,
+  String.raw`Earlier work \cite{haverkamp2019} found the same.`,
+  String.raw`\kqfigure{R-8b04d6e1}`,
+  String.raw`\kqtable{R-c52e7a90}`,
+  String.raw`\kqvalue{C-009/mean}`,
+];
+export async function seedUnresolvedParity(app: LibraryApp): Promise<void> {
+  const main = join(app.fixture.projectDir, FOLDER, "main.tex");
+  const text = await readFile(main, "utf8");
+  const end = text.lastIndexOf("\\end{document}");
+  if (end === -1) throw new Error("the fixture's main.tex has no \\end{document}");
+  await writeFile(main, `${text.slice(0, end)}${UNRESOLVED_LINES.join("\n")}\n${text.slice(end)}`);
+}

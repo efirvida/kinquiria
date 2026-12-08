@@ -1,14 +1,71 @@
+import { Fragment } from "react";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { type Build, panelOf } from "./build";
+import { type Build, type Part, panelOf, type UnresolvedGroup, type UnresolvedView } from "./build";
 
 /** What the build writes around the document: the line every state but a failure and a missing toolchain draws. */
 function Writes() {
   return (
     <p className="meta">
-      <code>refs.bib</code> is written by the build from the Library, and <code>gs-values.tex</code>{" "}
-      from the Ledger.
+      <code>refs.bib</code> is written by the build from the Library, and <code>kq-generated/</code>{" "}
+      from your references and the Ledger.
     </p>
+  );
+}
+
+/** Text with the parts the mockup sets in code. */
+export function Parts({ parts }: { parts: readonly Part[] }) {
+  return (
+    <>
+      {parts.map((part, index) =>
+        typeof part === "string" ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts are fixed text and never reorder
+          <Fragment key={index}>{part}</Fragment>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts are fixed text and never reorder
+          <code key={index}>{part.code}</code>
+        ),
+      )}
+    </>
+  );
+}
+
+/** One group of the block: its heading, and its list (files-manuscript-build.html #built-unresolved). */
+function Group({ group }: { group: UnresolvedGroup }) {
+  return (
+    <section aria-labelledby={`nr-${group.id}`}>
+      <h4 className="build-sub" id={`nr-${group.id}`}>
+        {group.heading} (<span className="tnum">{group.count}</span>)
+      </h4>
+      <ul
+        className={group.warn ? "build-errors is-warn" : "build-errors"}
+        aria-labelledby={`nr-${group.id}`}
+      >
+        {group.items.map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the server's items can repeat, and the list never reorders
+          <li key={index}>
+            <Icon name={item.icon} />
+            <span>
+              <Parts parts={item.parts} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** "Not resolved: N" and its groups (files-manuscript-build.html #built-unresolved), each group only when it has items. */
+function NotResolved({ view }: { view: UnresolvedView }) {
+  return (
+    <>
+      <h3 className="build-sub">
+        Not resolved: <span className="tnum">{view.count}</span>
+      </h3>
+      {view.groups.map((group) => (
+        <Group key={group.id} group={group} />
+      ))}
+    </>
   );
 }
 
@@ -29,11 +86,11 @@ export function BuildPanel({
   onBuild(): void;
 }) {
   const view = panelOf(build, file, pages);
-  const button = (label: string, title?: string) => {
+  const button = (label: string, title?: string, primary = true) => {
     const waiting = title !== undefined;
     return (
       <button
-        className="btn btn-sm btn-primary"
+        className={primary ? "btn btn-sm btn-primary" : "btn btn-sm"}
         type="button"
         {...(waiting ? { "aria-disabled": true, title } : {})}
         onClick={waiting ? undefined : onBuild}
@@ -58,7 +115,14 @@ export function BuildPanel({
         </span>
       </div>
       <div className="dock-scroll">
-        <article className="card build-card" aria-label="Last build">
+        <article
+          className={
+            view.kind === "summary" && view.unresolved !== undefined
+              ? "card build-card build-unresolved"
+              : "card build-card"
+          }
+          aria-label="Last build"
+        >
           {view.kind === "summary" && (
             <>
               <p className="build-line">
@@ -78,7 +142,24 @@ export function BuildPanel({
                 )}
               </p>
               <Writes />
-              <div className="card-actions">{button("Build PDF")}</div>
+              {view.unresolved?.notice !== undefined && (
+                <div className="notice is-warn" role="status">
+                  <Icon name="alert" />
+                  <div className="conflict-body">
+                    <p className="conflict-title">{view.unresolved.notice.title}</p>
+                    <p>{view.unresolved.notice.text}</p>
+                  </div>
+                </div>
+              )}
+              {view.unresolved !== undefined && <NotResolved view={view.unresolved} />}
+              {view.notes !== undefined && (
+                <div className="build-unresolved">
+                  <Group group={view.notes} />
+                </div>
+              )}
+              <div className="card-actions">
+                {button("Build PDF", undefined, view.unresolved === undefined)}
+              </div>
             </>
           )}
           {view.kind === "building" && (
@@ -154,6 +235,16 @@ export function BuildPanel({
               )}
               {view.noErrors && (
                 <p className="meta build-meta">No error lines were found in the log.</p>
+              )}
+              {view.unresolved !== undefined && (
+                <div className="build-unresolved">
+                  <NotResolved view={view.unresolved} />
+                </div>
+              )}
+              {view.notes !== undefined && (
+                <div className="build-unresolved">
+                  <Group group={view.notes} />
+                </div>
               )}
               {view.log !== undefined && (
                 <section className="build-log-wrap" aria-label="Log">

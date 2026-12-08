@@ -79,7 +79,8 @@ const foundTool = object(
 
 /** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
 const bibliographyFields = {
-  unresolvedCitations: array(nonEmpty()),
+  // `file` and `line` are the first place the key is cited (project-relative, 1-based).
+  unresolvedCitations: array(object({ key: nonEmpty() }, { file: nonEmpty(), line: int() })),
   // ADR-0068 decision 6: a `kq` macro whose reference could not be used. `id` is the reference id (or the entity/field of
   // `\kqvalue`; empty for a macro written without an argument); `file` and `line` are its first use.
   unresolvedReferences: array(

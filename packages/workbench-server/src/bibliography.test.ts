@@ -101,7 +101,9 @@ test("the build writes refs.bib before the tool runs: the cited sources only, fr
     const result = await h.call("manuscript.build", { path: h.fixture.manuscript });
     assert.equal(result.status, "built");
     if (result.status !== "built") return;
-    assert.deepEqual(result.unresolvedCitations, ["ghost"]);
+    assert.deepEqual(result.unresolvedCitations, [
+      { key: "ghost", file: "manuscript/main.tex", line: 1 },
+    ]);
     assert.equal(result.bibliographyNotes, undefined);
     const bib = readFileSync(REFS(h), "utf8");
     assert.equal(
@@ -171,7 +173,9 @@ test("a refs.bib the application did not generate is never written over: nothing
       result.bibliographyNotes?.[0] ?? "",
       /refs\.bib that the application did not generate/,
     );
-    assert.deepEqual(result.unresolvedCitations, ["ghost"]);
+    assert.deepEqual(result.unresolvedCitations, [
+      { key: "ghost", file: "manuscript/main.tex", line: 1 },
+    ]);
   }));
 
 test("a refs.bib that only mentions the mark later is still foreign", () =>
@@ -236,7 +240,9 @@ test("a failed build still names the unresolved keys and the blocking refs.bib",
       const result = await h.call("manuscript.build", { path: h.fixture.manuscript });
       assert.equal(result.status, "failed");
       if (result.status !== "failed") return;
-      assert.deepEqual(result.unresolvedCitations, ["ghost"]);
+      assert.deepEqual(result.unresolvedCitations, [
+        { key: "ghost", file: "manuscript/main.tex", line: 1 },
+      ]);
       assert.equal(result.bibliographyNotes?.length, 1);
     },
     { FAKE_EXIT: "1" },
@@ -253,5 +259,24 @@ test("a missing, cyclic or outside input is reported in words, and the build sti
       "gone.tex: not found, so its citations are not read",
       "main.tex: already read (files bring each other in), so it is not read again",
       "../../escape.tex: outside the project, so it is not read",
+    ]);
+  }));
+
+test("an unresolved citation names the first file and line that cites it, also in a file brought in", () =>
+  withBuild(async (h) => {
+    writeFileSync(
+      MAIN(h),
+      "\\documentclass{article}\n% \\cite{hidden}\n\\begin{document}\n\\input{part}\n\\cite{adaptive,ghost}\n\\cite{ghost}\n\\end{document}\n",
+    );
+    writeFileSync(
+      join(h.fixture.projectDir, "manuscript", "part.tex"),
+      "one\n\ntwo \\cite{other}\n",
+    );
+    const result = await h.call("manuscript.build", { path: h.fixture.manuscript });
+    assert.equal(result.status, "built");
+    if (result.status !== "built") return;
+    assert.deepEqual(result.unresolvedCitations, [
+      { key: "ghost", file: "manuscript/main.tex", line: 5 },
+      { key: "other", file: "manuscript/part.tex", line: 3 },
     ]);
   }));

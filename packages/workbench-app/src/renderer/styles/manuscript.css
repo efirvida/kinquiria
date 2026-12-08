@@ -71,3 +71,16 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
 .pdf-empty .i { color: var(--ink-muted); }
 .pdf-empty h2 { font-size: var(--text-lg); font-weight: 600; }
 .pdf-empty p { color: var(--ink-muted); }
+
+/* Build succeeded with things that could not be resolved (files-manuscript-build.html #built-unresolved). Text is --ink: --ink-muted
+   reaches 6.2:1 and the state colours on their soft fills 4.9 to 5.4:1, below the 7:1 these readers need. Colour only repeats the words. */
+.chip.chip-ink { color: var(--ink); }
+.chip.chip-ink.chip-inconclusive .i { color: var(--inconclusive); }
+.build-unresolved .meta, .build-unresolved .build-sub { color: var(--ink); }
+.build-unresolved .build-sub { margin-top: var(--s-3); }
+.build-errors.is-warn .i { color: var(--inconclusive); }
+.build-unresolved .build-errors li > span { min-width: 0; overflow-wrap: anywhere; }
+.sb-item:has(> .i.is-note) { color: var(--ink); font-weight: 600; }
+.sb-item > .i.is-note { color: var(--inconclusive); }
+.build-unresolved .notice { margin-top: var(--s-3); }
+.build-unresolved .build-errors:not(.is-warn) .i { color: var(--ink); }

@@ -7,6 +7,24 @@ export type Tool = "latexmk" | "tectonic" | "pdflatex" | "xelatex" | "lualatex";
 /** Why a build failed, as the server says it (`manuscript.build`, `failed.cause`). */
 export type Cause = "exit" | "timeout" | "cancelled" | "no_output" | "copy_failed" | "not_started";
 
+/** What the server could not resolve (`manuscript.build`): present only when a citation or a reference is among it. */
+export interface Unresolved {
+  readonly citations: readonly {
+    readonly key: string;
+    readonly file?: string;
+    readonly line?: number;
+  }[];
+  readonly references: readonly {
+    readonly id: string;
+    readonly macro: string;
+    readonly reason: string;
+    readonly file?: string;
+    readonly line?: number;
+  }[];
+  /** The server's own sentences. */
+  readonly notes: readonly string[];
+}
+
 /** What a build of the open file has come to. `built`, `failed` and `unavailable` are the server's three answers (`manuscript.build`). */
 export type Build =
   | { state: "idle" }
@@ -21,6 +39,9 @@ export type Build =
       durationMs: number;
       log: string;
       logTruncated: boolean;
+      unresolved?: Unresolved;
+      /** The server's notes when there is nothing unresolved: a build that ran with only news to tell. */
+      notes?: readonly string[];
     }
   | {
       state: "failed";
@@ -35,11 +56,31 @@ export type Build =
       /** Absent when no tool ran. */
       tool?: Tool;
       durationMs?: number;
+      unresolved?: Unresolved;
+      notes?: readonly string[];
     };
 
 type Answer = {
   [M in "manuscript.build"]: import("@kinquiria/workbench-server/protocol").Methods[M]["result"];
 }["manuscript.build"];
+
+/**
+ * What the server could not resolve, when something could be listed (citations or references: the draft's "Not resolved: N"
+ * counts only those). With nothing unresolved, a note is still never hidden: it comes as `notes`, and the build keeps its own
+ * state with the "Notes" group added.
+ */
+function unresolvedOf(result: {
+  unresolvedCitations?: Unresolved["citations"];
+  unresolvedReferences?: Unresolved["references"];
+  bibliographyNotes?: readonly string[];
+}): { unresolved: Unresolved } | { notes: readonly string[] } | Record<string, never> {
+  const citations = result.unresolvedCitations ?? [];
+  const references = result.unresolvedReferences ?? [];
+  const notes = result.bibliographyNotes ?? [];
+  if (citations.length + references.length > 0)
+    return { unresolved: { citations, references, notes } };
+  return notes.length === 0 ? {} : { notes };
+}
 
 /** The state a server answer is. */
 export function fromResult(result: Answer): Build {
@@ -54,6 +95,7 @@ export function fromResult(result: Answer): Build {
         durationMs: result.durationMs,
         log: result.log,
         logTruncated: result.logTruncated,
+        ...unresolvedOf(result),
       };
     case "failed":
       return {
@@ -66,6 +108,7 @@ export function fromResult(result: Answer): Build {
         logTruncated: result.logTruncated,
         ...(result.tool === undefined ? {} : { tool: result.tool }),
         ...(result.durationMs === undefined ? {} : { durationMs: result.durationMs }),
+        ...unresolvedOf(result),
       };
   }
 }
@@ -167,6 +210,28 @@ export interface ErrorLine {
   readonly text: string;
 }
 
+/** Text with parts the mockup sets in code. */
+export type Part = string | { readonly code: string };
+
+export interface UnresolvedItem {
+  readonly icon: IconName;
+  readonly parts: readonly Part[];
+}
+export interface UnresolvedGroup {
+  readonly id: "citations" | "references" | "notes";
+  readonly heading: string;
+  readonly count: number;
+  /** The list is `build-errors is-warn` (the notes are the plain one). */
+  readonly warn: boolean;
+  readonly items: readonly UnresolvedItem[];
+}
+/** The "Not resolved: N" block of files-manuscript-build.html #built-unresolved. `notice` is the built card's; a failed build has none. */
+export interface UnresolvedView {
+  readonly count: number;
+  readonly notice?: { readonly title: string; readonly text: string };
+  readonly groups: readonly UnresolvedGroup[];
+}
+
 export type PanelView =
   /** The card of a build that worked, or of none yet (files-manuscript.html #build). */
   | {
@@ -183,6 +248,10 @@ export type PanelView =
       /** The PDF's name, and how many pages it has once the PDF is open. */
       readonly file: string;
       readonly pages?: string;
+      /** Set when the build ran and could not resolve everything: the chip, the notice and the block are the draft's #built-unresolved. */
+      readonly unresolved?: UnresolvedView;
+      /** The "Notes" group alone, for a build that ran with notes and nothing unresolved. */
+      readonly notes?: UnresolvedGroup;
     }
   | {
       readonly kind: "building";
@@ -212,6 +281,9 @@ export type PanelView =
       readonly noErrors: boolean;
       readonly log?: { readonly text: string; readonly label: string; readonly cut?: string };
       readonly button: string;
+      /** Between the error lines and the log, as the draft's comment says. */
+      readonly unresolved?: UnresolvedView;
+      readonly notes?: UnresolvedGroup;
     };
 
 interface Chip {
@@ -238,6 +310,78 @@ function errorLine(line: string): ErrorLine {
 }
 
 const FAILED_BUTTON = "Build PDF again";
+
+const things = (count: number): string => `${count} ${count === 1 ? "thing" : "things"}`;
+const withFullStop = (sentence: string): string =>
+  /[.!?]$/.test(sentence) ? sentence : `${sentence}.`;
+const placeOf = (file: string | undefined, line: number | undefined): readonly Part[] =>
+  file === undefined ? [] : [{ code: line === undefined ? file : `${file}:${line}` }, " "];
+
+/** The groups of the "Not resolved" block, each only when it has items (files-manuscript-build.html #built-unresolved). */
+function unresolvedView(unresolved: Unresolved, notice: boolean): UnresolvedView {
+  const count = unresolved.citations.length + unresolved.references.length;
+  const groups: UnresolvedGroup[] = [];
+  if (unresolved.citations.length > 0)
+    groups.push({
+      id: "citations",
+      heading: "Citations",
+      count: unresolved.citations.length,
+      warn: true,
+      items: unresolved.citations.map((one) => ({
+        icon: "alert",
+        parts: [
+          ...placeOf(one.file, one.line),
+          { code: one.key },
+          " matches no source in the library.",
+        ],
+      })),
+    });
+  if (unresolved.references.length > 0)
+    groups.push({
+      id: "references",
+      heading: "References",
+      count: unresolved.references.length,
+      warn: true,
+      items: unresolved.references.map((one) => ({
+        icon: "alert",
+        parts: [
+          ...placeOf(one.file, one.line),
+          { code: one.id === "" ? `\\${one.macro}` : `\\${one.macro}{${one.id}}` },
+          `: ${withFullStop(one.reason)}`,
+        ],
+      })),
+    });
+  if (unresolved.notes.length > 0)
+    groups.push({
+      id: "notes",
+      heading: "Notes",
+      count: unresolved.notes.length,
+      warn: false,
+      items: unresolved.notes.map((note) => ({ icon: "info", parts: [note] })),
+    });
+  return {
+    count,
+    ...(notice
+      ? {
+          notice: {
+            title: `The build succeeded, but ${things(count)} could not be resolved`,
+            text: "Each one is marked in the PDF where it should appear. The list says which and why.",
+          },
+        }
+      : {}),
+    groups,
+  };
+}
+
+const notesGroup = (notes: readonly string[]): UnresolvedGroup => ({
+  id: "notes",
+  heading: "Notes",
+  count: notes.length,
+  warn: false,
+  items: notes.map((note) => ({ icon: "info", parts: [note] })),
+});
+
+const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
 
 /** What the Build dock panel (files-manuscript.html #build and files-manuscript-build.html) says for a build. `pages` is the open PDF's page count. */
 export function panelOf(build: Build, file: string, pages: number | undefined): PanelView {
@@ -309,12 +453,25 @@ export function panelOf(build: Build, file: string, pages: number | undefined): 
         noErrors: build.errors.length === 0 && build.log !== "",
         ...(log === undefined ? {} : { log }),
         button: FAILED_BUTTON,
+        ...(build.unresolved === undefined
+          ? {}
+          : { unresolved: unresolvedView(build.unresolved, false) }),
+        ...(build.notes === undefined ? {} : { notes: notesGroup(build.notes) }),
       };
     }
-    case "built":
+    case "built": {
+      const unresolved =
+        build.unresolved === undefined ? undefined : unresolvedView(build.unresolved, true);
       return {
         kind: "summary",
-        chip: { className: "chip chip-supported", text: "Succeeded", icon: "check-circle" },
+        chip:
+          unresolved === undefined
+            ? { className: "chip chip-supported", text: "Succeeded", icon: "check-circle" }
+            : {
+                className: "chip chip-inconclusive chip-ink",
+                text: `Succeeded, ${unresolved.count} not resolved`,
+                icon: "alert",
+              },
         line: {
           icon: "check-circle",
           ok: true,
@@ -323,7 +480,10 @@ export function panelOf(build: Build, file: string, pages: number | undefined): 
         },
         file: nameOf(build.pdf),
         ...(pages === undefined ? {} : { pages: `${pages} ${pages === 1 ? "page" : "pages"}` }),
+        ...(unresolved === undefined ? {} : { unresolved }),
+        ...(build.notes === undefined ? {} : { notes: notesGroup(build.notes) }),
       };
+    }
   }
 }
 
@@ -345,6 +505,20 @@ export function statusOf(build: Build, file: string): StatusItem & { iconClass?:
     case "built": {
       // The mockup keeps the unit with the number in the item and writes a plain space in its title.
       const time = seconds(build.durationMs);
+      if (build.unresolved !== undefined) {
+        const { citations, references } = build.unresolved;
+        const count = citations.length + references.length;
+        const kinds = [
+          ...(citations.length > 0 ? [plural(citations.length, "citation")] : []),
+          ...(references.length > 0 ? [plural(references.length, "reference")] : []),
+        ];
+        return {
+          icon: "alert",
+          iconClass: "is-note",
+          text: `build ✓ ${count} not resolved`,
+          title: `Last build: ${build.tool}, ${time} s. ${things(count)} could not be resolved: ${kinds.join(", ")}. Open the Build panel for the list.`,
+        };
+      }
       return {
         icon: "check-circle",
         iconClass: "is-on",
@@ -399,7 +573,8 @@ const NO_PDF_STOPPED: NoPdf = {
 };
 
 export type PaneView =
-  | { kind: "pdf"; target: { path: string }; name: string }
+  /** `note` is the PDF pane's sentence for a build that could not resolve everything (files-manuscript-build.html #built-unresolved). */
+  | { kind: "pdf"; target: { path: string }; name: string; note?: readonly Part[] }
   /** The PDF beside the .tex from the last good build, marked out of date; `none` is what the pane says when there is not one. */
   | { kind: "previous"; target: { path: string }; name: string; note: string; none: NoPdf | Empty }
   /** A PDF an earlier session left beside the .tex, drawn as the built pane with no build behind it; `none` is what the pane says when there is not one. */
@@ -455,7 +630,23 @@ export function paneOf(build: Build, path: string): PaneView {
             note: "The last build failed. This is the PDF from the last successful build, so it does not show your latest changes.",
             none: NO_PDF_STOPPED,
           };
-    case "built":
-      return { kind: "pdf", target: { path: build.pdf }, name: nameOf(build.pdf) };
+    case "built": {
+      if (build.unresolved === undefined)
+        return { kind: "pdf", target: { path: build.pdf }, name: nameOf(build.pdf) };
+      const count = build.unresolved.citations.length + build.unresolved.references.length;
+      const one = count === 1;
+      return {
+        kind: "pdf",
+        target: { path: build.pdf },
+        name: nameOf(build.pdf),
+        note: [
+          `${things(count)} could not be resolved. Where ${one ? "it" : "they"} should appear, this PDF has a `,
+          { code: "?" },
+          " for a citation or a boxed ",
+          { code: "??" },
+          ` for a reference. The build panel lists ${one ? "it" : "them"}.`,
+        ],
+      };
+    }
   }
 }

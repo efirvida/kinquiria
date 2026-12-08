@@ -16,7 +16,7 @@ import { seedLatexParity, seedSettingsAppearanceParity, seedSettingsModelsParity
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
-import { type FilesManuscriptState, openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
+import { type FilesManuscriptState, openManuscriptParity, seedManuscriptParity, seedUnresolvedParity } from "./manuscript-parity.ts";
 import { type BuildParityState, driveBuildState, release } from "./manuscript-build-fake.ts";
 import { fakeLatexmk } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
@@ -89,7 +89,7 @@ const screens = [
   { screen: "files manuscript comments", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#comments" },
   { screen: "files manuscript build", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#build" },
   // The build states (files-manuscript-build.html): a build that failed, was stopped at its limit, had no toolchain, is running, and worked.
-  ...(["failed", "timeout", "unavailable", "building", "built"] as const).map((state) => ({ screen: `files manuscript build ${state}`, mockup: "files-manuscript-build.html", route: "#/files", mockupHash: `#${state}` })),
+  ...(["failed", "timeout", "unavailable", "building", "built", "built-unresolved"] as const).map((state) => ({ screen: `files manuscript build ${state}`, mockup: "files-manuscript-build.html", route: "#/files", mockupHash: `#${state}` })),
   { screen: "files manuscript agent", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#agent" },
   { screen: "map", mockup: "map.html", route: "#/map" },
   { screen: "notebook", mockup: "notebook.html", route: "#/notebook" },
@@ -303,6 +303,7 @@ for (const pair of screens) {
       if (pair.screen !== "files manuscript build unavailable") await fakeLatexmk(app, "built");
       // files-manuscript.html draws "5 changed" (3 modified, 2 new) in the status bar and the legend: a git project with that many changes.
       await seedFilesChanges(app.fixture.projectDir);
+      if (pair.screen === "files manuscript build built-unresolved") await seedUnresolvedParity(app);
     }
     // reader.html reads a PDF: the project holds one (a two-page fixture).
     if (pair.screen === "reader") {

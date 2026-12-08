@@ -3,7 +3,8 @@ import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
 import { FALLBACK_SIZE, ReaderPages, type Size } from "../../views/reader/ReaderPages";
 import { useOpenPdf } from "../../views/reader/useReader";
-import { type Build, type NoPdf, paneOf } from "./build";
+import { Parts } from "./BuildPanel";
+import { type Build, type NoPdf, type Part, paneOf } from "./build";
 import "../../../../../../docs/design/mockups/reader.css";
 import "../../views/reader/chrome.css";
 
@@ -91,6 +92,7 @@ function PdfView({
   line,
   previous,
   fallback,
+  unresolvedNote,
   onPages,
 }: {
   path: string;
@@ -99,6 +101,8 @@ function PdfView({
   previous?: { note: string; none: NoPdf | { kind: "empty"; text: string } };
   /** What to say when there is no PDF to open, for a pane with no build behind it (no `previous` note either). */
   fallback?: string;
+  /** A built PDF whose build could not resolve everything says so (files-manuscript-build.html #built-unresolved). */
+  unresolvedNote?: readonly Part[];
   onPages(pages: number | undefined): void;
 }) {
   const target = useRef({ path }).current;
@@ -167,6 +171,14 @@ function PdfView({
         <div className="notice is-warn pdf-note" role="status">
           <Icon name="clock" />
           <p>{previous.note}</p>
+        </div>
+      )}
+      {unresolvedNote !== undefined && (
+        <div className="notice pdf-note" role="status">
+          <Icon name="info" />
+          <p>
+            <Parts parts={unresolvedNote} />
+          </p>
         </div>
       )}
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup names the scroll area ("PDF page 1 of 9") with aria-label on the div */}
@@ -257,6 +269,7 @@ export function PdfPane({
         path={view.target.path}
         name={view.name}
         line={line}
+        {...(view.note === undefined ? {} : { unresolvedNote: view.note })}
         onPages={onPages}
       />
     );

@@ -518,3 +518,274 @@ test("a toolchain with no route makes an unbuilt file unavailable, and never ove
   const building = { state: "building" } as const;
   assert.equal(build.withToolchain(building, none), building);
 });
+
+// files-manuscript-build.html #built-unresolved (ADR-0068 decision 6): what the server found it could not resolve.
+const GHOST = { key: "haverkamp2019", file: "main.tex", line: 12 };
+const FIGURE = {
+  id: "R-8b04d6e1",
+  macro: "kqfigure",
+  reason: "changed since kept",
+  file: "main.tex",
+  line: 41,
+} as const;
+const VALUE = {
+  id: "C-009/mean",
+  macro: "kqvalue",
+  reason: "not admitted: no admitted entity C-009",
+  file: "sections/results.tex",
+  line: 8,
+} as const;
+const TABLE = {
+  id: "R-c52e7a90",
+  macro: "kqtable",
+  reason: "file missing.",
+  file: "sections/results.tex",
+  line: 23,
+} as const;
+const NOTE =
+  "Tectonic compiles with XeTeX only, so pdflatex was not used: this build ran XeTeX. To build with pdflatex, set up a LaTeX environment that has it.";
+const unresolvedBuilt = {
+  ...built,
+  tool: "tectonic",
+  durationMs: 4100,
+  unresolvedCitations: [GHOST],
+  unresolvedReferences: [FIGURE, VALUE, TABLE],
+  bibliographyNotes: [NOTE],
+} as const;
+
+test("a built answer with unresolved items is the draft's #built-unresolved: chip with the count, notice, the three groups", async (t) => {
+  const { dir, build } = await load();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const view = build.panelOf(build.fromResult(unresolvedBuilt), "main.tex", 9);
+  assert.equal(view.kind, "summary");
+  assert.deepEqual(view.chip, {
+    className: "chip chip-inconclusive chip-ink",
+    text: "Succeeded, 4 not resolved",
+    icon: "alert",
+  });
+  assert.equal(view.line.text, "Last build: tectonic, ");
+  assert.equal(view.pages, "9 pages");
+  assert.deepEqual(view.unresolved, {
+    count: 4,
+    notice: {
+      title: "The build succeeded, but 4 things could not be resolved",
+      text: "Each one is marked in the PDF where it should appear. The list says which and why.",
+    },
+    groups: [
+      {
+        id: "citations",
+        heading: "Citations",
+        count: 1,
+        warn: true,
+        items: [
+          {
+            icon: "alert",
+            parts: [
+              { code: "main.tex:12" },
+              " ",
+              { code: "haverkamp2019" },
+              " matches no source in the library.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "references",
+        heading: "References",
+        count: 3,
+        warn: true,
+        items: [
+          {
+            icon: "alert",
+            parts: [
+              { code: "main.tex:41" },
+              " ",
+              { code: "\\kqfigure{R-8b04d6e1}" },
+              ": changed since kept.",
+            ],
+          },
+          {
+            icon: "alert",
+            parts: [
+              { code: "sections/results.tex:8" },
+              " ",
+              { code: "\\kqvalue{C-009/mean}" },
+              ": not admitted: no admitted entity C-009.",
+            ],
+          },
+          {
+            icon: "alert",
+            parts: [
+              { code: "sections/results.tex:23" },
+              " ",
+              { code: "\\kqtable{R-c52e7a90}" },
+              ": file missing.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "notes",
+        heading: "Notes",
+        count: 1,
+        warn: false,
+        items: [{ icon: "info", parts: [NOTE] }],
+      },
+    ],
+  });
+});
+
+test("a group with nothing in it is not drawn; one item is 'thing' in the singular; a place the server did not give is not invented", async (t) => {
+  const { dir, build } = await load();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const one = build.panelOf(
+    build.fromResult({ ...built, unresolvedCitations: [{ key: "ghost" }] }),
+    "main.tex",
+    1,
+  );
+  assert.equal(one.chip.text, "Succeeded, 1 not resolved");
+  assert.equal(
+    one.unresolved.notice.title,
+    "The build succeeded, but 1 thing could not be resolved",
+  );
+  assert.deepEqual(
+    one.unresolved.groups.map((g: { id: string }) => g.id),
+    ["citations"],
+  );
+  assert.deepEqual(one.unresolved.groups[0].items[0].parts, [
+    { code: "ghost" },
+    " matches no source in the library.",
+  ]);
+  const refs = build.panelOf(
+    build.fromResult({
+      ...built,
+      unresolvedReferences: [{ id: "", macro: "kqfigure", reason: "no reference id was written" }],
+      bibliographyNotes: ["a note"],
+    }),
+    "main.tex",
+    1,
+  );
+  assert.deepEqual(
+    refs.unresolved.groups.map((g: { id: string }) => g.id),
+    ["references", "notes"],
+  );
+  assert.deepEqual(refs.unresolved.groups[0].items[0].parts, [
+    { code: "\\kqfigure" },
+    ": no reference id was written.",
+  ]);
+});
+
+test("a built answer with nothing unresolved and no notes is the plain built state", async (t) => {
+  const { dir, build } = await load();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const state = build.fromResult(built);
+  const view = build.panelOf(state, "main.tex", 9);
+  assert.equal(view.unresolved, undefined);
+  assert.equal(view.notes, undefined);
+  assert.equal(view.chip.text, "Succeeded");
+});
+
+test("notes alone keep the built state (chip, status item, no PDF note) and add the Notes group, never hidden", async (t) => {
+  const { dir, build } = await load();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const state = build.fromResult({ ...built, bibliographyNotes: ["a note", "another"] });
+  const view = build.panelOf(state, "main.tex", 9);
+  assert.equal(view.unresolved, undefined);
+  assert.deepEqual(view.chip, {
+    className: "chip chip-supported",
+    text: "Succeeded",
+    icon: "check-circle",
+  });
+  assert.deepEqual(view.notes, {
+    id: "notes",
+    heading: "Notes",
+    count: 2,
+    warn: false,
+    items: [
+      { icon: "info", parts: ["a note"] },
+      { icon: "info", parts: ["another"] },
+    ],
+  });
+  assert.equal(build.statusOf(state, "main.tex").text, "build ✓ 2.1\u00a0s");
+  assert.equal(build.statusOf(state, "main.tex").iconClass, "is-on");
+  assert.equal(build.paneOf(state, "manuscript/main.tex").note, undefined);
+  // With something unresolved the notes are inside the block, not apart.
+  const both = build.panelOf(
+    build.fromResult({ ...built, unresolvedCitations: [{ key: "g" }], bibliographyNotes: ["n"] }),
+    "main.tex",
+    1,
+  );
+  assert.equal(both.notes, undefined);
+});
+
+test("the status bar item and the PDF pane's note of #built-unresolved", async (t) => {
+  const { dir, build } = await load();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const state = build.fromResult(unresolvedBuilt);
+  assert.deepEqual(build.statusOf(state, "main.tex"), {
+    icon: "alert",
+    iconClass: "is-note",
+    text: "build ✓ 4 not resolved",
+    title:
+      "Last build: tectonic, 4.1 s. 4 things could not be resolved: 1 citation, 3 references. Open the Build panel for the list.",
+  });
+  assert.deepEqual(build.paneOf(state, "manuscript/main.tex"), {
+    kind: "pdf",
+    target: { path: "manuscript/main.pdf" },
+    name: "main.pdf",
+    note: [
+      "4 things could not be resolved. Where they should appear, this PDF has a ",
+      { code: "?" },
+      " for a citation or a boxed ",
+      { code: "??" },
+      " for a reference. The build panel lists them.",
+    ],
+  });
+  const two = build.fromResult({
+    ...built,
+    unresolvedCitations: [{ key: "a" }, { key: "b" }],
+  });
+  assert.match(
+    build.statusOf(two, "main.tex").title,
+    /2 things could not be resolved: 2 citations\./,
+  );
+  const single = build.fromResult({ ...built, unresolvedReferences: [VALUE] });
+  assert.match(
+    build.statusOf(single, "main.tex").title,
+    /1 thing could not be resolved: 1 reference\./,
+  );
+  assert.deepEqual(
+    build.paneOf(single, "manuscript/main.tex").note[0],
+    "1 thing could not be resolved. Where it should appear, this PDF has a ",
+  );
+});
+
+test("a failed build with unresolved items draws the same 'Not resolved' block, and keeps its own chip and PDF note", async (t) => {
+  const { dir, build } = await load();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const state = build.fromResult({
+    ...failed,
+    unresolvedCitations: [GHOST],
+    unresolvedReferences: [FIGURE],
+    bibliographyNotes: [NOTE],
+  });
+  const view = build.panelOf(state, "main.tex", undefined);
+  assert.equal(view.kind, "failed");
+  assert.equal(view.chip.text, "Failed");
+  assert.equal(view.unresolved.count, 2);
+  assert.equal(view.unresolved.notice, undefined);
+  assert.deepEqual(
+    view.unresolved.groups.map((g: { id: string }) => g.id),
+    ["citations", "references", "notes"],
+  );
+  assert.equal(build.statusOf(state, "main.tex").text, "build ✗ failed");
+  assert.equal(build.paneOf(state, "manuscript/main.tex").kind, "previous");
+  assert.equal(
+    build.panelOf(
+      build.fromResult({ ...failed, bibliographyNotes: ["a note"] }),
+      "main.tex",
+      undefined,
+    ).unresolved,
+    undefined,
+  );
+});

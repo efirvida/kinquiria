@@ -285,7 +285,11 @@ test(
         tool: "pdflatex",
       });
       assert.equal(ghost.status, "built", JSON.stringify(ghost));
-      if (ghost.status === "built") assert.deepEqual(ghost.unresolvedCitations, ["ghost"]);
+      if (ghost.status === "built")
+        assert.deepEqual(
+          ghost.unresolvedCitations?.map((one) => [one.key, one.file]),
+          [["ghost", "manuscript/main.tex"]],
+        );
       writeFileSync(
         MAIN(h),
         PAPER("\\cite{adaptive}\n\\bibliographystyle{plain}\n\\bibliography{elsewhere}"),

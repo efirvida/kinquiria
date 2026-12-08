@@ -28,8 +28,8 @@ export interface Citable {
 }
 
 export interface BibliographyOutcome {
-  /** Keys cited that name no source of the project's libraries, in order of appearance. */
-  readonly unresolved: string[];
+  /** Keys cited that name no source of the project's libraries, in order of appearance, each with the first place it is cited. */
+  readonly unresolved: { readonly key: string; readonly file?: string; readonly line?: number }[];
   /** In words, what else the person should know. */
   readonly notes: string[];
 }
@@ -77,7 +77,7 @@ export async function writeBibliography(options: {
 
   const { keys, where } = options.citable();
   const requests: KeyedSource[] = [];
-  const unresolved: string[] = [];
+  const unresolved: BibliographyOutcome["unresolved"] = [];
   const seen = new Set<string>();
   const request = (name: string, place: { libraryRoot: string; sourceId: string }) => {
     if (seen.has(name.toLowerCase())) return;
@@ -92,8 +92,12 @@ export async function writeBibliography(options: {
   for (const typed of found.keys) {
     const ref = resolveKey(keys, typed);
     const place = ref === undefined ? undefined : where.get(ref);
-    if (place === undefined) unresolved.push(typed);
-    else request(typed, place);
+    if (place === undefined) {
+      const at = found.places.find((one) => one.key === typed);
+      unresolved.push(
+        at === undefined ? { key: typed } : { key: typed, file: at.file, line: at.line },
+      );
+    } else request(typed, place);
   }
 
   for (const typed of extra) {
