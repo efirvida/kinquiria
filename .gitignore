@@ -74,3 +74,6 @@ experiments/rag-spike/node_modules/
 
 # Playwright MCP session output
 .playwright-mcp/
+
+# Packaged app (electron-builder output)
+packages/workbench-app/release/

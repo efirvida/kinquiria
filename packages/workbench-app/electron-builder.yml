@@ -1,0 +1,68 @@
+# Linux package of the workbench (T2.3). Build: `pnpm --filter @kinquiria/workbench-app package:linux`.
+# productName is PRODUCT_NAME (src/renderer/product.ts); test/package-config.test.ts keeps the two equal.
+# appId is not set: the repository states none (see the T2.3 report); electron-builder's default is used.
+productName: Kinquiria
+directories:
+  output: release
+# What the app reads at run time. The renderer's libraries (React, Monaco, pdf.js, ...) are bundled by Vite into
+# dist/renderer, so they are devDependencies and not copied; node_modules holds only the server side.
+files:
+  - package.json
+  - assets/icon.png
+  - dist/main/**/*.js
+  - dist/preload/**/*.cjs
+  - dist/renderer/**
+  # Workspace packages: compiled code and data, never sources, tests, type declarations or maps.
+  - "!**/*.map"
+  - "!**/*.d.ts"
+  - "!**/*.d.cts"
+  - "!**/*.tsbuildinfo"
+  - "!**/node_modules/@kinquiria/*/src/**"
+  - "!**/node_modules/@kinquiria/*/dist/**/*.test.*"
+  - "!**/node_modules/@kinquiria/*/**/*.test.mjs"
+  - "!**/node_modules/@kinquiria/*/runs/**"
+  # Linux x64 only: the other platforms' native files are never loaded here.
+  - "!**/node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**"
+  - "!**/node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/**"
+  - "!**/node_modules/@earendil-works/pi-tui/native/{darwin,win32}/**"
+  - "!**/node_modules/@earendil-works/pi-tui/native/linux/prebuilds/linux-arm64/**"
+  - "!**/node_modules/@anthropic-ai/sandbox-runtime/vendor/seccomp/arm64/**"
+  # transformers.js's Node build inlines onnxruntime-web and loads onnxruntime-node; the web package is never read.
+  - "!**/node_modules/onnxruntime-web/**"
+  # The Python kernel worker is read from `src/` when it is not beside the compiled module (kernel.ts).
+  - "**/node_modules/@kinquiria/workbench-server/src/kernel_worker.py"
+# No ASAR. Four readers of this package need real files, and three of them are in packages this unit does not own: the
+# Python kernel worker is handed to `python` by the path kernel.ts computes from import.meta.url, sqlite-vec's `vec0.so`
+# is loaded by a path built the same way, and sharp's libvips is found beside its `.node`. Inside an archive those paths
+# name `app.asar/...`, which no child process or dlopen can open (probed: "vec0.so.so: Not a directory", "libvips-cpp.so.8.18.7:
+# cannot open shared object file"), and asarUnpack does not change the path the modules see. Loose files do.
+asar: false
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+  icon: assets/icon.png
+  executableName: kinquiria
+  # Name only, from LICENSE and CITATION.cff; the repository states no Debian-style maintainer line (owner to confirm).
+  maintainer: Eduardo Firvida
+artifactName: ${productName}-${version}-${arch}.${ext}
+deb:
+  packageName: kinquiria
+  # electron-builder's own list for an Electron app, plus the three programs the agent's sandbox runs on Linux
+  # (ADR-0013 s.13: bubblewrap, socat, ripgrep; compute/src/local.ts asks SandboxManager.checkDependenciesAsync when a
+  # run is requested). Setting `depends` replaces the default list, so it is repeated here.
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - bubblewrap
+    - socat
+    - ripgrep
