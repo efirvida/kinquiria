@@ -423,6 +423,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     env: options.env ?? process.env,
     buildRoot: join(".workbench", "build"),
+    citable: () => library.citable(),
     changed: (path, revision) => emit({ event: "manuscript.changed", data: { path, revision } }),
   });
 

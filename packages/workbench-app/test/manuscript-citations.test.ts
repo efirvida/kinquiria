@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { citeContext, citeKey, citeOption } from "../src/renderer/viewers/manuscript/citations.ts";
+import { citeContext, citeOption } from "../src/renderer/viewers/manuscript/citations.ts";
 
 describe("where a citation list opens", () => {
   it("opens right after the brace of a cite command, with nothing typed", () => {
@@ -33,28 +33,31 @@ describe("where a citation list opens", () => {
   });
 });
 
-describe("the key a reference is cited by", () => {
-  it("is the first author's surname and the year, in lower case", () => {
-    assert.equal(citeKey({ firstAuthor: "Okonkwo, A.", year: 2019, title: "x" }), "okonkwo2019");
-    assert.equal(citeKey({ firstAuthor: "Ana Gómez", year: 2021, title: "x" }), "gomez2021");
-  });
-  it("falls back to the first word of the title, and leaves out a missing year", () => {
-    assert.equal(citeKey({ title: "A stiffness-degradation model", year: 2020 }), "stiffness2020");
-    assert.equal(citeKey({ firstAuthor: "Haverkamp", title: "x" }), "haverkamp");
-  });
-});
-
 describe("a row of the list", () => {
   it("shows the author and the year, and keeps the title for the foot", () => {
-    assert.deepEqual(citeOption({ firstAuthor: "Okonkwo", year: 2019, title: "A model" }), {
-      key: "okonkwo2019",
-      hint: "Okonkwo et al. · 2019",
-      title: "A model",
-    });
+    assert.deepEqual(
+      citeOption({ citeKey: "okonkwo2019", firstAuthor: "Okonkwo", year: 2019, title: "A model" }),
+      {
+        key: "okonkwo2019",
+        hint: "Okonkwo et al. · 2019",
+        title: "A model",
+      },
+    );
+  });
+  it("inserts the key the server gives, never one derived from the author and year", () => {
+    // The row's author and year would derive `okonkwo2019`; the server's key is the one that is inserted.
+    assert.equal(
+      citeOption({ citeKey: "adaptive", firstAuthor: "Okonkwo", year: 2019, title: "t" }).key,
+      "adaptive",
+    );
+    assert.equal(citeOption({ citeKey: "Müller:2019b", title: "t" }).key, "Müller:2019b");
   });
   it("says only what the reference has", () => {
-    assert.equal(citeOption({ title: "Untitled work" }).hint, "");
-    assert.equal(citeOption({ firstAuthor: "Nakamura", title: "t" }).hint, "Nakamura et al.");
-    assert.equal(citeOption({ year: 2020, title: "t" }).hint, "2020");
+    assert.equal(citeOption({ citeKey: "k", title: "Untitled work" }).hint, "");
+    assert.equal(
+      citeOption({ citeKey: "k", firstAuthor: "Nakamura", title: "t" }).hint,
+      "Nakamura et al.",
+    );
+    assert.equal(citeOption({ citeKey: "k", year: 2020, title: "t" }).hint, "2020");
   });
 });

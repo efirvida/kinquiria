@@ -147,6 +147,8 @@ export async function withHarness(
     agent?: AgentOptions;
     citationScanners?: readonly CitationScanner[];
     pythonKernel?: PythonKernelRequest;
+    /** The server's environment; default none. `PATH` is where the build looks for latexmk and Tectonic. */
+    env?: Record<string, string | undefined>;
   } = {},
 ): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
@@ -154,7 +156,7 @@ export async function withHarness(
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
-    env: {},
+    env: options.env ?? {},
     ...(options.citationScanners === undefined
       ? {}
       : { citationScanners: options.citationScanners }),

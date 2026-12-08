@@ -723,6 +723,33 @@ export class LibraryCatalog {
     return this.state.imports.find((record) => record.id === importId)?.aliases ?? [];
   }
 
+  /**
+   * The citekeys the imports declared, by source: for each source, every distinct key, in the order of
+   * the imports that declared them (admission time, then import id, then position). A key is an alias an
+   * import asserted, never the source's identity (ADR-0008); entries an import left pending have no source
+   * and are not listed.
+   */
+  importKeysBySource(): ReadonlyMap<string, readonly string[]> {
+    const imports = [...this.state.imports].sort(
+      (a, b) => (a.admittedAt ?? "").localeCompare(b.admittedAt ?? "") || a.id.localeCompare(b.id),
+    );
+    const bySource = new Map<string, string[]>();
+    for (const record of imports) {
+      const sourceAt = new Map<number, string>();
+      for (const resolution of record.resolutions ?? [])
+        if (resolution.sourceId !== undefined)
+          sourceAt.set(resolution.position, resolution.sourceId);
+      for (const alias of [...(record.aliases ?? [])].sort((a, b) => a.position - b.position)) {
+        const sourceId = sourceAt.get(alias.position);
+        if (sourceId === undefined) continue;
+        const keys = bySource.get(sourceId) ?? [];
+        if (!keys.includes(alias.key)) keys.push(alias.key);
+        bySource.set(sourceId, keys);
+      }
+    }
+    return bySource;
+  }
+
   /** Everything recorded about where one source came from. */
   provenance(sourceId: string): SourceProvenance | undefined {
     const source = this.source(sourceId);

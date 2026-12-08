@@ -85,6 +85,8 @@ test("library.sources keeps path order, then catalogue order, and derives pdf an
       libraryId: "thesis",
       libraryName: "Thesis",
       sourceId: "S-0001",
+      // The key of the .bib the fixture was imported with (M1 of Phase M).
+      citeKey: "adaptive",
       title: "Adaptive mesh refinement for wave propagation",
       firstAuthor: "Ada Lovelace",
       year: 2019,

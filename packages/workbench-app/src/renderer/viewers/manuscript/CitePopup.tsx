@@ -29,8 +29,8 @@ export function CitePopup({
           className="menu-item"
           type="button"
           role="option"
-          // biome-ignore lint/suspicious/noArrayIndexKey: two references can share a derived key
-          key={`${index}-${option.key}`}
+          // A key is unique across the project's libraries (M1 of Phase M).
+          key={option.key}
           aria-selected={index === selected}
           // The editor keeps the focus: a click chooses without taking the caret away.
           onMouseDown={(event) => event.preventDefault()}

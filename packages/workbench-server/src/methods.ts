@@ -58,6 +58,12 @@ import { VOCABULARY_TAXONOMY_METHODS } from "./vocabulary-taxonomy-methods.js";
 export const PROTOCOL_VERSION = 1;
 
 const empty = object({});
+
+/** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
+const bibliographyFields = {
+  unresolvedCitations: array(nonEmpty()),
+  bibliographyNotes: array(nonEmpty()),
+};
 /** The fields a person may edit on a reference already in a library (ADR-0057). Keywords are added elsewhere. */
 const sourceEditField = oneOf([
   "title",
@@ -159,6 +165,12 @@ const sourceRow = object(
     libraryId,
     libraryName: str(),
     sourceId: nonEmpty(),
+    /**
+     * The key a manuscript cites this source by (M1 of Phase M): the key of the .bib it was imported with, else the
+     * first author's family name and the year, unique across the project's libraries and stored. A name for the
+     * source, never its identity: `qualifiedRef` is.
+     */
+    citeKey: nonEmpty(),
     title: str(),
     pdf: oneOf(["attached", "none"]),
     searchable,
@@ -1819,19 +1831,27 @@ export const METHODS = {
     result: object({ status: proposalStatus }),
   },
   "manuscript.build": {
+    // M2 of Phase M: before the tool runs, the build writes the generated `refs.bib` beside the manuscript from the keys it
+    // cites. `unresolvedCitations` names the keys that matched no source of the project's libraries (the build still ran);
+    // `bibliographyNotes` says in words what else the person should know (a `refs.bib` the application did not generate is
+    // in the way and was left alone; an included file was missing, outside the project or not text). Both are absent when
+    // there is nothing to say.
     // Without a path it builds the main file of `locations.manuscript` in `project.yaml`.
     params: object({}, { path: nonEmpty() }),
     result: variants("status", {
       toolchain_unavailable: object({ reason: nonEmpty() }),
       // The built PDF and the log, project-relative path; `logTruncated` when the start of the log was dropped.
       // `pdf` is beside the .tex (ADR-0067 d.3); `tool` and `durationMs` are what ran and for how long.
-      built: object({
-        pdf: nonEmpty(),
-        tool: oneOf(["latexmk", "tectonic"]),
-        durationMs: int(),
-        log: str(),
-        logTruncated: bool(),
-      }),
+      built: object(
+        {
+          pdf: nonEmpty(),
+          tool: oneOf(["latexmk", "tectonic"]),
+          durationMs: int(),
+          log: str(),
+          logTruncated: bool(),
+        },
+        bibliographyFields,
+      ),
       // `tool` and `durationMs` are absent when no tool ran (`not_started`).
       failed: object(
         {
@@ -1842,7 +1862,7 @@ export const METHODS = {
           log: str(),
           logTruncated: bool(),
         },
-        { tool: oneOf(["latexmk", "tectonic"]), durationMs: int() },
+        { tool: oneOf(["latexmk", "tectonic"]), durationMs: int(), ...bibliographyFields },
       ),
     }),
   },

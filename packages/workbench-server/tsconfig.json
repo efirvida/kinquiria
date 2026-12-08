@@ -29,6 +29,9 @@
     },
     {
       "path": "../formats"
+    },
+    {
+      "path": "../writing"
     }
   ]
 }

@@ -161,6 +161,8 @@ describe("case 1: two bibliographies, one work, distinct citekeys", () => {
     for (const alias of [...catalog.aliases("I-0001"), ...catalog.aliases("I-0002")]) {
       assert.match(alias.rawHash, /^sha256:[0-9a-f]{64}$/);
     }
+    // Both imports' keys belong to the one source, the earlier import's first.
+    assert.deepEqual(catalog.importKeysBySource().get("S-0001"), ["alice24", "survey7"]);
     const reuse = catalog.state.imports.find((record) => record.id === "I-0002")?.resolutions?.[0];
     assert.deepEqual(reuse, { position: 0, action: "reused", sourceId: "S-0001" });
     // Reuse preserves both incoming attempts (S4), not only the creator's origin.

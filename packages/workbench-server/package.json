@@ -41,6 +41,7 @@
     "@kinquiria/formats": "workspace:*",
     "@kinquiria/harness": "workspace:*",
     "@kinquiria/library": "workspace:*",
+    "@kinquiria/writing": "workspace:*",
     "pi-subagents": "0.82.1"
   }
 }

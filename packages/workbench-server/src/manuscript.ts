@@ -12,6 +12,7 @@ import { copyFile, lstat, mkdir, readdir, readFile, rename, rm, stat } from "nod
 import { basename, dirname, extname, join, normalize, relative, sep } from "node:path";
 import { outlineOf, titleOf } from "@kinquiria/formats";
 import { decideProposal, listProposals, workspacePath } from "@kinquiria/harness";
+import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import {
@@ -44,6 +45,11 @@ export interface ManuscriptServiceOptions {
   readonly documents?: DocumentService;
   /** Where builds put their files, project-relative: the application's hidden folder for the project plus `build`. */
   readonly buildRoot?: string;
+  /**
+   * The project's sources by citation key. With it the build writes the generated `refs.bib` before the tool runs
+   * (M2 of Phase M); without it the build writes no bibliography.
+   */
+  readonly citable?: () => Citable;
   /** Finds and runs latexmk or Tectonic. Default: `PATH` of `env` and real processes. */
   readonly toolchain?: Toolchain;
   readonly env?: Readonly<Record<string, string | undefined>>;
@@ -276,6 +282,23 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         throw new MethodError("conflict", "this manuscript is already being built");
       building.add(rel);
       try {
+        // Before the tool starts, inside the one-build-at-a-time refusal above. A person's own refs.bib is never touched.
+        const bibliography: BibliographyOutcome | undefined =
+          options.citable === undefined
+            ? undefined
+            : await writeBibliography({
+                projectDir: options.projectDir,
+                manuscript: target,
+                citable: options.citable,
+              });
+        const said = {
+          ...(bibliography === undefined || bibliography.unresolved.length === 0
+            ? {}
+            : { unresolvedCitations: bibliography.unresolved }),
+          ...(bibliography === undefined || bibliography.notes.length === 0
+            ? {}
+            : { bibliographyNotes: bibliography.notes }),
+        };
         const outRel = posix(join(buildRoot, rel.replace(/\.tex$/i, "")));
         const outDir = join(root, outRel);
         await mkdir(outDir, { recursive: true });
@@ -308,6 +331,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           log: run.log,
           logTruncated: run.logTruncated,
           ...ran,
+          ...said,
         });
         if (made) {
           // Beside the .tex (ADR-0067 d.3), written whole or not at all.
@@ -330,6 +354,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             durationMs,
             log: run.log,
             logTruncated: run.logTruncated,
+            ...said,
           };
         }
         return run.startError !== undefined

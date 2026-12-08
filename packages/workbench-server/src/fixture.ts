@@ -7,7 +7,7 @@
  *   project/libs/thesis             12 sources; 1-4 hold a PDF with full text, 5-8 only an abstract
  *   project/libs/lab-shared         6 sources; S-0001 and S-0002 share a DOI with thesis, with a differing field
  *   project/papers                  6 PDFs and one text file for the folder import
- *   project/manuscript/main.tex     a title, three sections and one \cite
+ *   project/manuscript/main.tex     a title, three sections, one \cite (the key the thesis library gives S-0001) and \bibliography{refs}
  *   project/proposals               two agent proposals against main.tex: one stale, one fresh
  *   project/maps/fatigue.canvas     a JSON Canvas: text with wikilinks, two file nodes (one missing), a group, three edges
  *   project/notes/reading-okonkwo.md  the note one file node embeds: front matter with an anchor, and a heading
@@ -185,6 +185,9 @@ We tested 48 coupons.
 
 \\section{Results}
 The mean life was long.
+
+\\bibliographystyle{plain}
+\\bibliography{refs}
 \\end{document}
 `;
 

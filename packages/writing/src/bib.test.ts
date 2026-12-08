@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { checkBib, generateBib } from "./index.js";
+import { checkBib, generateBib, generateKeyedBib } from "./index.js";
 
 let root: string;
 const prov = { importId: "IMP-1", origin: "test" };
@@ -139,5 +139,56 @@ describe("cite placeholders", () => {
       r.problems.map((p) => p.code),
       ["source_unknown"],
     );
+  });
+});
+
+describe("refs.bib generation, keyed by citation key", () => {
+  it("writes the same entry content under the key given, ordered by key", () => {
+    const keyed = generateKeyedBib([
+      { libraryRoot: root, sourceId: "S-0001", key: "lovelace2021" },
+    ]);
+    assert.equal(
+      keyed.bib,
+      generateBib(root, ["S-0001"]).bib.replace("{S-0001,", "{lovelace2021,"),
+    );
+    assert.deepEqual([...keyed.entries.keys()], ["lovelace2021"]);
+  });
+
+  it("takes sources of several libraries that share a source id, and keeps one entry per key", () => {
+    const other = join(tmpdir(), `m6b-other-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    mkdirSync(join(other, "library", "sources"), { recursive: true });
+    mkdirSync(join(other, "library", "versions"), { recursive: true });
+    try {
+      writeFileSync(
+        join(other, "library", "sources", "S-0001.json"),
+        JSON.stringify({
+          recordVersion: "library-record.v1",
+          id: "S-0001",
+          provenance: prov,
+          title: "Another work",
+          externalIds: [],
+          keywordLabels: [],
+          collectionIds: [],
+        }),
+      );
+      const r = generateKeyedBib([
+        { libraryRoot: other, sourceId: "S-0001", key: "b-key" },
+        { libraryRoot: root, sourceId: "S-0001", key: "a-key" },
+        { libraryRoot: root, sourceId: "S-0001", key: "a-key" },
+        { libraryRoot: root, sourceId: "S-9999", key: "gone" },
+      ]);
+      assert.deepEqual([...r.entries.keys()], ["a-key", "b-key"]);
+      assert.match(r.entries.get("a-key") as string, /Fatigue/);
+      assert.match(r.entries.get("b-key") as string, /Another work/);
+      assert.deepEqual(
+        r.problems.map((p) => [p.sourceId, p.code]),
+        [
+          ["S-0001", "missing_field"],
+          ["S-9999", "source_unknown"],
+        ],
+      );
+    } finally {
+      rmSync(other, { recursive: true, force: true });
+    }
   });
 });

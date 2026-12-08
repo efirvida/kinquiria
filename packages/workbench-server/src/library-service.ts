@@ -90,6 +90,7 @@ import {
 } from "@kinquiria/library";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { createBibliometricsService } from "./bibliometrics.js";
+import { assignKeys, type CiteCandidate, citationKeyStore, type KeyMap } from "./citation-keys.js";
 import { refusingHttp } from "./discover.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
@@ -924,6 +925,58 @@ export function createLibraryService(options: LibraryServiceOptions) {
   const open = (location: LibraryLocation): Opened | undefined =>
     usable(location) ? { location, catalog: LibraryCatalog.open(location.root) } : undefined;
 
+  /** Where the stored citation keys of this project live (M1 of Phase M; see citation-keys.ts for why they are stored). */
+  const keyStore = citationKeyStore(join(workspace, ".workbench", "citation-keys.json"));
+
+  /** What bears on a source's citation key: libraries in the order given, each library's sources in id order. */
+  const citeCandidates = (opened: readonly Opened[]): CiteCandidate[] =>
+    opened.flatMap(({ location, catalog }) => {
+      const imported = catalog.importKeysBySource();
+      const family = new Map(
+        catalog.state.authors.flatMap((a) =>
+          a.familyName === undefined ? [] : [[a.displayName, a.familyName] as const],
+        ),
+      );
+      return [...sourceViews(catalog, location.id)]
+        .sort((a, b) =>
+          a.sourceId.length === b.sourceId.length
+            ? a.sourceId.localeCompare(b.sourceId)
+            : a.sourceId.length - b.sourceId.length,
+        )
+        .map((view) => ({
+          ref: view.qualifiedRef,
+          importKeys: imported.get(view.sourceId) ?? [],
+          family: view.firstAuthor === undefined ? undefined : family.get(view.firstAuthor),
+          firstAuthor: view.firstAuthor,
+          year: view.year,
+          title: view.title,
+        }));
+    });
+
+  /**
+   * The citation key of every source of these libraries: assigned now for the sources that have none, kept for the
+   * rest. A project folder that cannot be written still gets keys, only not kept; a mapping file that cannot be read
+   * is left alone and not used, because starting over would re-key sources.
+   */
+  function citationKeys(opened: readonly Opened[]): KeyMap {
+    let stored: KeyMap = {};
+    let keep = true;
+    try {
+      stored = keyStore.load();
+    } catch {
+      keep = false;
+    }
+    const { map, changed } = assignKeys(stored, citeCandidates(opened));
+    if (changed && keep) {
+      try {
+        keyStore.save(map);
+      } catch {
+        // Read-only project: the keys of this call are right, but nothing keeps them.
+      }
+    }
+    return map;
+  }
+
   const openPath = (): Opened[] =>
     pathState().path.flatMap((location) => {
       const opened = open(location);
@@ -1009,7 +1062,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     catalog: LibraryCatalog,
     libraryName: string,
     includeKeywords = false,
-  ): Row => ({
+  ): Omit<Row, "citeKey"> => ({
     qualifiedRef: view.qualifiedRef,
     libraryId: view.libraryId,
     libraryName,
@@ -1086,6 +1139,27 @@ export function createLibraryService(options: LibraryServiceOptions) {
     projectBibliometrics: analytics.projectSummary,
     projectBibliometricWorks: analytics.projectWorks,
     projectNetwork: analytics.projectNetwork,
+    /**
+     * What the manuscript build cites against: the citation keys of every source of the project's libraries, and
+     * where each source is (its library's folder and its id there). The key only finds the source; the reference is
+     * its identity (ADR-0008).
+     */
+    citable(): {
+      readonly keys: KeyMap;
+      readonly where: ReadonlyMap<
+        string,
+        { readonly libraryRoot: string; readonly sourceId: string }
+      >;
+    } {
+      const opened = openPath();
+      const keys = citationKeys(opened);
+      const where = new Map<string, { libraryRoot: string; sourceId: string }>();
+      for (const { location, catalog } of opened)
+        for (const view of sourceViews(catalog, location.id))
+          if (location.root !== undefined)
+            where.set(view.qualifiedRef, { libraryRoot: location.root, sourceId: view.sourceId });
+      return { keys, where };
+    },
     libraries: (): Methods["library.libraries"]["result"] => {
       const { path, defaultUnnamed } = pathState();
       return {
@@ -1101,10 +1175,16 @@ export function createLibraryService(options: LibraryServiceOptions) {
       if (offset < 0) throw new InvalidParams("params.offset: must not be negative");
       if (limit < 1 || limit > MAX_PAGE)
         throw new InvalidParams(`params.limit: must be 1 to ${MAX_PAGE}`);
+      const onPath = openPath();
       const libraries =
         params.libraryId === undefined
-          ? openPath()
+          ? onPath
           : [open(find(params.libraryId))].flatMap((x) => (x === undefined ? [] : [x]));
+      // A key is unique across the project's libraries, so it is assigned over all of them, not over the ones shown.
+      const named = citationKeys([
+        ...onPath,
+        ...libraries.filter((l) => !onPath.some((p) => p.location.id === l.location.id)),
+      ]);
       // The table goes through the same query port as the agent, with a page sized for a screen.
       const names = new Map(
         libraries.map((l) => [l.location.id, l.location.name ?? l.location.id]),
@@ -1172,6 +1252,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           );
           return {
             ...row,
+            citeKey: named[row.qualifiedRef]?.key ?? row.sourceId,
             ...(typed === undefined ? {} : { typed }),
             ...(view.sourceId === undefined ? {} : descriptorFields(catalog, view.sourceId)),
           };

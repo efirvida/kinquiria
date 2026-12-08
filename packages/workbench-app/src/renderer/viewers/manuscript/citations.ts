@@ -24,41 +24,18 @@ export function citeContext(before: string): { from: number; query: string } | u
 
 /** What a library row says of a reference, as the server gives it (`library.sources`). */
 export interface CitedRow {
+  /** The key the server cites the reference by: the one the build resolves (M1 of Phase M). */
+  readonly citeKey: string;
   readonly firstAuthor?: string | undefined;
   readonly year?: number | undefined;
   readonly title: string;
 }
-
-const fold = (text: string): string =>
-  text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
 
 /** The surname of "Okonkwo, A." or "Ana Gómez": before the comma, or the last word. */
 function surname(author: string): string {
   const [family, given] = author.split(",", 2);
   if (given !== undefined) return family ?? "";
   return author.trim().split(/\s+/).at(-1) ?? "";
-}
-
-/**
- * The key a reference is cited by: the first author's surname and the year, lower case (`okonkwo2019`). The server states no
- * citation key on a row (a key is an assertion of an import, never the identity of a source, ADR-0008), so this is derived
- * the way the mockup's keys read; with no author, the first long word of the title stands in.
- */
-export function citeKey(row: CitedRow): string {
-  const word =
-    row.firstAuthor !== undefined && fold(surname(row.firstAuthor)) !== ""
-      ? surname(row.firstAuthor)
-      : (row.title
-          .split(/[\s,:;.]+/)
-          .map((part) => part.split("-")[0] ?? "")
-          .find((part) => fold(part).length > 3) ??
-        row.title.split(/\s+/)[0] ??
-        "");
-  return `${fold(word)}${row.year ?? ""}`;
 }
 
 export interface CiteOption {
@@ -72,7 +49,7 @@ export interface CiteOption {
 export function citeOption(row: CitedRow): CiteOption {
   const author = row.firstAuthor === undefined ? undefined : `${surname(row.firstAuthor)} et al.`;
   return {
-    key: citeKey(row),
+    key: row.citeKey,
     hint: [author, row.year === undefined ? undefined : String(row.year)]
       .filter((part) => part !== undefined)
       .join(" · "),
