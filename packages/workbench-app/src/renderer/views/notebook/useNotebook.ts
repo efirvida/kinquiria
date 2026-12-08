@@ -58,7 +58,8 @@ export interface NotebookDoc {
  */
 export function useNotebook(enabled = true, asking?: { current: boolean }): NotebookDoc {
   const bridge = useBridge();
-  const files = useRequest("notebook.list", enabled ? {} : null);
+  const request = useRequest("notebook.list", enabled ? {} : null);
+  const files = useMemo(() => ({ ...request, data: request.data?.notebooks }), [request]);
   const io = useMemo<DocIO>(
     () => ({
       read: (path) => bridge.request("notebook.read", { path }),

@@ -9,7 +9,7 @@
 
 import { randomBytes } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { copyFile, lstat, mkdir, readdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, extname, join, normalize, relative, sep } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import { outlineOf, titleOf } from "@kinquiria/formats";
@@ -46,6 +46,7 @@ import {
   type Wanted,
 } from "./manuscript-build.js";
 import type { Methods } from "./methods.js";
+import { createProjectScanner, type ProjectScanner, skippedPath } from "./project-scan.js";
 import { readReferences } from "./reference-index.js";
 import type { TectonicTool } from "./tectonic-tool.js";
 import { readViewerSettings } from "./viewers.js";
@@ -53,7 +54,6 @@ import { readViewerSettings } from "./viewers.js";
 /** The directory of `proposals/` and `decisions/` the harness reads and writes by default. */
 export const DEFAULT_PROPOSALS_ROOT = layoutRelative("proposals");
 const MAX_TEX_BYTES = 8 * 1024 * 1024;
-const MAX_FILES = 1000;
 /** The preamble is where `\title` is; reading further for a list row would be wasted work. */
 const TITLE_SCAN_BYTES = 64 * 1024;
 
@@ -92,6 +92,8 @@ export interface ManuscriptServiceOptions {
    * The engine the person stored in the settings (project, else user), or `undefined` when none was stored. A build with
    * no engine in the request and none in the manuscript's magic comment takes it.
    */
+  /** The shared walk that finds the project's files by type; one of its own, without a cache, when absent. */
+  readonly scanner?: ProjectScanner;
   readonly storedEngine?: () => Engine | undefined;
   /** The longest a build may run. Default 5 minutes. */
   readonly timeoutMs?: number;
@@ -108,11 +110,11 @@ const BUILD_LOG_BYTES = 256 * 1024;
 
 const posix = (path: string) => path.split(sep).join("/");
 const isTex = (path: string) => extname(path).toLowerCase() === ".tex";
-const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
 export function createManuscriptService(options: ManuscriptServiceOptions) {
   const proposalsRoot = options.proposalsRoot ?? DEFAULT_PROPOSALS_ROOT;
+  const scanner = options.scanner ?? createProjectScanner({ projectDir: options.projectDir });
   const documents =
     options.documents ??
     createDocumentService({
@@ -202,32 +204,24 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   async function list(): Promise<Methods["manuscript.list"]["result"]> {
     return domainAsync(async () => {
       const root = realpathSync(options.projectDir);
+      const scanned = await scanner.scan();
       const files: Methods["manuscript.list"]["result"]["files"][number][] = [];
-      const walk = async (dir: string): Promise<void> => {
-        for (const dirent of await readdir(dir, { withFileTypes: true })) {
-          if (files.length >= MAX_FILES) return;
-          if (hiddenName(dirent.name)) continue;
-          // Symlinks are neither listed nor followed: nothing here can lead out of the project.
-          const full = join(dir, dirent.name);
-          if (dirent.isDirectory()) await walk(full);
-          else if (dirent.isFile() && isTex(dirent.name)) {
-            const bytes = await readFile(full);
-            let title: string | undefined;
-            try {
-              title = titleOf(decode(bytes.subarray(0, TITLE_SCAN_BYTES), true));
-            } catch {
-              // Not text: still listed, without a title.
-            }
-            files.push({
-              path: posix(relative(root, full)),
-              ...(title === undefined ? {} : { title }),
-              bytes: bytes.length,
-              revision: revisionOf(bytes),
-            });
-          }
+      for (const path of scanned.files.manuscript) {
+        const bytes = await readFile(join(root, path)).catch(() => undefined);
+        if (bytes === undefined) continue; // Gone since the scan.
+        let title: string | undefined;
+        try {
+          title = titleOf(decode(bytes.subarray(0, TITLE_SCAN_BYTES), true));
+        } catch {
+          // Not text: still listed, without a title.
         }
-      };
-      await walk(root);
+        files.push({
+          path,
+          ...(title === undefined ? {} : { title }),
+          bytes: bytes.length,
+          revision: revisionOf(bytes),
+        });
+      }
       // The researcher's main manuscript (ADR-0025): the file the Manuscripts entry opens in Files.
       // A derived location is a folder (the default `manuscript/`); only a file can be the main manuscript.
       const named = readViewerSettings(options.projectDir).manuscriptMain;
@@ -236,8 +230,9 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           ? named
           : undefined;
       return {
-        files: files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)),
+        files,
         ...(main === undefined ? {} : { main }),
+        ...(scanned.truncated.manuscript ? { truncated: true as const } : {}),
       };
     });
   }
@@ -529,7 +524,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   /** The watcher saw these project paths change: announce the `.tex` ones that are new to us. */
   async function noteChanged(paths: readonly string[]): Promise<void> {
     for (const path of paths) {
-      if (!isTex(path) || path.split("/").some(hiddenName)) continue;
+      if (!isTex(path) || skippedPath(path)) continue;
       try {
         const { target, rel } = confine(path);
         const revision = await readFile(target).then(revisionOf, (error: unknown) => {

@@ -10,8 +10,8 @@
  */
 import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { lstat, open, readdir, readFile, unlink } from "node:fs/promises";
-import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { lstat, mkdir, open, readFile, unlink } from "node:fs/promises";
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
@@ -37,6 +37,12 @@ import {
   noteOrigin,
   writeNote,
 } from "./notebook-notes.js";
+import {
+  createProjectScanner,
+  defaultFolder,
+  type ProjectScanner,
+  skippedPath,
+} from "./project-scan.js";
 
 /** Runs one cell's source and yields what it prints, returns and raises, as nbformat outputs. */
 export interface Kernel {
@@ -156,12 +162,15 @@ export const NO_KERNEL_REASON = "no managed environment or Jupyter server in thi
 
 // Stored outputs can hold images: a notebook is allowed to be larger than a map.
 const MAX_NOTEBOOK_BYTES = 32 * 1024 * 1024;
-const MAX_FILES = 1000;
+/** Names tried for a new notebook (`untitled.ipynb`, `untitled-2.ipynb`, ...). */
+const MAX_UNTITLED = 1000;
 
 type RunStatus = Events["notebook.run.done"]["status"];
 
 export interface NotebookServiceOptions {
   readonly projectDir: string;
+  /** The shared walk that finds the project's files by type; one of its own, without a cache, when absent. */
+  readonly scanner?: ProjectScanner;
   /** One kernel for every notebook (tests, injection). Wins over `kernels`. */
   readonly kernel?: Kernel;
   /** A kernel per notebook, made on its first run and disposed by `close`. */
@@ -196,13 +205,13 @@ export interface NotebookServiceOptions {
 
 const posix = (path: string) => path.split(sep).join("/");
 const isNotebook = (path: string) => extname(path).toLowerCase() === ".ipynb";
-const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 /** The revision of a file `list` did not read: it names no content a save could be based on. */
 const UNREAD = "unread";
 
 export function createNotebookService(options: NotebookServiceOptions) {
   const { kernel, kernels } = options;
+  const scanner = options.scanner ?? createProjectScanner({ projectDir: options.projectDir });
   const documents =
     options.documents ??
     createDocumentService({
@@ -225,7 +234,6 @@ export function createNotebookService(options: NotebookServiceOptions) {
   };
 
   const outside = (rel: string) => rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
-  const hiddenPath = (rel: string) => rel.split(/[\\/]/).some(hiddenName);
 
   const confine = (path: string): { target: string; rel: string } => {
     if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
@@ -236,7 +244,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
     const target = workspacePath(options.projectDir, path);
     const real = relative(root, target);
     if (outside(real)) throw new MethodError("rejected", "path must remain inside the project");
-    if (hiddenPath(lexical) || hiddenPath(real))
+    if (skippedPath(lexical) || skippedPath(real))
       throw new MethodError("rejected", "path is in a hidden folder");
     if (!isNotebook(target)) throw new MethodError("rejected", "not a .ipynb file");
     return { target, rel: posix(real) };
@@ -274,50 +282,42 @@ export function createNotebookService(options: NotebookServiceOptions) {
   async function list(): Promise<Methods["notebook.list"]["result"]> {
     return domainAsync(async () => {
       const root = realpathSync(options.projectDir);
-      const rows: Methods["notebook.list"]["result"][number][] = [];
-      const walk = async (dir: string): Promise<void> => {
-        for (const dirent of await readdir(dir, { withFileTypes: true })) {
-          if (rows.length >= MAX_FILES) return;
-          if (hiddenName(dirent.name)) continue;
-          // Symlinks are neither listed nor followed: nothing here can lead out of the project.
-          const full = join(dir, dirent.name);
-          if (dirent.isDirectory()) await walk(full);
-          else if (dirent.isFile() && isNotebook(dirent.name)) {
-            const path = posix(relative(root, full));
-            let bytes: Buffer;
-            try {
-              const stat = await lstat(full);
-              if (stat.size > MAX_NOTEBOOK_BYTES) {
-                rows.push({ path, cells: 0, revision: UNREAD, problem: "file too large" });
-                continue;
-              }
-              bytes = await readFile(full);
-            } catch (error) {
-              // One file that cannot be read must not take the whole list with it.
-              const why = errno(error) === "EACCES" ? "permission denied" : "could not be read";
-              rows.push({ path, cells: 0, revision: UNREAD, problem: `file ${why}` });
-              continue;
-            }
-            const revision = revisionOf(bytes);
-            try {
-              const notebook = parseNotebook(decode(bytes));
-              const nbLanguage = languageOf(notebook);
-              rows.push({
-                path,
-                cells: notebook.cells.length,
-                ...(nbLanguage === undefined ? {} : { language: nbLanguage }),
-                revision,
-              });
-            } catch (error) {
-              // Still listed: a notebook that cannot be opened is better shown than dropped.
-              const problem = error instanceof Error ? error.message : "not a notebook";
-              rows.push({ path, cells: 0, revision, problem });
-            }
+      const scanned = await scanner.scan();
+      const notebooks: Methods["notebook.list"]["result"]["notebooks"][number][] = [];
+      for (const path of scanned.files.notebook) {
+        const full = join(root, path);
+        let bytes: Buffer;
+        try {
+          const stat = await lstat(full);
+          if (stat.size > MAX_NOTEBOOK_BYTES) {
+            notebooks.push({ path, cells: 0, revision: UNREAD, problem: "file too large" });
+            continue;
           }
+          bytes = await readFile(full);
+        } catch (error) {
+          if (errno(error) === "ENOENT") continue; // Gone since the scan.
+          // One file that cannot be read must not take the whole list with it.
+          const why = errno(error) === "EACCES" ? "permission denied" : "could not be read";
+          notebooks.push({ path, cells: 0, revision: UNREAD, problem: `file ${why}` });
+          continue;
         }
-      };
-      await walk(root);
-      return rows.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+        const revision = revisionOf(bytes);
+        try {
+          const notebook = parseNotebook(decode(bytes));
+          const nbLanguage = languageOf(notebook);
+          notebooks.push({
+            path,
+            cells: notebook.cells.length,
+            ...(nbLanguage === undefined ? {} : { language: nbLanguage }),
+            revision,
+          });
+        } catch (error) {
+          // Still listed: a notebook that cannot be opened is better shown than dropped.
+          const problem = error instanceof Error ? error.message : "not a notebook";
+          notebooks.push({ path, cells: 0, revision, problem });
+        }
+      }
+      return { notebooks, ...(scanned.truncated.notebook ? { truncated: true as const } : {}) };
     });
   }
 
@@ -509,7 +509,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
   }
 
   /**
-   * A new notebook at the project root: `untitled.ipynb`, else `untitled-2.ipynb`, and so on. Each
+   * A new notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`; ADR-0067 d.5): `untitled.ipynb`, else `untitled-2.ipynb`, and so on. Each
    * name is tried with the exclusive flag, so a file that exists (or appears meanwhile) is never
    * overwritten: the next name is taken instead.
    */
@@ -517,10 +517,14 @@ export function createNotebookService(options: NotebookServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const bytes = Buffer.from(serializeNotebook(emptyNotebook(randomUUID())), "utf8");
-        for (let number = 1; number <= MAX_FILES + 1; number++) {
+        const folder = defaultFolder(options.projectDir, "notebooks");
+        for (let number = 1; number <= MAX_UNTITLED + 1; number++) {
           const { target, rel } = confine(
-            number === 1 ? "untitled.ipynb" : `untitled-${number}.ipynb`,
+            `${folder}/${number === 1 ? "untitled.ipynb" : `untitled-${number}.ipynb`}`,
           );
+          await mkdir(dirname(target), { recursive: true }).catch(() => {
+            throw new MethodError("rejected", "the notebook could not be created");
+          });
           let handle: Awaited<ReturnType<typeof open>>;
           try {
             handle = await open(target, "wx", 0o644);
@@ -699,7 +703,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
   /** The watcher saw these project paths change: announce the `.ipynb` ones that are new to us. */
   async function noteChanged(paths: readonly string[]): Promise<void> {
     for (const path of paths) {
-      if (!isNotebook(path) || path.split("/").some(hiddenName)) continue;
+      if (!isNotebook(path) || skippedPath(path)) continue;
       try {
         const { target, rel } = confine(path);
         const revision = await readFile(target).then(revisionOf, (error: unknown) => {

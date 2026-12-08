@@ -47,10 +47,18 @@ const yamlOf = (dir: string) => readFile(layoutPath(dir, "projectFile"), "utf8")
 
 test("no project.yaml, or none of the keys: no associations and no problem", async () => {
   await withProject(undefined, async ({ dir }) => {
-    assert.deepEqual(readViewerSettings(dir), { associations: [], problems: [] });
+    assert.deepEqual(readViewerSettings(dir), {
+      associations: [],
+      locationPaths: {},
+      problems: [],
+    });
   });
   await withProject(HEAD, async ({ dir }) => {
-    assert.deepEqual(readViewerSettings(dir), { associations: [], problems: [] });
+    assert.deepEqual(readViewerSettings(dir), {
+      associations: [],
+      locationPaths: {},
+      problems: [],
+    });
   });
 });
 

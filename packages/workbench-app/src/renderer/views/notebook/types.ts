@@ -4,7 +4,7 @@ export type Notebook = Methods["notebook.read"]["result"]["notebook"];
 export type NbCell = Notebook["cells"][number];
 export type NbOutput = Events["notebook.output"]["output"];
 export type KernelInfo = Methods["notebook.read"]["result"]["kernel"];
-export type NotebookFile = Methods["notebook.list"]["result"][number];
+export type NotebookFile = Methods["notebook.list"]["result"]["notebooks"][number];
 
 /** One cell as the person has it. `key` is the view's own identity: a cell's `id` is optional in older files. */
 export interface Row {

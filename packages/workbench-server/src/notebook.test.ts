@@ -126,7 +126,7 @@ test("list returns each .ipynb with its cell count, language and sha256 revision
     await mkdir(abs(h, ".ipynb_checkpoints"), { recursive: true });
     await writeFile(abs(h, ".ipynb_checkpoints/coupons-checkpoint.ipynb"), "{}");
     await writeFile(abs(h, "notes.txt"), "not a notebook");
-    assert.deepEqual(await h.call("notebook.list", {}), [
+    assert.deepEqual((await h.call("notebook.list", {})).notebooks, [
       { path: NB, cells: 3, language: "python", revision: revisionOf(read(h)) },
     ]);
   }));
@@ -135,7 +135,7 @@ test("list shows a notebook that is not valid, with the first problem, and does 
   withHarness(async (h) => {
     await writeFile(abs(h, "bad.ipynb"), '{"nbformat":3,"metadata":{},"cells":[]}');
     await writeFile(abs(h, "worse.ipynb"), "{ nope");
-    const rows = await h.call("notebook.list", {});
+    const { notebooks: rows } = await h.call("notebook.list", {});
     assert.match(rows.find((r) => r.path === "bad.ipynb")?.problem ?? "", /nbformat/);
     assert.equal(rows.find((r) => r.path === "bad.ipynb")?.cells, 0);
     assert.match(rows.find((r) => r.path === "worse.ipynb")?.problem ?? "", /not valid JSON/);
@@ -255,9 +255,9 @@ test("save does not create a notebook and does not follow the path out of the pr
 test("create makes untitled.ipynb with one empty code cell, announces it, and the next is untitled-2", () =>
   withHarness(async (h) => {
     const first = await h.call("notebook.create", {});
-    assert.equal(first.path, "untitled.ipynb");
-    assert.equal(first.revision, revisionOf(read(h, "untitled.ipynb")));
-    const notebook = parseNotebook(read(h, "untitled.ipynb"));
+    assert.equal(first.path, "analysis/untitled.ipynb");
+    assert.equal(first.revision, revisionOf(read(h, "analysis/untitled.ipynb")));
+    const notebook = parseNotebook(read(h, "analysis/untitled.ipynb"));
     assert.equal(notebook.nbformat, 4);
     assert.equal(notebook.nbformat_minor, 5);
     assert.deepEqual(notebook.metadata, {
@@ -272,39 +272,86 @@ test("create makes untitled.ipynb with one empty code cell, announces it, and th
     assert.deepEqual(cell && "outputs" in cell ? cell.outputs : undefined, []);
     assert.equal(cell && "execution_count" in cell ? cell.execution_count : undefined, null);
     assert.deepEqual(eventsOf(h, "notebook.changed"), [
-      { event: "notebook.changed", data: { path: "untitled.ipynb", revision: first.revision } },
+      {
+        event: "notebook.changed",
+        data: { path: "analysis/untitled.ipynb", revision: first.revision },
+      },
     ]);
     const second = await h.call("notebook.create", {});
-    assert.equal(second.path, "untitled-2.ipynb");
+    assert.equal(second.path, "analysis/untitled-2.ipynb");
     assert.equal((await h.call("notebook.read", { path: second.path })).revision, second.revision);
-    const listed = (await h.call("notebook.list", {})).map((row) => row.path);
-    assert.deepEqual(listed, [NB, "untitled-2.ipynb", "untitled.ipynb"]);
+    const listed = (await h.call("notebook.list", {})).notebooks.map((row) => row.path);
+    assert.deepEqual(listed, [
+      "analysis/coupons.ipynb",
+      "analysis/untitled-2.ipynb",
+      "analysis/untitled.ipynb",
+    ]);
   }));
 
 test("create never overwrites a file that exists, and two at once make two files", () =>
   withHarness(async (h) => {
-    await writeFile(abs(h, "untitled.ipynb"), "mine");
+    await writeFile(abs(h, "analysis/untitled.ipynb"), "mine");
     const both = await Promise.all([h.call("notebook.create", {}), h.call("notebook.create", {})]);
     assert.deepEqual(both.map((made) => made.path).sort(), [
-      "untitled-2.ipynb",
-      "untitled-3.ipynb",
+      "analysis/untitled-2.ipynb",
+      "analysis/untitled-3.ipynb",
     ]);
-    assert.equal(read(h, "untitled.ipynb"), "mine");
+    assert.equal(read(h, "analysis/untitled.ipynb"), "mine");
   }));
 
 test("create reports a file-system failure as a refusal and leaves nothing behind", () =>
   withHarness(async (h) => {
-    await chmod(h.fixture.projectDir, 0o555);
+    const folder = abs(h, "analysis");
+    await chmod(folder, 0o555);
     try {
       if (process.getuid?.() === 0) return;
       const error = errorOf(await h.raw("notebook.create", {}));
       assert.equal(error.code, "rejected");
       assert.equal(error.message, "the notebook could not be created");
     } finally {
-      await chmod(h.fixture.projectDir, 0o755);
+      await chmod(folder, 0o755);
     }
     assert.equal(eventsOf(h, "notebook.changed").length, 0);
   }));
+
+test("notebooks are found by type in any folder; a new one goes where the project's locations say, the folder made then", () =>
+  withHarness(async (h) => {
+    await mkdir(abs(h, "work/exp1"), { recursive: true });
+    await writeFile(abs(h, "work/exp1/fit.ipynb"), serializeNotebook(parseNotebook(read(h))));
+    const listed = async () => (await h.call("notebook.list", {})).notebooks.map((r) => r.path);
+    assert.deepEqual(await listed(), [NB, "work/exp1/fit.ipynb"]);
+
+    await writeFile(
+      join(h.fixture.projectDir, layoutRelative("projectFile")),
+      "schema: kinquiria.project/1\nproject:\n  title: P\nlocations:\n  notebooks:\n    path: runs/new\n",
+    );
+    const made = await h.call("notebook.create", {});
+    assert.equal(made.path, "runs/new/untitled.ipynb");
+    assert.deepEqual(await listed(), [NB, "runs/new/untitled.ipynb", "work/exp1/fit.ipynb"]);
+  }));
+
+test("an empty project lists nothing and has no folder but its own until something is created", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-notebook-empty-"));
+  try {
+    await mkdir(join(dir, layoutRelative("applicationFolder")), { recursive: true });
+    const service = createNotebookService({
+      projectDir: dir,
+      changed: () => undefined,
+      output: () => undefined,
+      done: () => undefined,
+    });
+    assert.deepEqual(await service.list(), { notebooks: [] });
+    assert.deepEqual(readdirSync(dir), [layoutRelative("applicationFolder")]);
+    const made = await service.create();
+    assert.equal(made.path, "analysis/untitled.ipynb");
+    assert.deepEqual(
+      readdirSync(dir).sort(),
+      [layoutRelative("applicationFolder"), "analysis"].sort(),
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test("run with no kernel answers kernel_unavailable and spawns nothing", () =>
   withHarness(async (h) => {
@@ -921,7 +968,7 @@ test(
       await writeFile(join(dir, "locked.ipynb"), "{}");
       await chmod(join(dir, "locked.ipynb"), 0o000);
       try {
-        const rows = await service.list();
+        const { notebooks: rows } = await service.list();
         assert.match(
           rows.find((r) => r.path === "locked.ipynb")?.problem ?? "",
           /permission denied/,
@@ -937,7 +984,7 @@ test("list names a notebook over the size limit without reading it", () =>
   withService({}, async ({ service, dir }) => {
     await writeFile(join(dir, "huge.ipynb"), "");
     await truncate(join(dir, "huge.ipynb"), 33 * 1024 * 1024);
-    const rows = await service.list();
+    const { notebooks: rows } = await service.list();
     const huge = rows.find((r) => r.path === "huge.ipynb");
     assert.equal(huge?.problem, "file too large");
     assert.equal(huge?.cells, 0);
@@ -979,7 +1026,7 @@ test("notebooks are project files: outside the project, library roots and hidden
       }
       // list agrees: none of them is shown.
       assert.deepEqual(
-        (await service.list()).map((r) => r.path),
+        (await service.list()).notebooks.map((r) => r.path),
         [NB],
       );
     } finally {

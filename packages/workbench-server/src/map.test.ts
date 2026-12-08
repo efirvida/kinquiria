@@ -30,7 +30,7 @@ test("list returns every .canvas file with its counts and a sha256 revision", ()
     await put(h, "notes.txt", "not a canvas");
     await put(h, "node_modules/x/hidden.canvas", serializeCanvas({}));
     await put(h, ".git/hidden.canvas", serializeCanvas({}));
-    const rows = await h.call("map.list", {});
+    const { maps: rows } = await h.call("map.list", {});
     assert.deepEqual(rows, [
       {
         path: "deep/er/other.canvas",
@@ -46,7 +46,7 @@ test("list shows a canvas that is not valid, with the first problem, and does no
   withHarness(async (h) => {
     await put(h, "bad.canvas", '{"nodes":[{"id":"a"}]}');
     await put(h, "worse.canvas", "{ not json");
-    const rows = await h.call("map.list", {});
+    const { maps: rows } = await h.call("map.list", {});
     const bad = rows.find((r) => r.path === "bad.canvas");
     assert.match(bad?.problem ?? "", /nodes\[0\]\.type: required/);
     assert.deepEqual([bad?.nodes, bad?.edges], [0, 0]);
@@ -325,7 +325,7 @@ test("create writes an empty canvas, makes parent folders, announces it and refu
     assert.deepEqual(mapEvents(h), [
       { event: "map.changed", data: { path: "maps/new/idea.canvas", revision } },
     ]);
-    const listed = await h.call("map.list", {});
+    const { maps: listed } = await h.call("map.list", {});
     assert.ok(listed.some((r) => r.path === "maps/new/idea.canvas" && r.nodes === 0));
     const before = read(h);
     for (const path of [MAP, "maps/new/idea.canvas"]) {
@@ -394,4 +394,19 @@ test("the fixture's map is a valid canvas with each node and edge kind the Map v
     ]);
     assert.equal(canvas.edges?.length, 3);
     assert.equal(canvas.edges?.filter((e) => e.label !== undefined).length, 1);
+  }));
+
+test("maps are found by type in any folder, with no configuration, and one made by name goes where new maps go", () =>
+  withHarness(async (h) => {
+    await put(h, "notes-viz/idea.canvas", serializeCanvas({ nodes: [], edges: [] }));
+    await put(h, "a/b/c/deep.canvas", serializeCanvas({ nodes: [], edges: [] }));
+    const paths = (await h.call("map.list", {})).maps.map((r) => r.path);
+    assert.deepEqual(paths, ["a/b/c/deep.canvas", MAP, "notes-viz/idea.canvas"]);
+
+    const made = await h.call("map.create", { name: "fresh.canvas" });
+    assert.equal(made.path, "maps/fresh.canvas");
+    assert.equal(read(h, made.path), serializeCanvas({ nodes: [], edges: [] }));
+    assert.ok((await h.call("map.list", {})).maps.some((r) => r.path === made.path));
+    for (const params of [{}, { path: "x.canvas", name: "y.canvas" }])
+      assert.equal(errorOf(await h.raw("map.create", params)).code, "invalid_params");
   }));

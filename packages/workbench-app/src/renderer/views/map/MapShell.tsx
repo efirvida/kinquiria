@@ -74,10 +74,10 @@ export function MapShell({
     if (map.dirty) setLeaving(path);
     else map.select(path);
   };
-  const create = async (path: string) => {
+  const create = async (file: string) => {
     setBusy(true);
     try {
-      await map.create(path);
+      await map.create(file);
       setCreating(false);
       setCreateError(undefined);
     } catch (error) {
@@ -196,7 +196,7 @@ export function MapShell({
         <NewMapDialog
           error={createError}
           busy={busy}
-          onCreate={(path) => void create(path)}
+          onCreate={(file) => void create(file)}
           onCancel={() => setCreating(false)}
         />
       )}

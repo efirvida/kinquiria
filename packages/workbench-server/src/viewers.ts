@@ -22,6 +22,8 @@ export interface ViewerSettings {
   readonly associations: Association[];
   /** The project-relative path `locations.manuscript` names, when it is a path inside the project. */
   readonly manuscriptMain?: string;
+  /** The project-relative path each of `locations` names, by name: where a new thing is made by default (ADR-0067 d.5). */
+  readonly locationPaths: Readonly<Record<string, string>>;
   /** What in `project.yaml` could not be used, in words. Never thrown. */
   readonly problems: string[];
 }
@@ -40,6 +42,7 @@ export function readViewerSettings(projectDir: string): ViewerSettings {
     const reason = error instanceof Error ? error.message : String(error);
     return {
       associations: [],
+      locationPaths: {},
       problems: [reason.split("\n")[0]?.slice(0, 200) ?? layoutRelative("projectFile")],
     };
   }
@@ -61,9 +64,18 @@ export function readViewerSettings(projectDir: string): ViewerSettings {
         else associations.push({ glob: entry.glob, viewer: entry.viewer });
       }
   }
-  const path = descriptor?.locations?.manuscript?.path;
-  const main = typeof path === "string" ? cleanPath(path) : undefined;
-  return { associations, ...(main === undefined ? {} : { manuscriptMain: main }), problems };
+  const locationPaths: Record<string, string> = {};
+  for (const [name, location] of Object.entries(descriptor?.locations ?? {})) {
+    const clean = typeof location?.path === "string" ? cleanPath(location.path) : undefined;
+    if (clean !== undefined) locationPaths[name] = clean;
+  }
+  const main = locationPaths.manuscript;
+  return {
+    associations,
+    ...(main === undefined ? {} : { manuscriptMain: main }),
+    locationPaths,
+    problems,
+  };
 }
 
 const cleanPath = (path: string): string | undefined => {

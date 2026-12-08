@@ -2,7 +2,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
 
-type MapFile = Methods["map.list"]["result"][number];
+type MapFile = Methods["map.list"]["result"]["maps"][number];
 export const mapName = (path: string): string =>
   path.slice(path.lastIndexOf("/") + 1).replace(/\.canvas$/, "");
 

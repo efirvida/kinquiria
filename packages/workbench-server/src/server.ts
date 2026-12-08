@@ -60,6 +60,7 @@ import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
 import { createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
+import { createProjectScanner } from "./project-scan.js";
 import {
   type AppInfo,
   type Methods,
@@ -400,11 +401,19 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     membership,
   });
 
+  // The one walk that finds notebooks, manuscripts and maps by file type (ADR-0067 d.5). Its result is kept while the
+  // project watcher is active, and dropped by the changes reported below: the watcher's and the document service's.
+  const scanner = createProjectScanner({
+    projectDir: options.projectDir,
+    live: () => files.watch === "active",
+  });
+
   // The one place a change made through the document service is announced: `files.changed` with the new
   // revisions, and the typed event of each path's workspace (ADR-0060, Migration step 2).
   const documents = createDocumentService({
     projectDir: options.projectDir,
     changed: (paths, revisions) => {
+      void scanner.changed(paths);
       emit({ event: "files.changed", data: { paths: [...paths], revisions: { ...revisions } } });
       for (const path of paths) {
         const revision = revisions[path] as string;
@@ -430,6 +439,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     managed: tectonic,
     documents,
     projectDir: options.projectDir,
+    scanner,
     ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
     now,
     env: options.env ?? process.env,
@@ -447,6 +457,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const map = createMapService({
     documents,
+    scanner,
     projectDir: options.projectDir,
     sourceExists: (qualifiedRef) => {
       try {
@@ -543,6 +554,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const notebook = createNotebookService({
     documents,
+    scanner,
     projectDir: options.projectDir,
     ...(options.now === undefined ? {} : { now: options.now }),
     ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
@@ -600,6 +612,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
     changed: (paths) => {
       emit({ event: "files.changed", data: { paths } });
+      void scanner.changed(paths);
       void manuscript.noteChanged(paths);
       void map.noteChanged(paths);
       void notebook.noteChanged(paths);

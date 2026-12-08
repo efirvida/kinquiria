@@ -6,16 +6,21 @@
  * proposals for map nodes are not built here.
  */
 import { realpathSync } from "node:fs";
-import { lstat, readdir, readFile } from "node:fs/promises";
+import { lstat, readFile } from "node:fs/promises";
 import { basename, extname, join, relative, sep } from "node:path";
 import { workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
 import type { Methods } from "./methods.js";
+import {
+  createProjectScanner,
+  defaultFolder,
+  type ProjectScanner,
+  skippedPath,
+} from "./project-scan.js";
 
 const MAX_CANVAS_BYTES = 8 * 1024 * 1024;
-const MAX_FILES = 1000;
 /** A note is read this far for its title and excerpt; a long note would be wasted work. */
 const NOTE_SCAN_BYTES = 64 * 1024;
 const EXCERPT_CHARS = 200;
@@ -28,13 +33,14 @@ export interface MapServiceOptions {
   /** Whether a qualified library reference (`<library>:<source>`) names a source that exists. */
   readonly sourceExists: (qualifiedRef: string) => boolean;
   readonly changed: (path: string, revision: string) => void;
+  /** The shared walk that finds the project's files by type; one of its own, without a cache, when absent. */
+  readonly scanner?: ProjectScanner;
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
 }
 
 const posix = (path: string) => path.split(sep).join("/");
 const isCanvas = (path: string) => extname(path).toLowerCase() === ".canvas";
-const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
 const IMAGE_EXTENSIONS = new Set([
@@ -101,6 +107,7 @@ function describeNote(path: string, text: string): Embed {
 const WIKILINK = /\[\[([^[\]\n]*)\]\]/g;
 
 export function createMapService(options: MapServiceOptions) {
+  const scanner = options.scanner ?? createProjectScanner({ projectDir: options.projectDir });
   const documents =
     options.documents ??
     createDocumentService({
@@ -182,36 +189,27 @@ export function createMapService(options: MapServiceOptions) {
   async function list(): Promise<Methods["map.list"]["result"]> {
     return domainAsync(async () => {
       const root = realpathSync(options.projectDir);
-      const rows: Methods["map.list"]["result"][number][] = [];
-      const walk = async (dir: string): Promise<void> => {
-        for (const dirent of await readdir(dir, { withFileTypes: true })) {
-          if (rows.length >= MAX_FILES) return;
-          if (hiddenName(dirent.name)) continue;
-          // Symlinks are neither listed nor followed: nothing here can lead out of the project.
-          const full = join(dir, dirent.name);
-          if (dirent.isDirectory()) await walk(full);
-          else if (dirent.isFile() && isCanvas(dirent.name)) {
-            const bytes = await readFile(full);
-            const path = posix(relative(root, full));
-            const revision = revisionOf(bytes);
-            try {
-              const canvas = parseCanvas(decode(bytes));
-              rows.push({
-                path,
-                nodes: canvas.nodes?.length ?? 0,
-                edges: canvas.edges?.length ?? 0,
-                revision,
-              });
-            } catch (error) {
-              // Still listed: a map that cannot be opened is better shown than dropped.
-              const problem = error instanceof Error ? error.message : "not a canvas";
-              rows.push({ path, nodes: 0, edges: 0, revision, problem });
-            }
-          }
+      const scanned = await scanner.scan();
+      const maps: Methods["map.list"]["result"]["maps"][number][] = [];
+      for (const path of scanned.files.map) {
+        const bytes = await readFile(join(root, path)).catch(() => undefined);
+        if (bytes === undefined) continue; // Gone since the scan.
+        const revision = revisionOf(bytes);
+        try {
+          const canvas = parseCanvas(decode(bytes));
+          maps.push({
+            path,
+            nodes: canvas.nodes?.length ?? 0,
+            edges: canvas.edges?.length ?? 0,
+            revision,
+          });
+        } catch (error) {
+          // Still listed: a map that cannot be opened is better shown than dropped.
+          const problem = error instanceof Error ? error.message : "not a canvas";
+          maps.push({ path, nodes: 0, edges: 0, revision, problem });
         }
-      };
-      await walk(root);
-      return rows.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+      }
+      return { maps, ...(scanned.truncated.map ? { truncated: true as const } : {}) };
     });
   }
 
@@ -258,12 +256,17 @@ export function createMapService(options: MapServiceOptions) {
   ): Promise<Methods["map.create"]["result"]> {
     return serial(() =>
       domainAsync(async () => {
-        const { target, rel } = confine(params.path);
+        // A path is where the person said; a bare name goes where new maps go (`locations.maps`, ADR-0067 d.5).
+        if ((params.path === undefined) === (params.name === undefined))
+          throw new InvalidParams("params: give a path or a name, not both");
+        const { target, rel } = confine(
+          params.path ?? `${defaultFolder(options.projectDir, "maps")}/${params.name}`,
+        );
         const bytes = Buffer.from(serializeCanvas(emptyCanvas()), "utf8");
         await documents.writeNew(target, bytes);
         const revision = revisionOf(bytes);
         documents.announce(rel, revision);
-        return { revision };
+        return { path: rel, revision };
       }),
     );
   }
@@ -271,7 +274,7 @@ export function createMapService(options: MapServiceOptions) {
   /** The watcher saw these project paths change: announce the `.canvas` ones that are new to us. */
   async function noteChanged(paths: readonly string[]): Promise<void> {
     for (const path of paths) {
-      if (!isCanvas(path) || path.split("/").some(hiddenName)) continue;
+      if (!isCanvas(path) || skippedPath(path)) continue;
       try {
         const { target, rel } = confine(path);
         const revision = await readFile(target).then(revisionOf, (error: unknown) => {

@@ -114,7 +114,7 @@ export function createNotebookPort(service: Service): NotebookPort {
   }
 
   return {
-    list: async (): Promise<readonly NotebookSummary[]> => service.list(),
+    list: async (): Promise<readonly NotebookSummary[]> => (await service.list()).notebooks,
     read: async (path: string): Promise<NotebookRead> => {
       const answer = await service.read({ path });
       return {

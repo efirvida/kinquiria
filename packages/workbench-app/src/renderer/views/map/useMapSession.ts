@@ -29,8 +29,9 @@ const CHANGED = "The file changed on disk after it was opened.";
 export function useMapSession(enabled = true) {
   const bridge = useBridge();
   // Nothing is asked of the server until the Maps view has been shown once.
-  const maps = useRequest("map.list", enabled ? {} : null);
-  const { reload: reloadList } = maps;
+  const listed = useRequest("map.list", enabled ? {} : null);
+  const { reload: reloadList } = listed;
+  const maps = useMemo(() => ({ ...listed, data: listed.data?.maps }), [listed]);
   const [path, setPath] = useState<string>();
   const [closed, setClosed] = useState(false);
   const [disk, setDisk] = useState<Disk>();
@@ -141,12 +142,12 @@ export function useMapSession(enabled = true) {
     else void load(changed);
   });
 
-  /** Make a map, then open it. */
+  /** Make a map with this file name where new maps go, then open it. */
   const create = useCallback(
-    async (target: string) => {
-      await bridge.request("map.create", { path: target });
+    async (file: string) => {
+      const made = await bridge.request("map.create", { name: file });
       reloadList();
-      setPath(target);
+      setPath(made.path);
     },
     [bridge, reloadList],
   );

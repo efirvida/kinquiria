@@ -1872,8 +1872,9 @@ export const METHODS = {
       {
         files: array(object({ path: nonEmpty(), bytes: int(), revision }, { title: str() })),
       },
-      // `locations.manuscript` of project.yaml, when it names a file inside the project.
-      { main: nonEmpty() },
+      // `main`: `locations.manuscript` of project.yaml, when it names a file inside the project.
+      // `truncated`: more manuscripts exist than were listed (the scan is bounded).
+      { main: nonEmpty(), truncated: lit(true) },
     ),
   },
   "manuscript.read": {
@@ -2048,8 +2049,14 @@ export const METHODS = {
   "manuscript.tectonic.remove": { params: empty, result: empty },
   "map.list": {
     params: empty,
-    result: array(
-      object({ path: nonEmpty(), nodes: int(), edges: int(), revision }, { problem: str() }),
+    // `truncated`: more maps exist than were listed (the scan is bounded).
+    result: object(
+      {
+        maps: array(
+          object({ path: nonEmpty(), nodes: int(), edges: int(), revision }, { problem: str() }),
+        ),
+      },
+      { truncated: lit(true) },
     ),
   },
   "map.read": {
@@ -2067,14 +2074,24 @@ export const METHODS = {
     params: object({ path: nonEmpty(), canvas, baseRevision: nonEmpty() }),
     result: object({ revision }),
   },
-  "map.create": { params: object({ path: nonEmpty() }), result: object({ revision }) },
+  // A new empty map at `path`, or, given a bare `name`, in the folder new maps go in (`locations.maps`, else `maps/`).
+  "map.create": {
+    params: object({}, { path: nonEmpty(), name: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision }),
+  },
   "notebook.list": {
     params: empty,
-    result: array(
-      object(
-        { path: nonEmpty(), cells: int(), revision },
-        { language: nonEmpty(), problem: str() },
-      ),
+    // `truncated`: more notebooks exist than were listed (the scan is bounded).
+    result: object(
+      {
+        notebooks: array(
+          object(
+            { path: nonEmpty(), cells: int(), revision },
+            { language: nonEmpty(), problem: str() },
+          ),
+        ),
+      },
+      { truncated: lit(true) },
     ),
   },
   "notebook.read": {
@@ -2100,7 +2117,8 @@ export const METHODS = {
     params: object({ path: nonEmpty(), notebook, baseRevision: nonEmpty() }),
     result: object({ revision }),
   },
-  // A new empty notebook at the project root, named `untitled.ipynb` or the first free `untitled-N.ipynb`.
+  // A new empty notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`), named
+  // `untitled.ipynb` or the first free `untitled-N.ipynb`.
   "notebook.create": { params: empty, result: object({ path: nonEmpty(), revision }) },
   "notebook.run": { params: notebookRunParams, result: runStart },
   "notebook.cancel": { params: object({ runId: nonEmpty() }), result: empty },
