@@ -19,13 +19,15 @@ import { usePanels } from "./ui/panels";
 import { Splitter, usePanelShortcuts } from "./ui/Splitter";
 import { StatusBar, type StatusItem, type ViewStatus } from "./ui/StatusBar";
 import { TitleBar } from "./ui/TitleBar";
+import { unsavedGuard } from "./unsaved";
 import { AgentShell } from "./views/agent/AgentShell";
 import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
 import { FilesShell } from "./views/files/FilesShell";
-import { setLeaving, unsavedSource } from "./views/files/unsaved";
 import { useCloseAsk } from "./views/files/useCloseAsk";
 import { useFilesSession } from "./views/files/useFilesSession";
 import { LibraryShell } from "./views/library/LibraryShell";
+import { useMapSession } from "./views/map/useMapSession";
+import { useNotebookSession } from "./views/notebook/useNotebookSession";
 import { forgetOpenPdfs } from "./views/reader/openPdfs";
 import { SettingsShell } from "./views/settings/SettingsShell";
 import { createStartup, type Project } from "./views/startup/controller";
@@ -103,6 +105,12 @@ function Workbench({
                     : "library";
   // The open files outlive the Files view: leaving it for another activity keeps them.
   const filesSession = useFilesSession();
+  // So does the open map: leaving Maps keeps it, and the guards see its unsaved edits.
+  const seen = useRef({ map: false, notebook: false });
+  seen.current.map ||= view === "map";
+  seen.current.notebook ||= view === "notebook";
+  const mapSession = useMapSession(seen.current.map);
+  const notebookSession = useNotebookSession(seen.current.notebook);
   const [libraries, setLibraries] = useState<StatusItem[]>([]);
   const [sessions, setSessions] = useState<string>();
   const [notebookStatus, setNotebookStatus] = useState<ViewStatus>({ items: [], end: [] });
@@ -147,7 +155,7 @@ function Workbench({
               </main>
             }
           >
-            <MapShell onStatus={setMapStatus} />
+            <MapShell session={mapSession} onStatus={setMapStatus} />
           </Suspense>
         )}
         {view === "notebook" && (
@@ -158,7 +166,7 @@ function Workbench({
               </main>
             }
           >
-            <NotebookShell onStatus={setNotebookStatus} />
+            <NotebookShell session={notebookSession} onStatus={setNotebookStatus} />
           </Suspense>
         )}
         {view === "environments" && <EnvironmentsShell onStatus={setNotebookStatus} />}
@@ -204,21 +212,21 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
   const beginLeave = leave.begin;
   const askLeave = useCallback(
     (then: () => void, cancelled?: () => void) => {
-      const source = unsavedSource();
-      const dirty = source?.dirty() ?? [];
-      if (source === undefined || dirty.length === 0) return then();
+      // Every view's unsaved documents are one question, whichever view is shown.
+      const documents = unsavedGuard.documents();
+      if (documents.length === 0) return then();
       // One question at a time: a tab being closed is already asking.
-      if (source.asking()) return cancelled?.();
-      setLeaving(true);
+      if (unsavedGuard.asking()) return cancelled?.();
+      unsavedGuard.setLeaving(true);
       beginLeave({
-        store: source.store,
-        paths: dirty,
-        proceed: () => {
-          setLeaving(false);
+        documents,
+        proceed: (answer) => {
+          if (answer === "discard") for (const document of documents) document.discard();
+          unsavedGuard.setLeaving(false);
           then();
         },
         cancelled: () => {
-          setLeaving(false);
+          unsavedGuard.setLeaving(false);
           cancelled?.();
         },
       });

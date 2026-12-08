@@ -1,40 +1,34 @@
-import type { DocumentStore } from "./documents";
+import type { UnsavedDocument } from "../../unsaved.ts";
+import type { DocumentStore } from "./documents.ts";
 
-/**
- * What the Files view lets the rest of the app know while it is open: which of its tabs hold unsaved text, and the buffers to
- * save them. Switching project and closing the window ask about these before they drop them (ADR-0066 settlement 4).
- */
-export interface UnsavedSource {
-  /** The open files with unsaved text, in the order of the tabs. */
-  dirty(): string[];
-  readonly store: Pick<DocumentStore, "state" | "dirtyPaths">;
-  /** A question about one of this view's tabs is open: another one must not stack on it. */
-  asking(): boolean;
+/** Why a buffer that still holds edits after its save was not written, in the server's words when it said any. */
+function reasonOf(store: Pick<DocumentStore, "state">, path: string): string {
+  const after = store.state(path).document;
+  return (
+    after?.failure ??
+    (after?.conflict !== undefined
+      ? "The file changed on disk after it was opened."
+      : "The file was not written.")
+  );
 }
 
-let source: UnsavedSource | undefined;
-let leaving = false;
-
-export function registerUnsaved(next: UnsavedSource): () => void {
-  source = next;
-  return () => {
-    if (source === next) source = undefined;
-  };
-}
-export const unsavedSource = (): UnsavedSource | undefined => source;
-
-/** The app-level question (project switch, window close) is open: the Files view asks nothing meanwhile. */
-export const setLeaving = (open: boolean): void => {
-  leaving = open;
-};
-export const isLeaving = (): boolean => leaving;
-
-interface Shell {
-  request(method: string, params: object): Promise<unknown>;
-}
-
-/** Tells the Electron main process how many files hold unsaved text, so a window close can be held. The browser has no such shell. */
-export function reportUnsaved(count: number): void {
-  const shell = (globalThis as { workbench?: Shell }).workbench;
-  void shell?.request("window.unsaved", { count }).catch(() => undefined);
+/** The given open files as unsaved documents: saved by their own buffer's save, discarded by reading the disk again. */
+export function filesUnsaved(
+  store: Pick<DocumentStore, "state">,
+  paths: readonly string[],
+): UnsavedDocument[] {
+  return paths.map((path) => ({
+    kind: "file",
+    path,
+    dirty: () => store.state(path).document?.dirty === true,
+    async save() {
+      const document = store.state(path).document;
+      if (document === undefined || !document.dirty) return undefined;
+      await document.save();
+      return store.state(path).document?.dirty === true ? reasonOf(store, path) : undefined;
+    },
+    discard() {
+      void store.state(path).document?.reload();
+    },
+  }));
 }

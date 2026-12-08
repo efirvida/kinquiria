@@ -1,7 +1,8 @@
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from "react";
 import { useEvent } from "../../bridge/bridge";
+import { unsavedGuard } from "../../unsaved";
 import type { DocumentStore } from "./documents";
-import { registerUnsaved, reportUnsaved } from "./unsaved";
+import { filesUnsaved } from "./unsaved";
 import { useDocuments } from "./useFile";
 
 /** What the Files view has open: the tabs, the one being read, and the buffers behind them. */
@@ -33,32 +34,20 @@ export function useFilesSession(): FilesSession {
   });
 
   useEffect(() => {
-    const unregister = registerUnsaved({
-      dirty: () => documents.dirtyPaths(tabsRef.current),
-      store: documents,
+    const unregister = unsavedGuard.register({
+      documents: () => filesUnsaved(documents, documents.dirtyPaths(tabsRef.current)),
       asking: () => asking.current,
     });
-    // Main learns the count when it changes, so a window close can be held.
-    let last = -1;
-    const report = () => {
-      const count = documents.dirtyPaths(tabsRef.current).length;
-      if (count === last) return;
-      last = count;
-      reportUnsaved(count);
-    };
-    const stop = documents.subscribe(report);
-    report();
+    // The guard tells main the total when it changes, so a window close can be held.
+    const stop = documents.subscribe(unsavedGuard.changed);
     return () => {
       stop();
       unregister();
-      reportUnsaved(0);
     };
   }, [documents]);
-  // A tab opened or closed changes the count without the buffer changing.
-  useEffect(() => {
-    const count = documents.dirtyPaths(tabs).length;
-    reportUnsaved(count);
-  }, [documents, tabs]);
+  // A tab opened or closed changes what is unsaved without the buffer changing.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `tabs` is the trigger.
+  useEffect(() => unsavedGuard.changed(), [tabs]);
 
   return { documents, tabs, setTabs, active, setActive, asking };
 }

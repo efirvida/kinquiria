@@ -1,24 +1,20 @@
 import { type ReactNode, useCallback, useRef, useState } from "react";
+import type { UnsavedDocument } from "../../unsaved";
 import { CloseAsk } from "./CloseAsk";
 import { type Answer, answerClose, type Failure } from "./closeAsk";
-import type { DocumentStore } from "./documents";
-
-/** The buffers a question is about: what it reads, and what it writes when the person says Save. */
-type Buffers = Pick<DocumentStore, "state" | "dirtyPaths">;
 
 interface Asking {
-  store: Buffers;
-  /** The files with unsaved text, in the order of the tabs. */
-  paths: readonly string[];
+  /** The documents with unsaved edits, in the order listed. Each saves by its own save. */
+  documents: readonly UnsavedDocument[];
   failure?: Failure;
-  /** The person saved, or chose not to: go on with what was asked (close the tab, switch project, close the window). */
-  proceed(): void;
+  /** The person saved, or chose not to (`answer`): go on with what was asked (close the tab, switch project, close the window). */
+  proceed(answer: "save" | "discard"): void;
   /** The person cancelled: nothing happened. */
   cancelled?(): void;
 }
 
 /**
- * The close question (files-close-unsaved.html): `begin` opens it for files with unsaved text, and `dialog` is the one dialog to
+ * The close question (files-close-unsaved.html): `begin` opens it for documents with unsaved edits, and `dialog` is the one dialog to
  * render. A Save that fails keeps the question open on the file that failed; Save again retries what is still unsaved.
  */
 export function useCloseAsk(): {
@@ -34,10 +30,10 @@ export function useCloseAsk(): {
     if (asking === undefined || working.current) return;
     working.current = true;
     try {
-      const outcome = await answerClose(asking.store, asking.paths, choice);
+      const outcome = await answerClose(asking.documents, choice);
       if (outcome.closed) {
         setAsking(undefined);
-        asking.proceed();
+        asking.proceed(choice === "discard" ? "discard" : "save");
       } else if (choice === "cancel") {
         setAsking(undefined);
         asking.cancelled?.();
@@ -45,7 +41,7 @@ export function useCloseAsk(): {
         const { failure: _old, ...rest } = asking;
         setAsking({
           ...rest,
-          paths: asking.store.dirtyPaths(asking.paths),
+          documents: asking.documents.filter((document) => document.dirty()),
           ...(outcome.failure !== undefined ? { failure: outcome.failure } : {}),
         });
       }
@@ -59,7 +55,11 @@ export function useCloseAsk(): {
     open: asking !== undefined,
     dialog:
       asking === undefined ? null : (
-        <CloseAsk files={asking.paths} failure={asking.failure} onAnswer={(a) => void answer(a)} />
+        <CloseAsk
+          files={asking.documents.map((document) => document.path)}
+          failure={asking.failure}
+          onAnswer={(a) => void answer(a)}
+        />
       ),
   };
 }

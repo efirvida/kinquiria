@@ -262,8 +262,11 @@ async function start(): Promise<void> {
     },
   });
   window.on("close", (event) => closeGate.onClose(event));
-  // A page that reloads or crashes holds nothing any more: it can never leave the window stuck open.
-  window.webContents.on("did-start-loading", () => closeGate.reset());
+  // A page that reloads or crashes holds nothing any more: it can never leave the window stuck open. A change of the address
+  // inside the page (the rail's links change the hash) is not a reload: the page and what it holds are still there.
+  window.webContents.on("did-start-navigation", (details) => {
+    if (details.isMainFrame && !details.isSameDocument) closeGate.reset();
+  });
   window.webContents.on("render-process-gone", () => closeGate.reset());
   ipcMain.handle("window.unsaved", (event, params: unknown) => {
     if (event.sender !== window.webContents) return false;

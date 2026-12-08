@@ -11,14 +11,30 @@ import { NewMapDialog } from "./NewMapDialog";
 import { MapActionsContext } from "./nodes";
 import { mapName, SidePanel } from "./SidePanel";
 import { useMap } from "./useMap";
+import type { MapSession } from "./useMapSession";
 
 /** Canvas and notes share the main area; the list remains an accessible editing alternative. */
-export function MapShell({ onStatus }: { onStatus(items: StatusItem[]): void }) {
-  const map = useMap();
+export function MapShell({
+  session,
+  onStatus,
+}: {
+  /** The open map, kept above this view (`useMapSession`): leaving the view does not drop it. */
+  session: MapSession;
+  onStatus(items: StatusItem[]): void;
+}) {
+  const map = useMap(session);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState<string>();
+  // The guard for switching project and closing the window asks nothing while this view's own question is open.
+  const { asking } = session;
+  useEffect(() => {
+    asking.current = leaving !== undefined;
+    return () => {
+      asking.current = false;
+    };
+  }, [asking, leaving]);
   const [tool, setTool] = useState<Tool>("select");
   const [zoom, setZoom] = useState(100);
   const [editing, setEditing] = useState<string>();

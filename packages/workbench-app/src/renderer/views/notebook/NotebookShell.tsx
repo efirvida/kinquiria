@@ -67,13 +67,18 @@ import { sideBySideKeys, toggleSideBySide } from "./sidebyside";
 import { Toolbar } from "./Toolbar";
 import { baseName, notebookName, type Row } from "./types";
 import { useArtifacts } from "./useArtifacts";
-import { useNotebook } from "./useNotebook";
-import { useRuns } from "./useRuns";
+import type { NotebookSession } from "./useNotebookSession";
 
 /** The Notebooks activity: the project's notebooks beside the open one, cells full width. */
-export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void }) {
-  const doc = useNotebook();
-  const runs = useRuns(doc.path, doc.docOf);
+export function NotebookShell({
+  session,
+  onStatus,
+}: {
+  /** The open notebooks and their runs, kept above this view (`useNotebookSession`): leaving the view does not drop them. */
+  session: NotebookSession;
+  onStatus(status: ViewStatus): void;
+}) {
+  const { doc, runs, asking } = session;
   const artifacts = useArtifacts(doc.path, doc.dirty);
   // The selection (ADR-0064): the active cell, which has the keyboard, and the range Shift+arrows made. Cells are selected
   // by key; a selection whose cells are gone (a reload of the file) is no selection.
@@ -81,6 +86,13 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   const [numbers, setNumbers] = useState(true);
   const [focus, setFocus] = useState<FocusRequest>();
   const [leaving, setLeaving] = useState<string>();
+  // The guard for switching project and closing the window asks nothing while this view's own question is open.
+  useEffect(() => {
+    asking.current = leaving !== undefined;
+    return () => {
+      asking.current = false;
+    };
+  }, [asking, leaving]);
   const onFocused = useCallback(() => setFocus(undefined), []);
 
   // No environment: the notebook offers to create one instead of showing cells that cannot run (ADR-0050).

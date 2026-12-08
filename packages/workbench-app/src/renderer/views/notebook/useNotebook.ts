@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { type Request, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { unsavedGuard } from "../../unsaved";
 import type { Done, Op, Sel } from "./cellops";
 import { Docs } from "./docs";
 import type { DocIO, OpenDoc, SavedCell } from "./document";
 import { readTabs, restorable, TABS_KEY } from "./tabs";
 import type { KernelInfo, Notebook, NotebookFile, Row } from "./types";
+import { notebookUnsaved } from "./unsaved";
 
 export type { SavedCell };
 
@@ -54,9 +56,9 @@ export interface NotebookDoc {
  * The open notebooks: one document each, so that showing another tab loses nothing of this one.
  * The first notebook of the project opens by itself once; after that only the person opens tabs.
  */
-export function useNotebook(): NotebookDoc {
+export function useNotebook(enabled = true, asking?: { current: boolean }): NotebookDoc {
   const bridge = useBridge();
-  const files = useRequest("notebook.list", {});
+  const files = useRequest("notebook.list", enabled ? {} : null);
   const io = useMemo<DocIO>(
     () => ({
       read: (path) => bridge.request("notebook.read", { path }),
@@ -66,6 +68,22 @@ export function useNotebook(): NotebookDoc {
     [bridge],
   );
   const store = useMemo(() => new Docs(io), [io]);
+  // The guard for switching project and closing the window lists the notebooks with unsaved cells, shown or not.
+  useEffect(() => {
+    const unregister = unsavedGuard.register({
+      documents: () =>
+        store.snapshot().tabs.flatMap((path) => {
+          const doc = store.get(path);
+          return doc?.state.dirty === true ? [notebookUnsaved(doc)] : [];
+        }),
+      asking: () => asking?.current === true,
+    });
+    const stop = store.subscribe(unsavedGuard.changed);
+    return () => {
+      stop();
+      unregister();
+    };
+  }, [store, asking]);
   const snapshot = useSyncExternalStore(store.subscribe, store.snapshot);
   const shown = snapshot.active === undefined ? undefined : store.get(snapshot.active);
   const state = shown?.state;

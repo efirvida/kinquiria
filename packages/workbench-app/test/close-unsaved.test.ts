@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { answerClose, shapeOf } from "../src/renderer/views/files/closeAsk.ts";
 import { DocumentStore, type Port } from "../src/renderer/views/files/documents.ts";
+import { filesUnsaved } from "../src/renderer/views/files/unsaved.ts";
 
 /** A project of text files; a path in `unwritable` refuses its save with `reason`, as a full disk would. */
 function project(files: Record<string, string>, unwritable: Record<string, string> = {}) {
@@ -74,7 +75,7 @@ describe("closing a tab: each answer", () => {
   it("Save writes the text and then the tab may close", async () => {
     const { store, writes, files } = await opened({ "a.txt": "one" });
     type(store, "a.txt", "one!");
-    assert.deepEqual(await answerClose(store, ["a.txt"], "save"), { closed: true });
+    assert.deepEqual(await answerClose(filesUnsaved(store, ["a.txt"]), "save"), { closed: true });
     assert.deepEqual(writes, ["a.txt"]);
     assert.equal(files["a.txt"], "one!");
     assert.equal(store.state("a.txt").document?.dirty, false);
@@ -83,14 +84,18 @@ describe("closing a tab: each answer", () => {
   it("Don't save closes and writes nothing", async () => {
     const { store, writes } = await opened({ "a.txt": "one" });
     type(store, "a.txt", "one!");
-    assert.deepEqual(await answerClose(store, ["a.txt"], "discard"), { closed: true });
+    assert.deepEqual(await answerClose(filesUnsaved(store, ["a.txt"]), "discard"), {
+      closed: true,
+    });
     assert.deepEqual(writes, []);
   });
 
   it("Cancel leaves the tab open with its text and writes nothing", async () => {
     const { store, writes } = await opened({ "a.txt": "one" });
     type(store, "a.txt", "one!");
-    assert.deepEqual(await answerClose(store, ["a.txt"], "cancel"), { closed: false });
+    assert.deepEqual(await answerClose(filesUnsaved(store, ["a.txt"]), "cancel"), {
+      closed: false,
+    });
     assert.deepEqual(writes, []);
     assert.equal(store.state("a.txt").document?.text, "one!");
     assert.equal(store.state("a.txt").document?.dirty, true);
@@ -101,7 +106,7 @@ describe("closing a tab: a save that fails", () => {
   it("keeps the tab open with its text and says the real reason", async () => {
     const { store } = await opened({ "a.txt": "one" }, { "a.txt": "No space left on device" });
     type(store, "a.txt", "one!");
-    const outcome = await answerClose(store, ["a.txt"], "save");
+    const outcome = await answerClose(filesUnsaved(store, ["a.txt"]), "save");
     assert.deepEqual(outcome, {
       closed: false,
       failure: { path: "a.txt", reason: "No space left on device" },
@@ -131,7 +136,7 @@ describe("closing a tab: a save that fails", () => {
       },
     } as unknown as Port;
     (made.store as unknown as { port: Port }).port = refusing;
-    const outcome = await answerClose(made.store, ["a.txt"], "save");
+    const outcome = await answerClose(filesUnsaved(made.store, ["a.txt"]), "save");
     assert.equal(outcome.closed, false);
     assert.equal(outcome.closed === false && outcome.failure?.path, "a.txt");
     assert.equal(made.store.state("a.txt").document?.text, "one!");
@@ -143,7 +148,7 @@ describe("closing a tab: a save that fails", () => {
       { "b.txt": "Permission denied" },
     );
     for (const path of ["a.txt", "b.txt", "c.txt"]) type(store, path, "x");
-    const outcome = await answerClose(store, ["a.txt", "b.txt", "c.txt"], "save");
+    const outcome = await answerClose(filesUnsaved(store, ["a.txt", "b.txt", "c.txt"]), "save");
     assert.deepEqual(outcome, {
       closed: false,
       failure: { path: "b.txt", reason: "Permission denied" },
@@ -156,10 +161,13 @@ describe("closing a tab: a save that fails", () => {
     const unwritable: Record<string, string> = { "b.txt": "The disk is full" };
     const { store, writes } = await opened({ "a.txt": "1", "b.txt": "2" }, unwritable);
     for (const path of ["a.txt", "b.txt"]) type(store, path, "x");
-    assert.equal((await answerClose(store, ["a.txt", "b.txt"], "save")).closed, false);
+    assert.equal(
+      (await answerClose(filesUnsaved(store, ["a.txt", "b.txt"]), "save")).closed,
+      false,
+    );
     delete unwritable["b.txt"];
     const left = store.dirtyPaths(["a.txt", "b.txt"]);
-    assert.deepEqual(await answerClose(store, left, "save"), { closed: true });
+    assert.deepEqual(await answerClose(filesUnsaved(store, left), "save"), { closed: true });
     assert.deepEqual(writes, ["a.txt", "b.txt"]);
   });
 });

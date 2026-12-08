@@ -7,6 +7,7 @@ import { useDockDefault } from "../../ui/panels";
 import { panelId, TabPanel, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
 import { Unavailable } from "../../ui/Unavailable";
 import { usePublishStatus } from "../../ui/viewStatus";
+import { unsavedGuard } from "../../unsaved";
 import { viewerFor } from "../../viewers";
 import type { HostApi, LiveContributions } from "../../viewers/types";
 import { DockAgent } from "./DockAgent";
@@ -16,7 +17,7 @@ import { FolderMenu } from "./FolderMenu";
 import { checkName, type NewKind, reasonOf } from "./newEntry";
 import { OpenFiles, PREFIX } from "./OpenFiles";
 import { baseName, dirName, type Entry } from "./types";
-import { isLeaving } from "./unsaved";
+import { filesUnsaved } from "./unsaved";
 import { useCloseAsk } from "./useCloseAsk";
 import { useFile } from "./useFile";
 import type { FilesSession } from "./useFilesSession";
@@ -119,10 +120,10 @@ export function FilesShell({
   const asking = closeAsk.open;
   const close = useCallback(
     (path: string) => {
-      if (asking || isLeaving()) return;
+      if (asking || unsavedGuard.isLeaving()) return;
       const dirty = documents.dirtyPaths([path]);
       if (dirty.length === 0) dropTab(path);
-      else beginAsk({ store: documents, paths: dirty, proceed: () => dropTab(path) });
+      else beginAsk({ documents: filesUnsaved(documents, dirty), proceed: () => dropTab(path) });
     },
     [asking, documents, dropTab, beginAsk],
   );
