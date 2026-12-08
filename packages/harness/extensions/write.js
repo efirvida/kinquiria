@@ -58,7 +58,7 @@ export default function write(pi) {
     name: "library_import_run",
     label: "Import a saved search into the library",
     description:
-      "Admit the results of a search saved with discovery_search (savePath) into a bibliographic library through the one ingestion path: normalize, resolve, admit. Additive and idempotent: repeating it adds no sources, and a result that may duplicate an existing source stays pending for a person to decide. Attributed to agent:harness. Returns counts per payload, never the records. Creates the library if the directory has none.",
+      "Ask a person to confirm, then admit the results of a search saved with discovery_search (savePath) into a bibliographic library through the one ingestion path: normalize, resolve, admit. A dialog shows how many entries and from which saved run; the person confirms or declines. Without an interactive session this refuses. This imports every entry of the run without regard to relevance; to import only the works judged relevant, use discover_import. Additive and idempotent: repeating it adds no sources, and a result that may duplicate an existing source stays pending for a person to decide. Attributed to agent:harness. Returns counts per payload, never the records. Creates the library if the directory has none.",
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -68,9 +68,9 @@ export default function write(pi) {
       required: ["workspace", "libraryRoot", "runPath"],
       additionalProperties: false,
     },
-    async execute(_id, params, signal) {
+    async execute(_id, params, signal, _onUpdate, ctx) {
       signal?.throwIfAborted();
-      return result(await importRun(params, {}));
+      return result(await importRun(params, { ui: dialog(ctx, signal) }));
     },
   });
   pi.registerTool({

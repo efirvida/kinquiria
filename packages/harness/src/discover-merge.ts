@@ -10,8 +10,23 @@ const nameKey = (value: string): string =>
 const present = (value: unknown): boolean =>
   value !== undefined && !(typeof value === "string" && value.trim() === "");
 
+/** Two providers disagreed on a boolean descriptor. The merged value stays an OR; this lists the disagreement. */
+export interface FieldConflict {
+  readonly field: "openAccess" | "retracted";
+  readonly values: readonly boolean[];
+}
+
 /** Combine descriptions, not raw payloads. First declarations win scalar ties. */
 export function mergeFields(a: IngestedFields, b: IngestedFields): IngestedFields {
+  return mergeFieldsWithConflicts(a, b).fields;
+}
+
+/** As `mergeFields`, and also lists `openAccess`/`retracted` values that disagree (a retraction from any provider still wins). */
+export function mergeFieldsWithConflicts(
+  a: IngestedFields,
+  b: IngestedFields,
+): { fields: IngestedFields; conflicts: FieldConflict[] } {
+  const conflicts: FieldConflict[] = [];
   const out: Record<string, unknown> = {};
   for (const field of new Set([...Object.keys(a), ...Object.keys(b)])) {
     const key = field as keyof IngestedFields;
@@ -46,8 +61,11 @@ export function mergeFields(a: IngestedFields, b: IngestedFields): IngestedField
   if (a.citations !== undefined || b.citations !== undefined)
     out.citations = Math.max(a.citations ?? -Infinity, b.citations ?? -Infinity);
   for (const field of ["openAccess", "retracted"] as const)
-    if (a[field] !== undefined || b[field] !== undefined)
+    if (a[field] !== undefined || b[field] !== undefined) {
       out[field] = a[field] === true || b[field] === true;
+      if (a[field] !== undefined && b[field] !== undefined && a[field] !== b[field])
+        conflicts.push({ field, values: [a[field] as boolean, b[field] as boolean] });
+    }
 
   const authors =
     (b.authors?.length ?? 0) > (a.authors?.length ?? 0) ? b.authors : (a.authors ?? b.authors);
@@ -82,5 +100,5 @@ export function mergeFields(a: IngestedFields, b: IngestedFields): IngestedField
       });
     out.authorDetails = authors.map((name) => details.get(nameKey(name)));
   }
-  return out as IngestedFields;
+  return { fields: out as IngestedFields, conflicts };
 }

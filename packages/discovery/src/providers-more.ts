@@ -8,6 +8,7 @@
 import type { Connector, SearchOptions, Translation } from "./connector.js";
 import { type Dialect, render, UnsupportedQuery } from "./dialect.js";
 import { nextPageUrl } from "./paging.js";
+import { statedTotal } from "./providers.js";
 import type { QueryNode } from "./query.js";
 import { walk } from "./query.js";
 
@@ -83,6 +84,10 @@ export function arxiv(): Connector {
         { param: "start", sizeParam: "max_results", first: 0, kind: "offset" },
       ),
     count: (body) => (body.includes("<feed") ? (body.match(/<entry>/g) ?? []).length : undefined),
+    total(body) {
+      const stated = /<opensearch:totalResults[^>]*>\s*(\d+)\s*</.exec(body)?.[1];
+      return stated === undefined ? undefined : Number(stated);
+    },
   };
 }
 
@@ -134,6 +139,7 @@ export function semanticScholar(): Connector {
       return url.toString();
     },
     count: (body) => countJson(body, (value) => value.data),
+    total: (body) => statedTotal(body, (value) => value.total),
     truncate(body, max) {
       const page = JSON.parse(body) as { data: unknown[] };
       return JSON.stringify({ ...page, data: page.data.slice(0, max) });
@@ -186,6 +192,37 @@ export function pubmed(): Connector {
         ? (body.match(/<PubmedArticle[\s/>]/g) ?? []).length
         : undefined,
     keep: (request) => !request.includes("/esearch.fcgi"),
+    total: (body, request) =>
+      request.includes("/esearch.fcgi")
+        ? statedTotal(
+            body,
+            (value) => (value.esearchresult as Record<string, unknown> | undefined)?.count,
+          )
+        : undefined,
+    nextPage(body, request, context) {
+      if (!request.includes("/esearch.fcgi")) return undefined;
+      let result: Record<string, unknown> | undefined;
+      try {
+        result = (JSON.parse(body) as Record<string, unknown>).esearchresult as
+          | Record<string, unknown>
+          | undefined;
+      } catch {
+        return undefined;
+      }
+      const ids = result?.idlist;
+      const stated = Number(result?.count);
+      const url = new URL(request);
+      const size = Number(url.searchParams.get("retmax"));
+      const taken =
+        Number(url.searchParams.get("retstart") ?? 0) + (Array.isArray(ids) ? ids.length : 0);
+      // A short page means the ids ran out; the count says whether more match than were taken.
+      if (!Array.isArray(ids) || ids.length < size || !(stated > taken)) return undefined;
+      const remaining = (context?.wanted ?? size) - taken;
+      if (remaining < 1) return undefined;
+      url.searchParams.set("retstart", String(taken));
+      url.searchParams.set("retmax", String(Math.min(remaining, 200)));
+      return url.toString();
+    },
     followUp(body, request) {
       if (!request.includes("/esearch.fcgi")) return undefined;
       let ids: unknown;
@@ -258,6 +295,7 @@ export function ieee(): Connector {
         { param: "start_record", sizeParam: "max_records", first: 1, kind: "offset" },
       ),
     count: (body) => countJson(body, (value) => value.articles),
+    total: (body) => statedTotal(body, (value) => value.total_records),
     authorize(url, credentials) {
       const signed = new URL(url);
       const key = credentials.IEEE_XPLORE_API_KEY ?? "";
@@ -322,6 +360,14 @@ export function scopus(): Connector {
         kind: "offset",
       }),
     count: countScopus,
+    total: (body) =>
+      statedTotal(
+        body,
+        (value) =>
+          (value["search-results"] as Record<string, unknown> | undefined)?.[
+            "opensearch:totalResults"
+          ],
+      ),
     authorize: (url, credentials) => ({
       url,
       headers: { "X-ELS-APIKey": credentials.SCOPUS_API_KEY ?? "", Accept: "application/json" },
@@ -372,6 +418,8 @@ export function wos(): Connector {
         { param: "page", sizeParam: "limit", first: 1, kind: "page" },
       ),
     count: (body) => countJson(body, (value) => value.hits),
+    total: (body) =>
+      statedTotal(body, (value) => (value.metadata as Record<string, unknown> | undefined)?.total),
     authorize: (url, credentials) => ({
       url,
       headers: { "X-ApiKey": credentials.WOS_API_KEY ?? "" },

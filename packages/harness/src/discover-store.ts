@@ -18,7 +18,7 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 
 import { join } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import type { ImportFormat, IngestedEntry, IngestedFields } from "@kinquiria/library";
-import { mergeFields } from "./discover-merge.js";
+import { type FieldConflict, mergeFields, mergeFieldsWithConflicts } from "./discover-merge.js";
 import { workspacePath } from "./pdf.js";
 
 export const DISCOVER_DIRECTORY = layoutRelative("discover");
@@ -78,6 +78,8 @@ export interface StoredWork {
   readonly imported?: ImportedDestination;
   /** Earlier destinations too: importing into B must not forget a prior import into A. */
   readonly importedTo?: readonly ImportedDestination[];
+  /** Providers disagreed on openAccess or retracted; the merged value is kept, the disagreement is listed. */
+  readonly conflicts?: readonly FieldConflict[];
 }
 
 export interface ImportedDestination {
@@ -157,6 +159,8 @@ export interface ExpansionRecord {
   }[];
 }
 
+const ARXIV_DOI = /^10\.48550\/arxiv\.(.+)$/;
+
 /** The identity of a work across providers: DOI, then arXiv id, then title and year. */
 export function workKey(fields: {
   readonly doi?: string | undefined;
@@ -168,6 +172,9 @@ export function workKey(fields: {
     ?.trim()
     .toLowerCase()
     .replace(/^(https?:\/\/(dx\.)?doi\.org\/|doi:)/, "");
+  // arXiv's own DOI names the same work as the bare arXiv id.
+  const arxivDoi = doi === undefined ? undefined : ARXIV_DOI.exec(doi)?.[1];
+  if (arxivDoi !== undefined && arxivDoi !== "") return `arxiv:${arxivDoi.replace(/v\d+$/, "")}`;
   if (doi !== undefined && doi !== "") return `doi:${doi}`;
   const arxiv = fields.arxiv
     ?.trim()
@@ -225,8 +232,24 @@ function listJson<T>(directory: string): T[] {
   return records;
 }
 
-/** The next id of a record kind, `D-0001`: one more than the highest on disk. */
+/**
+ * Take the next id of a record kind, `D-0001`: one more than the highest on disk, claimed with an
+ * exclusive create so two writers never share it. The empty claim is replaced by the record's write.
+ */
 function nextId(directory: string, prefix: string): string {
+  mkdirSync(directory, { recursive: true });
+  for (;;) {
+    const id = highestId(directory, prefix);
+    try {
+      writeFileSync(join(directory, `${id}.json`), "", { flag: "wx" });
+      return id;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+  }
+}
+
+function highestId(directory: string, prefix: string): string {
   let highest = 0;
   try {
     for (const name of readdirSync(directory)) {
@@ -255,7 +278,13 @@ export function writeDoiCache(workspace: string, doi: string, cache: DoiCache): 
 // ---- works ----
 
 export function readWork(workspace: string, key: string): StoredWork | undefined {
-  return readJson<StoredWork>(join(root(workspace), "works", fileOf(key)));
+  const direct = readJson<StoredWork>(join(root(workspace), "works", fileOf(key)));
+  if (direct !== undefined) return direct;
+  // Works stored before 2026-12 keyed an arXiv DOI as `doi:10.48550/arxiv.<id>`: find them by the new key and back.
+  const bare = /^arxiv:(.+)$/.exec(key)?.[1];
+  const legacy = ARXIV_DOI.exec(/^doi:(.+)$/.exec(key)?.[1] ?? "")?.[1];
+  const other = bare !== undefined ? `doi:10.48550/arxiv.${bare}` : legacy && `arxiv:${legacy}`;
+  return other ? readJson<StoredWork>(join(root(workspace), "works", fileOf(other))) : undefined;
 }
 
 /** Older callers supplied summary fields separately from an incomplete ingested description. */
@@ -352,8 +381,19 @@ export function saveWork(workspace: string, work: StoredWork): StoredWork {
     let suffix = 2;
     while (readWork(workspace, key) !== undefined) key = `${work.key}#${suffix++}`;
   }
-  const fields =
-    earlier === undefined ? mergeFields({}, incoming) : mergeFields(fieldsOf(earlier), incoming);
+  const combined =
+    earlier === undefined
+      ? mergeFieldsWithConflicts({}, incoming)
+      : mergeFieldsWithConflicts(fieldsOf(earlier), incoming);
+  const fields = combined.fields;
+  const conflicts = [...(earlier?.conflicts ?? [])];
+  for (const found of combined.conflicts) {
+    const at = conflicts.findIndex((item) => item.field === found.field);
+    const known = at < 0 ? [] : (conflicts[at]?.values ?? []);
+    const entry = { field: found.field, values: [...new Set([...known, ...found.values])] };
+    if (at < 0) conflicts.push(entry);
+    else conflicts[at] = entry;
+  }
   const merged: StoredWork = {
     ...(earlier ?? work),
     key,
@@ -390,6 +430,7 @@ export function saveWork(workspace: string, work: StoredWork): StoredWork {
       ),
     ],
   };
+  if (conflicts.length > 0) (merged as { conflicts?: unknown }).conflicts = conflicts;
   // A fresh registry or Crossref answer supersedes an earlier unverified status.
   if (work.doiStatus === undefined) delete (merged as { doiStatus?: unknown }).doiStatus;
   else (merged as { doiStatus?: unknown }).doiStatus = work.doiStatus;

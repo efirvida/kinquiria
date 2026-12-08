@@ -50,6 +50,23 @@ interface Stored {
   failed?: { ts: string; reason: string };
 }
 
+/** The OpenAlex key, as the citations refresh and `discover.expand` both look for it. */
+export function openAlexKey(options: {
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly credentialsPath?: string;
+  readonly credentials?: CredentialStore;
+}): string | undefined {
+  return (
+    options.credentials?.get("OPENALEX_API_KEY") ??
+    envCredentials(options.env).get("OPENALEX_API_KEY") ??
+    (options.credentialsPath === undefined
+      ? undefined
+      : fileCredentials(options.credentialsPath, { env: options.env }).get("OPENALEX_API_KEY"))
+  );
+}
+/** The reason a refresh or an expansion gives when there is no OpenAlex key. */
+export const NO_KEY_REASON = "OpenAlex needs an API key";
+
 export interface CitationsOptions {
   readonly projectDir: string;
   readonly library: LibraryService;
@@ -84,10 +101,7 @@ export function createCitationsService(options: CitationsOptions) {
     writeFileSync(temp, `${JSON.stringify(stored, null, 2)}\n`);
     renameSync(temp, path);
   };
-  const apiKey = (): string | undefined =>
-    options.credentials?.get("OPENALEX_API_KEY") ??
-    envCredentials(options.env).get("OPENALEX_API_KEY") ??
-    fileCredentials(options.credentialsPath, { env: options.env }).get("OPENALEX_API_KEY");
+  const apiKey = (): string | undefined => openAlexKey(options);
   /** An HTTP client that refuses everything says so; the refusal is shown before anything is sent. */
   const grantless = () => typeof (options.http as { refused?: unknown }).refused === "number";
   const budgetFor = (seeds: number): number => {
@@ -278,7 +292,7 @@ export function createCitationsService(options: CitationsOptions) {
       blockedReason = "Needs a network grant";
     } else if (apiKey() === undefined) {
       blocked = "no-key";
-      blockedReason = "OpenAlex needs an API key";
+      blockedReason = NO_KEY_REASON;
     } else if (stored?.openalex.status === "out_of_budget") {
       blocked = "budget";
       blockedReason = "OpenAlex is out of budget";
@@ -332,6 +346,13 @@ export function createCitationsService(options: CitationsOptions) {
       });
     } else {
       const works = new Map<string, Set<string>>();
+      // An article the walk did not read (listed in `failures`) keeps the citing works found earlier.
+      const unread = new Set(walked.failures.map((failure) => failure.sourceId));
+      if (prior !== undefined)
+        for (const entry of prior.works) {
+          const kept = entry.cites.filter((id) => unread.has(id));
+          if (kept.length > 0) works.set(entry.key, new Set(kept));
+        }
       for (const item of walked.found.values()) {
         // The origin an import records: this refresh of the Citations snapshot.
         const saved = saveWork(workspace, {

@@ -875,7 +875,7 @@ const savedFields = { name: nonEmpty(), query: nonEmpty(), providers: array(prov
 const years = { yearFrom: int(), yearTo: int() };
 const savedSearch = object(
   { id: nonEmpty(), ...savedFields, ts: str() },
-  { ...years, lastRunId: str(), count: int(), newCount: int() },
+  { ...years, lastRunId: str(), count: int(), newCount: int(), newKeys: array(str()) },
 );
 const searchResult = object(
   {
@@ -981,7 +981,7 @@ const sessionSummary = object(
   },
   {
     message: str(),
-    run: object({ queries: int(), found: int(), screened: int() }),
+    run: object({ queries: int(), found: int(), screened: int() }, { runIds: array(str()) }),
     /** Present exactly when the session is grounded. */
     grounded: groundedSummary,
   },

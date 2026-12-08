@@ -5,7 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DISCOVERY_PROVIDERS, judge, recordExpansion, recordRun } from "@kinquiria/harness";
+import {
+  DISCOVERY_PROVIDERS,
+  judge,
+  recordExpansion,
+  recordRun,
+  updateSavedSearch,
+} from "@kinquiria/harness";
 import {
   bindConcept,
   decideEquivalence,
@@ -553,7 +559,7 @@ test("literature session summaries use only the newest linked agent run and live
         origin: "agent" as const,
         queries: seed.queries.map((q) => ({ ...q, works: [] })),
       };
-      recordRun(workspace, { ...input, sessionId: first.sessionId });
+      const earlier = recordRun(workspace, { ...input, sessionId: first.sessionId });
       const linked = recordRun(workspace, {
         ...input,
         sessionId: first.sessionId,
@@ -564,19 +570,22 @@ test("literature session summaries use only the newest linked agent run and live
           works: [contextWork()],
         })),
       });
-      recordRun(workspace, { ...input, sessionId: second.sessionId });
+      const secondRun = recordRun(workspace, { ...input, sessionId: second.sessionId });
       recordRun(workspace, { ...input, sessionId: research.sessionId });
       recordRun(workspace, { ...input, origin: "person", sessionId: first.sessionId });
       const list = await summaries();
+      // The session's runs add up: the earlier run's queries and the newest one's, every id listed.
       assert.deepEqual(list.find((s) => s.id === first.sessionId)?.run, {
-        queries: 3,
+        queries: seed.queries.length + 3,
         found: 1,
         screened: 0,
+        runIds: [earlier.id, linked.id],
       });
       assert.deepEqual(list.find((s) => s.id === second.sessionId)?.run, {
-        queries: 1,
+        queries: seed.queries.length,
         found: 0,
         screened: 0,
+        runIds: [secondRun.id],
       });
       assert.equal("run" in (list.find((s) => s.id === research.sessionId) ?? {}), false);
       const key = linked.keys[0] as string;
@@ -584,9 +593,10 @@ test("literature session summaries use only the newest linked agent run and live
       await context.call("discover.judge", { keys: [key], verdict: "not_relevant" });
       const detail = await context.call("discover.run", { runId: linked.id });
       assert.deepEqual((await summaries()).find((s) => s.id === first.sessionId)?.run, {
-        queries: detail.run.queries.length,
+        queries: seed.queries.length + detail.run.queries.length,
         found: detail.run.found,
         screened: detail.run.screened,
+        runIds: [earlier.id, linked.id],
       });
       assert.equal(detail.run.screened, 1);
     },
@@ -900,6 +910,7 @@ test("Discover expands canned OpenAlex seeds into ranked candidates with reached
       );
     },
     {
+      env: { OPENALEX_API_KEY: FAKE_KEY },
       http: {
         async get(url) {
           if (new URL(url).hostname === "doi.org")
@@ -1355,3 +1366,79 @@ test("many imports asked at once into one library all land, one after another, n
     const shown = await context.call("discover.run", { runId: run.id });
     assert.ok(shown.results.every((work) => work.library?.libraryId === "thesis"));
   }));
+
+test("discover.expand without the OpenAlex key is gated like the citations refresh and sends nothing", () => {
+  const sent: string[] = [];
+  return withDiscover(
+    async (context) => {
+      const expanded = await context.call("discover.expand", {
+        libraryId: "thesis",
+        direction: "both",
+        depth: 1,
+        budget: 5,
+      });
+      assert.equal(expanded.expansion.stoppedBy, "error");
+      assert.equal(expanded.expansion.detail, "OpenAlex needs an API key");
+      assert.equal(expanded.expansion.used, 0);
+      assert.deepEqual(expanded.candidates, []);
+      assert.deepEqual(sent, []);
+    },
+    {
+      http: {
+        async get(url) {
+          sent.push(url);
+          return { status: 200, headers: {}, body: "{}" };
+        },
+      },
+    },
+  );
+});
+
+function pastRun(workspace: string, status: string): ReturnType<typeof recordRun> {
+  return recordRun(workspace, {
+    ts: NOW.toISOString(),
+    origin: "person",
+    queries: [
+      {
+        query: "paper",
+        providers: ["openalex"],
+        coverage: [{ provider: "openalex", status }],
+        works: [],
+      },
+    ],
+  });
+}
+
+test("a saved search is new only against providers that answered in the earlier run, and keeps the new keys", () =>
+  withDiscover(
+    async (context) => {
+      const workspace = context.fixture.projectDir;
+      const make = async (status: string) => {
+        const saved = await context.call("discover.saved.save", {
+          name: `After ${status}`,
+          query: "paper",
+          providers: ["openalex"],
+        });
+        updateSavedSearch(workspace, saved.id, {
+          lastRunId: pastRun(workspace, status).id,
+          count: 0,
+          newCount: 0,
+        });
+        return saved;
+      };
+      // OpenAlex was rate limited last time: it cannot say what was absent, so nothing is "new".
+      const failed = await make("rate_limited");
+      await context.call("discover.saved.run", failed);
+      // OpenAlex answered last time with nothing: the one work found now is new, and its key is kept.
+      const answered = await make("ok");
+      const result = await context.call("discover.saved.run", answered);
+      const list = (await context.call("discover.saved.list", {})).saved;
+      const after = (id: string) => list.find((item) => item.id === id);
+      assert.deepEqual([after(failed.id)?.newCount, after(failed.id)?.newKeys], [0, []]);
+      assert.deepEqual(
+        [after(answered.id)?.newCount, after(answered.id)?.newKeys],
+        [1, result.results.map((work) => work.key)],
+      );
+    },
+    { http: online },
+  ));

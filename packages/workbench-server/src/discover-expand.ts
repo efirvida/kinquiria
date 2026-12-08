@@ -121,6 +121,7 @@ export async function walkCiting(input: WalkInput): Promise<WalkResult> {
     // Resolve the library's DOIs to OpenAlex ids, fifty to a request.
     for (let i = 0; i < input.seeds.length; i += 50) {
       const batch = input.seeds.slice(i, i + 50);
+      // An HTTP error or unreadable body here ends the walk as a recorded failure, never a rejection.
       const page = await get(
         url(
           {
@@ -130,7 +131,10 @@ export async function walkCiting(input: WalkInput): Promise<WalkResult> {
           },
           input.apiKey,
         ),
-      );
+      ).catch((error: unknown) => {
+        if (error instanceof Stop) throw error;
+        throw new Stop("failed", error instanceof Error ? error.message : String(error));
+      });
       for (const node of page.results as { id?: string; doi?: string }[])
         if (typeof node.id === "string" && typeof node.doi === "string")
           ids.set(

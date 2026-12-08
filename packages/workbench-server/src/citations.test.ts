@@ -276,3 +276,47 @@ test("an unknown library is a not_found error", () =>
       /not_found|not available|ok/,
     );
   }));
+
+test("a refresh that did not reach an article keeps the citing works it found earlier", async () => {
+  const base = openAlex(() => [1]);
+  let failing: string | undefined;
+  await withCitations(
+    async ({ call }) => {
+      const first = await call("discover.citations.refresh", { libraryId: "thesis" });
+      assert.equal(first.cited, first.asked);
+      const seed = first.works[0]?.citing?.cites[0];
+      assert.ok(seed);
+      failing = `cites:W${(seed.doi ?? "").replace(/\D/g, "")}`;
+      const second = await call("discover.citations.refresh", { libraryId: "thesis" });
+      assert.equal(second.failures.length, 1, "the article that failed is listed");
+      assert.equal(second.cited, first.asked, "its earlier citing works are still shown");
+      assert.equal(second.works[0]?.citing?.cites.length, first.asked);
+    },
+    {
+      http: {
+        get: async (url, init) =>
+          failing !== undefined && new URL(url).searchParams.get("filter") === failing
+            ? { status: 500, headers: {}, body: "{}" }
+            : base.get(url, init),
+      },
+      env: { OPENALEX_API_KEY: KEY },
+    },
+  );
+});
+
+test("an HTTP error while resolving the DOIs ends as a recorded failure, not a rejection", async () => {
+  await withCitations(
+    async ({ call }) => {
+      const view = await call("discover.citations.refresh", { libraryId: "thesis" });
+      const openalex = view.providers.find((p) => p.id === "openalex");
+      assert.equal(openalex?.status, "failed");
+      assert.match(openalex?.detail ?? "", /HTTP 500/);
+      assert.equal(view.failures.length, view.asked, "every article is listed as not read");
+      assert.equal(view.stale, true);
+    },
+    {
+      http: { get: async () => ({ status: 500, headers: {}, body: "{}" }) },
+      env: { OPENALEX_API_KEY: KEY },
+    },
+  );
+});

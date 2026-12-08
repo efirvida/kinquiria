@@ -971,12 +971,12 @@ export const WRITE_CAPABILITIES: readonly CapabilityEntry[] = [
       namespace: "lit",
       version: "0.0.0",
       description:
-        "Admit the results of a saved search into a bibliographic library through normalize, resolve and admit; possible duplicates stay pending.",
+        "Admit the results of a saved search into a bibliographic library through normalize, resolve and admit, after a person confirms; possible duplicates stay pending.",
       consumes: ["question"],
       produces: ["source"],
       emitsDerivation: "none",
       limitations:
-        "Additive and idempotent, attributed to agent:harness. Resolution is conservative: an entry without an identifier, or one that may duplicate a source, is pending for a person, not merged. Reads a run saved by lit.search; it does not search.",
+        "A person must confirm (the dialog shows the entry count and the saved run); without an interactive session it refuses. Imports every entry of the run, with no relevance filter. Additive and idempotent, attributed to agent:harness. Resolution is conservative: an entry without an identifier, or one that may duplicate a source, is pending for a person, not merged. Reads a run saved by lit.search; it does not search.",
     },
   },
   {

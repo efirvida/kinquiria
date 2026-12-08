@@ -221,6 +221,7 @@ describe("retractSource", () => {
 });
 
 describe("importRun", () => {
+  const yes = person(true).ui;
   const OPENALEX = JSON.stringify({
     results: [
       {
@@ -250,13 +251,13 @@ describe("importRun", () => {
     ]);
     const first = await importRun(
       { workspace, libraryRoot: "lib", runPath: "runs/run-1.json" },
-      { now: () => new Date(TS) },
+      { ui: yes, now: () => new Date(TS) },
     );
     assert.equal(first.imports[0]?.accepted, true, JSON.stringify(first));
     assert.equal(loadCatalogState(join(workspace, "lib")).state.sources.length, 2);
     const second = await importRun(
       { workspace, libraryRoot: "lib", runPath: "runs/run-1.json" },
-      { now: () => new Date(TS) },
+      { ui: yes, now: () => new Date(TS) },
     );
     assert.equal(second.imports[0]?.accepted, true);
     assert.equal(
@@ -273,7 +274,7 @@ describe("importRun", () => {
     ]);
     const result = await importRun(
       { workspace, libraryRoot: "lib", runPath: "runs/run-1.json" },
-      {},
+      { ui: yes },
     );
     assert.equal(result.imports.length, 2);
     assert.ok(result.imports[0]?.problems.length);
@@ -302,7 +303,7 @@ describe("importRun", () => {
       saveRun([saved]);
       const result = await importRun(
         { workspace, libraryRoot, runPath: "runs/run-1.json" },
-        { now: () => new Date(TS) },
+        { ui: yes, now: () => new Date(TS) },
       );
       assert.deepEqual(result.imports, [
         {
@@ -335,7 +336,7 @@ describe("importRun", () => {
   it("keeps every read-only library tool usable after importing 300 entries", async () => {
     saveRun([payload(300, "Detailed mesh refinement evidence. ".repeat(100))]);
     const request = { workspace, libraryRoot: "lib", runPath: "runs/run-1.json" };
-    const result = await importRun(request, { now: () => new Date(TS) });
+    const result = await importRun(request, { ui: yes, now: () => new Date(TS) });
     assert.equal(result.imports[0]?.accepted, true);
     assert.equal(result.imports[0]?.entries, 300);
     const catalog = loadCatalogState(join(workspace, "lib")).state;
@@ -359,19 +360,52 @@ describe("importRun", () => {
         problems: [],
       },
     ]);
-    const repeated = await importRun(request, { now: () => new Date(TS) });
+    const repeated = await importRun(request, { ui: yes, now: () => new Date(TS) });
     assert.equal(repeated.imports[0]?.accepted, true);
     assert.equal(loadCatalogState(join(workspace, "lib")).state.sources.length, 300);
   });
 
+  it("asks a person, naming the entry count and the saved run, before admitting anything", async () => {
+    saveRun([{ provider: "openalex", request: "r", text: OPENALEX }]);
+    const asker = person(true);
+    await importRun(
+      { workspace, libraryRoot: "lib", runPath: "runs/run-1.json" },
+      { ui: asker.ui, now: () => new Date(TS) },
+    );
+    assert.equal(asker.asked.length, 1);
+    assert.match(asker.asked[0]?.message ?? "", /2 entries/);
+    assert.match(asker.asked[0]?.message ?? "", /runs\/run-1\.json/);
+    assert.equal(loadCatalogState(join(workspace, "lib")).state.sources.length, 2);
+  });
+
+  it("admits nothing when the person declines", async () => {
+    saveRun([{ provider: "openalex", request: "r", text: OPENALEX }]);
+    const result = await importRun(
+      { workspace, libraryRoot: "lib", runPath: "runs/run-1.json" },
+      { ui: person(false).ui },
+    );
+    assert.equal(result.status, "declined");
+    assert.deepEqual(result.imports, []);
+    assert.equal(loadCatalogState(join(workspace, "lib")).state.sources.length, 0);
+  });
+
+  it("refuses without a person and admits nothing", async () => {
+    saveRun([{ provider: "openalex", request: "r", text: OPENALEX }]);
+    await assert.rejects(
+      importRun({ workspace, libraryRoot: "lib", runPath: "runs/run-1.json" }, { ui: nobody }),
+      /needs a person to confirm/,
+    );
+    assert.equal(loadCatalogState(join(workspace, "lib")).state.sources.length, 0);
+  });
+
   it("refuses a run file outside the workspace or that is not a run", async () => {
     await assert.rejects(
-      importRun({ workspace, libraryRoot: "lib", runPath: "../x.json" }, {}),
+      importRun({ workspace, libraryRoot: "lib", runPath: "../x.json" }, { ui: yes }),
       /inside caller workspace/,
     );
     writeFileSync(join(workspace, "bad.json"), "{}");
     await assert.rejects(
-      importRun({ workspace, libraryRoot: "lib", runPath: "bad.json" }, {}),
+      importRun({ workspace, libraryRoot: "lib", runPath: "bad.json" }, { ui: yes }),
       /not a saved discovery run/,
     );
   });

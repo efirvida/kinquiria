@@ -26,10 +26,20 @@ export interface ImportedWork {
   readonly pendingId?: string;
 }
 
+/** One entry per requested work, in order, with the outcomes `imported` leaves out. */
+export interface ImportOutcome {
+  readonly key: string;
+  readonly action: ImportedWork["action"] | "already_in_library" | "failed";
+  readonly sourceId?: string;
+  readonly pendingId?: string;
+  /** Why a work `failed`. */
+  readonly reason?: string;
+}
+
 /** No confirmation here: the caller owns the person's acceptance gate. Pending is never imported. */
 export async function importWorks(
   request: ImportWorksRequest,
-): Promise<{ imported: ImportedWork[]; problems: string[] }> {
+): Promise<{ imported: ImportedWork[]; problems: string[]; outcomes?: ImportOutcome[] }> {
   const root = workspacePath(request.workspace, request.libraryRoot);
   assertLedgerTree(request.workspace, root);
   if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
@@ -42,17 +52,32 @@ export async function importWorks(
   assertLedgerTree(request.workspace, workspacePath(request.workspace, DISCOVER_DIRECTORY));
   const imported: ImportedWork[] = [];
   const problems: string[] = [];
+  const outcomes: ImportOutcome[] = [];
   for (const key of new Set(request.keys)) {
+    try {
+      await importOne(key);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      problems.push(`${key}: ${reason}`);
+      outcomes.push({ key, action: "failed", reason });
+    }
+  }
+  return { imported, problems, ...(outcomes.length > 0 ? { outcomes } : {}) };
+
+  async function importOne(key: string): Promise<void> {
     const work = readWork(request.workspace, key);
     if (work === undefined) {
       problems.push(`work not found: ${key}`);
-      continue;
+      outcomes.push({ key, action: "failed", reason: "work not found" });
+      return;
     }
-    if (
-      work.imported?.libraryId === libraryId ||
-      work.importedTo?.some((item) => item.libraryId === libraryId)
-    )
-      continue;
+    const prior = [work.imported, ...(work.importedTo ?? [])].find(
+      (item) => item?.libraryId === libraryId,
+    );
+    if (prior !== undefined) {
+      outcomes.push({ key, action: "already_in_library", sourceId: prior.sourceId });
+      return;
+    }
     // Revalidate after each asynchronous admission, before any further traversal or write.
     assertLedgerTree(request.workspace, root);
     const next = loadCatalogState(root).state.imports.length + 1;
@@ -60,7 +85,8 @@ export async function importWorks(
     const origin = work.foundBy[0]?.runId ?? work.reachedBy?.[0]?.expansionId;
     if (origin === undefined) {
       problems.push(`work has no discovery origin: ${key}`);
-      continue;
+      outcomes.push({ key, action: "failed", reason: "work has no discovery origin" });
+      return;
     }
     const result = await admitImport({
       root,
@@ -76,11 +102,23 @@ export async function importWorks(
       ts,
     });
     problems.push(...result.problems.map((problem) => `${key}: ${problem}`));
-    if (!result.accepted) continue;
+    if (!result.accepted) {
+      outcomes.push({
+        key,
+        action: "failed",
+        reason: result.problems.join("; ") || "the library did not accept the import",
+      });
+      return;
+    }
     const outcome = result.entries[0];
-    if (outcome === undefined) continue;
+    if (outcome === undefined) return;
     if (outcome.action === "pending") {
       imported.push({
+        key,
+        action: "pending",
+        ...(outcome.pendingId === undefined ? {} : { pendingId: outcome.pendingId }),
+      });
+      outcomes.push({
         key,
         action: "pending",
         ...(outcome.pendingId === undefined ? {} : { pendingId: outcome.pendingId }),
@@ -88,12 +126,9 @@ export async function importWorks(
     } else if (outcome.sourceId !== undefined) {
       assertLedgerTree(request.workspace, workspacePath(request.workspace, DISCOVER_DIRECTORY));
       markImported(request.workspace, key, { libraryId, sourceId: outcome.sourceId, ts });
-      imported.push({
-        key,
-        sourceId: outcome.sourceId,
-        action: outcome.action === "admitted-new" ? "admitted" : "matched",
-      });
+      const action = outcome.action === "admitted-new" ? "admitted" : "matched";
+      imported.push({ key, sourceId: outcome.sourceId, action });
+      outcomes.push({ key, sourceId: outcome.sourceId, action });
     }
   }
-  return { imported, problems };
 }

@@ -1,7 +1,8 @@
 /**
  * One discovery run — ADR-0008 decisions 3 and 5, ADR-0010 decision 3.
  *
- * Providers are asked one after another. Each leaves a coverage entry saying
+ * Providers are asked concurrently (they are different hosts; each is spaced by its own interval,
+ * shared across runs, see `host-limit.ts`). Each leaves a coverage entry saying
  * what happened; a failure of one never stops the others and never reads as
  * "no results". The run is not exhaustive and says so. Payloads are returned
  * as received, or truncated by the connector to the requested record cap,
@@ -10,6 +11,7 @@
 
 import type { Connector, SearchOptions } from "./connector.js";
 import { redact } from "./credentials.js";
+import { spaceRequest } from "./host-limit.js";
 import { BudgetExceededError, type HttpClient, type HttpResponse } from "./http.js";
 import { formatQuery, type QueryNode } from "./query.js";
 
@@ -30,10 +32,17 @@ const BACKOFF_BASE_MS = 1000;
 const BACKOFF_CAP_MS = 30_000;
 const RETRYABLE = new Set([429, 502, 503, 504]);
 
-function waitFor(response: HttpResponse | undefined, attempt: number): number {
-  const asked = Number(response?.headers["retry-after"]);
+/** `Retry-After` is seconds or an HTTP date; a date is read against the run's clock. */
+function waitFor(response: HttpResponse | undefined, attempt: number, now: number): number {
   const backoff = Math.min(BACKOFF_BASE_MS * 2 ** attempt, BACKOFF_CAP_MS);
-  return Number.isFinite(asked) && asked > 0 ? Math.min(asked * 1000, BACKOFF_CAP_MS) : backoff;
+  const header = response?.headers["retry-after"]?.trim();
+  if (header === undefined || header === "") return backoff;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds))
+    return seconds > 0 ? Math.min(seconds * 1000, BACKOFF_CAP_MS) : backoff;
+  const date = Date.parse(header);
+  if (Number.isNaN(date)) return backoff;
+  return date - now > 0 ? Math.min(date - now, BACKOFF_CAP_MS) : backoff;
 }
 
 /** The most records one run asks of one provider. */
@@ -54,7 +63,10 @@ export interface ProviderCoverage {
   readonly provider: string;
   readonly connector: string;
   readonly status: CoverageStatus;
+  /** Records kept so far, whatever the status: also when a later page failed or was rate limited. */
   readonly returned?: number;
+  /** Records that match in all, when the provider states it. Absent when it does not. */
+  readonly total?: number;
   readonly requests: readonly string[];
   readonly detail?: string;
 }
@@ -75,6 +87,23 @@ export interface DiscoveryRun {
   readonly exhaustive: false;
 }
 
+/** What a run tells a listener while it works, per provider. */
+export type DiscoveryProgress =
+  | { readonly kind: "started"; readonly provider: string }
+  | {
+      readonly kind: "page";
+      readonly provider: string;
+      readonly returned: number;
+      readonly total?: number;
+    }
+  | {
+      readonly kind: "finished";
+      readonly provider: string;
+      readonly status: CoverageStatus;
+      readonly returned: number;
+      readonly total?: number;
+    };
+
 export async function runDiscovery(input: {
   readonly query: QueryNode;
   readonly connectors: readonly Connector[];
@@ -84,46 +113,67 @@ export async function runDiscovery(input: {
   readonly now?: () => Date;
   readonly signal?: AbortSignal;
   readonly clock?: Clock;
+  readonly onProgress?: (event: DiscoveryProgress) => void;
 }): Promise<DiscoveryRun> {
   const clock = input.clock ?? realClock;
   const wanted = Math.min(input.options?.limit ?? 25, MAX_WANTED);
   const options = input.options ?? {};
   const credentials = input.credentials ?? {};
-  const coverage: ProviderCoverage[] = [];
-  const payloads: DiscoveryPayload[] = [];
   const base = (connector: Connector) => ({ provider: connector.id, connector: connector.version });
+  // A listener that throws never breaks the search it watches.
+  const tell = (event: DiscoveryProgress) => {
+    try {
+      input.onProgress?.(event);
+    } catch {
+      /* ignored on purpose */
+    }
+  };
 
-  for (const connector of input.connectors) {
+  const runOne = async (
+    connector: Connector,
+  ): Promise<{ coverage: ProviderCoverage; payloads: DiscoveryPayload[] }> => {
+    const payloads: DiscoveryPayload[] = [];
+    tell({ kind: "started", provider: connector.id });
+    const finish = (coverage: ProviderCoverage) => {
+      tell({
+        kind: "finished",
+        provider: connector.id,
+        status: coverage.status,
+        returned: coverage.returned ?? 0,
+        ...(coverage.total !== undefined ? { total: coverage.total } : {}),
+      });
+      return { coverage, payloads };
+    };
     const missing = (connector.auth ?? []).filter((name) => !credentials[name]);
     if (missing.length > 0) {
-      coverage.push({
+      return finish({
         ...base(connector),
         status: "unavailable",
+        returned: 0,
         requests: [],
         detail: `missing credentials: ${missing.join(", ")}`,
       });
-      continue;
     }
     const translation = connector.translate(input.query, options);
     if (translation.status === "unsupported_query") {
-      coverage.push({
+      return finish({
         ...base(connector),
         status: "unsupported_query",
+        returned: 0,
         requests: [],
         detail: translation.reason,
       });
-      continue;
     }
     // Only the values this connector may use are ever near a request or an error message.
     const secrets = [...(connector.auth ?? []), ...(connector.optionalAuth ?? [])]
       .map((name) => credentials[name])
       .filter((v): v is string => !!v);
     let returned = 0;
+    let total: number | undefined;
     let status: CoverageStatus = "ok";
     let detail: string | undefined;
     const sent: string[] = [];
     const queue = [...translation.requests];
-    let lastSent: number | undefined;
     while (queue.length > 0 && sent.length < MAX_REQUESTS_PER_CONNECTOR) {
       const request = queue.shift() as string;
       sent.push(request);
@@ -132,12 +182,8 @@ export async function runDiscovery(input: {
       let failure: Error | undefined;
       for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
         input.signal?.throwIfAborted();
-        if (lastSent !== undefined && connector.minIntervalMs !== undefined) {
-          const wait = connector.minIntervalMs - (clock.now() - lastSent);
-          if (wait > 0) await clock.sleep(wait);
-        }
+        await spaceRequest(clock, authorized.url, connector.minIntervalMs, input.signal);
         try {
-          lastSent = clock.now();
           response = await input.http.get(authorized.url, {
             ...(authorized.headers ? { headers: authorized.headers } : {}),
             ...(input.signal ? { signal: input.signal } : {}),
@@ -149,10 +195,11 @@ export async function runDiscovery(input: {
             failure = error;
             break;
           }
+          input.signal?.throwIfAborted();
           failure = error as Error;
           response = undefined;
         }
-        if (attempt < MAX_ATTEMPTS - 1) await clock.sleep(waitFor(response, attempt));
+        if (attempt < MAX_ATTEMPTS - 1) await clock.sleep(waitFor(response, attempt, clock.now()));
       }
       if (failure instanceof BudgetExceededError) {
         status = "budget_exhausted";
@@ -167,7 +214,8 @@ export async function runDiscovery(input: {
       }
       if (response.status === 429) {
         status = "rate_limited";
-        detail = `HTTP 429${response.headers["retry-after"] ? `, retry after ${response.headers["retry-after"]}s` : ""}`;
+        const after = response.headers["retry-after"];
+        detail = `HTTP 429${after ? `, retry after ${after}${/^\d+$/.test(after.trim()) ? "s" : ""}` : ""}`;
         break;
       }
       if (response.status < 200 || response.status >= 300) {
@@ -175,6 +223,7 @@ export async function runDiscovery(input: {
         detail = `HTTP ${response.status}`;
         break;
       }
+      total = connector.total?.(response.body, request) ?? total;
       if (connector.keep?.(request) ?? true) {
         let text = response.body;
         let count = connector.count(text) ?? 0;
@@ -184,20 +233,38 @@ export async function runDiscovery(input: {
         }
         returned += count;
         payloads.push({ provider: connector.id, request, text });
+        tell({
+          kind: "page",
+          provider: connector.id,
+          returned,
+          ...(total !== undefined ? { total } : {}),
+        });
       }
       queue.push(...(connector.followUp?.(response.body, request) ?? []));
       if (returned < wanted) {
-        const next = connector.nextPage?.(response.body, request);
+        const next = connector.nextPage?.(response.body, request, { wanted });
         if (next !== undefined) queue.push(next);
       }
     }
-    coverage.push({
+    return finish({
       ...base(connector),
       status,
-      ...(status === "ok" ? { returned } : {}),
+      returned,
+      ...(total !== undefined ? { total } : {}),
       requests: sent,
       ...(detail ? { detail } : {}),
     });
+  };
+
+  // Every provider is asked at once. An abort or a programming error is raised only after the
+  // others have stopped, so no request is left running behind a rejected search.
+  const settled = await Promise.allSettled(input.connectors.map(runOne));
+  const coverage: ProviderCoverage[] = [];
+  const payloads: DiscoveryPayload[] = [];
+  for (const result of settled) {
+    if (result.status === "rejected") throw result.reason;
+    coverage.push(result.value.coverage);
+    payloads.push(...result.value.payloads);
   }
 
   return {

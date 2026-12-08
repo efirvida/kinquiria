@@ -30,6 +30,11 @@ export interface Connector {
   /** Records in a returned page, for the coverage record. */
   count(body: string): number | undefined;
   /**
+   * How many records match in all, when the response states it (OpenAlex `meta.count`, and so on).
+   * Absent or undefined when the provider does not say; never a guess and never 0 for "unknown".
+   */
+  total?(body: string, request: string): number | undefined;
+  /**
    * Cut a kept payload to at most max records, still valid for the library adapter.
    * Applied after the fact: the request still transferred the larger answer.
    */
@@ -45,7 +50,11 @@ export interface Connector {
    * The next page of the same search, or undefined when there is none (a short page, no token).
    * The run asks for it only while fewer records than requested were returned.
    */
-  nextPage?(body: string, request: string): string | undefined;
+  nextPage?(
+    body: string,
+    request: string,
+    context?: { readonly wanted: number },
+  ): string | undefined;
   /** False for a request whose response is only a step and not a payload to ingest. Default true. */
   keep?(request: string): boolean;
 }

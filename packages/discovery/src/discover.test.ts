@@ -175,10 +175,8 @@ describe("runDiscovery", () => {
       1,
     );
     const run = await runDiscovery({ query, connectors: [openalex(), crossref()], http, now: NOW });
-    assert.deepEqual(
-      run.coverage.map((c) => c.status),
-      ["ok", "budget_exhausted"],
-    );
+    // Providers are asked at once now, so the one request goes to whichever asks first.
+    assert.deepEqual(run.coverage.map((c) => c.status).sort(), ["budget_exhausted", "ok"]);
     assert.equal(run.payloads.length, 1);
     await assert.rejects(budgeted(recordedHttp({}), 0).get("https://x.test/"), BudgetExceededError);
   });

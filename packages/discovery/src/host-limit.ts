@@ -55,3 +55,54 @@ export function hostLimited(client: HttpClient, perHost = 2): HttpClient {
         }),
   };
 }
+
+/** What the spacing needs of a clock; `Clock` in `discover.ts` has this shape. */
+interface SpacingClock {
+  now(): number;
+  sleep(ms: number): Promise<void>;
+}
+
+interface HostSpacing {
+  last: number | undefined;
+  chain: Promise<void>;
+}
+
+const spacings = new WeakMap<SpacingClock, Map<string, HostSpacing>>();
+
+/**
+ * Wait until `minIntervalMs` has passed since the last request to this host, then stamp the time.
+ * The record belongs to the clock, so every run in the process on that clock shares it: two searches
+ * in a row respect a provider's interval, and two providers on one host never send together. The
+ * first request ever to a host does not wait. Callers on one host queue behind each other; hosts
+ * never wait for each other.
+ */
+export function spaceRequest(
+  clock: SpacingClock,
+  url: string,
+  minIntervalMs: number | undefined,
+  signal?: AbortSignal,
+): Promise<void> {
+  let hosts = spacings.get(clock);
+  if (hosts === undefined) {
+    hosts = new Map();
+    spacings.set(clock, hosts);
+  }
+  let host: string;
+  try {
+    host = new URL(url).host.toLowerCase();
+  } catch {
+    host = url;
+  }
+  const entry = hosts.get(host) ?? { last: undefined, chain: Promise.resolve() };
+  hosts.set(host, entry);
+  const turn = entry.chain.then(async () => {
+    signal?.throwIfAborted();
+    if (entry.last !== undefined && minIntervalMs !== undefined) {
+      const wait = minIntervalMs - (clock.now() - entry.last);
+      if (wait > 0) await clock.sleep(wait);
+    }
+    entry.last = clock.now();
+  });
+  entry.chain = turn.catch(() => undefined);
+  return turn;
+}

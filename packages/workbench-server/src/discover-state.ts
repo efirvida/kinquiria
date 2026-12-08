@@ -1,9 +1,12 @@
 /** Durable Discover presentation and person-owned operations over the harness store. */
 
-import { type HttpClient, parseQuery } from "@kinquiria/discovery";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { type CredentialStore, type HttpClient, parseQuery } from "@kinquiria/discovery";
 import {
   acceptCandidateOf,
   checkDiscoverWorkspace,
+  DISCOVER_DIRECTORY,
   DISCOVERY_PROVIDERS,
   type ExpansionRecord,
   effective,
@@ -21,6 +24,7 @@ import {
   readRun,
   readSavedSearch,
   readWork,
+  recordExpansion,
   recordRun,
   relevanceCounts,
   removeSavedSearch,
@@ -29,6 +33,7 @@ import {
   updateSavedSearch,
 } from "@kinquiria/harness";
 import { LibraryCatalog } from "@kinquiria/library";
+import { NO_KEY_REASON, openAlexKey } from "./citations.js";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { LibraryService } from "./library-service.js";
 import type { DiscoverWork, Events, Methods } from "./methods.js";
@@ -73,6 +78,9 @@ export interface DiscoverStateOptions {
   readonly http: HttpClient;
   readonly now: () => Date;
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** Where the OpenAlex key may be kept; the expansion asks for it as the citations refresh does. */
+  readonly credentialsPath?: string;
+  readonly credentials?: CredentialStore;
   readonly libraryChanged: (libraryId: string) => void;
   readonly changed: (data: Events["discover.changed"]) => void;
 }
@@ -336,18 +344,38 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     });
   }
 
+  /** The keys a saved search found new in its last run: server-side, beside the saved records. */
+  const newKeysFile = (id: string) =>
+    join(workspace, DISCOVER_DIRECTORY, "saved-new", `${id}.json`);
+  const readNewKeys = (id: string, runId: string | undefined): string[] | undefined => {
+    try {
+      const stored = JSON.parse(readFileSync(newKeysFile(id), "utf8")) as {
+        runId?: string;
+        keys?: string[];
+      };
+      return stored.runId === runId && Array.isArray(stored.keys) ? stored.keys : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
   return {
     sessionRun(sessionId: string) {
       return checked(() => {
-        const run = listRuns(workspace).find(
-          (run) => run.origin === "agent" && run.sessionId === sessionId,
-        );
-        if (run === undefined) return undefined;
-        const summary = runSummary(run);
+        const runs = listRuns(workspace)
+          .filter((run) => run.origin === "agent" && run.sessionId === sessionId)
+          .sort((a, b) => a.id.localeCompare(b.id));
+        if (runs.length === 0) return undefined;
+        // Every run of the session adds up; a work found by two runs counts once.
+        const keys = new Set(runs.flatMap((run) => run.keys));
+        const screened = [...keys].filter(
+          (key) => effective(readJudgment(workspace, key))?.verdict !== undefined,
+        ).length;
         return {
-          queries: summary.queries.length,
-          found: summary.found,
-          screened: summary.screened,
+          queries: runs.reduce((total, run) => total + run.queries.length, 0),
+          found: keys.size,
+          screened,
+          runIds: runs.map((run) => run.id),
         };
       });
     },
@@ -404,6 +432,24 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       const target = options.library.importTarget(params.libraryId);
       return domainAsync(async () => {
         checkDiscoverWorkspace(workspace);
+        // Gated on the OpenAlex key exactly as the citations refresh is: nothing is sent without it.
+        const grantless = typeof (options.http as { refused?: unknown }).refused === "number";
+        if (!grantless && openAlexKey(options) === undefined) {
+          const gated = recordExpansion(workspace, {
+            ts: options.now().toISOString(),
+            libraryId: params.libraryId,
+            direction: params.direction,
+            depth: params.depth,
+            budget: params.budget,
+            used: 0,
+            seeds: 0,
+            stoppedBy: "error",
+            detail: NO_KEY_REASON,
+            candidates: [],
+          });
+          options.changed({ expansionId: gated.id });
+          return expansionResult(gated);
+        }
         const expansion = await expandFromSeeds({
           workspace,
           libraryRoot: target.root,
@@ -458,7 +504,13 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         ...(sourceId === undefined ? {} : { sourceId }),
       };
     },
-    savedList: () => checked(() => ({ saved: listSavedSearches(workspace) })),
+    savedList: () =>
+      checked(() => ({
+        saved: listSavedSearches(workspace).map((saved) => {
+          const newKeys = readNewKeys(saved.id, saved.lastRunId);
+          return newKeys === undefined ? saved : { ...saved, newKeys };
+        }),
+      })),
     savedSave: (params: Methods["discover.saved.save"]["params"]) =>
       checked(() => {
         validateYears(params);
@@ -475,6 +527,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       checked(() => {
         savedOf(id);
         removeSavedSearch(workspace, id);
+        rmSync(newKeysFile(id), { force: true });
         options.changed({});
         return {};
       }),
@@ -492,10 +545,34 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       const runId = result.runId;
       if (runId !== undefined)
         checked(() => {
+          // A provider that did not answer in the earlier run cannot say what was absent: only the
+          // providers whose coverage was ok there are compared against.
+          const answered = new Set<string>();
+          if (previous !== undefined) {
+            const states = new Map<string, boolean>();
+            for (const query of previous.queries)
+              for (const entry of query.coverage)
+                states.set(
+                  entry.provider,
+                  (states.get(entry.provider) ?? true) && entry.status === "ok",
+                );
+            for (const [provider, ok] of states) if (ok) answered.add(provider);
+          }
+          const earlier = new Set(previous?.keys);
+          const newKeys = result.results
+            .filter(
+              (work) =>
+                previous === undefined ||
+                (!earlier.has(work.key) &&
+                  (work.providers ?? []).some((provider) => answered.has(provider))),
+            )
+            .map((work) => work.key);
+          mkdirSync(join(workspace, DISCOVER_DIRECTORY, "saved-new"), { recursive: true });
+          writeFileSync(newKeysFile(id), `${JSON.stringify({ runId, keys: newKeys })}\n`);
           updateSavedSearch(workspace, id, {
             lastRunId: runId,
             count: result.unique,
-            newCount: result.results.filter((work) => !previous?.keys.includes(work.key)).length,
+            newCount: newKeys.length,
           });
           options.changed({ runId });
         });

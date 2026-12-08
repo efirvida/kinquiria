@@ -28,6 +28,7 @@ export {
 export type {
   CoverageStatus,
   DiscoveryPayload,
+  DiscoveryProgress,
   DiscoveryRun,
   ProviderCoverage,
 } from "./discover.js";

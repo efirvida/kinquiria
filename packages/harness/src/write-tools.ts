@@ -238,8 +238,9 @@ const FORMAT_OF_PROVIDER: Readonly<Record<string, ImportFormat>> = {
 /** Admit each payload through the library's ingestion path in consecutive batches of at most 25. */
 export async function importRun(
   request: ImportRunRequest,
-  context: Pick<WriteContext, "now">,
-): Promise<{ imports: readonly ImportOutcome[] }> {
+  context: Pick<WriteContext, "ui" | "now">,
+): Promise<{ status: "imported" | "declined"; imports: readonly ImportOutcome[] }> {
+  needPerson(context.ui, "importing a saved run into the library");
   const runFile = workspacePath(request.workspace, request.runPath);
   const libraryRoot = workspacePath(request.workspace, request.libraryRoot);
   let run: { payloads?: { provider?: unknown; request?: unknown; text?: unknown }[] };
@@ -252,11 +253,26 @@ export async function importRun(
     throw new Error("not a saved discovery run: it has no payloads list");
   const now = context.now ?? (() => new Date());
   const imports: ImportOutcome[] = [];
-  for (const payload of run.payloads) {
+  const parsed = run.payloads.map((payload) => {
     const provider = String(payload.provider ?? "");
     const text = typeof payload.text === "string" ? payload.text : "";
     const format = FORMAT_OF_PROVIDER[provider] ?? "provider-json";
-    const ingested = ingest(format, text, { provider: provider as ProviderName });
+    return {
+      payload,
+      provider,
+      ingested: ingest(format, text, { provider: provider as ProviderName }),
+    };
+  });
+  const total = parsed.reduce((sum, item) => sum + item.ingested.entries.length, 0);
+  const confirmed = await context.ui.confirm(
+    "Import this saved run into the library?",
+    [
+      `Admit ${total} ${total === 1 ? "entry" : "entries"} from the saved run ${request.runPath} into the library ${request.libraryRoot}.`,
+      "Possible duplicates and entries without an identifier stay pending. This is recorded as agent:harness with your approval.",
+    ].join("\n"),
+  );
+  if (!confirmed) return { status: "declined", imports: [] };
+  for (const { payload, provider, ingested } of parsed) {
     let accepted = ingested.entries.length > 0;
     let batches = 0;
     const problems = [...ingested.problems];
@@ -286,7 +302,7 @@ export async function importRun(
       problems,
     });
   }
-  return { imports };
+  return { status: "imported", imports };
 }
 
 export interface BindConceptRequest {

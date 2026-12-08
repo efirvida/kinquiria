@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,6 +8,7 @@ import { test } from "node:test";
 import { createLibrary, hashText, type IngestedFields, LibraryCatalog } from "@kinquiria/library";
 import { importWorks } from "./discover-import.js";
 import {
+  DISCOVER_DIRECTORY,
   judge,
   listRuns,
   listSavedSearches,
@@ -15,13 +18,17 @@ import {
   readRun,
   readSavedSearch,
   readWork,
+  recordExpansion,
   recordRun,
   removeSavedSearch,
   saveSavedSearch,
   saveWork,
   updateSavedSearch,
+  workKey,
 } from "./discover-store.js";
 
+const legacyFile = (key: string): string =>
+  createHash("sha256").update(key).digest("hex").slice(0, 24);
 const ts = "2026-10-25T12:00:00.000Z";
 function found(
   fields: IngestedFields,
@@ -242,6 +249,113 @@ test("runs retain optional session labels and reject invalid labels before alloc
     const linked = recordRun(workspace, { ...input, sessionId: "s0123" });
     assert.equal(linked.id, "D-0002");
     assert.equal(readRun(workspace, linked.id)?.sessionId, "s0123");
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("importWorks reports a work already in the library and a failed work without aborting the others", async () => {
+  const workspace = await mkdtemp(join(tmpdir(), "discover-outcomes-"));
+  try {
+    createLibrary({ root: join(workspace, "lib"), id: "papers", name: "Papers", ts });
+    const run = record(workspace, [
+      found({ title: "First outcome paper title", doi: "10.5555/o1" }),
+      found({ title: "Second outcome paper title", doi: "10.5555/o2" }),
+    ]);
+    const [first, second] = run.keys as [string, string];
+    const once = await importWorks({ workspace, libraryRoot: "lib", keys: [first] });
+    const sourceId = once.imported[0]?.sourceId;
+    assert.ok(sourceId);
+    const broken = readWork(workspace, second);
+    assert.ok(broken);
+    // a stored work whose entry cannot be admitted must not stop the rest
+    const brokenKey = "doi:10.5555/broken";
+    const path = join(workspace, DISCOVER_DIRECTORY, "works", `${legacyFile(brokenKey)}.json`);
+    writeFileSync(path, JSON.stringify({ ...broken, key: brokenKey, entry: null, fields: null }));
+    const again = await importWorks({
+      workspace,
+      libraryRoot: "lib",
+      keys: [first, brokenKey, second],
+    });
+    const byKey = new Map((again.outcomes ?? []).map((o) => [o.key, o]));
+    assert.equal(byKey.get(first)?.action, "already_in_library");
+    assert.equal(byKey.get(first)?.sourceId, sourceId);
+    assert.equal(byKey.get(brokenKey)?.action, "failed");
+    assert.ok(byKey.get(brokenKey)?.reason);
+    assert.equal(byKey.get(second)?.action, "admitted");
+    assert.deepEqual(
+      again.imported.map((entry) => entry.key),
+      [second],
+    );
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("an arXiv DOI and the bare arXiv id are one work, also against a store written with the old key", async () => {
+  assert.equal(
+    workKey({ doi: "10.48550/arXiv.2401.00001" }),
+    workKey({ arxiv: "arXiv:2401.00001v2" }),
+  );
+  const workspace = await mkdtemp(join(tmpdir(), "discover-arxivkey-"));
+  try {
+    const a = record(workspace, [found({ title: "Short", doi: "10.48550/arXiv.2401.00001" })]);
+    const b = record(workspace, [found({ title: "Tiny", arxiv: "2401.00001v1" }, "arxiv")]);
+    assert.deepEqual(b.keys, a.keys);
+    const seedRun = record(workspace, [found({ title: "Legacy seed work", doi: "10.5555/seed" })]);
+    const seed = readWork(workspace, seedRun.keys[0] as string);
+    assert.ok(seed);
+    const oldKey = "doi:10.48550/arxiv.2401.00002";
+    writeFileSync(
+      join(workspace, DISCOVER_DIRECTORY, "works", `${legacyFile(oldKey)}.json`),
+      JSON.stringify({
+        ...seed,
+        key: oldKey,
+        doi: "10.48550/arXiv.2401.00002",
+        title: "Legacy arXiv work",
+        fields: { ...seed.fields, doi: "10.48550/arXiv.2401.00002", title: "Legacy arXiv work" },
+      }),
+    );
+    assert.equal(readWork(workspace, oldKey)?.key, oldKey);
+    assert.equal(readWork(workspace, "arxiv:2401.00002")?.key, oldKey);
+    const again = record(workspace, [found({ title: "Legacy arXiv work", arxiv: "2401.00002" })]);
+    assert.deepEqual(again.keys, [oldKey]);
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("run and expansion ids are taken with an exclusive create", async () => {
+  const workspace = await mkdtemp(join(tmpdir(), "discover-ids-"));
+  try {
+    const make = () => recordExpansion(workspace, { seeds: [], direction: "both" } as never);
+    const ids = new Set([make().id, make().id, make().id]);
+    assert.equal(ids.size, 3);
+    const taken = join(workspace, DISCOVER_DIRECTORY, "expansions", "E-0004.json");
+    writeFileSync(taken, '{"mine":true}');
+    assert.equal(make().id, "E-0005");
+    assert.equal(readFileSync(taken, "utf8"), '{"mine":true}');
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("openAccess and retracted that disagree between providers are kept as conflicts", async () => {
+  const workspace = await mkdtemp(join(tmpdir(), "discover-conflict-"));
+  try {
+    const title = "Conflicting providers paper";
+    const run = record(workspace, [
+      found({ title, doi: "10.5555/c", openAccess: true, retracted: false }),
+      found({ title, doi: "10.5555/c", openAccess: false, retracted: true }, "crossref"),
+    ]);
+    const work = readWork(workspace, run.keys[0] as string);
+    assert.equal(work?.fields?.retracted, true);
+    assert.deepEqual(work?.conflicts?.map((c) => c.field).sort(), ["openAccess", "retracted"]);
+    const agree = record(workspace, [
+      found({ title: "Agreeing providers paper", doi: "10.5555/d", openAccess: true }),
+      found({ title: "Agreeing providers paper", doi: "10.5555/d", openAccess: true }, "crossref"),
+    ]);
+    assert.equal(readWork(workspace, agree.keys[0] as string)?.conflicts, undefined);
   } finally {
     await rm(workspace, { recursive: true, force: true });
   }

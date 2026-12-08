@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { IngestedFields } from "@kinquiria/library";
-import { mergeFields } from "./discover-merge.js";
+import { mergeFields, mergeFieldsWithConflicts } from "./discover-merge.js";
 
 const arrays = [
   "keywords",
@@ -101,4 +101,21 @@ test("mergeFields properties: idempotence and commutative sets, longest abstract
         assert.deepEqual(set(mergeFields(left, right)), set(mergeFields(right, left)));
       }
     }
+});
+
+test("mergeFieldsWithConflicts lists disagreeing openAccess/retracted and keeps retracted from any provider", () => {
+  const { fields, conflicts } = mergeFieldsWithConflicts(
+    { openAccess: true, retracted: false },
+    { openAccess: false, retracted: true },
+  );
+  assert.equal(fields.retracted, true);
+  assert.deepEqual(conflicts, [
+    { field: "openAccess", values: [true, false] },
+    { field: "retracted", values: [false, true] },
+  ]);
+  assert.deepEqual(
+    mergeFieldsWithConflicts({ openAccess: true }, { openAccess: true }).conflicts,
+    [],
+  );
+  assert.deepEqual(mergeFieldsWithConflicts({ openAccess: true }, {}).conflicts, []);
 });
