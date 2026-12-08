@@ -15,6 +15,8 @@ import { decideProposal, listProposals, workspacePath } from "@kinquiria/harness
 import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { figureResolvers } from "./kq-figures.js";
+import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js";
 import { detectLatex, type LatexEnvironment } from "./latex-environment.js";
 import {
   chooseTool,
@@ -28,6 +30,7 @@ import {
   type Wanted,
 } from "./manuscript-build.js";
 import type { Methods } from "./methods.js";
+import { readReferences } from "./reference-index.js";
 import { readViewerSettings } from "./viewers.js";
 
 /** The directory of `proposals/` and `decisions/` the harness reads and writes by default. */
@@ -311,17 +314,30 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
                 manuscript: target,
                 citable: options.citable,
               });
+        const outRel = posix(join(buildRoot, rel.replace(/\.tex$/i, "")));
+        const outDir = join(root, outRel);
+        await mkdir(outDir, { recursive: true });
+        // After the bibliography and before the tool, for every route (ADR-0068 decision 1). It writes generated files only.
+        const references: PreprocessOutcome = await preprocessReferences({
+          projectDir: options.projectDir,
+          manuscript: target,
+          recordDir: outDir,
+          references: readReferences(options.projectDir),
+          resolvers: figureResolvers(options.projectDir, dirname(target)),
+        }).catch((error: unknown) => ({
+          unresolved: [],
+          notes: [`The references could not be prepared: ${(error as Error).message}`],
+        }));
+        const notes = [...(bibliography?.notes ?? []), ...references.notes];
         const said = {
           ...(bibliography === undefined || bibliography.unresolved.length === 0
             ? {}
             : { unresolvedCitations: bibliography.unresolved }),
-          ...(bibliography === undefined || bibliography.notes.length === 0
+          ...(references.unresolved.length === 0
             ? {}
-            : { bibliographyNotes: bibliography.notes }),
+            : { unresolvedReferences: references.unresolved }),
+          ...(notes.length === 0 ? {} : { bibliographyNotes: notes }),
         };
-        const outRel = posix(join(buildRoot, rel.replace(/\.tex$/i, "")));
-        const outDir = join(root, outRel);
-        await mkdir(outDir, { recursive: true });
         for (const folder of await includeFolders(dirname(target), bytes.toString("utf8")))
           await mkdir(join(outDir, folder), { recursive: true });
         const stem = basename(target).replace(/\.tex$/i, "");

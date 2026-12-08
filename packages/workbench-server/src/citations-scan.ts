@@ -6,7 +6,8 @@
  */
 import { realpathSync } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
-import { dirname, extname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
+import { type KqUse, scanLatex } from "@kinquiria/formats";
 
 export interface CiteScan {
   /** The keys, each once, in order of appearance. `*` of `\nocite{*}` is not among them. */
@@ -14,100 +15,37 @@ export interface CiteScan {
   readonly nociteAll: boolean;
 }
 
-const VERBATIM_ENVIRONMENTS = new Set([
-  "verbatim",
-  "verbatim*",
-  "Verbatim",
-  "Verbatim*",
-  "lstlisting",
-  "minted",
-  "comment",
-  "alltt",
-]);
 const MAX_FILES = 200;
 const MAX_BYTES = 8 * 1024 * 1024;
 
-/** The text with comments, verbatim environments and `\verb`-like commands taken out; line breaks stay. */
-function visibleText(text: string): string {
-  let out = "";
-  let i = 0;
-  const n = text.length;
-  while (i < n) {
-    const c = text[i] as string;
-    if (c === "%") {
-      while (i < n && text[i] !== "\n") i++;
-      continue;
-    }
-    if (c !== "\\") {
-      out += c;
-      i++;
-      continue;
-    }
-    // `\verb|…|`, `\verb*|…|`, `\lstinline|…|` and `\lstinline{…}`, `\mintinline{lang}|…|`.
-    const inline = /^\\(?:verb\*?|lstinline(?:\[[^\]]*\])?|mintinline\{[^}]*\})(?![A-Za-z])/.exec(
-      text.slice(i, i + 80),
-    );
-    if (inline) {
-      const at = i + inline[0].length;
-      const open = text[at];
-      if (open !== undefined && open !== "\n" && open !== " ") {
-        const close = open === "{" ? "}" : open;
-        const end = text.indexOf(close, at + 1);
-        const lineEnd = text.indexOf("\n", at + 1);
-        if (end !== -1 && (lineEnd === -1 || end < lineEnd)) {
-          i = end + 1;
-          out += " ";
-          continue;
-        }
-      }
-    }
-    const begin = /^\\begin\s*\{([^}]*)\}/.exec(text.slice(i, i + 80));
-    if (begin && VERBATIM_ENVIRONMENTS.has(begin[1] as string)) {
-      const end = text.indexOf(`\\end{${begin[1]}}`, i + begin[0].length);
-      i = end === -1 ? n : end + `\\end{${begin[1]}}`.length;
-      out += " ";
-      continue;
-    }
-    // Any other control sequence: the backslash and the character after it (so `\%` is not a comment).
-    out += text.slice(i, i + 2);
-    i += 2;
-  }
-  return out;
-}
-
-const NAME =
-  "(?:[Cc]ite(?:[pt]|alp|alt|author|year|yearpar|num|title|url|date)?|[Pp]arencite|[Tt]extcite|[Aa]utocite|[Ff]ootcite|[Ff]ootcitetext|[Ss]martcite|[Ss]upercite|[Ff]ullcite|nocite)";
-const CITE = new RegExp(`\\\\(${NAME})\\*?(?:\\s*\\[[^\\]]*\\]){0,2}\\s*\\{([^{}]*)\\}`, "g");
-const INPUT = /\\(?:input|include|subfile)\s*\{([^{}]*)\}/g;
-
 export function scanCitations(text: string): CiteScan {
-  const keys: string[] = [];
-  let nociteAll = false;
-  for (const match of visibleText(text).matchAll(CITE)) {
-    for (const raw of (match[2] as string).split(",")) {
-      const key = raw.trim();
-      if (key === "") continue;
-      if (key === "*") {
-        if (match[1] === "nocite") nociteAll = true;
-        continue;
-      }
-      if (!keys.includes(key)) keys.push(key);
-    }
-  }
-  return { keys, nociteAll };
+  const { keys, nociteAll } = scanLatex(text);
+  return { keys: [...keys], nociteAll };
 }
 
 /** The file names given to `\input`, `\include` and `\subfile`, as written. */
 export function scanInputs(text: string): string[] {
-  return [...visibleText(text).matchAll(INPUT)]
-    .map((match) => (match[1] as string).trim())
-    .filter((name) => name !== "");
+  return scanLatex(text).inputs.map((use) => use.name);
+}
+
+/** A `kq` macro and the project-relative file it was written in. */
+export interface MacroUse extends KqUse {
+  readonly file: string;
 }
 
 export interface Collected extends CiteScan {
   /** In words: files that were not read and why. */
   readonly notes: string[];
+  /** The `kq` macros of the manuscript and of the files it brings in, in order of reading (ADR-0068 decision 3). */
+  readonly macros: MacroUse[];
+  /** Macros written without a usable argument: macro name, file and line. */
+  readonly malformed: { readonly macro: string; readonly file: string; readonly line: number }[];
+  /** Every file named by `\input`, `\include` or `\subfile`, relative to the manuscript's folder, with `.tex` added. */
+  readonly inputs: string[];
 }
+
+/** The folder of the generated files (ADR-0068 decision 7): never read as the person's source. */
+export const GENERATED_FOLDER = "kq-generated";
 
 const inside = (root: string, target: string): boolean => {
   const rel = relative(root, target);
@@ -123,6 +61,9 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   const folder = dirname(entry);
   const keys: string[] = [];
   const notes: string[] = [];
+  const macros: MacroUse[] = [];
+  const malformed: Collected["malformed"][number][] = [];
+  const inputs: string[] = [];
   let nociteAll = false;
   const read = new Set<string>();
 
@@ -170,17 +111,24 @@ export async function collectCitations(projectDir: string, entry: string): Promi
       );
       return;
     }
-    const found = scanCitations(text);
+    const found = scanLatex(text);
+    const shown = relative(root, real).split(sep).join("/");
     for (const key of found.keys) if (!keys.includes(key)) keys.push(key);
     if (found.nociteAll) nociteAll = true;
-    for (const input of scanInputs(text)) {
+    for (const use of found.macros) macros.push({ ...use, file: shown });
+    for (const use of found.malformed)
+      malformed.push({ macro: use.macro, file: shown, line: use.line });
+    for (const { name: input } of found.inputs) {
       const file = extname(input) === "" ? `${input}.tex` : input;
+      if (!inputs.includes(file)) inputs.push(file);
       // Only TeX sources can cite; a figure or a package named by \input is not read.
       if (extname(file).toLowerCase() !== ".tex") continue;
+      // What the build generated is not the person's text: its macro definitions are not uses.
+      if (inside(resolve(folder, GENERATED_FOLDER), resolve(folder, file))) continue;
       await visit(resolve(folder, file), file);
     }
   }
 
   await visit(entry, undefined);
-  return { keys, nociteAll, notes };
+  return { keys, nociteAll, notes, macros, malformed, inputs };
 }

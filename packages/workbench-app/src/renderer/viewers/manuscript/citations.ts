@@ -1,26 +1,10 @@
-/** The cite commands of LaTeX, BibLaTeX and natbib, with an optional star and up to two optional arguments. */
-const CITE =
-  /\\(?:cite[a-zA-Z]*|parencite|textcite|autocite|footcite|smartcite|supercite)\*?(?:\s*\[[^\]]*\]){0,2}\s*\{([^{}]*)$/;
+import { openCitation } from "@kinquiria/formats";
 
 /**
- * Where a citation list opens (files-manuscript.html #complete): the text of the line before the caret ends inside the brace
- * of a cite command. `from` is where the key being typed starts in that text (after the last comma and the spaces after it),
- * `query` what has been typed of it. A closed brace, another command or a `%` comment keeps the list closed.
+ * Where a citation list opens (files-manuscript.html #complete): the grammar is the build's own (`@kinquiria/formats`,
+ * ADR-0068 decision 3), so the editor completes exactly the commands the build reads.
  */
-export function citeContext(before: string): { from: number; query: string } | undefined {
-  // A `%` that is not escaped starts a comment: nothing after it is LaTeX.
-  for (let at = 0; at < before.length; at++) {
-    if (before[at] === "\\") at++;
-    else if (before[at] === "%") return undefined;
-  }
-  const found = CITE.exec(before);
-  if (found === null) return undefined;
-  const inside = found[1] ?? "";
-  const start = before.length - inside.length;
-  const typed = inside.slice(inside.lastIndexOf(",") + 1);
-  const query = typed.trimStart();
-  return { from: before.length - query.length, query: start >= 0 ? query : "" };
-}
+export const citeContext = openCitation;
 
 /** What a library row says of a reference, as the server gives it (`library.sources`). */
 export interface CitedRow {

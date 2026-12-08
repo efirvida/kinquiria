@@ -57,4 +57,16 @@ export {
   sniff,
   validateContent,
 } from "./formats.js";
+export {
+  type CiteUse,
+  type InputUse,
+  KQ_MACROS,
+  type KqMacroName,
+  type KqUse,
+  type LatexScan,
+  type MalformedKqUse,
+  maskHidden,
+  openCitation,
+  scanLatex,
+} from "./latex-macros.js";
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";

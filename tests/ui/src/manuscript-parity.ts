@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
@@ -90,4 +91,50 @@ export async function openManuscriptParity(page: Page, state: FilesManuscriptSta
   } else if (state !== "proposals") {
     await dock.getByRole("tab", { name: state === "comments" ? "Comments" : state === "build" ? "Build" : "Agent" }).click();
   }
+}
+
+/** A 16 by 16 grey PNG: what a notebook kept as the figure of a run. */
+const KEPT_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAD0lEQVR4nGOIQgMMI1sAANPRWgG3CDJXAAAAAElFTkSuQmCC",
+  "base64",
+);
+export const KEPT_FIGURE = { id: "R-1a2b3c4d", file: "fatigue-cell-3-output-1.png", title: "Fatigue life of the coupons" } as const;
+
+/**
+ * One kept figure and the reference made from it (ADR-0062 decision 7, ADR-0063): `artifacts/<file>` with its
+ * `<file>.artifact.json`, and `notes/<id>.md` holding the `figure` reference. Seeded by the tests that use `\kqfigure`
+ * only: the Files tree of the parity pages does not have these folders.
+ */
+export async function seedKeptFigure(app: LibraryApp): Promise<void> {
+  const hash = `sha256:${createHash("sha256").update(KEPT_PNG).digest("hex")}`;
+  const dir = join(app.fixture.projectDir, "artifacts");
+  await mkdir(dir, { recursive: true });
+  await mkdir(join(app.fixture.projectDir, "notes"), { recursive: true });
+  await writeFile(join(dir, KEPT_FIGURE.file), KEPT_PNG);
+  await writeFile(
+    join(dir, `${KEPT_FIGURE.file}.artifact.json`),
+    `${JSON.stringify({
+      schemaVersion: 1,
+      name: KEPT_FIGURE.file.replace(/\.png$/, ""),
+      file: KEPT_FIGURE.file,
+      kind: "figure",
+      mime: "image/png",
+      bytes: KEPT_PNG.length,
+      hash,
+      createdAt: "2026-10-25T12:00:00.000Z",
+      source: { notebook: "analysis/coupons.ipynb", cellIndex: 2, cellId: "c3", output: 0, executionCount: 7 },
+    })}\n`,
+  );
+  const front = [
+    "---",
+    `id: ${KEPT_FIGURE.id}`,
+    "type: figure",
+    "created: 2026-10-25T12:00:00.000Z",
+    `origin: ${JSON.stringify({ by: "person", actor: { id: "human:fixture" }, project: "fixture", from: "notebook" })}`,
+    `title: ${JSON.stringify(KEPT_FIGURE.title)}`,
+    `anchor: ${JSON.stringify({ artifact: `artifacts/${KEPT_FIGURE.file}`, hash, notebook: "analysis/coupons.ipynb", cell: "c3", run: 7, output: 0 })}`,
+    "---",
+    "",
+  ].join("\n");
+  await writeFile(join(app.fixture.projectDir, "notes", `${KEPT_FIGURE.id}.md`), front);
 }

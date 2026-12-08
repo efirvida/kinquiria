@@ -80,6 +80,18 @@ const foundTool = object(
 /** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
 const bibliographyFields = {
   unresolvedCitations: array(nonEmpty()),
+  // ADR-0068 decision 6: a `kq` macro whose reference could not be used. `id` is the reference id (or the entity/field of
+  // `\kqvalue`; empty for a macro written without an argument); `file` and `line` are its first use.
+  unresolvedReferences: array(
+    object(
+      {
+        id: str(),
+        macro: oneOf(["kqcite", "kqfigure", "kqtable", "kqcaption", "kqvalue"]),
+        reason: nonEmpty(),
+      },
+      { file: nonEmpty(), line: int() },
+    ),
+  ),
   bibliographyNotes: array(nonEmpty()),
 };
 /** The fields a person may edit on a reference already in a library (ADR-0057). Keywords are added elsewhere. */
@@ -1852,8 +1864,11 @@ export const METHODS = {
     // M2 of Phase M: before the tool runs, the build writes the generated `refs.bib` beside the manuscript from the keys it
     // cites. `unresolvedCitations` names the keys that matched no source of the project's libraries (the build still ran);
     // `bibliographyNotes` says in words what else the person should know (a `refs.bib` the application did not generate is
-    // in the way and was left alone; an included file was missing, outside the project or not text). Both are absent when
-    // there is nothing to say.
+    // in the way and was left alone; an included file was missing, outside the project or not text; the preprocessor's own
+    // notes: a manuscript that uses a `kq` macro without inputting `kq-generated/references`, a generated file that could not
+    // be written or that a file of the person's is in the way of). `unresolvedReferences` is ADR-0068 decision 6: each `kq`
+    // macro whose reference could not be used, shown in the PDF as `?? <id>: <reason>`; the build still ran. All are absent
+    // when there is nothing to say.
     // Without a path it builds the main file of `locations.manuscript` in `project.yaml`.
     // Without a `tool` it takes latexmk, else Tectonic, else a plain engine run here (with bibtex or biber when the document
     // needs one). `engine` (pdflatex, xelatex, lualatex) overrides the manuscript's `% !TEX program = …` comment, which

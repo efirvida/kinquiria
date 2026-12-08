@@ -5,7 +5,7 @@ import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { binOf, fakeLatexmk, PAGES, release, samplePdf, started, stubTimeout } from "./manuscript-build-fake.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
-import { openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
+import { KEPT_FIGURE, openManuscriptParity, seedKeptFigure, seedManuscriptParity } from "./manuscript-parity.ts";
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
 
@@ -307,6 +307,44 @@ test("a real build with this machine's own pdflatex and bibtex: no fake on the P
   await expect(pane(page).getByText("Out of date")).toHaveCount(0);
   // What the build wrote and what the PDF came to hold: the generated bibliography, with the journal.
   expect(readFileSync(join(app.fixture.projectDir, "manuscript", "refs.bib"), "utf8")).toMatch(/@article\{adaptive,[\s\S]*journal = \{Journal of Meshes\}/);
+});
+
+test("a real build of a manuscript that uses \\kqfigure on a kept notebook figure: the copy and its sidecar are made, the PDF is in the pane", async ({ page, app }, info) => {
+  test.skip(realTools !== undefined, realTools);
+  test.setTimeout(120_000);
+  const bin = binOf(app);
+  mkdirSync(bin, { recursive: true });
+  for (const name of ["pdflatex", "bibtex"]) symlinkSync(onMachine(name) as string, join(bin, name));
+  await seedKeptFigure(app);
+  const main = join(app.fixture.projectDir, "manuscript", "main.tex");
+  writeFileSync(
+    main,
+    [
+      "\\documentclass{article}",
+      "\\usepackage{graphicx}",
+      "\\input{kq-generated/references}",
+      "\\begin{document}",
+      "Results.",
+      "\\begin{figure}",
+      `\\kqfigure[width=.4\\linewidth]{${KEPT_FIGURE.id}}`,
+      `\\caption{\\kqcaption{${KEPT_FIGURE.id}}}`,
+      "\\end{figure}",
+      "\\end{document}",
+      "",
+    ].join("\n"),
+  );
+  await open(page, app, info.project.name);
+  await buildButton(page).click();
+
+  await expect(dock(page).getByText("Succeeded", { exact: true })).toBeVisible({ timeout: 90_000 });
+  await expect(card(page).locator(".build-line")).toHaveText(/^Last build: pdflatex, \d+\.\d\ss$/);
+  await expect(card(page).getByText(/^main\.pdf · \d+ pages?$/)).toBeVisible();
+  await expect(pane(page).locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
+  await expect(pane(page).getByText("Out of date")).toHaveCount(0);
+  // What the build made beside the manuscript: the copy of the kept figure, with the sidecar that says where it came from.
+  const copy = join(app.fixture.projectDir, "manuscript", "kq-generated", "figures", `${KEPT_FIGURE.id}.png`);
+  expect(readFileSync(copy).length).toBeGreaterThan(0);
+  expect(JSON.parse(readFileSync(`${copy}.kq.json`, "utf8")).source).toBe(`artifacts/${KEPT_FIGURE.file}`);
 });
 
 /** The app and the page that specifies it (files-manuscript-build.html at the state's address), one beside the other. */

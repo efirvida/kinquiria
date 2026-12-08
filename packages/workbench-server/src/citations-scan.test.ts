@@ -121,6 +121,37 @@ describe("collecting across files", () => {
     }
   });
 
+  it("collects the kq macros of every file with the file and line, and does not read the generated definitions as uses", async () => {
+    const root = project();
+    try {
+      put(
+        root,
+        "paper/main.tex",
+        "\\input{kq-generated/references}\n\\kqtable{R-00000001}\\input{chapters/one}\n\\kqvalue\n",
+      );
+      put(root, "paper/chapters/one.tex", "x\n\\kqfigure[width=1cm]{R-00000002}");
+      mkdirSync(join(root, "paper", "kq-generated"));
+      put(
+        root,
+        "paper/kq-generated/references.tex",
+        "\\newcommand\\kqfigure[2][]{x}\\kqtable{R-0000000f}",
+      );
+      const found = await collectCitations(root, join(root, "paper", "main.tex"));
+      assert.deepEqual(
+        found.macros.map((m) => [m.macro, m.argument, m.file, m.line]),
+        [
+          ["kqtable", "R-00000001", "paper/main.tex", 2],
+          ["kqfigure", "R-00000002", "paper/chapters/one.tex", 2],
+        ],
+      );
+      assert.deepEqual(found.malformed, [{ macro: "kqvalue", file: "paper/main.tex", line: 3 }]);
+      assert.deepEqual(found.inputs, ["kq-generated/references.tex", "chapters/one.tex"]);
+      assert.deepEqual(found.notes, []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("reads a file once and says so when files bring in each other", async () => {
     const root = project();
     try {
