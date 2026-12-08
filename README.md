@@ -62,6 +62,24 @@ docker/devcontainer.sh pi        # Pi with the package loaded
 
 Without an agent, the `research` command opens an existing record: `research check`, `research handoff`, `research build <template>` ([`packages/cli`](packages/cli/README.md)).
 
+## The desktop app (Kinquiria 0.1.0)
+
+A desktop workbench over the same records: library, reader, notebooks, manuscripts with a LaTeX build, maps and notes, and an agent. It runs from source today; no installer is published (the Linux AppImage configuration is in `packages/workbench-app/electron-builder.yml`, built by `pnpm --filter @kinquiria/workbench-app package:linux`, and has not been installed on a clean machine).
+
+```text
+pnpm install
+pnpm ui                    # opens the app; `pnpm ui <folder>` opens a project folder
+```
+
+First steps:
+
+1. **New project** (or **Open project**) on the Start screen. A project is a folder with `.kinquiria/project.yaml`; everything the application keeps (ledger, library, notes, settings) lives under `.kinquiria/`, and the rest of the folder is yours. A project made by an earlier version is migrated once, after you confirm, with a journal and a backup of every file it rewrites.
+2. **Library**: import a `.bib` file or a folder of PDFs, or search the open databases in Discover. Full texts are fetched only from open-access routes; a publisher page that shows an anti-bot check is reported, never worked around.
+3. **Notebooks, manuscripts and maps** are found by file type anywhere in the project. A manuscript builds with `latexmk` or Tectonic (Settings > Editor and LaTeX offers to detect or fetch one, with confirmation); `\kqfigure`, `\kqtable`, `\kqvalue` and `\kqcite` bring kept outputs, ledger values and source passages into the text.
+4. **Agent**: connect a model provider in Settings. Changes it proposes to a manuscript or a note are shown and applied only when you accept them.
+
+Not in 0.1.0: the ledger page with claims and checks, manuscript review (comments, tracked changes), the command palette, native context menus, and the notes graph. They are drawn in the app as unavailable, with the reason. The scope is [ADR-0066](docs/decisions/0066-first-version-scope.md) and the work log is [`odd/tasks/v1-close.md`](odd/tasks/v1-close.md).
+
 ## Packages
 
 | Package | Purpose |
