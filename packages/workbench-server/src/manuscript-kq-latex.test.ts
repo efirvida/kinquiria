@@ -11,6 +11,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -270,7 +271,7 @@ test(
 );
 
 test(
-  "a missing kept file, an SVG and a table named by \\kqfigure each give the mark and the named entry",
+  "a missing kept file, an oversized SVG and a table named by \\kqfigure each give the mark and the named entry",
   { skip },
   () =>
     withTools(async (h) => {
@@ -279,7 +280,10 @@ test(
       keepFigure(h, {
         id: "R-00000002",
         file: "plot.svg",
-        bytes: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>"),
+        // 100 in square: 900 million pixels at 300 ppi.
+        bytes: Buffer.from(
+          "<svg xmlns='http://www.w3.org/2000/svg' width='100in' height='100in'/>",
+        ),
       });
       writeReference(
         h,
@@ -304,13 +308,16 @@ test(
         result.unresolvedReferences?.map((u) => [u.id, u.reason]),
         [
           ["R-00000001", "file missing"],
-          ["R-00000002", "SVG cannot be included in LaTeX"],
+          [
+            "R-00000002",
+            "the SVG is too large to convert: it would be 30000x30000 pixels, 900 million pixels at 300 ppi; the limit is 40 million pixels and 16383 on a side",
+          ],
           ["R-00000003", "this reference is a table, not a figure"],
         ],
       );
       const text = await textOf(join(dir(h), "main.pdf"));
       assert.match(text, /\?\? R-00000001: file missing/);
-      assert.match(text, /\?\? R-00000002: SVG cannot be included in LaTeX/);
+      assert.match(text, /\?\? R-00000002: the SVG is too large to convert/);
       assert.ok(!existsSync(join(dir(h), "kq-generated", "figures")));
     }),
 );
@@ -437,3 +444,136 @@ test(
       assert.match(await textOf(join(dir(h), "main.pdf")), /Figure 1: Fatigue life of the coupons/);
     }),
 );
+
+// ---- M4c, SVG: a kept SVG is converted to PNG when it is copied (`kq-svg.ts`) ----
+
+/** A plot as matplotlib writes one: sized in points, the glyphs and the curve as paths. 4 in by 3 in. */
+const PLOT_SVG = `<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="288pt" height="216pt" viewBox="0 0 288 216">
+ <rect width="288" height="216" fill="#ffffff"/>
+ <path d="M 30 190 L 80 120 L 140 90 L 200 60 L 260 40" fill="none" stroke="#1f77b4" stroke-width="3"/>
+ <path d="M 30 190 L 260 190 M 30 190 L 30 20" fill="none" stroke="#000000" stroke-width="1.5"/>
+ <circle cx="140" cy="90" r="5" fill="#d62728"/>
+</svg>
+`;
+
+const keepPlot = (h: Parameters<typeof keepFigure>[0], id: string, svg = PLOT_SVG) =>
+  keepFigure(h, { id, file: "sn-curve.svg", bytes: Buffer.from(svg) });
+
+for (const tool of ["pdflatex", "xelatex"] as const)
+  test(
+    `a kept SVG builds with ${tool}: converted to a PNG at 300 ppi, one image in the PDF, the caption, the sidecar says how`,
+    { skip: skip ?? (have(tool) ? undefined : `${tool} is not on PATH`) },
+    () =>
+      withTools(async (h) => {
+        const kept = keepPlot(h, "R-1a2b3c4d");
+        writeFileSync(join(dir(h), "main.tex"), FIGURE_PAPER("R-1a2b3c4d"));
+        const result = await build(h, tool);
+        assert.equal(result.status, "built", JSON.stringify(result));
+        if (result.status !== "built") return;
+        assert.equal(result.unresolvedReferences, undefined);
+        const copy = join(dir(h), "kq-generated", "figures", "R-1a2b3c4d.png");
+        const bytes = readFileSync(copy);
+        assert.equal(bytes.subarray(1, 4).toString(), "PNG");
+        assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 900]);
+        const side = JSON.parse(readFileSync(`${copy}.kq.json`, "utf8")) as {
+          hash: string;
+          sourceHash: string;
+          conversion: {
+            from: { file: string; hash: string };
+            to: string;
+            ppi: number;
+            library: string;
+          };
+        };
+        assert.equal(side.hash, sha(bytes));
+        assert.equal(side.sourceHash, sha(kept.bytes));
+        assert.deepEqual(
+          [
+            side.conversion.from.file,
+            side.conversion.from.hash,
+            side.conversion.to,
+            side.conversion.ppi,
+            side.conversion.library,
+          ],
+          ["artifacts/sn-curve.svg", sha(kept.bytes), "png", 300, "sharp"],
+        );
+        assert.ok(readFileSync(kept.path).equals(kept.bytes), "the kept SVG is untouched");
+        assert.match(
+          await textOf(join(dir(h), "main.pdf")),
+          /Figure 1: Fatigue life of the coupons/,
+        );
+        if (have("pdfimages")) {
+          const rows = execFileSync("pdfimages", ["-list", join(dir(h), "main.pdf")], {
+            encoding: "utf8",
+          })
+            .trim()
+            .split("\n")
+            .slice(2);
+          // One picture, and the PNG's alpha channel as its soft mask (pdfimages lists it as a row of its own).
+          const images = rows.filter((row) => /^\s*\d+\s+\d+\s+image\s/.test(row));
+          assert.equal(images.length, 1, rows.join("\n"));
+          assert.match(images[0] as string, /\s1200\s+900\s/);
+          assert.ok(
+            rows.every((row) => /\s(image|smask)\s/.test(row)),
+            rows.join("\n"),
+          );
+        }
+        // The second build converts nothing: the copy is the same bytes.
+        const again = await build(h, tool);
+        assert.equal(again.status, "built", JSON.stringify(again));
+        assert.ok(readFileSync(copy).equals(bytes));
+      }),
+  );
+
+test("a drifted SVG gives the mark, the named entry and no copy", { skip }, () =>
+  withTools(async (h) => {
+    const kept = keepPlot(h, "R-1a2b3c4d");
+    writeFileSync(join(dir(h), "main.tex"), FIGURE_PAPER("R-1a2b3c4d"));
+    assert.equal((await build(h)).status, "built");
+    writeFileSync(kept.path, PLOT_SVG.replace("#d62728", "#2ca02c"));
+    const result = await build(h);
+    assert.equal(result.status, "built", JSON.stringify(result));
+    if (result.status !== "built") return;
+    assert.deepEqual(
+      result.unresolvedReferences?.map((u) => [u.id, u.reason]),
+      [["R-1a2b3c4d", "changed since kept"]],
+    );
+    assert.match(await textOf(join(dir(h), "main.pdf")), /\?\? R-1a2b3c4d: changed since kept/);
+    assert.ok(!existsSync(join(dir(h), "kq-generated", "figures", "R-1a2b3c4d.png")));
+  }),
+);
+
+const TECTONIC = process.env.KINQUIRIA_TECTONIC_BIN;
+test("a kept SVG builds with Tectonic (only with KINQUIRIA_TECTONIC_BIN, and KINQUIRIA_TECTONIC_CACHE for its packages)", {
+  skip:
+    TECTONIC !== undefined && existsSync(TECTONIC)
+      ? undefined
+      : "KINQUIRIA_TECTONIC_BIN is not set to a Tectonic executable",
+}, async () => {
+  const { withHarness } = await import("./test-support.js");
+  const bin = mkdtempSync(join(tmpdir(), "wb-tectonic-bin-"));
+  symlinkSync(TECTONIC as string, join(bin, "tectonic"));
+  const cache =
+    process.env.KINQUIRIA_TECTONIC_CACHE ?? mkdtempSync(join(tmpdir(), "wb-tectonic-cache-"));
+  try {
+    await withHarness(
+      async (h) => {
+        keepPlot(h, "R-1a2b3c4d");
+        writeFileSync(join(dir(h), "main.tex"), FIGURE_PAPER("R-1a2b3c4d"));
+        const result = await h.call("manuscript.build", { path: h.fixture.manuscript });
+        assert.equal(result.status, "built", JSON.stringify(result));
+        if (result.status !== "built") return;
+        assert.equal(result.tool, "tectonic");
+        assert.equal(result.unresolvedReferences, undefined);
+        assert.match(
+          await textOf(join(dir(h), "main.pdf")),
+          /Figure 1: Fatigue life of the coupons/,
+        );
+      },
+      { env: { PATH: bin, HOME: process.env.HOME, TECTONIC_CACHE_DIR: cache } },
+    );
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+  }
+});
