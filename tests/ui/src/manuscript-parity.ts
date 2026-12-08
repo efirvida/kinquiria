@@ -7,6 +7,7 @@ import type { LibraryApp } from "./library-app.ts";
 import { proposeChange } from "../../../packages/harness/dist/index.js";
 import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-ledger.js";
 import { keepFigure, keepPassage, keepTable, png } from "../../../packages/workbench-server/dist/kq-test-support.js";
+import { layoutPath } from "@kinquiria/workbench-server";
 
 const FOLDER = "manuscript";
 
@@ -106,14 +107,14 @@ export const KEPT_FIGURE = { id: "R-1a2b3c4d", file: "fatigue-cell-3-output-1.pn
 
 /**
  * One kept figure and the reference made from it (ADR-0062 decision 7, ADR-0063): `artifacts/<file>` with its
- * `<file>.artifact.json`, and `notes/<id>.md` holding the `figure` reference. Seeded by the tests that use `\kqfigure`
+ * `<file>.artifact.json`, and `<notes folder>/<id>.md` holding the `figure` reference. Seeded by the tests that use `\kqfigure`
  * only: the Files tree of the parity pages does not have these folders.
  */
 export async function seedKeptFigure(app: LibraryApp): Promise<void> {
   const hash = `sha256:${createHash("sha256").update(KEPT_PNG).digest("hex")}`;
   const dir = join(app.fixture.projectDir, "artifacts");
   await mkdir(dir, { recursive: true });
-  await mkdir(join(app.fixture.projectDir, "notes"), { recursive: true });
+  await mkdir(layoutPath(app.fixture.projectDir, "notes"), { recursive: true });
   await writeFile(join(dir, KEPT_FIGURE.file), KEPT_PNG);
   await writeFile(
     join(dir, `${KEPT_FIGURE.file}.artifact.json`),
@@ -140,7 +141,7 @@ export async function seedKeptFigure(app: LibraryApp): Promise<void> {
     "---",
     "",
   ].join("\n");
-  await writeFile(join(app.fixture.projectDir, "notes", `${KEPT_FIGURE.id}.md`), front);
+  await writeFile(layoutPath(app.fixture.projectDir, "notes", `${KEPT_FIGURE.id}.md`), front);
 }
 
 /**

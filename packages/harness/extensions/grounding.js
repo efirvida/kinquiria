@@ -47,7 +47,7 @@ export default function grounding(pi) {
   tool("discovery_search", "Search literature providers with one boolean query; nothing is admitted to the library. requestBudget caps HTTP requests.",
     { query: string, limit: { type: "integer", minimum: 1, maximum: 100 }, requestBudget: { type: "integer", minimum: 1, maximum: 20 } }, ["query", "requestBudget"],
     (p) => searchProviders(p, { credentialsPath: credentialsPath(process.env), env: process.env }), { ...readOnly, openWorldHint: true });
-  tool("propose_change", "Propose a change to a research-project file (for example a finding as a new note under notes/). It changes nothing; a person decides.",
+  tool("propose_change", `Propose a change to a research-project file (for example a finding as a new note under ${layoutRelative("notes")}/). It changes nothing; a person decides.`,
     { target: string, change: { type: "object" }, rationale: { type: "string", maxLength: 2000 } }, ["target", "change"],
     (p) => proposeChange({ workspace, proposalsRoot, ...p }, { author: "agent:code-session" }),
     { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false });

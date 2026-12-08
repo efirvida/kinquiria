@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/workbench-server";
 import {
   appDataDirectory,
   createProjectLifecycle,
@@ -149,7 +150,7 @@ test("create writes a validated descriptor, open syncs locations, history restor
   const descriptor = readFileSync(join(path, ".kinquiria", "project.yaml"), "utf8");
   assert.match(descriptor, /schema: kinquiria.project\/1/);
   assert.match(descriptor, /title: Research/);
-  mkdirSync(join(path, "notes"));
+  mkdirSync(layoutPath(path, "notes"), { recursive: true });
   await f.ok("project.open", { path });
   assert.match(readFileSync(join(path, ".kinquiria", "project.yaml"), "utf8"), /notes:/);
   assert.equal((await f.ok("project.session")).recent.length, 1);
@@ -356,7 +357,7 @@ test("a failed open restores the descriptor it changed and writes nothing else",
   const file = join(described, ".kinquiria", "project.yaml");
   const original = "schema: kinquiria.project/1\nproject:\n  title: Mine\n";
   writeFileSync(file, original);
-  mkdirSync(join(described, "notes"));
+  mkdirSync(layoutPath(described, "notes"), { recursive: true });
   f.prepare(async () => {
     throw new Error("startup failed");
   });

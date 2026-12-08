@@ -13,9 +13,9 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { mock, test } from "node:test";
-import { parseNote } from "@kinquiria/core";
+import { layoutRelative, parseNote } from "@kinquiria/core";
 import { readProject } from "@kinquiria/harness";
 
 const readFileText = (path: string) => readFileSync(path, "utf8");
@@ -38,6 +38,10 @@ const NB = "analysis/coupons.ipynb";
 const NO_KERNEL = "no managed environment or Jupyter server in this build";
 const revisionOf = (text: string | Buffer) =>
   `sha256:${createHash("sha256").update(text).digest("hex")}`;
+/** A kept file as a note, which lives in the notes folder, links to it. */
+const fromNotes = (name: string) =>
+  posix.relative(layoutRelative("notes"), layoutRelative("keptOutputs", name));
+
 const abs = (h: { fixture: { projectDir: string } }, path: string) =>
   join(h.fixture.projectDir, path);
 const read = (h: { fixture: { projectDir: string } }, path = NB) =>
@@ -1122,7 +1126,7 @@ test("a note made from an output names its notebook and cell, embeds the kept fi
         artifact: kept.artifact.name,
       },
     });
-    assert.equal(made.path, "notes/a-figure-of-the-fit.md");
+    assert.equal(made.path, layoutRelative("notes", "a-figure-of-the-fit.md"));
     const text = readFileSync(abs(h, made.path), "utf8");
     const parsed = parseNote(text);
     assert.ok("note" in parsed, JSON.stringify(parsed));
@@ -1147,7 +1151,7 @@ test("a note made from an output names its notebook and cell, embeds the kept fi
         output: 0,
       },
     );
-    assert.match(text, /!\[A figure of the fit\]\(\.\.\/artifacts\/fig-two\.png\)/);
+    assert.ok(text.includes(`![A figure of the fit](${fromNotes("fig-two.png")})`), text);
     // A blank title is refused, by the schema or by the service, and nothing is written.
     assert.ok(
       ["invalid_params", "rejected"].includes(

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { formatNote, type Reference } from "@kinquiria/core";
+import { formatNote, layoutPath, type Reference } from "@kinquiria/core";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
@@ -206,8 +206,8 @@ test("library_search_across: only the selected libraries' hits come back, whatev
 
 test("workspace_search: only note hits in the selected notes get handles, labelled by who wrote them", async () => {
   const library = await seed("thesis");
-  const notes = join(dir, "notes");
-  mkdirSync(notes);
+  const notes = layoutPath(dir, "notes");
+  mkdirSync(notes, { recursive: true });
   writeFileSync(
     join(notes, "mine.md"),
     note(
@@ -306,7 +306,7 @@ test("the scope is enforced before the tool runs, whatever the agent passed", as
   assert.equal(scopeCall(one, "workspace_search", { kinds: ["note"] })?.block, true);
   const withNotes: Record<string, unknown> = {};
   scopeCall(
-    port({ workspace: dir, libraries: [], notes: { dir: join(dir, "notes"), label: "N" } }),
+    port({ workspace: dir, libraries: [], notes: { dir: layoutPath(dir, "notes"), label: "N" } }),
     "workspace_search",
     withNotes,
   );
@@ -346,7 +346,7 @@ test("the extension is hooks only: it scopes the call, annotates the result and 
     port({
       workspace: dir,
       libraries: [library],
-      notes: { dir: join(dir, "notes"), label: "Notes · P" },
+      notes: { dir: layoutPath(dir, "notes"), label: "Notes · P" },
     }),
   )(host);
   assert.deepEqual(Object.keys(hooks).sort(), ["before_agent_start", "tool_call", "tool_result"]);

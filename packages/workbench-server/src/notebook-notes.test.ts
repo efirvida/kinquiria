@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, posix } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { layoutPath, parseNote } from "@kinquiria/core";
+import { layoutPath, layoutRelative, parseNote } from "@kinquiria/core";
 import { PROJECT_SCHEMA } from "@kinquiria/harness";
 import type { NbCell, NbOutput } from "./ipynb.js";
 import {
@@ -23,6 +23,10 @@ before(() => {
   dir = mkdtempSync(join(tmpdir(), "nb-notes-"));
 });
 after(() => rmSync(dir, { recursive: true, force: true }));
+
+/** A kept file as a note, which lives in the notes folder, links to it. */
+const fromNotes = (name: string) =>
+  posix.relative(layoutRelative("notes"), layoutRelative("keptOutputs", name));
 
 const TABLE = `<table border="1" class="dataframe"><thead><tr style="text-align: right;"><th></th><th>coupon</th><th>note</th></tr></thead><tbody><tr><th>0</th><td>C01</td><td>a, "b"</td></tr><tr><th>1</th><td>C&amp;2</td><td>x</td></tr></tbody></table>`;
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
@@ -214,7 +218,7 @@ describe("a note", () => {
       run: 2,
       output: 0,
     });
-    assert.match(withFigure.body, /!\[T\]\(\.\.\/artifacts\/the-figure\.png\)/);
+    assert.ok(withFigure.body.includes(`![T](${fromNotes("the-figure.png")})`), withFigure.body);
     const keptTable = await keepArtifact(dir, { output: table, name: "the table", source, now });
     const tableNote = read(
       noteMarkdown({
@@ -281,8 +285,8 @@ describe("a note", () => {
     );
   });
 
-  it("is a free note without an anchor, written as notes/<slug>.md and never over another", async () => {
-    mkdirSync(join(dir, "notes"), { recursive: true });
+  it("is a free note without an anchor, written as <notes folder>/<slug>.md and never over another", async () => {
+    mkdirSync(layoutPath(dir, "notes"), { recursive: true });
     const one = await writeNote(dir, {
       title: "Free thought",
       text: "words",
@@ -297,7 +301,10 @@ describe("a note", () => {
       now,
       origin: ORIGIN,
     });
-    assert.deepEqual([one, two], ["notes/free-thought.md", "notes/free-thought-2.md"]);
+    assert.deepEqual(
+      [one, two],
+      [layoutRelative("notes", "free-thought.md"), layoutRelative("notes", "free-thought-2.md")],
+    );
     const { reference, body } = read(readFileSync(join(dir, one), "utf8"));
     assert.equal(reference.type, "note");
     assert.deepEqual(reference.anchor, {});

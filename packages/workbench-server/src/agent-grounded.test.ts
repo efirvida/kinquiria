@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { type AgentScript, type DriverEvent, ScriptedDriver } from "@kinquiria/driver";
 import {
   annotateResult,
@@ -564,7 +565,7 @@ test("notes in scope: a person's note and an agent-written note are cited under 
       return `On the literature ${handles[0]}. Notes say ${noteHandles.join(" ")}.`;
     }),
     async (rig) => {
-      const notes = join(rig.projectDir, "notes");
+      const notes = layoutPath(rig.projectDir, "notes");
       mkdirSync(notes, { recursive: true });
       const { formatNote } = await import("@kinquiria/core");
       const make = (id: string, by: "person" | "agent", body: string) =>

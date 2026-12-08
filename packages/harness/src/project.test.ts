@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { layoutPath } from "@kinquiria/core";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { createLibrary, registerLibrary } from "@kinquiria/library";
 import { RETRIEVAL_ADVICE } from "./delegation/grounding.js";
 import {
@@ -24,7 +24,7 @@ let registry: string;
 beforeEach(() => {
   workspace = mkdtempSync(join(tmpdir(), "project-"));
   registry = join(workspace, ".workbench", "libraries.json");
-  mkdirSync(join(workspace, "notes"));
+  mkdirSync(layoutPath(workspace, "notes"), { recursive: true });
   createLibrary({
     root: join(workspace, "libs", "thesis"),
     id: "thesis",
@@ -69,10 +69,10 @@ describe("project descriptor (ADR-0025)", () => {
   });
 
   it("round-trips through the file and keeps keys it does not know", () => {
-    mkdirSync(layoutPath(workspace, "applicationFolder"));
+    mkdirSync(layoutPath(workspace, "applicationFolder"), { recursive: true });
     writeFileSync(
       layoutPath(workspace, "projectFile"),
-      `schema: ${PROJECT_SCHEMA}\nproject:\n  title: Fatigue\nfuture_thing:\n  keep: me\nlocations:\n  notes:\n    path: notes\n    description: Mine\n`,
+      `schema: ${PROJECT_SCHEMA}\nproject:\n  title: Fatigue\nfuture_thing:\n  keep: me\nlocations:\n  notes:\n    path: ${layoutRelative("notes")}\n    description: Mine\n`,
     );
     const synced = syncProject({ workspace, registry });
     assert.deepEqual(synced.future_thing, { keep: "me" });
@@ -132,7 +132,7 @@ describe("project descriptor (ADR-0025)", () => {
       schema: PROJECT_SCHEMA,
       project: { title: "x" },
       libraries: [{ id: "a", root: "libs/nope" }],
-      locations: { notes: { path: "notes" } },
+      locations: { notes: { path: layoutRelative("notes") } },
     });
     assert.deepEqual(checkProject(workspace, d), [{ where: "libraries.a", path: "libs/nope" }]);
   });

@@ -57,7 +57,7 @@ describe("the project layout (ADR-0067)", () => {
 
   it("answers from the active table: the entries of ADOPTED_ENTRIES are adopted, the others legacy", () => {
     // This test changes with each unit that adds entries to ADOPTED_ENTRIES in layout.ts.
-    assert.deepEqual([...ADOPTED_ENTRIES], ["applicationFolder", "projectFile"]);
+    assert.deepEqual([...ADOPTED_ENTRIES], ["applicationFolder", "projectFile", "notes"]);
     for (const entry of LAYOUT_ENTRIES) {
       const expected = ADOPTED_ENTRIES.includes(entry)
         ? ADOPTED_LAYOUT[entry]
@@ -69,7 +69,8 @@ describe("the project layout (ADR-0067)", () => {
   });
 
   it("adds segments under an entry", () => {
-    assert.equal(layoutRelative("notes", "a.md"), `${LEGACY_LAYOUT.notes}/a.md`);
+    assert.equal(layoutRelative("notes", "a.md"), `${ADOPTED_LAYOUT.notes}/a.md`);
+    assert.equal(layoutRelative("notes", "a.md"), ".kinquiria/notes/a.md");
     assert.equal(
       layoutPath("/p", "keywords", "base.json"),
       join("/p", LEGACY_LAYOUT.keywords, "base.json"),
@@ -90,7 +91,7 @@ describe("the project layout (ADR-0067)", () => {
 
   it("lists the default locations: the application's from the layout, the person's as plain folders", () => {
     const byName = new Map(defaultLocations().map((location) => [location.name, location.path]));
-    assert.equal(byName.get("notes"), LEGACY_LAYOUT.notes);
+    assert.equal(byName.get("notes"), ADOPTED_LAYOUT.notes);
     assert.equal(byName.get("ledger"), LEGACY_LAYOUT.ledger);
     assert.equal(byName.get("proposals"), LEGACY_LAYOUT.proposals);
     for (const name of ["maps", "notebooks", "data", "manuscript"])

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import {
@@ -15,15 +15,16 @@ import {
 import { guardNetwork } from "./network.ts";
 import { openApp, test } from "./library-app.ts";
 import { startServer } from "./server.ts";
+import { layoutPath } from "@kinquiria/workbench-server";
 
 const session = (page: Page) => page.getByRole("region", { name: "Grounded research session", exact: true });
 const convo = (page: Page) => page.getByRole("log", { name: "Conversation" });
 const noteDialog = (page: Page) => page.getByRole("group", { name: "Make a note from the selected text", exact: true });
 const cite = (page: Page, n: number) => convo(page).locator(`a.cite-n[data-n="${n}"]`);
 
-/** The notes this test wrote: `notes/*.md` files that name the agent as their origin. */
+/** The notes this test wrote: the notes folder's `*.md` files that name the agent as their origin. */
 function agentNotes(projectDir: string) {
-  const dir = join(projectDir, "notes");
+  const dir = layoutPath(projectDir, "notes");
   return readdirSync(dir)
     .filter((name) => name.endsWith(".md"))
     .map((name) => ({ name, text: readFileSync(join(dir, name), "utf8") }))
@@ -212,6 +213,7 @@ test.describe("a grounded session: scope, citations, notes", () => {
 
     const [note, ...rest] = agentNotes(app.fixture.projectDir);
     expect(rest).toEqual([]);
+    expect(existsSync(join(app.fixture.projectDir, "notes")), "no notes folder at the project's root").toBe(false);
     expect(note?.type).toBe("source-passage");
     expect(note?.origin).toMatchObject({ by: "agent", from: "agent", actor: { id: "agent:harness", session: sessionId } });
     expect(note?.origin.project).not.toBe("");

@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { layoutPath } from "@kinquiria/core";
 import { formatAnnotation } from "@kinquiria/library";
 import type { Harness } from "./test-support.js";
 import { errorOf, withHarness } from "./test-support.js";
@@ -321,9 +322,9 @@ test("deleting a reference is excluding and discarding in one act; its files go,
     assert.ok(doi);
     const blobs = blobCount(root);
     // A note of the person on this reference's PDF.
-    mkdirSync(join(fixture.projectDir, "notes"), { recursive: true });
+    mkdirSync(layoutPath(fixture.projectDir, "notes"), { recursive: true });
     writeFileSync(
-      join(fixture.projectDir, "notes", "n-1.md"),
+      layoutPath(fixture.projectDir, "notes", "n-1.md"),
       formatAnnotation({
         actor: { id: "human:ana" },
         project: "p",
@@ -363,8 +364,11 @@ test("deleting a reference is excluding and discarding in one act; its files go,
     );
     assert.equal(blobCount(inboxRoot(fixture.projectDir)), 0);
     // The person's note is untouched.
-    assert.ok(existsSync(join(fixture.projectDir, "notes", "n-1.md")));
-    assert.match(readFileSync(join(fixture.projectDir, "notes", "n-1.md"), "utf8"), /my own note/);
+    assert.ok(existsSync(layoutPath(fixture.projectDir, "notes", "n-1.md")));
+    assert.match(
+      readFileSync(layoutPath(fixture.projectDir, "notes", "n-1.md"), "utf8"),
+      /my own note/,
+    );
     // The log keeps the facts: the source's records, the act of excluding and the act of deleting.
     assert.ok(existsSync(join(root, "library", "sources", "S-0003.json")));
     const acts = readdirSync(join(root, "library", "exclusions")).sort();

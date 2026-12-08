@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
-import { createFixtureProject } from "@kinquiria/workbench-server";
+import { createFixtureProject, layoutRelative } from "@kinquiria/workbench-server";
 import {
   _electron as electron,
   expect,
@@ -154,7 +154,7 @@ test("context menus copy and paste, group, label and reverse without writing bef
   await expect(edge).toHaveAttribute("aria-label", /supports$/);
   await edge.locator(".react-flow__edge-textwrapper").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Reverse", exact: true }).click();
-  await expect(edge).toHaveAttribute("aria-label", /^Connection from notes\/test-plan-b3/);
+  await expect(edge).toHaveAttribute("aria-label", new RegExp(`^Connection from ${layoutRelative("notes", "test-plan-b3").replace(/[.\/]/g, "\\$&")}`));
   expect(disk(app)).toEqual(before);
   await saveWithKeys(page);
   await expect(unsaved(page)).toHaveCount(0);
@@ -320,7 +320,7 @@ test("the nodes read as the file says: text with wikilinks, a note embed, a miss
   await expect(note.getByText("Open in reader — not yet available")).toBeVisible();
 
   const gone = flowNode(page, "gone");
-  await expect(gone).toContainText("Missing: notes/test-plan-b3.md");
+  await expect(gone).toContainText(`Missing: ${layoutRelative("notes", "test-plan-b3.md")}`);
   await expect(gone.locator("svg.i").first()).toBeVisible();
 
   await expect(flowNode(page, "area")).toContainText("Block loading");

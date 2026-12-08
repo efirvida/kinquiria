@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { parseNote } from "@kinquiria/core";
+import { layoutPath, layoutRelative, parseNote } from "@kinquiria/core";
 import type { AgentScript } from "@kinquiria/driver";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
@@ -117,7 +117,7 @@ async function withServer(
       session: sessionId,
       message: text.id,
       notes: () => {
-        const notes = join(fixture.projectDir, "notes");
+        const notes = layoutPath(fixture.projectDir, "notes");
         return readdirSync(notes)
           .filter((name) => name.endsWith(".md"))
           .map((name) => ({ name, text: readFileSync(join(notes, name), "utf8") }));
@@ -149,7 +149,12 @@ test("a note on a cited passage is a source-passage note anchored on that passag
       tags: ["fatigue"],
     });
     assert.equal(made.existing, false);
-    assert.match(made.path, /^notes\/basquin-exponent-okonkwo-2019\.md$/);
+    assert.match(
+      made.path,
+      new RegExp(
+        `^${layoutRelative("notes").replace(/\./g, "\\.")}/basquin-exponent-okonkwo-2019\\.md$`,
+      ),
+    );
     assert.equal(rig.notes().length, before + 1);
     const note = noteOf(readFileSync(join(rig.projectDir, made.path), "utf8"));
     const reference = note.reference;

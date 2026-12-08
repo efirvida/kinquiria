@@ -28,18 +28,19 @@ export function splitNote(text: string): { tags: string[]; body: string } {
 }
 
 /**
- * The project's notes (the Markdown files under `notes/`) and the one open in the reading pane.
+ * The project's notes (the server lists the Markdown files of its notes folder) and the one open in the reading pane.
  * Reading only: there is no method that writes a note.
  */
 export function useNotes() {
-  const tree = useRequest("files.tree", { dir: "notes" });
+  const tree = useRequest("notes.list", {});
   const [path, setPath] = useState<string>();
   const content = useRequest("files.read", path === undefined ? null : { path });
   const { reload } = tree;
   useEvent("files.changed", reload);
-  const notes: NoteFile[] = (tree.data?.entries ?? [])
-    .filter((entry) => entry.kind === "file" && /\.md$/i.test(entry.name))
-    .map((entry) => ({ path: entry.path, name: noteName(entry.path) }));
+  const notes: NoteFile[] = (tree.data?.notes ?? []).map((note) => ({
+    path: note.path,
+    name: noteName(note.path),
+  }));
   // A note that is deleted from outside closes.
   useEffect(() => {
     if (path !== undefined && tree.data !== undefined && !notes.some((note) => note.path === path))

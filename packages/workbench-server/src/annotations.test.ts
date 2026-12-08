@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir, userInfo } from "node:os";
 import { basename, join } from "node:path";
 import { test } from "node:test";
-import { parseNote } from "@kinquiria/core";
+import { layoutPath, layoutRelative, parseNote } from "@kinquiria/core";
 import { buildAnchor, parseAnnotation } from "@kinquiria/library";
 import { createAnnotationsService } from "./annotations.js";
 import { InvalidParams, type MethodError } from "./errors.js";
@@ -59,7 +59,7 @@ async function withService(
   }
 }
 
-test("a note is one Markdown file under notes/ that any reader can parse, and it comes back after a restart", () =>
+test("a note is one Markdown file under the notes folder that any reader can parse, and it comes back after a restart", () =>
   withService(async ({ dir, service, again }) => {
     const { annotation } = await service.create({
       kind: "note",
@@ -68,7 +68,12 @@ test("a note is one Markdown file under notes/ that any reader can parse, and it
       text: "Holds only for spectrum B.",
       anchor: anchorOn(A),
     });
-    assert.match(annotation.notePath, /^notes\/okonkwo-2019-p3-[0-9a-f]{8}\.md$/);
+    assert.match(
+      annotation.notePath,
+      new RegExp(
+        `^${layoutRelative("notes").replace(/\./g, "\\.")}/okonkwo-2019-p3-[0-9a-f]{8}\\.md$`,
+      ),
+    );
     assert.match(annotation.id, /^R-[0-9a-f]{8}$/);
     const onDisk = await readFile(join(dir, annotation.notePath), "utf8");
     assert.match(onDisk, /^---\nid: R-[0-9a-f]{8}\ntype: source-passage\n/);
@@ -154,8 +159,8 @@ test("a list holds the PDF's annotations by reference, by file or by the bytes, 
 test("an edit rewrites the file, a delete removes it, and other notes are untouched", () =>
   withService(async (ctx) => {
     const { dir, service } = ctx;
-    await mkdir(join(dir, "notes"), { recursive: true });
-    await writeFile(join(dir, "notes", "plain.md"), "# Plain\n\nno anchor here\n");
+    await mkdir(layoutPath(dir, "notes"), { recursive: true });
+    await writeFile(layoutPath(dir, "notes", "plain.md"), "# Plain\n\nno anchor here\n");
     const a = await service.create({
       kind: "note",
       path: "p.pdf",
@@ -172,8 +177,8 @@ test("an edit rewrites the file, a delete removes it, and other notes are untouc
     );
     await service.delete({ id: b.annotation.id });
     assert.deepEqual(
-      (await readdir(join(dir, "notes"))).filter((n) => !n.startsWith(".")).sort(),
-      ["plain.md", a.annotation.notePath.slice("notes/".length)].sort(),
+      (await readdir(layoutPath(dir, "notes"))).filter((n) => !n.startsWith(".")).sort(),
+      ["plain.md", basename(a.annotation.notePath)].sort(),
     );
     assert.equal(await code(service.delete({ id: b.annotation.id })), "not_found");
     assert.equal(await code(service.delete({ id: "../../x" })), "invalid_params");
@@ -247,8 +252,8 @@ test("through the server: events fire, the note shows up in the notes folder, an
       anchor: anchorOn(opened.byteHash),
     });
     assert.ok(events.some((event) => event.event === "annotations.changed"));
-    const tree = await call("files.tree", { dir: "notes" });
-    assert.ok(tree.entries.some((entry) => entry.path === made.annotation?.notePath));
+    const listed = await call("notes.list", {});
+    assert.ok(listed.notes.some((note) => note.path === made.annotation?.notePath));
     const read = await call("files.read", { path: made.annotation?.notePath ?? "" });
     assert.equal(read.kind, "text");
     assert.equal(errorOf(await raw("annotations.delete", { id: "R-00000000" })).code, "not_found");
@@ -304,7 +309,7 @@ test("a highlight's colour is stored with it, changed by update, kept by a resta
     );
 
     // Not one of the five: refused, on create and on update, and nothing is written.
-    const before = (await readdir(join(dir, "notes"))).length;
+    const before = (await readdir(layoutPath(dir, "notes"))).length;
     assert.equal(
       await code(service.create({ kind: "highlight", ...base, color: "magenta" as never })),
       "invalid_params",
@@ -313,7 +318,7 @@ test("a highlight's colour is stored with it, changed by update, kept by a resta
       await code(service.update({ id: plain.annotation.id, color: "magenta" as never })),
       "invalid_params",
     );
-    assert.equal((await readdir(join(dir, "notes"))).length, before);
+    assert.equal((await readdir(layoutPath(dir, "notes"))).length, before);
   }));
 
 test("tags are saved with the note, replaced by an update, kept when absent, and refused when out of bounds", () =>

@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutRelative } from "@kinquiria/core";
 import { bindForms } from "./vocabulary.js";
 import { openProjectMembership } from "./vocabulary-index.js";
 import {
@@ -82,6 +83,9 @@ async function project(t: { after(fn: () => void): void }) {
   const open = () => openProjectMembership({ workspace: dir, libraries });
   return { dir, libraries, term: bound.conceptId, put, open };
 }
+/** A note of the project, where the layout keeps notes. */
+const note = (name: string) => layoutRelative("notes", name);
+
 const where = (m: { cited: readonly { path: string }[] }) => m.cited.map((p) => p.path);
 
 test("the scanners are installed for notes, maps and manuscripts", () => {
@@ -90,11 +94,11 @@ test("the scanners are installed for notes, maps and manuscripts", () => {
 
 test("a note cites a term: the term and every variant are in the project, with where", async (t) => {
   const p = await project(t);
-  p.put("notes/idea.md", `# Idea\n\nUses [[term:thesis/${p.term}]] heavily.\n`);
+  p.put(note("idea.md"), `# Idea\n\nUses [[term:thesis/${p.term}]] heavily.\n`);
   const m = p.open();
-  assert.deepEqual(where(m.keyword("thesis", "meshe")), ["notes/idea.md"]);
-  assert.deepEqual(where(m.keyword("thesis", "solver")), ["notes/idea.md"]);
-  assert.deepEqual(where(m.term("thesis", p.term)), ["notes/idea.md"]);
+  assert.deepEqual(where(m.keyword("thesis", "meshe")), [note("idea.md")]);
+  assert.deepEqual(where(m.keyword("thesis", "solver")), [note("idea.md")]);
+  assert.deepEqual(where(m.term("thesis", p.term)), [note("idea.md")]);
   assert.equal(m.keyword("thesis", "meshe").cited[0]?.kind, "note");
   assert.deepEqual(m.keyword("thesis", "fatigue").cited, []);
   m.close();
@@ -102,20 +106,20 @@ test("a note cites a term: the term and every variant are in the project, with w
 
 test("Excludes bring nothing: a cited theme brings its Includes only", async (t) => {
   const p = await project(t);
-  p.put("notes/theme.md", "[[theme:thesis/numerics]]");
+  p.put(note("theme.md"), "[[theme:thesis/numerics]]");
   const m = p.open();
   for (const form of ["meshe", "solver", "fatigue"])
-    assert.deepEqual(where(m.keyword("thesis", form)), ["notes/theme.md"], form);
+    assert.deepEqual(where(m.keyword("thesis", form)), [note("theme.md")], form);
   assert.deepEqual(m.keyword("thesis", "rain").cited, []);
   m.close();
 });
 
 test("a cited taxonomy brings the Includes of every theme", async (t) => {
   const p = await project(t);
-  p.put("notes/tax.md", "[[taxonomy:thesis]]");
+  p.put(note("tax.md"), "[[taxonomy:thesis]]");
   const m = p.open();
-  assert.deepEqual(where(m.keyword("thesis", "fatigue")), ["notes/tax.md"]);
-  assert.deepEqual(where(m.theme("thesis", "numerics")), ["notes/tax.md"]);
+  assert.deepEqual(where(m.keyword("thesis", "fatigue")), [note("tax.md")]);
+  assert.deepEqual(where(m.theme("thesis", "numerics")), [note("tax.md")]);
   assert.deepEqual(m.keyword("thesis", "rain").cited, []);
   m.close();
 });
@@ -157,7 +161,7 @@ test("a manuscript cites from LaTeX source; a commented line cites nothing", asy
 
 test("claim links and source links in notes cite no keyword", async (t) => {
   const p = await project(t);
-  p.put("notes/n.md", `[[${p.term}]] [[ref:thesis:src-1]] [[C-0001]]`);
+  p.put(note("n.md"), `[[${p.term}]] [[ref:thesis:src-1]] [[C-0001]]`);
   const m = p.open();
   assert.deepEqual(m.term("thesis", p.term).cited, []);
   assert.deepEqual(m.keyword("thesis", "meshe").cited, []);
@@ -167,7 +171,7 @@ test("claim links and source links in notes cite no keyword", async (t) => {
 test("a broken reference is reported with where, and cites nothing", async (t) => {
   const p = await project(t);
   p.put(
-    "notes/broken.md",
+    note("broken.md"),
     "[[kw:nowhere/x]] [[term:thesis/C-9999]] [[theme:thesis/ghost]] [[taxonomy:nowhere]] [[kw:thesis]] [[kw:thesis/fatigue]]",
   );
   const broken = findBrokenCitations(p.dir, p.libraries);
@@ -181,9 +185,9 @@ test("a broken reference is reported with where, and cites nothing", async (t) =
       ["[[taxonomy:nowhere]]", "unknown_library"],
     ],
   );
-  assert.ok(broken.every((b) => b.place.path === "notes/broken.md"));
+  assert.ok(broken.every((b) => b.place.path === note("broken.md")));
   const m = p.open();
-  assert.deepEqual(where(m.keyword("thesis", "fatigue")), ["notes/broken.md"]);
+  assert.deepEqual(where(m.keyword("thesis", "fatigue")), [note("broken.md")]);
   assert.deepEqual(m.term("thesis", "C-9999").cited, []);
   assert.deepEqual(m.keyword("nowhere", "x").cited, []);
   m.close();
@@ -191,16 +195,16 @@ test("a broken reference is reported with where, and cites nothing", async (t) =
 
 test("editing or deleting a note changes what is cited at once", async (t) => {
   const p = await project(t);
-  p.put("notes/a.md", "[[kw:thesis/fatigue]]");
+  p.put(note("a.md"), "[[kw:thesis/fatigue]]");
   let m = p.open();
-  assert.deepEqual(where(m.keyword("thesis", "fatigue")), ["notes/a.md"]);
+  assert.deepEqual(where(m.keyword("thesis", "fatigue")), [note("a.md")]);
   m.close();
-  p.put("notes/a.md", "[[kw:thesis/crack]]");
+  p.put(note("a.md"), "[[kw:thesis/crack]]");
   m = p.open();
   assert.deepEqual(m.keyword("thesis", "fatigue").cited, []);
-  assert.deepEqual(where(m.keyword("thesis", "crack")), ["notes/a.md"]);
+  assert.deepEqual(where(m.keyword("thesis", "crack")), [note("a.md")]);
   m.close();
-  rmSync(join(p.dir, "notes", "a.md"));
+  rmSync(join(p.dir, note("a.md")));
   m = p.open();
   assert.deepEqual(m.keyword("thesis", "crack").cited, []);
   m.close();

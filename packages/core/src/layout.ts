@@ -112,11 +112,12 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
 
 /**
  * The entries already moved to the adopted layout. L2: the folder and the descriptor (a project is a folder with
- * `.kinquiria/project.yaml`, ADR-0067 d.2). The others follow with their units (L3 notes, L4/L5, L7).
+ * `.kinquiria/project.yaml`, ADR-0067 d.2). L3: the notes (d.4). The others follow with their units (L4/L5, L7).
  */
 export const ADOPTED_ENTRIES: readonly LayoutEntry[] = Object.freeze([
   "applicationFolder",
   "projectFile",
+  "notes",
 ]);
 
 /** A table that takes the adopted path for the entries named, and the legacy path for the rest. */

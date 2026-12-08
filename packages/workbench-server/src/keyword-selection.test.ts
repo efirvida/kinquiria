@@ -3,14 +3,15 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { type Citation, type CitationScanner, readProject, writeProject } from "@kinquiria/harness";
 import { errorOf, type Harness, withHarness } from "./test-support.js";
 
 /** Test-only: `notes/*.txt`, one `<kind> <library> <id>` per line. The product has no such syntax (ADR-0039). */
 const scanner: CitationScanner = {
-  watch: ["notes"],
+  watch: [layoutRelative("notes")],
   scan(workspace) {
-    const dir = join(workspace, "notes");
+    const dir = layoutPath(workspace, "notes");
     return readdirSync(dir)
       .filter((name) => name.endsWith(".txt"))
       .sort()
@@ -24,15 +25,15 @@ const scanner: CitationScanner = {
               libraryId: libraryId ?? "",
               kind: kind as Citation["kind"],
               id: id ?? "",
-              place: { kind: "note", label: name, path: `notes/${name}` },
+              place: { kind: "note", label: name, path: layoutRelative("notes", name) },
             };
           }),
       );
   },
 };
 const cite = (h: Harness, name: string, ...lines: string[]) => {
-  mkdirSync(join(h.fixture.projectDir, "notes"), { recursive: true });
-  writeFileSync(join(h.fixture.projectDir, "notes", name), `${lines.join("\n")}\n`);
+  mkdirSync(layoutPath(h.fixture.projectDir, "notes"), { recursive: true });
+  writeFileSync(layoutPath(h.fixture.projectDir, "notes", name), `${lines.join("\n")}\n`);
 };
 const kw = (id: string, libraryId = "thesis") => ({ libraryId, kind: "keyword" as const, id });
 
@@ -192,26 +193,26 @@ test("rows of keywords, preferred terms and themes say whether the project selec
       const at = (form: string) => rows.find((r) => r.normalForm === form)?.inProject;
       assert.deepEqual(at("meshe"), {
         selected: true,
-        cited: [{ kind: "note", label: "a.txt", path: "notes/a.txt" }],
+        cited: [{ kind: "note", label: "a.txt", path: layoutRelative("notes", "a.txt") }],
       });
       assert.equal(at("solver")?.selected, false);
       assert.deepEqual(
         at("solver")?.cited.map((p) => p.path),
-        ["notes/a.txt"],
+        [layoutRelative("notes", "a.txt")],
       );
 
       const concept = (await h.call("vocabulary.concepts.list", { libraryId: "thesis" }))
         .concepts[0];
       assert.deepEqual(
         concept?.inProject?.cited.map((p) => p.path),
-        ["notes/a.txt"],
+        [layoutRelative("notes", "a.txt")],
       );
       const theme = (await h.call("taxonomy.get", { libraryId: "thesis" })).themes.find(
         (t) => t.id === themeId,
       );
       assert.deepEqual(theme?.inProject, {
         selected: false,
-        cited: [{ kind: "note", label: "a.txt", path: "notes/a.txt" }],
+        cited: [{ kind: "note", label: "a.txt", path: layoutRelative("notes", "a.txt") }],
       });
     },
     { citationScanners: [scanner] },
@@ -256,13 +257,13 @@ test('the cited keywords are listed apart from the selected and counted for "In 
       assert.equal(removed.removed, 1);
       assert.deepEqual(
         removed.stillInProject.map((c) => [c.id, c.cited.map((p) => p.path)]),
-        [["meshe", ["notes/a.txt"]]],
+        [["meshe", [layoutRelative("notes", "a.txt")]]],
       );
       const after = await h.call("keywords.selection.list", {});
       assert.deepEqual(after.counts.keywords, { selected: 0, cited: 2, inProject: 2 });
 
       // Deleting the citation removes it: derived on read, never stored as a selection.
-      rmSync(join(h.fixture.projectDir, "notes", "a.txt"));
+      rmSync(layoutPath(h.fixture.projectDir, "notes", "a.txt"));
       const gone = await h.call("keywords.selection.list", {});
       assert.deepEqual(gone.cited, []);
       assert.deepEqual(gone.counts.keywords, { selected: 0, cited: 0, inProject: 0 });
@@ -327,7 +328,10 @@ test("a note, a map and a manuscript cite through the wikilinks, and the rows sa
       mkdirSync(join(h.fixture.projectDir, path, ".."), { recursive: true });
       writeFileSync(join(h.fixture.projectDir, path), text);
     };
-    write("notes/a.md", `A note on [[theme:thesis/${themeId}]] and [[kw:nowhere/x]].`);
+    write(
+      layoutRelative("notes", "a.md"),
+      `A note on [[theme:thesis/${themeId}]] and [[kw:nowhere/x]].`,
+    );
     write(
       "maps/m.canvas",
       JSON.stringify({ nodes: [{ id: "n", type: "text", text: "[[kw:thesis/meshe]]" }] }),
@@ -336,16 +340,16 @@ test("a note, a map and a manuscript cite through the wikilinks, and the rows sa
     const listed = await h.call("keywords.selection.list", {});
     const where = (id: string) =>
       listed.cited.find((c) => c.kind === "keyword" && c.id === id)?.cited.map((p) => p.path);
-    assert.deepEqual(where("meshe"), ["maps/m.canvas", "notes/a.md"]);
-    assert.deepEqual(where("solver"), ["notes/a.md", "paper/main.tex"]);
+    assert.deepEqual(where("meshe"), [layoutRelative("notes", "a.md"), "maps/m.canvas"]);
+    assert.deepEqual(where("solver"), [layoutRelative("notes", "a.md"), "paper/main.tex"]);
     assert.equal(where("rain"), undefined);
     const rows = (await h.call("keywords.provenance", {})).keywords;
     const row = rows.find((r) => r.normalForm === "meshe");
     assert.deepEqual(
       row?.inProject?.cited.map((p) => [p.kind, p.path]),
       [
+        ["note", layoutRelative("notes", "a.md")],
         ["map", "maps/m.canvas"],
-        ["note", "notes/a.md"],
       ],
     );
   }));

@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { crc32, deflateSync } from "node:zlib";
-import { formatNote } from "@kinquiria/core";
+import { formatNote, layoutPath } from "@kinquiria/core";
 import { pdfjsTextExtractor } from "@kinquiria/harness";
 import type { Harness } from "./test-support.js";
 import { withHarness } from "./test-support.js";
@@ -129,9 +129,9 @@ test(
         join(h.fixture.projectDir, "artifacts", `${file}.artifact.json`),
         `${JSON.stringify({ schemaVersion: 1, name: "fatigue-cell-3-output-1", file, kind: "figure", mime: "image/png", bytes: bytes.length, hash, createdAt: "2026-12-01T10:00:00.000Z", source: { notebook: "analysis/coupons.ipynb", cellIndex: 2, cellId: "c3", output: 0, executionCount: 7, environment: "py312", lockDigest: "sha256:abc" } })}\n`,
       );
-      mkdirSync(join(h.fixture.projectDir, "notes"), { recursive: true });
+      mkdirSync(layoutPath(h.fixture.projectDir, "notes"), { recursive: true });
       writeFileSync(
-        join(h.fixture.projectDir, "notes", `${id}.md`),
+        layoutPath(h.fixture.projectDir, "notes", `${id}.md`),
         formatNote({
           reference: {
             id,

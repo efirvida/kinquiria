@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { layoutPath } from "@kinquiria/core";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 import capabilities from "./capabilities.js";
 import projectExtension from "./project.js";
 
@@ -43,10 +43,10 @@ test("with no project.yaml the tool derives one and says so; the brief reaches t
   const workspace = mkdtempSync(join(tmpdir(), "project-tool-"));
   const state = join(workspace, "state.json");
   try {
-    mkdirSync(join(workspace, "notes"));
+    mkdirSync(layoutPath(workspace, "notes"), { recursive: true });
     const out = await tools.get("project_describe").execute("c", { workspace, section: "locations" });
     assert.equal(out.details.derived, true);
-    assert.equal(out.details.project.notes.path, "notes");
+    assert.equal(out.details.project.notes.path, layoutRelative("notes"));
     writeFileSync(state, JSON.stringify({ workspace }));
     process.env.GS_UI_STATE = state;
     const hook = await hooks.before_agent_start({ systemPrompt: "base" });

@@ -12,6 +12,7 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
+import { layoutRelative } from "@kinquiria/core";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { listConcepts } from "./vocabulary.js";
 import type { Citation, CitationPlace, CitationScanner, CitedKind } from "./vocabulary-index.js";
@@ -125,6 +126,8 @@ function filesOf(workspace: string, place: PlaceKind): string[] {
     }
   };
   walk("");
+  // The notes are in the application's hidden folder, which the walk above skips: they are walked by name.
+  if (place.kind === "note") walk(layoutRelative("notes"));
   return found;
 }
 

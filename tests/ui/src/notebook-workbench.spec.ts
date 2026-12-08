@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { fakeKernel, openApp, test, watch } from "./library-app.ts";
 import { seedNotebookParity } from "./notebook-parity.ts";
+import { layoutRelative } from "@kinquiria/workbench-server";
 
 /**
  * The notebook as a place to work (notebook-dock.html): run with Ctrl+Enter or Shift+Enter, line numbers and the
@@ -148,10 +149,11 @@ test.describe("making notes and keeping outputs", () => {
     await dialog.getByRole("button", { name: "Create note" }).click();
     // The mockup's line: the title as a link, where it lives, its file, and Open note.
     const saved = page.getByRole("status").filter({ hasText: "Created Basquin fit in Notes" });
-    await expect(saved).toContainText(", notes/basquin-fit.md.");
+    await expect(saved).toContainText(`, ${layoutRelative("notes", "basquin-fit.md")}.`);
     await expect(saved.getByRole("link", { name: "Basquin fit" })).toBeVisible();
     await expect(saved.getByRole("link", { name: "Open note" })).toBeVisible();
-    const text = readFileSync(project(app, "notes/basquin-fit.md"), "utf8");
+    expect(existsSync(project(app, "notes")), "no notes folder at the project's root").toBe(false);
+    const text = readFileSync(project(app, layoutRelative("notes", "basquin-fit.md")), "utf8");
     expect(text).toMatch(/^---\nid: R-[0-9a-f]{8}\ntype: cell\ntitle: "Basquin fit"\ntags: \["fatigue"\]\n/);
     expect(text).toContain('anchor: {"cell":"fit","notebook":"analysis/fatigue-sn-fit.ipynb","run":2}');
     expect(text).toContain("b = −0.088.");
@@ -169,8 +171,8 @@ test.describe("making notes and keeping outputs", () => {
     await dialog.getByRole("combobox", { name: "Where it lives" }).selectOption("free");
     await dialog.getByLabel("Title").fill("A free thought");
     await dialog.getByRole("button", { name: "Create note" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "notes/a-free-thought.md" })).toBeVisible();
-    expect(readFileSync(project(app, "notes/a-free-thought.md"), "utf8")).toMatch(/\ntype: note\n[\s\S]*\nanchor: \{\}\n/);
+    await expect(page.getByRole("status").filter({ hasText: layoutRelative("notes", "a-free-thought.md") })).toBeVisible();
+    expect(readFileSync(project(app, layoutRelative("notes", "a-free-thought.md")), "utf8")).toMatch(/\ntype: note\n[\s\S]*\nanchor: \{\}\n/);
   });
 
   test("a figure is kept as a file with its hash, shows where it came from, and a note embeds it where it is", async ({ page, app }) => {
@@ -195,11 +197,11 @@ test.describe("making notes and keeping outputs", () => {
     await figure.getByRole("button", { name: "Make a note from this figure" }).click();
     await page.getByRole("group", { name: "Make a note from this figure" }).getByRole("button", { name: "Create note" }).click();
     // The line sits under the figure it was made from, inside its output.
-    await expect(figure.getByRole("group", { name: /^Output of cell/ }).getByRole("status").filter({ hasText: "notes/fatigue-sn-fit-cell-3-figure.md" })).toBeVisible();
-    const note = readFileSync(project(app, "notes/fatigue-sn-fit-cell-3-figure.md"), "utf8");
+    await expect(figure.getByRole("group", { name: /^Output of cell/ }).getByRole("status").filter({ hasText: layoutRelative("notes", "fatigue-sn-fit-cell-3-figure.md") })).toBeVisible();
+    const note = readFileSync(project(app, layoutRelative("notes", "fatigue-sn-fit-cell-3-figure.md")), "utf8");
     expect(note).toContain("type: figure");
     expect(note).toContain('"artifact":"artifacts/fatigue-sn-fit-cell-3-output-2.svg"');
-    expect(note).toContain("![fatigue-sn-fit, cell 3 figure](../artifacts/fatigue-sn-fit-cell-3-output-2.svg)");
+    expect(note).toContain(`![fatigue-sn-fit, cell 3 figure](${posix.relative(layoutRelative("notes"), layoutRelative("keptOutputs", "fatigue-sn-fit-cell-3-output-2.svg"))})`);
   });
 
   test("a reference is made from a kept figure only, with its source, and lives in Notes (ADR-0063)", async ({ page, app }) => {
@@ -226,7 +228,7 @@ test.describe("making notes and keeping outputs", () => {
     await expect(saved).toBeVisible();
     await expect(saved.getByRole("link", { name: "Open reference" })).toBeVisible();
     // A note with no words of the person's, anchored on the kept file: a figure reference.
-    const text = readFileSync(project(app, "notes/s-n-curve-of-the-coupons.md"), "utf8");
+    const text = readFileSync(project(app, layoutRelative("notes", "s-n-curve-of-the-coupons.md")), "utf8");
     expect(text).toMatch(/^---\nid: R-[0-9a-f]{8}\ntype: figure\ntitle: "S–N curve of the coupons"\n/);
     expect(text).toContain('"artifact":"artifacts/fatigue-sn-fit-cell-3-output-2.svg"');
     expect(text).toMatch(/"hash":"sha256:[0-9a-f]{64}"/);

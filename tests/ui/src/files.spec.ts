@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
+import { layoutPath } from "@kinquiria/workbench-server";
 import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { checkCss } from "./checks.ts";
 import { root } from "./fixtures.ts";
@@ -273,6 +274,16 @@ test("the tree follows the WAI-ARIA keys: arrows, Home, End and Enter", async ({
 
   // One tab stop: a roving tabindex.
   await expect(tree(page).locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
+});
+
+test("the application's folder, with the project's notes in it, is not in the Files tree", async ({ page, app }) => {
+  await seeded(app);
+  const dir = app.fixture.projectDir;
+  expect(existsSync(layoutPath(dir, "notes", "reading-okonkwo.md")), "the fixture note is in the application's folder").toBe(true);
+  await openApp(page, app, "#/files");
+  await expect(item(page, "notes/")).toBeVisible(); // the person's own folder of that name is theirs
+  await expect(item(page, ".kinquiria")).toHaveCount(0);
+  await expect(item(page, "reading-okonkwo")).toHaveCount(0);
 });
 
 test("each kind of file opens in its own viewer", async ({ page, app }) => {

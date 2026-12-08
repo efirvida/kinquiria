@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createFixtureProject } from "@kinquiria/workbench-server";
+import { createFixtureProject, layoutPath, layoutRelative } from "@kinquiria/workbench-server";
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 
 // Opening a project starts a server for it and prepares its data for real; that takes seconds, not milliseconds.
@@ -194,9 +194,9 @@ test("startup Electron descriptor: library metadata and locations update, resear
     const yaml = join(fixture.projectDir, ".kinquiria", "project.yaml");
     const original = await readFile(yaml, "utf8");
     // This real file appears after activation; the next real library mutation must synchronize locations.
-    await mkdir(join(fixture.projectDir, "notes"), { recursive: true });
+    await mkdir(layoutPath(fixture.projectDir, "notes"), { recursive: true });
     const research = "A research assertion that belongs only in its own note.";
-    await writeFile(join(fixture.projectDir, "notes", "probe.md"), research);
+    await writeFile(layoutPath(fixture.projectDir, "notes", "probe.md"), research);
     await page.getByRole("button", { name: "Rename Thesis…", exact: true }).click();
     await page.getByRole("textbox", { name: "New name", exact: true }).fill("Startup renamed library");
     await page.getByRole("button", { name: "Rename", exact: true }).click();
@@ -206,9 +206,9 @@ test("startup Electron descriptor: library metadata and locations update, resear
     const renamed = await readFile(yaml, "utf8");
     expect(JSON.parse(await readFile(join(fixture.thesisRoot, "library.json"), "utf8")).name).toBe("Startup renamed library");
     expect(renamed).toMatch(/name: Thesis/);
-    expect(renamed).toMatch(/notes:\s+path: notes/);
+    expect(renamed).toMatch(new RegExp(`notes:\\s+path: ${layoutRelative("notes").replace(/\./g, "\\.")}`));
     expect(renamed).not.toContain(research);
-    expect(await readFile(join(fixture.projectDir, "notes", "probe.md"), "utf8")).toBe(research);
+    expect(await readFile(layoutPath(fixture.projectDir, "notes", "probe.md"), "utf8")).toBe(research);
     await page.getByRole("button", { name: "New library…", exact: true }).click();
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Startup created library");
     await page.getByRole("button", { name: "Create library", exact: true }).click();

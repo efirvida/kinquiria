@@ -9,6 +9,7 @@ import { type FSWatcher, watch as fsWatch, realpathSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { extname, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
+import { layoutRelative } from "@kinquiria/core";
 import { parseCsv, summarizeColumns } from "@kinquiria/formats";
 import { workspacePath } from "@kinquiria/harness";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
@@ -57,6 +58,8 @@ export interface FilesServiceOptions {
 
 const posix = (path: string) => path.split(sep).join("/");
 const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
+/** The notes are in the hidden folder (ADR-0067 d.4) and are the one thing in it whose changes views follow. */
+const isNote = (path: string) => path.startsWith(`${layoutRelative("notes")}/`);
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
 /** A path that names nothing, or something under a file, is simply not found. */
@@ -319,7 +322,7 @@ export function createFilesService(options: FilesServiceOptions) {
         (_event, filename) => {
           if (filename === null || filename === undefined) return;
           const path = posix(String(filename));
-          if (path.split("/").some(hiddenName)) return;
+          if (!isNote(path) && path.split("/").some(hiddenName)) return;
           pending.add(path);
           clearTimeout(timer);
           timer = setTimeout(flush, WATCH_DEBOUNCE_MS);

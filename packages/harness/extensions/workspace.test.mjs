@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import capabilities from "./capabilities.js";
 import workspaceExtension from "./workspace.js";
 
@@ -38,8 +39,8 @@ test("a read result carries what was read, for the turn's trace", async () => {
   workspaceExtension(pi);
   const workspace = mkdtempSync(join(tmpdir(), "ws-tools-"));
   try {
-    mkdirSync(join(workspace, "notes"));
-    writeFileSync(join(workspace, "notes/a.md"), "# A\nalpha\n");
+    mkdirSync(layoutPath(workspace, "notes"), { recursive: true });
+    writeFileSync(layoutPath(workspace, "notes", "a.md"), "# A\nalpha\n");
     const out = await tools.get("workspace_read").execute("c", { workspace, id: "note:a" });
     assert.equal(out.details.read.id, "note:a");
     assert.match(out.details.read.revision, /^sha256:/);

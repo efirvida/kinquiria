@@ -5,6 +5,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 import {
   ASSET_MEDIA_TYPE,
   type CatalogState,
@@ -45,7 +46,6 @@ export function describeDependants(dependants: Dependants): string {
   ].join("; ");
 }
 
-const NOTES = "notes";
 const MAX_NOTE_FILES = 5000;
 const MAX_NOTE_DEPTH = 4;
 
@@ -82,7 +82,8 @@ export function notesOfReference(
       }
     }
   };
-  if (existsSync(join(projectDir, NOTES))) walk(join(projectDir, NOTES), NOTES, 0);
+  const notes = layoutPath(projectDir, "notes");
+  if (existsSync(notes)) walk(notes, layoutRelative("notes"), 0);
   return found;
 }
 

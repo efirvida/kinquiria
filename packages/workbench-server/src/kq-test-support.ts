@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
-import { formatNote, type Reference } from "@kinquiria/core";
+import { formatNote, layoutPath, type Reference } from "@kinquiria/core";
 import { pdfjsTextExtractor } from "@kinquiria/harness";
 import { findOnPath } from "./manuscript-build.js";
 import type { Harness } from "./test-support.js";
@@ -30,8 +30,11 @@ export const PAPER = (body: string, head = "") =>
   `\\documentclass{article}\n\\usepackage{graphicx}\n${head}\\input{kq-generated/references}\n\\begin{document}\n${body}\n\\end{document}\n`;
 
 export function writeReference(h: Harness, reference: Reference, name: string): void {
-  mkdirSync(join(h.fixture.projectDir, "notes"), { recursive: true });
-  writeFileSync(join(h.fixture.projectDir, "notes", name), formatNote({ reference, body: "" }));
+  mkdirSync(layoutPath(h.fixture.projectDir, "notes"), { recursive: true });
+  writeFileSync(
+    layoutPath(h.fixture.projectDir, "notes", name),
+    formatNote({ reference, body: "" }),
+  );
 }
 
 /** A valid PNG of `size` by `size` grey pixels. */

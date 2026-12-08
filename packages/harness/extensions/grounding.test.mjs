@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { codeDelegate } from "../dist/delegation/code.js";
 import { CODE_MODE_PROMPT, GROUNDING_BRIEF } from "../dist/delegation/grounding.js";
 import { syncProject } from "../dist/index.js";
@@ -69,8 +70,8 @@ test("code_delegate loads the grounding pack into gentle-pi, bound to the resear
 test("the grounding pack is exactly the read-only tools plus propose_change and the project memory, bound to the research workspace", async () => {
   const research = mkdtempSync(join(tmpdir(), "gs-grounding-ws-"));
   try {
-    mkdirSync(join(research, "notes"));
-    writeFileSync(join(research, "notes/method.md"), "# Paris law\nda/dN = C (dK)^m with m = 3.\n");
+    mkdirSync(layoutPath(research, "notes"), { recursive: true });
+    writeFileSync(layoutPath(research, "notes", "method.md"), "# Paris law\nda/dN = C (dK)^m with m = 3.\n");
     await withEnv({ GS_GROUNDING_WORKSPACE: research, GS_GROUNDING_PROPOSALS: "proposals" }, async () => {
       const { pi, tools } = host();
       grounding(pi);
@@ -82,9 +83,9 @@ test("the grounding pack is exactly the read-only tools plus propose_change and 
       for (const tool of tools.values()) assert.equal(tool.parameters.properties.workspace, undefined, `${tool.name} takes no workspace: it is bound`);
       const hits = await tools.get("workspace_search").execute("c", { query: "Paris law" });
       assert.equal(hits.details.hits[0].id, "note:method");
-      const proposed = await tools.get("propose_change").execute("c", { target: "notes/code-findings.md", change: { type: "create", content: "m was 3.2 in the code" } });
+      const proposed = await tools.get("propose_change").execute("c", { target: layoutRelative("notes", "code-findings.md"), change: { type: "create", content: "m was 3.2 in the code" } });
       assert.equal(proposed.details.status, "pending");
-      assert.throws(() => readFileSync(join(research, "notes/code-findings.md")), "a finding is a proposal, never a written note");
+      assert.throws(() => readFileSync(layoutPath(research, "notes", "code-findings.md")), "a finding is a proposal, never a written note");
     });
   } finally { rmSync(research, { recursive: true, force: true }); }
 });

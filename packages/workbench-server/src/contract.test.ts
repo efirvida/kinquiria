@@ -490,6 +490,7 @@ test("every method's real response and every emitted event pass the protocol val
           text: "Changed",
           tags: ["fatigue"],
         });
+        await exercise("notes.list", {});
         const suggested = (await exercise("notes.tagSuggestions", {})) as {
           used: { label: string; count: number }[];
         };

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { admit, run, tamper } from "./kq-test-ledger.js";
 import {
   build,
@@ -192,7 +193,7 @@ test("passages: with a page, with none, of a project file, and of a source no li
 
 test("no references: every type answers an empty list", () =>
   withHarness(async (h) => {
-    mkdirSync(join(h.fixture.projectDir, "notes"), { recursive: true });
+    mkdirSync(layoutPath(h.fixture.projectDir, "notes"), { recursive: true });
     assert.deepEqual((await rows(h, "figure")).figures, []);
     assert.deepEqual((await rows(h, "table")).tables, []);
     assert.deepEqual((await rows(h, "value")).values, []);

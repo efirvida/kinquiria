@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { buildAnchor, formatAnnotation } from "@kinquiria/library";
 import { noteMarkdown } from "./notebook-notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
@@ -22,16 +23,16 @@ const item = (kind: "keyword" | "term" | "theme", id: string, label: string, res
 test("the suggestions are the tags in use and the selected vocabulary, counted, capped and offline", async () => {
   const dir = await mkdtemp(join(tmpdir(), "wb-note-tags-"));
   try {
-    await mkdir(join(dir, "notes", "sub"), { recursive: true });
+    await mkdir(layoutPath(dir, "notes", "sub"), { recursive: true });
     await writeFile(
-      join(dir, "notes", "a.md"),
+      layoutPath(dir, "notes", "a.md"),
       '---\nid: A\ntags: ["S–N curve", "fatigue"]\n---\nbody\n',
     );
     await writeFile(
-      join(dir, "notes", "sub", "b.md"),
+      layoutPath(dir, "notes", "sub", "b.md"),
       "---\ntitle: b\ntags:\n  - s-n curve\n  - creep\n---\n",
     );
-    await writeFile(join(dir, "notes", "c.md"), "# no front matter\n");
+    await writeFile(layoutPath(dir, "notes", "c.md"), "# no front matter\n");
     const service = createNoteTagsService({
       projectDir: dir,
       themes: () => [
@@ -89,7 +90,7 @@ test("a project with no notes has empty suggestions", async () => {
 test("the tags of notes in core's format (an annotation and a notebook note) are counted with a plain note's", async () => {
   const dir = await mkdtemp(join(tmpdir(), "wb-note-tags-new-"));
   try {
-    await mkdir(join(dir, "notes"), { recursive: true });
+    await mkdir(layoutPath(dir, "notes"), { recursive: true });
     const annotation = formatAnnotation({
       actor: { id: "human:ana" },
       project: "p",
@@ -103,9 +104,9 @@ test("the tags of notes in core's format (an annotation and a notebook note) are
       text: "words",
       tags: ["S–N curve", "a: b"],
     });
-    await writeFile(join(dir, "notes", "pdf.md"), annotation);
+    await writeFile(layoutPath(dir, "notes", "pdf.md"), annotation);
     await writeFile(
-      join(dir, "notes", "nb.md"),
+      layoutPath(dir, "notes", "nb.md"),
       noteMarkdown({
         title: "T",
         text: "",
@@ -114,7 +115,7 @@ test("the tags of notes in core's format (an annotation and a notebook note) are
         origin: { actor: { id: "human:ana" }, project: "p" },
       }),
     );
-    await writeFile(join(dir, "notes", "plain.md"), '---\ntags: ["fatigue"]\n---\n');
+    await writeFile(layoutPath(dir, "notes", "plain.md"), '---\ntags: ["fatigue"]\n---\n');
     const service = createNoteTagsService({
       projectDir: dir,
       themes: () => [],

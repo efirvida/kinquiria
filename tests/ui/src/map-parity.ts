@@ -1,6 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { LibraryApp } from "./library-app.ts";
+import { layoutPath, layoutRelative } from "@kinquiria/workbench-server";
 
 const NOTES: Record<string, string> = {
   "spectrum-loading-hypotheses": `---
@@ -43,7 +44,7 @@ const CANVAS = {
     text({ id: "ref", x: 588, y: 332, width: 216, height: 110 }, "Okonkwo 2019\n[[ref:thesis:S-0001]]"),
     text({ id: "claim", x: 410, y: 512, width: 236, height: 110 }, "[[C-004]]\nMean life to failure over 48 coupons, with the baseline layup for comparison."),
     text({ id: "fig", x: 410, y: 700, width: 190, height: 90 }, "Fig. 3 · S–N, 46 coupons"),
-    { id: "anch", type: "file", file: "notes/okonkwo-2019-p3-load-ratio.md", x: 0, y: 700, width: 272, height: 150 },
+    { id: "anch", type: "file", file: layoutRelative("notes", "okonkwo-2019-p3-load-ratio.md"), x: 0, y: 700, width: 272, height: 150 },
     text({ id: "n-r", x: 16, y: 512, width: 196, height: 100 }, "Is R constant across the whole spectrum? Check the test log."),
   ],
   edges: [
@@ -66,11 +67,11 @@ const SECOND = { nodes: [text({ id: "b3", x: 0, y: 0, width: 240, height: 90 }, 
 export async function seedMapParity(app: LibraryApp): Promise<void> {
   const project = app.fixture.projectDir;
   await rm(join(project, "maps", "fatigue.canvas"), { force: true });
-  await rm(join(project, "notes", "reading-okonkwo.md"), { force: true });
+  await rm(layoutPath(project, "notes", "reading-okonkwo.md"), { force: true });
   await mkdir(join(project, "maps"), { recursive: true });
-  await mkdir(join(project, "notes"), { recursive: true });
+  await mkdir(layoutPath(project, "notes"), { recursive: true });
   const canvas = (value: object) => `${JSON.stringify(value, null, "\t")}\n`;
   await writeFile(join(project, "maps", "bonded-joints-early-failure.canvas"), canvas(CANVAS));
   await writeFile(join(project, "maps", "test-programme-b3.canvas"), canvas(SECOND));
-  for (const [name, body] of Object.entries(NOTES)) await writeFile(join(project, "notes", `${name}.md`), body);
+  for (const [name, body] of Object.entries(NOTES)) await writeFile(layoutPath(project, "notes", `${name}.md`), body);
 }

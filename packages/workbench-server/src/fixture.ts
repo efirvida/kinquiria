@@ -10,14 +10,14 @@
  *   project/manuscript/main.tex     a title, three sections, one \cite (the key the thesis library gives S-0001) and \bibliography{refs}
  *   project/proposals               two agent proposals against main.tex: one stale, one fresh
  *   project/maps/fatigue.canvas     a JSON Canvas: text with wikilinks, two file nodes (one missing), a group, three edges
- *   project/notes/reading-okonkwo.md  the note one file node embeds: front matter with an anchor, and a heading
+ *   project/.kinquiria/notes/reading-okonkwo.md  the note one file node embeds: front matter with an anchor, and a heading
  *   project/data/coupons.csv        eight coupons: id, stress, cycles
  *   project/analysis/coupons.ipynb  a Python notebook: a Markdown cell, a code cell with a stored table result, a code cell with a stored error
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { layoutRelative } from "@kinquiria/core";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { proposeChange, registerPdfExtractor, writeProjectLibraryPath } from "@kinquiria/harness";
 import {
   ASSET_MEDIA_TYPE,
@@ -126,7 +126,7 @@ const NOTEBOOK_JSON = {
   nbformat: 4,
   nbformat_minor: 5,
 };
-const READING_NOTE = "notes/reading-okonkwo.md";
+const READING_NOTE = layoutRelative("notes", "reading-okonkwo.md");
 const READING_NOTE_MD = `---
 tags: [reading]
 anchor: thesis:S-0001#p3
@@ -153,7 +153,7 @@ const MAP_CANVAS = {
     {
       id: "gone",
       type: "file",
-      file: "notes/test-plan-b3.md",
+      file: layoutRelative("notes", "test-plan-b3.md"),
       x: 400,
       y: 240,
       width: 280,
@@ -502,7 +502,7 @@ export async function createFixtureProject(
 
   // A map, and the note one of its file nodes embeds; the other file node points at nothing.
   mkdirSync(join(projectDir, "maps"), { recursive: true });
-  mkdirSync(join(projectDir, "notes"), { recursive: true });
+  mkdirSync(layoutPath(projectDir, "notes"), { recursive: true });
   writeFileSync(join(projectDir, READING_NOTE), READING_NOTE_MD);
   writeFileSync(join(projectDir, MAP), serializeCanvas(MAP_CANVAS));
 

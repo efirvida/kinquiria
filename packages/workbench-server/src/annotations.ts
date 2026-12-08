@@ -1,12 +1,13 @@
 /**
  * Annotations on a PDF, kept as anchored notes (ADR-0056, ADR-0013 decision 8): one Markdown file per
- * annotation under the project's `notes/`, with the anchor in its front matter. The model and the
+ * annotation under the project's notes folder (the layout module's `notes`), with the anchor in its front matter. The model and the
  * file format are `@kinquiria/library`'s `annotations.ts`; this is the disk side. Every path goes
  * through the harness's `workspacePath`.
  */
 import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { basename, extname, join, relative, sep } from "node:path";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { workspacePath } from "@kinquiria/harness";
 import {
   type AnnotationRecord,
@@ -22,7 +23,6 @@ import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin } from "./notebook-notes.js";
 
-const NOTES = "notes";
 const MAX_NOTE_BYTES = 512 * 1024;
 const MAX_FILES = 5000;
 const MAX_DEPTH = 4;
@@ -41,7 +41,7 @@ export interface AnnotationsServiceOptions {
 const posix = (path: string) => path.split(sep).join("/");
 
 export function createAnnotationsService(options: AnnotationsServiceOptions) {
-  const notesDir = () => workspacePath(options.projectDir, NOTES);
+  const notesDir = () => layoutPath(options.projectDir, "notes");
 
   /** Every annotation file of the project, with its path relative to the project. */
   async function scan(): Promise<{ record: AnnotationRecord; path: string }[]> {
@@ -161,11 +161,11 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
         ("ref" in where ? (where.ref.split(":").pop() ?? "pdf") : basename(where.file, ".pdf")),
     );
     const name = `${stem}-p${anchor.page}-${id.slice(2)}.md`;
-    const target = workspacePath(options.projectDir, join(NOTES, name));
+    const target = workspacePath(options.projectDir, layoutRelative("notes", name));
     await mkdir(notesDir(), { recursive: true });
     await writeAtomic(target, formatAnnotation(record));
     options.changed();
-    return { annotation: wire(record, posix(join(NOTES, name)), anchor.asset) };
+    return { annotation: wire(record, layoutRelative("notes", name), anchor.asset) };
   }
 
   async function find(id: string) {

@@ -4,7 +4,7 @@ import { buildContextCard, buildWorkspaceIndex, WORKSPACE_KINDS, workspaceNeighb
 const string = { type: "string", minLength: 1 };
 const where = {
   workspace: { ...string, description: "Explicit authorized local workspace root" },
-  notesDir: { ...string, description: "Workspace-relative notes directory; notes when omitted" },
+  notesDir: { ...string, description: "Workspace-relative notes directory; the project's notes folder when omitted" },
   proposalsRoot: { ...string, description: "Workspace-relative proposals directory, for example research/proposals" },
   ledgerRoot: { ...string, description: "Existing ledger directory inside the workspace" },
   libraryRoot: { ...string, description: "Existing library directory inside the workspace" },
