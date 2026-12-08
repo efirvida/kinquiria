@@ -17,8 +17,11 @@ interface Exchange {
   response: unknown;
 }
 
-/** Every method the manuscript viewer is allowed to use: app, files and manuscript only (and no agent). */
-const ALLOWED = /^(app|files|manuscript|tasks|project|routing|vocabulary)\.|^settings\.get$/;
+/**
+ * Every method the manuscript viewer is allowed to use: app, files and manuscript (and no agent), and
+ * `reader.open`, by which its PDF pane opens the built PDF with the Reader's pages.
+ */
+const ALLOWED = /^(app|files|manuscript|tasks|project|routing|vocabulary)\.|^settings\.get$|^reader\.open$/;
 const FILE = "manuscript/main.tex";
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
@@ -121,6 +124,11 @@ test("every request and event of a walk through the manuscript viewer honours th
     const body = response as { ok: boolean; result?: unknown; error?: { code: string; data?: unknown } };
     if (body.ok) expect(validateResult(method, body.result), `result of ${method}`).toEqual([]);
     else {
+      // The pane asks for the PDF beside the .tex and is refused while there is none: that is how it knows.
+      if (method === "reader.open") {
+        expect(body.error?.code).toBe("not_found");
+        continue;
+      }
       // The one refusal this walk provokes: a conflict, which names the current revision as data.
       expect(method).toBe("files.write");
       expect(body.error?.code).toBe("conflict");

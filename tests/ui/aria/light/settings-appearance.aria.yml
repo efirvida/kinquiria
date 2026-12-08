@@ -36,7 +36,8 @@
     - link "Environments":
       - /url: "#/environments"
     - link "Permissions and sandbox" [disabled]
-    - link "Editor and LaTeX" [disabled]
+    - link "Editor and LaTeX":
+      - /url: "#/settings/latex"
     - link "Appearance":
       - /url: "#/settings/appearance"
     - link "Notifications":
