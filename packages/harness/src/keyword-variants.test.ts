@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import {
   type DecisionPort,
   type KeywordSource,
@@ -375,8 +376,9 @@ describe("proposeVariantsInLibrary (what the tool runs)", () => {
 
   it("refuses to propose into a library that the project marks read-only", async (t) => {
     const root = library(t);
+    mkdirSync(layoutPath(root, "applicationFolder"), { recursive: true });
     writeFileSync(
-      join(root, "libraries.json"),
+      layoutPath(root, "librarySelection"),
       JSON.stringify({ resolution: ["thesis"], policies: { thesis: { read_only: true } } }),
     );
     await assert.rejects(

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-import { layoutPath } from "./layout.js";
+import { layoutPath, MIGRATION_JOURNAL } from "./layout.js";
 import { projectState } from "./project-state.js";
 
 const made: string[] = [];
@@ -41,6 +41,17 @@ describe("what a folder is to the application", () => {
     assert.equal(projectState(hidden), "legacy");
     mkdirSync(join(root, ".kinquiria"));
     writeFileSync(layoutPath(root, "projectFile"), "schema: x\n");
+    assert.equal(projectState(root), "project");
+  });
+
+  it("is legacy while a migration has begun and not finished, whatever else is in the folder", () => {
+    const root = folder();
+    mkdirSync(join(root, ".kinquiria", "migration"), { recursive: true });
+    writeFileSync(layoutPath(root, "projectFile"), "schema: x\n");
+    assert.equal(projectState(root), "project");
+    writeFileSync(join(root, MIGRATION_JOURNAL), "{}");
+    assert.equal(projectState(root), "legacy");
+    rmSync(join(root, MIGRATION_JOURNAL));
     assert.equal(projectState(root), "project");
   });
 });

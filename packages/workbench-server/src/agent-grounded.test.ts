@@ -659,7 +659,7 @@ test("citations persist with the session; a source whose text asset changed is s
       assert.equal(stale.citations[0]?.quoteHash, cited.quoteHash);
       // The exact call is in the log, not in the transcript.
       const log = readFileSync(
-        join(rig.projectDir, ".workbench", "sessions", `${sessionId}.log.jsonl`),
+        layoutPath(rig.projectDir, "sessions", `${sessionId}.log.jsonl`),
         "utf8",
       );
       assert.match(log, /"tool":"library_retrieve"/);
@@ -691,7 +691,7 @@ test("a reopened grounded session keeps its scope, its handles and its counter",
         [true, false, false],
       );
       const file = JSON.parse(
-        readFileSync(join(rig.projectDir, ".workbench", "sessions", `${sessionId}.json`), "utf8"),
+        readFileSync(layoutPath(rig.projectDir, "sessions", `${sessionId}.json`), "utf8"),
       );
       assert.deepEqual(file.grounded, { libraries: ["thesis"], notes: false });
       assert.ok(file.registry.length > 0);

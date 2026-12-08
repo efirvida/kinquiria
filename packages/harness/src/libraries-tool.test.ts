@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
@@ -162,8 +163,7 @@ test("cross-library search uses each library's persisted index, accepts queries 
   }
   for (const report of result.libraries) assert.equal(report.vectorEngine, "none");
   assert.ok(
-    readdirSync(join(dir, ".workbench", "retrieval")).filter((f) => f.endsWith(".sqlite")).length >=
-      2,
+    readdirSync(layoutPath(dir, "retrieval")).filter((f) => f.endsWith(".sqlite")).length >= 2,
   );
 });
 

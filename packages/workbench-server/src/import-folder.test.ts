@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { loadCatalogState, readAsset, sha256Bytes } from "@kinquiria/library";
 import type { FolderImportTask as Task } from "./protocol.js";
 import { errorOf, withHarness } from "./test-support.js";
@@ -367,7 +368,7 @@ const fileOf = (task: Task, path: string) => {
 };
 
 /** The documents to review hold the PDFs of an import until a person promotes them (S14, T61). */
-const inboxOf = (projectDir: string) => join(projectDir, ".workbench", "imports");
+const inboxOf = (projectDir: string) => layoutPath(projectDir, "imports");
 
 const PAPERS_PDFS = [
   "papers/new-a.pdf",

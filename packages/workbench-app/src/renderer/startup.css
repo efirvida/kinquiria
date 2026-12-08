@@ -2,6 +2,7 @@
 
 @import url("../../../../docs/design/mockups/startup.css");
 @import url("../../../../docs/design/mockups/startup-failed.css");
+@import url("../../../../docs/design/mockups/startup-migrate.css");
 
 /* Start: the original start.html stylesheet, scoped by its screen classes. */
 .start { flex: 1; min-height: 0; overflow: auto; display: flex; }

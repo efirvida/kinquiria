@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import {
   changeSelection,
   listSelection,
@@ -19,7 +20,9 @@ function workspace(t: { after(fn: () => void): void }) {
   return dir;
 }
 const lines = (dir: string) =>
-  readFileSync(join(dir, ".workbench/selection/selection.jsonl"), "utf8").trim().split("\n");
+  readFileSync(layoutPath(dir, "selection", "selection.jsonl"), "utf8")
+    .trim()
+    .split("\n");
 
 test("the selection is an append-only log; the current set is its fold", async (t) => {
   const dir = workspace(t);

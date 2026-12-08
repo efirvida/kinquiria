@@ -40,7 +40,10 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(workspace, { recursive: true, force: true }));
 const yaml = () => layoutPath(workspace, "projectFile");
-const legacy = () => join(workspace, "libraries.json");
+const legacy = () => {
+  mkdirSync(layoutPath(workspace, "applicationFolder"), { recursive: true });
+  return layoutPath(workspace, "librarySelection");
+};
 const author = (libraries: unknown[], extra = "") => {
   mkdirSync(layoutPath(workspace, "applicationFolder"), { recursive: true });
   writeFileSync(

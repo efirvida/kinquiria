@@ -3,7 +3,7 @@ import { join, posix } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { fakeKernel, openApp, test, watch } from "./library-app.ts";
 import { seedNotebookParity } from "./notebook-parity.ts";
-import { layoutRelative } from "@kinquiria/workbench-server";
+import { layoutPath, layoutRelative } from "@kinquiria/workbench-server";
 
 /**
  * The notebook as a place to work (notebook-dock.html): run with Ctrl+Enter or Shift+Enter, line numbers and the
@@ -189,7 +189,7 @@ test.describe("making notes and keeping outputs", () => {
     await expect(kept.locator(".captured-hash")).toHaveText(/^[0-9a-f]{8}$/);
     // The file is in the project, next to a sidecar that says what it is and where it came from.
     expect(existsSync(project(app, "artifacts/fatigue-sn-fit-cell-3-output-2.svg"))).toBe(true);
-    const sidecar = JSON.parse(readFileSync(project(app, "artifacts/fatigue-sn-fit-cell-3-output-2.svg.artifact.json"), "utf8"));
+    const sidecar = JSON.parse(readFileSync(layoutPath(app.fixture.projectDir, "keptOutputRecords", "fatigue-sn-fit-cell-3-output-2.svg.artifact.json"), "utf8"));
     expect(sidecar).toMatchObject({ kind: "figure", mime: "image/svg+xml", source: { notebook: "analysis/fatigue-sn-fit.ipynb", cellId: "fit", output: 1 } });
     expect(sidecar.hash).toMatch(/^sha256:[0-9a-f]{64}$/);
     // It is no longer offered, and a note from the figure embeds the kept file.

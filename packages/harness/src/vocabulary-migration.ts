@@ -27,7 +27,7 @@ import {
 } from "node:fs";
 import { basename, join } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import { layoutRelative } from "@kinquiria/core";
+import { layoutPath, layoutRelative, VOCABULARY_ARCHIVE_PREFIX } from "@kinquiria/core";
 import { workspacePath } from "./pdf.js";
 import { readProject } from "./project.js";
 import { listConcepts } from "./vocabulary.js";
@@ -290,7 +290,8 @@ function planAll(project: string, libraries: readonly VocabularyMigrationLibrary
     string,
     { forms: readonly string[]; route: ReturnType<typeof route> }
   >();
-  for (const concept of listConcepts(project)) {
+  // The library API takes a root with `vocabulary/` in it: for the project that root is its application folder.
+  for (const concept of listConcepts(layoutPath(project, "applicationFolder"))) {
     const r = route(libraries, concept.forms);
     conceptRoutes.set(concept.id, { forms: concept.forms, route: r });
     leftovers("concept", concept.id, concept.preferredLabel, r);
@@ -618,7 +619,7 @@ export async function runVocabularyMigration(
 }
 
 /**
- * Move the project's own vocabulary files into `<project>/vocabulary-migrated-<ts>/` (nothing is deleted).
+ * Move the project's own vocabulary files into `<project>/.kinquiria/vocabulary-migrated-<ts>/` (nothing is deleted).
  * Refuses while the plan has something that can still move. Leftovers that cannot move (forms of no
  * library, records that need a read-only library, conflicts) also refuse, listed in the message, unless
  * the person acknowledges them; the archive then holds `leftovers.txt` saying what was left.
@@ -640,7 +641,11 @@ export async function cleanupProjectVocabulary(
     throw new VocabularyMigrationIncomplete(
       `${leftovers.length} record(s) are not migrated and would be archived with the project files: ${text.slice(0, 10).join("; ")}${text.length > 10 ? `; and ${text.length - 10} more` : ""}`,
     );
-  const folder = `vocabulary-migrated-${input.ts.replace(/[^0-9A-Za-z]/g, "")}`;
+  // The archive is the application's own record, so it goes inside the application's folder (ADR-0067 d.1).
+  const folder = layoutRelative(
+    "applicationFolder",
+    `${VOCABULARY_ARCHIVE_PREFIX}${input.ts.replace(/[^0-9A-Za-z]/g, "")}`,
+  );
   const archived: string[] = [];
   for (const [name, file] of Object.entries(PROJECT_FILES)) {
     const from = join(project, file);

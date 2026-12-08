@@ -1,3 +1,4 @@
+import { layoutPath } from "@kinquiria/workbench-server";
 import { execFileSync } from "node:child_process";
 import { accessSync, constants, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
@@ -101,7 +102,7 @@ test("the engine for builds is saved in the project and the next build uses it",
   // An engine that is not installed cannot be chosen.
   await expect(engine.locator("option", { hasText: "LuaLaTeX" })).toBeDisabled();
   await engine.selectOption("xelatex");
-  const settings = join(app.fixture.projectDir, ".workbench", "settings.json");
+  const settings = layoutPath(app.fixture.projectDir, "settings");
   await expect.poll(() => (JSON.parse(readFileSync(settings, "utf8")) as { values: Record<string, string> }).values["manuscript.engine"]).toBe("xelatex");
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Engine for builds" })).toHaveValue("xelatex");

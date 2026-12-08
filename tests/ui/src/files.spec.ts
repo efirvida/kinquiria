@@ -259,7 +259,7 @@ test("the tree follows the WAI-ARIA keys: arrows, Home, End and Enter", async ({
   await expect(item(page, "data/")).toHaveAttribute("aria-expanded", "false");
   // The last entry is the last folder of the fixture: the descriptor is in the hidden folder, which the tree never lists.
   await page.keyboard.press("End");
-  await expect(focused).toHaveAccessibleName(named("proposals/"));
+  await expect(focused).toHaveAccessibleName(named("papers/"));
   await page.keyboard.press("Home");
   // Home lands on the first entry, whatever the fixture adds; then step to bin/.
   await expect(tree(page).getByRole("treeitem").first()).toBeFocused();

@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { headlessUiCompat } from "@kinquiria/driver";
 import { type NotebookPort, notebookTools } from "@kinquiria/harness";
 import { InvalidParams } from "./errors.js";
@@ -46,7 +47,7 @@ describe("the remembered notebook permissions", () => {
     assert.equal(store.allows("edit", "zzz.ipynb"), true, "project covers every notebook");
     assert.equal(statSync(join(dir, "config", "notebook-permissions.json")).mode & 0o777, 0o600);
     assert.match(
-      readFileSync(join(dir, "project", ".workbench", "notebook-permissions.json"), "utf8"),
+      readFileSync(layoutPath(join(dir, "project"), "notebookPermissions"), "utf8"),
       /a\.ipynb/,
     );
   });
@@ -84,8 +85,8 @@ describe("the remembered notebook permissions", () => {
   });
 
   it("treats a damaged file as 'not remembered', so the person is asked", () => {
-    mkdirSync(join(dir, "project", ".workbench"), { recursive: true });
-    writeFileSync(join(dir, "project", ".workbench", "notebook-permissions.json"), "{ nope");
+    mkdirSync(layoutPath(join(dir, "project"), "applicationFolder"), { recursive: true });
+    writeFileSync(layoutPath(join(dir, "project"), "notebookPermissions"), "{ nope");
     assert.equal(open().allows("edit", "a.ipynb"), false);
   });
 });

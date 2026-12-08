@@ -36,7 +36,6 @@
     - treeitem "manuscript/" [level=1]
     - treeitem "maps/" [level=1]
     - treeitem "papers/" [level=1]
-    - treeitem "proposals/" [level=1]
   - text: Outline
   - list "Outline of main.tex":
     - listitem:

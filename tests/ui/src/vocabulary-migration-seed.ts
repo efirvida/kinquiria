@@ -1,3 +1,4 @@
+import { layoutPath } from "@kinquiria/workbench-server";
 import { importBibliography } from "./bibliography-seed.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,9 +17,9 @@ export async function seedLegacyVocabulary(app: LibraryApp): Promise<void> {
     "@article{m, title={Migration}, doi={10.5555/migrate}, keywords={fem; finite element method; fatigue}}",
   );
   await importBibliography(app, "migrate.bib", "thesis");
-  mkdirSync(join(app.fixture.projectDir, "vocabulary"), { recursive: true });
+  mkdirSync(layoutPath(app.fixture.projectDir, "vocabulary"), { recursive: true });
   writeFileSync(
-    join(app.fixture.projectDir, "vocabulary/concepts.jsonl"),
+    layoutPath(app.fixture.projectDir, "vocabulary", "concepts.jsonl"),
     `${JSON.stringify({
       type: "concept.bound",
       conceptId: "C-0001",

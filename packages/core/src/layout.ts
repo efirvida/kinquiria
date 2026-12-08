@@ -5,12 +5,10 @@ import { join } from "node:path";
  * project: the application's hidden folder and every path in it, and the defaults for where new things go.
  * Callers ask for an entry; none of them writes `notes/` or `.workbench/` as a string.
  *
- * Two tables of the same entries exist on purpose. `LEGACY_LAYOUT` is the layout of the projects made before
- * ADR-0067; `ADOPTED_LAYOUT` is the layout the ADR decides. `ACTIVE` is what the code uses: the legacy path of
- * every entry, except the entries listed in `ADOPTED_ENTRIES`, which take their adopted path. Each unit of
- * phase L that rewrites the consumers of some entries adds them to that list (one line, tested); when the list
- * holds every entry, `ACTIVE` is `ADOPTED_LAYOUT` and the migration (L6), which moves every entry from its
- * `LEGACY_LAYOUT` path to its `ADOPTED_LAYOUT` path, has nothing left to wait for.
+ * Two tables of the same entries exist on purpose. `ADOPTED_LAYOUT` is the layout the ADR decides and the one every
+ * caller gets. `LEGACY_LAYOUT` is the layout of the projects made before ADR-0067: it is read by `projectState`
+ * (what an old project looks like) and by the migration (L6), which moves each entry from its `LEGACY_LAYOUT` path
+ * to its `ADOPTED_LAYOUT` path. The two tables are the only list of what moves.
  *
  * Paths are project-relative with `/`, never absolute, so they can be stored and compared.
  */
@@ -110,31 +108,23 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   keptOutputRecords: ".kinquiria/kept-outputs",
 });
 
+/** The layout the code uses (ADR-0067). The legacy table is only what the migration reads. */
+const ACTIVE: LayoutTable = ADOPTED_LAYOUT;
+
 /**
- * The entries already moved to the adopted layout. L2: the folder and the descriptor (a project is a folder with
- * `.kinquiria/project.yaml`, ADR-0067 d.2). L3: the notes (d.4). The others follow with their units (L4/L5, L7).
+ * The folder the old vocabulary clean-up archives the project's own vocabulary files into is `<prefix><time>`. Before
+ * ADR-0067 it was made at the project root; now it is made inside the application's folder, and the migration moves
+ * the old ones there.
  */
-export const ADOPTED_ENTRIES: readonly LayoutEntry[] = Object.freeze([
-  "applicationFolder",
-  "projectFile",
-  "notes",
-]);
+export const VOCABULARY_ARCHIVE_PREFIX = "vocabulary-migrated-";
 
-/** A table that takes the adopted path for the entries named, and the legacy path for the rest. */
-export function composeLayout(adopted: readonly LayoutEntry[]): LayoutTable {
-  const moved = new Set(adopted);
-  return Object.freeze(
-    Object.fromEntries(
-      (Object.keys(LEGACY_LAYOUT) as LayoutEntry[]).map((entry) => [
-        entry,
-        moved.has(entry) ? ADOPTED_LAYOUT[entry] : LEGACY_LAYOUT[entry],
-      ]),
-    ) as unknown as LayoutTable,
-  );
-}
-
-/** The layout the code uses. */
-const ACTIVE: LayoutTable = composeLayout(ADOPTED_ENTRIES);
+/**
+ * Where the migration of an old project keeps what it needs (ADR-0067 d.8), inside the application's folder: while
+ * it runs, `journal.json` (the plan and how far it got); after it, `record.json` (what moved and what was rewritten)
+ * and `backup/` (every file it rewrote, as it was). A project that has a journal has an unfinished migration.
+ */
+export const MIGRATION_FOLDER = `${ADOPTED_LAYOUT.applicationFolder}/migration`;
+export const MIGRATION_JOURNAL = `${MIGRATION_FOLDER}/journal.json`;
 
 export const LAYOUT_ENTRIES = Object.freeze(Object.keys(LEGACY_LAYOUT) as LayoutEntry[]);
 

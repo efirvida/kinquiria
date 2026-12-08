@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { changeSelection } from "./project-selection.js";
 import { bindForms } from "./vocabulary.js";
 import {
@@ -196,7 +197,9 @@ test("one database holds every library of the path, keyed by library", async (t)
   assert.deepEqual(m.keyword("lab", "fatigue").cited, []);
   assert.deepEqual(where(m.keyword("lab", "fatigue crack")), ["notes/a.txt"]);
   m.close();
-  const derived = readdirSync(join(p.dir, ".workbench")).filter((n) => n.endsWith(".sqlite"));
+  const derived = readdirSync(layoutPath(p.dir, "applicationFolder")).filter((n) =>
+    n.endsWith(".sqlite"),
+  );
   assert.deepEqual(derived, ["project-index.sqlite"]);
 });
 
@@ -227,11 +230,11 @@ test("a change in the places or in the vocabulary is seen at once", async (t) =>
   m.close();
 });
 
-test("the index lives in the project's .workbench and never inside a library", async (t) => {
+test("the index lives in the project's application folder and never inside a library", async (t) => {
   const p = await project(t);
   p.open().close();
-  assert.equal(projectIndexPath(p.dir), join(p.dir, ".workbench", "project-index.sqlite"));
-  assert.equal(existsSync(join(p.root, ".workbench")), false);
+  assert.equal(projectIndexPath(p.dir), layoutPath(p.dir, "projectIndex"));
+  assert.equal(existsSync(layoutPath(p.root, "applicationFolder")), false);
   assert.deepEqual(readdirSync(join(p.root, "vocabulary")).sort(), [
     "concepts.jsonl",
     "taxonomy.jsonl",

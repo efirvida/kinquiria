@@ -1,3 +1,4 @@
+import { layoutPath } from "@kinquiria/workbench-server";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
@@ -105,7 +106,7 @@ test("the Keywords screen shows the vocabulary migration, and the normal list re
   await expect(page.locator("#vm-banner h2")).toHaveText("Old files archived");
   await expect(page.locator("#vm-banner-text")).toContainText("vocabulary-migrated-");
   await expect(page.locator("#vm-banner-text")).toContainText("Nothing was deleted.");
-  expect(existsSync(join(app.fixture.projectDir, "vocabulary/concepts.jsonl"))).toBe(false);
+  expect(existsSync(layoutPath(app.fixture.projectDir, "vocabulary", "concepts.jsonl"))).toBe(false);
   await expect(page.getByRole("toolbar", { name: "Keyword filters" })).toBeVisible();
   await expect(page.getByRole("table", { name: /^Keywords in / })).toBeVisible();
   await expect(dock.getByRole("tab", { name: "Keyword", exact: true })).toBeVisible();

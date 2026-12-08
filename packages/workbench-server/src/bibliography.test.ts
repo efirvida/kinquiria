@@ -4,6 +4,7 @@ import { chmod, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { GENERATED_MARK } from "./bibliography.js";
 import type { Harness } from "./test-support.js";
 import { withHarness } from "./test-support.js";
@@ -33,7 +34,7 @@ exit "\${FAKE_EXIT:-0}"
 const MAIN = (h: Harness) => join(h.fixture.projectDir, h.fixture.manuscript);
 const REFS = (h: Harness) => join(h.fixture.projectDir, "manuscript", "refs.bib");
 const SEEN = (h: Harness) =>
-  join(h.fixture.projectDir, ".workbench", "build", "manuscript", "main", "seen-refs.bib");
+  layoutPath(h.fixture.projectDir, "build", "manuscript", "main", "seen-refs.bib");
 
 async function withBuild(
   run: (h: Harness) => Promise<void>,
@@ -68,7 +69,7 @@ test("rows of library.sources carry one citation key each, unique across librari
     const again = await h.call("library.sources", { libraryId: "lab-shared" });
     for (const row of again.rows) assert.equal(row.citeKey, byRef.get(row.qualifiedRef));
     const stored = JSON.parse(
-      readFileSync(join(h.fixture.projectDir, ".workbench", "citation-keys.json"), "utf8"),
+      readFileSync(layoutPath(h.fixture.projectDir, "citationKeys"), "utf8"),
     ) as { keys: Record<string, { key: string }> };
     assert.equal(stored.keys["thesis:S-0001"]?.key, "adaptive");
     assert.equal(Object.keys(stored.keys).length, 18);

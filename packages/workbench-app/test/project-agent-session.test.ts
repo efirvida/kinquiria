@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createWorkbenchServer } from "@kinquiria/workbench-server";
+import { createWorkbenchServer, layoutPath } from "@kinquiria/workbench-server";
 import { createProjectLifecycle } from "../src/main/project-lifecycle.ts";
 import { makeProject } from "./project-folder.ts";
 
@@ -101,7 +101,7 @@ test("A/B/A switches flush and recover separate public agent sessions and restor
   await new Promise((resolve) => setImmediate(resolve));
   const resumed = defined(prompts.at(-1));
   assert.equal(resumed.project, a);
-  assert.equal(resumed.dir, join(a, ".workbench", "sessions", "pi"));
+  assert.equal(resumed.dir, layoutPath(a, "sessions", "pi"));
   assert.match(resumed.text, /Only A knows alpha/);
   assert.doesNotMatch(resumed.text, /beta/);
   await call("project.open", { path: b });

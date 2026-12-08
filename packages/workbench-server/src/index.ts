@@ -1,5 +1,5 @@
 /** The layout module is re-exported so a test of the whole application names project paths as the code does. */
-export { layoutPath, layoutRelative } from "@kinquiria/core";
+export { ADOPTED_LAYOUT, LEGACY_LAYOUT, layoutPath, layoutRelative } from "@kinquiria/core";
 export { type AgentOptions, parseAgentScript, scriptAgent } from "./agent.js";
 export { type RefusingHttp, refusingHttp } from "./discover.js";
 export { createFixtureProject, type FixtureProject } from "./fixture.js";

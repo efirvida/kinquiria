@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -12,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath } from "@kinquiria/workbench-server";
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import {
   appDataDirectory,
   createProjectLifecycle,
@@ -396,6 +399,116 @@ test("a project of the layout before ADR-0067 is answered with a migration messa
     assert.deepEqual(readdirSync(path).sort(), before);
   }
   assert.equal(existsSync(join(old, ".kinquiria")), false);
+  assert.equal(f.started.length, 0);
+});
+
+/** A project as the application wrote it before ADR-0067. */
+function legacy(path: string) {
+  writeFileSync(
+    join(path, "project.yaml"),
+    "schema: kinquiria.project/1\nproject:\n  id: old-0001\n  title: Old\nlocations:\n  notes: { path: notes }\n",
+  );
+  mkdirSync(join(path, "notes"));
+  writeFileSync(join(path, "notes", "a.md"), "![f](../artifacts/f.png)\n");
+  mkdirSync(join(path, ".workbench"));
+  writeFileSync(join(path, ".workbench", "settings.json"), "{}\n");
+  mkdirSync(join(path, "analysis"));
+  writeFileSync(join(path, "analysis", "run.ipynb"), "{}\n");
+}
+const tree = (path: string): string[] =>
+  readdirSync(path, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? [entry.name, ...tree(join(path, entry.name)).map((name) => `${entry.name}/${name}`)]
+      : [entry.name],
+  );
+
+test("an old-layout project says what migrating it would do, and writes nothing", async (t) => {
+  const f = await fixture(t);
+  const old = f.plain("Old");
+  legacy(old);
+  const before = tree(old).sort();
+  const migration = await f.ok<Methods["project.migration"]["result"]>("project.migration", {
+    path: old,
+  });
+  assert.equal(migration.name, "Old");
+  assert.equal(migration.resuming, false);
+  assert.deepEqual(migration.blockers, []);
+  assert.deepEqual(
+    migration.moves.map((m) => [m.label, m.from, m.to, m.files]),
+    [
+      ["Notes", "notes", ".kinquiria/notes", 1],
+      ["Settings, searches and indexes", ".workbench", ".kinquiria", 1],
+      ["Project descriptor", "project.yaml", ".kinquiria/project.yaml", 1],
+    ],
+  );
+  assert.deepEqual(
+    migration.rewrites.map((r) => [r.label, r.files, r.changes]),
+    [
+      ["Folder paths in the project descriptor", 1, 1],
+      ["Figure links in notes", 1, 1],
+    ],
+  );
+  assert.deepEqual(migration.untouched, ["analysis"]);
+  assert.deepEqual(tree(old).sort(), before);
+  failure(
+    await f.call("project.migration", { path: f.folder("Fresh") }),
+    "invalid_project",
+    "This project does not need to be migrated.",
+  );
+});
+
+test("migrating an old-layout project moves it and then opens it", async (t) => {
+  const f = await fixture(t);
+  const old = f.plain("Old");
+  legacy(old);
+  const session = await f.ok("project.migrate", { path: old });
+  assert.equal(session.active?.path, realpathSync(old));
+  assert.equal(f.started.length, 1);
+  assert.deepEqual(readdirSync(old).sort(), [".kinquiria", "analysis"]);
+  assert.ok(existsSync(join(old, ".kinquiria", "notes", "a.md")));
+  assert.match(
+    readFileSync(join(old, ".kinquiria", "project.yaml"), "utf8"),
+    /path: \.kinquiria\/notes/,
+  );
+  assert.ok(existsSync(join(old, ".kinquiria", "migration", "record.json")));
+  // It is a project now: opening it again does not ask to migrate.
+  await f.ok("project.open", { path: old });
+});
+
+test("a project that cannot be migrated is left as it is and the answer says why", async (t) => {
+  const f = await fixture(t);
+  const old = f.plain("Old");
+  legacy(old);
+  mkdirSync(join(old, ".kinquiria", "notes"), { recursive: true });
+  const before = tree(old).sort();
+  failure(
+    await f.call("project.migrate", { path: old }),
+    "migration_blocked",
+    "This project cannot be migrated. .kinquiria/notes already exists, and nothing is overwritten. Nothing in the folder was changed.",
+  );
+  assert.deepEqual(tree(old).sort(), before);
+  assert.equal(f.started.length, 0);
+});
+
+test("a migration that fails puts the folder back and says so", {
+  skip: process.getuid?.() === 0,
+}, async (t) => {
+  const f = await fixture(t);
+  const old = f.plain("Old");
+  legacy(old);
+  const before = tree(old).sort();
+  chmodSync(old, 0o555);
+  let response: Awaited<ReturnType<typeof f.call>>;
+  try {
+    response = await f.call("project.migrate", { path: old });
+  } finally {
+    chmodSync(old, 0o755);
+  }
+  assert.equal(response.ok, false);
+  const error = (response as { error: { code: string; message: string } }).error;
+  assert.equal(error.code, "migration_failed");
+  assert.match(error.message, /^The migration failed: .*Nothing in the folder was changed\.$/);
+  assert.deepEqual(tree(old).sort(), before);
   assert.equal(f.started.length, 0);
 });
 

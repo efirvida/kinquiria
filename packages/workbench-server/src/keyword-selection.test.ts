@@ -77,9 +77,9 @@ test("a project selects keywords, terms and themes by qualified reference, and r
     assert.deepEqual(listed.counts.keywords, { selected: 1, cited: 0, inProject: 1 });
     assert.deepEqual(listed.counts.terms, { selected: 1, cited: 0, inProject: 1 });
     // The log is a plain append-only file of the project, not of a library.
-    const log = join(h.fixture.projectDir, ".workbench/selection/selection.jsonl");
+    const log = layoutPath(h.fixture.projectDir, "selection", "selection.jsonl");
     assert.equal(readFileSync(log, "utf8").trim().split("\n").length, 3);
-    assert.equal(existsSync(join(h.fixture.thesisRoot, ".workbench")), false);
+    assert.equal(existsSync(layoutPath(h.fixture.thesisRoot, "applicationFolder")), false);
 
     const removed = await h.call("keywords.selection.remove", {
       items: [kw("meshe"), kw("solver")],
@@ -106,7 +106,7 @@ test("an unknown library or item is refused and nothing is written", () =>
         "unknown_item",
       );
     assert.equal(
-      existsSync(join(h.fixture.projectDir, ".workbench/selection/selection.jsonl")),
+      existsSync(layoutPath(h.fixture.projectDir, "selection", "selection.jsonl")),
       false,
     );
     for (const items of [[], Array.from({ length: 201 }, () => kw("meshe"))])
@@ -148,7 +148,7 @@ test("the older project keywords count as selected without being rewritten, and 
     await h.call("keywords.project.add", {
       labels: [{ label: "Meshes" }, { label: "Unmatched thing" }],
     });
-    const base = join(h.fixture.projectDir, ".workbench/keywords/base.json");
+    const base = layoutPath(h.fixture.projectDir, "keywords", "base.json");
     const before = readFileSync(base, "utf8");
     const listed = await h.call("keywords.selection.list", {});
     assert.deepEqual(
@@ -289,7 +289,7 @@ test("deleting the derived index and asking again gives the same answers", () =>
         concepts: await h.call("vocabulary.concepts.list", { libraryId: "thesis" }),
       });
       const before = await ask();
-      const file = join(h.fixture.projectDir, ".workbench/project-index.sqlite");
+      const file = layoutPath(h.fixture.projectDir, "projectIndex");
       assert.equal(existsSync(file), true);
       rmSync(file);
       assert.deepEqual(await ask(), before);

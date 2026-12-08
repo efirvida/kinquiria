@@ -47,7 +47,7 @@ test("YAML selection retains unavailable IDs and ignores stale legacy after conv
         defined(defined(descriptor.libraries)[1]),
       ],
     });
-    const legacy = join(fixture.projectDir, "libraries.json");
+    const legacy = layoutPath(fixture.projectDir, "librarySelection");
     const stale = JSON.stringify({ resolution: ["thesis"] });
     writeFileSync(legacy, stale);
     const listed = await call("library.libraries", {});
@@ -228,7 +228,7 @@ test("library.path.save writes the order and policies, validates, and leaves a r
       readProject(fixture.projectDir)?.libraries?.map((l) => l.id),
       ["lab-shared", "thesis"],
     );
-    assert.equal(existsSync(join(fixture.projectDir, "libraries.json")), false);
+    assert.equal(existsSync(layoutPath(fixture.projectDir, "librarySelection")), false);
     assert.equal((await call("library.sources", {})).rows[0]?.qualifiedRef, "lab-shared:S-0001");
     const announced = events.filter((e) => e.event === "library.changed");
     assert.deepEqual(announced, [{ event: "library.changed", data: { libraryId: "lab-shared" } }]);
@@ -440,7 +440,7 @@ test("unstamped matching YAML and legacy read_only reject imports without rewrit
     createLibrary({ root, id: "papers", name: "Papers", ts: "2026-10-26T00:00:00Z" });
     registerLibrary({ registry, root });
     const yaml = layoutPath(workspace, "projectFile");
-    const legacy = join(workspace, "libraries.json");
+    const legacy = layoutPath(workspace, "librarySelection");
     mkdirSync(dirname(yaml), { recursive: true });
     writeFileSync(
       yaml,
@@ -454,7 +454,7 @@ test("unstamped matching YAML and legacy read_only reject imports without rewrit
     const service = createLibraryService({
       projectDir: workspace,
       registry,
-      defaultLibraryRoot: "library",
+      defaultLibraryRoot: layoutPath(workspace, "defaultLibrary"),
       libraryHome: join(dir, "libraries"),
       now: () => new Date("2026-10-26T00:00:00Z"),
       changed: () => {
@@ -502,7 +502,7 @@ test("unstamped matching YAML and legacy read_only reject imports without rewrit
 
 test("a project without configured libraries shows one unnamed default library", async () => {
   const dir = await mkdtemp(join(tmpdir(), "wb-default-"));
-  const root = join(dir, "library");
+  const root = layoutPath(dir, "defaultLibrary");
   const imported = ingestBibtex(
     "@article{a, title={Only paper}, author={Ada Lovelace}, year={2020}}",
   );

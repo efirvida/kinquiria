@@ -209,6 +209,19 @@ export {
   resolveProjectLibraryPath,
   writeProjectLibraryPath,
 } from "./project-libraries.js";
+export type {
+  MigrationBlocker,
+  MigrationOptions,
+  MigrationPlan,
+  MigrationResult,
+  MigrationSummary,
+} from "./project-migration.js";
+export {
+  applyMigration,
+  describeMigration,
+  planMigration,
+  rollbackMigration,
+} from "./project-migration.js";
 export * from "./project-selection.js";
 export type { ProposalStatus, ProposalView } from "./proposals.js";
 export { decideProposal, listProposals, PROPOSAL_ACTOR, proposeChange } from "./proposals.js";

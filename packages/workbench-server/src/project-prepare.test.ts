@@ -100,7 +100,7 @@ test("new snapshots reflect mutations and descriptor path saves preserve unknown
   withHarness(async ({ raw, call, fixture }) => {
     const file = layoutPath(fixture.projectDir, "projectFile");
     writeFileSync(file, readFileSync(file, "utf8") + "custom_key: retained\n");
-    mkdirSync(join(fixture.projectDir, "ledger"));
+    mkdirSync(layoutPath(fixture.projectDir, "ledger"));
     await call("library.path.save", { resolution: ["thesis"] });
     let yaml = readFileSync(file, "utf8");
     assert.match(yaml, /custom_key: retained/);

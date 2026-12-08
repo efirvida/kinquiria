@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { listKeywordAssertions } from "./keyword-assertions.js";
 import { listConcepts } from "./vocabulary.js";
 import {
@@ -48,7 +49,7 @@ const bound = (id: string, label: string, forms: string[], ts = TS, who = by) =>
   ts,
 });
 const concepts = (project: string, rows: unknown[]) =>
-  lines(join(project, "vocabulary/concepts.jsonl"), rows);
+  lines(layoutPath(project, "vocabulary", "concepts.jsonl"), rows);
 const run = (project: string, libraries: VocabularyMigrationLibrary[]) =>
   runVocabularyMigration(project, libraries, { approvedBy: by, ts: LATER });
 
@@ -69,7 +70,10 @@ test("a preferred term goes to the library whose keywords its forms are, with wh
   assert.equal(concept?.createdBy, "human:grace");
   assert.equal(concept?.createdTs, TS);
   assert.deepEqual(listConcepts(b.root), []);
-  assert.ok(existsSync(join(project, "vocabulary/concepts.jsonl")), "the project file stays");
+  assert.ok(
+    existsSync(layoutPath(project, "vocabulary", "concepts.jsonl")),
+    "the project file stays",
+  );
 });
 
 test("a preferred term whose forms span libraries is split, one concept per library", async (t) => {
@@ -126,7 +130,7 @@ test("the taxonomy goes to the destination library; one already there is a confl
     { type: "taxonomy.version.approved", version: 1, approvedBy: "human:grace", ts: TS },
     { type: "taxonomy.confirmed", ref: "a:S1", themeId: "t", version: 1, approvedBy: by, ts: TS },
   ];
-  lines(join(project, "vocabulary/taxonomy.jsonl"), rows);
+  lines(layoutPath(project, "vocabulary", "taxonomy.jsonl"), rows);
   await run(project, [ro, a, b]);
   const state = readTaxonomy(a.root);
   assert.deepEqual(
@@ -141,7 +145,7 @@ test("the taxonomy goes to the destination library; one already there is a confl
   const c = lib(other.base, "c", ["q"]);
   lines(join(c.root, "vocabulary/taxonomy.jsonl"), rows.slice(0, 2));
   const before = readFileSync(join(c.root, "vocabulary/taxonomy.jsonl"), "utf8");
-  lines(join(other.project, "vocabulary/taxonomy.jsonl"), rows);
+  lines(layoutPath(other.project, "vocabulary", "taxonomy.jsonl"), rows);
   const report = await run(other.project, [c]);
   assert.equal(readFileSync(join(c.root, "vocabulary/taxonomy.jsonl"), "utf8"), before);
   assert.equal(report.conflicts.filter((x) => x.kind === "taxonomy").length, 1);
@@ -151,7 +155,7 @@ test("proposals follow their forms and assertions follow their refs", async (t) 
   const { base, project } = dirs(t);
   const a = lib(base, "a", ["fem", "finite element method"]);
   const b = lib(base, "b", ["other"]);
-  lines(join(project, "vocabulary/proposals.jsonl"), [
+  lines(layoutPath(project, "vocabulary", "proposals.jsonl"), [
     {
       type: "proposal.proposed",
       proposalId: "P-0001",
@@ -231,7 +235,7 @@ test("cleanup refuses while records are unmigrated, then archives the project fi
     () => cleanupProjectVocabulary(project, [a], { ts: LATER }),
     /not migrated/i,
   );
-  assert.ok(existsSync(join(project, "vocabulary/concepts.jsonl")));
+  assert.ok(existsSync(layoutPath(project, "vocabulary", "concepts.jsonl")));
 
   const clean = dirs(t);
   const b = lib(clean.base, "b", ["fem", "finite element method"]);
@@ -242,7 +246,7 @@ test("cleanup refuses while records are unmigrated, then archives the project fi
   );
   await run(clean.project, [b]);
   const done = await cleanupProjectVocabulary(clean.project, [b], { ts: LATER });
-  assert.equal(existsSync(join(clean.project, "vocabulary/concepts.jsonl")), false);
+  assert.equal(existsSync(layoutPath(clean.project, "vocabulary", "concepts.jsonl")), false);
   assert.equal(done.archived.length, 1);
   assert.ok(existsSync(join(clean.project, done.archived[0] as string)));
 });
@@ -264,7 +268,10 @@ test("a theme's concept id is rewritten to the id the concept got in the library
   const a = lib(base, "a", ["x1", "x2", "y1", "y2"]);
   lines(join(a.root, "vocabulary/concepts.jsonl"), [bound("C-0001", "Existing", ["y1", "y2"])]);
   concepts(project, [bound("C-0001", "Mine", ["x1", "x2"])]);
-  lines(join(project, "vocabulary/taxonomy.jsonl"), themed(["C-0001", "plain"], ["C-0001"]));
+  lines(
+    layoutPath(project, "vocabulary", "taxonomy.jsonl"),
+    themed(["C-0001", "plain"], ["C-0001"]),
+  );
   const plan = planVocabularyMigration(project, [a]);
   assert.deepEqual(
     plan.themeReferences.map((r) => [r.theme, r.id, r.action, r.to]),
@@ -291,7 +298,7 @@ test("a theme written as change lines is rewritten before and after, and reporte
     includes,
     excludes: [],
   });
-  lines(join(project, "vocabulary/taxonomy.jsonl"), [
+  lines(layoutPath(project, "vocabulary", "taxonomy.jsonl"), [
     {
       type: "taxonomy.theme.saved",
       themeId: "t",
@@ -328,7 +335,7 @@ test("a split concept is referenced by its part in the destination library", asy
   const b = lib(base, "b", ["b1", "b2"]);
   lines(join(a.root, "vocabulary/concepts.jsonl"), [bound("C-0001", "Existing", ["c1", "c2"])]);
   concepts(project, [bound("C-0001", "Split", ["a1", "a2", "b1", "b2"])]);
-  lines(join(project, "vocabulary/taxonomy.jsonl"), themed(["C-0001"]));
+  lines(layoutPath(project, "vocabulary", "taxonomy.jsonl"), themed(["C-0001"]));
   const report = await run(project, [a, b]);
   assert.deepEqual(themeOf(a.root)?.includes, ["C-0002"]);
   assert.equal(report.themeReferences[0]?.action, "rewritten");
@@ -339,7 +346,7 @@ test("a concept that went to another library is replaced by its forms that the d
   const a = lib(base, "a", ["f1"]);
   const b = lib(base, "b", ["f1", "f2"]);
   concepts(project, [bound("C-0001", "Elsewhere", ["f1", "f2"])]);
-  lines(join(project, "vocabulary/taxonomy.jsonl"), themed(["C-0001"]));
+  lines(layoutPath(project, "vocabulary", "taxonomy.jsonl"), themed(["C-0001"]));
   const report = await run(project, [a, b]);
   assert.deepEqual(listConcepts(b.root)[0]?.forms, ["f1", "f2"]);
   assert.deepEqual(themeOf(a.root)?.includes, ["f1"]);
@@ -354,7 +361,7 @@ test("a reference nothing in the destination can carry is dropped and reported",
   const a = lib(base, "a", ["other"]);
   const b = lib(base, "b", ["f1", "f2"]);
   concepts(project, [bound("C-0001", "Elsewhere", ["f1", "f2"])]);
-  lines(join(project, "vocabulary/taxonomy.jsonl"), themed(["C-0001", "plain"]));
+  lines(layoutPath(project, "vocabulary", "taxonomy.jsonl"), themed(["C-0001", "plain"]));
   const report = await run(project, [a, b]);
   assert.deepEqual(themeOf(a.root)?.includes, ["plain"]);
   assert.deepEqual(
@@ -372,12 +379,12 @@ test("cleanup with leftovers only unmigratable: refused with the list, allowed w
     () => cleanupProjectVocabulary(project, [a], { ts: LATER }),
     (error: Error) => /ghost/.test(error.message) && /not migrated/.test(error.message),
   );
-  assert.ok(existsSync(join(project, "vocabulary/concepts.jsonl")));
+  assert.ok(existsSync(layoutPath(project, "vocabulary", "concepts.jsonl")));
   const done = await cleanupProjectVocabulary(project, [a], {
     ts: LATER,
     acknowledgeLeftovers: true,
   });
-  assert.equal(existsSync(join(project, "vocabulary/concepts.jsonl")), false);
+  assert.equal(existsSync(layoutPath(project, "vocabulary", "concepts.jsonl")), false);
   const report = done.archived.find((f) => f.endsWith("leftovers.txt"));
   assert.ok(report !== undefined);
   assert.match(readFileSync(join(project, report), "utf8"), /ghost/);
@@ -413,7 +420,7 @@ test("every split and issue names its record: a concept by its preferred label, 
   lines(join(a.root, "vocabulary/taxonomy.jsonl"), [
     { type: "taxonomy.version.proposed", version: 1, themes: [], proposedBy: by, ts: TS },
   ]);
-  lines(join(project, "vocabulary/taxonomy.jsonl"), [
+  lines(layoutPath(project, "vocabulary", "taxonomy.jsonl"), [
     { type: "taxonomy.version.proposed", version: 1, themes: [], proposedBy: by, ts: TS },
   ]);
   lines(join(project, "keywords/assertions.jsonl"), [

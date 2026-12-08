@@ -132,7 +132,7 @@ describe("retrieveFromLibraryIndexed", () => {
   it("keeps its file in the workspace's derived-data area, named by library id and root hash, never in the library", async () => {
     await ask("mesh");
     const path = retrievalIndexPath(library, ".");
-    assert.match(path, /\.workbench\/retrieval\/library-[0-9a-f]{12}\.sqlite$/);
+    assert.match(path, /\.kinquiria\/retrieval\/library-[0-9a-f]{12}\.sqlite$/);
     assert.ok(existsSync(path));
     assert.ok(!path.includes(`${library}/library/`));
   });

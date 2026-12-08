@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { admitImport, ingestProviderJson, loadLibraryState } from "@kinquiria/library";
 import { createWorkbenchServer } from "./server.js";
 import { importBibliography, withHarness } from "./test-support.js";
@@ -31,7 +32,7 @@ const OPENALEX = JSON.stringify({
 
 test("library.source and library.sources carry the kind, added date, citations, ORCID and affiliations the library stores", async () => {
   const dir = await mkdtemp(join(tmpdir(), "wb-fields-"));
-  const root = join(dir, "library");
+  const root = layoutPath(dir, "defaultLibrary");
   const imported = ingestProviderJson(OPENALEX, { provider: "openalex" });
   await admitImport({
     root,

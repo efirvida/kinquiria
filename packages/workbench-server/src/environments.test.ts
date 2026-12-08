@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { createEnvironments, type Exec } from "./environments.js";
 import { MethodError } from "./errors.js";
 import { createFixtureProject } from "./fixture.js";
@@ -214,10 +215,7 @@ describe("the environments", () => {
     assert.equal((await environments.status()).default, "one");
     await environments.setDefault("two");
     assert.equal((await environments.status()).default, "two");
-    assert.equal(
-      JSON.parse(readFileSync(join(root, ".workbench", "environment.json"), "utf8")).default,
-      "two",
-    );
+    assert.equal(JSON.parse(readFileSync(layoutPath(root, "environment"), "utf8")).default, "two");
     await assert.rejects(() => environments.setDefault("three"), MethodError);
     const packages = await environments.packages("two");
     assert.deepEqual(

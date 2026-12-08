@@ -4,6 +4,7 @@ import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutRelative } from "@kinquiria/core";
 import { MethodError } from "./errors.js";
 import { createManuscriptService } from "./manuscript.js";
 import {
@@ -142,7 +143,7 @@ test("the PDF is beside the .tex, the auxiliary files stay in the build folder, 
       const outDir = (
         (jobs[0] as BuildJob).args.find((a) => a.startsWith("-outdir=")) as string
       ).slice(8);
-      assert.ok(outDir.includes(`${join(".workbench", "build")}`));
+      assert.ok(outDir.includes(layoutRelative("build")));
       assert.ok(existsSync(join(outDir, "main.pdf")));
     },
   );

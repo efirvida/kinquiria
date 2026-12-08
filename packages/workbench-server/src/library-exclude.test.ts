@@ -89,7 +89,7 @@ async function seedClaimOn(root: string, sourceId: string): Promise<void> {
   assert.equal(result.accepted, true, result.problems.join("; "));
 }
 
-const inboxRoot = (project: string) => join(project, ".workbench", "imports");
+const inboxRoot = (project: string) => layoutPath(project, "imports");
 
 test("excluding moves a reference to Documents to review with everything it had, and the table stops listing it", () =>
   withHarness(async ({ call, raw, events, fixture }) => {

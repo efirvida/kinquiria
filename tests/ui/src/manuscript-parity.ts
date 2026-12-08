@@ -7,7 +7,7 @@ import type { LibraryApp } from "./library-app.ts";
 import { proposeChange } from "../../../packages/harness/dist/index.js";
 import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-ledger.js";
 import { keepFigure, keepPassage, keepTable, png } from "../../../packages/workbench-server/dist/kq-test-support.js";
-import { layoutPath } from "@kinquiria/workbench-server";
+import { layoutPath, layoutRelative } from "@kinquiria/workbench-server";
 
 const FOLDER = "manuscript";
 
@@ -231,7 +231,7 @@ async function renewProposal(page: Page, app: LibraryApp): Promise<void> {
     await app.call("manuscript.decide", { proposalId: proposal.id, decision: "reject", confirmed: true });
   await proposeChange({
     workspace: app.fixture.projectDir,
-    proposalsRoot: "proposals",
+    proposalsRoot: layoutRelative("proposals"),
     target: path,
     change: { type: "replace", quote: "Joints fail", prefix: "", suffix: " by cumulative", replacement: "Bonded joints fail" },
     rationale: "Say which joints.",

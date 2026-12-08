@@ -48,7 +48,8 @@ test("a new project is an empty folder with only .kinquiria; recent opens it; an
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
     expect(await readdir(fresh)).toEqual([".kinquiria"]);
 
-    // An old-layout folder (project.yaml at the root, .workbench/) is answered with the migration message and not written.
+    // An old-layout folder (project.yaml at the root, .workbench/) is not opened and not written: it is offered its migration
+    // (project-migration.spec.ts drives the migration itself); cancelling leaves it as it was.
     const old = join(dir, "old");
     await mkdir(join(old, ".workbench"), { recursive: true });
     await writeFile(join(old, "project.yaml"), "schema: kinquiria.project/1\nproject:\n  title: Old\n");
@@ -57,11 +58,12 @@ test("a new project is an empty folder with only .kinquiria; recent opens it; an
     await page.getByTitle("Switch project", { exact: true }).click();
     await chooseNativeFolder(app, old);
     await page.getByRole("dialog").getByRole("button", { name: "Open project…", exact: true }).click();
-    await expect(page.locator(".load-view")).toContainText("needs to be migrated");
+    await expect(page.getByRole("dialog", { name: "Migrate this project" })).toBeVisible();
     await captureWindow(app, join(shots, `old-layout-${theme}.png`));
     expect((await readdir(old)).sort()).toEqual(before);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
+    expect((await readdir(old)).sort()).toEqual(before);
 
     // A folder that is not a project is not made one by opening it.
     const plain = join(dir, "plain");

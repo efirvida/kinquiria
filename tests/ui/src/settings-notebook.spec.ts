@@ -1,3 +1,4 @@
+import { layoutPath } from "@kinquiria/workbench-server";
 import { AxeBuilder } from "@axe-core/playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,11 +16,10 @@ const open = async (page: Page, app: LibraryApp) => {
 };
 const idle = (page: Page) => page.getByRole("textbox", { name: "Stop an idle kernel after", exact: true });
 const seedGrants = (app: LibraryApp) => {
-  const dir = join(app.fixture.projectDir, ".workbench");
-  mkdirSync(dir, { recursive: true });
+  mkdirSync(layoutPath(app.fixture.projectDir, "applicationFolder"), { recursive: true });
   const grantedAt = "2026-11-02T10:00:00.000Z";
   writeFileSync(
-    join(dir, "notebook-permissions.json"),
+    layoutPath(app.fixture.projectDir, "notebookPermissions"),
     JSON.stringify({
       grants: [
         { kind: "run", scope: "notebook", notebook: "fatigue-sn-fit.ipynb", grantedAt },

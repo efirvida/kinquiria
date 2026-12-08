@@ -1,14 +1,16 @@
 import { readFileSync } from "node:fs";
+import { chmod } from "node:fs/promises";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { root } from "./fixtures.ts";
+import { legacyTwin } from "./legacy-twin.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type HonestUnavailable } from "./parity-lib.ts";
 import { startServer } from "./server.ts";
 import { captureWindow, chooseNativeFolder, gatePreparation, launchStartup, releasePreparation, startupPage } from "./startup-electron.ts";
 
-export const STARTUP_PARITY_STATES = ["selector", "welcome", "form", "loading", "failed", "start"] as const;
+export const STARTUP_PARITY_STATES = ["selector", "welcome", "form", "loading", "failed", "start", "migrate", "migrating", "migrate-failed", "migrate-blocked"] as const;
 
 // These are additional mapped states, not a weaker startup-specific comparator.
 test("parity startup welcome selector form loading and start in real Electron", async ({ browser }, info) => {
@@ -83,6 +85,55 @@ test("parity startup welcome selector form loading and start in real Electron", 
     await mockup.goto(`${server.origin}/mockups/startup.html#selector`);
     await mockup.evaluate((theme) => { document.documentElement.dataset.theme = theme; document.querySelectorAll('.prototype').forEach((el) => el.remove()); }, info.project.name);
     await take("selector");
+    // An earlier project (ADR-0067 d.8): startup-migrate.html, an agent draft of the confirmation and its cards.
+    const earlier = async (name: string) => legacyTwin(join(dir, `earlier-${name}`), () => new Date("2026-12-08T12:00:00Z"), "Untitled study");
+    const migrateMockup = async (call: string) => {
+      if (!mockup.url().includes("startup-migrate.html")) await mockup.goto(`${server.origin}/mockups/startup-migrate.html`);
+      await mockup.evaluate((theme) => { document.documentElement.dataset.theme = theme; document.querySelectorAll(".prototype").forEach((el) => el.remove()); }, info.project.name);
+      await mockup.evaluate(call);
+    };
+    const switchTo = async (folder: string) => {
+      await chooseNativeFolder(app, folder);
+      await page.getByRole("dialog").getByRole("button", { name: "Open project…", exact: true }).click();
+    };
+    const migrateButton = page.getByRole("dialog", { name: "Migrate this project" }).getByRole("button", { name: "Migrate project", exact: true });
+    // It cannot start: a name it would write exists.
+    const blocked = await earlier("blocked");
+    await mkdir(join(blocked, ".kinquiria", "notes"), { recursive: true });
+    await writeFile(join(blocked, ".kinquiria", "notes", "theirs.md"), "already here\n");
+    await switchTo(blocked);
+    await expect(page.getByRole("alert").filter({ hasText: "This project cannot be migrated" })).toBeVisible();
+    await migrateMockup("blocked()");
+    await take("migrate-blocked");
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    // It cannot finish: the folder cannot be written to.
+    const failing = await earlier("failing");
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await switchTo(failing);
+    await expect(migrateButton).toBeVisible();
+    await chmod(failing, 0o555);
+    try {
+      await migrateButton.click();
+      await expect(page.getByRole("alert").filter({ hasText: "Could not migrate this project" })).toBeVisible();
+      await migrateMockup("failed()");
+      await take("migrate-failed");
+    } finally {
+      await chmod(failing, 0o755);
+    }
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    // The confirmation, then the migration running (the open that follows is held, as in the loading state).
+    const ok = await earlier("ok");
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await switchTo(ok);
+    await expect(migrateButton).toBeVisible();
+    await migrateMockup("confirmView(false)");
+    await take("migrate");
+    await migrateButton.click();
+    await expect(page.getByRole("progressbar", { name: /^Migrating / })).toBeVisible();
+    await migrateMockup("migrating()");
+    await take("migrating");
+    await releasePreparation(app);
+    await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
   } finally {
     await writeFile(join(output, `parity-${info.project.name}.json`), JSON.stringify(differences, null, 2));
     await context.close();

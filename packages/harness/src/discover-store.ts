@@ -8,7 +8,7 @@
  * work's relevance to the question; the two are kept side by side and the person's wins, but the
  * agent's is never overwritten. An *expansion* is a walk along citations from seeds.
  *
- * Plain JSON files under `.workbench/discover/` in the project, written atomically, one file per
+ * Plain JSON files under `.kinquiria/discover/` in the project, written atomically, one file per
  * record, so the server and an agent's tool process can write without sharing memory. Nothing
  * here reads a key or the network.
  */

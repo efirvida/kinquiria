@@ -5,8 +5,8 @@
  * (`openRetrievalIndex`), brings it up to date incrementally (`syncRetrievalIndex`) and answers from it,
  * lexically or, when an embedding provider is available and the index holds vectors, vector-first.
  *
- * WHERE THE FILE LIVES: `<workspace>/.workbench/retrieval/<library id>-<first 12 hex of sha256(library root)>.sqlite`.
- * `.workbench/` is the project's derived-data area (discover, keywords and sessions already live there); it
+ * WHERE THE FILE LIVES: `<workspace>/.kinquiria/retrieval/<library id>-<first 12 hex of sha256(library root)>.sqlite`.
+ * `.kinquiria/` is the project's derived-data area (discover, keywords and sessions already live there); it
  * is neither inside the ledger tree (assertLedgerTree walks the ledger, and a SQLite file with its journal
  * is not something to vouch for) nor in the library root, which holds only records and assets. A library
  * shared by two projects has one index per project: no cross-project lock and no write to a shared place. The

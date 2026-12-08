@@ -59,7 +59,9 @@ export function useVocabularyMigration(enabled: boolean): MigrationModel {
       acknowledgeLeftovers ? { acknowledgeLeftovers: true } : {},
     );
     // The server names the files it archived ('<folder>/<file>'); the banner names the folder once.
-    const folders = [...new Set(result.archived.map((file) => file.split(/[\\/]/)[0] ?? file))];
+    const folders = [
+      ...new Set(result.archived.map((file) => file.split(/[\\/]/).slice(0, -1).join("/") || file)),
+    ];
     setArchived({ folders, leftovers: result.leftovers });
     plan.reload();
   };

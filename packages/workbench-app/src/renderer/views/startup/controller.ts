@@ -2,12 +2,16 @@ import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/proto
 
 export type Session = Methods["project.session"]["result"];
 export type Project = NonNullable<Session["active"]>;
+export type Migration = Methods["project.migration"]["result"];
 type Stage = Methods["project.prepare"]["result"]["stages"][number];
 export interface StartupState {
   desktop: boolean | undefined;
   session: Session | undefined;
-  view: "closed" | "selector" | "new" | "loading";
+  /** `migrate` asks to migrate an earlier project; `migrating` is it running, or what failed (`error`). */
+  view: "closed" | "selector" | "new" | "loading" | "migrate" | "migrating";
   target: Project | undefined;
+  /** What migrating the target would do, while `view` is `migrate`. */
+  migration: Migration | undefined;
   stages: Stage[];
   error: string | undefined;
   generation: number;
@@ -22,6 +26,7 @@ export function createStartup(bridge: WorkbenchBridge) {
     session: undefined,
     view: "closed",
     target: undefined,
+    migration: undefined,
     stages: [],
     error: undefined,
     generation: 0,
@@ -30,6 +35,8 @@ export function createStartup(bridge: WorkbenchBridge) {
   let epoch = 0;
   let started: Promise<void> | undefined;
   let operation: (() => Promise<Session>) | undefined;
+  /** The card the operation shows while it runs: opening a project, or migrating it. */
+  let running: "loading" | "migrating" = "loading";
   const update = (change: Partial<StartupState>) => {
     state = { ...state, ...change };
     for (const fn of listeners) fn();
@@ -75,13 +82,27 @@ export function createStartup(bridge: WorkbenchBridge) {
   async function run() {
     if (!operation) return;
     const version = ++epoch;
-    update({ view: "loading", stages: [], error: undefined });
+    update({ view: running, migration: undefined, stages: [], error: undefined });
     try {
       const session = await operation();
       if (version !== epoch) return;
       adopt(session);
       update({ view: "closed", error: session.error ?? undefined });
     } catch (e) {
+      if (version !== epoch) return;
+      // An earlier project is not an error: the person is told what migrating it does, and decides.
+      if (
+        running === "loading" &&
+        (e as { code?: string }).code === "needs_migration" &&
+        state.target
+      )
+        try {
+          const migration = await bridge.request("project.migration", { path: state.target.path });
+          if (version === epoch) update({ view: "migrate", migration, error: undefined });
+          return;
+        } catch (failure) {
+          e = failure;
+        }
       if (version === epoch) update({ error: message(e) });
     }
   }
@@ -120,11 +141,21 @@ export function createStartup(bridge: WorkbenchBridge) {
     },
     async open(project: Project) {
       update({ target: project });
+      running = "loading";
       operation = () => bridge.request("project.open", { path: project.path });
+      await run();
+    },
+    /** Confirmed: migrate the earlier project, then open it. */
+    async migrate() {
+      const project = state.target;
+      if (!project) return;
+      running = "migrating";
+      operation = () => bridge.request("project.migrate", { path: project.path });
       await run();
     },
     async create(parent: string, name: string) {
       update({ target: { path: `${parent.replace(/[\\/]$/, "")}/${name}`, name } });
+      running = "loading";
       operation = () => bridge.request("project.create", { parent, name });
       await run();
     },
@@ -140,7 +171,13 @@ export function createStartup(bridge: WorkbenchBridge) {
       ++epoch;
       try {
         adopt(await bridge.request("project.cancel", {}));
-        update({ view: "closed", error: undefined, target: undefined, stages: [] });
+        update({
+          view: "closed",
+          error: undefined,
+          target: undefined,
+          migration: undefined,
+          stages: [],
+        });
       } catch (e) {
         update({ error: message(e) });
       }

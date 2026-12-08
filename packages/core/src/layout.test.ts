@@ -2,15 +2,16 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
-  ADOPTED_ENTRIES,
   ADOPTED_LAYOUT,
-  composeLayout,
   defaultLocations,
   isInsideApplicationFolder,
   LAYOUT_ENTRIES,
   LEGACY_LAYOUT,
   layoutPath,
   layoutRelative,
+  MIGRATION_FOLDER,
+  MIGRATION_JOURNAL,
+  VOCABULARY_ARCHIVE_PREFIX,
 } from "./layout.js";
 
 describe("the project layout (ADR-0067)", () => {
@@ -47,23 +48,10 @@ describe("the project layout (ADR-0067)", () => {
     }
   });
 
-  it("composes a table from the entries already moved: adopted for them, legacy for the rest", () => {
-    assert.deepEqual(composeLayout([]), LEGACY_LAYOUT);
-    assert.deepEqual(composeLayout(LAYOUT_ENTRIES), ADOPTED_LAYOUT);
-    const some = composeLayout(["notes"]);
-    assert.equal(some.notes, ADOPTED_LAYOUT.notes);
-    assert.equal(some.ledger, LEGACY_LAYOUT.ledger);
-  });
-
-  it("answers from the active table: the entries of ADOPTED_ENTRIES are adopted, the others legacy", () => {
-    // This test changes with each unit that adds entries to ADOPTED_ENTRIES in layout.ts.
-    assert.deepEqual([...ADOPTED_ENTRIES], ["applicationFolder", "projectFile", "notes"]);
+  it("answers from the adopted table", () => {
     for (const entry of LAYOUT_ENTRIES) {
-      const expected = ADOPTED_ENTRIES.includes(entry)
-        ? ADOPTED_LAYOUT[entry]
-        : LEGACY_LAYOUT[entry];
-      assert.equal(layoutRelative(entry), expected);
-      assert.equal(layoutPath("/p", entry), join("/p", expected));
+      assert.equal(layoutRelative(entry), ADOPTED_LAYOUT[entry]);
+      assert.equal(layoutPath("/p", entry), join("/p", ADOPTED_LAYOUT[entry]));
     }
     assert.equal(layoutRelative("projectFile"), ".kinquiria/project.yaml");
   });
@@ -73,7 +61,7 @@ describe("the project layout (ADR-0067)", () => {
     assert.equal(layoutRelative("notes", "a.md"), ".kinquiria/notes/a.md");
     assert.equal(
       layoutPath("/p", "keywords", "base.json"),
-      join("/p", LEGACY_LAYOUT.keywords, "base.json"),
+      join("/p", ADOPTED_LAYOUT.keywords, "base.json"),
     );
   });
 
@@ -104,10 +92,17 @@ describe("the project layout (ADR-0067)", () => {
   it("lists the default locations: the application's from the layout, the person's as plain folders", () => {
     const byName = new Map(defaultLocations().map((location) => [location.name, location.path]));
     assert.equal(byName.get("notes"), ADOPTED_LAYOUT.notes);
-    assert.equal(byName.get("ledger"), LEGACY_LAYOUT.ledger);
-    assert.equal(byName.get("proposals"), LEGACY_LAYOUT.proposals);
+    assert.equal(byName.get("ledger"), ADOPTED_LAYOUT.ledger);
+    assert.equal(byName.get("proposals"), ADOPTED_LAYOUT.proposals);
     for (const name of ["maps", "notebooks", "data", "manuscript"])
       assert.equal(isInsideApplicationFolder(byName.get(name) ?? ""), false, name);
     assert.equal(new Set(byName.keys()).size, defaultLocations().length);
+  });
+
+  it("keeps what a migration writes inside the application's folder, and refuses it as a file", () => {
+    assert.equal(MIGRATION_FOLDER, `${ADOPTED_LAYOUT.applicationFolder}/migration`);
+    assert.equal(MIGRATION_JOURNAL, `${MIGRATION_FOLDER}/journal.json`);
+    assert.equal(isInsideApplicationFolder(MIGRATION_JOURNAL), true);
+    assert.equal(isInsideApplicationFolder(`${VOCABULARY_ARCHIVE_PREFIX}20260101`), false);
   });
 });

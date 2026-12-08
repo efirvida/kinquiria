@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { layoutPath } from "@kinquiria/core";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { readProject, writeProject } from "@kinquiria/harness";
 import {
   admitImport,
@@ -551,7 +551,7 @@ test("unknown and unavailable libraries fail honestly, direct service calls also
     const service = createLibraryService({
       projectDir: fixture.projectDir,
       registry: fixture.registry,
-      defaultLibraryRoot: "library",
+      defaultLibraryRoot: layoutRelative("defaultLibrary"),
       libraryHome: join(fixture.dir, "user-data", "libraries"),
       now: () => new Date("2026-01-01"),
       changed: () => assert.fail("read-only operation emitted changed"),

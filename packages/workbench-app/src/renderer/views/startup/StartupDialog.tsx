@@ -12,6 +12,7 @@ export const chooseFolder = (bridge: WorkbenchBridge): Promise<string | null> =>
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import type { createStartup, Project, StartupState } from "./controller";
+import { MigrateCard, MigrateConfirm, migrateHeading } from "./Migrate";
 
 export type StartupController = ReturnType<typeof createStartup>;
 export function Recents({
@@ -81,16 +82,21 @@ export function StartupDialog({
       setError(messageOf(e));
     }
   }
+  // The card is compact while a project opens or migrates, and when a migration cannot start or stopped.
+  const blocked = state.view === "migrate" && (state.migration?.blockers.length ?? 0) > 0;
+  const compact = state.view === "loading" || state.view === "migrating" || blocked;
+  const heading =
+    state.view === "migrate" && state.migration ? migrateHeading(state.migration) : undefined;
   const completed = state.stages.filter(
     (s) => s.status === "loaded" || s.status === "unavailable",
   ).length;
   return (
     <dialog
       ref={dialog}
-      className={`dialog startup-dialog${state.view === "loading" ? " is-loading" : ""}`}
+      className={`dialog startup-dialog${compact ? " is-loading" : ""}`}
       id="startup"
-      aria-labelledby={state.view === "loading" ? "load-name" : "dialog-title"}
-      {...(state.view === "loading" ? {} : { "aria-describedby": "dialog-description" })}
+      aria-labelledby={compact ? "load-name" : "dialog-title"}
+      {...(compact ? {} : { "aria-describedby": "dialog-description" })}
       onCancel={(e) => e.preventDefault()}
     >
       <section className="proposed-surface" aria-label="Proposed startup surface">
@@ -110,7 +116,7 @@ export function StartupDialog({
                 ? "New project"
                 : state.view === "loading"
                   ? "Loading project"
-                  : "Choose a project"}
+                  : (heading?.title ?? "Choose a project")}
             </h2>
             <p className="meta" id="dialog-description">
               {state.view === "selector"
@@ -119,7 +125,9 @@ export function StartupDialog({
                   : "Open or create a project to start working."
                 : state.view === "loading"
                   ? "The workspace opens only after all four stages complete."
-                  : "Choose the project name and location."}
+                  : heading
+                    ? heading.description
+                    : "Choose the project name and location."}
             </p>
           </div>
         </header>
@@ -300,11 +308,19 @@ export function StartupDialog({
               </div>
             </div>
           )}
-          {state.view !== "loading" && (state.error || (state.view !== "new" && error)) && (
-            <p className="error" role="alert">
-              {state.error ?? error}
-            </p>
+          {state.view === "migrate" && state.migration && !blocked && (
+            <MigrateConfirm migration={state.migration} controller={controller} />
           )}
+          {(state.view === "migrating" || blocked) && (
+            <MigrateCard state={state} controller={controller} />
+          )}
+          {state.view !== "loading" &&
+            state.view !== "migrating" &&
+            (state.error || (state.view !== "new" && error)) && (
+              <p className="error" role="alert">
+                {state.error ?? error}
+              </p>
+            )}
         </div>
       </section>
     </dialog>

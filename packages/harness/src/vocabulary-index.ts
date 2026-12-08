@@ -1,7 +1,7 @@
 /**
  * The derived SQLite index of the vocabulary and of the project's keywords (ADR-0039).
  *
- * ONE database per project, `<workspace>/.workbench/project-index.sqlite`, in the project's derived-data
+ * ONE database per project, `<workspace>/.kinquiria/project-index.sqlite`, in the project's derived-data
  * area beside the retrieval indexes, never inside a library (a library may be read-only and shared; each
  * project that reads it indexes it again). Tables, every one keyed by library id where it concerns a library:
  *   - `term`, `term_form`, `theme`, `theme_form`, `theme_term`: the preferred terms and themes of each library

@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { admitImport } from "./admission.js";
 import { sha256Bytes, storeAsset } from "./assets.js";
 import { ingestBibtex } from "./bibtex.js";
@@ -174,7 +175,7 @@ describe("the documents to review: discard", () => {
     assert.equal(discardInboxDocument(workspace, b.id, "human:test", TS).removed, false);
     assert.equal(excluded(3).id, "D-0003");
     // Storing the same bytes again after the delete is a fresh file.
-    assert.equal(storeAsset(join(workspace, ".workbench/imports"), bytes).created, true);
+    assert.equal(storeAsset(layoutPath(workspace, "imports"), bytes).created, true);
     void recordInboxDocuments;
   });
 });

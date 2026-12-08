@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import {
   addProjectKeywords,
   isRecognised,
@@ -93,7 +94,7 @@ test("rejects invalid batches atomically without consuming ids", async (t) => {
 test("refuses symlink paths rather than reading or writing outside the workspace", async (t) => {
   const root = fixture(t);
   const outside = fixture(t);
-  symlinkSync(outside, join(root, ".workbench"));
+  symlinkSync(outside, layoutPath(root, "applicationFolder"));
   assert.throws(() => listProjectKeywords(root), /symlink/);
   await assert.rejects(addProjectKeywords(root, [{ label: "fatigue" }], "person", ts), /symlink/);
   assert.deepEqual(listProjectKeywords(outside), []);

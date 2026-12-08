@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import * as h from "../dist/index.js";
 import { BudgetExceededError } from "@kinquiria/discovery";
 import { admitImport, createLibrary, ingestProviderJson, LibraryCatalog, loadLibraryState } from "@kinquiria/library";
@@ -186,7 +187,8 @@ test("imports remember each destination library and respect the project's read-o
   assert.deepEqual(await h.importWorks({ ...request, libraryRoot: "lib" }), { imported: [], problems: [] });
   assert.equal(LibraryCatalog.open(join(workspace, "lib")).snapshot(), before);
   const more = record(workspace, [work(7)]);
-  writeFileSync(join(workspace, "libraries.json"), JSON.stringify({ resolution: ["other"], policies: { other: { read_only: true } } }));
+  mkdirSync(layoutPath(workspace, "applicationFolder"), { recursive: true });
+  writeFileSync(layoutPath(workspace, "librarySelection"), JSON.stringify({ resolution: ["other"], policies: { other: { read_only: true } } }));
   const otherBefore = LibraryCatalog.open(join(workspace, "other")).snapshot();
   await assert.rejects(h.importWorks({ ...request, keys: more.keys }), /read.only/);
   assert.equal(LibraryCatalog.open(join(workspace, "other")).snapshot(), otherBefore);

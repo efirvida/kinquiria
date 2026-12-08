@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // Resolve the server's existing harness and core dependencies through their public package exports. The app
@@ -29,10 +29,16 @@ const {
 const {
   readProject,
   syncProject,
+  planMigration,
+  applyMigration,
+  describeMigration,
   appConfigHome,
   appDataHome,
 }: {
   readProject(workspace: string): unknown;
+  planMigration(root: string): unknown;
+  applyMigration(root: string): MigrationOutcome;
+  describeMigration(plan: unknown): Omit<Methods["project.migration"]["result"], "path" | "name">;
   syncProject(options: { workspace: string; registry: string }): unknown;
   appConfigHome(env?: NodeJS.ProcessEnv, home?: string): string;
   appDataHome(env?: NodeJS.ProcessEnv, home?: string): string;
@@ -49,8 +55,14 @@ import {
   type WorkbenchResponse,
 } from "@kinquiria/workbench-server/protocol";
 
+/** The harness's answer to a migration, as far as the lifecycle reads it (the app has no direct harness dependency). */
+type MigrationOutcome =
+  | { ok: true }
+  | { ok: false; code: "blocked"; blockers: { message: string }[] }
+  | { ok: false; code: "failed"; message: string; rolledBack: boolean };
 type Project = NonNullable<Methods["project.session"]["result"]["active"]>;
 type Session = Methods["project.session"]["result"];
+type Migration = Methods["project.migration"]["result"];
 interface History {
   version: 1;
   recent: Project[];
@@ -219,19 +231,56 @@ export function createProjectLifecycle(options: Options) {
     readHistory(options.history);
   };
 
-  async function open(path: string, signal: AbortSignal): Promise<Session> {
-    writable();
-    if (signal.aborted || closed) throw cancelled();
-    let canonical: string;
+  function folderOf(path: string): string {
     try {
-      canonical = realpathSync(path);
+      const canonical = realpathSync(path);
       if (!statSync(canonical).isDirectory()) throw new Error();
+      return canonical;
     } catch {
       throw new ProjectError(
         "invalid_project",
         "Project folder does not exist or is not a directory",
       );
     }
+  }
+
+  /** What migrating the old-layout project at `path` would do. Nothing is changed. */
+  function migration(path: string): Migration {
+    const canonical = folderOf(path);
+    if (projectState(canonical) !== "legacy")
+      throw new ProjectError("invalid_project", "This project does not need to be migrated.");
+    return {
+      path: canonical,
+      name: basename(canonical),
+      ...describeMigration(planMigration(canonical)),
+    };
+  }
+
+  /** Migrate the old-layout project at `path`, then open it. A migration that cannot finish changes nothing. */
+  function migrate(path: string, signal: AbortSignal): Promise<Session> {
+    writable();
+    const canonical = folderOf(path);
+    if (projectState(canonical) !== "legacy")
+      throw new ProjectError("invalid_project", "This project does not need to be migrated.");
+    const result = applyMigration(canonical);
+    if (!result.ok) {
+      if (result.code === "blocked")
+        throw new ProjectError(
+          "migration_blocked",
+          `This project cannot be migrated. ${result.blockers.map((b) => b.message).join(" ")} Nothing in the folder was changed.`,
+        );
+      throw new ProjectError(
+        "migration_failed",
+        `The migration failed: ${result.message}. ${result.rolledBack ? "Nothing in the folder was changed." : "The folder could not be put back as it was; open the project again to continue or undo the migration."}`,
+      );
+    }
+    return open(canonical, signal);
+  }
+
+  async function open(path: string, signal: AbortSignal): Promise<Session> {
+    writable();
+    if (signal.aborted || closed) throw cancelled();
+    const canonical = folderOf(path);
     // The server takes seconds to start on a large project: say at once that this project is being prepared.
     emit({
       event: "project.preparing",
@@ -394,7 +443,10 @@ export function createProjectLifecycle(options: Options) {
     return result;
   }
 
-  async function host(method: string, params: Record<string, string>): Promise<Session> {
+  async function host(
+    method: string,
+    params: Record<string, string>,
+  ): Promise<Session | Migration> {
     switch (method) {
       case "project.session":
         return session();
@@ -402,6 +454,10 @@ export function createProjectLifecycle(options: Options) {
         generation++;
         candidate?.abort();
         return session();
+      case "project.migration":
+        return migration(params.path ?? "");
+      case "project.migrate":
+        return enqueue((signal) => migrate(params.path ?? "", signal));
       case "project.clearRecent":
         return enqueue(async () => {
           writable();

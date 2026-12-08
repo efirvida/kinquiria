@@ -1,5 +1,5 @@
 /**
- * Conversations kept on disk, one JSON file per session under `<project>/.workbench/sessions/`, so
+ * Conversations kept on disk, one JSON file per session under `<project>/.kinquiria/sessions/`, so
  * a closed app does not lose them. Only what the person saw is kept: the title, the state and the
  * trace items. The agent's own working memory is not, so a restored session starts a new agent run
  * (see `agent.ts`, which hands it the conversation so far).

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 import {
   createLibrary,
   listLibraries,
@@ -105,8 +106,9 @@ test("resolution retains order, policies and missing entries without losing good
   create();
   create("shared");
   for (const id of ["private", "shared"]) registerLibrary({ registry, root: join(dir, id) });
+  mkdirSync(layoutPath(dir, "applicationFolder"), { recursive: true });
   writeFileSync(
-    join(dir, "libraries.json"),
+    layoutPath(dir, "librarySelection"),
     JSON.stringify({
       resolution: ["shared", "absent", "private"],
       policies: { shared: { share: "group", read_only: true } },
@@ -154,12 +156,14 @@ test("writeLibraryPath validates before replacing, leaves no temporary file and 
       ["one", "ok", undefined],
     ],
   );
-  assert.deepEqual(JSON.parse(readFileSync(join(project, "libraries.json"), "utf8")), {
+  assert.deepEqual(JSON.parse(readFileSync(layoutPath(project, "librarySelection"), "utf8")), {
     resolution: ["two", "one"],
     policies: { two: { read_only: true } },
   });
-  assert.deepEqual(readdirSync(project), ["libraries.json"]);
-  const before = readFileSync(join(project, "libraries.json"), "utf8");
+  assert.deepEqual(readdirSync(layoutPath(project, "applicationFolder")), [
+    basename(layoutRelative("librarySelection")),
+  ]);
+  const before = readFileSync(layoutPath(project, "librarySelection"), "utf8");
   for (const bad of [
     { resolution: ["one", "one"] },
     { resolution: ["Bad Id"] },
@@ -171,6 +175,8 @@ test("writeLibraryPath validates before replacing, leaves no temporary file and 
         typeof writeLibraryPath
       >[0]),
     );
-  assert.equal(readFileSync(join(project, "libraries.json"), "utf8"), before);
-  assert.deepEqual(readdirSync(project), ["libraries.json"]);
+  assert.equal(readFileSync(layoutPath(project, "librarySelection"), "utf8"), before);
+  assert.deepEqual(readdirSync(layoutPath(project, "applicationFolder")), [
+    basename(layoutRelative("librarySelection")),
+  ]);
 });

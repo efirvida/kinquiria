@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { listConcepts } from "@kinquiria/harness";
 import { importBibliography, withHarness } from "./test-support.js";
 
@@ -14,9 +15,9 @@ test("the project's concept moves to its library once, and cleanup waits for a r
       "@article{m, title={Migration}, doi={10.5555/migrate}, keywords={fem; finite element method; fatigue}}",
     );
     await importBibliography(call, "migrate.bib", "thesis");
-    mkdirSync(join(fixture.projectDir, "vocabulary"), { recursive: true });
+    mkdirSync(layoutPath(fixture.projectDir, "vocabulary"), { recursive: true });
     writeFileSync(
-      join(fixture.projectDir, "vocabulary/concepts.jsonl"),
+      layoutPath(fixture.projectDir, "vocabulary", "concepts.jsonl"),
       `${JSON.stringify({
         type: "concept.bound",
         conceptId: "C-0001",
@@ -51,7 +52,7 @@ test("the project's concept moves to its library once, and cleanup waits for a r
 
     const done = await call("vocabulary.migration.cleanup", {});
     assert.equal(done.archived.length, 1);
-    assert.equal(existsSync(join(fixture.projectDir, "vocabulary/concepts.jsonl")), false);
+    assert.equal(existsSync(layoutPath(fixture.projectDir, "vocabulary", "concepts.jsonl")), false);
 
     assert.deepEqual(plan.themeReferences, []);
   }));
@@ -63,9 +64,9 @@ test("cleanup lists unmigratable leftovers and archives them once acknowledged",
       "@article{l, title={Left}, doi={10.5555/left}, keywords={aa; bb}}",
     );
     await importBibliography(call, "left.bib", "thesis");
-    mkdirSync(join(fixture.projectDir, "vocabulary"), { recursive: true });
+    mkdirSync(layoutPath(fixture.projectDir, "vocabulary"), { recursive: true });
     writeFileSync(
-      join(fixture.projectDir, "vocabulary/concepts.jsonl"),
+      layoutPath(fixture.projectDir, "vocabulary", "concepts.jsonl"),
       `${JSON.stringify({ type: "concept.bound", conceptId: "C-0001", preferredLabel: "AB", forms: ["aa", "bb", "ghost"], approvedBy: "human:grace", ts: TS })}\n`,
     );
     await call("vocabulary.migration.run", {});
@@ -84,9 +85,9 @@ test("the plan names each record it leaves in the project by its label, through 
       "@article{lb, title={Label}, doi={10.5555/label}, keywords={fem; finite element method}}",
     );
     await importBibliography(call, "label.bib", "thesis");
-    mkdirSync(join(fixture.projectDir, "vocabulary"), { recursive: true });
+    mkdirSync(layoutPath(fixture.projectDir, "vocabulary"), { recursive: true });
     writeFileSync(
-      join(fixture.projectDir, "vocabulary/concepts.jsonl"),
+      layoutPath(fixture.projectDir, "vocabulary", "concepts.jsonl"),
       `${JSON.stringify({
         type: "concept.bound",
         conceptId: "C-0001",

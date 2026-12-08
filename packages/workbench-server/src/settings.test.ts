@@ -12,6 +12,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { CREDENTIAL_NAMES } from "@kinquiria/discovery";
 import { ScriptedDriver, SdkDriver, type SdkDriverOptions } from "@kinquiria/driver";
 import { METHODS } from "./methods.js";
@@ -199,7 +200,7 @@ test("credentials: unsafe modes are refused without a leak or mutation", () =>
 
 test("project files containing credentials are refused, not silently ignored", () =>
   fixture(async ({ root, raw }) => {
-    const dir = join(root, "project", ".workbench");
+    const dir = layoutPath(join(root, "project"), "applicationFolder");
     mkdirSync(dir, { recursive: true });
     writeFileSync(
       join(dir, "settings.json"),
@@ -817,9 +818,9 @@ test("appearance settings: a project can neither set nor reset one, and a projec
     const view = await call("settings.get", { scope: "project" });
     assert.deepEqual(view.values["appearance.interfaceScale"], { value: 130, overridden: false });
     // A file written by hand (a collaborator's project) cannot impose one.
-    mkdirSync(join(root, "project", ".workbench"), { recursive: true });
+    mkdirSync(layoutPath(join(root, "project"), "applicationFolder"), { recursive: true });
     writeFileSync(
-      join(root, "project", ".workbench", "settings.json"),
+      layoutPath(join(root, "project"), "settings"),
       JSON.stringify({ values: { "appearance.interfaceScale": 150 } }),
     );
     assert.equal((await raw("settings.get", { scope: "project" })).ok, false);
