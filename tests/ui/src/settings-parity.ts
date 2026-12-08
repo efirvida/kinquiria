@@ -1,4 +1,4 @@
-import { chmod, mkdir, writeFile } from "node:fs/promises";
+import { chmod, mkdir, truncate, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { binOf } from "./manuscript-build-fake.ts";
 import type { LibraryApp } from "./library-app.ts";
@@ -38,10 +38,28 @@ export async function seedSettingsAppearanceParity(app: LibraryApp, state: "defa
  * The server's PATH is one directory, so those four are stand-ins that state their version as the real tools do; #none and #steps
  * draw a computer with no LaTeX, so the directory stays empty.
  */
-export async function seedLatexParity(app: LibraryApp, state: "found" | "none"): Promise<void> {
+export async function seedLatexParity(app: LibraryApp, state: "found" | "none" | "managed"): Promise<void> {
   const bin = binOf(app);
   await mkdir(bin, { recursive: true });
   if (state === "none") return;
+  if (state === "managed") {
+    // The Tectonic the application keeps: fetched from the stand-in release, with a package cache of some size.
+    const { taskId } = (await app.call("manuscript.tectonic.download", { consent: true })) as { taskId: string };
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const { tasks } = (await app.call("tasks.list", {})) as { tasks: { id: string; state: string }[] };
+      const task = tasks.find((candidate) => candidate.id === taskId);
+      if (task?.state === "done") break;
+      if (task !== undefined && task.state !== "queued" && task.state !== "running") throw new Error(`the Tectonic fetch ended ${task.state}`);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    const report = (await app.call("manuscript.toolchain", {})) as { managed?: { cacheDir: string } };
+    await mkdir(report.managed?.cacheDir as string, { recursive: true });
+    // A cache of 42 MB: a sparse file, so no disk is used.
+    const index = join(report.managed?.cacheDir as string, "bundle-index");
+    await writeFile(index, "");
+    await truncate(index, 42_000_000);
+    return;
+  }
   const says: Record<string, string> = {
     pdflatex: "pdfTeX 3.141592653-2.6-1.40.27 (TeX Live 2025)",
     xelatex: "XeTeX 3.141592653-2.6-0.999996 (TeX Live 2025)",

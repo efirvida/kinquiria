@@ -77,6 +77,7 @@ import { createReaderService } from "./reader.js";
 import { createReferencesService } from "./references.js";
 import { createRoutingService } from "./routing.js";
 import { createSettingsStore } from "./settings.js";
+import { createTectonicTool } from "./tectonic-tool.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
 import { createViewerSettings } from "./viewers.js";
 import { createVocabularyService } from "./vocabulary.js";
@@ -416,7 +417,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const viewerSettings = createViewerSettings({ projectDir: options.projectDir, documents });
 
+  // The Tectonic the application fetches with the person's confirmation: per computer, in the application's own folder.
+  const tectonic = createTectonicTool({
+    home: join(dataDir, "tools", "tectonic"),
+    env,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
+  });
   const manuscript = createManuscriptService({
+    managed: tectonic,
     documents,
     projectDir: options.projectDir,
     ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
@@ -907,6 +915,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.decide": (params) => manuscript.decide(params),
     "manuscript.build": (params) => manuscript.build(params),
     "manuscript.toolchain": (params) => manuscript.toolchain(params),
+    "manuscript.tectonic.download": (params) => tectonic.download(params),
+    "manuscript.tectonic.cancel": (params) => tectonic.cancel(params),
+    "manuscript.tectonic.clearCache": () => tectonic.clearCache(),
+    "manuscript.tectonic.remove": async () => {
+      await tectonic.remove();
+      return {};
+    },
     "map.list": () => map.list(),
     "map.read": (params) => map.read(params),
     "map.save": (params) => map.save(params),
@@ -965,7 +980,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       granted: notebookPermissions.grant("restart", "everywhere", ""),
     }),
     "tasks.list": () => ({
-      tasks: [...imports.list().tasks, ...fullText.list(), ...embeddings.list()],
+      tasks: [
+        ...imports.list().tasks,
+        ...fullText.list(),
+        ...embeddings.list(),
+        ...tectonic.list(),
+      ],
     }),
     "library.attachFile": (params) => fullText.attachFile(params),
     "library.fullTexts.preview": (params) => fullText.preview(params),
@@ -1019,6 +1039,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await imports.close();
       await fullText.close();
       await embeddings.close();
+      await tectonic.close();
       await agent.close();
       listeners.clear();
     },

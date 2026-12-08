@@ -1,6 +1,7 @@
 import { copyFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { fetchProviderNetwork } from "../../../packages/workbench-server/src/providers.ts";
+import { type FakeMode, type FakeRelease, serveFakeRelease } from "../../../packages/workbench-server/src/tectonic-fake.ts";
 import type { PackagePort } from "../../../packages/workbench-server/src/plugins.ts";
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -148,6 +149,8 @@ export interface LibraryApp {
   credentialsPath: string;
   /** A direct call to the server, bypassing the page. */
   call(method: string, params: object): Promise<unknown>;
+  /** The stand-in Tectonic release, when the app was started with one. */
+  tectonic: FakeRelease | undefined;
   /** Writes `count` distinct PDFs under `<project>/<folder>`, so an import has time to be cancelled. */
   bigFolder(folder: string, count: number): Promise<void>;
   close(): Promise<void>;
@@ -158,7 +161,7 @@ export interface LibraryApp {
  * With an `agent` script the server replays it for every session; without one the agent is unavailable.
  */
 export async function startLibraryApp(
-  options: { agent?: AgentScript; kernel?: Kernel; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
+  options: { tectonic?: FakeMode; agent?: AgentScript; kernel?: Kernel; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
 ): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -212,11 +215,13 @@ export async function startLibraryApp(
   await writeFile(join(dir, "bin", "claude"), "#!/bin/sh\n");
   await chmod(join(dir, "bin", "claude"), 0o755);
   const network = fetchProviderNetwork();
+  // The managed Tectonic's release: a stand-in on 127.0.0.1, named in the server's own environment (the page cannot reach it).
+  const release: FakeRelease | undefined = options.tectonic === undefined ? undefined : await serveFakeRelease(options.tectonic);
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     now: () => NOW,
-    env: { PATH: join(dir, "bin") },
+    env: { PATH: join(dir, "bin"), ...(release?.env ?? {}) },
     credentialsPath,
     packages,
     ...(options.discoverOnline ? { http: { get: async () => ({ status: 200, headers: {}, body: JSON.stringify({ results: [{ id: "https://openalex.org/W100", doi: "https://doi.org/10.5555/discover.online", title: "Online fixture paper", publication_year: 2023, authorships: [] }] }) }) } } : {}),
@@ -266,6 +271,7 @@ export async function startLibraryApp(
     fixture,
     server,
     credentialsPath,
+    tectonic: release,
     async call(method, params) {
       const response = await server.handle({ id: `t${++counter}`, method, params });
       if (!response.ok) throw new Error(`${response.error.code}: ${response.error.message}`);
@@ -284,6 +290,7 @@ export async function startLibraryApp(
     async close() {
       await http.close();
       await server.close();
+      await release?.close();
       if (fake) await new Promise<void>((resolve, reject) => fake.close((error) => error ? reject(error) : resolve()));
       await rm(dir, { recursive: true, force: true });
     },
@@ -295,6 +302,8 @@ export const test = base.extend<{
   agent: AgentScript | undefined;
   kernel: Kernel | undefined;
   environments: { failAdd?: string; delayMs?: number } | true | undefined;
+  /** How the stand-in Tectonic release behaves; set it with `test.use({ tectonic: "slow" })`. None: the page uses the real release URL (never reached). */
+  tectonic: FakeMode | undefined;
 }>({
   /** The script the agent replays; set it with `test.use({ agent })`. No script: the agent is unavailable. */
   agent: [undefined, { option: true }],
@@ -302,7 +311,8 @@ export const test = base.extend<{
   kernel: [undefined, { option: true }],
   /** Notebooks run in an environment the person creates with a pixi that needs no network; `true` or its options. */
   environments: [undefined, { option: true }],
-  app: async ({ agent, kernel, environments }, use, info) => {
+  tectonic: [undefined, { option: true }],
+  app: async ({ agent, kernel, environments, tectonic }, use, info) => {
     const app = await startLibraryApp({
       settingsParity: info.title.startsWith("parity Settings"),
       pluginsOnline: info.title.startsWith("Provider plugins"),
@@ -312,6 +322,9 @@ export const test = base.extend<{
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
       ...(environments ? { environments } : {}),
+      // The managed Tectonic's states (settings-latex.html) each need the release to behave one way.
+      ...(info.title === "parity Settings latex fetching" ? { tectonic: "slow" as const } : info.title === "parity Settings latex failed" ? { tectonic: "drop" as const } : info.title === "parity Settings latex offline" ? { tectonic: "offline" as const } : info.title === "parity Settings latex managed" ? { tectonic: "good" as const } : {}),
+      ...(tectonic ? { tectonic } : {}),
     });
     try {
       if (info.title === "parity discover") seedDiscover(app, undefined, true);

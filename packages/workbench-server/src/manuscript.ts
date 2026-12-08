@@ -20,18 +20,21 @@ import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js
 import { detectLatex, type LatexEnvironment } from "./latex-environment.js";
 import {
   chooseTool,
+  ENGINES,
   type Engine,
   errorLines,
   includeFolders,
   magicEngine,
   runSequence,
   systemToolchain,
+  TECTONIC_NETWORK,
   type Toolchain,
   unavailableReason,
   type Wanted,
 } from "./manuscript-build.js";
 import type { Methods } from "./methods.js";
 import { readReferences } from "./reference-index.js";
+import type { TectonicTool } from "./tectonic-tool.js";
 import { readViewerSettings } from "./viewers.js";
 
 /** The directory of `proposals/` and `decisions/` the harness reads and writes by default. */
@@ -61,6 +64,11 @@ export interface ManuscriptServiceOptions {
   readonly citable?: () => Citable;
   /** Finds and runs latexmk or Tectonic. Default: `PATH` of `env` and real processes. */
   readonly toolchain?: Toolchain;
+  /**
+   * The Tectonic the application manages (ADR-0066 second amendment): the route when nothing is found on `PATH`, or when a
+   * request names `tectonic`. Its package cache is the application's own folder. Without it the build looks at `PATH` only.
+   */
+  readonly managed?: Pick<TectonicTool, "binary" | "status" | "cacheDir">;
   readonly env?: Readonly<Record<string, string | undefined>>;
   /**
    * The engine the person stored in the settings (project, else user), or `undefined` when none was stored. A build with
@@ -130,13 +138,39 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   const buildRoot = options.buildRoot ?? DEFAULT_BUILD_ROOT;
   const building = new Set<string>();
 
-  // What was found on PATH, looked at once for the life of the server (a refresh looks again).
+  // What was found on PATH, looked at once for the life of the server (a refresh looks again). The managed Tectonic is
+  // looked at each time: it is one file and one folder, and an install or a removal is seen at once.
   let environment: Promise<LatexEnvironment> | undefined;
-  function latexToolchain(
+  async function latexToolchain(
     params: Methods["manuscript.toolchain"]["params"],
-  ): Promise<LatexEnvironment> {
+  ): Promise<Methods["manuscript.toolchain"]["result"]> {
     if (environment === undefined || params.refresh === true) environment = detectLatex(toolchain);
-    return environment;
+    const found = await environment;
+    const tool = options.managed;
+    if (tool === undefined) return found;
+    const status = await tool.status();
+    // An environment found on the computer wins; the managed Tectonic is the route only when there is none.
+    const inUse = status.installed && status.path !== undefined && found.route === undefined;
+    return {
+      ...found,
+      ...(inUse
+        ? {
+            route: { tool: "tectonic", path: status.path as string },
+            distribution: { name: "Tectonic" as const },
+          }
+        : {}),
+      managed: {
+        installed: status.installed,
+        inUse,
+        keptIn: status.keptIn,
+        cacheDir: status.cacheDir,
+        ...(status.path === undefined ? {} : { path: status.path }),
+        ...(status.version === undefined ? {} : { version: status.version }),
+        ...(status.programBytes === undefined ? {} : { programBytes: status.programBytes }),
+        ...(status.cacheBytes === undefined ? {} : { cacheBytes: status.cacheBytes }),
+        ...(status.release === undefined ? {} : { release: status.release }),
+      },
+    };
   }
 
   // Saves and decisions touch the same files: take them one at a time.
@@ -298,14 +332,33 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       const text = bytes.subarray(0, 4096).toString("utf8");
       // The request's engine, else the manuscript's magic comment, else the engine stored in the settings, else the default.
       const magic = magicEngine(text);
-      const engine = params.engine ?? magic ?? options.storedEngine?.();
+      const asked = params.engine ?? magic;
+      const engine = asked ?? options.storedEngine?.();
       const wanted: Wanted = {
         ...(params.tool === undefined ? {} : { tool: params.tool }),
         ...(engine === undefined ? {} : { engine, explicit: true }),
       };
-      const found = chooseTool(toolchain.find, wanted);
+      // The managed Tectonic stands in for a `tectonic` on PATH when nothing else is found, or when the request names it.
+      const managedPath = await options.managed?.binary();
+      const onPath = (name: string) => toolchain.find(name);
+      const nothingFound = ["latexmk", "tectonic", ...ENGINES].every(
+        (name) => onPath(name) === undefined,
+      );
+      const useManaged = managedPath !== undefined && (nothingFound || params.tool === "tectonic");
+      const find: Toolchain["find"] = (name) =>
+        onPath(name) ?? (name === "tectonic" && useManaged ? managedPath : undefined);
+      // Tectonic runs XeTeX only. A stored setting that names another engine is not a request and is left alone (the Settings
+      // page says there is nothing to choose); one the request or the manuscript names is said in the result.
+      const found = chooseTool(find, wanted);
       if (found === undefined)
         return { status: "toolchain_unavailable", reason: unavailableReason(wanted) };
+      const managedRoute = found.tool === "tectonic" && found.command === managedPath;
+      const engineNote =
+        found.tool === "tectonic" && asked !== undefined && asked !== "xelatex"
+          ? [
+              `Tectonic compiles with XeTeX only, so ${asked} was not used: this build ran XeTeX. To build with ${asked}, set up a LaTeX environment that has it.`,
+            ]
+          : [];
       // One build of a manuscript at a time, as a second environment or kernel request is refused rather than queued.
       if (building.has(rel))
         throw new MethodError("conflict", "this manuscript is already being built");
@@ -334,7 +387,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           unresolved: [],
           notes: [`The references could not be prepared: ${(error as Error).message}`],
         }));
-        const notes = [...(bibliography?.notes ?? []), ...references.notes];
+        const notes = [...(bibliography?.notes ?? []), ...references.notes, ...engineNote];
         const said = {
           ...(bibliography === undefined || bibliography.unresolved.length === 0
             ? {}
@@ -354,7 +407,11 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           file: basename(target),
           cwd: dirname(target),
           outDir,
-          env: options.env ?? process.env,
+          // The managed Tectonic keeps its packages in the application's own folder, never in one the person may share.
+          env:
+            managedRoute && options.managed !== undefined
+              ? { ...(options.env ?? process.env), TECTONIC_CACHE_DIR: options.managed.cacheDir }
+              : (options.env ?? process.env),
           timeoutMs: options.timeoutMs ?? BUILD_TIMEOUT_MS,
           maxLogBytes: options.maxLogBytes ?? BUILD_LOG_BYTES,
           ...(options.signal === undefined ? {} : { signal: options.signal }),
@@ -423,7 +480,12 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
                 ? fail("cancelled", "the build was cancelled")
                 : run.exit === 0
                   ? fail("no_output", `${stepName} finished but made no PDF`)
-                  : fail("exit", `${stepName} stopped with exit status ${run.exit}`);
+                  : stepName === "tectonic" && TECTONIC_NETWORK.test(run.log)
+                    ? fail(
+                        "exit",
+                        "Tectonic could not fetch the LaTeX packages this document needs, because the network could not be reached. Without the network only documents whose packages are already kept can be built.",
+                      )
+                    : fail("exit", `${stepName} stopped with exit status ${run.exit}`);
       } finally {
         building.delete(rel);
       }

@@ -19,6 +19,7 @@ import {
   validateResult,
 } from "./protocol.js";
 import { createWorkbenchServer } from "./server.js";
+import { serveFakeRelease } from "./tectonic-fake.js";
 import { errorOf, fakeEmbedding, importFolderPdfs, NOW, withHarness } from "./test-support.js";
 
 // The servers read provider keys from the environment and this file; never the person's own.
@@ -134,639 +135,664 @@ const readCalls: Calls = [
 
 const embedding = fakeEmbedding(false);
 
-test("every method's real response and every emitted event pass the protocol validators", () =>
-  withHarness(
-    async ({ raw, call, finished, events, fixture }) => {
-      const secret = "contract-secrecy-sentinel-0123456789";
-      const seeded = await raw("sources.credentials.set", {
-        name: "CORE_API_KEY",
-        credential: { kind: "value", value: secret },
-      });
-      assert.ok(seeded.ok);
-      const seen = new Set<string>();
-      const exercise = async (method: MethodName, params: unknown) => {
-        seen.add(method);
-        assert.deepEqual(validateParams(method, params), [], method);
-        const response = await raw(method, params);
-        assert.equal(
-          JSON.stringify({ response, events }).includes(secret),
-          false,
-          `${method} leaked a stored key`,
+test("every method's real response and every emitted event pass the protocol validators", async () => {
+  // The managed Tectonic is fetched from a stand-in release on 127.0.0.1: nothing here reaches a network.
+  const fakeRelease = await serveFakeRelease("good");
+  try {
+    await withHarness(
+      async ({ raw, call, finished, events, fixture }) => {
+        const secret = "contract-secrecy-sentinel-0123456789";
+        const seeded = await raw("sources.credentials.set", {
+          name: "CORE_API_KEY",
+          credential: { kind: "value", value: secret },
+        });
+        assert.ok(seeded.ok);
+        const seen = new Set<string>();
+        const exercise = async (method: MethodName, params: unknown) => {
+          seen.add(method);
+          assert.deepEqual(validateParams(method, params), [], method);
+          const response = await raw(method, params);
+          assert.equal(
+            JSON.stringify({ response, events }).includes(secret),
+            false,
+            `${method} leaked a stored key`,
+          );
+          assert.doesNotMatch(
+            JSON.stringify({ response, events }),
+            /gentle-pi|posture|\b(scout|worker|verifier|critic|judge|writer)\b/i,
+          );
+          assert.ok(response.ok, `${method}: ${JSON.stringify(response)}`);
+          assert.deepEqual(
+            validateResult(method, response.ok ? response.result : undefined),
+            [],
+            method,
+          );
+          return response.ok ? response.result : undefined;
+        };
+        for (const [method, params] of readCalls) await exercise(method, params);
+        await exercise("project.prepare", {});
+        await exercise("keywords.project.list", {});
+        await exercise("keywords.project.add", {
+          labels: [{ label: "Fatigue", libraryId: "thesis", sourceId: "S-0001" }],
+        });
+        await exercise("keywords.recognise", { labels: ["fatigue", "unknown"] });
+        await exercise("keywords.provenance", {});
+        await exercise("keywords.selection.add", {
+          items: [{ libraryId: "thesis", kind: "keyword", id: "meshe" }],
+        });
+        await exercise("keywords.selection.list", {});
+        await exercise("keywords.selection.remove", {
+          items: [{ libraryId: "thesis", kind: "keyword", id: "meshe" }],
+        });
+        await exercise("keywords.documents", { normalForms: ["contract keyword"] });
+        await exercise("keywords.manual.check", { label: "Contract keyword" });
+        await exercise("keywords.manual.create", {
+          label: "Contract keyword",
+          refs: ["thesis:S-0001"],
+        });
+        await exercise("keywords.manual.create", { label: "Contract a" });
+        await exercise("keywords.manual.create", { label: "Contract b" });
+        await proposeInferredKeywords(
+          fixture.thesisRoot,
+          {
+            model: "claude-haiku-5-5",
+            items: [
+              {
+                ref: "thesis:S-0001",
+                keywords: [{ label: "Contract inferred", field: "title", quote: "a" }],
+              },
+            ],
+          },
+          [{ qualifiedRef: "thesis:S-0001", title: "a", subjects: [], keywords: [] }],
+          () => NOW,
         );
-        assert.doesNotMatch(
-          JSON.stringify({ response, events }),
-          /gentle-pi|posture|\b(scout|worker|verifier|critic|judge|writer)\b/i,
-        );
-        assert.ok(response.ok, `${method}: ${JSON.stringify(response)}`);
-        assert.deepEqual(
-          validateResult(method, response.ok ? response.result : undefined),
-          [],
-          method,
-        );
-        return response.ok ? response.result : undefined;
-      };
-      for (const [method, params] of readCalls) await exercise(method, params);
-      await exercise("project.prepare", {});
-      await exercise("keywords.project.list", {});
-      await exercise("keywords.project.add", {
-        labels: [{ label: "Fatigue", libraryId: "thesis", sourceId: "S-0001" }],
-      });
-      await exercise("keywords.recognise", { labels: ["fatigue", "unknown"] });
-      await exercise("keywords.provenance", {});
-      await exercise("keywords.selection.add", {
-        items: [{ libraryId: "thesis", kind: "keyword", id: "meshe" }],
-      });
-      await exercise("keywords.selection.list", {});
-      await exercise("keywords.selection.remove", {
-        items: [{ libraryId: "thesis", kind: "keyword", id: "meshe" }],
-      });
-      await exercise("keywords.documents", { normalForms: ["contract keyword"] });
-      await exercise("keywords.manual.check", { label: "Contract keyword" });
-      await exercise("keywords.manual.create", {
-        label: "Contract keyword",
-        refs: ["thesis:S-0001"],
-      });
-      await exercise("keywords.manual.create", { label: "Contract a" });
-      await exercise("keywords.manual.create", { label: "Contract b" });
-      await proposeInferredKeywords(
-        fixture.thesisRoot,
-        {
-          model: "claude-haiku-5-5",
-          items: [
-            {
-              ref: "thesis:S-0001",
-              keywords: [{ label: "Contract inferred", field: "title", quote: "a" }],
-            },
-          ],
-        },
-        [{ qualifiedRef: "thesis:S-0001", title: "a", subjects: [], keywords: [] }],
-        () => NOW,
-      );
-      await exercise("keywords.infer.list", { state: "pending" });
-      await exercise("keywords.infer.decide", {
-        normalForm: "contract inferred",
-        decision: "reject",
-      });
-      await exercise("vocabulary.concepts.list", {});
-      const bound = (await exercise("vocabulary.concept.bind", {
-        preferredLabel: "Contract concept",
-        forms: ["contract a", "contract b"],
-      })) as { conceptId: string };
-      await exercise("vocabulary.concept.rename", {
-        conceptId: bound.conceptId,
-        preferredLabel: "Renamed",
-      });
-      await exercise("vocabulary.concept.unbind", {
-        conceptId: bound.conceptId,
-        form: "contract b",
-      });
-      await exercise("vocabulary.proposals.list", {});
-      await exercise("vocabulary.proposals.generate", {});
-      await exercise("vocabulary.proposals.list", { state: "pending" });
-      const { proposeSameConcept } = await import("@kinquiria/harness");
-      const proposed = await proposeSameConcept(fixture.thesisRoot, {
-        forms: ["contract p", "contract q"],
-        preferredLabel: "Contract proposal",
-        origin: "note-tag",
-        evidence: "Written by the contract test.",
-        proposedBy: "procedure:contract-test",
-        ts: new Date().toISOString(),
-      });
-      await exercise("vocabulary.proposal.split", {
-        proposalId: proposed.proposalId,
-        reason: "Contract",
-      });
-      const second = await proposeSameConcept(fixture.thesisRoot, {
-        forms: ["contract r", "contract s"],
-        preferredLabel: "R",
-        origin: "note-tag",
-        evidence: "Contract test.",
-        proposedBy: "procedure:contract-test",
-        ts: new Date().toISOString(),
-      });
-      await exercise("vocabulary.proposal.reject", { proposalId: second.proposalId });
-      for (const label of ["Contract t", "Contract u"])
-        await exercise("keywords.manual.create", { label });
-      const third = await proposeSameConcept(fixture.thesisRoot, {
-        forms: ["contract t", "contract u"],
-        preferredLabel: "T",
-        origin: "note-tag",
-        evidence: "Contract test.",
-        proposedBy: "procedure:contract-test",
-        ts: new Date().toISOString(),
-      });
-      await exercise("vocabulary.proposal.accept", {
-        proposalId: third.proposalId,
-        preferredLabel: "T concept",
-      });
-      await exercise("vocabulary.migration.plan", {});
-      await exercise("vocabulary.migration.run", {});
-      await exercise("vocabulary.migration.cleanup", {});
-      await exercise("taxonomy.get", {});
-      await exercise("taxonomy.themes.list", { state: "pending" });
-      const { proposeThemes } = await import("@kinquiria/harness");
-      const themeSources = [
-        {
-          qualifiedRef: "thesis:S-0001",
-          title: "Contract theme source",
-          subjects: [],
-          keywords: ["contract a"],
-        },
-      ];
-      const themeOf = (name: string) => ({
-        name,
-        definition: "Proposed by the contract test.",
-        includes: ["contract a"],
-        rationale: "The contract test says so.",
-        evidence: [{ ref: "thesis:S-0001", field: "title", quote: "contract theme" }],
-      });
-      await proposeThemes(
-        fixture.thesisRoot,
-        {
-          model: "claude-haiku-5-5",
-          proposals: [themeOf("Contract rejected"), themeOf("Contract proposed")],
-        },
-        themeSources,
-        () => NOW,
-      );
-      await exercise("taxonomy.themes.reject", { id: "TP-0001" });
-      await exercise("taxonomy.themes.list", {});
-      await exercise("taxonomy.assign.run", {});
-      const savedTheme = (await exercise("taxonomy.theme.save", {
-        theme: {
-          label: "Contract theme",
-          definition: "Written by the contract test.",
+        await exercise("keywords.infer.list", { state: "pending" });
+        await exercise("keywords.infer.decide", {
+          normalForm: "contract inferred",
+          decision: "reject",
+        });
+        await exercise("vocabulary.concepts.list", {});
+        const bound = (await exercise("vocabulary.concept.bind", {
+          preferredLabel: "Contract concept",
+          forms: ["contract a", "contract b"],
+        })) as { conceptId: string };
+        await exercise("vocabulary.concept.rename", {
+          conceptId: bound.conceptId,
+          preferredLabel: "Renamed",
+        });
+        await exercise("vocabulary.concept.unbind", {
+          conceptId: bound.conceptId,
+          form: "contract b",
+        });
+        await exercise("vocabulary.proposals.list", {});
+        await exercise("vocabulary.proposals.generate", {});
+        await exercise("vocabulary.proposals.list", { state: "pending" });
+        const { proposeSameConcept } = await import("@kinquiria/harness");
+        const proposed = await proposeSameConcept(fixture.thesisRoot, {
+          forms: ["contract p", "contract q"],
+          preferredLabel: "Contract proposal",
+          origin: "note-tag",
+          evidence: "Written by the contract test.",
+          proposedBy: "procedure:contract-test",
+          ts: new Date().toISOString(),
+        });
+        await exercise("vocabulary.proposal.split", {
+          proposalId: proposed.proposalId,
+          reason: "Contract",
+        });
+        const second = await proposeSameConcept(fixture.thesisRoot, {
+          forms: ["contract r", "contract s"],
+          preferredLabel: "R",
+          origin: "note-tag",
+          evidence: "Contract test.",
+          proposedBy: "procedure:contract-test",
+          ts: new Date().toISOString(),
+        });
+        await exercise("vocabulary.proposal.reject", { proposalId: second.proposalId });
+        for (const label of ["Contract t", "Contract u"])
+          await exercise("keywords.manual.create", { label });
+        const third = await proposeSameConcept(fixture.thesisRoot, {
+          forms: ["contract t", "contract u"],
+          preferredLabel: "T",
+          origin: "note-tag",
+          evidence: "Contract test.",
+          proposedBy: "procedure:contract-test",
+          ts: new Date().toISOString(),
+        });
+        await exercise("vocabulary.proposal.accept", {
+          proposalId: third.proposalId,
+          preferredLabel: "T concept",
+        });
+        await exercise("vocabulary.migration.plan", {});
+        await exercise("vocabulary.migration.run", {});
+        await exercise("vocabulary.migration.cleanup", {});
+        await exercise("taxonomy.get", {});
+        await exercise("taxonomy.themes.list", { state: "pending" });
+        const { proposeThemes } = await import("@kinquiria/harness");
+        const themeSources = [
+          {
+            qualifiedRef: "thesis:S-0001",
+            title: "Contract theme source",
+            subjects: [],
+            keywords: ["contract a"],
+          },
+        ];
+        const themeOf = (name: string) => ({
+          name,
+          definition: "Proposed by the contract test.",
           includes: ["contract a"],
-          excludes: [],
-        },
-        note: "Contract",
-        proposalId: "TP-0002",
-      })) as { themeId: string };
-      await exercise("taxonomy.get", { themeId: savedTheme.themeId });
-      await exercise("taxonomy.assign.run", {});
-      await exercise("taxonomy.theme.assignments", { themeId: savedTheme.themeId });
-      await exercise("taxonomy.theme.save", {
-        theme: {
-          label: "Contract second",
-          definition: "Second theme.",
-          includes: [],
-          excludes: [],
-        },
-      });
-      await exercise("taxonomy.theme.move", { themeId: savedTheme.themeId, direction: "down" });
-      await exercise("taxonomy.theme.delete.preview", { themeId: "contract-second" });
-      await exercise("taxonomy.theme.delete", { themeId: "contract-second" });
-      await exercise("taxonomy.assign.confirm", {
-        sourceRef: "thesis#S-0001",
-        themeId: savedTheme.themeId,
-      });
-      const thesisSources = (await exercise("library.sources", { libraryId: "thesis" })) as {
-        rows: { qualifiedRef: string }[];
-      };
-      await exercise("taxonomy.assign.add", {
-        ref: thesisSources.rows[0]?.qualifiedRef ?? "",
-        themeId: savedTheme.themeId,
-      });
-      await exercise("taxonomy.assign.override", {
-        sourceRef: "thesis#S-0001",
-        themeId: "unclear",
-      });
-      // Settings methods are declared once with all other protocol methods. Credentials have
-      // no scope field: both their values and environment names are user-global only.
-      await exercise("settings.get", {});
-      await exercise("settings.set", { scope: "project", key: "packages.pypi", value: false });
-      await exercise("settings.set", {
-        scope: "project",
-        key: "notebook.idleSeconds",
-        value: 3600,
-      });
-      await exercise("routing.get", {});
-      await exercise("routing.set", { scope: "project", kind: "writing", thinking: "low" });
-      await exercise("providers.list", {});
-      await exercise("providers.connect", {
-        id: "ollama",
-        authMethod: "local",
-        baseUrl: "http://127.0.0.1:11434/v1",
-      });
-      await exercise("providers.edit", {
-        id: "ollama",
-        authMethod: "local",
-        baseUrl: "http://127.0.0.1:1234/v1",
-      });
-      await exercise("providers.test", { id: "ollama" });
-      await exercise("providers.refreshModels", { id: "ollama" });
-      await exercise("providers.signIn", { id: "anthropic" });
-      await exercise("plugins.add", { path: fixture.projectDir });
-      await exercise("plugins.list", {});
-      await exercise("plugins.detect", {});
-      await exercise("plugins.search", { query: "acme" });
-      await exercise("plugins.install", { name: "pi-acme-provider" });
-      await exercise("plugins.remove", { id: "npm:pi-acme-provider" });
-      await exercise("plugins.remove", { id: fixture.projectDir });
-      await exercise("providers.disconnect", { id: "ollama" });
-      await exercise("sources.credentials.list", {});
-      await exercise("sources.credentials.set", {
-        name: "SCOPUS_API_KEY",
-        credential: { kind: "environment", name: "CONTRACT_SCOPUS_KEY" },
-      });
-      await exercise("sources.credentials.clear", { name: "SCOPUS_API_KEY" });
-      await exercise("settings.tools", {});
-      await exercise("settings.index", {});
-      await exercise("settings.index.rebuild", {});
-      // The model is absent: nothing starts, nothing downloads. Then it is fetched with consent and embedding runs.
-      assert.equal(
-        ((await exercise("settings.index.embed", {})) as { status: string }).status,
-        "model_missing",
-      );
-      const download = (await exercise("settings.index.model.download", { consent: true })) as {
-        taskId: string;
-      };
-      await finished(download.taskId, "embedding");
-      const embed = (await exercise("settings.index.embed", { libraryId: "thesis" })) as {
-        status: string;
-        taskId: string;
-      };
-      assert.equal(embed.status, "started");
-      await exercise("settings.index.embed.cancel", { taskId: embed.taskId });
-      await finished(embed.taskId, "embedding");
-      // Every kind of file.read result, and a write the watcher turns into files.changed.
-      const root = fixture.projectDir;
-      await writeFile(join(root, "table.csv"), "a,b\n1,x\n2,\n");
-      await writeFile(join(root, "plot.png"), Buffer.from("89504e470d0a1a0a", "hex"));
-      await writeFile(join(root, "blob.bin"), Buffer.from([0, 255]));
-      await exercise("files.tree", {});
-      await exercise("files.read", { path: "table.csv" });
-      await exercise("files.read", { path: "plot.png" });
-      await exercise("files.read", { path: "blob.bin" });
-      // The document service: read in every format, then write, create, rename and delete.
-      const csvDoc = (await exercise("files.read2", { path: "table.csv" })) as {
-        format: string;
-        revision: string;
-      };
-      assert.equal(csvDoc.format, "csv");
-      await exercise("files.read2", { path: "plot.png" });
-      await exercise("files.read2", { path: "blob.bin" });
-      await exercise("files.create", { path: "scratch/new.md", text: "# new\n" });
-      const scratch = (await exercise("files.read2", { path: "scratch/new.md" })) as {
-        revision: string;
-      };
-      await exercise("files.write", {
-        path: "scratch/new.md",
-        baseRevision: scratch.revision,
-        text: "# changed\n",
-      });
-      await exercise("files.rename", { from: "scratch/new.md", to: "scratch/moved.md" });
-      const moved = (await exercise("files.read2", { path: "scratch/moved.md" })) as {
-        revision: string;
-      };
-      await exercise("files.delete", { path: "scratch/moved.md", revision: moved.revision });
-      await exercise("files.delete", { path: "scratch" });
-      await exercise("files.mkdir", { path: "scratch/deeper" });
-      await exercise("files.delete", { path: "scratch/deeper" });
-      await exercise("files.delete", { path: "scratch" });
-      // The project's viewer associations: one is set, shows in the next read, and is removed.
-      await exercise("project.viewers.set", { glob: "*.dat", viewer: "csv" });
-      await exercise("project.viewers.set", { glob: "*.dat", remove: true });
-      const pdf = (await exercise("files.tree", { dir: "papers" })) as {
-        entries: { path: string }[];
-      };
-      const firstPdf = pdf.entries.find((entry) => entry.path.endsWith(".pdf"));
-      assert.ok(firstPdf, "the fixture has a pdf");
-      await exercise("files.read", { path: firstPdf.path });
-      // The PDF reader: the bytes in chunks, and an annotation through its whole life.
-      const opened = (await exercise("reader.open", { path: "papers/known.pdf" })) as {
-        handle: string;
-        byteHash: string;
-      };
-      await exercise("reader.read", { handle: opened.handle, offset: 0, length: 1024 });
-      await exercise("reader.objects", { handle: opened.handle });
-      await exercise("reader.open", { qualifiedRef: "thesis:S-0001" });
-      const made = (await exercise("references.create", {
-        from: "pdf",
-        kind: "note",
-        path: "papers/known.pdf",
-        text: "Contract note",
-        tags: ["S–N curve", "fatigue"],
-        anchor: {
-          asset: opened.byteHash,
-          page: 1,
-          selectors: [
-            {
-              type: "FragmentSelector",
-              conformsTo: "http://tools.ietf.org/rfc/rfc3778",
-              value: "page=1",
-            },
-            { type: "TextQuoteSelector", exact: "wave", prefix: "", suffix: " solvers" },
-          ],
-          rects: [[1, 2, 3, 4]],
-        },
-      })) as { annotation: { id: string } };
-      await exercise("annotations.list", { path: "papers/known.pdf", byteHash: opened.byteHash });
-      await exercise("annotations.update", {
-        id: made.annotation.id,
-        text: "Changed",
-        tags: ["fatigue"],
-      });
-      const suggested = (await exercise("notes.tagSuggestions", {})) as {
-        used: { label: string; count: number }[];
-      };
-      assert.ok(suggested.used.some((t) => t.label === "fatigue" && t.count === 1));
-      await exercise("annotations.delete", { id: made.annotation.id });
-      for (let attempt = 0; attempt < 60; attempt++) {
-        if (events.some((event) => event.event === "files.changed")) break;
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-      // Both shapes of a parse, and a search that finds every provider offline.
-      await exercise("discover.parse", { text: "mesh AND wave" });
-      await exercise("discover.parse", { text: '"open' });
-      await exercise("discover.search", {
-        query: "mesh AND wave",
-        providers: ["openalex", "scopus"],
-        limit: 5,
-      });
-      const ingested = ingestProviderJson(
-        JSON.stringify({
-          results: [
-            {
-              id: "https://openalex.org/W123",
-              title: "Contract discovery",
-              doi: "https://doi.org/10.5555/contract-discovery",
-              publication_year: 2024,
-              authorships: [],
-            },
-          ],
-        }),
-        { provider: "openalex" },
-      );
-      const run = recordRun(fixture.projectDir, {
-        ts: NOW.toISOString(),
-        origin: "person",
-        rejected: [
+          rationale: "The contract test says so.",
+          evidence: [{ ref: "thesis:S-0001", field: "title", quote: "contract theme" }],
+        });
+        await proposeThemes(
+          fixture.thesisRoot,
           {
-            title: "Missing DOI",
-            doi: "10.5555/missing",
-            provider: "openalex",
-            reason: "doi_not_found",
+            model: "claude-haiku-5-5",
+            proposals: [themeOf("Contract rejected"), themeOf("Contract proposed")],
           },
-        ],
-        queries: [
-          {
-            query: "contract",
-            providers: ["openalex"],
-            coverage: [{ provider: "openalex", status: "ok", returned: 1 }],
-            works: ingested.entries.map((entry) => ({
-              title: entry.fields.title as string,
-              doi: entry.fields.doi as string,
-              doiStatus: "unverified" as const,
-              provider: "openalex",
-              entry,
-              format: ingested.format,
-              payloadHash: ingested.payloadHash,
-              adapterVersion: ingested.adapterVersion,
-            })),
+          themeSources,
+          () => NOW,
+        );
+        await exercise("taxonomy.themes.reject", { id: "TP-0001" });
+        await exercise("taxonomy.themes.list", {});
+        await exercise("taxonomy.assign.run", {});
+        const savedTheme = (await exercise("taxonomy.theme.save", {
+          theme: {
+            label: "Contract theme",
+            definition: "Written by the contract test.",
+            includes: ["contract a"],
+            excludes: [],
           },
-        ],
-      });
-      const key = run.keys[0] as string;
-      await exercise("discover.runs", {});
-      await exercise("discover.run", { runId: run.id });
-      await exercise("discover.judge", { keys: [key], verdict: "relevant" });
-      await exercise("discover.import", { keys: [key], libraryId: "thesis" });
-      await exercise("discover.expand", {
-        libraryId: "thesis",
-        direction: "both",
-        depth: 1,
-        budget: 5,
-      });
-      const expansion = recordExpansion(fixture.projectDir, {
-        ts: NOW.toISOString(),
-        direction: "references",
-        depth: 1,
-        budget: 5,
-        used: 1,
-        seeds: 1,
-        stoppedBy: "done",
-        candidates: [{ key, citedBy: 1, cites: 0, depth: 1 }],
-      });
-      await exercise("discover.expansions", {});
-      await exercise("discover.expansion", { expansionId: expansion.id });
-      await exercise("discover.accept", { expansionId: expansion.id, key, libraryId: "thesis" });
-      const saved = (await exercise("discover.saved.save", {
-        name: "Contract",
-        query: "mesh",
-        providers: ["openalex"],
-      })) as { id: string };
-      await exercise("discover.saved.list", {});
-      await exercise("discover.saved.run", saved);
-      await exercise("discover.saved.remove", saved);
-      // Citing works: the stored snapshot, then a refresh (offline here, so it answers blocked with its reason).
-      await exercise("discover.citations", { libraryId: "thesis" });
-      await exercise("discover.citations.refresh", { libraryId: "thesis" });
-      await exercise("discover.concepts", {});
-      // A person's save, then both decisions on the fixture's proposals; each save and accept
-      // announces the file.
-      const doc = (await exercise("manuscript.read", { path: fixture.manuscript })) as {
-        text: string;
-        revision: string;
-      };
-      await exercise("manuscript.save", {
-        path: fixture.manuscript,
-        text: doc.text,
-        baseRevision: doc.revision,
-      });
-      await exercise("manuscript.decide", {
-        proposalId: fixture.staleProposalId,
-        decision: "reject",
-        reason: "outdated",
-        confirmed: true,
-      });
-      await exercise("manuscript.decide", {
-        proposalId: fixture.freshProposalId,
-        decision: "accept",
-        confirmed: true,
-      });
-      const listed = (await exercise("manuscript.proposals", {})) as {
-        proposals: { status: string }[];
-      };
-      assert.deepEqual(listed.proposals.map((p) => p.status).sort(), ["accepted", "rejected"]);
-      // A person's edit of a map, and a new one: each announces the file.
-      const map = (await exercise("map.read", { path: "maps/fatigue.canvas" })) as {
-        canvas: object;
-        revision: string;
-      };
-      await exercise("map.save", {
-        path: "maps/fatigue.canvas",
-        canvas: { ...map.canvas, app: { zoom: 1 } },
-        baseRevision: map.revision,
-      });
-      await exercise("map.create", { path: "maps/blank.canvas" });
-      // A person's edit of a notebook announces the file.
-      const notebook = (await exercise("notebook.read", { path: fixture.notebook })) as {
-        notebook: object;
-        revision: string;
-      };
-      await exercise("notebook.save", {
-        path: fixture.notebook,
-        notebook: { ...notebook.notebook, "x-app": { zoom: 1 } },
-        baseRevision: notebook.revision,
-      });
-      await exercise("notebook.create", {});
-      // No kernel here: a restart answers restarted:false, not an error.
-      await exercise("notebook.restart", { path: fixture.notebook });
-      // Writes, in an order that leaves the fixture usable.
-      await copyFile(
-        fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url)),
-        join(root, "refs.bib"),
-      );
-      const inbox = (await exercise("library.importFile", {
-        path: "refs.bib",
-        libraryId: "thesis",
-        format: "bibtex",
-      })) as { documentIds: string[] };
-      // A bibliography file waits in the documents to review (S14): a person lists, edits and promotes.
-      const [waiting] = inbox.documentIds;
-      assert.ok(waiting);
-      await exercise("imports.list", {});
-      await exercise("imports.update", {
-        id: waiting,
-        fields: { abstract: "Typed in the contract test." },
-      });
-      await exercise("imports.promote", { id: waiting, libraryId: "thesis" });
-      // A reference leaves the reading view and waits again; a waiting document is removed; deleting is both (ADR-0058).
-      const excluded = (await exercise("library.source.exclude", {
-        qualifiedRef: "thesis:S-0007",
-        reason: "contract",
-      })) as { id: string };
-      await exercise("imports.discard", { id: excluded.id });
-      await exercise("library.source.delete", { qualifiedRef: "thesis:S-0008", confirm: true });
-      // A DOI lookup needs a metadata provider and this build has no network grant: the refusal carries the
-      // code and wording a person sees, and nothing else happens. The answered path (found, nothing found,
-      // OpenAlex fallback) is covered through the same RPC in library-import.test.ts, with a fake client.
-      const lookup = await raw("imports.lookupDoi", { doi: "10.5555/contract.1" });
-      seen.add("imports.lookupDoi");
-      assert.equal(errorOf(lookup).code, "network_not_granted");
-      assert.equal(
-        errorOf(lookup).message,
-        "this build has no network grant; online lookup is unavailable",
-      );
-      await exercise("library.fullText", { libraryId: "thesis", sourceId: "S-0002" });
-      await exercise("library.fullTexts.preview", { libraryId: "thesis" });
-      const pass = (await exercise("library.fullTexts.start", { libraryId: "thesis" })) as {
-        taskId: string;
-      };
-      await exercise("library.fullTexts.skipSite", { taskId: pass.taskId, host: "doi.org" });
-      await exercise("library.fullTexts.cancel", { taskId: pass.taskId });
-      await finished(pass.taskId, "full_texts");
-      await exercise("library.attachFile", {
-        libraryId: "thesis",
-        sourceId: "S-0002",
-        path: join(
-          root,
-          "papers",
-          readdirSync(join(root, "papers")).find((f) => f.endsWith(".pdf")) ?? "x.pdf",
-        ),
-      });
-      await exercise("library.path.save", {
-        resolution: ["thesis", "lab-shared"],
-        policies: { "lab-shared": { read_only: true } },
-      });
-      await exercise("library.create", { id: "scratch", name: "Scratch", root: "libs/scratch" });
-      await exercise("library.register", { root: "libs/scratch" });
-      await exercise("library.copy", { qualifiedRef: "thesis:S-0001", targetLibraryId: "scratch" });
-      await exercise("library.source.edit", {
-        qualifiedRef: "scratch:S-0001",
-        fields: { volume: "12", keywords: ["a keyword nobody printed"] },
-        clear: ["abstract"],
-      });
-      await exercise("library.rename", { id: "scratch", name: "Scratch 2", confirmed: true });
-      await exercise("library.unregister", { id: "scratch" });
-      const started = (await exercise("import.folder.start", {
-        folder: "papers",
-        libraryId: "thesis",
-        lookupOnline: false,
-      })) as { taskId: string };
-      await exercise("import.folder.cancel", { taskId: started.taskId });
-      await finished(started.taskId);
-      // The cancelled run may have read nothing: a second, whole run gives the files to decide on. S14: a run
-      // only fills the documents to review; promoting them (by hand) makes the sources a typed identification
-      // acts on. The ambiguous file, which the offline reader cannot make, is read here with a header reader.
-      const task = await importFolderPdfs({ call, finished, raw }, "papers", "thesis");
-      const typed = task.result?.files.find((f) => f.status === "unidentified" && f.sourceId);
-      const heads = join(fixture.projectDir, "heads");
-      mkdirSync(heads, { recursive: true });
-      for (const name of ["a.pdf", "b.pdf"]) writeFileSync(join(heads, name), `%PDF-${name}`);
-      const headed = await importPdfFolder({
-        root: fixture.thesisRoot,
-        folder: heads,
-        actor: { id: "test" },
-        ts: "2026-10-31T00:00:00Z",
-        deps: {
-          listFiles: async () => ["a.pdf", "b.pdf"],
-          readFile: async (path) => readFileSync(path),
-          pdfText: async () => ({
-            firstPagesText: "",
-            header: { title: "Same header", authors: ["Ada Lovelace"] },
+          note: "Contract",
+          proposalId: "TP-0002",
+        })) as { themeId: string };
+        await exercise("taxonomy.get", { themeId: savedTheme.themeId });
+        await exercise("taxonomy.assign.run", {});
+        await exercise("taxonomy.theme.assignments", { themeId: savedTheme.themeId });
+        await exercise("taxonomy.theme.save", {
+          theme: {
+            label: "Contract second",
+            definition: "Second theme.",
+            includes: [],
+            excludes: [],
+          },
+        });
+        await exercise("taxonomy.theme.move", { themeId: savedTheme.themeId, direction: "down" });
+        await exercise("taxonomy.theme.delete.preview", { themeId: "contract-second" });
+        await exercise("taxonomy.theme.delete", { themeId: "contract-second" });
+        await exercise("taxonomy.assign.confirm", {
+          sourceRef: "thesis#S-0001",
+          themeId: savedTheme.themeId,
+        });
+        const thesisSources = (await exercise("library.sources", { libraryId: "thesis" })) as {
+          rows: { qualifiedRef: string }[];
+        };
+        await exercise("taxonomy.assign.add", {
+          ref: thesisSources.rows[0]?.qualifiedRef ?? "",
+          themeId: savedTheme.themeId,
+        });
+        await exercise("taxonomy.assign.override", {
+          sourceRef: "thesis#S-0001",
+          themeId: "unclear",
+        });
+        // Settings methods are declared once with all other protocol methods. Credentials have
+        // no scope field: both their values and environment names are user-global only.
+        await exercise("settings.get", {});
+        await exercise("settings.set", { scope: "project", key: "packages.pypi", value: false });
+        await exercise("settings.set", {
+          scope: "project",
+          key: "notebook.idleSeconds",
+          value: 3600,
+        });
+        await exercise("routing.get", {});
+        await exercise("routing.set", { scope: "project", kind: "writing", thinking: "low" });
+        await exercise("providers.list", {});
+        await exercise("providers.connect", {
+          id: "ollama",
+          authMethod: "local",
+          baseUrl: "http://127.0.0.1:11434/v1",
+        });
+        await exercise("providers.edit", {
+          id: "ollama",
+          authMethod: "local",
+          baseUrl: "http://127.0.0.1:1234/v1",
+        });
+        await exercise("providers.test", { id: "ollama" });
+        await exercise("providers.refreshModels", { id: "ollama" });
+        await exercise("providers.signIn", { id: "anthropic" });
+        await exercise("plugins.add", { path: fixture.projectDir });
+        await exercise("plugins.list", {});
+        await exercise("plugins.detect", {});
+        await exercise("plugins.search", { query: "acme" });
+        await exercise("plugins.install", { name: "pi-acme-provider" });
+        await exercise("plugins.remove", { id: "npm:pi-acme-provider" });
+        await exercise("plugins.remove", { id: fixture.projectDir });
+        await exercise("providers.disconnect", { id: "ollama" });
+        await exercise("sources.credentials.list", {});
+        await exercise("sources.credentials.set", {
+          name: "SCOPUS_API_KEY",
+          credential: { kind: "environment", name: "CONTRACT_SCOPUS_KEY" },
+        });
+        await exercise("sources.credentials.clear", { name: "SCOPUS_API_KEY" });
+        // The managed Tectonic: fetched with consent from the stand-in release, its cache cleared, and removed.
+        const fetched = (await exercise("manuscript.tectonic.download", { consent: true })) as {
+          taskId: string;
+        };
+        const tectonicTask = await finished(fetched.taskId, "managed_tool");
+        assert.equal(tectonicTask.state, "done", JSON.stringify(tectonicTask));
+        const report = await call("manuscript.toolchain", {});
+        assert.equal(report.managed?.installed, true);
+        assert.equal(report.route?.tool, "tectonic");
+        await exercise("manuscript.tectonic.cancel", { taskId: fetched.taskId });
+        await exercise("manuscript.tectonic.clearCache", {});
+        await exercise("manuscript.tectonic.remove", {});
+        assert.equal((await call("manuscript.toolchain", {})).managed?.installed, false);
+        await exercise("settings.tools", {});
+        await exercise("settings.index", {});
+        await exercise("settings.index.rebuild", {});
+        // The model is absent: nothing starts, nothing downloads. Then it is fetched with consent and embedding runs.
+        assert.equal(
+          ((await exercise("settings.index.embed", {})) as { status: string }).status,
+          "model_missing",
+        );
+        const download = (await exercise("settings.index.model.download", { consent: true })) as {
+          taskId: string;
+        };
+        await finished(download.taskId, "embedding");
+        const embed = (await exercise("settings.index.embed", { libraryId: "thesis" })) as {
+          status: string;
+          taskId: string;
+        };
+        assert.equal(embed.status, "started");
+        await exercise("settings.index.embed.cancel", { taskId: embed.taskId });
+        await finished(embed.taskId, "embedding");
+        // Every kind of file.read result, and a write the watcher turns into files.changed.
+        const root = fixture.projectDir;
+        await writeFile(join(root, "table.csv"), "a,b\n1,x\n2,\n");
+        await writeFile(join(root, "plot.png"), Buffer.from("89504e470d0a1a0a", "hex"));
+        await writeFile(join(root, "blob.bin"), Buffer.from([0, 255]));
+        await exercise("files.tree", {});
+        await exercise("files.read", { path: "table.csv" });
+        await exercise("files.read", { path: "plot.png" });
+        await exercise("files.read", { path: "blob.bin" });
+        // The document service: read in every format, then write, create, rename and delete.
+        const csvDoc = (await exercise("files.read2", { path: "table.csv" })) as {
+          format: string;
+          revision: string;
+        };
+        assert.equal(csvDoc.format, "csv");
+        await exercise("files.read2", { path: "plot.png" });
+        await exercise("files.read2", { path: "blob.bin" });
+        await exercise("files.create", { path: "scratch/new.md", text: "# new\n" });
+        const scratch = (await exercise("files.read2", { path: "scratch/new.md" })) as {
+          revision: string;
+        };
+        await exercise("files.write", {
+          path: "scratch/new.md",
+          baseRevision: scratch.revision,
+          text: "# changed\n",
+        });
+        await exercise("files.rename", { from: "scratch/new.md", to: "scratch/moved.md" });
+        const moved = (await exercise("files.read2", { path: "scratch/moved.md" })) as {
+          revision: string;
+        };
+        await exercise("files.delete", { path: "scratch/moved.md", revision: moved.revision });
+        await exercise("files.delete", { path: "scratch" });
+        await exercise("files.mkdir", { path: "scratch/deeper" });
+        await exercise("files.delete", { path: "scratch/deeper" });
+        await exercise("files.delete", { path: "scratch" });
+        // The project's viewer associations: one is set, shows in the next read, and is removed.
+        await exercise("project.viewers.set", { glob: "*.dat", viewer: "csv" });
+        await exercise("project.viewers.set", { glob: "*.dat", remove: true });
+        const pdf = (await exercise("files.tree", { dir: "papers" })) as {
+          entries: { path: string }[];
+        };
+        const firstPdf = pdf.entries.find((entry) => entry.path.endsWith(".pdf"));
+        assert.ok(firstPdf, "the fixture has a pdf");
+        await exercise("files.read", { path: firstPdf.path });
+        // The PDF reader: the bytes in chunks, and an annotation through its whole life.
+        const opened = (await exercise("reader.open", { path: "papers/known.pdf" })) as {
+          handle: string;
+          byteHash: string;
+        };
+        await exercise("reader.read", { handle: opened.handle, offset: 0, length: 1024 });
+        await exercise("reader.objects", { handle: opened.handle });
+        await exercise("reader.open", { qualifiedRef: "thesis:S-0001" });
+        const made = (await exercise("references.create", {
+          from: "pdf",
+          kind: "note",
+          path: "papers/known.pdf",
+          text: "Contract note",
+          tags: ["S–N curve", "fatigue"],
+          anchor: {
+            asset: opened.byteHash,
+            page: 1,
+            selectors: [
+              {
+                type: "FragmentSelector",
+                conformsTo: "http://tools.ietf.org/rfc/rfc3778",
+                value: "page=1",
+              },
+              { type: "TextQuoteSelector", exact: "wave", prefix: "", suffix: " solvers" },
+            ],
+            rects: [[1, 2, 3, 4]],
+          },
+        })) as { annotation: { id: string } };
+        await exercise("annotations.list", { path: "papers/known.pdf", byteHash: opened.byteHash });
+        await exercise("annotations.update", {
+          id: made.annotation.id,
+          text: "Changed",
+          tags: ["fatigue"],
+        });
+        const suggested = (await exercise("notes.tagSuggestions", {})) as {
+          used: { label: string; count: number }[];
+        };
+        assert.ok(suggested.used.some((t) => t.label === "fatigue" && t.count === 1));
+        await exercise("annotations.delete", { id: made.annotation.id });
+        for (let attempt = 0; attempt < 60; attempt++) {
+          if (events.some((event) => event.event === "files.changed")) break;
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        // Both shapes of a parse, and a search that finds every provider offline.
+        await exercise("discover.parse", { text: "mesh AND wave" });
+        await exercise("discover.parse", { text: '"open' });
+        await exercise("discover.search", {
+          query: "mesh AND wave",
+          providers: ["openalex", "scopus"],
+          limit: 5,
+        });
+        const ingested = ingestProviderJson(
+          JSON.stringify({
+            results: [
+              {
+                id: "https://openalex.org/W123",
+                title: "Contract discovery",
+                doi: "https://doi.org/10.5555/contract-discovery",
+                publication_year: 2024,
+                authorships: [],
+              },
+            ],
           }),
-          resolveDoi: async () => undefined,
-        },
-      });
-      const twin = headed.files.find((f) => f.status === "ambiguous");
-      const pendingId = twin?.pendingId ?? "";
-      await exercise("import.folder.candidates", { libraryId: "thesis", pendingId });
-      await exercise("import.folder.pick", {
-        libraryId: "thesis",
-        folder: "heads",
-        path: twin?.path ?? "",
-        pendingId,
-        sourceId: "S-0001",
-      });
-      await exercise("import.folder.keepAsNew", {
-        libraryId: "thesis",
-        folder: "heads",
-        path: twin?.path ?? "",
-        pendingId,
-      });
-      await exercise("import.folder.identify", {
-        libraryId: "thesis",
-        path: typed?.path ?? "",
-        sourceId: typed?.sourceId ?? "",
-        doi: "10.1234/contract.1",
-        title: "Typed in the contract test",
-      });
-      await exercise("tasks.list", {});
-      await call("tasks.list", {});
+          { provider: "openalex" },
+        );
+        const run = recordRun(fixture.projectDir, {
+          ts: NOW.toISOString(),
+          origin: "person",
+          rejected: [
+            {
+              title: "Missing DOI",
+              doi: "10.5555/missing",
+              provider: "openalex",
+              reason: "doi_not_found",
+            },
+          ],
+          queries: [
+            {
+              query: "contract",
+              providers: ["openalex"],
+              coverage: [{ provider: "openalex", status: "ok", returned: 1 }],
+              works: ingested.entries.map((entry) => ({
+                title: entry.fields.title as string,
+                doi: entry.fields.doi as string,
+                doiStatus: "unverified" as const,
+                provider: "openalex",
+                entry,
+                format: ingested.format,
+                payloadHash: ingested.payloadHash,
+                adapterVersion: ingested.adapterVersion,
+              })),
+            },
+          ],
+        });
+        const key = run.keys[0] as string;
+        await exercise("discover.runs", {});
+        await exercise("discover.run", { runId: run.id });
+        await exercise("discover.judge", { keys: [key], verdict: "relevant" });
+        await exercise("discover.import", { keys: [key], libraryId: "thesis" });
+        await exercise("discover.expand", {
+          libraryId: "thesis",
+          direction: "both",
+          depth: 1,
+          budget: 5,
+        });
+        const expansion = recordExpansion(fixture.projectDir, {
+          ts: NOW.toISOString(),
+          direction: "references",
+          depth: 1,
+          budget: 5,
+          used: 1,
+          seeds: 1,
+          stoppedBy: "done",
+          candidates: [{ key, citedBy: 1, cites: 0, depth: 1 }],
+        });
+        await exercise("discover.expansions", {});
+        await exercise("discover.expansion", { expansionId: expansion.id });
+        await exercise("discover.accept", { expansionId: expansion.id, key, libraryId: "thesis" });
+        const saved = (await exercise("discover.saved.save", {
+          name: "Contract",
+          query: "mesh",
+          providers: ["openalex"],
+        })) as { id: string };
+        await exercise("discover.saved.list", {});
+        await exercise("discover.saved.run", saved);
+        await exercise("discover.saved.remove", saved);
+        // Citing works: the stored snapshot, then a refresh (offline here, so it answers blocked with its reason).
+        await exercise("discover.citations", { libraryId: "thesis" });
+        await exercise("discover.citations.refresh", { libraryId: "thesis" });
+        await exercise("discover.concepts", {});
+        // A person's save, then both decisions on the fixture's proposals; each save and accept
+        // announces the file.
+        const doc = (await exercise("manuscript.read", { path: fixture.manuscript })) as {
+          text: string;
+          revision: string;
+        };
+        await exercise("manuscript.save", {
+          path: fixture.manuscript,
+          text: doc.text,
+          baseRevision: doc.revision,
+        });
+        await exercise("manuscript.decide", {
+          proposalId: fixture.staleProposalId,
+          decision: "reject",
+          reason: "outdated",
+          confirmed: true,
+        });
+        await exercise("manuscript.decide", {
+          proposalId: fixture.freshProposalId,
+          decision: "accept",
+          confirmed: true,
+        });
+        const listed = (await exercise("manuscript.proposals", {})) as {
+          proposals: { status: string }[];
+        };
+        assert.deepEqual(listed.proposals.map((p) => p.status).sort(), ["accepted", "rejected"]);
+        // A person's edit of a map, and a new one: each announces the file.
+        const map = (await exercise("map.read", { path: "maps/fatigue.canvas" })) as {
+          canvas: object;
+          revision: string;
+        };
+        await exercise("map.save", {
+          path: "maps/fatigue.canvas",
+          canvas: { ...map.canvas, app: { zoom: 1 } },
+          baseRevision: map.revision,
+        });
+        await exercise("map.create", { path: "maps/blank.canvas" });
+        // A person's edit of a notebook announces the file.
+        const notebook = (await exercise("notebook.read", { path: fixture.notebook })) as {
+          notebook: object;
+          revision: string;
+        };
+        await exercise("notebook.save", {
+          path: fixture.notebook,
+          notebook: { ...notebook.notebook, "x-app": { zoom: 1 } },
+          baseRevision: notebook.revision,
+        });
+        await exercise("notebook.create", {});
+        // No kernel here: a restart answers restarted:false, not an error.
+        await exercise("notebook.restart", { path: fixture.notebook });
+        // Writes, in an order that leaves the fixture usable.
+        await copyFile(
+          fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url)),
+          join(root, "refs.bib"),
+        );
+        const inbox = (await exercise("library.importFile", {
+          path: "refs.bib",
+          libraryId: "thesis",
+          format: "bibtex",
+        })) as { documentIds: string[] };
+        // A bibliography file waits in the documents to review (S14): a person lists, edits and promotes.
+        const [waiting] = inbox.documentIds;
+        assert.ok(waiting);
+        await exercise("imports.list", {});
+        await exercise("imports.update", {
+          id: waiting,
+          fields: { abstract: "Typed in the contract test." },
+        });
+        await exercise("imports.promote", { id: waiting, libraryId: "thesis" });
+        // A reference leaves the reading view and waits again; a waiting document is removed; deleting is both (ADR-0058).
+        const excluded = (await exercise("library.source.exclude", {
+          qualifiedRef: "thesis:S-0007",
+          reason: "contract",
+        })) as { id: string };
+        await exercise("imports.discard", { id: excluded.id });
+        await exercise("library.source.delete", { qualifiedRef: "thesis:S-0008", confirm: true });
+        // A DOI lookup needs a metadata provider and this build has no network grant: the refusal carries the
+        // code and wording a person sees, and nothing else happens. The answered path (found, nothing found,
+        // OpenAlex fallback) is covered through the same RPC in library-import.test.ts, with a fake client.
+        const lookup = await raw("imports.lookupDoi", { doi: "10.5555/contract.1" });
+        seen.add("imports.lookupDoi");
+        assert.equal(errorOf(lookup).code, "network_not_granted");
+        assert.equal(
+          errorOf(lookup).message,
+          "this build has no network grant; online lookup is unavailable",
+        );
+        await exercise("library.fullText", { libraryId: "thesis", sourceId: "S-0002" });
+        await exercise("library.fullTexts.preview", { libraryId: "thesis" });
+        const pass = (await exercise("library.fullTexts.start", { libraryId: "thesis" })) as {
+          taskId: string;
+        };
+        await exercise("library.fullTexts.skipSite", { taskId: pass.taskId, host: "doi.org" });
+        await exercise("library.fullTexts.cancel", { taskId: pass.taskId });
+        await finished(pass.taskId, "full_texts");
+        await exercise("library.attachFile", {
+          libraryId: "thesis",
+          sourceId: "S-0002",
+          path: join(
+            root,
+            "papers",
+            readdirSync(join(root, "papers")).find((f) => f.endsWith(".pdf")) ?? "x.pdf",
+          ),
+        });
+        await exercise("library.path.save", {
+          resolution: ["thesis", "lab-shared"],
+          policies: { "lab-shared": { read_only: true } },
+        });
+        await exercise("library.create", { id: "scratch", name: "Scratch", root: "libs/scratch" });
+        await exercise("library.register", { root: "libs/scratch" });
+        await exercise("library.copy", {
+          qualifiedRef: "thesis:S-0001",
+          targetLibraryId: "scratch",
+        });
+        await exercise("library.source.edit", {
+          qualifiedRef: "scratch:S-0001",
+          fields: { volume: "12", keywords: ["a keyword nobody printed"] },
+          clear: ["abstract"],
+        });
+        await exercise("library.rename", { id: "scratch", name: "Scratch 2", confirmed: true });
+        await exercise("library.unregister", { id: "scratch" });
+        const started = (await exercise("import.folder.start", {
+          folder: "papers",
+          libraryId: "thesis",
+          lookupOnline: false,
+        })) as { taskId: string };
+        await exercise("import.folder.cancel", { taskId: started.taskId });
+        await finished(started.taskId);
+        // The cancelled run may have read nothing: a second, whole run gives the files to decide on. S14: a run
+        // only fills the documents to review; promoting them (by hand) makes the sources a typed identification
+        // acts on. The ambiguous file, which the offline reader cannot make, is read here with a header reader.
+        const task = await importFolderPdfs({ call, finished, raw }, "papers", "thesis");
+        const typed = task.result?.files.find((f) => f.status === "unidentified" && f.sourceId);
+        const heads = join(fixture.projectDir, "heads");
+        mkdirSync(heads, { recursive: true });
+        for (const name of ["a.pdf", "b.pdf"]) writeFileSync(join(heads, name), `%PDF-${name}`);
+        const headed = await importPdfFolder({
+          root: fixture.thesisRoot,
+          folder: heads,
+          actor: { id: "test" },
+          ts: "2026-10-31T00:00:00Z",
+          deps: {
+            listFiles: async () => ["a.pdf", "b.pdf"],
+            readFile: async (path) => readFileSync(path),
+            pdfText: async () => ({
+              firstPagesText: "",
+              header: { title: "Same header", authors: ["Ada Lovelace"] },
+            }),
+            resolveDoi: async () => undefined,
+          },
+        });
+        const twin = headed.files.find((f) => f.status === "ambiguous");
+        const pendingId = twin?.pendingId ?? "";
+        await exercise("import.folder.candidates", { libraryId: "thesis", pendingId });
+        await exercise("import.folder.pick", {
+          libraryId: "thesis",
+          folder: "heads",
+          path: twin?.path ?? "",
+          pendingId,
+          sourceId: "S-0001",
+        });
+        await exercise("import.folder.keepAsNew", {
+          libraryId: "thesis",
+          folder: "heads",
+          path: twin?.path ?? "",
+          pendingId,
+        });
+        await exercise("import.folder.identify", {
+          libraryId: "thesis",
+          path: typed?.path ?? "",
+          sourceId: typed?.sourceId ?? "",
+          doi: "10.1234/contract.1",
+          title: "Typed in the contract test",
+        });
+        await exercise("tasks.list", {});
+        await call("tasks.list", {});
 
-      assert.deepEqual(
-        [...seen].sort(),
-        Object.keys(METHODS)
-          .filter((name) => (!isAgent(name) || name === "references.create") && !needsKernel(name))
-          .sort(),
-        "every method but the agent's and the kernel's is exercised",
-      );
-      const names = new Set(events.map((e) => e.event));
-      for (const name of [
-        "project.preparing",
-        "app.pinged",
-        "task.updated",
-        "library.changed",
-        "discover.changed",
-        "files.changed",
-        "annotations.changed",
-        "manuscript.changed",
-        "map.changed",
-        "notebook.changed",
-      ])
-        assert.ok(names.has(name), `event ${name} emitted`);
-      assert.deepEqual(
-        Object.keys(EVENTS)
-          .filter((name) => !isAgent(name) && !needsKernel(name) && !needsProvider(name))
-          .sort(),
-        [...names].sort(),
-      );
-      for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
-    },
-    { embedding: { support: embedding.support, autoDelayMs: 60_000 } },
-  ));
+        assert.deepEqual(
+          [...seen].sort(),
+          Object.keys(METHODS)
+            .filter(
+              (name) => (!isAgent(name) || name === "references.create") && !needsKernel(name),
+            )
+            .sort(),
+          "every method but the agent's and the kernel's is exercised",
+        );
+        const names = new Set(events.map((e) => e.event));
+        for (const name of [
+          "project.preparing",
+          "app.pinged",
+          "task.updated",
+          "library.changed",
+          "discover.changed",
+          "files.changed",
+          "annotations.changed",
+          "manuscript.changed",
+          "map.changed",
+          "notebook.changed",
+        ])
+          assert.ok(names.has(name), `event ${name} emitted`);
+        assert.deepEqual(
+          Object.keys(EVENTS)
+            .filter((name) => !isAgent(name) && !needsKernel(name) && !needsProvider(name))
+            .sort(),
+          [...names].sort(),
+        );
+        for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+      },
+      { embedding: { support: embedding.support, autoDelayMs: 60_000 }, env: fakeRelease.env },
+    );
+  } finally {
+    await fakeRelease.close();
+  }
+});
 
 test("every agent method's real response and every agent event pass the protocol validators", async () => {
   const demo = JSON.parse(

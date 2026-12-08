@@ -108,10 +108,17 @@ const screens = [
   // Appearance (ADR-0065) and its two reachable states: #large (150 %, 24 px) and #classics (every classic installed, Dracula chosen).
   // Editor and LaTeX (settings-latex.html): what a computer with TeX Live 2025 shows (#found), with none (#none) and the system installer's steps (#steps).
   // The Grammar and spelling section is drawn in its LTeX+-is-not-installed state (&g=none), the only one this application can be in.
-  // #confirm, #confirm-tinytex, #fetching, #failed, #offline and #managed, and the grammar section's other states, need an installer the server does not have: nothing reaches them.
+  // #confirm-tinytex and the grammar section's other states need an installer the server does not have: nothing reaches them.
   { screen: "Settings latex", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=none" },
   { screen: "Settings latex none", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#none&g=none" },
   { screen: "Settings latex steps", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#steps&g=none" },
+  // The Tectonic the application fetches (M0): the confirmation, the download in progress (a stand-in release that stops at 38 %),
+  // a download that broke (a release that drops the connection), no network (a release nobody answers for) and the tool kept.
+  { screen: "Settings latex confirm", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#confirm&g=none" },
+  { screen: "Settings latex fetching", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#fetching&g=none" },
+  { screen: "Settings latex failed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#failed&g=none" },
+  { screen: "Settings latex offline", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#offline&g=none" },
+  { screen: "Settings latex managed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#managed&g=none" },
   { screen: "Settings appearance", mockup: "settings-appearance.html", route: "#/settings/appearance" },
   { screen: "Settings appearance large", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#large" },
   { screen: "Settings appearance classics", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#classics" },
@@ -288,7 +295,7 @@ for (const pair of screens) {
     if (INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
     if (pair.screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, pair.screen.endsWith("large") ? "large" : pair.screen.endsWith("classics") ? "classics" : "default");
-    if (pair.screen.startsWith("Settings latex")) await seedLatexParity(app, pair.screen === "Settings latex" ? "found" : "none");
+    if (pair.screen.startsWith("Settings latex")) await seedLatexParity(app, pair.screen === "Settings latex" ? "found" : pair.screen === "Settings latex managed" ? "managed" : "none");
     const filesManuscript: FilesManuscriptState | undefined = pair.screen.startsWith("files manuscript") ? ((pair.screen.split(" ")[2] ?? "proposals") as FilesManuscriptState) : undefined;
     if (filesManuscript !== undefined) {
       await seedManuscriptParity(app);
@@ -540,6 +547,21 @@ for (const pair of screens) {
           await page.getByRole("list", { name: "LaTeX environments you can set up" }).getByRole("button", { name: "Show the steps…" }).first().click();
           await expect(page.getByRole("heading", { name: "Install TeX Live or MiKTeX with your system" })).toBeVisible();
         }
+        // The states of the Tectonic fetch are reached as a person reaches them: Set up Tectonic…, then Download Tectonic.
+        const setUp = async () => page.getByRole("list", { name: "LaTeX environments you can set up" }).getByRole("button", { name: "Set up Tectonic…" }).click();
+        if (["Settings latex confirm", "Settings latex fetching", "Settings latex failed", "Settings latex offline"].includes(pair.screen)) {
+          await expect(page.getByRole("heading", { name: "No LaTeX environment found" })).toBeVisible();
+          await setUp();
+          await expect(page.getByRole("heading", { name: "Download and set up Tectonic?" })).toBeVisible();
+        }
+        if (["Settings latex fetching", "Settings latex failed", "Settings latex offline"].includes(pair.screen)) await page.getByRole("button", { name: "Download Tectonic" }).click();
+        if (pair.screen === "Settings latex fetching") {
+          await expect(page.getByRole("heading", { name: "Downloading Tectonic" })).toBeVisible();
+          await expect(page.getByRole("progressbar", { name: "Tectonic download" })).toHaveAttribute("aria-valuenow", "38");
+        }
+        if (pair.screen === "Settings latex failed") await expect(page.getByRole("heading", { name: "Tectonic could not be downloaded" })).toBeVisible();
+        if (pair.screen === "Settings latex offline") await expect(page.getByRole("heading", { name: "No network connection" })).toBeVisible();
+        if (pair.screen === "Settings latex managed") await expect(page.getByRole("heading", { name: /^Tectonic \d/ })).toBeVisible();
         if (pair.screen === "Settings appearance large") await expect(page.locator("#scale-seg [aria-pressed=true]")).toHaveText("150 %");
         if (pair.screen === "Settings appearance classics") await expect(page.locator("#reset-note")).toContainText("Dracula");
         if (pair.screen === "Settings sources")

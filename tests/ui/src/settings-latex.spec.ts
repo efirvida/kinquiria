@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { accessSync, constants, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
@@ -114,7 +114,7 @@ test("the engine for builds is saved in the project and the next build uses it",
   expect(built).toMatchObject({ status: "built", tool: "xelatex" });
 });
 
-test("with an empty PATH the page offers the four ways to set LaTeX up; the two the application would fetch are unavailable, and nothing is fetched", async ({ page, app }, info) => {
+test("with an empty PATH the page offers the four ways to set LaTeX up; Tectonic is live with its real size, TinyTeX is drawn unavailable, and nothing is fetched", async ({ page, app }, info) => {
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
   await openPage(page, app, info.project.name);
@@ -129,16 +129,18 @@ test("with an empty PATH the page offers the four ways to set LaTeX up; the two 
   await expect(choices.getByRole("listitem").nth(1)).toContainText("TinyTeX");
   await expect(choices.getByRole("listitem").nth(2)).toContainText("TeX Live, the full distribution");
   await expect(choices.getByRole("listitem").nth(3)).toContainText("MiKTeX");
-  // The sizes in the draft are sample data: the application does not know them, so it prints none.
-  await expect(choices).not.toContainText(/\d\s?(MB|GB)/);
+  // The Tectonic row carries the release's own size (the draft's "24 MB" is sample data); the others have none to give.
+  const release = ((await app.call("manuscript.toolchain", {})) as { managed: { release: { bytes: number } } }).managed.release;
+  await expect(choices.getByRole("listitem").nth(0)).toContainText(`Download about ${Math.round(release.bytes / 1e6)} MB`);
+  for (const index of [1, 2, 3]) await expect(choices.getByRole("listitem").nth(index)).not.toContainText(/\d\s?(MB|GB)/);
 
-  for (const name of ["Set up Tectonic…", "Set up TinyTeX…"]) {
-    const button = choices.getByRole("button", { name });
-    await expect(button).toBeVisible();
-    await expect(button).toHaveAttribute("aria-disabled", "true");
-    await expect(button).toHaveAttribute("title", /^Not yet available: .*cannot download or install/);
-    await button.click({ force: true });
-  }
+  // Tectonic is live; the one the application would only draw is TinyTeX.
+  await expect(choices.getByRole("button", { name: "Set up Tectonic…" })).not.toHaveAttribute("aria-disabled", "true");
+  const tinytex = choices.getByRole("button", { name: "Set up TinyTeX…" });
+  await expect(tinytex).toBeVisible();
+  await expect(tinytex).toHaveAttribute("aria-disabled", "true");
+  await expect(tinytex).toHaveAttribute("title", /^Not yet available: .*cannot download or install/);
+  await tinytex.click({ force: true });
   // The grammar section is drawn, with its action unavailable too.
   const grammar = page.getByRole("region", { name: "Grammar and spelling" });
   await expect(grammar.getByRole("heading", { level: 3, name: "LTeX+ is not installed" })).toBeVisible();
@@ -146,7 +148,9 @@ test("with an empty PATH the page offers the four ways to set LaTeX up; the two 
   await expect(ltex).toHaveAttribute("aria-disabled", "true");
   await expect(ltex).toHaveAttribute("title", /^Not yet available: /);
   await ltex.click({ force: true });
-  // Nothing was asked of the network, and nothing of a download.
+  // The page itself asked nothing of the network, and Set up Tectonic… only opens the question: still nothing was fetched.
+  await choices.getByRole("button", { name: "Set up Tectonic…" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "Download and set up Tectonic?" })).toBeVisible();
   expect(requests.filter((url) => !url.startsWith(app.origin))).toEqual([]);
   expect(requests.filter((url) => /download|github/i.test(url))).toEqual([]);
 });
@@ -237,4 +241,181 @@ test("the side panel's Editor and LaTeX row is a link to this page, current whil
   await expect(page.getByRole("heading", { level: 1, name: "Appearance" })).toBeVisible();
   await page.getByRole("navigation", { name: "Settings sections" }).getByRole("link", { name: "Editor and LaTeX" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Editor and LaTeX" })).toBeVisible();
+});
+
+
+// ---- the Tectonic the application fetches (M0): each state of settings-latex.html, against a stand-in release on 127.0.0.1 ----
+
+type Report = { managed: { installed: boolean; inUse: boolean; keptIn: string; cacheDir: string; version?: string; release: { bytes: number; host: string } }; route?: { tool: string } };
+const toolchain = async (app: LibraryApp) => (await app.call("manuscript.toolchain", { refresh: true })) as Report;
+const mb = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
+const heading = (page: Page, name: string | RegExp) => section(page).getByRole("heading", { level: 3, name });
+const setUp = (page: Page) => page.getByRole("list", { name: "LaTeX environments you can set up" }).getByRole("button", { name: "Set up Tectonic…" }).click();
+const kept = (report: Report) => (existsSync(report.managed.keptIn) ? readdirSync(report.managed.keptIn) : []);
+
+test.describe("a release that works", () => {
+  test.use({ tectonic: "good" });
+
+  test("the confirmation says what will be fetched; nothing is fetched until Download Tectonic; then the page is #managed; Clear package cache and Remove Tectonic do what they say", async ({ page, app }, info) => {
+    const before = await toolchain(app);
+    expect(before.route).toBeUndefined();
+    await openPage(page, app, info.project.name);
+    await setUp(page);
+
+    // #confirm: the real values, and the heading has the focus.
+    const dialog = section(page).getByRole("group", { name: "Download and set up Tectonic?" });
+    await expect(heading(page, "Download and set up Tectonic?")).toBeFocused();
+    await expect(dialog.getByText("Nothing is downloaded until you confirm.")).toBeVisible();
+    const facts = dialog.locator(".facts > div");
+    await expect(facts.nth(0)).toContainText("127.0.0.1");
+    await expect(facts.nth(1)).toContainText(`about ${mb(before.managed.release.bytes)}`);
+    await expect(facts.nth(2).locator("dt")).toHaveText("On disk");
+    await expect(facts.nth(3)).toContainText(before.managed.keptIn);
+    await expect(dialog.getByText("It installs without administrator rights, and you can remove it on this page.")).toBeVisible();
+    expect(app.tectonic?.served()).toBe(0);
+    // Cancel returns to the choices; still nothing fetched.
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(heading(page, "No LaTeX environment found")).toBeFocused();
+    expect(app.tectonic?.served()).toBe(0);
+    expect(kept(before)).toEqual([]);
+
+    // Confirmed: fetched, verified, installed; #managed.
+    await setUp(page);
+    await page.getByRole("button", { name: "Download Tectonic" }).click();
+    await expect(heading(page, /^Tectonic \d/)).toBeVisible();
+    expect(app.tectonic?.served()).toBe(1);
+    const after = await toolchain(app);
+    expect(after.managed).toMatchObject({ installed: true, inUse: true });
+    expect(after.route?.tool).toBe("tectonic");
+    await expect(heading(page, `Tectonic ${after.managed.version}`)).toBeVisible();
+    await expect(section(page).getByText("Installed by the application, in use for builds")).toBeVisible();
+    const managed = section(page).locator(".facts > div");
+    await expect(managed.nth(0)).toContainText(after.managed.version as string);
+    await expect(managed.nth(1)).toContainText(after.managed.keptIn);
+    await expect(managed.nth(2).locator("dt")).toHaveText("Program");
+    await expect(managed.nth(3).locator("dt")).toHaveText("Package cache");
+    await expect(section(page).getByText("Tectonic compiles with XeTeX only, so there is nothing to choose.")).toBeVisible();
+    await expect(section(page).getByRole("combobox")).toHaveCount(0);
+    await expect(section(page).getByRole("button", { name: "Look again" })).toHaveCount(0);
+    // Kept on this computer, in the application's own folder: the program in bin/, nothing partial.
+    expect(kept(after)).toEqual(["bin"]);
+    await page.reload();
+    await expect(heading(page, `Tectonic ${after.managed.version}`)).toBeVisible();
+
+    // Clear package cache: only the cache goes.
+    mkdirSync(after.managed.cacheDir, { recursive: true });
+    writeFileSync(join(after.managed.cacheDir, "bundle"), Buffer.alloc(2_500_000));
+    await page.reload();
+    await expect(section(page).locator(".facts > div").nth(3)).toContainText("3 MB");
+    await expect(section(page).getByText("Clearing the cache frees 3 MB; the next build downloads what it needs again.")).toBeVisible();
+    await section(page).getByRole("button", { name: "Clear package cache" }).click();
+    await expect(section(page).locator(".facts > div").nth(3)).toContainText("0 MB");
+    expect(existsSync(after.managed.cacheDir)).toBe(false);
+    expect(existsSync(join(after.managed.keptIn, "bin"))).toBe(true);
+
+    // Remove Tectonic: the program, the cache and the folder it made are gone; the page is #none.
+    await section(page).getByRole("button", { name: "Remove Tectonic" }).click();
+    await expect(heading(page, "No LaTeX environment found")).toBeVisible();
+    expect(existsSync(after.managed.keptIn)).toBe(false);
+    expect((await toolchain(app)).managed.installed).toBe(false);
+  });
+});
+
+test.describe("a release that is slow", () => {
+  test.use({ tectonic: "slow" });
+
+  test("#fetching shows the bytes counted; Cancel download stops it, returns to the choices and leaves nothing", async ({ page, app }, info) => {
+    const before = await toolchain(app);
+    await openPage(page, app, info.project.name);
+    await setUp(page);
+    await page.getByRole("button", { name: "Download Tectonic" }).click();
+
+    await expect(heading(page, "Downloading Tectonic")).toBeFocused();
+    await expect(section(page).getByText("Downloading", { exact: true })).toBeVisible();
+    const bar = section(page).getByRole("progressbar", { name: "Tectonic download" });
+    await expect(bar).toHaveAttribute("aria-valuenow", "38");
+    await expect(bar).toHaveAttribute("aria-valuetext", new RegExp(`^38 percent, \\d+ of ${mb(before.managed.release.bytes)}$`));
+    await expect(section(page).getByText(`Downloading from 127.0.0.1 · `, { exact: false })).toContainText("Nothing is installed until the download is complete, so builds stay unavailable until then.");
+    // Builds stay unavailable meanwhile.
+    expect((await toolchain(app)).route).toBeUndefined();
+
+    await section(page).getByRole("button", { name: "Cancel download" }).click();
+    await expect(heading(page, "No LaTeX environment found")).toBeVisible();
+    await expect.poll(() => kept(before)).toEqual([]);
+    expect((await toolchain(app)).managed.installed).toBe(false);
+    expect(app.tectonic?.served()).toBe(1);
+  });
+});
+
+test.describe("a release whose file is not the one pinned", () => {
+  test.use({ tectonic: "wrong-hash" });
+
+  test("#failed gives the reason, says nothing was installed, and Try again fails the same way; Choose another environment returns", async ({ page, app }, info) => {
+    const before = await toolchain(app);
+    await openPage(page, app, info.project.name);
+    await setUp(page);
+    await page.getByRole("button", { name: "Download Tectonic" }).click();
+
+    await expect(heading(page, "Tectonic could not be downloaded")).toBeFocused();
+    await expect(section(page).getByRole("alert")).toHaveText("Download failed");
+    await expect(section(page).getByText("The download does not match the checksum this version of the application expects. Nothing was installed.")).toBeVisible();
+    await expect(section(page).getByText("Nothing was installed, and the part that was downloaded is deleted. Builds stay unavailable until a LaTeX environment is set up.")).toBeVisible();
+    expect(kept(before)).toEqual([]);
+    expect((await toolchain(app)).route).toBeUndefined();
+
+    await section(page).getByRole("button", { name: "Try again" }).click();
+    await expect(heading(page, "Tectonic could not be downloaded")).toBeVisible();
+    expect(app.tectonic?.served()).toBe(2);
+    await section(page).getByRole("button", { name: "Choose another environment" }).click();
+    await expect(heading(page, "No LaTeX environment found")).toBeFocused();
+  });
+});
+
+test.describe("a release that drops the connection", () => {
+  test.use({ tectonic: "drop" });
+
+  test("#failed says where the connection closed, in megabytes", async ({ page, app }, info) => {
+    await openPage(page, app, info.project.name);
+    await setUp(page);
+    await page.getByRole("button", { name: "Download Tectonic" }).click();
+    await expect(heading(page, "Tectonic could not be downloaded")).toBeVisible();
+    await expect(section(page).getByText(/^The connection to 127\.0\.0\.1 closed after \d+ of \d+ MB\.$/)).toBeVisible();
+  });
+});
+
+test.describe("a release nobody answers for", () => {
+  test.use({ tectonic: "offline" });
+
+  test("#offline says the host cannot be reached, what still works, and Try again asks again", async ({ page, app }, info) => {
+    const before = await toolchain(app);
+    await openPage(page, app, info.project.name);
+    await setUp(page);
+    await page.getByRole("button", { name: "Download Tectonic" }).click();
+    await expect(heading(page, "No network connection")).toBeFocused();
+    await expect(section(page).getByRole("status").filter({ hasText: "Offline" })).toBeVisible();
+    await expect(section(page).getByText("The application cannot reach 127.0.0.1, so it cannot download Tectonic now. Nothing was started.")).toBeVisible();
+    await expect(section(page).getByRole("list", { name: "What still works" }).getByRole("listitem")).toHaveText([
+      "Editing and saving manuscripts, notes and notebooks.",
+      "Reading the library and the ledger.",
+      "Grammar and spelling, if LTeX+ is already installed.",
+    ]);
+    await expect(section(page).getByText("Building a PDF waits: it needs a LaTeX environment, and none is set up yet.")).toBeVisible();
+    // Look again is drawn here, as in the draft, and says nothing is found.
+    await section(page).getByRole("button", { name: "Look again" }).click();
+    await expect(state(page)).toHaveText("Looked again: no LaTeX environment found.");
+    expect(kept(before)).toEqual([]);
+    await section(page).getByRole("button", { name: "Try again" }).click();
+    await expect(heading(page, "No network connection")).toBeVisible();
+  });
+});
+
+test.describe("the release cannot be named by a request", () => {
+  test("download takes the person's consent and nothing else: a URL, a hash or a size in the request is refused", async ({ app }) => {
+    for (const extra of [{ url: "http://example.com/x" }, { sha256: "0".repeat(64) }, { bytes: 3 }]) {
+      const answer = await app.server.handle({ id: "x", method: "manuscript.tectonic.download", params: { consent: true, ...extra } });
+      expect(answer.ok).toBe(false);
+    }
+    const answer = await app.server.handle({ id: "y", method: "manuscript.tectonic.download", params: {} });
+    expect(answer.ok).toBe(false);
+  });
 });

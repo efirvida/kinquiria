@@ -465,10 +465,30 @@ const environmentsResult = object(
     }),
   },
 );
+/**
+ * A tool the application fetches and keeps (the managed Tectonic, M0 of Phase M). `progress` is bytes fetched of bytes
+ * expected; `offline` is true when the host could not be reached at all, and false or absent for any other failure.
+ */
+const managedToolTask = object(
+  {
+    id: nonEmpty(),
+    kind: lit("managed_tool"),
+    owner: lit("app"),
+    state: oneOf(TASK_STATES),
+    tool: lit("tectonic"),
+  },
+  {
+    progress: object({ done: int(), total: int() }),
+    error: str(),
+    offline: bool(),
+    host: nonEmpty(),
+  },
+);
 const task = tagged("kind", {
   folder_import: folderImportTask,
   full_texts: fullTextsTask,
   embedding: embeddingTask,
+  managed_tool: managedToolTask,
 });
 
 const pair: Schema<readonly [string, number]> = {
@@ -1923,9 +1943,39 @@ export const METHODS = {
       {
         distribution: object({ name: oneOf(["TeX Live", "MiKTeX", "Tectonic"]) }, { year: int() }),
         route: object({ tool: nonEmpty(), path: nonEmpty() }),
+        // The Tectonic the application manages (ADR-0066 second amendment). Present on a server that has an application folder: `release` says what a download
+        // would fetch (absent when the release has no build for this computer); the rest is there once it is installed.
+        // `inUse` is whether a build takes it: an environment found on the computer wins, so it is false then.
+        managed: object(
+          { installed: bool(), inUse: bool(), keptIn: nonEmpty(), cacheDir: nonEmpty() },
+          {
+            version: nonEmpty(),
+            path: nonEmpty(),
+            programBytes: int(),
+            cacheBytes: int(),
+            release: object(
+              { version: nonEmpty(), host: nonEmpty(), bytes: int() },
+              { programBytes: int() },
+            ),
+          },
+        ),
       },
     ),
   },
+  // Fetches the Tectonic the application manages. `consent` must be the literal `true`: the person confirmed. The work is
+  // the `managed_tool` task of `tasks.list` / `task.updated`; a failed or cancelled run leaves nothing on disk.
+  "manuscript.tectonic.download": {
+    params: object({ consent: lit(true) }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "manuscript.tectonic.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  // Deletes Tectonic's package cache (the application's own folder), and nothing else.
+  "manuscript.tectonic.clearCache": { params: empty, result: object({ freedBytes: int() }) },
+  // Deletes Tectonic, its cache and any partial download from the application's folder; refused while a download runs.
+  "manuscript.tectonic.remove": { params: empty, result: empty },
   "map.list": {
     params: empty,
     result: array(
@@ -2285,3 +2335,4 @@ export type Task = Events["task.updated"]["task"];
 export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;
 export type FullTextsTask = Extract<Task, { kind: "full_texts" }>;
 export type EmbeddingTask = Extract<Task, { kind: "embedding" }>;
+export type ManagedToolTask = Extract<Task, { kind: "managed_tool" }>;

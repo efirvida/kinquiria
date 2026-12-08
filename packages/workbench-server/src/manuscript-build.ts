@@ -1,7 +1,7 @@
 /**
  * Building a manuscript (ADR-0066 settlement 5 and its second amendment): `latexmk` when it is on `PATH`, else Tectonic,
  * else a plain engine (`pdflatex`, `xelatex`, `lualatex`) driven here, with `bibtex` or `biber` when the document needs
- * one. The application installs no TeX toolchain. Every process is started with a fixed argument list and no shell, with
+ * one. The application's own Tectonic (tectonic-tool.ts) is a route only when nothing is found. Every process is started with a fixed argument list and no shell, with
  * shell escape off, no questions asked, a time limit and a bounded log; the auxiliary files live in the hidden build folder.
  */
 import { spawn } from "node:child_process";
@@ -119,7 +119,7 @@ export function buildArgs(
 }
 
 const TOOLCHAIN_REASON =
-  "Building needs LaTeX on this computer's PATH. Looked for latexmk, Tectonic, pdflatex, xelatex and lualatex, and none was found. This app installs no TeX toolchain. Your text is saved and unchanged.";
+  "Building needs LaTeX on this computer's PATH. Looked for latexmk, Tectonic, pdflatex, xelatex and lualatex, and none was found. Set one up in Settings, Editor and LaTeX. Your text is saved and unchanged.";
 /** Why there is no route, naming what was looked for. */
 export const unavailableReason = (wanted: Wanted): string =>
   wanted.tool !== undefined
@@ -291,7 +291,14 @@ export function systemToolchain(env: Readonly<Record<string, string | undefined>
 const MAX_ERRORS = 5;
 const MAX_ERROR_CHARS = 300;
 
-/** The error lines a log states itself: `! …` with its `l.N` line, `file:N: …`, Tectonic's `error: …`. */
+/**
+ * What Tectonic prints when it needs a bundle or a package and cannot reach the network (read from the managed Tectonic 0.17.0
+ * with an empty cache and an unreachable proxy, exit 101): a panic that names the request it could not send.
+ */
+export const TECTONIC_NETWORK =
+  /couldn't get it from the internet|error sending request for url|dns error|failed to lookup address/i;
+
+/** The error lines a log states itself: `! …` with its `l.N` line, `file:N: …`, Tectonic's `error: …` and its panic text. */
 export function errorLines(log: string): string[] {
   const lines = log.split(/\r?\n/);
   const found: string[] = [];
@@ -303,6 +310,7 @@ export function errorLines(log: string): string[] {
     } else if (
       /^[^\s:]+:\d+: /.test(line) ||
       /^error: /.test(line) ||
+      /^called `Result::unwrap\(\)` on an `Err` value: /.test(line) ||
       // BibTeX and Biber state their own failures this way.
       /^I couldn't open |^I found no \\(?:bibdata|bibstyle|citation)|^ERROR - /.test(line)
     )

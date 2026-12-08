@@ -1,4 +1,4 @@
-import type { Methods } from "@kinquiria/workbench-server/protocol";
+import type { Methods, Task } from "@kinquiria/workbench-server/protocol";
 
 /** What `manuscript.toolchain` reports: the tools found on this computer's PATH and the route a build takes. */
 export type Toolchain = Methods["manuscript.toolchain"]["result"];
@@ -16,9 +16,37 @@ export interface EngineOption {
   readonly found: boolean;
 }
 
-/** Editor and LaTeX, LaTeX environment section: `none` is settings-latex.html#none, `found` is #found. */
+/** What the release of the managed Tectonic says, as `manuscript.toolchain` reports it. */
+export type TectonicRelease = NonNullable<NonNullable<Toolchain["managed"]>["release"]>;
+/** The task of fetching it (`task.updated`). */
+export type ToolTask = Extract<Task, { kind: "managed_tool" }>;
+
+/** Sizes the page prints are decimal megabytes, whole, and never "0 MB" for something that is there; a thousand of them is a gigabyte. */
+export function megabytes(bytes: number): string {
+  if (bytes >= 1_000_000_000) return `${(Math.round(bytes / 1e8) / 10).toString()} GB`;
+  if (bytes <= 0) return "0 MB";
+  return `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+}
+
+/** Editor and LaTeX, LaTeX environment section: `none` is settings-latex.html#none, `found` is #found, `managed` is #managed. */
 export type LatexPage =
-  | { readonly state: "none" }
+  | {
+      readonly state: "none";
+      /**
+       * The Tectonic row's sizes (the draft's "Download about 24 MB · on disk about 62 MB", replaced by the release's own).
+       * `onDisk` is the size of the program, known only for a platform where the pinned asset was unpacked and measured.
+       * Absent when the release has no build for this computer.
+       */
+      readonly tectonic?: { readonly download: string; readonly onDisk: string | undefined };
+    }
+  | {
+      readonly state: "managed";
+      readonly title: string;
+      readonly version: string;
+      readonly keptIn: string;
+      readonly program: string;
+      readonly cache: string;
+    }
   | {
       readonly state: "found";
       readonly title: string;
@@ -70,7 +98,29 @@ const dirOf = (path: string): string => {
 };
 
 export function latexPageOf(report: Toolchain): LatexPage {
-  if (report.route === undefined) return { state: "none" };
+  const managed = report.managed;
+  if (managed?.inUse === true)
+    return {
+      state: "managed",
+      title: managed.version === undefined ? "Tectonic" : `Tectonic ${managed.version}`,
+      version: managed.version ?? "Not stated",
+      keptIn: managed.keptIn,
+      program: megabytes(managed.programBytes ?? 0),
+      cache: megabytes(managed.cacheBytes ?? 0),
+    };
+  if (report.route === undefined) {
+    const release = managed?.release;
+    return release === undefined
+      ? { state: "none" }
+      : {
+          state: "none",
+          tectonic: {
+            download: megabytes(release.bytes),
+            onDisk:
+              release.programBytes === undefined ? undefined : megabytes(release.programBytes),
+          },
+        };
+  }
   const names = new Set(
     [...report.engines, ...report.drivers, ...report.bibliography].map(
       (tool) => tool.name as string,
@@ -109,9 +159,61 @@ export function latexPageOf(report: Toolchain): LatexPage {
 /** What Look again says once it has looked (the mockup's `#lx-look` line). */
 export function lookedAgain(before: LatexPage | undefined, after: LatexPage): string {
   if (after.state === "none") return "Looked again: no LaTeX environment found.";
+  if (after.state === "managed")
+    return `Looked again: Tectonic at ${after.keptIn} ${before?.state === "managed" ? "is still" : "is now"} the environment in use.`;
   const same =
     before?.state === "found" &&
     before.environment === after.environment &&
     before.foundAt === after.foundAt;
   return `Looked again: ${after.environment} at ${after.foundAt} ${same ? "is still" : "is now"} the environment in use.`;
+}
+
+/** The confirmation before anything is fetched (#confirm): from where, how much, how big on disk, where it is kept. */
+export function confirmOf(report: Toolchain):
+  | {
+      readonly from: string;
+      readonly download: string;
+      readonly onDisk: string;
+      readonly keptIn: string;
+    }
+  | undefined {
+  const managed = report.managed;
+  if (managed?.release === undefined) return undefined;
+  return {
+    from: managed.release.host,
+    download: `about ${megabytes(managed.release.bytes)}`,
+    // Known only where the pinned asset was unpacked and measured; elsewhere the page says so (ADR-0061, "Not estimated").
+    onDisk:
+      managed.release.programBytes === undefined
+        ? "Not estimated"
+        : `about ${megabytes(managed.release.programBytes)}`,
+    keptIn: managed.keptIn,
+  };
+}
+
+/** The download in progress (#fetching): the bar's percent and the words under it, from the bytes the server counted. */
+export function fetchingOf(task: ToolTask): {
+  readonly percent: number;
+  readonly text: string;
+  readonly valueText: string;
+} {
+  const done = task.progress?.done ?? 0;
+  const total = task.progress?.total ?? 0;
+  const percent = total <= 0 ? 0 : Math.min(100, Math.floor((done / total) * 100));
+  const of = `${Math.round(done / 1e6)} of ${megabytes(total)}`;
+  return {
+    percent,
+    text: `Downloading from ${task.host ?? "the release host"} · ${of}. Nothing is installed until the download is complete, so builds stay unavailable until then.`,
+    valueText: `${percent} percent, ${of}`,
+  };
+}
+
+/** A download that failed: offline (#offline) when the host could not be reached at all, else the server's reason (#failed). */
+export function failureOf(
+  task: ToolTask,
+):
+  | { readonly kind: "offline"; readonly host: string }
+  | { readonly kind: "failed"; readonly reason: string } {
+  if (task.offline === true) return { kind: "offline", host: task.host ?? "the release host" };
+  return { kind: "failed", reason: task.error ?? "The download failed." };
 }
