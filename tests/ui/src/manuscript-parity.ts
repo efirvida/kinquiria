@@ -254,8 +254,7 @@ export async function openInsertSubmenu(page: Page, options: { atCaret?: boolean
     if (!box) throw new Error("the editor draws no line");
     await line.click({ button: "right", position: { x: box.width - 2, y: box.height / 2 } });
   }
-  // Monaco chooses on the release of the button: a click that is too short is not taken.
-  await page.getByRole("menuitem", { name: "Insert" }).click({ delay: 120 });
+  await page.getByRole("menu", { name: "Editor, selection" }).getByRole("menuitem", { name: "Insert" }).click();
 }
 
 /** Insert > `item` through the context menu, as the owner's pages draw it. */
@@ -263,8 +262,7 @@ export async function chooseInsert(page: Page, item: string, options: { atCaret?
   await openInsertSubmenu(page, options);
   const entry = page.getByRole("menuitem", { name: item });
   await entry.waitFor();
-  // Monaco chooses on the release of the button: a click that is too short is not taken.
-  await entry.click({ delay: 120 });
+  await entry.click();
 }
 
 /** The mockup's manuscript already inputs the definitions: the person has typed the line after \\documentclass (the preamble is line 1 here). */

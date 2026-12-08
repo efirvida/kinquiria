@@ -3,6 +3,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { languageOf } from "../../languages";
+import { ContextMenu } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
 import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
@@ -12,6 +13,7 @@ import { BuildPanel } from "./BuildPanel";
 import { statusOf, useBuild, withToolchain } from "./build";
 import { CitePopup } from "./CitePopup";
 import { Comments } from "./Comments";
+import { type EditorTarget, editorRows, valueAt } from "./contextMenu";
 import { DecideDialog } from "./DecideDialog";
 import {
   FirstUseNotice,
@@ -20,7 +22,7 @@ import {
   useMissingDefinitions,
 } from "./definitions";
 import { useCitations, useOutline, useProposals } from "./hooks";
-import { InsertPicker, insertItems } from "./InsertMenu";
+import { InsertPicker } from "./InsertMenu";
 import { Outline } from "./Outline";
 import { PdfPane } from "./PdfPane";
 import { Proposals, waitingOf } from "./Proposals";
@@ -39,7 +41,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const editor = useRef<TextEditorHandle>(null);
   const [line, setLine] = useState(1);
   const [picker, setPicker] = useState<PickerKind>();
-  const items = useMemo(() => insertItems(setPicker), []);
+  const [menu, setMenu] = useState<{ x: number; y: number; target: EditorTarget }>();
   const { build: answered, serial, run } = useBuild(host, path);
   // What this computer has to build with: with no LaTeX environment the panel says so before anything is pressed.
   const [toolchain, setToolchain] = useState<Methods["manuscript.toolchain"]["result"]>();
@@ -126,6 +128,28 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
     });
     setFirstUse({ path, line: place.line });
   }, [preamble, path]);
+  /** The editor asked for its context menu: what is under the click decides which menu it is. */
+  const openMenu = useCallback(
+    (request: { x: number; y: number; offset: number }) => {
+      const onValue = valueAt(document.text ?? "", request.offset) !== undefined;
+      setMenu({ x: request.x, y: request.y, target: { kind: onValue ? "value" : "selection" } });
+    },
+    [document.text],
+  );
+  /** Ctrl+B and Ctrl+I, which the Format submenu's hints promise; every other key is the citation list's. */
+  const onKey = useCallback(
+    (event: KeyboardEvent): boolean => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+        const wrapper = event.key === "b" ? "\\textbf{" : event.key === "i" ? "\\emph{" : undefined;
+        if (wrapper !== undefined) {
+          editor.current?.wrap(wrapper, "}");
+          return true;
+        }
+      }
+      return cite.onKey(event);
+    },
+    [cite.onKey],
+  );
   const goTo = useCallback((target: number) => editor.current?.goToLine(target), []);
 
   const waiting = waitingOf(found.proposals).length;
@@ -273,10 +297,10 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
                 wrap
                 label={`${name} source`}
                 handle={editor}
-                insertItems={items}
+                onContextMenu={openMenu}
                 onChange={document.setText}
                 onSave={() => void document.save()}
-                onKey={cite.onKey}
+                onKey={onKey}
                 onCursor={(position) => {
                   host.publishSelection(position);
                   if (position !== undefined) setLine(position.line);
@@ -297,6 +321,23 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
         </section>
         <PdfPane path={path} line={line} build={build} serial={serial} onPages={setPages} />
       </div>
+      {menu !== undefined && (
+        <ContextMenu
+          label={menu.target.kind === "value" ? "Editor, ledger value" : "Editor, selection"}
+          x={menu.x}
+          y={menu.y}
+          icons={menu.target.kind === "selection"}
+          items={editorRows(menu.target, {
+            clipboard: (command) => editor.current?.run(command),
+            wrap: (before, after) => editor.current?.wrap(before, after),
+            insert: setPicker,
+          })}
+          onClose={(restoreFocus) => {
+            setMenu(undefined);
+            if (restoreFocus) editor.current?.focus();
+          }}
+        />
+      )}
       {deciding && (
         <DecideDialog
           proposal={deciding.proposal}

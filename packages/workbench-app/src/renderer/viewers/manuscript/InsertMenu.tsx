@@ -1,22 +1,7 @@
 import { useEffect, useRef } from "react";
-import type { InsertItem } from "../../ui/TextEditor";
 import type { HostApi } from "../types";
 import { ReferencePicker } from "./ReferencePicker";
 import type { PickerKind } from "./references";
-
-/**
- * The items of the editor's context menu "Insert" submenu, in the order of context-menus.html. Citation and label have no
- * picker yet: they are drawn disabled. The passage picker has no item there; completion of `\kqcite` opens it.
- */
-export function insertItems(open: (kind: PickerKind) => void): readonly InsertItem[] {
-  return [
-    { id: "citation", label: "Citation from the library…" },
-    { id: "label", label: "Reference to a label…" },
-    { id: "value", label: "Value from the ledger…", run: () => open("value") },
-    { id: "figure", label: "Figure from an artifact…", run: () => open("figure") },
-    { id: "table", label: "Table from a run…", run: () => open("table") },
-  ];
-}
 
 /** The picker of the type chosen in the submenu (files-manuscript-references.html #picker-*), anchored in the pane head. */
 export function InsertPicker({

@@ -23,8 +23,6 @@ import "monaco-editor/editor/contrib/suggest/browser/suggestController";
 import "monaco-editor/editor/contrib/wordOperations/browser/wordOperations";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess";
 import "monaco-editor/features/find/register";
-import { MenuId, MenuRegistry } from "monaco-editor/platform/actions/common/actions";
-import { ContextKeyExpr } from "monaco-editor/platform/contextkey/common/contextkey";
 import { activeScheme, getAppearance } from "../appearance/appearance";
 import { monacoTheme } from "../appearance/schemes";
 
@@ -103,23 +101,11 @@ export interface TextEditorProps {
   /** The editor exists and `handle` is set. */
   onReady?(): void;
   /**
-   * Items of the context menu's "Insert" submenu (context-menus.html), after "Toggle comment". An item without `run` is drawn
-   * disabled: nothing behind it yet.
+   * The editor draws no context menu of its own and asks for one instead: a right click, or Shift+F10 / the Menu key at the
+   * caret. `x` and `y` are client pixels; `offset` is where the click (or the caret) is in the text.
    */
-  insertItems?: readonly InsertItem[];
+  onContextMenu?(request: { x: number; y: number; offset: number }): void;
 }
-
-export interface InsertItem {
-  id: string;
-  label: string;
-  /** The shortcut the mockup shows beside the label. */
-  hint?: string;
-  /** The keybinding that gives the hint (a Monaco `KeyMod | KeyCode`). */
-  keys?: number;
-  run?(): void;
-}
-
-const INSERT_SUBMENU = new MenuId("kq.insert");
 
 /** What a completion source offered at a caret: where the replaced text begins (an offset) and the names. */
 export interface EditorCompletions {
@@ -158,6 +144,13 @@ export interface TextEditorHandle {
   offset(): number | undefined;
   /** Selects a 1-based line (the caret at its start), scrolls to it and focuses; false when there is no such line. */
   selectLine(line: number): boolean;
+  /** What the editor's own actions do, for a menu that is not Monaco's: the clipboard, select all, comment the line. */
+  run(command: "cut" | "copy" | "paste" | "selectAll" | "toggleComment"): void;
+  /**
+   * Puts `before` and `after` around the selection as ONE undoable edit, the selected text staying selected; with nothing selected
+   * the caret goes between them.
+   */
+  wrap(before: string, after: string): void;
 }
 
 /**
@@ -243,7 +236,7 @@ export function TextEditor(props: TextEditorProps) {
               alwaysConsumeMouseWheel: false,
             }
           : { alwaysConsumeMouseWheel: false },
-        contextmenu: true,
+        contextmenu: latest.current.onContextMenu === undefined,
         // A cell asks the kernel as the person types a name or a dot; the editor's own words are never offered.
         quickSuggestions: cell ? { other: true, comments: false, strings: false } : false,
         suggestOnTriggerCharacters: cell,
@@ -260,40 +253,6 @@ export function TextEditor(props: TextEditorProps) {
         accessibilitySupport: "auto",
       });
       editor.current = made;
-      const here = ContextKeyExpr.equals("editorId", made.getId());
-      const items = latest.current.insertItems ?? [];
-      for (const [index, item] of items.entries()) {
-        const precondition = item.run ? undefined : "false";
-        disposables.push(
-          made.addAction({
-            id: `kq.insert.${item.id}`,
-            label: item.label,
-            ...(precondition ? { precondition } : {}),
-            ...(item.keys ? { keybindings: [item.keys] } : {}),
-            run: () => latest.current.insertItems?.find((x) => x.id === item.id)?.run?.(),
-          }),
-          MenuRegistry.appendMenuItem(INSERT_SUBMENU, {
-            command: {
-              id: `${made.getId()}:kq.insert.${item.id}`,
-              title: item.label,
-              ...(item.run ? {} : { precondition: ContextKeyExpr.false() }),
-            },
-            when: here,
-            group: "1_insert",
-            order: index,
-          }),
-        );
-      }
-      if (items.length > 0)
-        disposables.push(
-          MenuRegistry.appendMenuItem(MenuId.EditorContext, {
-            submenu: INSERT_SUBMENU,
-            title: "Insert",
-            group: "9_cutcopypaste",
-            order: 100,
-            when: here,
-          }),
-        );
       if (cell)
         disposables.push(
           made.onDidContentSizeChange(({ contentHeight }) => {
@@ -318,8 +277,45 @@ export function TextEditor(props: TextEditorProps) {
       // A cell does not take Ctrl+S: it is the notebook's, and reaches it.
       if (!cell)
         made.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => latest.current.onSave());
+      if (latest.current.onContextMenu)
+        disposables.push(
+          made.onContextMenu((event) => {
+            event.event.preventDefault();
+            const selection = made.getSelection();
+            const target = event.target.position;
+            // As the editor's own menu does: a click outside the selection puts the caret where it was made.
+            if (target && !selection?.containsPosition(target)) made.setPosition(target);
+            const at = target ?? made.getPosition();
+            if (!at) return;
+            made.focus();
+            latest.current.onContextMenu?.({
+              x: event.event.browserEvent.clientX,
+              y: event.event.browserEvent.clientY,
+              offset: model.getOffsetAt(at),
+            });
+          }),
+        );
       disposables.push(
         made.onKeyDown((event) => {
+          const key = event.browserEvent;
+          if (
+            latest.current.onContextMenu &&
+            (key.key === "ContextMenu" || (key.key === "F10" && key.shiftKey))
+          ) {
+            const position = made.getPosition();
+            const shown = position && made.getScrolledVisiblePosition(position);
+            if (position && shown) {
+              const box = made.getDomNode()?.getBoundingClientRect();
+              event.preventDefault();
+              event.stopPropagation();
+              latest.current.onContextMenu({
+                x: (box?.left ?? 0) + shown.left,
+                y: (box?.top ?? 0) + shown.top + shown.height,
+                offset: model.getOffsetAt(position),
+              });
+              return;
+            }
+          }
           if (latest.current.onKey?.(event.browserEvent)) {
             event.preventDefault();
             event.stopPropagation();
@@ -448,6 +444,46 @@ export function TextEditor(props: TextEditorProps) {
             made.revealLineInCenter(line);
             made.focus();
             return true;
+          },
+          run(command) {
+            made.focus();
+            if (command === "paste") {
+              // The clipboard holds text the editor takes as it is: "Paste as plain text" is the same act here.
+              void navigator.clipboard
+                ?.readText()
+                .then((text) => made.trigger("menu", "paste", { text }))
+                .catch(() => undefined);
+              return;
+            }
+            const action = {
+              cut: "editor.action.clipboardCutAction",
+              copy: "editor.action.clipboardCopyAction",
+              selectAll: "editor.action.selectAll",
+              toggleComment: "editor.action.commentLine",
+            }[command];
+            void made.getAction(action)?.run();
+          },
+          wrap(before, after) {
+            const selection = made.getSelection();
+            if (!selection) return;
+            const inner = model.getValueInRange(selection);
+            made.pushUndoStop();
+            made.executeEdits("format", [
+              { range: selection, text: `${before}${inner}${after}`, forceMoveMarkers: true },
+            ]);
+            made.pushUndoStop();
+            // The selection is what was inside, whether it was typed text or nothing.
+            const start = model.getPositionAt(
+              model.getOffsetAt(selection.getStartPosition()) + before.length,
+            );
+            const end = model.getPositionAt(model.getOffsetAt(start) + inner.length);
+            made.setSelection({
+              selectionStartLineNumber: start.lineNumber,
+              selectionStartColumn: start.column,
+              positionLineNumber: end.lineNumber,
+              positionColumn: end.column,
+            });
+            made.focus();
           },
           replaceBeforeCaret(fromColumn, text) {
             const position = made.getPosition();

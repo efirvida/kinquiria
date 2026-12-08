@@ -19,13 +19,13 @@ import { togglePanel } from "../../ui/panels";
 import { usePublishStatus } from "../../ui/viewStatus";
 import "../../../../../../docs/design/mockups/reader.css";
 import "./chrome.css";
+import { ContextMenu, type MenuItem } from "../../ui/ContextMenu";
 import { NO_SUGGESTIONS, type TagSuggestions } from "../notes/note-tags";
 import { excerpt, findMatches, findPassage, locatorText, type Match, shortName } from "./anchor";
 import { NoteCard } from "./NoteCard";
 import { usePassageHighlight } from "./passage-highlight";
 import { ReaderAnnotations } from "./ReaderAnnotations";
 import { type DockTab, ReaderDock } from "./ReaderDock";
-import { type MenuRow, ReaderMenu } from "./ReaderMenu";
 import { FALLBACK_SIZE, ReaderPages, type Size } from "./ReaderPages";
 import { ReaderReference } from "./ReaderReference";
 import { ReaderToolbar, ZOOMS } from "./ReaderToolbar";
@@ -462,7 +462,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     }
   };
   const copy = (text: string) => void navigator.clipboard?.writeText(text).catch(() => undefined);
-  const selectionRows = (made: Pending | undefined): MenuRow[] => {
+  const selectionRows = (made: Pending | undefined): MenuItem[] => {
     const words = made?.words ?? window.getSelection()?.toString() ?? "";
     return [
       {
@@ -493,8 +493,9 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       { label: "Use as evidence for…", reason: "claims are not built (ADR-0033)" },
       {
         label: "Ask the agent",
-        agent: true,
+        icon: "sparkle",
         before: true,
+        up: true,
         children: [
           {
             label: "Explain",
@@ -511,7 +512,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       },
     ];
   };
-  const noteRows = (item: Annotation): MenuRow[] => [
+  const noteRows = (item: Annotation): MenuItem[] => [
     { label: "Open", hint: "Enter", run: () => open(item) },
     { label: "Open in map", reason: "notes on PDFs are not on a map yet" },
     {
@@ -527,7 +528,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     { label: "Turn into draft claim…", reason: "claims are not built (ADR-0033)" },
     {
       label: "Ask the agent",
-      agent: true,
+      icon: "sparkle",
+      popup: true,
       before: true,
       reason: "the reader has no agent session",
     },
@@ -842,11 +844,11 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         }
       />
       {menu !== undefined && (
-        <ReaderMenu
+        <ContextMenu
           label={menu.of === "selection" ? "PDF selection" : "Note"}
           x={menu.x}
           y={menu.y}
-          rows={menu.of === "selection" ? selectionRows(menu.made) : noteRows(menu.annotation)}
+          items={menu.of === "selection" ? selectionRows(menu.made) : noteRows(menu.annotation)}
           onClose={() => setMenu(undefined)}
         />
       )}
