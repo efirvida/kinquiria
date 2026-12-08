@@ -298,3 +298,140 @@ export function openCitation(before: string): { from: number; query: string } | 
   const query = typed.trimStart();
   return { from: before.length - query.length, query };
 }
+
+/** What an argument may hold for the scanner to read it back as written: no brace, no comment, no line break, no escape. */
+const WRITABLE = /^[^{}%\\\r\n]+$/;
+
+/**
+ * One `kq` macro as the editor writes it: `\macro{argument}` or `\macro[optional]{argument}`. The same grammar the scanner
+ * reads (ADR-0068 decision 3), so that what is written is what the build resolves. The argument is what is between the braces
+ * (an id, or `<entity>/<field>`); the optional argument may hold balanced braces (a `]` only inside them) but no `%`, no line break and
+ * no unbalanced brace, and only a macro that takes one. Anything that could not be read back is refused with a `RangeError`.
+ */
+export function writeMacro(macro: KqMacroName, argument: string, optional?: string): string {
+  if (!WRITABLE.test(argument) || argument !== argument.trim())
+    throw new RangeError(`\\${macro}: the argument cannot be written so that it is read back`);
+  if (optional === undefined) return `\\${macro}{${argument}}`;
+  if (!KQ_MACROS[macro].optional) throw new RangeError(`\\${macro} takes no optional argument`);
+  if (/[%\r\n]/.test(optional) || !balanced(optional))
+    throw new RangeError(
+      `\\${macro}: the optional argument cannot be written so that it is read back`,
+    );
+  return `\\${macro}[${optional}]{${argument}}`;
+}
+
+/**
+ * The optional argument ends at the first `]` outside braces, as the scanner reads it (and LaTeX does): braces close in order,
+ * a `]` is only inside braces, and the text does not end in a backslash that would escape the closing bracket.
+ */
+function balanced(text: string): boolean {
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === "\\") {
+      if (++i >= text.length) return false;
+    } else if (char === "{") depth++;
+    else if (char === "}") depth--;
+    else if (char === "]" && depth <= 0) return false;
+    if (depth < 0) return false;
+  }
+  return depth === 0;
+}
+
+/** What a picker inserts at the cursor, by the kind of reference. */
+export type Insertion =
+  | { readonly kind: "figure"; readonly id: string; readonly width?: string }
+  | { readonly kind: "table"; readonly id: string }
+  | { readonly kind: "value"; readonly entity: string; readonly field: string }
+  | { readonly kind: "passage"; readonly id: string; readonly note?: string };
+
+/** The default width of an inserted figure, as the mockup draws it. */
+export const FIGURE_WIDTH = "width=.9\\linewidth";
+
+/** The text a picker inserts: the environment and its label for a figure and a table, the macro alone for the others. */
+export function writeInsertion(what: Insertion): string {
+  switch (what.kind) {
+    case "figure":
+      return [
+        "\\begin{figure}[t]",
+        "  \\centering",
+        `  ${writeMacro("kqfigure", what.id, what.width ?? FIGURE_WIDTH)}`,
+        `  \\caption{${writeMacro("kqcaption", what.id)}}\\label{fig:${what.id}}`,
+        "\\end{figure}",
+      ].join("\n");
+    case "table":
+      return [
+        "\\begin{table}[t]",
+        "  \\centering",
+        `  \\caption{${writeMacro("kqcaption", what.id)}}\\label{tab:${what.id}}`,
+        `  ${writeMacro("kqtable", what.id)}`,
+        "\\end{table}",
+      ].join("\n");
+    case "value":
+      if (what.entity === "" || what.field === "")
+        throw new RangeError("\\kqvalue: an entity and a field are needed");
+      return writeMacro("kqvalue", `${what.entity}/${what.field}`);
+    case "passage":
+      return writeMacro("kqcite", what.id, what.note);
+  }
+}
+
+/** The line that defines the `kq` macros: the build writes the file it names (ADR-0068 decision 4). */
+export const DEFINITIONS_INPUT = "\\input{kq-generated/references}";
+
+/** Whether the text inputs the definitions (as the build's scan reads it: `./` and `.tex` do not matter). */
+export function inputsDefinitions(text: string): boolean {
+  return scanLatex(text).inputs.some(
+    (input) => input.name.replace(/^\.\//, "").replace(/\.tex$/, "") === "kq-generated/references",
+  );
+}
+
+/** Whether the text holds the `\begin{document}` a preamble ends at (not in a comment or verbatim). */
+export function hasDocument(text: string): boolean {
+  return /\\begin\s*\{document\}/.test(maskHidden(text));
+}
+
+const PACKAGE = /\\usepackage\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}/g;
+const CLASS = /\\documentclass\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}/;
+
+/**
+ * Where the definitions line goes: after the last `\usepackage` of the preamble (else after `\documentclass`), before
+ * `\begin{document}`. `offset` is where the line break before the new line is inserted, `line` the 1-based line the new line
+ * will have. `undefined` for a file with no `\begin{document}` or no `\documentclass`: a part of a manuscript has no preamble,
+ * and nothing is guessed.
+ */
+export function definitionsPlace(text: string): { offset: number; line: number } | undefined {
+  const visible = maskHidden(text);
+  const begin = /\\begin\s*\{document\}/.exec(visible);
+  if (begin === null) return undefined;
+  const preamble = visible.slice(0, begin.index);
+  let end: number | undefined;
+  for (const match of preamble.matchAll(PACKAGE)) end = (match.index as number) + match[0].length;
+  if (end === undefined) {
+    const head = CLASS.exec(preamble);
+    if (head === null) return undefined;
+    end = head.index + head[0].length;
+  }
+  return { offset: end, line: text.slice(0, end).split("\n").length + 1 };
+}
+
+/**
+ * Where a `kq` macro's argument is being typed: the text of the line before the caret ends inside the open brace of
+ * `\kqfigure{`, `\kqtable{`, `\kqcaption{`, `\kqvalue{` or `\kqcite{` (with its optional argument closed, when it has one).
+ * `from` is where the argument starts in that text and `query` what has been typed of it. A closed brace, another command or
+ * a `%` comment keeps it closed. The completion lists the references of the macro's type.
+ */
+export function openKqMacro(
+  before: string,
+): { macro: KqMacroName; from: number; query: string } | undefined {
+  const visible = maskHidden(before);
+  const found = OPEN_KQ.exec(visible);
+  if (found === null) return undefined;
+  const inside = found[2] ?? "";
+  const start = before.length - inside.length;
+  if (visible.slice(start) !== before.slice(start)) return undefined;
+  return { macro: found[1] as KqMacroName, from: start, query: inside.trimStart() };
+}
+const OPEN_KQ = new RegExp(
+  `\\\\(${Object.keys(KQ_MACROS).join("|")})(?![A-Za-z@])(?:\\s*\\[[^\\]]*\\])?\\s*\\{([^{}]*)$`,
+);

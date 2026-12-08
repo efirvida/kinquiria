@@ -56,38 +56,74 @@ export function tabularOf(records: readonly (readonly string[])[]): string | und
   ].join("\n");
 }
 
+/**
+ * The one check of a table's kept file, made by the build and by the picker that lists the tables: a CSV, as it was kept,
+ * UTF-8, with rows, within the limits. `rows` and `columns` are known whenever the file was read.
+ */
+export async function checkTable(
+  projectDir: string,
+  anchor: { readonly artifact: string; readonly hash: string },
+): Promise<
+  | {
+      readonly ok: true;
+      readonly records: ReturnType<typeof parseCsv>;
+      readonly rows: number;
+      readonly columns: number;
+    }
+  | {
+      readonly ok: false;
+      readonly reason: string;
+      readonly code: "unsupported" | "missing" | "too_large" | "changed";
+      readonly rows?: number;
+      readonly columns?: number;
+    }
+> {
+  const extension = extname(anchor.artifact).toLowerCase();
+  if (extension !== ".csv")
+    return {
+      ok: false,
+      code: "unsupported",
+      reason: `a ${extension === "" ? "file with no extension" : extension} file cannot be included as a table`,
+    };
+  const kept = await readKept(projectDir, anchor.artifact, anchor.hash, MAX_BYTES);
+  if (!kept.ok) return kept;
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(kept.bytes);
+  } catch {
+    return { ok: false, code: "unsupported", reason: "the file is not UTF-8 text" };
+  }
+  const records = parseCsv(text);
+  if (records.length === 0)
+    return { ok: false, code: "unsupported", reason: "the table has no rows" };
+  const rows = records.length - 1;
+  const columns = Math.max(...records.map((record) => record.length));
+  if (rows > MAX_TABLE_ROWS)
+    return {
+      ok: false,
+      code: "too_large",
+      rows,
+      columns,
+      reason: `the table has ${rows} rows below the header and the limit is ${MAX_TABLE_ROWS}: it is not truncated, so it is not shown`,
+    };
+  if (columns > MAX_TABLE_COLUMNS)
+    return {
+      ok: false,
+      code: "too_large",
+      rows,
+      columns,
+      reason: `the table has ${columns} columns and the limit is ${MAX_TABLE_COLUMNS}: it is not truncated, so it is not shown`,
+    };
+  return { ok: true, records, rows, columns };
+}
+
 export function tableResolvers(projectDir: string, folder: string): Resolvers {
   return {
     async table(reference: Reference & { type: "table" }, id: string): Promise<Resolution> {
-      const { artifact, hash } = reference.anchor;
-      const extension = extname(artifact).toLowerCase();
-      if (extension !== ".csv")
-        return {
-          ok: false,
-          reason: `a ${extension === "" ? "file with no extension" : extension} file cannot be included as a table`,
-        };
-      const kept = await readKept(projectDir, artifact, hash, MAX_BYTES);
-      if (!kept.ok) return kept;
-      let text: string;
-      try {
-        text = new TextDecoder("utf-8", { fatal: true }).decode(kept.bytes);
-      } catch {
-        return { ok: false, reason: "the file is not UTF-8 text" };
-      }
-      const records = parseCsv(text);
-      if (records.length === 0) return { ok: false, reason: "the table has no rows" };
-      const rows = records.length - 1;
-      const columns = Math.max(...records.map((record) => record.length));
-      if (rows > MAX_TABLE_ROWS)
-        return {
-          ok: false,
-          reason: `the table has ${rows} rows below the header and the limit is ${MAX_TABLE_ROWS}: it is not truncated, so it is not shown`,
-        };
-      if (columns > MAX_TABLE_COLUMNS)
-        return {
-          ok: false,
-          reason: `the table has ${columns} columns and the limit is ${MAX_TABLE_COLUMNS}: it is not truncated, so it is not shown`,
-        };
+      const { artifact } = reference.anchor;
+      const checked = await checkTable(projectDir, reference.anchor);
+      if (!checked.ok) return { ok: false, reason: checked.reason };
+      const { records } = checked;
       const path = `${GENERATED_FOLDER}/tables/${id}.tex`;
       // A file of that name that is not ours (no mark on its first line) is the person's: never written over.
       const held = await readFile(join(folder, path), "utf8").then(

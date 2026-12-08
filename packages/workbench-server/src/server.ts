@@ -915,6 +915,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.proposals": (params) => manuscript.proposals(params),
     "manuscript.decide": (params) => manuscript.decide(params),
     "manuscript.build": (params) => manuscript.build(params),
+    "manuscript.references": (params) => manuscript.references(params),
+    "manuscript.definitions": (params) => manuscript.definitions(params),
     "manuscript.toolchain": (params) => manuscript.toolchain(params),
     "manuscript.tectonic.download": (params) => tectonic.download(params),
     "manuscript.tectonic.cancel": (params) => tectonic.cancel(params),

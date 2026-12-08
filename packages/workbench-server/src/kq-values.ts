@@ -11,6 +11,8 @@
  * Formatting: the value is printed as the ledger holds it, `String(value)` as `writing.ts` does, escaped for TeX. No
  * rounding, grouping, units or locale; the record lists number formatting as not decided.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { admittedValues, type LedgerSnapshot, resolveValue } from "@kinquiria/writing";
 import { type Resolution, type Resolvers, texEscape } from "./kq-preprocess.js";
 
@@ -27,6 +29,90 @@ export function splitValueName(name: string): { entity: string; field: string } 
   const slash = name.indexOf("/");
   if (slash <= 0 || slash === name.length - 1) return undefined;
   return { entity: name.slice(0, slash), field: name.slice(slash + 1) };
+}
+
+/** What a value that does not resolve says, in the words the build puts in the PDF. */
+export const valueReason = (code: keyof typeof WORDS, detail: string): string =>
+  WORDS[code](detail);
+
+/** A scalar of the ledger as the PDF prints it, before TeX escaping. */
+export const printed = (value: string | number | boolean | null): string => String(value);
+
+/** What every ledger record carries for its own bookkeeping: not values of the study. */
+const BOOKKEEPING = new Set(["schemaVersion", "kind", "id", "canonicalHash"]);
+const MAX_VALUES = 500;
+const MAX_DEPTH = 4;
+
+function scalarPaths(content: unknown, prefix: string, depth: number, out: string[]): void {
+  if (typeof content !== "object" || content === null || Array.isArray(content)) return;
+  for (const [name, value] of Object.entries(content)) {
+    if (prefix === "" && BOOKKEEPING.has(name)) continue;
+    const path = prefix === "" ? name : `${prefix}.${name}`;
+    if (value === null || ["string", "number", "boolean"].includes(typeof value)) out.push(path);
+    else if (depth < MAX_DEPTH) scalarPaths(value, path, depth + 1, out);
+  }
+}
+
+export interface ListedValue {
+  readonly entity: string;
+  readonly kind: string;
+  readonly field: string;
+  readonly ok: boolean;
+  /** As the PDF prints it; absent for a value that does not resolve. */
+  readonly value?: string;
+  readonly reason?: string;
+}
+
+/**
+ * Every scalar field of every admitted entity, resolved by the rule the build uses (`resolveValue`, the first library that
+ * has the entity), so that a value and its reason are the ones `\kqvalue` would give. The names of the fields of a drifted
+ * entity are read from its live file (names only: no value is read from drifted bytes). At most MAX_VALUES values.
+ */
+export async function listValues(roots: () => readonly string[]): Promise<ListedValue[]> {
+  const snapshots: LedgerSnapshot[] = [];
+  for (const root of roots()) {
+    const snapshot = await admittedValues(root);
+    if (snapshot !== undefined) snapshots.push(snapshot);
+  }
+  const out: ListedValue[] = [];
+  const seen = new Set<string>();
+  for (const snapshot of snapshots) {
+    for (const entity of snapshot.entities) {
+      // A library keeps its own records (keywords, import records) in the same ledger with no kind: they are not values of the study.
+      if (entity.kind === "" || seen.has(entity.id) || out.length >= MAX_VALUES) continue;
+      seen.add(entity.id);
+      let content: unknown;
+      try {
+        content = JSON.parse(readFileSync(join(snapshot.root, entity.path), "utf8"));
+      } catch {
+        continue;
+      }
+      const fields: string[] = [];
+      scalarPaths(content, "", 1, fields);
+      for (const field of fields) {
+        if (out.length >= MAX_VALUES) break;
+        const resolved = resolveValue(snapshot, entity.id, field);
+        out.push(
+          resolved.ok
+            ? {
+                entity: entity.id,
+                kind: entity.kind,
+                field,
+                ok: true,
+                value: printed(resolved.value),
+              }
+            : {
+                entity: entity.id,
+                kind: entity.kind,
+                field,
+                ok: false,
+                reason: valueReason(resolved.code, resolved.detail),
+              },
+        );
+      }
+    }
+  }
+  return out;
 }
 
 /** `roots` are the folders that may hold a ledger, in the order they are searched. Read at the first use, once per build. */
@@ -56,7 +142,7 @@ export function valueResolvers(roots: () => readonly string[]): Resolvers {
       return {
         ok: true,
         comment: `${entity}/${field}: ${resolved.entity.kind} ${resolved.entity.id}, revision ${resolved.canonicalHash}`,
-        body: texEscape(String(resolved.value)),
+        body: texEscape(printed(resolved.value)),
       };
     },
   };

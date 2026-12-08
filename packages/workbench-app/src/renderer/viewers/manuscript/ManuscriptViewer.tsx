@@ -1,3 +1,4 @@
+import { DEFINITIONS_INPUT, definitionsPlace, inputsDefinitions } from "@kinquiria/formats";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
@@ -12,7 +13,14 @@ import { statusOf, useBuild, withToolchain } from "./build";
 import { CitePopup } from "./CitePopup";
 import { Comments } from "./Comments";
 import { DecideDialog } from "./DecideDialog";
+import {
+  FirstUseNotice,
+  MissingNotice,
+  useDefinitions,
+  useMissingDefinitions,
+} from "./definitions";
 import { useCitations, useOutline, useProposals } from "./hooks";
+import { InsertMenu } from "./InsertMenu";
 import { Outline } from "./Outline";
 import { PdfPane } from "./PdfPane";
 import { Proposals, waitingOf } from "./Proposals";
@@ -47,6 +55,10 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const found = useProposals(host, path, document.revision);
   const outline = useOutline(host, document);
   const cite = useCitations(host, editor);
+  // Whether the definitions are input, by the build's scan of the saved file; the buffer's own text is read here.
+  const definitions = useDefinitions(host, path, document.revision);
+  const missing = useMissingDefinitions(document.text ?? "", definitions);
+  const [firstUse, setFirstUse] = useState<{ path: string; line: number }>();
   const [deciding, setDeciding] = useState<{ proposal: Proposal; decision: Decision }>();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
@@ -79,6 +91,38 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
     (proposal: Proposal, decision: Decision) => setDeciding({ proposal, decision }),
     [],
   );
+  /**
+   * Where the definitions line goes when this file does not input them and no file it inputs does (the build's scan), else
+   * nothing: a file with no preamble gets no guess.
+   */
+  const preamble = useCallback(() => {
+    const text = document.text ?? "";
+    if (inputsDefinitions(text) || (definitions?.inputs === true && !definitions.own))
+      return undefined;
+    return definitionsPlace(text);
+  }, [document.text, definitions]);
+  /** A picker's choice: the text at the caret, and the preamble's line in the same undoable edit the first time. */
+  const insert = useCallback(
+    (text: string, block: boolean) => {
+      const place = preamble();
+      editor.current?.insert(text, {
+        block,
+        ...(place === undefined
+          ? {}
+          : { also: [{ offset: place.offset, text: `\n${DEFINITIONS_INPUT}` }] }),
+      });
+      if (place !== undefined) setFirstUse({ path, line: place.line });
+    },
+    [preamble, path],
+  );
+  const addLine = useCallback(() => {
+    const place = preamble();
+    if (place === undefined) return;
+    editor.current?.insert("", {
+      also: [{ offset: place.offset, text: `\n${DEFINITIONS_INPUT}` }],
+    });
+    setFirstUse({ path, line: place.line });
+  }, [preamble, path]);
   const goTo = useCallback((target: number) => editor.current?.goToLine(target), []);
 
   const waiting = waitingOf(found.proposals).length;
@@ -168,6 +212,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
         <section className="pane" aria-label="LaTeX source">
           <div className="pane-head">
             <span className="path">{name}</span>
+            <InsertMenu host={host} onInsert={insert} />
             <span className="grow" />
             <button
               className="btn btn-ghost btn-icon btn-sm"
@@ -202,6 +247,12 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
               </button>
             </div>
           </div>
+          {firstUse?.path === path && missing === undefined && (
+            <FirstUseNotice line={firstUse.line} />
+          )}
+          {missing !== undefined && (
+            <MissingNotice file={name} uses={missing} text={document.text} onAdd={addLine} />
+          )}
           <div className="pane-body ed-pane">
             <div className="ed-scroll">
               <TextEditor
@@ -226,6 +277,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
                   options={cite.open.options}
                   selected={cite.open.selected}
                   top={cite.open.top}
+                  kq={cite.open.kq}
                   onPick={cite.pick}
                 />
               )}

@@ -78,6 +78,22 @@ const foundTool = object(
 );
 
 /** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
+const artifactChoiceFields = {
+  id: nonEmpty(),
+  title: str(),
+  artifact: nonEmpty(),
+  format: str(),
+  state: oneOf(["kept", "changed", "missing", "too_large", "unsupported"]),
+  insertable: bool(),
+} as const;
+const artifactChoiceOptional = {
+  notebook: nonEmpty(),
+  cell: nonEmpty(),
+  run: int(),
+  reason: nonEmpty(),
+} as const;
+const artifactChoice = object(artifactChoiceFields, artifactChoiceOptional);
+
 const bibliographyFields = {
   // `file` and `line` are the first place the key is cited (project-relative, 1-based).
   unresolvedCitations: array(object({ key: nonEmpty() }, { file: nonEmpty(), line: int() })),
@@ -1929,6 +1945,59 @@ export const METHODS = {
         },
       ),
     }),
+  },
+  // What the editor's pickers, completion and hover list of the project's references (ADR-0068 decisions 3, 8, 9), by `type`:
+  // one method, because every picker asks the same question of a different kind of reference and the editor refreshes them
+  // all on the same event. Read-only. Each row's `state` and `reason` come from the check the build makes for the same
+  // reference, so `reason` is word for word what the PDF would carry after `?? <id>:`. A figure or table is `kept`, or
+  // `changed` since it was kept, `missing`, `too_large`, or `unsupported` (a format that cannot be one); a value is
+  // `admitted`, or `drifted` (listed by name, with no value); a passage has a `page`, has `no_page`, or has `no_key`.
+  // A value's `value` is as the PDF prints it. A row refreshes on `files.changed` (notes, kept files and ledgers of the
+  // project are files of the project).
+  "manuscript.references": {
+    params: object({ type: oneOf(["figure", "table", "value", "passage"]) }),
+    result: variants("type", {
+      figure: object({ figures: array(artifactChoice) }),
+      table: object({
+        tables: array(
+          object(artifactChoiceFields, { ...artifactChoiceOptional, rows: int(), columns: int() }),
+        ),
+      }),
+      value: object({
+        values: array(
+          object(
+            {
+              name: nonEmpty(),
+              entity: nonEmpty(),
+              field: nonEmpty(),
+              kind: str(),
+              state: oneOf(["admitted", "drifted"]),
+              insertable: bool(),
+            },
+            { value: str(), reason: nonEmpty() },
+          ),
+        ),
+      }),
+      passage: object({
+        passages: array(
+          object(
+            {
+              id: nonEmpty(),
+              source: str(),
+              state: oneOf(["page", "no_page", "no_key"]),
+              insertable: bool(),
+            },
+            { quote: str(), citeKey: nonEmpty(), page: int(), reason: nonEmpty() },
+          ),
+        ),
+      }),
+    }),
+  },
+  // What the build's scan finds in the manuscript and the files it inputs: the `kq` macros it uses (by name) and whether the
+  // manuscript or a file it inputs inputs `kq-generated/references` (`own`: the file itself does). The editor's "the definitions are not input" line is this, not its own guess.
+  "manuscript.definitions": {
+    params: object({ path: nonEmpty() }),
+    result: object({ uses: array(nonEmpty()), inputs: bool(), own: bool() }),
   },
   // What LaTeX is on this computer's PATH and which way a build would take (M0 of Phase M). Read-only; looked at once for the
   // life of the server, `refresh` looks again. A version is the first line the tool prints for `--version`, absent when it

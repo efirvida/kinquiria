@@ -263,9 +263,9 @@
         <section class="pane" aria-label="PDF preview">
           <div class="pane-head">
             <span class="path">main.pdf</span>
-            <span class="muted tnum" data-s="built built-unresolved failed building">page 1 of 9</span>
+            <span class="muted tnum" data-s="built built-notes built-unresolved failed building">page 1 of 9</span>
             <span class="grow"></span>
-            <span class="chip chip-selected" data-s="built built-unresolved" title="Preview follows the cursor (SyncTeX)"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Synced to line <span id="sync-line" class="tnum">16</span></span>
+            <span class="chip chip-selected" data-s="built built-notes built-unresolved" title="Preview follows the cursor (SyncTeX)"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Synced to line <span id="sync-line" class="tnum">16</span></span>
             <span class="chip chip-inconclusive" data-s="failed building" title="This PDF does not show the current source"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Out of date</span>
             <span class="chip chip-notrun" data-s="timeout unavailable"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>No PDF</span>
           </div>
@@ -278,7 +278,7 @@
           <div class="pdf-gutter pdf-none" data-s="unavailable" tabindex="0" aria-label="No PDF">
             <div class="pdf-empty"><svg class="i i-lg" aria-hidden="true"><use href="#i-alert"/></svg><h2>No PDF yet</h2><p>A PDF needs a LaTeX environment, and none is set up. The build panel has the action.</p></div>
           </div>
-          <div class="pdf-gutter" data-s="built built-unresolved failed building" tabindex="0" aria-label="PDF page 1 of 9">
+          <div class="pdf-gutter" data-s="built built-notes built-unresolved failed building" tabindex="0" aria-label="PDF page 1 of 9">
             <article class="pdf-page">
               <h1>Fatigue life of bonded composite joints under variable-amplitude loading</h1>
               <p class="authors">M. Alvarez, J. Okafor, L. Brandt</p>
@@ -331,7 +331,7 @@
           <span class="chip chip-refuted" data-s="timeout"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Timed out</span>
           <span class="chip chip-inconclusive" data-s="unavailable"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Unavailable</span>
           <span class="chip chip-selected" data-s="building"><svg class="i spin" aria-hidden="true"><use href="#i-refresh"/></svg>Building</span>
-          <span class="chip chip-supported" data-s="built"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Succeeded</span>
+          <span class="chip chip-supported" data-s="built built-notes"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Succeeded</span>
           <span class="chip chip-inconclusive chip-ink" data-s="built-unresolved"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Succeeded, 4 not resolved</span>
         </div>
         <div class="dock-scroll">
@@ -418,6 +418,23 @@ Latexmk: stopped before the build ended.</code></pre>
             <p class="build-line"><svg class="i is-on" aria-hidden="true"><use href="#i-check-circle"/></svg>Last build: latexmk, <span class="tnum">2.1&nbsp;s</span></p>
             <p class="meta">main.pdf · <span class="tnum">9 pages</span></p>
             <p class="meta"><code>refs.bib</code> is written by the build from the Library, and <code>kq-generated/</code> from your references and the Ledger.</p>
+            <div class="card-actions">
+              <button class="btn btn-sm btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg>Build PDF</button>
+            </div>
+          </article>
+
+          <article class="card build-card" data-s="built-notes" aria-label="Last build">
+            <p class="build-line"><svg class="i is-on" aria-hidden="true"><use href="#i-check-circle"/></svg>Last build: latexmk, <span class="tnum">2.1&nbsp;s</span></p>
+            <p class="meta">main.pdf · <span class="tnum">9 pages</span></p>
+            <p class="meta"><code>refs.bib</code> is written by the build from the Library, and <code>kq-generated/</code> from your references and the Ledger.</p>
+            <div class="build-unresolved">
+              <section aria-labelledby="nn-notes">
+                <h4 class="build-sub" id="nn-notes">Notes (<span class="tnum">1</span>)</h4>
+                <ul class="build-errors" aria-labelledby="nn-notes">
+                  <li><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>A refs.bib that the application did not generate is beside the manuscript, so it was left as it is and the bibliography was not written. Rename it, or point \bibliography at another name.</span></li>
+                </ul>
+              </section>
+            </div>
             <div class="card-actions">
               <button class="btn btn-sm btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg>Build PDF</button>
             </div>
@@ -600,7 +617,7 @@ Latexmk: stopped before the build ended.</code></pre>
     <div>
       <button class="sb-item" type="button" title="Files changed since the last snapshot: 3 modified, 2 new"><svg class="i" aria-hidden="true"><use href="#i-diff"/></svg>5 changed</button>
       <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" data-s="built" type="button" title="Last build: latexmk, 2.1 s"><svg class="i is-on" aria-hidden="true"><use href="#i-check-circle"/></svg>build ✓ 2.1&nbsp;s</button>
+      <button class="sb-item" data-s="built built-notes" type="button" title="Last build: latexmk, 2.1 s"><svg class="i is-on" aria-hidden="true"><use href="#i-check-circle"/></svg>build ✓ 2.1&nbsp;s</button>
       <button class="sb-item is-note" data-s="built-unresolved" type="button" title="Last build: Tectonic, 4.1 s. 4 things could not be resolved: 1 citation, 3 references. Open the Build panel for the list."><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>build ✓ 4 not resolved</button>
       <button class="sb-item is-err" data-s="failed" type="button" title="Last build failed: latexmk stopped with exit status 12. Open the Build panel for the log."><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>build ✗ failed</button>
       <button class="sb-item is-err" data-s="timeout" type="button" title="Last build timed out: latexmk was stopped after 60 s. Open the Build panel for the log."><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>build ✗ timed out</button>
@@ -626,10 +643,10 @@ Latexmk: stopped before the build ended.</code></pre>
   </footer>
 </div>
 
-<!-- Mockup only: the build state by address. #failed (default: latexmk exit), #timeout, #unavailable (no latexmk or Tectonic), #building, #built (as files-manuscript.html), #built-unresolved (agent draft: the build ran and some citations, references or notes are listed; sample data). The Build panel is open. -->
+<!-- Mockup only: the build state by address. #failed (default: latexmk exit), #timeout, #unavailable (no latexmk or Tectonic), #building, #built (as files-manuscript.html), #built-notes (agent draft: the built state with only the Notes group, as the application draws it), #built-unresolved (agent draft: the build ran and some citations, references or notes are listed; sample data). The Build panel is open. -->
 <script>
 (() => {
-  const states = ["failed", "timeout", "unavailable", "building", "built", "built-unresolved"];
+  const states = ["failed", "timeout", "unavailable", "building", "built", "built-unresolved", "built-notes"];
   const apply = () => {
     const h = location.hash.slice(1);
     const st = states.includes(h) ? h : "failed";

@@ -1,0 +1,166 @@
+/**
+ * What the editor's pickers, completion and hover list of the project's references, by type (ADR-0068 decisions 3, 8, 9).
+ * Every state and reason is the build's own: figures and tables call the check the build makes (`checkFigure`,
+ * `checkTable`), values call `resolveValue` as `\kqvalue` does, passages call `passageName` as `\kqcite` does. Nothing is
+ * decided twice, so a row says in the editor what the PDF would say.
+ */
+import { readFile } from "node:fs/promises";
+import { basename, extname } from "node:path";
+import type { Reference } from "@kinquiria/core";
+import { inputsDefinitions } from "@kinquiria/formats";
+import type { Citable } from "./bibliography.js";
+import { type Collected, collectCitations, GENERATED_FOLDER } from "./citations-scan.js";
+import { passageName, pdfPage } from "./kq-cite.js";
+import { checkFigure } from "./kq-figures.js";
+import { checkTable } from "./kq-tables.js";
+import { listValues } from "./kq-values.js";
+import { listReferences } from "./reference-index.js";
+
+export type ArtifactState = "kept" | "changed" | "missing" | "too_large" | "unsupported";
+
+export interface FigureChoice {
+  readonly id: string;
+  readonly title: string;
+  readonly artifact: string;
+  readonly format: string;
+  readonly state: ArtifactState;
+  readonly insertable: boolean;
+  readonly notebook?: string;
+  readonly cell?: string;
+  readonly run?: number;
+  readonly reason?: string;
+}
+
+export interface TableChoice extends FigureChoice {
+  readonly rows?: number;
+  readonly columns?: number;
+}
+
+export interface ValueChoice {
+  readonly name: string;
+  readonly entity: string;
+  readonly field: string;
+  readonly kind: string;
+  readonly state: "admitted" | "drifted";
+  readonly insertable: boolean;
+  readonly value?: string;
+  readonly reason?: string;
+}
+
+export interface PassageChoice {
+  readonly id: string;
+  readonly quote?: string;
+  /** The source in words (first author and year), or the project file's path. */
+  readonly source: string;
+  readonly state: "page" | "no_page" | "no_key";
+  readonly insertable: boolean;
+  readonly citeKey?: string;
+  readonly page?: number;
+  readonly reason?: string;
+}
+
+const where = (reference: Reference & { type: "figure" | "table" }) => ({
+  ...(reference.anchor.notebook === undefined ? {} : { notebook: reference.anchor.notebook }),
+  ...(reference.anchor.cell === undefined ? {} : { cell: reference.anchor.cell }),
+  ...(reference.anchor.run === undefined ? {} : { run: reference.anchor.run }),
+});
+
+const format = (artifact: string) => extname(artifact).slice(1).toLowerCase();
+
+export async function figureChoices(projectDir: string): Promise<FigureChoice[]> {
+  const out: FigureChoice[] = [];
+  for (const reference of listReferences(projectDir)) {
+    if (reference.type !== "figure") continue;
+    const checked = await checkFigure(projectDir, reference.anchor);
+    out.push({
+      id: reference.id,
+      title: reference.title ?? basename(reference.anchor.artifact),
+      artifact: reference.anchor.artifact,
+      format: format(reference.anchor.artifact),
+      state: checked.ok ? "kept" : checked.code,
+      insertable: checked.ok,
+      ...where(reference),
+      ...(checked.ok ? {} : { reason: checked.reason }),
+    });
+  }
+  return out;
+}
+
+export async function tableChoices(projectDir: string): Promise<TableChoice[]> {
+  const out: TableChoice[] = [];
+  for (const reference of listReferences(projectDir)) {
+    if (reference.type !== "table") continue;
+    const checked = await checkTable(projectDir, reference.anchor);
+    out.push({
+      id: reference.id,
+      title: reference.title ?? basename(reference.anchor.artifact),
+      artifact: reference.anchor.artifact,
+      format: format(reference.anchor.artifact),
+      state: checked.ok ? "kept" : checked.code,
+      insertable: checked.ok,
+      ...where(reference),
+      ...(checked.rows === undefined ? {} : { rows: checked.rows, columns: checked.columns }),
+      ...(checked.ok ? {} : { reason: checked.reason }),
+    });
+  }
+  return out;
+}
+
+export async function valueChoices(roots: () => readonly string[]): Promise<ValueChoice[]> {
+  return (await listValues(roots)).map((one) => ({
+    name: `${one.entity}/${one.field}`,
+    entity: one.entity,
+    field: one.field,
+    kind: one.kind,
+    state: one.ok ? "admitted" : "drifted",
+    insertable: one.ok,
+    ...(one.value === undefined ? {} : { value: one.value }),
+    ...(one.reason === undefined ? {} : { reason: one.reason }),
+  }));
+}
+
+export function passageChoices(projectDir: string, citable: Citable | undefined): PassageChoice[] {
+  const out: PassageChoice[] = [];
+  for (const reference of listReferences(projectDir)) {
+    if (reference.type !== "source-passage") continue;
+    const quote = reference.anchor.locator.selectors.find((s) => s.type === "TextQuoteSelector");
+    const source = reference.anchor.target.file ?? reference.anchor.target.source ?? "";
+    const named =
+      citable === undefined
+        ? ({
+            ok: false,
+            reason: "the source of the passage is not in the project's libraries",
+          } as const)
+        : passageName(reference, citable);
+    const page = pdfPage(reference);
+    out.push({
+      id: reference.id,
+      ...(quote?.type === "TextQuoteSelector" ? { quote: quote.exact } : {}),
+      source: citable?.labels?.get(source) ?? source,
+      state: !named.ok ? "no_key" : page === undefined ? "no_page" : "page",
+      insertable: named.ok,
+      ...(named.ok ? { citeKey: named.name } : { reason: named.reason }),
+      ...(page === undefined ? {} : { page }),
+    });
+  }
+  return out;
+}
+
+/**
+ * Whether the manuscript uses a `kq` macro without the line that inputs the definitions, by the scan the build makes
+ * (`collectCitations`: the manuscript and the files it brings in). `own` is whether the file itself inputs them.
+ */
+export async function definitionsState(
+  projectDir: string,
+  manuscript: string,
+): Promise<{ uses: string[]; inputs: boolean; own: boolean }> {
+  const found: Collected = await collectCitations(projectDir, manuscript);
+  const own = inputsDefinitions(await readFile(manuscript, "utf8"));
+  return {
+    own,
+    uses: [...new Set(found.macros.map((use) => use.macro))],
+    inputs: found.inputs.some(
+      (name) => name.replace(/^\.\//, "") === `${GENERATED_FOLDER}/references.tex`,
+    ),
+  };
+}

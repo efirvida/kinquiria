@@ -127,6 +127,14 @@ export interface TextEditorHandle {
   caret(): { line: number; column: number; before: string; left: number; top: number } | undefined;
   /** Replaces what the caret's line holds from `fromColumn` (1-based) up to the caret. */
   replaceBeforeCaret(fromColumn: number, text: string): void;
+  /**
+   * Writes `text` at the caret (over the selection) as ONE undoable edit, together with `also`, edits elsewhere whose offsets are
+   * in the text as it was before. A `block` starts and ends on its own lines and keeps the indentation of the line it is written on.
+   */
+  insert(
+    text: string,
+    options?: { block?: boolean; also?: readonly { offset: number; text: string }[] },
+  ): void;
   /** The caret as an offset in the text. */
   offset(): number | undefined;
   /** Selects a 1-based line (the caret at its start), scrolls to it and focuses; false when there is no such line. */
@@ -403,6 +411,44 @@ export function TextEditor(props: TextEditorProps) {
                 forceMoveMarkers: true,
               },
             ]);
+            made.focus();
+          },
+          insert(text, options) {
+            const model = made.getModel();
+            const selection = made.getSelection();
+            if (!model || !selection) return;
+            const first = model.getLineContent(selection.startLineNumber);
+            const last = model.getLineContent(selection.endLineNumber);
+            const before = first.slice(0, selection.startColumn - 1);
+            const after = last.slice(selection.endColumn - 1);
+            let written = text;
+            if (options?.block) {
+              const indent = /^[ \t]*/.exec(first)?.[0] ?? "";
+              written = text
+                .split("\n")
+                .map((line, at) => (at === 0 ? line : `${indent}${line}`))
+                .join("\n");
+              if (before.trim() !== "") written = `\n${indent}${written}`;
+              if (after.trim() !== "") written = `${written}\n${indent}`;
+            }
+            made.pushUndoStop();
+            made.executeEdits("insert", [
+              ...(options?.also ?? []).map((edit) => {
+                const at = model.getPositionAt(edit.offset);
+                return {
+                  range: {
+                    startLineNumber: at.lineNumber,
+                    startColumn: at.column,
+                    endLineNumber: at.lineNumber,
+                    endColumn: at.column,
+                  },
+                  text: edit.text,
+                  forceMoveMarkers: true,
+                };
+              }),
+              { range: selection, text: written, forceMoveMarkers: true },
+            ]);
+            made.pushUndoStop();
             made.focus();
           },
         };

@@ -29,7 +29,11 @@ export type KeptFile =
       /** The artifact's own sidecar (`<file>.artifact.json`), when there is one and it is JSON. */
       readonly sidecar: Record<string, unknown> | undefined;
     }
-  | { readonly ok: false; readonly reason: string };
+  | {
+      readonly ok: false;
+      readonly reason: string;
+      readonly code: "missing" | "too_large" | "changed";
+    };
 
 /**
  * The bytes of the kept file `artifact` (a project path), when it is a regular file inside the project, not larger than
@@ -48,19 +52,20 @@ export async function readKept(
     const real = await realpath(source);
     const rel = relative(root, real);
     if (rel === "" || rel.startsWith("..") || isAbsolute(rel))
-      return { ok: false, reason: "file missing" };
+      return { ok: false, reason: "file missing", code: "missing" };
     const info = await lstat(real);
-    if (!info.isFile()) return { ok: false, reason: "file missing" };
-    if (info.size > maxBytes) return { ok: false, reason: "file too large to include" };
+    if (!info.isFile()) return { ok: false, reason: "file missing", code: "missing" };
+    if (info.size > maxBytes)
+      return { ok: false, reason: "file too large to include", code: "too_large" };
     bytes = await readFile(real);
   } catch {
-    return { ok: false, reason: "file missing" };
+    return { ok: false, reason: "file missing", code: "missing" };
   }
   const current = sha(bytes);
   const sidecar = await readJson(`${source}.artifact.json`);
   const kept = typeof sidecar?.hash === "string" ? sidecar.hash : undefined;
   if (current !== hash || (kept !== undefined && current !== kept))
-    return { ok: false, reason: "changed since kept" };
+    return { ok: false, reason: "changed since kept", code: "changed" };
   return { ok: true, bytes, current, sidecar };
 }
 
