@@ -205,7 +205,7 @@ Before Phase 5, so the owner's project is migrated once. Units and their file se
 
 ## Phase 6 — Close
 
-- [ ] T6.1 Licences of shipped dependencies listed (Jspreadsheet CE, Monaco, pdf.js, liteparse, franc-min, transformers); a short ADR line for the ones with no record.
+- [x] T6.1 Licences of shipped dependencies listed: ADR-0069 (2026-12-08). All permissive except `sharp-libvips` (LGPL-3.0, dynamic) and ten `@jspreadsheet/formula` / `@lemonadejs/*` packages that publish no licence (upstream repos are MIT): shipped as a recorded risk; open item for the owner: ask upstream to add the licence (T6.4 note).
 - [ ] T6.2 Dependabot alerts (#217).
 - [ ] T6.3 ADR housekeeping (ADR-0066 s.11): statuses, index, ADR-0013 to Accepted with its superseded points marked.
 - [ ] T6.4 README: install and first steps. CHANGELOG `0.1.0`. Tag.
