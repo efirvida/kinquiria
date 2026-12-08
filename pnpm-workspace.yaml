@@ -28,3 +28,8 @@ ignoredBuiltDependencies:
 # extraction (pdfjs-text@1) does not need it, and the product ships no binary dependency.
 ignoredOptionalDependencies:
   - "@napi-rs/canvas"
+
+# Dependabot alerts (#217): transitive packages pinned below their fixed versions by Pi, openai and the sandbox runtime.
+overrides:
+  "node-forge@<1.4.3": "1.4.3"
+  "undici@>=8.0.0 <8.12.2": "8.12.3"
