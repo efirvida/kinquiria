@@ -81,8 +81,20 @@ const BLOCKS: readonly [RegExp, string][] = [
 const SMALL_PAGE = 30_000;
 const WIDGETS = /g-recaptcha|h-captcha|hcaptcha\.com|cf-turnstile/i;
 
-/** Read a page. `base` is the address the page came from, for relative links. */
-export function readLandingPage(html: string, base: string): LandingPage {
+/** Direct PDF links a repository page shows, when it declares none: same host only, at most this many. */
+const MOST_ANCHORS = 3;
+
+/**
+ * Read a page. `base` is the address the page came from, for relative links. With `anchors`, a page
+ * that declares no PDF address in its metadata (a DSpace, Pure, EPrints or Zenodo record page) may
+ * still show its files as plain links: those ending in `.pdf` on the page's own host count. A
+ * publisher's article page is not read this way, since its PDF links are often supplements.
+ */
+export function readLandingPage(
+  html: string,
+  base: string,
+  options: { readonly anchors?: boolean } = {},
+): LandingPage {
   const metas = tags(html, "meta");
   const pdf: string[] = [];
   const xml: string[] = [];
@@ -117,6 +129,20 @@ export function readLandingPage(html: string, base: string): LandingPage {
       collectJsonLd(JSON.parse(block[1] ?? ""), (url) => add(pdf, url));
     } catch {
       // A malformed JSON-LD block says nothing; the rest of the page still counts.
+    }
+  }
+
+  if (options.anchors === true && pdf.length === 0) {
+    const host = new URL(base).host;
+    for (const anchor of tags(html, "a")) {
+      const target = anchor.href === undefined ? undefined : absolute(anchor.href, base);
+      if (
+        target !== undefined &&
+        new URL(target).host === host &&
+        /\.pdf$/i.test(new URL(target).pathname) &&
+        pdf.length < MOST_ANCHORS
+      )
+        add(pdf, target);
     }
   }
 

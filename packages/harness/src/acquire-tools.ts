@@ -15,6 +15,7 @@ import {
   CREDENTIAL_NAMES,
   envCredentials,
   type FullTextAttempt,
+  type FullTextVersion,
   fetchHttp,
   fileCredentials,
   type HttpClient,
@@ -175,6 +176,15 @@ export function acquisitionLibrary(request: { workspace: string; libraryRoot: st
   return { root, state: loadCatalogState(root).state };
 }
 
+/**
+ * What the library calls a copy the open source declared to be of this version. The library has no
+ * "accepted manuscript" kind, so one is kept as `other` (the attempt record still says "accepted");
+ * a copy whose source declared nothing keeps the long-standing `publication`.
+ */
+function versionKindOf(version: FullTextVersion | undefined): VersionKind {
+  return version === "submitted" ? "preprint" : version === "accepted" ? "other" : "publication";
+}
+
 /** Acquire, attach and record one source; never creates a per-source budget. */
 export async function acquireSourceCore(
   request: Omit<AcquireRequest, "requestBudget">,
@@ -259,7 +269,7 @@ export async function acquireSourceCore(
       const attached = await attachFullText({
         root,
         sourceId: request.sourceId,
-        versionKind: request.versionKind ?? "publication",
+        versionKind: request.versionKind ?? versionKindOf(found.asset.version),
         acquired: found.asset,
         ...(found.companions ? { companions: found.companions } : {}),
         actor: { id: "harness:acquire" },

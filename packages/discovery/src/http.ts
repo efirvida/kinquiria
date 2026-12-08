@@ -79,44 +79,128 @@ export function recordedHttp(recordings: Readonly<Record<string, HttpResponse>>)
   };
 }
 
-/** The real client, over the global `fetch`. Never used by tests. */
+/** Redirects followed for one request. */
+export const MAX_REDIRECTS = 5;
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
+
+interface StoredCookie {
+  readonly value: string;
+  readonly secure: boolean;
+}
+
+/**
+ * Session cookies for same-host redirect chains: some hosts set a cookie on the first answer and
+ * refuse the redirect target without it. Held in memory for the life of one client, keyed by the
+ * exact host that set it (a `Domain` attribute is ignored, so a cookie is never offered to another
+ * host or a sibling subdomain), never written anywhere, never read from a browser.
+ */
+function cookieJar() {
+  const byHost = new Map<string, Map<string, StoredCookie>>();
+  return {
+    header(url: URL): string | undefined {
+      const cookies = [...(byHost.get(url.host) ?? [])]
+        .filter(([, cookie]) => !cookie.secure || url.protocol === "https:")
+        .map(([name, cookie]) => `${name}=${cookie.value}`);
+      return cookies.length === 0 ? undefined : cookies.join("; ");
+    },
+    store(url: URL, setCookies: readonly string[]) {
+      for (const line of setCookies) {
+        const [pair = "", ...attributes] = line.split(";").map((part) => part.trim());
+        const equals = pair.indexOf("=");
+        if (equals < 1) continue;
+        const name = pair.slice(0, equals);
+        const attribute = (key: string) =>
+          attributes.find((a) => a.toLowerCase().startsWith(`${key}=`))?.slice(key.length + 1);
+        const maxAge = attribute("max-age");
+        const expires = attribute("expires");
+        const gone =
+          (maxAge !== undefined && Number(maxAge) <= 0) ||
+          (maxAge === undefined && expires !== undefined && Date.parse(expires) <= Date.now());
+        const cookies = byHost.get(url.host) ?? new Map<string, StoredCookie>();
+        if (gone) cookies.delete(name);
+        else
+          cookies.set(name, {
+            value: pair.slice(equals + 1),
+            secure: attributes.some((a) => a.toLowerCase() === "secure"),
+          });
+        byHost.set(url.host, cookies);
+      }
+    },
+  };
+}
+
+/**
+ * The real client, over `fetch` (the global one unless a test gives its own). It says what it is
+ * (`userAgent`) and is never made to look like a browser. Redirects are followed here, at most
+ * `MAX_REDIRECTS`, so cookies stay with the host that set them and a request's own headers (a key)
+ * are not carried to another host.
+ */
 export function fetchHttp(
-  options: { readonly timeoutMs?: number; readonly userAgent?: string } = {},
+  options: {
+    readonly timeoutMs?: number;
+    readonly userAgent?: string;
+    readonly fetch?: typeof fetch;
+  } = {},
 ): HttpClient {
+  const jar = cookieJar();
+  const send = options.fetch ?? fetch;
   const request = async (
-    url: string,
+    start: string,
     init?: { readonly headers?: Readonly<Record<string, string>>; readonly signal?: AbortSignal },
-  ) => {
+  ): Promise<{ response: Response; url: string }> => {
     const signal = AbortSignal.any([
       AbortSignal.timeout(options.timeoutMs ?? 20_000),
       ...(init?.signal ? [init.signal] : []),
     ]);
-    return fetch(url, {
-      headers: {
-        ...(options.userAgent ? { "user-agent": options.userAgent } : {}),
-        ...init?.headers,
-      },
-      signal,
-    });
+    let url = new URL(start);
+    let headers: Record<string, string> = {
+      ...(options.userAgent ? { "user-agent": options.userAgent } : {}),
+      ...init?.headers,
+    };
+    for (let redirects = 0; ; redirects++) {
+      const cookie = jar.header(url);
+      const response = await send(url, {
+        headers: { ...headers, ...(cookie ? { cookie } : {}) },
+        redirect: "manual",
+        signal,
+      });
+      jar.store(url, response.headers.getSetCookie());
+      const location = response.headers.get("location");
+      if (!REDIRECTS.has(response.status) || location === null)
+        return { response, url: url.toString() };
+      await response.body?.cancel();
+      if (redirects >= MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects`);
+      const next = new URL(location, url);
+      if (next.protocol !== "http:" && next.protocol !== "https:")
+        throw new Error(`redirected to a ${next.protocol} address`);
+      // Keys and tokens in the request's headers belong to the host they were meant for.
+      if (next.host !== url.host)
+        headers = Object.fromEntries(
+          Object.entries(headers).filter(([name]) =>
+            ["accept", "user-agent"].includes(name.toLowerCase()),
+          ),
+        );
+      url = next;
+    }
   };
   return {
     async get(url, init) {
-      const response = await request(url, init);
+      const { response, url: at } = await request(url, init);
       return {
         status: response.status,
         headers: Object.fromEntries(response.headers),
         body: await response.text(),
-        ...(response.url ? { url: response.url } : {}),
+        url: at,
       };
     },
     async getBytes(url, init) {
-      const response = await request(url, init);
+      const { response, url: at } = await request(url, init);
       return {
         status: response.status,
         headers: Object.fromEntries(response.headers),
         body: "",
         bytes: new Uint8Array(await response.arrayBuffer()),
-        ...(response.url ? { url: response.url } : {}),
+        url: at,
       };
     },
   };

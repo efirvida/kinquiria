@@ -19,3 +19,6 @@ No live request; the response shapes are from the owner's client code and my rea
 ## Log
 - **RED**: `'credentials' does not exist in type ...` and `AttemptSource has no overlap with "elsevier"`.
 - **GREEN**, container: library 302, discovery 82, harness 155; lint 4 warnings and 2 infos (whole repo).
+
+## Update (T4.8)
+The chain is now a declared list of sources in `packages/discovery/src/acquire-sources.ts`; Elsevier and SpringerNature keep their place (before OpenAlex's copies and the DOI landing page). See `more-oa-locations.md`, section T4.8.

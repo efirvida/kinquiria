@@ -4,21 +4,21 @@
  * For one work, try lawful locations in order and store what comes back by content hash. Every
  * attempt is reported. A response is accepted by what its bytes are, never by what the server
  * says they are: a PDF must start with `%PDF-`, and a landing page or login wall is never stored
- * as the article. Locations are asked in order: addresses the metadata already gives, arXiv,
- * Unpaywall (when a contact email is configured), Europe PMC (which serves JATS), Crossref's links,
- * keyed publisher APIs, and the full text a DOI landing page advertises in its own metadata,
- * rendered by a browser when a renderer is given (ADR-0028). The client says what it is; it does
- * not pose as something else or get past access controls: a check or wall is recorded as blocked.
+ * as the article. The order of sources is declared once, in `acquire-sources.ts`: each source
+ * returns candidate locations and this file's one pipeline fetches, validates and stores them. A
+ * location that is blocked or fails never ends the search: it is recorded and the next is tried.
+ * The client says what it is; it does not pose as something else or get past access controls: a
+ * check or wall is recorded as blocked.
  */
 
 import {
   ASSET_MEDIA_TYPE,
   type AssetMediaType,
   detectMediaType,
-  inspectElsevierXml,
   MAX_ASSET_BYTES,
   storeAsset,
 } from "@kinquiria/library";
+import { SOURCES } from "./acquire-sources.js";
 import { BudgetExceededError, type HttpClient, type HttpResponse } from "./http.js";
 import { readLandingPage } from "./landing.js";
 
@@ -56,7 +56,9 @@ export type AttemptSource =
   | "metadata"
   | "arxiv"
   | "unpaywall"
+  | "openalex"
   | "europepmc"
+  | "pmc"
   | "elsevier"
   | "springernature"
   | "crossref"
@@ -82,12 +84,17 @@ export interface FullTextAttempt {
   readonly detail?: string;
 }
 
+/** Which form of the article an open copy is, when its source says. */
+export type FullTextVersion = "published" | "accepted" | "submitted";
+
 export interface AcquiredAsset {
   readonly byteHash: string;
   readonly mediaType: AssetMediaType;
   readonly bytes: number;
   readonly retrievedFrom: string;
   readonly retrievedAt: string;
+  /** The version the source declared for this copy; absent when it declared none. */
+  readonly version?: FullTextVersion;
   /** False when these exact bytes were already stored. */
   readonly created: boolean;
 }
@@ -103,22 +110,53 @@ export interface FullTextResult {
   readonly attempts: readonly FullTextAttempt[];
 }
 
-interface Step {
-  readonly source: AttemptSource;
+/** What a source proposes: an address, and how to read what is behind it. */
+export interface Location {
   readonly url: string;
-  readonly expect: "pdf" | "jats";
+  /** `landing` is an HTML page that advertises the full text (read by the landing-page parser). */
+  readonly expect: "pdf" | "jats" | "landing";
+  readonly version?: FullTextVersion;
 }
+
+/**
+ * What a source works with: record an attempt, ask a JSON/HTML question, keep bytes it fetched
+ * itself. A spent request budget throws `BudgetExceededError`, which ends the whole acquisition.
+ */
+export interface Run {
+  readonly doi: string;
+  readonly candidate: FullTextCandidate;
+  readonly contactEmail: string | undefined;
+  readonly credentials: Readonly<Record<string, string>>;
+  record(attempt: FullTextAttempt): void;
+  /** One request; a failure or non-2xx answer is recorded and gives `undefined`. */
+  lookup(
+    source: AttemptSource,
+    requestUrl: string,
+    options?: {
+      readonly headers?: Readonly<Record<string, string>>;
+      readonly shown?: string;
+      readonly binary?: boolean;
+    },
+  ): Promise<HttpResponse | undefined>;
+  /** Store bytes a source fetched itself as a result (the publisher's own API answers). */
+  keep(
+    source: AttemptSource,
+    url: string,
+    bytes: Buffer,
+    mediaType: AssetMediaType,
+    companions?: readonly AcquiredAsset[],
+  ): FullTextResult;
+  /** Store bytes and describe them, without ending the search (a companion asset). */
+  asset(url: string, bytes: Buffer, mediaType: AssetMediaType): AcquiredAsset;
+}
+
+/** `Accept` for requests that expect a PDF or article XML; a landing page or JSON API asks for nothing. */
+export const FULLTEXT_ACCEPT = "application/pdf,application/xml;q=0.9,*/*;q=0.8";
 
 const isHttp = (url: string) => /^https?:\/\//i.test(url);
-const EUROPEPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest";
 
-async function text(
-  http: HttpClient,
-  url: string,
-  headers?: Readonly<Record<string, string>>,
-): Promise<HttpResponse> {
-  return http.get(url, headers ? { headers } : undefined);
-}
+/** Same address up to its fragment and a trailing slash, so one location is not asked twice. */
+const normalized = (url: string) => url.replace(/#.*$/, "").replace(/\/$/, "");
 
 /** Acquire the best open full text for a work, or say why none was found. */
 export async function acquireFullText(input: {
@@ -145,148 +183,123 @@ export async function acquireFullText(input: {
   if (getBytes === undefined) throw new Error("the HTTP client cannot fetch binary content");
   const tried = new Set<string>();
   const doi = candidate.doi?.trim();
+  const now = () => (input.now ?? (() => new Date()))().toISOString();
+  const note = (
+    source: AttemptSource,
+    url: string,
+    outcome: AttemptOutcome,
+    detail?: string,
+  ): undefined => {
+    attempts.push({ source, url, outcome, ...(detail === undefined ? {} : { detail }) });
+    return undefined;
+  };
+  const failure = (source: AttemptSource, url: string, error: unknown): undefined => {
+    if (error instanceof BudgetExceededError) throw error;
+    return note(source, url, outcomeOfError(error), (error as Error).message);
+  };
+  const describe = (url: string, bytes: Buffer | Uint8Array, mediaType: AssetMediaType) => {
+    const stored = storeAsset(input.libraryRoot, bytes);
+    return {
+      byteHash: stored.byteHash,
+      mediaType,
+      bytes: stored.bytes,
+      retrievedFrom: url,
+      retrievedAt: now(),
+      created: stored.created,
+    };
+  };
 
-  const attempt = async (step: Step): Promise<FullTextResult | undefined> => {
-    if (tried.has(step.url)) return undefined;
-    tried.add(step.url);
-    if (!isHttp(step.url)) {
-      attempts.push({
-        source: step.source,
-        url: step.url,
-        outcome: "skipped",
-        detail: "not an http(s) address",
-      });
-      return undefined;
-    }
+  /** One address, one pipeline: fetch, cap the size, accept by magic bytes. */
+  const fetchFullText = async (
+    source: AttemptSource,
+    location: Location,
+  ): Promise<FullTextResult | undefined> => {
+    const { url } = location;
+    if (tried.has(normalized(url))) return undefined;
+    tried.add(normalized(url));
+    if (!isHttp(url)) return note(source, url, "skipped", "not an http(s) address");
     input.signal?.throwIfAborted();
     let response: HttpResponse;
     try {
-      response = await getBytes(step.url, input.signal ? { signal: input.signal } : undefined);
-    } catch (error) {
-      if (error instanceof BudgetExceededError) return { status: "budget_exhausted", attempts };
-      attempts.push({
-        source: step.source,
-        url: step.url,
-        outcome: outcomeOfError(error),
-        detail: (error as Error).message,
+      response = await getBytes(url, {
+        headers: { accept: FULLTEXT_ACCEPT },
+        ...(input.signal ? { signal: input.signal } : {}),
       });
-      return undefined;
+    } catch (error) {
+      return failure(source, url, error);
     }
     if (response.status < 200 || response.status >= 300) {
-      attempts.push({
-        source: step.source,
-        url: step.url,
-        outcome: "http_error",
-        detail: `HTTP ${response.status}`,
-      });
-      return undefined;
-    }
-    const bytes = response.bytes ?? new Uint8Array();
-    if (bytes.byteLength > MAX_ASSET_BYTES) {
-      attempts.push({
-        source: step.source,
-        url: step.url,
-        outcome: "too_large",
-        detail: `${bytes.byteLength} bytes`,
-      });
-      return undefined;
-    }
-    const detected = detectMediaType(bytes);
-    const wanted = step.expect === "pdf" ? ASSET_MEDIA_TYPE.pdf : ASSET_MEDIA_TYPE.jats;
-    if (detected !== wanted) {
-      attempts.push({
-        source: step.source,
-        url: step.url,
-        outcome: step.expect === "pdf" ? "not_pdf" : "not_jats",
-        detail: `the bytes are ${detected}`,
-      });
-      return undefined;
-    }
-    const stored = storeAsset(input.libraryRoot, bytes);
-    attempts.push({ source: step.source, url: step.url, outcome: "stored" });
-    return {
-      status: "stored",
-      attempts,
-      asset: {
-        byteHash: stored.byteHash,
-        mediaType: detected,
-        bytes: stored.bytes,
-        retrievedFrom: step.url,
-        retrievedAt: (input.now ?? (() => new Date()))().toISOString(),
-        created: stored.created,
-      },
-    };
-  };
-
-  // Resolvers that need a JSON or HTML answer first. A spent budget ends the whole acquisition.
-  const keep = (
-    source: AttemptSource,
-    url: string,
-    bytes: Buffer,
-    mediaType: AssetMediaType,
-    companions?: readonly AcquiredAsset[],
-  ): FullTextResult => {
-    const stored = storeAsset(input.libraryRoot, bytes);
-    attempts.push({ source, url, outcome: "stored" });
-    return {
-      status: "stored",
-      attempts,
-      ...(companions && companions.length > 0 ? { companions } : {}),
-      asset: {
-        byteHash: stored.byteHash,
-        mediaType,
-        bytes: stored.bytes,
-        retrievedFrom: url,
-        retrievedAt: (input.now ?? (() => new Date()))().toISOString(),
-        created: stored.created,
-      },
-    };
-  };
-
-  // `shown` is what is recorded when the request URL carries a key.
-  const lookup = async (
-    source: AttemptSource,
-    requestUrl: string,
-    options: {
-      readonly headers?: Readonly<Record<string, string>>;
-      readonly shown?: string;
-      readonly binary?: boolean;
-    } = {},
-  ): Promise<{ response?: HttpResponse; stop?: FullTextResult }> => {
-    const url = options.shown ?? requestUrl;
-    try {
-      const response = options.binary
-        ? await getBytes(requestUrl, options.headers ? { headers: options.headers } : undefined)
-        : await text(http, requestUrl, options.headers);
-      if (response.status < 200 || response.status >= 300) {
-        attempts.push({ source, url, outcome: "http_error", detail: `HTTP ${response.status}` });
-        return {};
-      }
-      return { response };
-    } catch (error) {
-      if (error instanceof BudgetExceededError)
-        return { stop: { status: "budget_exhausted", attempts } };
-      attempts.push({
+      // A refusal is recorded as what it is: the server will not serve this client.
+      if (response.status !== 401 && response.status !== 403)
+        return note(source, url, "http_error", `HTTP ${response.status}`);
+      const challenge = Object.entries(response.headers).some(
+        ([name, value]) => name.toLowerCase() === "cf-mitigated" && value === "challenge",
+      );
+      return note(
         source,
         url,
-        outcome: outcomeOfError(error),
-        detail: (error as Error).message,
-      });
-      return {};
+        "blocked",
+        `HTTP ${response.status}: the server refuses this client${challenge ? " with an anti-bot check (Cloudflare)" : ""}; open it in your browser`,
+      );
     }
+    const bytes = response.bytes ?? new Uint8Array();
+    if (bytes.byteLength > MAX_ASSET_BYTES)
+      return note(source, url, "too_large", `${bytes.byteLength} bytes`);
+    const detected = detectMediaType(bytes);
+    const wanted = location.expect === "pdf" ? ASSET_MEDIA_TYPE.pdf : ASSET_MEDIA_TYPE.jats;
+    if (detected !== wanted) {
+      // A check page served in place of the file is a block, not a bad file.
+      const check =
+        detected === ASSET_MEDIA_TYPE.html
+          ? readLandingPage(Buffer.from(bytes).toString("utf8"), url).blocked
+          : undefined;
+      return check === undefined
+        ? note(
+            source,
+            url,
+            location.expect === "pdf" ? "not_pdf" : "not_jats",
+            `the bytes are ${detected}`,
+          )
+        : note(source, url, "blocked", `the server answers with ${check}; open it in your browser`);
+    }
+    attempts.push({
+      source,
+      url,
+      outcome: "stored",
+      ...(location.version === undefined ? {} : { detail: `${location.version} version` }),
+    });
+    return {
+      status: "stored",
+      attempts,
+      asset: {
+        ...describe(url, bytes, detected),
+        ...(location.version === undefined ? {} : { version: location.version }),
+      },
+    };
   };
 
   /**
-   * The DOI's own page (ADR-0028 decision 2): follow redirect pages, read the published
-   * metadata, try what it advertises. A page that needs a browser is rendered once when a
-   * renderer is available. An anti-bot check or login wall is recorded as blocked and ends here.
+   * An HTML page that advertises its full text (ADR-0028 decision 2): follow redirect pages, read
+   * the published metadata, try what it advertises. For the DOI's own page (`interactive`) a page
+   * that needs a browser is rendered once when a renderer is available and a robot check may be
+   * passed by the person. Elsewhere (a repository's page) the page is read as it comes, and an
+   * anti-bot check or login wall is recorded as blocked and ends that location, not the search.
    */
-  const fromLandingPage = async (start: string): Promise<FullTextResult | undefined> => {
-    let url = start;
+  const fromLandingPage = async (
+    owner: AttemptSource,
+    location: Location,
+    interactive: boolean,
+  ): Promise<FullTextResult | undefined> => {
+    let url = location.url;
     let rendered = false;
     const asked = new Set<string>();
+    const canRender = interactive && input.renderer !== undefined;
     for (let hop = 0; hop < 5; hop++) {
-      const source: AttemptSource = rendered ? "rendered-page" : "landing-page";
+      const source: AttemptSource = interactive
+        ? rendered
+          ? "rendered-page"
+          : "landing-page"
+        : owner;
       let html: string;
       let at = url;
       if (rendered) {
@@ -295,12 +308,11 @@ export async function acquireFullText(input: {
           html = page.html;
           at = page.url;
         } catch (error) {
-          attempts.push({ source, url, outcome: "error", detail: (error as Error).message });
-          return undefined;
+          return failure(source, url, error);
         }
       } else {
         try {
-          const response = await text(http, url);
+          const response = await http.get(url, input.signal ? { signal: input.signal } : undefined);
           html = response.body;
           at = response.url ?? url;
           // A refusal page still says why it refused: a 403 anti-bot check is "blocked", not an error.
@@ -308,38 +320,21 @@ export async function acquireFullText(input: {
             (response.status < 200 || response.status >= 300) &&
             readLandingPage(html, url).blocked === undefined
           ) {
-            attempts.push({
-              source,
-              url,
-              outcome: "http_error",
-              detail: `HTTP ${response.status}`,
-            });
-            if (input.renderer === undefined) return undefined;
+            note(source, url, "http_error", `HTTP ${response.status}`);
+            if (!canRender) return undefined;
             rendered = true;
             continue;
           }
         } catch (error) {
-          if (error instanceof BudgetExceededError) return { status: "budget_exhausted", attempts };
-          attempts.push({
-            source,
-            url,
-            outcome: outcomeOfError(error),
-            detail: (error as Error).message,
-          });
-          return undefined;
+          return failure(source, url, error);
         }
       }
-      const page = readLandingPage(html, at);
+      const page = readLandingPage(html, at, { anchors: !interactive });
       if (page.blocked !== undefined) {
-        attempts.push({
-          source,
-          url: at,
-          outcome: "blocked",
-          detail: `the page shows ${page.blocked}; open it in your browser`,
-        });
+        note(source, at, "blocked", `the page shows ${page.blocked}; open it in your browser`);
         // The person may pass the check in a window the workbench opens; then the page is read again,
         // through the session they passed it in. Each page is asked about once.
-        if (input.onBlocked !== undefined && !asked.has(at)) {
+        if (interactive && input.onBlocked !== undefined && !asked.has(at)) {
           asked.add(at);
           if (await input.onBlocked(at)) {
             url = at;
@@ -348,7 +343,7 @@ export async function acquireFullText(input: {
           }
         }
         // A plain client may be refused where a browser is served; a browser that sees the check stops.
-        if (rendered || input.renderer === undefined) return undefined;
+        if (rendered || !canRender) return undefined;
         rendered = true;
         continue;
       }
@@ -357,309 +352,76 @@ export async function acquireFullText(input: {
         continue;
       }
       if (page.pdf.length === 0 && page.xml.length === 0) {
-        attempts.push({
-          source,
-          url: at,
-          outcome: "no_location",
-          detail: "the page advertises no full-text address",
-        });
-        if (rendered || input.renderer === undefined) return undefined;
+        note(source, at, "no_location", "the page advertises no full-text address");
+        if (rendered || !canRender) return undefined;
         rendered = true;
         continue;
       }
+      const version = location.version === undefined ? {} : { version: location.version };
+      if ([...page.pdf, ...page.xml].every((address) => tried.has(normalized(address))))
+        return note(source, at, "no_location", "the page's full-text addresses were already tried");
       for (const pdf of page.pdf) {
-        const done = await attempt({ source, url: pdf, expect: "pdf" });
+        const done = await fetchFullText(source, { url: pdf, expect: "pdf", ...version });
         if (done) return done;
       }
       for (const xml of page.xml) {
-        const done = await attempt({ source, url: xml, expect: "jats" });
+        const done = await fetchFullText(source, { url: xml, expect: "jats", ...version });
         if (done) return done;
       }
       return undefined;
     }
-    attempts.push({
-      source: "landing-page",
-      url,
-      outcome: "no_location",
-      detail: "too many redirects",
-    });
-    return undefined;
+    return note(owner, url, "no_location", "too many redirects");
   };
 
-  const finish = (result: FullTextResult | undefined) => result;
-
-  for (const url of candidate.pdfUrls ?? []) {
-    const done = finish(await attempt({ source: "metadata", url, expect: "pdf" }));
-    if (done) return done;
-  }
-  if (candidate.arxiv) {
-    const done = finish(
-      await attempt({
-        source: "arxiv",
-        url: `https://arxiv.org/pdf/${candidate.arxiv}`,
-        expect: "pdf",
-      }),
-    );
-    if (done) return done;
-  }
-  if (doi) {
-    if (input.contactEmail === undefined) {
-      attempts.push({
-        source: "unpaywall",
-        url: "https://api.unpaywall.org/",
-        outcome: "skipped",
-        detail: "no contact email configured (KINQUIRIA_MAILTO)",
-      });
-    } else {
-      const url = `https://api.unpaywall.org/v2/${encodeURIComponent(doi)}?email=${encodeURIComponent(input.contactEmail)}`;
-      const { response, stop } = await lookup("unpaywall", url);
-      if (stop) return stop;
-      if (response) {
-        const record = parseJson(response.body);
-        const locations = [
-          record.best_oa_location,
-          ...(Array.isArray(record.oa_locations) ? record.oa_locations : []),
-        ];
-        const urls = locations
-          .map((l) =>
-            typeof l === "object" && l !== null
-              ? (l as Record<string, unknown>).url_for_pdf
-              : undefined,
-          )
-          .filter((u): u is string => typeof u === "string");
-        if (urls.length === 0) attempts.push({ source: "unpaywall", url, outcome: "no_location" });
-        for (const pdf of urls) {
-          const done = finish(await attempt({ source: "unpaywall", url: pdf, expect: "pdf" }));
-          if (done) return done;
-        }
+  const run: Run = {
+    doi: doi ?? "",
+    candidate,
+    contactEmail: input.contactEmail,
+    credentials: input.credentials ?? {},
+    record: (attempt) => void attempts.push(attempt),
+    async lookup(source, requestUrl, options = {}) {
+      const url = options.shown ?? requestUrl;
+      try {
+        const init = options.headers ? { headers: options.headers } : undefined;
+        const response = options.binary
+          ? await getBytes(requestUrl, init)
+          : await http.get(requestUrl, init);
+        if (response.status < 200 || response.status >= 300)
+          return note(source, url, "http_error", `HTTP ${response.status}`);
+        return response;
+      } catch (error) {
+        return failure(source, url, error);
       }
-    }
+    },
+    keep(source, url, bytes, mediaType, companions) {
+      const asset = describe(url, bytes, mediaType);
+      attempts.push({ source, url, outcome: "stored" });
+      return {
+        status: "stored",
+        attempts,
+        ...(companions && companions.length > 0 ? { companions } : {}),
+        asset,
+      };
+    },
+    asset: describe,
+  };
 
-    const search = `${EUROPEPMC}/search?query=${encodeURIComponent(`DOI:${doi}`)}&format=json&resultType=lite`;
-    const { response, stop } = await lookup("europepmc", search);
-    if (stop) return stop;
-    if (response) {
-      const results = (
-        parseJson(response.body).resultList as { result?: Record<string, unknown>[] } | undefined
-      )?.result;
-      const hit = results?.find((r) => typeof r.pmcid === "string" && r.isOpenAccess === "Y");
-      if (hit === undefined)
-        attempts.push({ source: "europepmc", url: search, outcome: "no_location" });
-      else {
-        const done = finish(
-          await attempt({
-            source: "europepmc",
-            url: `${EUROPEPMC}/${hit.pmcid as string}/fullTextXML`,
-            expect: "jats",
-          }),
-        );
+  try {
+    for (const source of SOURCES) {
+      if (source.needsDoi && doi === undefined) continue;
+      const located = await source.locate(run);
+      if ("done" in located) return located.done;
+      for (const location of located.locations) {
+        const done =
+          location.expect === "landing"
+            ? await fromLandingPage(source.id, location, source.interactive === true)
+            : await fetchFullText(source.id, location);
         if (done) return done;
       }
     }
-
-    // Crossref's record lists the publisher's own full-text links (ADR-0028 decision 1). Keyed
-    // publisher APIs are left to their own steps; a link that needs a token fails with its reason.
-    const crossrefUrl = `https://api.crossref.org/works/${encodeURIComponent(doi)}${input.contactEmail ? `?mailto=${encodeURIComponent(input.contactEmail)}` : ""}`;
-    const crossref = await lookup("crossref", crossrefUrl);
-    if (crossref.stop) return crossref.stop;
-    if (crossref.response) {
-      const message = parseJson(crossref.response.body).message;
-      const links = (
-        typeof message === "object" && message !== null
-          ? ((message as Record<string, unknown>).link as unknown[] | undefined)
-          : undefined
-      )
-        ?.filter((l): l is Record<string, unknown> => typeof l === "object" && l !== null)
-        .map((l) => ({
-          url: String(l.URL ?? ""),
-          type: String(l["content-type"] ?? "").toLowerCase(),
-        }))
-        .filter((l) => isHttp(l.url) && !/api\.elsevier\.com/i.test(l.url));
-      const pdfLinks = (links ?? []).filter((l) => l.type === "application/pdf");
-      const xmlLinks = (links ?? []).filter(
-        (l) => l.type === "application/xml" || l.type === "text/xml",
-      );
-      if (pdfLinks.length === 0 && xmlLinks.length === 0)
-        attempts.push({ source: "crossref", url: crossrefUrl, outcome: "no_location" });
-      for (const link of pdfLinks) {
-        const done = finish(await attempt({ source: "crossref", url: link.url, expect: "pdf" }));
-        if (done) return done;
-      }
-      for (const link of xmlLinks) {
-        const done = finish(await attempt({ source: "crossref", url: link.url, expect: "jats" }));
-        if (done) return done;
-      }
-    }
-
-    const elsevierKey = input.credentials?.SCOPUS_API_KEY;
-    const elsevierUrl = `https://api.elsevier.com/content/article/doi/${encodeURIComponent(doi)}?view=FULL`;
-    if (elsevierKey === undefined) {
-      attempts.push({
-        source: "elsevier",
-        url: "https://api.elsevier.com/",
-        outcome: "skipped",
-        detail: "no Elsevier key (SCOPUS_API_KEY)",
-      });
-    } else {
-      const { response, stop } = await lookup("elsevier", elsevierUrl, {
-        headers: { "X-ELS-APIKey": elsevierKey, Accept: "text/xml" },
-        binary: true,
-      });
-      if (stop) return stop;
-      if (response) {
-        const bytes = Buffer.from(response.bytes ?? Buffer.from(response.body, "utf8"));
-        const article = inspectElsevierXml(bytes);
-        // Retain exact XML only when coredata explicitly declares open access.
-        if (article === undefined || !article.openAccess || !article.hasFullText)
-          attempts.push({
-            source: "elsevier",
-            url: elsevierUrl,
-            outcome: "no_location",
-            detail:
-              article === undefined
-                ? "invalid Elsevier full-text XML"
-                : "not open access, or no text returned",
-          });
-        else {
-          // The PDF gives page locators; accept it only when Elsevier says it is the full
-          // article (a subscription article answers 200 with a one-page preview and a WARNING).
-          const pdfUrl = `${elsevierUrl.replace("?view=FULL", "")}?httpAccept=application/pdf`;
-          const pdfAnswer = await lookup("elsevier", pdfUrl, {
-            headers: { "X-ELS-APIKey": elsevierKey, Accept: "application/pdf" },
-            binary: true,
-          });
-          if (pdfAnswer.stop) return pdfAnswer.stop;
-          const companions: AcquiredAsset[] = [];
-          if (pdfAnswer.response) {
-            const status = headerOf(pdfAnswer.response, "x-els-status");
-            const pdfBytes = Buffer.from(pdfAnswer.response.bytes ?? new Uint8Array());
-            if (status !== "OK")
-              attempts.push({
-                source: "elsevier",
-                url: pdfUrl,
-                outcome: "not_open",
-                detail: `x-els-status is ${status === undefined ? "absent" : `"${status}"`}, not OK`,
-              });
-            else if (detectMediaType(pdfBytes) !== ASSET_MEDIA_TYPE.pdf)
-              attempts.push({
-                source: "elsevier",
-                url: pdfUrl,
-                outcome: "not_pdf",
-                detail: `the bytes are ${detectMediaType(pdfBytes)}`,
-              });
-            else if (pdfBytes.byteLength > MAX_ASSET_BYTES)
-              attempts.push({
-                source: "elsevier",
-                url: pdfUrl,
-                outcome: "too_large",
-                detail: `${pdfBytes.byteLength} bytes`,
-              });
-            else {
-              const stored = storeAsset(input.libraryRoot, pdfBytes);
-              attempts.push({ source: "elsevier", url: pdfUrl, outcome: "stored" });
-              companions.push({
-                byteHash: stored.byteHash,
-                mediaType: ASSET_MEDIA_TYPE.pdf,
-                bytes: stored.bytes,
-                retrievedFrom: pdfUrl,
-                retrievedAt: (input.now ?? (() => new Date()))().toISOString(),
-                created: stored.created,
-              });
-            }
-          }
-          return keep("elsevier", elsevierUrl, bytes, ASSET_MEDIA_TYPE.elsevierXml, companions);
-        }
-      }
-    }
-
-    const springerKey = input.credentials?.SPRINGER_OA_API_KEY;
-    const springerShown = `https://api.springernature.com/openaccess/json?q=doi:${encodeURIComponent(doi)}`;
-    if (springerKey === undefined) {
-      attempts.push({
-        source: "springernature",
-        url: "https://api.springernature.com/",
-        outcome: "skipped",
-        detail: "no SpringerNature open-access key (SPRINGER_OA_API_KEY)",
-      });
-    } else {
-      const { response, stop } = await lookup(
-        "springernature",
-        `${springerShown}&api_key=${encodeURIComponent(springerKey)}`,
-        { shown: springerShown },
-      );
-      if (stop) return stop;
-      if (response) {
-        const records = parseJson(response.body).records;
-        const html = Array.isArray(records)
-          ? (records[0] as Record<string, unknown> | undefined)?.fullTextHtml
-          : undefined;
-        if (typeof html !== "string" || html.trim() === "")
-          attempts.push({
-            source: "springernature",
-            url: springerShown,
-            outcome: "no_location",
-            detail: "no open-access full text",
-          });
-        else
-          return keep(
-            "springernature",
-            springerShown,
-            Buffer.from(html, "utf8"),
-            ASSET_MEDIA_TYPE.html,
-          );
-      }
-    }
-
-    const landing = `https://doi.org/${doi}`;
-    const done = await fromLandingPage(landing);
-    if (done) return done;
-
-    // CORE aggregates repository copies; it needs a free key and comes last (#155).
-    const coreKey = input.credentials?.CORE_API_KEY;
-    const coreSearch = `https://api.core.ac.uk/v3/search/works?q=${encodeURIComponent(`doi:"${doi}"`)}&limit=5`;
-    if (coreKey === undefined) {
-      attempts.push({
-        source: "core",
-        url: "https://api.core.ac.uk/",
-        outcome: "skipped",
-        detail: "no CORE key (CORE_API_KEY)",
-      });
-    } else {
-      const { response, stop } = await lookup("core", coreSearch, {
-        headers: { Authorization: `Bearer ${coreKey}`, Accept: "application/json" },
-      });
-      if (stop) return stop;
-      if (response) {
-        const results = parseJson(response.body).results;
-        const urls = (Array.isArray(results) ? results : [])
-          .map((r) =>
-            typeof r === "object" && r !== null
-              ? (r as Record<string, unknown>).downloadUrl
-              : undefined,
-          )
-          .filter((u): u is string => typeof u === "string" && u !== "");
-        if (urls.length === 0)
-          attempts.push({ source: "core", url: coreSearch, outcome: "no_location" });
-        for (const url of urls) {
-          const done = finish(await attempt({ source: "core", url, expect: "pdf" }));
-          if (done) return done;
-        }
-      }
-    }
+  } catch (error) {
+    if (error instanceof BudgetExceededError) return { status: "budget_exhausted", attempts };
+    throw error;
   }
   return { status: "not_found", attempts };
-}
-
-function headerOf(response: HttpResponse, name: string): string | undefined {
-  const key = Object.keys(response.headers).find((k) => k.toLowerCase() === name);
-  return key === undefined ? undefined : response.headers[key];
-}
-
-function parseJson(body: string): Record<string, unknown> {
-  try {
-    const value = JSON.parse(body);
-    return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
 }

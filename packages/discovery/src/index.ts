@@ -5,6 +5,7 @@ export type {
   FullTextAttempt,
   FullTextCandidate,
   FullTextResult,
+  FullTextVersion,
   PageRenderer,
 } from "./acquire.js";
 export { acquireFullText, SiteBlockedError } from "./acquire.js";
