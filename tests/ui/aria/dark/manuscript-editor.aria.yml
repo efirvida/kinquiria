@@ -35,7 +35,6 @@
     - treeitem "libs/" [level=1]
     - treeitem "manuscript/" [level=1]
     - treeitem "maps/" [level=1]
-    - treeitem "notes/" [level=1]
     - treeitem "papers/" [level=1]
     - treeitem "proposals/" [level=1]
   - text: Outline
