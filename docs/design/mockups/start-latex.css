@@ -1,0 +1,8 @@
+/* Welcome, LaTeX setup (start-latex.html). Loaded after welcome.css. Tokens only. */
+
+/* A step that is not current is not drawn (#found, #none). */
+[data-s][hidden] { display: none !important; }
+
+/* The people who use this need text at 7:1 or more; --ink-muted reaches about 6.2:1. In the list the words are --ink. */
+.setup .meta, .setup .tag { color: var(--ink); }
+a.step-action { text-decoration: none; }

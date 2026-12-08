@@ -1,0 +1,148 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Settings sections":
+  - heading "Settings" [level=2]
+  - text: Search settings
+  - searchbox "Search settings"
+  - navigation "Settings sections":
+    - link "Models 2 connected":
+      - /url: settings-models.html
+    - link "Data sources 2 keys set":
+      - /url: settings-sources.html
+    - link "Tools and packages 1 installing":
+      - /url: settings-tools.html
+    - link "Environments":
+      - /url: environments.html
+    - link "Permissions and sandbox":
+      - /url: settings.html
+    - link "Editor and LaTeX":
+      - /url: "#"
+    - link "Appearance":
+      - /url: settings-appearance.html
+    - link "Notifications":
+      - /url: settings-notifications.html
+    - link "About":
+      - /url: "#"
+- main "Settings":
+  - tablist "Open views":
+    - tab "Settings" [selected]
+  - heading "Editor and LaTeX" [level=1]
+  - paragraph: How manuscripts become a PDF and how their grammar and spelling are checked. The LaTeX environment and the checker are kept for this computer. The engine and the language are saved in the project.
+  - paragraph: The agent cannot change these settings.
+  - region "LaTeX environment":
+    - heading "LaTeX environment" [level=2]
+    - paragraph: The application looks for LaTeX on this computer at setup and when you press Look again. It downloads nothing until you confirm.
+    - button "Look again"
+    - status
+    - heading /TeX Live \d+ found/ [level=3]
+    - paragraph: In use for builds
+    - term: Environment
+    - definition: /TeX Live \d+/
+    - term: Found at
+    - definition: /usr/bin
+    - term: Installed by
+    - definition: Your system
+    - term: Used for builds
+    - definition: "Yes"
+    - heading "What it provides" [level=3]
+    - table "What it provides":
+      - rowgroup:
+        - row "Tool What it does State":
+          - columnheader "Tool"
+          - columnheader "What it does"
+          - columnheader "State"
+      - rowgroup:
+        - row "latexmk Runs the engine and the bibliography tool as many times as a build needs Not found":
+          - cell "latexmk"
+          - cell "Runs the engine and the bibliography tool as many times as a build needs"
+          - cell "Not found"
+        - row "pdfLaTeX Engine, the usual one Found":
+          - cell "pdfLaTeX"
+          - cell "Engine, the usual one"
+          - cell "Found"
+        - row "XeLaTeX Engine for Unicode text and system fonts Found":
+          - cell "XeLaTeX"
+          - cell "Engine for Unicode text and system fonts"
+          - cell "Found"
+        - row "LuaLaTeX Engine for Unicode text, system fonts and Lua code Found":
+          - cell "LuaLaTeX"
+          - cell "Engine for Unicode text, system fonts and Lua code"
+          - cell "Found"
+        - row "BibTeX Bibliography tool Found":
+          - cell "BibTeX"
+          - cell "Bibliography tool"
+          - cell "Found"
+        - row "Biber Bibliography tool for biblatex Not found":
+          - cell "Biber"
+          - cell "Bibliography tool for biblatex"
+          - cell "Not found"
+    - paragraph: "latexmk was not found, so a build runs the engine and BibTeX itself, in turn. Biber was not found: a document that uses biblatex with Biber cannot be built until Biber is installed."
+    - paragraph: Engine for builds
+    - paragraph: The engine that compiles the manuscripts of this project. Saved in this project.
+    - combobox "Engine for builds":
+      - option "pdfLaTeX" [selected]
+      - option "XeLaTeX"
+      - option "LuaLaTeX"
+    - complementary "Who looks after this environment":
+      - paragraph: This environment belongs to your system. The application does not install, update or change it. To use another one, install it and press Look again.
+  - region "Grammar and spelling":
+    - heading "Grammar and spelling" [level=2]
+    - paragraph: LTeX+ checks the grammar and spelling of a manuscript as you type. It runs on this computer, and no text leaves it.
+    - heading /LTeX\+ \d+\.\d+\.0/ [level=3]
+    - paragraph: Installed, works without the network
+    - term: Version
+    - definition: /\d+\.\d+\.0/
+    - term: Kept in
+    - definition: The app data folder, in tools/ltex-plus
+    - term: Size
+    - definition: /\d+ MB, with its Java runtime/
+    - term: Languages
+    - definition: English, Spanish, French, German, Portuguese
+    - paragraph: Language of this project’s manuscripts
+    - paragraph: Grammar and spelling are checked in this language. Saved in this project.
+    - combobox "Language of this project’s manuscripts":
+      - option "English (US)" [selected]
+      - option "English (UK)"
+      - option "Spanish"
+      - option "French"
+      - option "German"
+      - option "Portuguese"
+    - paragraph: Findings are underlined in the manuscript and counted in the status bar. A word you add to the dictionary is saved in the project.
+    - list "LTeX+ maintenance":
+      - listitem:
+        - paragraph: Remove LTeX+
+        - paragraph: /Deletes LTeX\+ and its Java runtime from the app data folder, and frees \d+ MB\. Manuscripts are not touched; they are no longer checked\./
+        - button "Remove LTeX+"
+- contentinfo "Status bar":
+  - button "env base a1b2c3d4":
+    - text: ""
+    - code: a1b2c3d4
+  - button "no kernel running"
+  - button "2 running"
+  - button "Sandboxed"
