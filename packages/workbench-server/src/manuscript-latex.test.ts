@@ -1,0 +1,246 @@
+/**
+ * Builds with the real engines and the real `bibtex` of this computer (M0 of Phase M, goal C). Skipped where they are
+ * not on `PATH`. Each request names `tool: "pdflatex"`, so a machine that also has latexmk or Tectonic runs the same steps.
+ */
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { test } from "node:test";
+import { pdfjsTextExtractor } from "@kinquiria/harness";
+import { findOnPath } from "./manuscript-build.js";
+import type { Harness } from "./test-support.js";
+import { withHarness } from "./test-support.js";
+
+const PATH = process.env.PATH;
+const have = (name: string) => findOnPath(name, PATH) !== undefined;
+const skip = !(have("pdflatex") && have("bibtex"))
+  ? "pdflatex and bibtex are not on PATH"
+  : undefined;
+const skipXe = skip ?? (have("xelatex") ? undefined : "xelatex is not on PATH");
+
+const dir = (h: Harness) => join(h.fixture.projectDir, "manuscript");
+const MAIN = (h: Harness) => join(dir(h), "main.tex");
+const withTools = (run: (h: Harness) => Promise<void>) =>
+  withHarness(run, { env: { PATH, HOME: process.env.HOME } });
+
+async function textOf(pdf: string): Promise<string> {
+  const result = await pdfjsTextExtractor.extract(readFileSync(pdf));
+  assert.ok("text" in result, "reason" in result ? result.reason : "");
+  return result.text;
+}
+
+const PAPER = (body: string, head = "") =>
+  `\\documentclass{article}\n${head}\\begin{document}\n${body}\n\\end{document}\n`;
+
+test("a three-line paper builds with pdflatex: one pass, the PDF beside the .tex", { skip }, () =>
+  withTools(async (h) => {
+    writeFileSync(MAIN(h), PAPER("Hello from the plain engine."));
+    const result = await h.call("manuscript.build", {
+      path: h.fixture.manuscript,
+      tool: "pdflatex",
+    });
+    assert.equal(result.status, "built", JSON.stringify(result));
+    if (result.status !== "built") return;
+    assert.equal(result.tool, "pdflatex");
+    assert.deepEqual(
+      result.steps?.map((step) => step.tool),
+      ["pdflatex"],
+    );
+    assert.equal(result.pdf, "manuscript/main.pdf");
+    assert.match(await textOf(join(dir(h), "main.pdf")), /Hello from the plain engine/);
+    assert.match(result.log, /==> pdflatex, pass 1/);
+    // The auxiliary files stay in the hidden folder.
+    assert.ok(!existsSync(join(dir(h), "main.aux")));
+    assert.ok(!existsSync(join(dir(h), "main.log")));
+  }),
+);
+
+test(
+  "a paper with \\cite: refs.bib is generated and consumed, bibtex runs in the hidden folder, the citation is resolved",
+  {
+    skip,
+  },
+  () =>
+    withTools(async (h) => {
+      writeFileSync(
+        MAIN(h),
+        PAPER("As shown by \\cite{adaptive}.\n\\bibliographystyle{plain}\n\\bibliography{refs}"),
+      );
+      const result = await h.call("manuscript.build", {
+        path: h.fixture.manuscript,
+        tool: "pdflatex",
+      });
+      assert.equal(result.status, "built", JSON.stringify(result));
+      if (result.status !== "built") return;
+      assert.deepEqual(
+        result.steps?.map((step) => step.tool),
+        ["pdflatex", "bibtex", "pdflatex", "pdflatex"],
+      );
+      assert.deepEqual(result.unresolvedCitations, undefined);
+      const bib = readFileSync(join(dir(h), "refs.bib"), "utf8");
+      assert.match(bib, /@article\{adaptive,/);
+      assert.match(bib, /journal = \{Journal of Meshes\}/);
+      // After the last pass nothing is undefined.
+      const last = result.log.slice(result.log.lastIndexOf("==> pdflatex, pass"));
+      assert.doesNotMatch(last, /undefined/i);
+      assert.match(result.log, /==> bibtex/);
+      const text = await textOf(join(dir(h), "main.pdf"));
+      assert.match(text, /As shown by \[1\]/);
+      assert.match(text, /Adaptive mesh refinement for wave propagation/);
+      assert.match(text, /Journal of Meshes/);
+      // Nothing of BibTeX's is left beside the manuscript.
+      assert.ok(!existsSync(join(dir(h), "main.bbl")));
+      assert.ok(!existsSync(join(dir(h), "main.blg")));
+      // A rebuild reaches the same PDF and the same steps.
+      const again = await h.call("manuscript.build", {
+        path: h.fixture.manuscript,
+        tool: "pdflatex",
+      });
+      assert.equal(again.status, "built");
+    }),
+);
+
+test("an undefined control sequence fails the build and names the line", { skip }, () =>
+  withTools(async (h) => {
+    writeFileSync(MAIN(h), PAPER("Fine.\n\\thisisnotdefined"));
+    const result = await h.call("manuscript.build", {
+      path: h.fixture.manuscript,
+      tool: "pdflatex",
+    });
+    assert.equal(result.status, "failed");
+    if (result.status !== "failed") return;
+    assert.equal(result.cause, "exit");
+    assert.equal(result.tool, "pdflatex");
+    assert.ok(
+      result.errors.some((line) => /main\.tex:4: Undefined control sequence/.test(line)),
+      result.errors.join("\n"),
+    );
+    assert.match(result.reason, /pdflatex stopped with exit status/);
+  }),
+);
+
+test(
+  "a paper split with \\input and \\include builds, including a file in a subfolder",
+  {
+    skip,
+  },
+  () =>
+    withTools(async (h) => {
+      await mkdir(join(dir(h), "parts"), { recursive: true });
+      writeFileSync(join(dir(h), "intro.tex"), "Text of the introduction.\n");
+      writeFileSync(
+        join(dir(h), "parts", "two.tex"),
+        "Text of part two, citing \\cite{adaptive}.\n",
+      );
+      writeFileSync(
+        MAIN(h),
+        PAPER(
+          "\\input{intro}\n\\include{parts/two}\n\\bibliographystyle{plain}\n\\bibliography{refs}",
+        ),
+      );
+      const result = await h.call("manuscript.build", {
+        path: h.fixture.manuscript,
+        tool: "pdflatex",
+      });
+      assert.equal(result.status, "built", JSON.stringify(result));
+      const text = await textOf(join(dir(h), "main.pdf"));
+      assert.match(text, /Text of the introduction/);
+      // BibTeX reads the nested parts/two.aux, which lives in the hidden folder.
+      assert.match(text, /Text of part two, citing \[1\]/);
+      assert.match(text, /Adaptive mesh refinement for wave propagation/);
+    }),
+);
+
+test(
+  "a cross-reference settles by rerunning: forward \\ref and a table of contents",
+  { skip },
+  () =>
+    withTools(async (h) => {
+      writeFileSync(
+        MAIN(h),
+        PAPER(
+          "\\tableofcontents\n\\section{First}\\label{a}See section~\\ref{b}.\n\\section{Second}\\label{b}Back to~\\ref{a}.",
+        ),
+      );
+      const result = await h.call("manuscript.build", {
+        path: h.fixture.manuscript,
+        tool: "pdflatex",
+      });
+      assert.equal(result.status, "built", JSON.stringify(result));
+      if (result.status !== "built") return;
+      const passes = result.steps?.filter((step) => step.tool === "pdflatex").length ?? 0;
+      assert.ok(passes >= 2 && passes <= 5, `passes: ${passes}`);
+      const text = await textOf(join(dir(h), "main.pdf"));
+      assert.match(text, /See section 2/);
+      assert.match(text, /Back to 1/);
+      assert.doesNotMatch(text, /\?\?/);
+    }),
+);
+
+test(
+  "a % !TEX program comment chooses xelatex; the request's engine overrides it",
+  {
+    skip: skipXe,
+  },
+  () =>
+    withTools(async (h) => {
+      writeFileSync(MAIN(h), `% !TEX program = xelatex\n${PAPER("Built by the other engine.")}`);
+      const result = await h.call("manuscript.build", { path: h.fixture.manuscript });
+      // Without `tool`, a latexmk or Tectonic on PATH takes the build; here only the plain route is asserted.
+      assert.equal(result.status, "built", JSON.stringify(result));
+      if (result.status !== "built") return;
+      if (!have("latexmk") && !have("tectonic")) {
+        assert.equal(result.tool, "xelatex");
+        assert.match(result.log, /==> xelatex, pass 1/);
+      }
+      assert.match(await textOf(join(dir(h), "main.pdf")), /Built by the other engine/);
+      if (have("lualatex")) {
+        const over = await h.call("manuscript.build", {
+          path: h.fixture.manuscript,
+          tool: "lualatex",
+          engine: "lualatex",
+        });
+        assert.equal(over.status, "built", JSON.stringify(over));
+        if (over.status === "built") assert.equal(over.tool, "lualatex");
+      }
+    }),
+);
+
+test(
+  "an unresolved key still builds (a warning, not an error); a missing .bib stops at bibtex, named",
+  {
+    skip,
+  },
+  () =>
+    withTools(async (h) => {
+      writeFileSync(
+        MAIN(h),
+        PAPER("\\cite{adaptive,ghost}\n\\bibliographystyle{plain}\n\\bibliography{refs}"),
+      );
+      const ghost = await h.call("manuscript.build", {
+        path: h.fixture.manuscript,
+        tool: "pdflatex",
+      });
+      assert.equal(ghost.status, "built", JSON.stringify(ghost));
+      if (ghost.status === "built") assert.deepEqual(ghost.unresolvedCitations, ["ghost"]);
+      writeFileSync(
+        MAIN(h),
+        PAPER("\\cite{adaptive}\n\\bibliographystyle{plain}\n\\bibliography{elsewhere}"),
+      );
+      const missing = await h.call("manuscript.build", {
+        path: h.fixture.manuscript,
+        tool: "pdflatex",
+      });
+      assert.equal(missing.status, "failed");
+      if (missing.status !== "failed") return;
+      assert.match(missing.reason, /^bibtex stopped with exit status/);
+      assert.ok(
+        missing.errors.some((line) => /couldn't open database file elsewhere\.bib/.test(line)),
+      );
+      assert.deepEqual(
+        missing.steps?.map((step) => step.tool),
+        ["pdflatex", "bibtex"],
+      );
+    }),
+);

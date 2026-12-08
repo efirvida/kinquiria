@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { accessSync, appendFileSync, constants, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { delimiter, join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
-import { fakeLatexmk, PAGES, release, started, stubTimeout } from "./manuscript-build-fake.ts";
+import { binOf, fakeLatexmk, PAGES, release, samplePdf, started, stubTimeout } from "./manuscript-build-fake.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 import { openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
 import { guardNetwork } from "./network.ts";
@@ -251,6 +251,62 @@ test("#timeout: a build the server stopped after its time limit says so in the p
   await expect(pane(page).getByLabel("No PDF")).toBeVisible();
   await expect(pane(page).getByText("The build was stopped before it made a PDF. The build panel says why.")).toBeVisible();
   if (process.env.T41_SHOTS) await photograph(page, info.project.name, "timeout");
+});
+
+test("no build in this session, a PDF beside main.tex: the pane opens it, with no build time claimed and no note", async ({ page, app }, info) => {
+  writeFileSync(join(app.fixture.projectDir, "manuscript", "main.pdf"), samplePdf());
+  await open(page, app, info.project.name);
+  await expect(dock(page).getByText("No build yet")).toBeVisible();
+  await expect(pane(page).locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
+  await expect(pane(page).getByText(`page 1 of ${PAGES}`, { exact: true })).toBeVisible();
+  await expect(pane(page).getByText("Out of date")).toHaveCount(0);
+  await expect(pane(page).getByRole("status")).toHaveCount(0);
+  await expect(bar(page).getByRole("button", { name: "no build yet" })).toBeVisible();
+});
+
+test("no build and no PDF beside main.tex: the pane says there is none yet", async ({ page, app }, info) => {
+  await open(page, app, info.project.name);
+  await expect(pane(page).getByText("No PDF yet. Build asks the server to compile main.tex.")).toBeVisible();
+  await expect(pane(page).locator("canvas")).toHaveCount(0);
+});
+
+/** Where a program is on this machine's own PATH, or `undefined`. */
+function onMachine(name: string): string | undefined {
+  for (const dir of (process.env.PATH ?? "").split(delimiter)) {
+    const candidate = join(dir, name);
+    try {
+      accessSync(candidate, constants.X_OK);
+      return candidate;
+    } catch {
+      // Not in this directory.
+    }
+  }
+  return undefined;
+}
+const realTools = onMachine("pdflatex") && onMachine("bibtex") ? undefined : "pdflatex and bibtex are not installed on this machine";
+
+test("a real build with this machine's own pdflatex and bibtex: no fake on the PATH, the citation resolved, the PDF in the pane", async ({ page, app }, info) => {
+  test.skip(realTools !== undefined, realTools);
+  test.setTimeout(120_000);
+  // The server's PATH is one directory: the real programs are linked into it (no stand-in `latexmk` is written).
+  const bin = binOf(app);
+  mkdirSync(bin, { recursive: true });
+  for (const name of ["pdflatex", "bibtex"]) symlinkSync(onMachine(name) as string, join(bin, name));
+  await open(page, app, info.project.name);
+  // The sample project's own refs.bib is a person's file (no mark), which the build never overwrites: take it away.
+  rmSync(join(app.fixture.projectDir, "manuscript", "refs.bib"));
+  await expect(dock(page).getByText("No build yet")).toBeVisible();
+  await buildButton(page).click();
+
+  await expect(dock(page).getByText("Succeeded", { exact: true })).toBeVisible({ timeout: 90_000 });
+  await expect(card(page).locator(".build-line")).toHaveText(/^Last build: pdflatex, \d+\.\d\ss$/);
+  await expect(card(page).getByText(/^main\.pdf · \d+ pages?$/)).toBeVisible();
+  await expect(bar(page).getByRole("button", { name: /^build ✓ \d+\.\d\ss$/ })).toHaveAttribute("title", /^Last build: pdflatex, \d+\.\d s$/);
+  await expect(pane(page).locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
+  await expect(pane(page).getByText(/^page 1 of \d+$/)).toBeVisible();
+  await expect(pane(page).getByText("Out of date")).toHaveCount(0);
+  // What the build wrote and what the PDF came to hold: the generated bibliography, with the journal.
+  expect(readFileSync(join(app.fixture.projectDir, "manuscript", "refs.bib"), "utf8")).toMatch(/@article\{adaptive,[\s\S]*journal = \{Journal of Meshes\}/);
 });
 
 /** The app and the page that specifies it (files-manuscript-build.html at the state's address), one beside the other. */

@@ -4,7 +4,7 @@
  * confined to the project by the harness's `workspacePath`. The agent never writes a manuscript
  * here: it proposes, a person decides, and a stale proposal applies nothing. Revisions are the
  * `sha256:…` of the file's bytes, the form proposals record. The only process started here is the
- * build (`manuscript-build.ts`: latexmk or Tectonic from `PATH`, ADR-0066 settlement 5).
+ * build (`manuscript-build.ts`: latexmk, Tectonic or a plain engine from `PATH`, ADR-0066 settlement 5 and its second amendment).
  */
 import { randomBytes } from "node:crypto";
 import { realpathSync } from "node:fs";
@@ -15,12 +15,17 @@ import { decideProposal, listProposals, workspacePath } from "@kinquiria/harness
 import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { detectLatex, type LatexEnvironment } from "./latex-environment.js";
 import {
-  buildArgs,
   chooseTool,
   errorLines,
+  includeFolders,
+  magicEngine,
+  runSequence,
   systemToolchain,
   type Toolchain,
+  unavailableReason,
+  type Wanted,
 } from "./manuscript-build.js";
 import type { Methods } from "./methods.js";
 import { readViewerSettings } from "./viewers.js";
@@ -71,9 +76,6 @@ const isTex = (path: string) => extname(path).toLowerCase() === ".tex";
 const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
-const TOOLCHAIN_REASON =
-  "Building needs latexmk or Tectonic on this computer's PATH, and neither was found. This app installs no TeX toolchain. Your text is saved and unchanged.";
-
 export function createManuscriptService(options: ManuscriptServiceOptions) {
   const proposalsRoot = options.proposalsRoot ?? DEFAULT_PROPOSALS_ROOT;
   const documents =
@@ -118,6 +120,15 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   const toolchain = options.toolchain ?? systemToolchain(options.env ?? process.env);
   const buildRoot = options.buildRoot ?? DEFAULT_BUILD_ROOT;
   const building = new Set<string>();
+
+  // What was found on PATH, looked at once for the life of the server (a refresh looks again).
+  let environment: Promise<LatexEnvironment> | undefined;
+  function latexToolchain(
+    params: Methods["manuscript.toolchain"]["params"],
+  ): Promise<LatexEnvironment> {
+    if (environment === undefined || params.refresh === true) environment = detectLatex(toolchain);
+    return environment;
+  }
 
   // Saves and decisions touch the same files: take them one at a time.
   let tail: Promise<unknown> = Promise.resolve();
@@ -274,9 +285,18 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           "params.path: give a file, or name the main file in project.yaml (locations.manuscript)",
         );
       const { target, rel, root } = confine(path);
-      await readTex(target);
-      const found = chooseTool(toolchain.find);
-      if (found === undefined) return { status: "toolchain_unavailable", reason: TOOLCHAIN_REASON };
+      const bytes = await readTex(target);
+      const text = bytes.subarray(0, 4096).toString("utf8");
+      // The request's engine, else the manuscript's magic comment, else the default engine.
+      const magic = magicEngine(text);
+      const engine = params.engine ?? magic;
+      const wanted: Wanted = {
+        ...(params.tool === undefined ? {} : { tool: params.tool }),
+        ...(engine === undefined ? {} : { engine, explicit: true }),
+      };
+      const found = chooseTool(toolchain.find, wanted);
+      if (found === undefined)
+        return { status: "toolchain_unavailable", reason: unavailableReason(wanted) };
       // One build of a manuscript at a time, as a second environment or kernel request is refused rather than queued.
       if (building.has(rel))
         throw new MethodError("conflict", "this manuscript is already being built");
@@ -302,21 +322,30 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         const outRel = posix(join(buildRoot, rel.replace(/\.tex$/i, "")));
         const outDir = join(root, outRel);
         await mkdir(outDir, { recursive: true });
+        for (const folder of await includeFolders(dirname(target), bytes.toString("utf8")))
+          await mkdir(join(outDir, folder), { recursive: true });
         const stem = basename(target).replace(/\.tex$/i, "");
         const started = performance.now();
-        const run = await toolchain.run({
-          command: found.command,
-          args: buildArgs(found.tool, outDir, basename(target)),
+        const { run, steps, failedTool, missing } = await runSequence({
+          route: found,
+          toolchain,
+          file: basename(target),
           cwd: dirname(target),
+          outDir,
           env: options.env ?? process.env,
           timeoutMs: options.timeoutMs ?? BUILD_TIMEOUT_MS,
           maxLogBytes: options.maxLogBytes ?? BUILD_LOG_BYTES,
           ...(options.signal === undefined ? {} : { signal: options.signal }),
         });
         const durationMs = Math.max(0, Math.round(performance.now() - started));
-        const ran = run.startError === undefined ? { tool: found.tool, durationMs } : ({} as const);
+        // Nothing ran when the one process there was could not be started.
+        const ran =
+          steps.length <= 1 && run.startError !== undefined
+            ? ({} as const)
+            : { tool: found.tool, durationMs, steps: steps.map((step) => ({ ...step })) };
         const built = join(outDir, `${stem}.pdf`);
         const made =
+          missing === undefined &&
           run.exit === 0 &&
           (await stat(built).then(
             (info) => info.isFile(),
@@ -352,20 +381,27 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             pdf: posix(join(dirname(rel), `${stem}.pdf`)),
             tool: found.tool,
             durationMs,
+            steps: steps.map((step) => ({ ...step })),
             log: run.log,
             logTruncated: run.logTruncated,
             ...said,
           };
         }
-        return run.startError !== undefined
-          ? fail("not_started", `${found.tool} could not be started: ${run.startError}`)
-          : run.timedOut
-            ? fail("timeout", `${found.tool} was stopped after the time limit`)
-            : run.cancelled
-              ? fail("cancelled", "the build was cancelled")
-              : run.exit === 0
-                ? fail("no_output", `${found.tool} finished but made no PDF`)
-                : fail("exit", `${found.tool} stopped with exit status ${run.exit}`);
+        const stepName = failedTool ?? found.tool;
+        return missing !== undefined
+          ? fail(
+              "not_started",
+              `${missing} is needed to build this document's bibliography and was not found on this computer's PATH`,
+            )
+          : run.startError !== undefined
+            ? fail("not_started", `${stepName} could not be started: ${run.startError}`)
+            : run.timedOut
+              ? fail("timeout", `${stepName} was stopped after the time limit`)
+              : run.cancelled
+                ? fail("cancelled", "the build was cancelled")
+                : run.exit === 0
+                  ? fail("no_output", `${stepName} finished but made no PDF`)
+                  : fail("exit", `${stepName} stopped with exit status ${run.exit}`);
       } finally {
         building.delete(rel);
       }
@@ -392,5 +428,5 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     }
   }
 
-  return { list, read, save, proposals, decide, build, noteChanged };
+  return { list, read, save, proposals, decide, build, toolchain: latexToolchain, noteChanged };
 }

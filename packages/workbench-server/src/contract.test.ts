@@ -102,6 +102,7 @@ const readCalls: Calls = [
   ["manuscript.read", { path: "manuscript/main.tex" }],
   ["manuscript.proposals", { path: "manuscript/main.tex" }],
   ["manuscript.build", { path: "manuscript/main.tex" }],
+  ["manuscript.toolchain", {}],
   ["map.list", {}],
   ["map.read", { path: "maps/fatigue.canvas" }],
   ["notebook.list", {}],

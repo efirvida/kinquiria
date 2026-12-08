@@ -59,6 +59,24 @@ export const PROTOCOL_VERSION = 1;
 
 const empty = object({});
 
+const buildEngines = ["pdflatex", "xelatex", "lualatex"] as const;
+const buildTools = ["latexmk", "tectonic", ...buildEngines] as const;
+/** What one step of a build ran, in order: the tool, how long, and its exit status (`null` when it was killed). */
+const buildSteps = array(
+  object({
+    tool: oneOf([...buildTools, "bibtex", "biber"]),
+    durationMs: int(),
+    exit: nullable(int()),
+  }),
+);
+const foundTool = object(
+  {
+    name: oneOf(["pdflatex", "xelatex", "lualatex", "latexmk", "tectonic", "bibtex", "biber"]),
+    path: nonEmpty(),
+  },
+  { version: nonEmpty() },
+);
+
 /** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
 const bibliographyFields = {
   unresolvedCitations: array(nonEmpty()),
@@ -1837,7 +1855,10 @@ export const METHODS = {
     // in the way and was left alone; an included file was missing, outside the project or not text). Both are absent when
     // there is nothing to say.
     // Without a path it builds the main file of `locations.manuscript` in `project.yaml`.
-    params: object({}, { path: nonEmpty() }),
+    // Without a `tool` it takes latexmk, else Tectonic, else a plain engine run here (with bibtex or biber when the document
+    // needs one). `engine` (pdflatex, xelatex, lualatex) overrides the manuscript's `% !TEX program = …` comment, which
+    // overrides the default pdflatex; `tool` names the one tool to use. `steps` lists what ran, in order, when something did.
+    params: object({}, { path: nonEmpty(), tool: oneOf(buildTools), engine: oneOf(buildEngines) }),
     result: variants("status", {
       toolchain_unavailable: object({ reason: nonEmpty() }),
       // The built PDF and the log, project-relative path; `logTruncated` when the start of the log was dropped.
@@ -1845,12 +1866,12 @@ export const METHODS = {
       built: object(
         {
           pdf: nonEmpty(),
-          tool: oneOf(["latexmk", "tectonic"]),
+          tool: oneOf(buildTools),
           durationMs: int(),
           log: str(),
           logTruncated: bool(),
         },
-        bibliographyFields,
+        { steps: buildSteps, ...bibliographyFields },
       ),
       // `tool` and `durationMs` are absent when no tool ran (`not_started`).
       failed: object(
@@ -1862,9 +1883,31 @@ export const METHODS = {
           log: str(),
           logTruncated: bool(),
         },
-        { tool: oneOf(["latexmk", "tectonic"]), durationMs: int(), ...bibliographyFields },
+        {
+          tool: oneOf(buildTools),
+          durationMs: int(),
+          steps: buildSteps,
+          ...bibliographyFields,
+        },
       ),
     }),
+  },
+  // What LaTeX is on this computer's PATH and which way a build would take (M0 of Phase M). Read-only; looked at once for the
+  // life of the server, `refresh` looks again. A version is the first line the tool prints for `--version`, absent when it
+  // did not answer; `distribution` is named only when a version text states it.
+  "manuscript.toolchain": {
+    params: object({}, { refresh: bool() }),
+    result: object(
+      {
+        engines: array(foundTool),
+        drivers: array(foundTool),
+        bibliography: array(foundTool),
+      },
+      {
+        distribution: object({ name: oneOf(["TeX Live", "MiKTeX", "Tectonic"]) }, { year: int() }),
+        route: object({ tool: nonEmpty(), path: nonEmpty() }),
+      },
+    ),
   },
   "map.list": {
     params: empty,

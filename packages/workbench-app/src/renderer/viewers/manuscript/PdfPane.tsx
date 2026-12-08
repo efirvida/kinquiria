@@ -90,12 +90,15 @@ function PdfView({
   name,
   line,
   previous,
+  fallback,
   onPages,
 }: {
   path: string;
   name: string;
   line: number;
   previous?: { note: string; none: NoPdf | { kind: "empty"; text: string } };
+  /** What to say when there is no PDF to open, for a pane with no build behind it (no `previous` note either). */
+  fallback?: string;
   onPages(pages: number | undefined): void;
 }) {
   const target = useRef({ path }).current;
@@ -149,6 +152,8 @@ function PdfView({
     ) : (
       <EmptyPane name={name} line={line} text={previous.none.text} />
     );
+  if (fallback !== undefined && opening.state === "failed")
+    return <EmptyPane name={name} line={line} text={fallback} />;
   const old = previous !== undefined && pdf !== undefined;
   return (
     <section className="pane" aria-label="PDF preview">
@@ -263,6 +268,17 @@ export function PdfPane({
         name={view.name}
         line={line}
         previous={{ note: view.note, none: view.none }}
+        onPages={onPages}
+      />
+    );
+  if (view.kind === "beside")
+    return (
+      <PdfView
+        key={`${serial}:${view.target.path}`}
+        path={view.target.path}
+        name={view.name}
+        line={line}
+        fallback={view.none.text}
         onPages={onPages}
       />
     );

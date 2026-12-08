@@ -207,6 +207,8 @@ test("manuscript.build with no path builds locations.manuscript; without one it 
       projectDir: dir,
       now: () => new Date(0),
       changed: () => undefined,
+      // No PATH: the machine's own LaTeX must not be found here.
+      env: {},
     });
     assert.equal((await service.build({})).status, "toolchain_unavailable");
     assert.equal((await service.build({ path: "paper/main.tex" })).status, "toolchain_unavailable");

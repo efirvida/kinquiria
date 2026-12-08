@@ -48,6 +48,7 @@ const THESIS_ADAPTIVE = [
   "  author = {Lovelace, Ada},",
   "  title = {Adaptive mesh refinement for wave propagation},",
   "  year = {2019},",
+  "  journal = {Journal of Meshes},",
   "  doi = {10.5555/thesis.1}",
   "}",
 ].join("\n");
@@ -73,6 +74,24 @@ test("rows of library.sources carry one citation key each, unique across librari
     assert.equal(Object.keys(stored.keys).length, 18);
   }));
 
+test("library.sources finds a source by a part of its citation key, as it does by title and author words", () =>
+  withHarness(async (h) => {
+    const { rows } = await h.call("library.sources", { limit: 100 });
+    const byRef = new Map(rows.map((row) => [row.qualifiedRef, row.citeKey]));
+    const prefix = await h.call("library.sources", { filter: "adapt", limit: 8 });
+    assert.ok(prefix.rows.some((row) => row.qualifiedRef === "thesis:S-0001"));
+    // A key that no title or author word contains: only the key can match it.
+    const lab = await h.call("library.sources", { filter: "lab1", limit: 8 });
+    assert.deepEqual(
+      lab.rows.map((row) => row.qualifiedRef),
+      ["lab-shared:S-0001"],
+    );
+    assert.equal(byRef.get("lab-shared:S-0001"), "lab1");
+    // Title words still work, and a key part matching nothing finds nothing.
+    assert.ok((await h.call("library.sources", { filter: "mesh", limit: 8 })).rows.length > 0);
+    assert.equal((await h.call("library.sources", { filter: "zzqq", limit: 8 })).total, 0);
+  }));
+
 test("the build writes refs.bib before the tool runs: the cited sources only, from two libraries, keyed by citation key", () =>
   withBuild(async (h) => {
     writeFileSync(
@@ -92,6 +111,7 @@ test("the build writes refs.bib before the tool runs: the cited sources only, fr
         "  author = {Lovelace, Ada},",
         "  title = {Adaptive mesh refinement for wave propagation},",
         "  year = {2020},",
+        "  journal = {Journal of Meshes},",
         "  doi = {10.5555/thesis.1}",
         "}",
       ].join("\n")}\n`,

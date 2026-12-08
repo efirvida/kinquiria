@@ -3,7 +3,7 @@ import { messageOf, refusalOf } from "../../bridge/refusal";
 import type { IconName } from "../../ui/Icon";
 import type { StatusItem } from "../types";
 
-export type Tool = "latexmk" | "tectonic";
+export type Tool = "latexmk" | "tectonic" | "pdflatex" | "xelatex" | "lualatex";
 /** Why a build failed, as the server says it (`manuscript.build`, `failed.cause`). */
 export type Cause = "exit" | "timeout" | "cancelled" | "no_output" | "copy_failed" | "not_started";
 
@@ -387,6 +387,8 @@ export type PaneView =
   | { kind: "pdf"; target: { path: string }; name: string }
   /** The PDF beside the .tex from the last good build, marked out of date; `none` is what the pane says when there is not one. */
   | { kind: "previous"; target: { path: string }; name: string; note: string; none: NoPdf | Empty }
+  /** A PDF an earlier session left beside the .tex, drawn as the built pane with no build behind it; `none` is what the pane says when there is not one. */
+  | { kind: "beside"; target: { path: string }; name: string; none: Empty }
   | NoPdf
   | Empty;
 interface Empty {
@@ -403,9 +405,15 @@ export function paneOf(build: Build, path: string): PaneView {
   const beside = pdfOf(path);
   switch (build.state) {
     case "idle":
+      // No build in this session says nothing of the file beside the .tex: open it if it is there.
       return {
-        kind: "empty",
-        text: `No PDF yet. Build asks the server to compile ${nameOf(path)}.`,
+        kind: "beside",
+        target: { path: beside },
+        name: nameOf(beside),
+        none: {
+          kind: "empty",
+          text: `No PDF yet. Build asks the server to compile ${nameOf(path)}.`,
+        },
       };
     case "building":
       return {

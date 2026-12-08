@@ -1026,11 +1026,20 @@ export function createLibraryService(options: LibraryServiceOptions) {
   const name = (d: Described) => d.location.name ?? d.location.id;
 
   /** The table's free-text filter, in the library's query language: any of these fields contains it. */
-  const filterQuery = (filter: string | undefined): SourceFilter | undefined => {
+  const filterQuery = (
+    filter: string | undefined,
+    keyed: Readonly<Record<string, { readonly key: string }>>,
+  ): SourceFilter | undefined => {
     const text = filter?.trim() ?? "";
     if (text === "") return undefined;
+    // The citation key a person types in `\cite{…}` finds its source too (M1 of Phase M).
+    const lower = text.toLowerCase();
+    const byKey = Object.entries(keyed)
+      .filter(([, held]) => held.key.toLowerCase().includes(lower))
+      .map(([ref]) => ref);
     return {
       $or: [
+        ...(byKey.length === 0 ? [] : [{ qualifiedRef: { $in: byKey } }]),
         { sourceId: { $contains: text } },
         { title: { $contains: text } },
         { venue: { $contains: text } },
@@ -1216,7 +1225,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
         ),
         { maxLimit: MAX_PAGE },
       );
-      const text = filterQuery(params.filter);
+      const text = filterQuery(params.filter, named);
       // Bibliometrics counts an absent workKind as unknown; the tree uses the same bucket.
       const kind =
         params.workKind === "unknown"

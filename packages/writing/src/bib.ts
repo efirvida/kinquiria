@@ -78,17 +78,48 @@ function bibEntry(
     });
   }
 
+  const declaredType = version?.entryType?.toLowerCase();
   const type =
     source.workKind === "preprint" || arxiv
       ? "misc"
-      : (ENTRY_TYPE[source.workKind ?? ""] ?? "misc");
+      : source.workKind === "chapter" &&
+          (declaredType === "inproceedings" || declaredType === "conference")
+        ? "inproceedings"
+        : (ENTRY_TYPE[source.workKind ?? ""] ?? "misc");
+  const url = source.externalIds.find((e) => e.scheme === "url")?.value;
+  const text = (name: string, value: string | undefined): [string, string][] =>
+    value === undefined || value.trim() === "" ? [] : [[name, bibEscape(value.trim())]];
+  // What the version record declares, in the field each entry type reads it from. The library keeps no issue number.
+  const declared: [string, string][] =
+    type === "article"
+      ? [
+          ...text("journal", version?.container),
+          ...text("volume", version?.volume),
+          ...text("pages", version?.pages),
+        ]
+      : type === "incollection" || type === "inproceedings"
+        ? [
+            ...text("booktitle", version?.container),
+            ...text("volume", version?.volume),
+            ...text("pages", version?.pages),
+            ...text("publisher", version?.publisher),
+          ]
+        : type === "book"
+          ? [
+              ...text("series", version?.container),
+              ...text("volume", version?.volume),
+              ...text("publisher", version?.publisher),
+            ]
+          : [...text("howpublished", version?.container), ...text("publisher", version?.publisher)];
   const fields: [string, string][] = [
     ...(authors.length > 0
       ? ([["author", authors.map(bibEscape).join(" and ")]] as [string, string][])
       : []),
     ["title", bibEscape(source.title)],
     ...(year ? ([["year", year]] as [string, string][]) : []),
+    ...declared,
     ...(doi ? ([["doi", doi]] as [string, string][]) : []),
+    ...(url ? ([["url", url]] as [string, string][]) : []),
     ...(arxiv
       ? ([
           ["eprint", arxiv],

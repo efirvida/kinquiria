@@ -899,6 +899,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.proposals": (params) => manuscript.proposals(params),
     "manuscript.decide": (params) => manuscript.decide(params),
     "manuscript.build": (params) => manuscript.build(params),
+    "manuscript.toolchain": (params) => manuscript.toolchain(params),
     "map.list": () => map.list(),
     "map.read": (params) => map.read(params),
     "map.save": (params) => map.save(params),

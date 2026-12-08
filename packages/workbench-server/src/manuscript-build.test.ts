@@ -13,6 +13,8 @@ import {
   chooseTool,
   errorLines,
   findOnPath,
+  MAX_ENGINE_PASSES,
+  magicEngine,
   runBuild,
   type Toolchain,
 } from "./manuscript-build.js";
@@ -71,13 +73,14 @@ const writingRunner =
 
 test("the tool is latexmk before tectonic, tectonic alone, or neither", () => {
   const both = (n: string) => `/bin/${n}`;
-  assert.deepEqual(chooseTool(both), { tool: "latexmk", command: "/bin/latexmk" });
+  assert.deepEqual(chooseTool(both), {
+    tool: "latexmk",
+    command: "/bin/latexmk",
+    engine: "pdflatex",
+  });
   assert.deepEqual(
     chooseTool((n) => (n === "tectonic" ? "/t" : undefined)),
-    {
-      tool: "tectonic",
-      command: "/t",
-    },
+    { tool: "tectonic", command: "/t", engine: "pdflatex" },
   );
   assert.equal(
     chooseTool(() => undefined),
@@ -444,3 +447,330 @@ test("a real three-line document builds", { skip: real === undefined }, async ()
       assert.match((await readFile(join(root, result.pdf))).toString("latin1"), /^%PDF/);
   });
 });
+
+// The plain engine route: the steps, with fakes that leave the files the real tools leave.
+const only =
+  (...names: string[]) =>
+  (n: string) =>
+    names.includes(n) ? `/usr/bin/${n}` : undefined;
+const outOf = (job: BuildJob) =>
+  (job.args.find((a) => a.startsWith("-output-directory=")) as string).slice(18);
+
+/** Engine passes write `main.aux` (and `.bcf` when told); everything else is recorded in `jobs`. */
+function plainRunner(
+  jobs: BuildJob[],
+  how: {
+    aux?: (pass: number) => string;
+    log?: (pass: number) => string;
+    bcf?: boolean;
+    bibExit?: number;
+    engineExit?: (pass: number) => number;
+  } = {},
+): Toolchain["run"] {
+  let pass = 0;
+  return async (job) => {
+    jobs.push(job);
+    if (job.command.endsWith("bibtex") || job.command.endsWith("biber"))
+      return ok({ exit: how.bibExit ?? 0, log: "bib output\n" });
+    pass++;
+    const dir = outOf(job);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "main.aux"), how.aux?.(pass) ?? "\\relax\n");
+    if (how.bcf === true) await writeFile(join(dir, "main.bcf"), "<bcf/>");
+    const exit = how.engineExit?.(pass) ?? 0;
+    if (exit === 0) await writeFile(join(dir, "main.pdf"), "%PDF-1.5\n");
+    return ok({ exit, log: how.log?.(pass) ?? "engine says nothing\n" });
+  };
+}
+
+test("engine choice: pdflatex by default, the magic comment, an explicit engine, a named tool", () => {
+  const all = only("pdflatex", "xelatex", "lualatex");
+  assert.equal(chooseTool(all)?.tool, "pdflatex");
+  assert.equal(chooseTool(all, { engine: "xelatex", explicit: true })?.tool, "xelatex");
+  assert.equal(chooseTool(all, { tool: "lualatex" })?.tool, "lualatex");
+  // The default engine missing: the first other one; an explicit one missing: nothing.
+  assert.equal(chooseTool(only("xelatex"))?.tool, "xelatex");
+  assert.equal(chooseTool(only("xelatex"), { engine: "pdflatex", explicit: true }), undefined);
+  // latexmk is told the engine; Tectonic is passed over for a plain engine of the name asked for.
+  const withMk = chooseTool(only("latexmk", "pdflatex"), { engine: "xelatex", explicit: true });
+  assert.deepEqual(withMk, { tool: "latexmk", command: "/usr/bin/latexmk", engine: "xelatex" });
+  assert.equal(
+    chooseTool(only("tectonic", "lualatex"), { engine: "lualatex", explicit: true })?.tool,
+    "lualatex",
+  );
+  assert.equal(
+    chooseTool(only("tectonic"), { engine: "lualatex", explicit: true })?.tool,
+    "tectonic",
+  );
+  assert.equal(chooseTool(only("tectonic", "pdflatex"))?.tool, "tectonic");
+  assert.equal(chooseTool(only(), { tool: "latexmk" }), undefined);
+});
+
+test("magic comment: program = engine in the first lines, any case, other values ignored", () => {
+  assert.equal(magicEngine("% !TEX program = xelatex\n\\documentclass{article}"), "xelatex");
+  assert.equal(magicEngine("%!TeX TS-program = LuaLaTeX \n"), "lualatex");
+  assert.equal(magicEngine("% !TEX program = latex\n"), undefined);
+  assert.equal(magicEngine(`${"\n".repeat(30)}% !TEX program = xelatex\n`), undefined);
+  assert.equal(magicEngine("\\documentclass{article}\n"), undefined);
+});
+
+test("plain engine argv: fixed, shell escape off, output folder, the base name last", () => {
+  assert.deepEqual(buildArgs("xelatex", "/o", "a b;rm.tex"), [
+    "-interaction=nonstopmode",
+    "-halt-on-error",
+    "-file-line-error",
+    "-no-shell-escape",
+    "-output-directory=/o",
+    "a b;rm.tex",
+  ]);
+  assert.ok(buildArgs("latexmk", "/o", "m.tex", "xelatex").includes("-pdfxe"));
+  assert.ok(buildArgs("latexmk", "/o", "m.tex", "lualatex").includes("-pdflua"));
+  assert.ok(buildArgs("latexmk", "/o", "m.tex").includes("-pdf"));
+});
+
+test("a document with no bibliography and nothing to settle takes one engine pass", () => {
+  const jobs: BuildJob[] = [];
+  return withService(
+    { find: only("pdflatex", "bibtex"), run: plainRunner(jobs) },
+    async ({ service }) => {
+      const result = await service.build({ path: "paper/main.tex" });
+      assert.equal(result.status, "built");
+      if (result.status !== "built") return;
+      assert.equal(result.tool, "pdflatex");
+      assert.deepEqual(
+        result.steps?.map((s) => s.tool),
+        ["pdflatex"],
+      );
+      assert.ok(jobs[0]?.args.includes("-no-shell-escape"));
+      assert.equal(jobs[0]?.args.at(-1), "main.tex");
+      assert.match(result.log, /==> pdflatex, pass 1/);
+    },
+  );
+});
+
+test("bibtex when the aux asks for data and a style; it runs in the build folder with BIBINPUTS on the manuscript's folder", () => {
+  const jobs: BuildJob[] = [];
+  return withService(
+    {
+      find: only("pdflatex", "bibtex"),
+      run: plainRunner(jobs, {
+        aux: (pass) =>
+          pass === 1 ? "\\citation{a}\n\\bibstyle{plain}\n\\bibdata{refs}\n" : "\\bibcite{a}{1}\n",
+      }),
+    },
+    async ({ service, root }) => {
+      const result = await service.build({ path: "paper/main.tex" });
+      assert.equal(result.status, "built");
+      if (result.status !== "built") return;
+      // Engine, bibtex, then passes until the aux stops changing: pass 3 leaves it as pass 2 did.
+      assert.deepEqual(
+        jobs.map((j) => j.command.split("/").at(-1)),
+        ["pdflatex", "bibtex", "pdflatex", "pdflatex"],
+      );
+      const bib = jobs[1] as BuildJob;
+      assert.deepEqual(bib.args, ["main"]);
+      assert.equal(bib.cwd, outOf(jobs[0] as BuildJob));
+      const folder = join(await import("node:fs").then((f) => f.realpathSync(root)), "paper");
+      assert.equal(bib.env.BIBINPUTS, `${folder}:`);
+      assert.equal(bib.env.BSTINPUTS, `${folder}:`);
+    },
+  );
+});
+
+test("biber when the pass made a .bcf; a missing bibtex or biber fails, naming it", async () => {
+  await withService(
+    { find: only("pdflatex", "biber"), run: plainRunner([], { bcf: true }) },
+    async ({ service }) => {
+      const result = await service.build({ path: "paper/main.tex" });
+      assert.equal(result.status, "built");
+      if (result.status === "built")
+        assert.deepEqual(
+          result.steps?.map((s) => s.tool),
+          // The fake leaves the aux as it was, so the one pass after biber settles it.
+          ["pdflatex", "biber", "pdflatex"],
+        );
+    },
+  );
+  await withService(
+    { find: only("pdflatex"), run: plainRunner([], { bcf: true }) },
+    async ({ service }) => {
+      const result = await service.build({ path: "paper/main.tex" });
+      assert.equal(result.status, "failed");
+      if (result.status !== "failed") return;
+      assert.match(result.reason, /biber is needed .* not found/);
+      assert.equal(result.cause, "not_started");
+    },
+  );
+  await withService(
+    {
+      find: only("pdflatex"),
+      run: plainRunner([], { aux: () => "\\bibstyle{plain}\n\\bibdata{refs}\n" }),
+    },
+    async ({ service }) => {
+      const result = await service.build({ path: "paper/main.tex" });
+      assert.equal(result.status, "failed");
+      if (result.status === "failed") assert.match(result.reason, /^bibtex is needed/);
+    },
+  );
+});
+
+test("bibtex warnings (exit 1) go on; an error (exit 2) stops the build at bibtex", async () => {
+  const aux = () => "\\bibstyle{plain}\n\\bibdata{refs}\n";
+  await withService(
+    { find: only("pdflatex", "bibtex"), run: plainRunner([], { aux, bibExit: 1 }) },
+    async ({ service }) =>
+      assert.equal((await service.build({ path: "paper/main.tex" })).status, "built"),
+  );
+  await withService(
+    { find: only("pdflatex", "bibtex"), run: plainRunner([], { aux, bibExit: 2 }) },
+    async ({ service }) => {
+      const result = await service.build({ path: "paper/main.tex" });
+      assert.equal(result.status, "failed");
+      if (result.status === "failed")
+        assert.match(result.reason, /^bibtex stopped with exit status 2/);
+    },
+  );
+});
+
+test("reruns stop at the limit and the log says so; a rerun message is read from the log", () => {
+  const jobs: BuildJob[] = [];
+  return withService(
+    {
+      find: only("pdflatex"),
+      run: plainRunner(jobs, {
+        log: () =>
+          "LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.\n",
+      }),
+    },
+    async ({ service }) => {
+      const result = await service.build({ path: "paper/main.tex" });
+      assert.equal(result.status, "built");
+      if (result.status !== "built") return;
+      assert.equal(jobs.length, MAX_ENGINE_PASSES);
+      assert.match(result.log, new RegExp(`stopped after ${MAX_ENGINE_PASSES} engine passes`));
+    },
+  );
+});
+
+test("a changed aux asks for a pass, an unchanged one does not; undefined references on a first pass ask for one", async () => {
+  const jobs: BuildJob[] = [];
+  await withService(
+    {
+      find: only("pdflatex"),
+      run: plainRunner(jobs, { aux: (pass) => `\\newlabel{a}{{${Math.min(pass, 2)}}}\n` }),
+    },
+    async ({ service }) => {
+      await service.build({ path: "paper/main.tex" });
+      // Pass 1 (no rerun asked), so one pass.
+      assert.equal(jobs.length, 1);
+    },
+  );
+  const jobs2: BuildJob[] = [];
+  await withService(
+    {
+      find: only("pdflatex"),
+      run: plainRunner(jobs2, {
+        aux: () => "\\newlabel{a}{{1}}\n",
+        log: (pass) =>
+          pass === 1 ? "LaTeX Warning: There were undefined references.\n" : "fine\n",
+      }),
+    },
+    async ({ service }) => {
+      await service.build({ path: "paper/main.tex" });
+      assert.equal(jobs2.length, 2);
+    },
+  );
+});
+
+const slowEngine =
+  (jobs: BuildJob[], ms: number): Toolchain["run"] =>
+  async (job) => {
+    jobs.push(job);
+    await new Promise((r) => setTimeout(r, ms));
+    const dir = outOf(jobs[0] as BuildJob);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "main.aux"), "\\bibstyle{plain}\n\\bibdata{refs}\n");
+    return ok();
+  };
+
+test("one time limit for the whole sequence: a later step gets what is left", () => {
+  const jobs: BuildJob[] = [];
+  return withService(
+    { find: only("pdflatex", "bibtex"), run: slowEngine(jobs, 80) },
+    async ({ service }) => {
+      await service.build({ path: "paper/main.tex" });
+      assert.ok(jobs.length >= 2);
+      assert.equal((jobs[0] as BuildJob).timeoutMs <= 60_000, true);
+      assert.ok((jobs[1] as BuildJob).timeoutMs <= (jobs[0] as BuildJob).timeoutMs - 70);
+    },
+    { timeoutMs: 60_000 },
+  );
+});
+
+test("an exhausted limit stops the sequence before the next step: timeout, naming that step", () => {
+  const jobs: BuildJob[] = [];
+  return withService(
+    { find: only("pdflatex", "bibtex"), run: slowEngine(jobs, 150) },
+    async ({ service }) => {
+      const result = await service.build({ path: "paper/main.tex" });
+      assert.equal(jobs.length, 1);
+      assert.equal(result.status, "failed");
+      if (result.status !== "failed") return;
+      assert.equal(result.cause, "timeout");
+      assert.match(result.reason, /^bibtex was stopped after the time limit/);
+    },
+    { timeoutMs: 50 },
+  );
+});
+
+test("an engine error stops the sequence at that pass and reports its error line", () =>
+  withService(
+    {
+      find: only("pdflatex", "bibtex"),
+      run: plainRunner([], {
+        engineExit: () => 1,
+        log: () => "./main.tex:3: Undefined control sequence.\n",
+      }),
+    },
+    async ({ service }) => {
+      const result = await service.build({ path: "paper/main.tex" });
+      assert.equal(result.status, "failed");
+      if (result.status !== "failed") return;
+      assert.deepEqual(result.errors, ["./main.tex:3: Undefined control sequence."]);
+      assert.equal(result.tool, "pdflatex");
+      assert.equal(result.steps?.length, 1);
+    },
+  ));
+
+test("the log keeps the same byte cap over the steps together", () =>
+  withService(
+    {
+      find: only("pdflatex"),
+      run: plainRunner([], { log: () => `${"x".repeat(5000)}THE-END\n` }),
+    },
+    async ({ service }) => {
+      const result = await service.build({ path: "paper/main.tex" });
+      assert.equal(result.status, "built");
+      if (result.status !== "built") return;
+      assert.ok(Buffer.byteLength(result.log) <= 1000);
+      assert.equal(result.logTruncated, true);
+      assert.match(result.log, /THE-END/);
+    },
+    { maxLogBytes: 1000 },
+  ));
+
+test("an unavailable toolchain names what was looked for, and a named tool that is absent says so", () =>
+  withService(
+    { find: () => undefined, run: async () => assert.fail("no process") },
+    async ({ service }) => {
+      const none = await service.build({ path: "paper/main.tex" });
+      assert.equal(none.status, "toolchain_unavailable");
+      if (none.status === "toolchain_unavailable")
+        for (const name of ["latexmk", "Tectonic", "pdflatex", "xelatex", "lualatex"])
+          assert.match(none.reason, new RegExp(name));
+      const named = await service.build({ path: "paper/main.tex", tool: "latexmk" });
+      if (named.status === "toolchain_unavailable")
+        assert.match(named.reason, /asked to use latexmk/);
+      else assert.fail("expected unavailable");
+    },
+  ));

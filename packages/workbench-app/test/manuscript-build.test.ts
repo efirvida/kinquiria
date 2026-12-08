@@ -493,9 +493,13 @@ test("the PDF pane of each state: the built PDF, the previous PDF marked out of 
     title: "No PDF yet",
     text: "A PDF needs latexmk or Tectonic, and neither was found. The build panel says what to do.",
   });
+  // No build in this session: the PDF beside the .tex, if an earlier build left one, drawn as the built pane (no note, no
+  // "out of date" claim, no build time); the pane learns whether there is one by opening it, and says the sentence if not.
   assert.deepEqual(build.paneOf({ state: "idle" }, tex), {
-    kind: "empty",
-    text: "No PDF yet. Build asks the server to compile main.tex.",
+    kind: "beside",
+    target: { path: "manuscript/main.pdf" },
+    name: "main.pdf",
+    none: { kind: "empty", text: "No PDF yet. Build asks the server to compile main.tex." },
   });
   // A file at the root of the project has its PDF at the root.
   assert.equal(build.paneOf({ state: "building" }, "main.tex").target.path, "main.pdf");

@@ -99,6 +99,107 @@ describe("refs.bib generation", () => {
   });
 });
 
+describe("the fields the library record holds", () => {
+  it("an article: journal, volume, pages and url come from the record", () => {
+    put("versions", "V-0001", {
+      sourceId: "S-0001",
+      versionKind: "publication",
+      issued: "2021-05-03",
+      entryType: "article",
+      container: "Journal of Fatigue & Co",
+      volume: "12",
+      pages: "100--110",
+      publisher: "Not for articles",
+      relations: [],
+      assetIds: [],
+    });
+    put("sources", "S-0001", {
+      title: "Fatigue & Fracture {of} Alloys",
+      workKind: "article",
+      externalIds: [
+        { scheme: "doi", value: "10.1000/xyz", origin: "test" },
+        { scheme: "url", value: "https://example.org/a_b?x=1&y=2", origin: "test" },
+      ],
+      keywordLabels: [],
+      collectionIds: [],
+    });
+    const { bib } = generateBib(root, ["S-0001"]);
+    assert.match(bib, /journal = \{Journal of Fatigue \\& Co\}/);
+    assert.match(bib, /volume = \{12\}/);
+    assert.match(bib, /pages = \{100--110\}/);
+    assert.match(bib, /url = \{https:\/\/example\.org\/a_b\?x=1&y=2\}/);
+    assert.ok(!/publisher/.test(bib));
+  });
+
+  it("a chapter or proceedings paper: booktitle and publisher, and inproceedings when the entry type says so", () => {
+    put("sources", "S-0003", {
+      title: "A chapter",
+      workKind: "chapter",
+      externalIds: [],
+      keywordLabels: [],
+      collectionIds: [],
+    });
+    put("versions", "V-0003", {
+      sourceId: "S-0003",
+      versionKind: "publication",
+      issued: "2020",
+      entryType: "inproceedings",
+      container: "Proceedings of Things",
+      publisher: "ACM",
+      pages: "1-9",
+      relations: [],
+      assetIds: [],
+    });
+    put("sources", "S-0004", {
+      title: "A collected chapter",
+      workKind: "chapter",
+      externalIds: [],
+      keywordLabels: [],
+      collectionIds: [],
+    });
+    put("versions", "V-0004", {
+      sourceId: "S-0004",
+      versionKind: "publication",
+      issued: "2019",
+      entryType: "incollection",
+      container: "The Big Book",
+      publisher: "Springer",
+      relations: [],
+      assetIds: [],
+    });
+    const { entries } = generateBib(root, ["S-0003", "S-0004"]);
+    const proceedings = entries.get("S-0003") as string;
+    assert.match(proceedings, /^@inproceedings\{S-0003,/);
+    assert.match(proceedings, /booktitle = \{Proceedings of Things\}/);
+    assert.match(proceedings, /publisher = \{ACM\}/);
+    const collected = entries.get("S-0004") as string;
+    assert.match(collected, /^@incollection\{S-0004,/);
+    assert.match(collected, /booktitle = \{The Big Book\}/);
+  });
+
+  it("a book writes its publisher and no journal", () => {
+    put("sources", "S-0005", {
+      title: "A book",
+      workKind: "book",
+      externalIds: [],
+      keywordLabels: [],
+      collectionIds: [],
+    });
+    put("versions", "V-0005", {
+      sourceId: "S-0005",
+      versionKind: "publication",
+      issued: "2018",
+      container: "A series",
+      publisher: "Wiley",
+      relations: [],
+      assetIds: [],
+    });
+    const bib = generateBib(root, ["S-0005"]).bib;
+    assert.match(bib, /publisher = \{Wiley\}/);
+    assert.ok(!/journal|booktitle/.test(bib));
+  });
+});
+
 describe("bib.check", () => {
   it("passes on the generated file and flags a hand edit", () => {
     const { bib } = generateBib(root, ["S-0001"]);
