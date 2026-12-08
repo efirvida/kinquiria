@@ -63,6 +63,8 @@ export type WorkKind = (typeof WORK_KIND)[keyof typeof WORK_KIND];
 /** Which concrete form of a work a version record represents. */
 export const VERSION_KIND = {
   preprint: "preprint",
+  /** The author's accepted manuscript: peer reviewed, not the publisher's typeset version. */
+  acceptedManuscript: "accepted-manuscript",
   publication: "publication",
   correction: "correction",
   erratum: "erratum",

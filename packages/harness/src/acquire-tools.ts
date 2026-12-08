@@ -177,12 +177,11 @@ export function acquisitionLibrary(request: { workspace: string; libraryRoot: st
 }
 
 /**
- * What the library calls a copy the open source declared to be of this version. The library has no
- * "accepted manuscript" kind, so one is kept as `other` (the attempt record still says "accepted");
- * a copy whose source declared nothing keeps the long-standing `publication`.
+ * What the library calls a copy the open source declared to be of this version; a copy whose source
+ * declared nothing keeps the long-standing `publication`.
  */
 function versionKindOf(version: FullTextVersion | undefined): VersionKind {
-  return version === "submitted" ? "preprint" : version === "accepted" ? "other" : "publication";
+  return version === "submitted" ? "preprint" : version === "accepted" ? "accepted-manuscript" : "publication";
 }
 
 /** Acquire, attach and record one source; never creates a per-source budget. */
