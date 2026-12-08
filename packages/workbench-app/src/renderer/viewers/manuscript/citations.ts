@@ -23,7 +23,10 @@ function surname(author: string): string {
 }
 
 export interface CiteOption {
+  /** What choosing writes between the braces. */
   readonly key: string;
+  /** A row of a `kq` list that cannot be inserted: drawn, not chosen. */
+  readonly disabled?: boolean;
   /** "Okonkwo et al. · 2019" */
   readonly hint: string;
   /** Shown under the list for the row that is selected. */

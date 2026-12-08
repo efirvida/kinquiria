@@ -1,8 +1,12 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import type { LibraryApp } from "./library-app.ts";
+// The server's own test support writes kept outputs, references and a ledger as the notebook and a review do.
+import { proposeChange } from "../../../packages/harness/dist/index.js";
+import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-ledger.js";
+import { keepFigure, keepPassage, keepTable, png } from "../../../packages/workbench-server/dist/kq-test-support.js";
 
 const FOLDER = "manuscript";
 
@@ -158,4 +162,150 @@ export async function seedUnresolvedParity(app: LibraryApp): Promise<void> {
   const end = text.lastIndexOf("\\end{document}");
   if (end === -1) throw new Error("the fixture's main.tex has no \\end{document}");
   await writeFile(main, `${text.slice(0, end)}${UNRESOLVED_LINES.join("\n")}\n${text.slice(end)}`);
+}
+
+const SVG = Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" viewBox="0 0 96 64"><rect width="96" height="64" fill="#dde"/><path d="M8 56L40 24l16 16 32-32" stroke="#336" stroke-width="4" fill="none"/></svg>`,
+);
+
+/**
+ * The references the pickers list (files-manuscript-references.html), as a project that has been worked in has them: kept figures
+ * (a PNG, an SVG, one changed since it was kept, one whose file is gone), kept tables (one small, one too long), two admitted values
+ * and a drifted one, and passages (with a page, with none, of a project file). It writes into `artifacts/`, `notes/` and a library's
+ * ledger, never into the manuscript's folder, so no other parity screen sees it.
+ */
+export async function seedReferencesParity(app: LibraryApp): Promise<void> {
+  const h = { fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0];
+  keepFigure(h, { id: "R-3f9a1c72", file: "cycles-by-batch.png", bytes: png(48, 150), title: "Cycles to failure by batch, B1–B3" });
+  keepFigure(h, { id: "R-1d77f0a4", file: "sn-curve.svg", bytes: SVG, title: "S–N curve of 46 coupons, log–log" });
+  const changed = keepFigure(h, { id: "R-8b04d6e1", file: "residuals.png", bytes: png(48, 90), title: "Residuals against fitted life" });
+  await writeFile(changed.path, png(48, 91));
+  const gone = keepFigure(h, { id: "R-c52e7a90", file: "thickness.png", title: "Coupon thickness before and after cleaning" });
+  await rm(gone.path);
+  keepTable(h, { id: "R-6a2fd1b8", file: "basquin-fit.csv", title: "Basquin fit parameters by batch", csv: "batch,b,sigma_f,n\nB1,-0.09,1020,16\nB2,-0.11,980,15\nB3,-0.10,1005,15\n" });
+  keepTable(h, { id: "R-e83f5b60", file: "residuals.csv", title: "Residuals of the S–N fit", csv: `coupon,fitted,residual\n${Array.from({ length: 46 }, (_, i) => `C${i},${i},0.1`).join("\n")}\n` });
+  const libraries = (await app.call("library.libraries", {})) as { path: { root?: string }[] };
+  const root = libraries.path.find((entry) => entry.root !== undefined)?.root as string;
+  const files = await admit(root, [
+    { kind: "claim", id: "C-004", dir: "claims", fields: { mean: 231400, n: 48, sd: 58900 } },
+    { kind: "claim", id: "C-007", dir: "claims", fields: { interface_count: 41 } },
+  ]);
+  tamper(files.get("C-007") as string, (record) => {
+    record.interface_count = 42;
+  });
+  keepPassage(h, { id: "R-b7d2e905", source: "thesis:S-0001", page: 7, title: "Damage accumulation" });
+  keepPassage(h, { id: "R-9e51c0d7", source: "thesis:S-0002", line: 4, title: "Block length" });
+  keepPassage(h, { id: "R-5d3b8e24", file: "data/batch-notes.txt", title: "Regripping" });
+}
+
+/** The states of files-manuscript-references.html that this application draws, by their address. */
+export const REFERENCES_STATES = [
+  "picker-figure",
+  "picker-table",
+  "picker-value",
+  "inserted-figure",
+  "complete",
+  "complete-value",
+  "first-use",
+  "line-missing",
+] as const;
+export type ReferencesState = (typeof REFERENCES_STATES)[number];
+
+const PICKERS: Record<string, string> = {
+  "picker-figure": "Figure from an artifact…",
+  "picker-table": "Table from a run…",
+  "picker-value": "Value from the ledger…",
+};
+
+/**
+ * Saving the file changes its revision, and the agent proposal the fixture made against the old bytes goes stale, which the
+ * mockup does not draw. The agent proposes the same change again against the saved file, and the stale one is rejected, as the
+ * seed does at the start.
+ */
+async function renewProposal(page: Page, app: LibraryApp): Promise<void> {
+  const path = `${FOLDER}/main.tex`;
+  const list = async () =>
+    ((await app.call("manuscript.proposals", { path })) as { proposals: { id: string; status: string; inputsChanged?: boolean }[] }).proposals;
+  for (const proposal of (await list()).filter((item) => item.status === "stale" || item.inputsChanged))
+    await app.call("manuscript.decide", { proposalId: proposal.id, decision: "reject", confirmed: true });
+  await proposeChange({
+    workspace: app.fixture.projectDir,
+    proposalsRoot: "proposals",
+    target: path,
+    change: { type: "replace", quote: "Joints fail", prefix: "", suffix: " by cumulative", replacement: "Bonded joints fail" },
+    rationale: "Say which joints.",
+  });
+  // The dock reads the list again when the server announces the new proposal file.
+  await page.getByRole("complementary", { name: "Dock" }).getByText("Stale: the file changed since it was proposed").waitFor({ state: "hidden" });
+}
+
+/**
+ * The editor's context menu opened on the source, and its "Insert" submenu opened; the person has not yet chosen. By default the
+ * menu is opened by a right click past the end of the last line (the caret goes to the end of the text, where Ctrl+End puts it);
+ * with `atCaret` it is opened with the keyboard (Shift+F10) and the caret stays where the person put it.
+ */
+export async function openInsertSubmenu(page: Page, options: { atCaret?: boolean } = {}): Promise<void> {
+  if (options.atCaret) {
+    await page.getByRole("textbox", { name: /source$/ }).focus();
+    await page.keyboard.press("Shift+F10");
+  } else {
+    const line = page.getByRole("region", { name: "LaTeX source" }).locator(".view-line").last();
+    const box = await line.boundingBox();
+    if (!box) throw new Error("the editor draws no line");
+    await line.click({ button: "right", position: { x: box.width - 2, y: box.height / 2 } });
+  }
+  await page.getByRole("menu", { name: "Editor, selection" }).getByRole("menuitem", { name: "Insert" }).click();
+}
+
+/** Insert > `item` through the context menu, as the owner's pages draw it. */
+export async function chooseInsert(page: Page, item: string, options: { atCaret?: boolean } = {}): Promise<void> {
+  await openInsertSubmenu(page, options);
+  const entry = page.getByRole("menuitem", { name: item });
+  await entry.waitFor();
+  await entry.click();
+}
+
+/** The mockup's manuscript already inputs the definitions: the person has typed the line after \\documentclass (the preamble is line 1 here). */
+async function inputDefinitions(page: Page): Promise<void> {
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.press("End");
+  await page.keyboard.type("\n\\input{kq-generated/references}");
+  await page.keyboard.press("Control+End");
+}
+
+/**
+ * Reaches a state of files-manuscript-references.html the way a person does, from main.tex open in the manuscript viewer: the
+ * Insert menu, a picker, a choice made, `\kqfigure{` or `\kqvalue{` typed, or a macro typed with no line that inputs the definitions.
+ */
+export async function driveReferencesState(page: Page, app: LibraryApp, state: ReferencesState): Promise<void> {
+  const source = page.getByRole("textbox", { name: "main.tex source" });
+  const pane = page.getByRole("region", { name: "LaTeX source" });
+  await source.focus();
+  await page.keyboard.press("Control+End");
+  if (state in PICKERS) {
+    await chooseInsert(page, PICKERS[state] as string);
+    await pane.getByRole("group").filter({ has: page.getByRole("combobox") }).waitFor();
+  } else if (state === "inserted-figure" || state === "first-use") {
+    // #inserted-figure is a manuscript that already inputs the definitions: the person has typed the line (the preamble is line 1 here).
+    if (state === "inserted-figure") await inputDefinitions(page);
+    await chooseInsert(page, PICKERS["picker-figure"] as string);
+    await pane.getByRole("combobox").press("Enter");
+  } else if (state === "complete") {
+    await inputDefinitions(page);
+    await page.keyboard.type("\n\\kqfigure{");
+    await page.getByRole("listbox", { name: "Kept figures of the project" }).waitFor();
+  } else if (state === "complete-value") {
+    await inputDefinitions(page);
+    await page.keyboard.type("\n\\kqvalue{C-0");
+    await page.getByRole("listbox", { name: "Admitted values of the ledger" }).waitFor();
+  } else if (state === "line-missing") {
+    await page.keyboard.type("\n\\kqfigure{R-3f9a1c72}");
+    await pane.getByText("The reference definitions are not input").waitFor();
+  }
+  // The mockup's file has nothing unsaved (Save is disabled, the tab has no dot): the person has saved what they wrote.
+  if (["inserted-figure", "first-use", "complete", "complete-value", "line-missing"].includes(state)) {
+    await page.keyboard.press("Control+s");
+    await page.getByRole("button", { name: /^Save/ }).and(page.locator('[aria-disabled="true"]')).waitFor();
+    await renewProposal(page, app);
+  }
 }

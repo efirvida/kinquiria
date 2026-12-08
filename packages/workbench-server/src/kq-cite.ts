@@ -41,17 +41,29 @@ function nameOf(reference: Passage, citable: Citable): string | undefined {
   return held !== undefined && citable.where.has(source) ? held.key : undefined;
 }
 
+/** The words of the refusals of a passage that has no citation name, as the build prints them. */
+export const FILE_PASSAGE = "a passage of a project file has no citation key";
+export const SOURCE_UNKNOWN = "the source of the passage is not in the project's libraries";
+export const NAME_UNSAFE = "the source's citation name has a character a macro cannot hold";
+
+/** The citation name of a passage, or the build's reason it has none: the one check, for the build and for the picker. */
+export function passageName(
+  reference: Passage,
+  citable: Citable,
+): { readonly ok: true; readonly name: string } | { readonly ok: false; readonly reason: string } {
+  if (reference.anchor.target.file) return { ok: false, reason: FILE_PASSAGE };
+  const name = nameOf(reference, citable);
+  if (name === undefined) return { ok: false, reason: SOURCE_UNKNOWN };
+  if (!SAFE_NAME.test(name)) return { ok: false, reason: NAME_UNSAFE };
+  return { ok: true, name };
+}
+
 export function citeResolvers(citable: () => Citable): Resolvers {
   return {
     async cite(reference: Passage, id: string): Promise<Resolution> {
-      const name = nameOf(reference, citable());
-      if (name === undefined)
-        return { ok: false, reason: "the source of the passage is not in the project's libraries" };
-      if (!SAFE_NAME.test(name))
-        return {
-          ok: false,
-          reason: "the source's citation name has a character a macro cannot hold",
-        };
+      const found = passageName(reference, citable());
+      if (!found.ok) return found;
+      const name = found.name;
       const page = pdfPage(reference);
       return {
         ok: true,

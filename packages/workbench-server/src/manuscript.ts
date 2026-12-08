@@ -18,6 +18,13 @@ import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { citeResolvers, passageNames } from "./kq-cite.js";
 import { figureResolvers } from "./kq-figures.js";
 import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js";
+import {
+  definitionsState,
+  figureChoices,
+  passageChoices,
+  tableChoices,
+  valueChoices,
+} from "./kq-references.js";
 import { tableResolvers } from "./kq-tables.js";
 import { valueResolvers } from "./kq-values.js";
 import { detectLatex, type LatexEnvironment } from "./latex-environment.js";
@@ -537,5 +544,48 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     }
   }
 
-  return { list, read, save, proposals, decide, build, toolchain: latexToolchain, noteChanged };
+  /** The project's references of one type, as the pickers draw them (`kq-references.ts`). */
+  async function references(
+    params: Methods["manuscript.references"]["params"],
+  ): Promise<Methods["manuscript.references"]["result"]> {
+    return domainAsync(async () => {
+      switch (params.type) {
+        case "figure":
+          return { type: "figure", figures: await figureChoices(options.projectDir) };
+        case "table":
+          return { type: "table", tables: await tableChoices(options.projectDir) };
+        case "value":
+          return { type: "value", values: await valueChoices(options.ledgerRoots ?? (() => [])) };
+        case "passage":
+          return {
+            type: "passage",
+            passages: passageChoices(options.projectDir, options.citable?.()),
+          };
+      }
+    });
+  }
+
+  /** Whether the manuscript uses a `kq` macro and inputs the definitions, by the build's own scan. */
+  async function definitions(
+    params: Methods["manuscript.definitions"]["params"],
+  ): Promise<Methods["manuscript.definitions"]["result"]> {
+    return domainAsync(async () => {
+      const { target } = confine(params.path);
+      await readTex(target);
+      return definitionsState(options.projectDir, target);
+    });
+  }
+
+  return {
+    list,
+    read,
+    save,
+    proposals,
+    decide,
+    build,
+    references,
+    definitions,
+    toolchain: latexToolchain,
+    noteChanged,
+  };
 }

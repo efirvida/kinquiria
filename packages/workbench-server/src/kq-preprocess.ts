@@ -18,6 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { isReferenceId, type Reference } from "@kinquiria/core";
 import type { KqMacroName } from "@kinquiria/formats";
 import { collectCitations, GENERATED_FOLDER, type MacroUse } from "./citations-scan.js";
+import { FILE_PASSAGE } from "./kq-cite.js";
 import { splitValueName } from "./kq-values.js";
 import { codePoint, nonAscii } from "./latex-printable.js";
 import type { ReferenceIndex } from "./reference-index.js";
@@ -194,8 +195,7 @@ async function resolveOne(
   }
   if (reference.type !== "source-passage")
     return { ok: false, reason: `this reference is a ${reference.type}, not a source passage` };
-  if (reference.anchor.target.file)
-    return { ok: false, reason: "a passage of a project file has no citation key" };
+  if (reference.anchor.target.file) return { ok: false, reason: FILE_PASSAGE };
   return resolvers.cite === undefined
     ? { ok: false, reason: "source passages are not available in this build" }
     : resolvers.cite(reference as Reference & { type: "source-passage" }, id);

@@ -1,17 +1,22 @@
+import { openKqMacro } from "@kinquiria/formats";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { useEvent } from "../../bridge/bridge";
 import { messageOf } from "../../bridge/refusal";
 import type { TextEditorHandle } from "../../ui/TextEditor";
 import type { DocumentHandle, HostApi } from "../types";
 import { type CiteOption, citeContext, citeOption } from "./citations";
+import { filtered, type PickerKind, pickerOf, type RowView } from "./references";
 import type { OutlineItem, Proposal } from "./types";
 
-/** The open file's agent proposals, read again whenever the file's revision moves (a save, an outside change, an accepted proposal). */
+/** The open file's agent proposals, read again whenever the file's revision moves (a save, an outside change, an accepted proposal) and when the server says a file changed (a new proposal). */
 export function useProposals(host: HostApi, path: string, revision: string) {
   const [state, setState] = useState<{
     proposals?: readonly Proposal[];
     error?: string;
   }>({});
   const [again, setAgain] = useState(0);
+  // An agent proposes while the file is open: a proposal is a file of the project, and the server announces files that change.
+  useEvent("files.changed", () => setAgain((n) => n + 1));
   // biome-ignore lint/correctness/useExhaustiveDependencies: `revision` and `again` are what make the list stale.
   useEffect(() => {
     let current = true;
@@ -46,7 +51,14 @@ export function useOutline(host: HostApi, document: DocumentHandle): readonly Ou
   return outline;
 }
 
+/** The list a `kq` macro opens: what it is called, and the icon of each row. */
+export interface KqList {
+  readonly label: string;
+  readonly icon: "image" | "table" | "list-checks" | "quote";
+}
+
 interface Open {
+  readonly kq?: KqList;
   readonly options: readonly CiteOption[];
   readonly selected: number;
   /** 1-based column where the key being typed starts. */
@@ -55,9 +67,45 @@ interface Open {
   readonly top: number;
 }
 
+/** What each `kq` macro completes: the types of reference it takes (`kqcaption` takes the title of a figure or of a table). */
+const KQ_LISTS: Record<string, readonly PickerKind[]> = {
+  kqfigure: ["figure"],
+  kqtable: ["table"],
+  kqcaption: ["figure", "table"],
+  kqvalue: ["value"],
+  kqcite: ["passage"],
+};
+const LISTS: Record<PickerKind, string> = {
+  figure: "Kept figures of the project",
+  table: "Kept tables of the project",
+  value: "Admitted values of the ledger",
+  passage: "Kept passages of the project",
+};
+const ICONS: Record<PickerKind, KqList["icon"]> = {
+  figure: "image",
+  table: "table",
+  value: "list-checks",
+  passage: "quote",
+};
+
+/** One row of a `kq` list as the popup draws it: the id and, at the end, the title, the value or the quote; else the state. */
+function kqOption(row: RowView): CiteOption {
+  const more = row.meta.map((part) => (typeof part === "string" ? part : part.code)).join("");
+  const hint = !row.insertable
+    ? row.chip.text
+    : (row.value ?? (row.title.kind === "quote" ? row.title.text : row.title.text));
+  return {
+    key: row.key,
+    hint,
+    title: more.replace(/ · $/, ""),
+    ...(row.insertable ? {} : { disabled: true }),
+  };
+}
+
 /**
  * The citation list of the editor (files-manuscript.html #complete): after `\cite{` it asks the project's libraries
- * (`library.sources`, filtered by what has been typed) and offers their references; Enter or Tab writes the one selected.
+ * (`library.sources`, filtered by what has been typed) and offers their references; Enter or Tab writes the one selected. After
+ * `\kqfigure{`, `\kqtable{`, `\kqcaption{`, `\kqvalue{` and `\kqcite{` the same list offers the project's references of that type.
  */
 export function useCitations(host: HostApi, editor: RefObject<TextEditorHandle | null>) {
   const [open, setOpen] = useState<Open>();
@@ -73,6 +121,37 @@ export function useCitations(host: HostApi, editor: RefObject<TextEditorHandle |
     const caret = editor.current?.caret();
     const context = caret && citeContext(caret.before);
     const ask = ++asked.current;
+    const macro = caret && !context ? openKqMacro(caret.before) : undefined;
+    if (caret && macro) {
+      const kinds = KQ_LISTS[macro.macro] ?? [];
+      Promise.all(kinds.map((kind) => host.request("manuscript.references", { type: kind }))).then(
+        (results) => {
+          if (ask !== asked.current) return;
+          const views = results.map(pickerOf);
+          const rows = filtered(
+            views.flatMap((view) => view.rows),
+            macro.query,
+          );
+          setOpen(
+            rows.length === 0
+              ? undefined
+              : {
+                  kq: { label: LISTS[kinds[0] as PickerKind], icon: ICONS[kinds[0] as PickerKind] },
+                  options: rows.map(kqOption),
+                  selected: Math.max(
+                    0,
+                    rows.findIndex((row) => row.insertable),
+                  ),
+                  column: macro.from + 1,
+                  left: caret.left,
+                  top: caret.top,
+                },
+          );
+        },
+        () => ask === asked.current && setOpen(undefined),
+      );
+      return;
+    }
     if (!caret || !context) {
       setOpen(undefined);
       return;
@@ -100,7 +179,7 @@ export function useCitations(host: HostApi, editor: RefObject<TextEditorHandle |
   const pick = useCallback(
     (index: number) => {
       const chosen = open?.options[index];
-      if (!open || !chosen) return;
+      if (!open || !chosen || chosen.disabled) return;
       asked.current++;
       quiet.current = true;
       setOpen(undefined);
@@ -115,8 +194,14 @@ export function useCitations(host: HostApi, editor: RefObject<TextEditorHandle |
       if (!open || event.ctrlKey || event.metaKey || event.altKey) return false;
       const count = open.options.length;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        const step = event.key === "ArrowDown" ? 1 : count - 1;
-        setOpen({ ...open, selected: (open.selected + step) % count });
+        const way = event.key === "ArrowDown" ? 1 : -1;
+        // A row of a `kq` list that cannot be inserted is passed over.
+        let next = open.selected;
+        for (let tries = 0; tries < count; tries++) {
+          next = (next + way + count) % count;
+          if (open.options[next]?.disabled !== true) break;
+        }
+        setOpen({ ...open, selected: next });
         return true;
       }
       if (event.key === "Enter" || event.key === "Tab") {

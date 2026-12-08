@@ -25,6 +25,8 @@ export const GENERATED_MARK =
 export interface Citable {
   readonly keys: KeyMap;
   readonly where: ReadonlyMap<string, { readonly libraryRoot: string; readonly sourceId: string }>;
+  /** What a person calls each source (first author and year), for lists; absent in a test's hand-made value. */
+  readonly labels?: ReadonlyMap<string, string>;
 }
 
 export interface BibliographyOutcome {

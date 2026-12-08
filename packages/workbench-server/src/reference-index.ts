@@ -9,7 +9,8 @@ import { parseNote, type Reference } from "@kinquiria/core";
 
 export type ReferenceIndex = (id: string) => Reference | undefined;
 
-export function readReferences(projectDir: string): ReferenceIndex {
+/** Every reference of the project, in file-name order; the first of two with one id. */
+export function listReferences(projectDir: string): Reference[] {
   const dir = join(projectDir, "notes");
   const held = new Map<string, Reference>();
   let names: string[] = [];
@@ -29,5 +30,10 @@ export function readReferences(projectDir: string): ReferenceIndex {
       /* unreadable: not a reference */
     }
   }
+  return [...held.values()];
+}
+
+export function readReferences(projectDir: string): ReferenceIndex {
+  const held = new Map(listReferences(projectDir).map((reference) => [reference.id, reference]));
   return (id) => held.get(id);
 }

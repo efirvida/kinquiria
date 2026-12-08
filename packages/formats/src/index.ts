@@ -59,7 +59,13 @@ export {
 } from "./formats.js";
 export {
   type CiteUse,
+  DEFINITIONS_INPUT,
+  definitionsPlace,
+  FIGURE_WIDTH,
+  hasDocument,
   type InputUse,
+  type Insertion,
+  inputsDefinitions,
   KQ_MACROS,
   type KqMacroName,
   type KqUse,
@@ -67,6 +73,9 @@ export {
   type MalformedKqUse,
   maskHidden,
   openCitation,
+  openKqMacro,
   scanLatex,
+  writeInsertion,
+  writeMacro,
 } from "./latex-macros.js";
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";

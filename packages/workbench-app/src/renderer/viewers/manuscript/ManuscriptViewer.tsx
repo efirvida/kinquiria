@@ -1,7 +1,9 @@
+import { DEFINITIONS_INPUT, definitionsPlace, inputsDefinitions } from "@kinquiria/formats";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { languageOf } from "../../languages";
+import { ContextMenu } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
 import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
@@ -11,11 +13,20 @@ import { BuildPanel } from "./BuildPanel";
 import { statusOf, useBuild, withToolchain } from "./build";
 import { CitePopup } from "./CitePopup";
 import { Comments } from "./Comments";
+import { type EditorTarget, editorRows, valueAt } from "./contextMenu";
 import { DecideDialog } from "./DecideDialog";
+import {
+  FirstUseNotice,
+  MissingNotice,
+  useDefinitions,
+  useMissingDefinitions,
+} from "./definitions";
 import { useCitations, useOutline, useProposals } from "./hooks";
+import { InsertPicker } from "./InsertMenu";
 import { Outline } from "./Outline";
 import { PdfPane } from "./PdfPane";
 import { Proposals, waitingOf } from "./Proposals";
+import type { PickerKind } from "./references";
 import { Toolbar } from "./Toolbar";
 import type { Decision, Proposal } from "./types";
 
@@ -29,6 +40,8 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const name = baseName(path);
   const editor = useRef<TextEditorHandle>(null);
   const [line, setLine] = useState(1);
+  const [picker, setPicker] = useState<PickerKind>();
+  const [menu, setMenu] = useState<{ x: number; y: number; target: EditorTarget }>();
   const { build: answered, serial, run } = useBuild(host, path);
   // What this computer has to build with: with no LaTeX environment the panel says so before anything is pressed.
   const [toolchain, setToolchain] = useState<Methods["manuscript.toolchain"]["result"]>();
@@ -47,6 +60,10 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const found = useProposals(host, path, document.revision);
   const outline = useOutline(host, document);
   const cite = useCitations(host, editor);
+  // Whether the definitions are input, by the build's scan of the saved file; the buffer's own text is read here.
+  const definitions = useDefinitions(host, path, document.revision);
+  const missing = useMissingDefinitions(document.text ?? "", definitions);
+  const [firstUse, setFirstUse] = useState<{ path: string; line: number }>();
   const [deciding, setDeciding] = useState<{ proposal: Proposal; decision: Decision }>();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
@@ -78,6 +95,60 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const onDecide = useCallback(
     (proposal: Proposal, decision: Decision) => setDeciding({ proposal, decision }),
     [],
+  );
+  /**
+   * Where the definitions line goes when this file does not input them and no file it inputs does (the build's scan), else
+   * nothing: a file with no preamble gets no guess.
+   */
+  const preamble = useCallback(() => {
+    const text = document.text ?? "";
+    if (inputsDefinitions(text) || (definitions?.inputs === true && !definitions.own))
+      return undefined;
+    return definitionsPlace(text);
+  }, [document.text, definitions]);
+  /** A picker's choice: the text at the caret, and the preamble's line in the same undoable edit the first time. */
+  const insert = useCallback(
+    (text: string, block: boolean) => {
+      const place = preamble();
+      editor.current?.insert(text, {
+        block,
+        ...(place === undefined
+          ? {}
+          : { also: [{ offset: place.offset, text: `\n${DEFINITIONS_INPUT}` }] }),
+      });
+      if (place !== undefined) setFirstUse({ path, line: place.line });
+    },
+    [preamble, path],
+  );
+  const addLine = useCallback(() => {
+    const place = preamble();
+    if (place === undefined) return;
+    editor.current?.insert("", {
+      also: [{ offset: place.offset, text: `\n${DEFINITIONS_INPUT}` }],
+    });
+    setFirstUse({ path, line: place.line });
+  }, [preamble, path]);
+  /** The editor asked for its context menu: what is under the click decides which menu it is. */
+  const openMenu = useCallback(
+    (request: { x: number; y: number; offset: number }) => {
+      const onValue = valueAt(document.text ?? "", request.offset) !== undefined;
+      setMenu({ x: request.x, y: request.y, target: { kind: onValue ? "value" : "selection" } });
+    },
+    [document.text],
+  );
+  /** Ctrl+B and Ctrl+I, which the Format submenu's hints promise; every other key is the citation list's. */
+  const onKey = useCallback(
+    (event: KeyboardEvent): boolean => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+        const wrapper = event.key === "b" ? "\\textbf{" : event.key === "i" ? "\\emph{" : undefined;
+        if (wrapper !== undefined) {
+          editor.current?.wrap(wrapper, "}");
+          return true;
+        }
+      }
+      return cite.onKey(event);
+    },
+    [cite.onKey],
   );
   const goTo = useCallback((target: number) => editor.current?.goToLine(target), []);
 
@@ -168,6 +239,14 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
         <section className="pane" aria-label="LaTeX source">
           <div className="pane-head">
             <span className="path">{name}</span>
+            {picker !== undefined && (
+              <InsertPicker
+                host={host}
+                kind={picker}
+                onInsert={insert}
+                onClose={() => setPicker(undefined)}
+              />
+            )}
             <span className="grow" />
             <button
               className="btn btn-ghost btn-icon btn-sm"
@@ -202,6 +281,12 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
               </button>
             </div>
           </div>
+          {firstUse?.path === path && missing === undefined && (
+            <FirstUseNotice line={firstUse.line} />
+          )}
+          {missing !== undefined && (
+            <MissingNotice file={name} uses={missing} text={document.text} onAdd={addLine} />
+          )}
           <div className="pane-body ed-pane">
             <div className="ed-scroll">
               <TextEditor
@@ -212,9 +297,10 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
                 wrap
                 label={`${name} source`}
                 handle={editor}
+                onContextMenu={openMenu}
                 onChange={document.setText}
                 onSave={() => void document.save()}
-                onKey={cite.onKey}
+                onKey={onKey}
                 onCursor={(position) => {
                   host.publishSelection(position);
                   if (position !== undefined) setLine(position.line);
@@ -226,6 +312,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
                   options={cite.open.options}
                   selected={cite.open.selected}
                   top={cite.open.top}
+                  kq={cite.open.kq}
                   onPick={cite.pick}
                 />
               )}
@@ -234,6 +321,23 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
         </section>
         <PdfPane path={path} line={line} build={build} serial={serial} onPages={setPages} />
       </div>
+      {menu !== undefined && (
+        <ContextMenu
+          label={menu.target.kind === "value" ? "Editor, ledger value" : "Editor, selection"}
+          x={menu.x}
+          y={menu.y}
+          icons={menu.target.kind === "selection"}
+          items={editorRows(menu.target, {
+            clipboard: (command) => editor.current?.run(command),
+            wrap: (before, after) => editor.current?.wrap(before, after),
+            insert: setPicker,
+          })}
+          onClose={(restoreFocus) => {
+            setMenu(undefined);
+            if (restoreFocus) editor.current?.focus();
+          }}
+        />
+      )}
       {deciding && (
         <DecideDialog
           proposal={deciding.proposal}

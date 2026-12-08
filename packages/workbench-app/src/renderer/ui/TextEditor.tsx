@@ -100,6 +100,11 @@ export interface TextEditorProps {
   complete?(source: string, cursor: number): Promise<EditorCompletions | undefined>;
   /** The editor exists and `handle` is set. */
   onReady?(): void;
+  /**
+   * The editor draws no context menu of its own and asks for one instead: a right click, or Shift+F10 / the Menu key at the
+   * caret. `x` and `y` are client pixels; `offset` is where the click (or the caret) is in the text.
+   */
+  onContextMenu?(request: { x: number; y: number; offset: number }): void;
 }
 
 /** What a completion source offered at a caret: where the replaced text begins (an offset) and the names. */
@@ -127,10 +132,25 @@ export interface TextEditorHandle {
   caret(): { line: number; column: number; before: string; left: number; top: number } | undefined;
   /** Replaces what the caret's line holds from `fromColumn` (1-based) up to the caret. */
   replaceBeforeCaret(fromColumn: number, text: string): void;
+  /**
+   * Writes `text` at the caret (over the selection) as ONE undoable edit, together with `also`, edits elsewhere whose offsets are
+   * in the text as it was before. A `block` starts and ends on its own lines and keeps the indentation of the line it is written on.
+   */
+  insert(
+    text: string,
+    options?: { block?: boolean; also?: readonly { offset: number; text: string }[] },
+  ): void;
   /** The caret as an offset in the text. */
   offset(): number | undefined;
   /** Selects a 1-based line (the caret at its start), scrolls to it and focuses; false when there is no such line. */
   selectLine(line: number): boolean;
+  /** What the editor's own actions do, for a menu that is not Monaco's: the clipboard, select all, comment the line. */
+  run(command: "cut" | "copy" | "paste" | "selectAll" | "toggleComment"): void;
+  /**
+   * Puts `before` and `after` around the selection as ONE undoable edit, the selected text staying selected; with nothing selected
+   * the caret goes between them.
+   */
+  wrap(before: string, after: string): void;
 }
 
 /**
@@ -216,7 +236,7 @@ export function TextEditor(props: TextEditorProps) {
               alwaysConsumeMouseWheel: false,
             }
           : { alwaysConsumeMouseWheel: false },
-        contextmenu: true,
+        contextmenu: latest.current.onContextMenu === undefined,
         // A cell asks the kernel as the person types a name or a dot; the editor's own words are never offered.
         quickSuggestions: cell ? { other: true, comments: false, strings: false } : false,
         suggestOnTriggerCharacters: cell,
@@ -257,8 +277,45 @@ export function TextEditor(props: TextEditorProps) {
       // A cell does not take Ctrl+S: it is the notebook's, and reaches it.
       if (!cell)
         made.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => latest.current.onSave());
+      if (latest.current.onContextMenu)
+        disposables.push(
+          made.onContextMenu((event) => {
+            event.event.preventDefault();
+            const selection = made.getSelection();
+            const target = event.target.position;
+            // As the editor's own menu does: a click outside the selection puts the caret where it was made.
+            if (target && !selection?.containsPosition(target)) made.setPosition(target);
+            const at = target ?? made.getPosition();
+            if (!at) return;
+            made.focus();
+            latest.current.onContextMenu?.({
+              x: event.event.browserEvent.clientX,
+              y: event.event.browserEvent.clientY,
+              offset: model.getOffsetAt(at),
+            });
+          }),
+        );
       disposables.push(
         made.onKeyDown((event) => {
+          const key = event.browserEvent;
+          if (
+            latest.current.onContextMenu &&
+            (key.key === "ContextMenu" || (key.key === "F10" && key.shiftKey))
+          ) {
+            const position = made.getPosition();
+            const shown = position && made.getScrolledVisiblePosition(position);
+            if (position && shown) {
+              const box = made.getDomNode()?.getBoundingClientRect();
+              event.preventDefault();
+              event.stopPropagation();
+              latest.current.onContextMenu({
+                x: (box?.left ?? 0) + shown.left,
+                y: (box?.top ?? 0) + shown.top + shown.height,
+                offset: model.getOffsetAt(position),
+              });
+              return;
+            }
+          }
           if (latest.current.onKey?.(event.browserEvent)) {
             event.preventDefault();
             event.stopPropagation();
@@ -388,6 +445,46 @@ export function TextEditor(props: TextEditorProps) {
             made.focus();
             return true;
           },
+          run(command) {
+            made.focus();
+            if (command === "paste") {
+              // The clipboard holds text the editor takes as it is: "Paste as plain text" is the same act here.
+              void navigator.clipboard
+                ?.readText()
+                .then((text) => made.trigger("menu", "paste", { text }))
+                .catch(() => undefined);
+              return;
+            }
+            const action = {
+              cut: "editor.action.clipboardCutAction",
+              copy: "editor.action.clipboardCopyAction",
+              selectAll: "editor.action.selectAll",
+              toggleComment: "editor.action.commentLine",
+            }[command];
+            void made.getAction(action)?.run();
+          },
+          wrap(before, after) {
+            const selection = made.getSelection();
+            if (!selection) return;
+            const inner = model.getValueInRange(selection);
+            made.pushUndoStop();
+            made.executeEdits("format", [
+              { range: selection, text: `${before}${inner}${after}`, forceMoveMarkers: true },
+            ]);
+            made.pushUndoStop();
+            // The selection is what was inside, whether it was typed text or nothing.
+            const start = model.getPositionAt(
+              model.getOffsetAt(selection.getStartPosition()) + before.length,
+            );
+            const end = model.getPositionAt(model.getOffsetAt(start) + inner.length);
+            made.setSelection({
+              selectionStartLineNumber: start.lineNumber,
+              selectionStartColumn: start.column,
+              positionLineNumber: end.lineNumber,
+              positionColumn: end.column,
+            });
+            made.focus();
+          },
           replaceBeforeCaret(fromColumn, text) {
             const position = made.getPosition();
             if (!position) return;
@@ -403,6 +500,44 @@ export function TextEditor(props: TextEditorProps) {
                 forceMoveMarkers: true,
               },
             ]);
+            made.focus();
+          },
+          insert(text, options) {
+            const model = made.getModel();
+            const selection = made.getSelection();
+            if (!model || !selection) return;
+            const first = model.getLineContent(selection.startLineNumber);
+            const last = model.getLineContent(selection.endLineNumber);
+            const before = first.slice(0, selection.startColumn - 1);
+            const after = last.slice(selection.endColumn - 1);
+            let written = text;
+            if (options?.block) {
+              const indent = /^[ \t]*/.exec(first)?.[0] ?? "";
+              written = text
+                .split("\n")
+                .map((line, at) => (at === 0 ? line : `${indent}${line}`))
+                .join("\n");
+              if (before.trim() !== "") written = `\n${indent}${written}`;
+              if (after.trim() !== "") written = `${written}\n${indent}`;
+            }
+            made.pushUndoStop();
+            made.executeEdits("insert", [
+              ...(options?.also ?? []).map((edit) => {
+                const at = model.getPositionAt(edit.offset);
+                return {
+                  range: {
+                    startLineNumber: at.lineNumber,
+                    startColumn: at.column,
+                    endLineNumber: at.lineNumber,
+                    endColumn: at.column,
+                  },
+                  text: edit.text,
+                  forceMoveMarkers: true,
+                };
+              }),
+              { range: selection, text: written, forceMoveMarkers: true },
+            ]);
+            made.pushUndoStop();
             made.focus();
           },
         };

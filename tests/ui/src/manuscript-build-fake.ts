@@ -132,7 +132,7 @@ export async function stubTimeout(page: Page, truncated: boolean): Promise<void>
 }
 
 /** The states of files-manuscript-build.html, by their address. */
-export type BuildParityState = "failed" | "timeout" | "unavailable" | "building" | "built" | "built-unresolved";
+export type BuildParityState = "failed" | "timeout" | "unavailable" | "building" | "built" | "built-unresolved" | "built-notes";
 
 /**
  * Reaches a state of files-manuscript-build.html the way a person does, from the Build tab of the open main.tex. The mockup draws a
@@ -144,10 +144,10 @@ export async function driveBuildState(page: Page, app: LibraryApp, state: BuildP
   const press = () => dock.getByRole("button", { name: /^Build PDF/ }).click();
   const pane = page.getByRole("region", { name: "PDF preview" });
   const chip = (text: string) => dock.locator(".dock-head .chip", { hasText: text });
-  if (state === "failed" || state === "building" || state === "built" || state === "built-unresolved") {
+  if (state === "failed" || state === "building" || state === "built" || state === "built-unresolved" || state === "built-notes") {
     // The sample's refs.bib is a person's file, which the build leaves alone and says so in a note. The draft's #built, #failed and
-    // #building have no note; only #built-unresolved has exactly this one. So the others get a refs.bib the build may rewrite.
-    if (state !== "built-unresolved") {
+    // #building have no note; only #built-unresolved and #built-notes have exactly this one. So the others get a refs.bib the build may rewrite.
+    if (state !== "built-unresolved" && state !== "built-notes") {
       const file = join(app.fixture.projectDir, "manuscript", "refs.bib");
       await writeFile(file, `${GENERATED_MARK}\n\n${await readFile(file, "utf8")}`);
     }

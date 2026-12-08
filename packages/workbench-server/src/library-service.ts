@@ -1159,15 +1159,35 @@ export function createLibraryService(options: LibraryServiceOptions) {
         string,
         { readonly libraryRoot: string; readonly sourceId: string }
       >;
+      readonly labels: ReadonlyMap<string, string>;
     } {
       const opened = openPath();
       const keys = citationKeys(opened);
       const where = new Map<string, { libraryRoot: string; sourceId: string }>();
-      for (const { location, catalog } of opened)
-        for (const view of sourceViews(catalog, location.id))
+      const labels = new Map<string, string>();
+      for (const { location, catalog } of opened) {
+        const family = new Map(
+          catalog.state.authors.flatMap((a) =>
+            a.familyName === undefined ? [] : [[a.displayName, a.familyName] as const],
+          ),
+        );
+        for (const view of sourceViews(catalog, location.id)) {
+          // As the `\cite{` list says it: the first author's family name and "et al.".
+          const author =
+            view.firstAuthor === undefined
+              ? undefined
+              : `${family.get(view.firstAuthor) ?? view.firstAuthor} et al.`;
+          labels.set(
+            view.qualifiedRef,
+            [author, view.year === undefined ? undefined : String(view.year)]
+              .filter((part) => part !== undefined)
+              .join(" · ") || view.title,
+          );
           if (location.root !== undefined)
             where.set(view.qualifiedRef, { libraryRoot: location.root, sourceId: view.sourceId });
-      return { keys, where };
+        }
+      }
+      return { keys, where, labels };
     },
     /** The folders of the libraries on the path that are open, in path order: each may hold a ledger (ADR-0016). */
     ledgerRoots(): string[] {

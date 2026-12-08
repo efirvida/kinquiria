@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { KQ_MACROS, maskHidden, openCitation, scanLatex } from "./latex-macros.js";
+import {
+  DEFINITIONS_INPUT,
+  definitionsPlace,
+  hasDocument,
+  inputsDefinitions,
+  KQ_MACROS,
+  type KqMacroName,
+  maskHidden,
+  openCitation,
+  openKqMacro,
+  scanLatex,
+  writeInsertion,
+  writeMacro,
+} from "./latex-macros.js";
 
 const keys = (text: string) => scanLatex(text).keys;
 
@@ -160,5 +173,167 @@ describe("the bibliography commands", () => {
   it("does not read a comment, a verbatim, or \\bibliographystyle", () => {
     assert.deepEqual(files("% \\bibliography{refs}\n\\bibliographystyle{plain}"), []);
     assert.deepEqual(files("\\verb|\\bibliography{refs}|"), []);
+  });
+});
+
+describe("what the editor writes, the scanner reads back", () => {
+  const only = (text: string) => {
+    const scan = scanLatex(text);
+    assert.deepEqual(scan.malformed, []);
+    return scan.macros;
+  };
+  it("a figure is a figure environment holding \\kqfigure and \\kqcaption of one id, with a label", () => {
+    const text = writeInsertion({ kind: "figure", id: "R-3f9a1c72" });
+    assert.equal(
+      text,
+      "\\begin{figure}[t]\n  \\centering\n  \\kqfigure[width=.9\\linewidth]{R-3f9a1c72}\n  \\caption{\\kqcaption{R-3f9a1c72}}\\label{fig:R-3f9a1c72}\n\\end{figure}",
+    );
+    const found = only(text);
+    assert.deepEqual(
+      found.map((m) => [m.macro, m.argument, m.optional]),
+      [
+        ["kqfigure", "R-3f9a1c72", "width=.9\\linewidth"],
+        ["kqcaption", "R-3f9a1c72", undefined],
+      ],
+    );
+    assert.equal(found[0]?.line, 3);
+  });
+  it("a table is a table environment holding \\kqcaption and \\kqtable", () => {
+    const text = writeInsertion({ kind: "table", id: "R-6a2fd1b8" });
+    assert.equal(
+      text,
+      "\\begin{table}[t]\n  \\centering\n  \\caption{\\kqcaption{R-6a2fd1b8}}\\label{tab:R-6a2fd1b8}\n  \\kqtable{R-6a2fd1b8}\n\\end{table}",
+    );
+    assert.deepEqual(
+      only(text).map((m) => [m.macro, m.argument]),
+      [
+        ["kqcaption", "R-6a2fd1b8"],
+        ["kqtable", "R-6a2fd1b8"],
+      ],
+    );
+  });
+  it("a value keeps the slash between entity and field, and a dotted field", () => {
+    for (const [entity, field] of [
+      ["C-004", "mean"],
+      ["C-007", "interface_count"],
+      ["R-0001", "result.deep.sd"],
+      ["a b", "c/d"],
+    ] as const) {
+      const text = writeInsertion({ kind: "value", entity, field });
+      assert.equal(text, `\\kqvalue{${entity}/${field}}`);
+      const [use] = only(`before ${text} after`);
+      assert.equal(use?.argument, `${entity}/${field}`);
+      assert.equal(use?.macro, "kqvalue");
+    }
+  });
+  it("a passage is \\kqcite{id}, with the note as the optional argument when there is one", () => {
+    assert.equal(writeInsertion({ kind: "passage", id: "R-b7d2e905" }), "\\kqcite{R-b7d2e905}");
+    const withNote = writeInsertion({
+      kind: "passage",
+      id: "R-b7d2e905",
+      note: "p.~12, Fig. {[3]}",
+    });
+    assert.equal(withNote, "\\kqcite[p.~12, Fig. {[3]}]{R-b7d2e905}");
+    const [use] = only(withNote);
+    assert.deepEqual([use?.optional, use?.argument], ["p.~12, Fig. {[3]}", "R-b7d2e905"]);
+  });
+  it("what cannot be read back is refused, not written: a brace, a percent sign, a line break, nothing", () => {
+    for (const id of ["", "R-1}", "R-{1", "R-1%", "R-1\nx", "R-1\\x"])
+      assert.throws(() => writeMacro("kqtable", id), RangeError, JSON.stringify(id));
+    assert.throws(() => writeMacro("kqtable", "R-1", "no optional here"), RangeError);
+    assert.throws(() => writeMacro("kqcite", "R-1", "a]b}"), RangeError);
+    assert.throws(() => writeMacro("kqcite", "R-1", "100%"), RangeError);
+    assert.throws(() => writeMacro("kqcite", "R-1", "ends with \\"), RangeError);
+    assert.throws(() => writeMacro("kqcite", "R-1", "line\nbreak"), RangeError);
+    assert.throws(() => writeInsertion({ kind: "value", entity: "", field: "x" }), RangeError);
+    assert.throws(() => writeInsertion({ kind: "value", entity: "a", field: "" }), RangeError);
+  });
+  it("every macro of KQ_MACROS written is read back as that macro, with and without its optional argument", () => {
+    for (const [name, shape] of Object.entries(KQ_MACROS) as [
+      KqMacroName,
+      { optional: boolean },
+    ][]) {
+      const bare = only(writeMacro(name, "X-1"));
+      assert.deepEqual(
+        [bare[0]?.macro, bare[0]?.argument, bare[0]?.optional],
+        [name, "X-1", undefined],
+      );
+      if (!shape.optional) continue;
+      const opt = only(writeMacro(name, "X-1", "a=1,b={2}"));
+      assert.deepEqual(
+        [opt[0]?.macro, opt[0]?.optional, opt[0]?.argument],
+        [name, "a=1,b={2}", "X-1"],
+      );
+    }
+  });
+});
+
+describe("the line that inputs the definitions", () => {
+  const doc = (preamble: string) =>
+    `\\documentclass{article}\n${preamble}\\begin{document}\nHi\n\\end{document}\n`;
+  it("goes after the last \\usepackage of the preamble, before \\begin{document}", () => {
+    const text = doc("\\usepackage{graphicx}\n\\usepackage{natbib}\n\n\\title{T}\n");
+    const place = definitionsPlace(text);
+    assert.deepEqual(place, {
+      offset: text.indexOf("\\usepackage{natbib}") + "\\usepackage{natbib}".length,
+      line: 4,
+    });
+    const edited = `${text.slice(0, place?.offset)}\n${DEFINITIONS_INPUT}${text.slice(place?.offset)}`;
+    assert.equal(
+      scanLatex(edited).inputs.some((i) => i.name === "kq-generated/references"),
+      true,
+    );
+    assert.equal(edited.split("\n")[3], DEFINITIONS_INPUT);
+  });
+  it("goes after \\documentclass when the preamble has no package", () => {
+    const text = doc("");
+    assert.deepEqual(definitionsPlace(text), {
+      offset: "\\documentclass{article}".length,
+      line: 2,
+    });
+  });
+  it("ignores a \\usepackage in a comment and the text after \\begin{document}", () => {
+    const text =
+      "\\documentclass{article}\n% \\usepackage{x}\n\\usepackage{a}\n\\begin{document}\n\\usepackage{late}\n\\end{document}\n";
+    assert.equal(definitionsPlace(text)?.line, 4);
+  });
+  it("has no place in a file with no \\begin{document}: a part of a manuscript", () => {
+    assert.equal(definitionsPlace("\\section{Methods}\nText \\kqfigure{R-00000000}\n"), undefined);
+    assert.equal(hasDocument("\\section{Methods}\n"), false);
+    assert.equal(hasDocument("% \\begin{document}\n"), false);
+    assert.equal(hasDocument("\\begin{document}\n"), true);
+  });
+  it("is recognised as input when the file already has it", () => {
+    assert.equal(inputsDefinitions(doc("\\input{kq-generated/references}\n")), true);
+    assert.equal(inputsDefinitions(doc("\\input{./kq-generated/references.tex}\n")), true);
+    assert.equal(inputsDefinitions(doc("% \\input{kq-generated/references}\n")), false);
+    assert.equal(inputsDefinitions(doc("")), false);
+  });
+});
+
+describe("where a kq macro's argument is being typed", () => {
+  it("opens inside the brace of each macro, with what has been typed", () => {
+    assert.deepEqual(openKqMacro("  \\kqfigure{"), { macro: "kqfigure", from: 12, query: "" });
+    assert.deepEqual(openKqMacro("x \\kqvalue{C-0"), { macro: "kqvalue", from: 11, query: "C-0" });
+    assert.deepEqual(openKqMacro("\\caption{\\kqcaption{R-3f"), {
+      macro: "kqcaption",
+      from: 20,
+      query: "R-3f",
+    });
+    assert.equal(openKqMacro("\\kqtable{R-1")?.macro, "kqtable");
+  });
+  it("takes the optional argument of a macro that has one, closed", () => {
+    assert.deepEqual(openKqMacro("\\kqfigure[width=.9\\linewidth]{R-"), {
+      macro: "kqfigure",
+      from: 30,
+      query: "R-",
+    });
+    assert.equal(openKqMacro("\\kqcite [p.~3] {")?.macro, "kqcite");
+  });
+  it("stays closed after the brace closes, in a comment, for another command or a macro that only begins alike", () => {
+    assert.equal(openKqMacro("\\kqfigure{R-00000000}"), undefined);
+    assert.equal(openKqMacro("% \\kqfigure{R-"), undefined);
+    assert.equal(openKqMacro("\\kqfigurex{R-"), undefined);
+    assert.equal(openKqMacro("\\cite{ab"), undefined);
   });
 });

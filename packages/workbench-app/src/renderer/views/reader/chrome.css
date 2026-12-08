@@ -52,15 +52,6 @@
 .rd-editor textarea.rd-ed-line:focus, .rd-editor textarea.rd-ed-line:focus-visible { border: 0; outline: 0; box-shadow: none; }
 
 .rd-find { width: 180px; height: 24px; }
-.rd-menu { position: fixed; z-index: 30; width: 240px; }
-/* A submenu opens to the right of its row (context-menus.html .cm-host and .cm-submenu). */
-.rd-menu .cm-host { position: relative; }
-.rd-menu .menu.cm-submenu { position: absolute; left: calc(100% + 3px); top: -5px; right: auto; z-index: 2; display: block; width: max-content; min-width: 196px; }
-.rd-menu .cm-host.is-up > .menu.cm-submenu, .rd-menu .menu.cm-submenu.is-up { top: auto; bottom: -5px; }
-.rd-menu .menu.cm-submenu .menu-item { cursor: pointer; white-space: nowrap; }
-.rd-menu .menu-item .sub-arrow { margin-left: auto; width: 12px; height: 12px; color: var(--ink-muted); }
-.rd-menu .menu-item[aria-disabled="true"] { cursor: default; }
-
 /* The pages are one column; a page that is not drawn yet is an empty slot of its size (ADR-0056 decision 13). */
 .rd-column { display: flex; flex-direction: column; align-items: center; }
 .rd-slot { flex: none; position: relative; }
