@@ -199,11 +199,9 @@ export async function seedReferencesParity(app: LibraryApp): Promise<void> {
 
 /** The states of files-manuscript-references.html that this application draws, by their address. */
 export const REFERENCES_STATES = [
-  "insert",
   "picker-figure",
   "picker-table",
   "picker-value",
-  "picker-passage",
   "inserted-figure",
   "complete",
   "complete-value",
@@ -216,8 +214,31 @@ const PICKERS: Record<string, string> = {
   "picker-figure": "Figure from an artifact…",
   "picker-table": "Table from a run…",
   "picker-value": "Value from the ledger…",
-  "picker-passage": "Passage from a source…",
 };
+
+/**
+ * The editor's context menu opened on the source, and its "Insert" submenu opened; the person has not yet chosen. By default the
+ * menu is opened by a right click past the end of the last line (the caret goes to the end of the text, where Ctrl+End puts it);
+ * with `atCaret` it is opened with the keyboard (Shift+F10) and the caret stays where the person put it.
+ */
+export async function openInsertSubmenu(page: Page, options: { atCaret?: boolean } = {}): Promise<void> {
+  if (options.atCaret) {
+    await page.getByRole("textbox", { name: /source$/ }).focus();
+    await page.keyboard.press("Shift+F10");
+  } else {
+    const line = page.getByRole("region", { name: "LaTeX source" }).locator(".view-line").last();
+    const box = await line.boundingBox();
+    if (!box) throw new Error("the editor draws no line");
+    await line.click({ button: "right", position: { x: box.width - 2, y: box.height / 2 } });
+  }
+  await page.getByRole("menuitem", { name: "Insert" }).click();
+}
+
+/** Insert > `item` through the context menu, as the owner's pages draw it. */
+export async function chooseInsert(page: Page, item: string, options: { atCaret?: boolean } = {}): Promise<void> {
+  await openInsertSubmenu(page, options);
+  await page.getByRole("menuitem", { name: item }).click();
+}
 
 /** The mockup's manuscript already inputs the definitions: the person has typed the line after \\documentclass (the preamble is line 1 here). */
 async function inputDefinitions(page: Page): Promise<void> {
@@ -234,19 +255,15 @@ async function inputDefinitions(page: Page): Promise<void> {
 export async function driveReferencesState(page: Page, state: ReferencesState): Promise<void> {
   const source = page.getByRole("textbox", { name: "main.tex source" });
   const pane = page.getByRole("region", { name: "LaTeX source" });
-  const insert = pane.getByRole("button", { name: "Insert" });
   await source.focus();
   await page.keyboard.press("Control+End");
-  if (state === "insert") await insert.click();
-  else if (state in PICKERS) {
-    await insert.click();
-    await pane.getByRole("menuitem", { name: PICKERS[state] as string }).click();
+  if (state in PICKERS) {
+    await chooseInsert(page, PICKERS[state] as string);
     await pane.getByRole("group").filter({ has: page.getByRole("combobox") }).waitFor();
   } else if (state === "inserted-figure" || state === "first-use") {
     // #inserted-figure is a manuscript that already inputs the definitions: the person has typed the line (the preamble is line 1 here).
     if (state === "inserted-figure") await inputDefinitions(page);
-    await insert.click();
-    await pane.getByRole("menuitem", { name: PICKERS["picker-figure"] as string }).click();
+    await chooseInsert(page, PICKERS["picker-figure"] as string);
     await pane.getByRole("combobox").press("Enter");
   } else if (state === "complete") {
     await inputDefinitions(page);

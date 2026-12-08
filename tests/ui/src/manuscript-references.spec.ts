@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { binOf, fakeLatexmk } from "./manuscript-build-fake.ts";
-import { seedReferencesParity } from "./manuscript-parity.ts";
+import { chooseInsert, openInsertSubmenu, seedReferencesParity } from "./manuscript-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 
 /**
@@ -25,7 +25,6 @@ const lines = async (page: Page) =>
 /** The editor's text with its white space removed: wrapped lines and no-break spaces do not matter to what is asked. */
 const flat = async (page: Page) => (await lines(page)).join("").replace(/\s+/g, "");
 const has = (text: string) => text.replace(/\s+/g, "");
-const insertButton = (page: Page) => page.getByRole("button", { name: "Insert" });
 
 async function open(page: Page, app: LibraryApp) {
   await seedReferencesParity(app);
@@ -35,27 +34,19 @@ async function open(page: Page, app: LibraryApp) {
   await expect(shown(page)).toContainText("Fatigue life of bonded joints");
 }
 
-async function picker(page: Page, item: string) {
-  await insertButton(page).click();
-  await page.getByRole("menuitem", { name: item }).click();
-}
+const picker = (page: Page, item: string) => chooseInsert(page, item, { atCaret: true });
 
-test("the Insert menu has the six items of the draft; citation and label say they are not available yet", async ({ page, app }) => {
+test("Insert is the submenu of the editor's context menu, with the five items of context-menus.html; citation and label say they are not available yet", async ({ page, app }) => {
   await open(page, app);
-  await insertButton(page).click();
-  const menu = page.getByRole("menu", { name: "Insert" });
-  await expect(menu.getByRole("menuitem")).toHaveText([
-    "Citation from the library…Ctrl+Alt+C",
-    "Reference to a label…",
-    "Value from the ledger…",
-    "Figure from an artifact…",
-    "Table from a run…",
-    "Passage from a source…",
-  ]);
-  await expect(menu.getByRole("menuitem", { name: /^Citation/ })).toHaveAttribute("aria-disabled", "true");
-  await expect(menu.getByRole("menuitem", { name: /^Reference to a label/ })).toHaveAttribute("aria-disabled", "true");
+  await openInsertSubmenu(page);
+  const items = page.getByRole("menuitem");
+  for (const name of ["Citation from the library…", "Reference to a label…", "Value from the ledger…", "Figure from an artifact…", "Table from a run…"])
+    await expect(items.filter({ hasText: name })).toHaveCount(1);
+  await expect(items.filter({ hasText: "Passage from a source" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Insert" })).toHaveCount(0);
+  await expect(items.filter({ hasText: /^Citation/ })).toHaveAttribute("aria-disabled", "true");
+  await expect(items.filter({ hasText: /^Reference to a label/ })).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Escape");
-  await expect(menu).toHaveCount(0);
 });
 
 test("the figure picker lists the kept figures with their states, the SVG insertable, and says what it will write", async ({ page, app }) => {
@@ -123,7 +114,7 @@ test("a second insertion does not add the line again", async ({ page, app }) => 
   expect(text.match(/kq-generated\/references/g)?.length).toBe(1);
 });
 
-test("the table, value and passage pickers: counts, states, reasons in the build's words", async ({ page, app }) => {
+test("the table and value pickers: counts, states, reasons in the build's words", async ({ page, app }) => {
   await open(page, app);
   await picker(page, "Table from a run…");
   let box = page.getByRole("group", { name: "Table from a run" });
@@ -131,6 +122,7 @@ test("the table, value and passage pickers: counts, states, reasons in the build
   await expect(box.getByRole("option", { name: /Residuals of the S–N fit/ })).toContainText("the table has 46 rows below the header and the limit is 40");
   await expect(box.getByRole("option", { name: /Basquin/ })).toContainText("3 rows, 4 columns");
   await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
 
   await picker(page, "Value from the ledger…");
   box = page.getByRole("group", { name: "Value from the ledger" });
@@ -139,14 +131,7 @@ test("the table, value and passage pickers: counts, states, reasons in the build
   await expect(box.getByRole("option", { name: /C-007\/interface_count/ })).toContainText("Drifted");
   await expect(box.getByRole("option", { name: /C-007\/interface_count/ })).toContainText("?? C-007/interface_count: drifted: claims/C-007.json differs from its admitted revision");
   await page.keyboard.press("Escape");
-
-  await picker(page, "Passage from a source…");
-  box = page.getByRole("group", { name: "Passage from a source" });
-  await expect(box.getByRole("status")).toContainText("3 passages. 2 can be inserted. The PDF shows the citation with its page; the quote is not printed.");
-  await expect(box.getByRole("option", { name: /Regripping|b = -0.092/ }).first()).toBeVisible();
-  await expect(box.getByRole("option", { name: /a project file/ })).toContainText("a passage of a project file has no citation key");
-  await expect(box.getByRole("option", { name: /PDF page 7/ })).toContainText("Cites with page");
-  await expect(box.getByRole("option", { name: /no PDF page/ })).toContainText("No page");
+  await expect(box).toHaveCount(0);
 });
 
 test("what is written is what the build's file holds: the saved file has the block and the line", async ({ page, app }) => {

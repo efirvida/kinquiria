@@ -20,10 +20,11 @@ import {
   useMissingDefinitions,
 } from "./definitions";
 import { useCitations, useOutline, useProposals } from "./hooks";
-import { InsertMenu } from "./InsertMenu";
+import { InsertPicker, insertItems } from "./InsertMenu";
 import { Outline } from "./Outline";
 import { PdfPane } from "./PdfPane";
 import { Proposals, waitingOf } from "./Proposals";
+import type { PickerKind } from "./references";
 import { Toolbar } from "./Toolbar";
 import type { Decision, Proposal } from "./types";
 
@@ -37,6 +38,8 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const name = baseName(path);
   const editor = useRef<TextEditorHandle>(null);
   const [line, setLine] = useState(1);
+  const [picker, setPicker] = useState<PickerKind>();
+  const items = useMemo(() => insertItems(setPicker), []);
   const { build: answered, serial, run } = useBuild(host, path);
   // What this computer has to build with: with no LaTeX environment the panel says so before anything is pressed.
   const [toolchain, setToolchain] = useState<Methods["manuscript.toolchain"]["result"]>();
@@ -212,7 +215,14 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
         <section className="pane" aria-label="LaTeX source">
           <div className="pane-head">
             <span className="path">{name}</span>
-            <InsertMenu host={host} onInsert={insert} />
+            {picker !== undefined && (
+              <InsertPicker
+                host={host}
+                kind={picker}
+                onInsert={insert}
+                onClose={() => setPicker(undefined)}
+              />
+            )}
             <span className="grow" />
             <button
               className="btn btn-ghost btn-icon btn-sm"
@@ -263,6 +273,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
                 wrap
                 label={`${name} source`}
                 handle={editor}
+                insertItems={items}
                 onChange={document.setText}
                 onSave={() => void document.save()}
                 onKey={cite.onKey}

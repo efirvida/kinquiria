@@ -90,7 +90,7 @@ const screens = [
   { screen: "files manuscript build", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#build" },
   // The build states (files-manuscript-build.html): a build that failed, was stopped at its limit, had no toolchain, is running, and worked.
   ...(["failed", "timeout", "unavailable", "building", "built", "built-unresolved", "built-notes"] as const).map((state) => ({ screen: `files manuscript build ${state}`, mockup: "files-manuscript-build.html", route: "#/files", mockupHash: `#${state}` })),
-  // Using references in the editor (files-manuscript-references.html, an agent draft): the Insert menu, its four pickers, an inserted figure, the completion, the line added to the preamble and the line missing.
+  // Using references in the editor (files-manuscript-references.html, an agent draft): the Insert submenu of the context menu, its three pickers, an inserted figure, the completion, the line added to the preamble and the line missing.
   ...REFERENCES_STATES.map((state) => ({ screen: `files manuscript references ${state}`, mockup: "files-manuscript-references.html", route: "#/files", mockupHash: `#${state}` })),
   { screen: "files manuscript agent", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#agent" },
   { screen: "map", mockup: "map.html", route: "#/map" },

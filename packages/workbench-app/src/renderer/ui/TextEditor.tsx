@@ -23,6 +23,8 @@ import "monaco-editor/editor/contrib/suggest/browser/suggestController";
 import "monaco-editor/editor/contrib/wordOperations/browser/wordOperations";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess";
 import "monaco-editor/features/find/register";
+import { MenuId, MenuRegistry } from "monaco-editor/platform/actions/common/actions";
+import { ContextKeyExpr } from "monaco-editor/platform/contextkey/common/contextkey";
 import { activeScheme, getAppearance } from "../appearance/appearance";
 import { monacoTheme } from "../appearance/schemes";
 
@@ -100,7 +102,24 @@ export interface TextEditorProps {
   complete?(source: string, cursor: number): Promise<EditorCompletions | undefined>;
   /** The editor exists and `handle` is set. */
   onReady?(): void;
+  /**
+   * Items of the context menu's "Insert" submenu (context-menus.html), after "Toggle comment". An item without `run` is drawn
+   * disabled: nothing behind it yet.
+   */
+  insertItems?: readonly InsertItem[];
 }
+
+export interface InsertItem {
+  id: string;
+  label: string;
+  /** The shortcut the mockup shows beside the label. */
+  hint?: string;
+  /** The keybinding that gives the hint (a Monaco `KeyMod | KeyCode`). */
+  keys?: number;
+  run?(): void;
+}
+
+const INSERT_SUBMENU = new MenuId("kq.insert");
 
 /** What a completion source offered at a caret: where the replaced text begins (an offset) and the names. */
 export interface EditorCompletions {
@@ -241,6 +260,40 @@ export function TextEditor(props: TextEditorProps) {
         accessibilitySupport: "auto",
       });
       editor.current = made;
+      const here = ContextKeyExpr.equals("editorId", made.getId());
+      const items = latest.current.insertItems ?? [];
+      for (const [index, item] of items.entries()) {
+        const precondition = item.run ? undefined : "false";
+        disposables.push(
+          made.addAction({
+            id: `kq.insert.${item.id}`,
+            label: item.label,
+            ...(precondition ? { precondition } : {}),
+            ...(item.keys ? { keybindings: [item.keys] } : {}),
+            run: () => latest.current.insertItems?.find((x) => x.id === item.id)?.run?.(),
+          }),
+          MenuRegistry.appendMenuItem(INSERT_SUBMENU, {
+            command: {
+              id: `${made.getId()}:kq.insert.${item.id}`,
+              title: item.label,
+              ...(item.run ? {} : { precondition: ContextKeyExpr.false() }),
+            },
+            when: here,
+            group: "1_insert",
+            order: index,
+          }),
+        );
+      }
+      if (items.length > 0)
+        disposables.push(
+          MenuRegistry.appendMenuItem(MenuId.EditorContext, {
+            submenu: INSERT_SUBMENU,
+            title: "Insert",
+            group: "9_cutcopypaste",
+            order: 100,
+            when: here,
+          }),
+        );
       if (cell)
         disposables.push(
           made.onDidContentSizeChange(({ contentHeight }) => {
