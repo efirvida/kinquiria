@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import {
   createLibrary,
   loadCatalogState,
@@ -30,13 +39,15 @@ beforeEach(() => {
   }
 });
 afterEach(() => rmSync(workspace, { recursive: true, force: true }));
-const yaml = () => join(workspace, "project.yaml");
+const yaml = () => layoutPath(workspace, "projectFile");
 const legacy = () => join(workspace, "libraries.json");
-const author = (libraries: unknown[], extra = "") =>
+const author = (libraries: unknown[], extra = "") => {
+  mkdirSync(layoutPath(workspace, "applicationFolder"), { recursive: true });
   writeFileSync(
     yaml(),
     `schema: kinquiria.project/1\nproject: { title: Mine }\nfuture: { keep: yes }\nlibraries: ${JSON.stringify(libraries)}\n${extra}`,
   );
+};
 
 test("YAML alone controls ordered selection and policies; sync keeps all authored fields", () => {
   author([

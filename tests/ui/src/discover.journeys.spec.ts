@@ -105,7 +105,7 @@ test.describe("Discover journeys", () => {
     await page.getByRole("button", { name: "Add a library to the path" }).click();
     await expect(page.getByRole("button", { name: "Add Thesis to the path" })).toBeVisible();
     // The project's path is the libraries listed in project.yaml.
-    const saved = readFileSync(join(app.fixture.projectDir, "project.yaml"), "utf8");
+    const saved = readFileSync(join(app.fixture.projectDir, ".kinquiria", "project.yaml"), "utf8");
     expect(saved).toMatch(/id: lab-shared/);
     expect(saved).not.toMatch(/id: (thesis|ghost)\b/);
   });

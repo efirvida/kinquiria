@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { layoutRelative } from "@kinquiria/core";
 import type { AgentScript } from "@kinquiria/driver";
 import { proposeInferredKeywords, recordExpansion, recordRun } from "@kinquiria/harness";
 import { importPdfFolder, ingestProviderJson } from "@kinquiria/library";
@@ -98,7 +99,7 @@ const readCalls: Calls = [
   ["library.retrieve", { query: "wave" }],
   ["import.folder.preview", { folder: "papers", libraryId: "thesis" }],
   ["files.tree", { dir: "papers", includeHidden: true }],
-  ["files.read", { path: "project.yaml", maxBytes: 4096 }],
+  ["files.read", { path: layoutRelative("projectFile"), maxBytes: 4096 }],
   ["manuscript.list", {}],
   ["manuscript.read", { path: "manuscript/main.tex" }],
   ["manuscript.proposals", { path: "manuscript/main.tex" }],

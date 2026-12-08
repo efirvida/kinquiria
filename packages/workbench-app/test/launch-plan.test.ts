@@ -24,7 +24,10 @@ test("a registry option alone does not open a project", () => {
   assert.equal(plan.registry, "/tmp/libraries.json");
 });
 
-test("a project is named by its project.yaml; its folder is accepted too", () => {
-  assert.equal(launchPlan(["/work/thesis/project.yaml"]).project, "/work/thesis");
+test("a project is named by its folder, never by the descriptor inside it", () => {
   assert.equal(launchPlan(["/work/thesis"]).project, "/work/thesis");
+  assert.equal(
+    launchPlan(["/work/thesis/.kinquiria/project.yaml"]).project,
+    "/work/thesis/.kinquiria/project.yaml",
+  );
 });

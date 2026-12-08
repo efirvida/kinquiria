@@ -6,18 +6,26 @@ import {
   realpathSync,
   renameSync,
   rmdirSync,
+  rmSync,
   statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// Resolve the server's existing harness dependency through its public package export. The app
-// does not declare a direct harness dependency, and must not depend on workspace/dist layout.
+// Resolve the server's existing harness and core dependencies through their public package exports. The app
+// does not declare a direct dependency on either, and must not depend on workspace/dist layout.
 const serverRequire = createRequire(import.meta.resolve("@kinquiria/workbench-server"));
+const {
+  layoutPath,
+  projectState,
+}: {
+  layoutPath(root: string, entry: "projectFile" | "applicationFolder"): string;
+  projectState(root: string): "project" | "legacy" | "none";
+} = await import(pathToFileURL(serverRequire.resolve("@kinquiria/core")).href);
 const {
   readProject,
   syncProject,
@@ -142,17 +150,14 @@ export function explicitProject(argv: string[], env: NodeJS.ProcessEnv): string 
     throw new Error("--project needs a folder");
   const path = at >= 0 ? argv[at + 1] : env.WORKBENCH_PROJECT;
   if (!path) return undefined;
-  // A project is named by its descriptor; a folder that holds one is accepted too.
-  const resolved = resolve(path);
-  return basename(resolved) === "project.yaml" ? dirname(resolved) : resolved;
+  // A project is a folder (ADR-0067 d.2): the person names the folder, never the descriptor inside it.
+  return resolve(path);
 }
 
-/** Put a project descriptor back as it was before an open that did not commit: absent, or its old text. */
-function restoreDescriptor(path: string, prior: string | null): void {
+/** Put a project descriptor back as it was before an open that did not commit. */
+function restoreDescriptor(path: string, prior: string): void {
   try {
-    if (prior === null) {
-      if (existsSync(path)) unlinkSync(path);
-    } else if (readFileSync(path, "utf8") !== prior) writeFileSync(path, prior);
+    if (!existsSync(path) || readFileSync(path, "utf8") !== prior) writeFileSync(path, prior);
   } catch {
     /* Best effort: the original failure is the one to report. */
   }
@@ -232,8 +237,22 @@ export function createProjectLifecycle(options: Options) {
       event: "project.preparing",
       data: { projectPath: canonical, stage: { stage: "libraries", status: "loading" } },
     });
-    const descriptor = join(canonical, "project.yaml");
-    const prior = existsSync(descriptor) ? readFileSync(descriptor, "utf8") : null;
+    // A project is a folder with the descriptor in the application's folder (ADR-0067 d.2). Nothing is written to
+    // a folder that is not one: a folder of the layout before ADR-0067 waits for its migration (L6), so a second
+    // descriptor is never made inside an old project.
+    const state = projectState(canonical);
+    if (state === "legacy")
+      throw new ProjectError(
+        "needs_migration",
+        "This project was made by an earlier version and needs to be migrated before it can be opened. Nothing in the folder was changed.",
+      );
+    if (state === "none")
+      throw new ProjectError(
+        "invalid_project",
+        "This folder is not a project: it has no project descriptor. Create a project in an empty folder, or open a project folder.",
+      );
+    const descriptor = layoutPath(canonical, "projectFile");
+    const prior = readFileSync(descriptor, "utf8");
     try {
       // Validate before either the server or synchronization can write anything.
       readProject(canonical);
@@ -430,14 +449,22 @@ export function createProjectLifecycle(options: Options) {
               throw new ProjectError("project_exists", "Project folder already exists");
             throw failure;
           }
+          // A new project is an empty folder with the application's folder and the descriptor in it, and nothing
+          // else (ADR-0067 d.5). Both are this call's own, so a failed open removes both and leaves nothing behind.
+          const created = layoutPath(path, "applicationFolder");
           try {
+            try {
+              syncProject({ workspace: path, registry: options.registry });
+            } catch (failure) {
+              throw new ProjectError("invalid_project", (failure as Error).message);
+            }
             return await open(path, signal);
           } catch (failure) {
-            // This call made the folder (open removed its descriptor); leave nothing for Retry to trip on.
             try {
+              rmSync(created, { recursive: true, force: true });
               rmdirSync(path);
             } catch {
-              /* Not empty or already gone: never remove anything else. */
+              /* The folder holds something else by now: never remove anything but what this call made. */
             }
             throw failure;
           }

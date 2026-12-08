@@ -81,7 +81,8 @@ function Workbench({
   const projectPath = project?.path;
   useEffect(() => {
     if (!projectPath || !files.data) return;
-    const empty = files.data.entries.every((entry) => entry.path === "project.yaml");
+    // The descriptor is in the hidden folder, which the tree never lists: an empty project has no entries.
+    const empty = files.data.entries.length === 0;
     if (!window.location.hash || empty) go(empty ? "start" : "library");
   }, [projectPath, files.data]);
   const route = useRoute();

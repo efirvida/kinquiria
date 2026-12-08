@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { createLibrary, loadCatalogState } from "@kinquiria/library";
 import { importWorks, writeProject } from "./index.js";
 
@@ -22,7 +23,7 @@ test("discovery admission obeys YAML read_only and ignores retained legacy after
       legacy,
       JSON.stringify({ resolution: ["papers"], policies: { papers: { read_only: false } } }),
     );
-    const yaml = join(workspace, "project.yaml");
+    const yaml = layoutPath(workspace, "projectFile");
     const before = [yaml, legacy, join(root, "library.json")].map((p) => readFileSync(p, "utf8"));
     const state = loadCatalogState(root).state;
     await assert.rejects(importWorks({ workspace, libraryRoot: "papers", keys: [] }), {

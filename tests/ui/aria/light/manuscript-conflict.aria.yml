@@ -38,7 +38,6 @@
     - treeitem "notes/" [level=1]
     - treeitem "papers/" [level=1]
     - treeitem "proposals/" [level=1]
-    - treeitem "project.yaml" [level=1]
   - text: Outline
   - list "Outline of main.tex":
     - listitem:

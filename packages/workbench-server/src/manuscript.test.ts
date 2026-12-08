@@ -7,6 +7,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { dirname, join } from "node:path";
 import { mock, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { layoutPath } from "@kinquiria/core";
 import { isResponse } from "./protocol.js";
 import type { Harness } from "./test-support.js";
 import { errorOf, withHarness } from "./test-support.js";
@@ -404,7 +405,7 @@ test("errors other than conflict carry no data", () =>
 test("list names the main manuscript when project.yaml has locations.manuscript, and not otherwise", () =>
   withHarness(async (h) => {
     assert.equal((await h.call("manuscript.list", {})).main, undefined);
-    const file = join(h.fixture.projectDir, "project.yaml");
+    const file = layoutPath(h.fixture.projectDir, "projectFile");
     await writeFile(
       file,
       `schema: kinquiria.project/1\nproject:\n  id: project-b7980a10\n  title: project\nlocations:\n  manuscript:\n    path: ${h.fixture.manuscript}\n`,

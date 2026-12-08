@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { WorkbenchEvent } from "@kinquiria/workbench-server/protocol";
 import { createProjectLifecycle } from "../src/main/project-lifecycle.ts";
+import { makeProject } from "./project-folder.ts";
 
 const snapshot = (path: string) => ({
   projectPath: path,
@@ -25,8 +26,8 @@ test("candidate progress is subscribed before prepare; only a validated snapshot
   const root = mkdtempSync(join(tmpdir(), "gs-prepare-lifecycle-"));
   const a = join(root, "A");
   const b = join(root, "B");
-  mkdirSync(a);
-  mkdirSync(b);
+  makeProject(a);
+  makeProject(b);
   const history = join(root, "user", "projects.json");
   const callbacks = new Map<string, (event: WorkbenchEvent) => void>();
   const requested: string[] = [];

@@ -46,7 +46,7 @@ export function Welcome({
             <Mark />
             <h1 className="lockup lockup-lg">{PRODUCT_NAME}</h1>
             <p className="tagline">
-              A research workbench that keeps track of what you know and why.
+              From first question to scientific work. Human-led. AI-assisted.
             </p>
             <div className="hero-actions">
               {/* biome-ignore lint/a11y/useValidAnchor: the mockup's hero action is an anchor to #/welcome. */}

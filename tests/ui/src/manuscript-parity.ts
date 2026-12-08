@@ -38,7 +38,7 @@ export async function seedManuscriptParity(app: LibraryApp): Promise<void> {
   await writeFile(join(folder, "sections", "results.tex"), RESULTS);
   await writeFile(join(folder, "sections", "methods.tex"), METHODS);
   await writeFile(join(folder, "refs.bib"), REFS);
-  const descriptor = join(app.fixture.projectDir, "project.yaml");
+  const descriptor = join(app.fixture.projectDir, ".kinquiria", "project.yaml");
   const yaml = await readFile(descriptor, "utf8");
   // The derived project.yaml names the manuscript folder; the researcher's main manuscript is a file (ADR-0025 decision 3).
   const named = yaml.replace(/(\n {2}manuscript:\n {4}path: )manuscript\n/, `$1${FOLDER}/main.tex\n`);

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createProjectLifecycle } from "../src/main/project-lifecycle.ts";
+import { makeProject } from "./project-folder.ts";
 
 function setup(t: import("node:test").TestContext) {
   const root = mkdtempSync(join(tmpdir(), "gs-project-boundary-"));
@@ -11,8 +12,8 @@ function setup(t: import("node:test").TestContext) {
   const registry = join(root, "user", "libraries.json");
   const a = join(root, "A");
   const b = join(root, "B");
-  mkdirSync(a);
-  mkdirSync(b);
+  makeProject(a);
+  makeProject(b);
   let respond: (path: string, method: string) => Promise<unknown> = async (path, method) =>
     method === "project.prepare"
       ? { projectPath: path, stages: [], records: [] }

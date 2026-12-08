@@ -1,4 +1,4 @@
-import { basename, dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -135,22 +135,6 @@ async function start(): Promise<void> {
       ...(dialogProjectDir ? { defaultPath: dialogProjectDir } : {}),
     });
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
-  });
-
-  // A project is opened by its descriptor: the person picks `project.yaml`, the window receives the folder that
-  // holds it (or null), so the file browser lands on the project and the rest of the app keeps working with folders.
-  ipcMain.handle("dialog.chooseProject", async (event) => {
-    if (event.sender !== window.webContents) return null;
-    const chosen = await dialog.showOpenDialog(window, {
-      properties: ["openFile"],
-      ...(dialogProjectDir ? { defaultPath: dialogProjectDir } : {}),
-      filters: [
-        { name: "Kinquiria project", extensions: ["yaml"] },
-        { name: "All files", extensions: ["*"] },
-      ],
-    });
-    const file = chosen.canceled ? undefined : chosen.filePaths[0];
-    return file !== undefined && basename(file) === "project.yaml" ? dirname(file) : null;
   });
 
   // Likewise for a file of references: the window asks, and receives a path or null.

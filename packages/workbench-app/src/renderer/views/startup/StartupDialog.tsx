@@ -87,10 +87,10 @@ export function StartupDialog({
   return (
     <dialog
       ref={dialog}
-      className="dialog startup-dialog"
+      className={`dialog startup-dialog${state.view === "loading" ? " is-loading" : ""}`}
       id="startup"
-      aria-labelledby="dialog-title"
-      aria-describedby="dialog-description"
+      aria-labelledby={state.view === "loading" ? "load-name" : "dialog-title"}
+      {...(state.view === "loading" ? {} : { "aria-describedby": "dialog-description" })}
       onCancel={(e) => e.preventDefault()}
     >
       <section className="proposed-surface" aria-label="Proposed startup surface">
@@ -142,7 +142,7 @@ export function StartupDialog({
                     </button>
                     <button className="btn" type="button" onClick={() => void choose(false)}>
                       <Icon name="folder-open" />
-                      Open folder…
+                      Open project…
                     </button>
                   </div>
                   <Recents
@@ -251,60 +251,44 @@ export function StartupDialog({
           )}
           {state.view === "loading" && (
             <div className="load-view">
-              <h3>{state.target?.name}</h3>
-              <p className="meta mono">{state.target?.path}</p>
-              <p role="status" className="descriptor-note">
-                {state.error ??
-                  (completed === 4
-                    ? "Ready to work."
-                    : `Loading ${phases.find(([id]) => !state.stages.some((s) => s.stage === id && s.status !== "loading"))?.[1].toLowerCase() ?? "project"}…`)}
-              </p>
-              <div
-                className="progress"
-                role="progressbar"
-                aria-label="Completed startup stages"
-                aria-valuemin={0}
-                aria-valuemax={4}
-                aria-valuenow={completed}
-                aria-valuetext={`${completed} of 4 stages complete`}
-              >
-                <span style={{ width: `${completed * 25}%` }} />
-              </div>
-              <ul className="phase-list">
-                {phases.map(([id, label]) => {
-                  const phase = state.stages.find((s) => s.stage === id);
-                  return (
-                    <li key={id}>
-                      <span>{label}</span>
-                      <span className={phase?.status === "loaded" ? "done" : ""}>
-                        {phase?.status === "loaded"
-                          ? "✓ Complete"
-                          : phase?.status === "unavailable"
-                            ? `Unavailable — ${phase.reason}`
-                            : phase?.status === "loading"
-                              ? state.error
-                                ? "! Failed"
-                                : "Loading"
-                              : "Waiting"}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="meta">
-                Metadata and saved records are prepared once for this workspace. PDF bodies and
-                notebook kernels load when needed.
-              </p>
-              <p className="meta">
-                {current
-                  ? `Cancelling keeps ${current.name} open.`
-                  : "Cancelling returns to Welcome."}
-              </p>
+              <h2 className="load-name" id="load-name">
+                {state.target?.name}
+              </h2>
+              {state.error === undefined ? (
+                <>
+                  <div
+                    className="progress"
+                    role="progressbar"
+                    aria-label={`Opening ${state.target?.name ?? ""}`}
+                    aria-valuemin={0}
+                    aria-valuemax={4}
+                    aria-valuenow={completed}
+                    aria-valuetext={`${completed} of 4`}
+                  >
+                    <span style={{ width: `${completed * 25}%` }} />
+                  </div>
+                  <p role="status" className="load-step">
+                    <span>{completed === 4 ? "Ready" : phases[completed]?.[1]}</span>
+                    <span className="load-count">{completed} / 4</span>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p role="alert" className="load-failed">
+                    Could not open this project
+                  </p>
+                  <p className="meta load-reason">{state.error}</p>
+                </>
+              )}
               <div className="card-actions">
-                <button className="btn" type="button" onClick={() => void controller.cancel()}>
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  onClick={() => void controller.cancel()}
+                >
                   Cancel
                 </button>
-                {state.error && (
+                {state.error !== undefined && (
                   <button
                     className="btn btn-primary"
                     type="button"

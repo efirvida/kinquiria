@@ -69,6 +69,7 @@ describe("project descriptor (ADR-0025)", () => {
   });
 
   it("round-trips through the file and keeps keys it does not know", () => {
+    mkdirSync(layoutPath(workspace, "applicationFolder"));
     writeFileSync(
       layoutPath(workspace, "projectFile"),
       `schema: ${PROJECT_SCHEMA}\nproject:\n  title: Fatigue\nfuture_thing:\n  keep: me\nlocations:\n  notes:\n    path: notes\n    description: Mine\n`,

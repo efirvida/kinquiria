@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { createDocumentService } from "./documents.js";
 import { InvalidParams, MethodError } from "./errors.js";
 import { validateParams, validateResult } from "./protocol.js";
@@ -21,7 +22,10 @@ async function withProject(
   }) => Promise<void>,
 ) {
   const dir = await mkdtemp(join(tmpdir(), "wb-viewers-"));
-  if (yaml !== undefined) await writeFile(join(dir, "project.yaml"), yaml);
+  if (yaml !== undefined) {
+    await mkdir(layoutPath(dir, "applicationFolder"), { recursive: true });
+    await writeFile(layoutPath(dir, "projectFile"), yaml);
+  }
   const changes: string[][] = [];
   const docs = createDocumentService({
     projectDir: dir,
@@ -39,7 +43,7 @@ async function withProject(
   }
 }
 
-const yamlOf = (dir: string) => readFile(join(dir, "project.yaml"), "utf8");
+const yamlOf = (dir: string) => readFile(layoutPath(dir, "projectFile"), "utf8");
 
 test("no project.yaml, or none of the keys: no associations and no problem", async () => {
   await withProject(undefined, async ({ dir }) => {
@@ -66,7 +70,9 @@ test("set adds to the front, replaces the viewer of an equal glob in place, and 
     await viewers.set({ glob: "notes/*.md", remove: true });
     await viewers.set({ glob: "*.dat", remove: true });
     assert.equal(await yamlOf(dir), HEAD, "an empty list leaves no key behind");
-    assert.ok(changes.length >= 4 && changes.every((c) => c.includes("project.yaml")));
+    assert.ok(
+      changes.length >= 4 && changes.every((c) => c.includes(layoutRelative("projectFile"))),
+    );
   });
 });
 
@@ -179,7 +185,8 @@ test("a project.yaml that is a symlink out of the project is not edited", async 
   const outside = await mkdtemp(join(tmpdir(), "wb-viewers-out-"));
   try {
     await writeFile(join(outside, "p.yaml"), HEAD);
-    await symlink(join(outside, "p.yaml"), join(dir, "project.yaml"));
+    await mkdir(layoutPath(dir, "applicationFolder"));
+    await symlink(join(outside, "p.yaml"), layoutPath(dir, "projectFile"));
     await mkdir(join(dir, "x"));
     const docs = createDocumentService({ projectDir: dir, changed: () => undefined });
     const viewers = createViewerSettings({ projectDir: dir, documents: docs });
@@ -212,10 +219,11 @@ test("manuscript.build with no path builds locations.manuscript; without one it 
     });
     assert.equal((await service.build({})).status, "toolchain_unavailable");
     assert.equal((await service.build({ path: "paper/main.tex" })).status, "toolchain_unavailable");
-    await writeFile(join(dir, "project.yaml"), HEAD);
+    await mkdir(layoutPath(dir, "applicationFolder"), { recursive: true });
+    await writeFile(layoutPath(dir, "projectFile"), HEAD);
     await assert.rejects(service.build({}), InvalidParams);
     await writeFile(
-      join(dir, "project.yaml"),
+      layoutPath(dir, "projectFile"),
       `${HEAD}locations:\n  manuscript:\n    path: paper/gone.tex\n`,
     );
     await assert.rejects(service.build({}), MethodError);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { recordRun } from "@kinquiria/harness";
 import { type Methods, validateEvent, validateResult, type WorkbenchResponse } from "./protocol.js";
 import { withHarness } from "./test-support.js";
@@ -97,7 +98,7 @@ test("preparation loads real library pages/details, persisted runs, saved search
 
 test("new snapshots reflect mutations and descriptor path saves preserve unknown metadata without research content", () =>
   withHarness(async ({ raw, call, fixture }) => {
-    const file = join(fixture.projectDir, "project.yaml");
+    const file = layoutPath(fixture.projectDir, "projectFile");
     writeFileSync(file, readFileSync(file, "utf8") + "custom_key: retained\n");
     mkdirSync(join(fixture.projectDir, "ledger"));
     await call("library.path.save", { resolution: ["thesis"] });

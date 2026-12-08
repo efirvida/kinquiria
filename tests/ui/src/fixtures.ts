@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fixturePath, sha256 } from "./checks.ts";
 
@@ -90,4 +92,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes("--capture")) await capture();
   else if (process.argv.includes("--download")) await download();
   else console.log(`Verified ${(await verifyFixtures()).length} fixtures`);
+}
+
+/** A project folder as ADR-0067 d.2 defines it: the descriptor sits in the application's hidden folder. */
+export function makeProjectFolder(path: string, title: string = basename(path)): string {
+  mkdirSync(join(path, ".kinquiria"), { recursive: true });
+  writeFileSync(
+    join(path, ".kinquiria", "project.yaml"),
+    `schema: kinquiria.project/1\nproject:\n  id: ${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-0001\n  title: ${title}\n`,
+  );
+  return path;
 }

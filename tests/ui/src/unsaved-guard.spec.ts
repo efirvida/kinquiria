@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, expect, type Page } from "@playwright/test";
-import { root } from "./fixtures.ts";
+import { makeProjectFolder, root } from "./fixtures.ts";
 import type { Kernel, NbOutput } from "@kinquiria/workbench-server";
 import { openApp, test } from "./library-app.ts";
 import { openEditor } from "./notebook-cells.ts";
@@ -119,7 +119,7 @@ interface Desktop {
 
 async function launch(): Promise<Desktop> {
   const dir = await mkdtemp(join(tmpdir(), "wb-unsaved-guard-"));
-  const projectDir = join(dir, "study");
+  const projectDir = makeProjectFolder(join(dir, "study"));
   mkdirSync(join(projectDir, "analysis"), { recursive: true });
   mkdirSync(join(projectDir, "maps"), { recursive: true });
   writeFileSync(join(projectDir, "notes.txt"), "notes line\n");

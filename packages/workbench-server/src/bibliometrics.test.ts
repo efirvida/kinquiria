@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { readProject, writeProject } from "@kinquiria/harness";
 import {
   admitImport,
@@ -71,7 +72,7 @@ function unchanged(fixture: {
 }) {
   const before = {
     libraries: [tree(fixture.thesisRoot), tree(fixture.labRoot)],
-    yaml: readFileSync(join(fixture.projectDir, "project.yaml")),
+    yaml: readFileSync(layoutPath(fixture.projectDir, "projectFile")),
     registry: readFileSync(fixture.registry),
     catalogs: [fixture.thesisRoot, fixture.labRoot].map((root) =>
       LibraryCatalog.open(root).snapshot(),
@@ -81,7 +82,7 @@ function unchanged(fixture: {
     assert.deepEqual(
       {
         libraries: [tree(fixture.thesisRoot), tree(fixture.labRoot)],
-        yaml: readFileSync(join(fixture.projectDir, "project.yaml")),
+        yaml: readFileSync(layoutPath(fixture.projectDir, "projectFile")),
         registry: readFileSync(fixture.registry),
         catalogs: [fixture.thesisRoot, fixture.labRoot].map((root) =>
           LibraryCatalog.open(root).snapshot(),
@@ -150,7 +151,7 @@ test("project aggregate reads only YAML-selected libraries and reports unavailab
         defined(defined(project.libraries)[1]),
       ],
     });
-    const yamlBefore = readFileSync(join(fixture.projectDir, "project.yaml"));
+    const yamlBefore = readFileSync(layoutPath(fixture.projectDir, "projectFile"));
     const check = unchanged(fixture),
       beforeEvents = events.length;
     try {
@@ -186,7 +187,7 @@ test("project aggregate reads only YAML-selected libraries and reports unavailab
       );
     } finally {
       check();
-      assert.deepEqual(readFileSync(join(fixture.projectDir, "project.yaml")), yamlBefore);
+      assert.deepEqual(readFileSync(layoutPath(fixture.projectDir, "projectFile")), yamlBefore);
       assert.equal(events.length, beforeEvents);
     }
   }));
@@ -307,7 +308,7 @@ test("project dashboard rejects a catalog that exceeds the aggregate interactive
 
 test("project aggregate params reject unqualified collections, partial dimensions and inapplicable network entities before reading project config", () =>
   withDashboardHarness(async ({ fixture, raw, events }) => {
-    writeFileSync(join(fixture.projectDir, "project.yaml"), "schema: [broken\\n");
+    writeFileSync(layoutPath(fixture.projectDir, "projectFile"), "schema: [broken\\n");
     const check = unchanged(fixture),
       beforeEvents = events.length;
     const cases: readonly [string, unknown, string][] = [

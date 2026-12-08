@@ -46,7 +46,6 @@
       - img "modified"
     - treeitem "papers/" [level=1]
     - treeitem "proposals/" [level=1]
-    - treeitem "project.yaml" [level=1]
   - text: Modified 0 New 0
 - main "File viewer":
   - tablist "Open files":

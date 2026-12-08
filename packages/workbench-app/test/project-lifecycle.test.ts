@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -54,9 +62,20 @@ async function fixture(t: import("node:test").TestContext) {
     assert.equal(response.ok, true, JSON.stringify(response));
     return (response as { result: T }).result;
   };
-  const folder = (name: string) => {
+  /** A folder that is not a project: no descriptor, nothing in it. */
+  const plain = (name: string) => {
     const path = join(root, name);
     mkdirSync(path);
+    return path;
+  };
+  /** A project: a folder with the descriptor in the application's folder (ADR-0067 d.2). */
+  const folder = (name: string) => {
+    const path = plain(name);
+    mkdirSync(join(path, ".kinquiria"));
+    writeFileSync(
+      join(path, ".kinquiria", "project.yaml"),
+      `schema: kinquiria.project/1\nproject:\n  id: ${name.toLowerCase()}-0001\n  title: ${name}\n`,
+    );
     return path;
   };
   return {
@@ -67,6 +86,7 @@ async function fixture(t: import("node:test").TestContext) {
     call,
     ok,
     folder,
+    plain,
     closed,
     started,
     listeners,
@@ -107,9 +127,7 @@ test("first launch has no cwd project; explicit flags/env and isolated history l
   assert.equal(explicitProject(["--project", f.root], { WORKBENCH_PROJECT: "/other" }), f.root);
   assert.equal(explicitProject([], { WORKBENCH_PROJECT: f.root }), f.root);
   assert.throws(() => explicitProject(["--project"], {}), /--project needs a folder/);
-  // The descriptor names the project: its folder is what opens.
-  assert.equal(explicitProject(["--project", join(f.root, "project.yaml")], {}), f.root);
-  assert.equal(explicitProject([], { WORKBENCH_PROJECT: join(f.root, "project.yaml") }), f.root);
+  // A project is named by its folder.
   assert.equal(projectHistoryPath({ WORKBENCH_REGISTRY: f.registry }, "/unused"), f.history);
   assert.equal(
     projectHistoryPath({ KINQUIRIA_HOME: f.root }, "/unused"),
@@ -128,12 +146,12 @@ test("create writes a validated descriptor, open syncs locations, history restor
   const created = await f.ok("project.create", { parent: f.root, name: "Research" });
   const path = join(f.root, "Research");
   assert.equal(created.active.path, path);
-  const descriptor = readFileSync(join(path, "project.yaml"), "utf8");
+  const descriptor = readFileSync(join(path, ".kinquiria", "project.yaml"), "utf8");
   assert.match(descriptor, /schema: kinquiria.project\/1/);
   assert.match(descriptor, /title: Research/);
   mkdirSync(join(path, "notes"));
   await f.ok("project.open", { path });
-  assert.match(readFileSync(join(path, "project.yaml"), "utf8"), /notes:/);
+  assert.match(readFileSync(join(path, ".kinquiria", "project.yaml"), "utf8"), /notes:/);
   assert.equal((await f.ok("project.session")).recent.length, 1);
   const other = createProjectLifecycle({
     history: f.history,
@@ -165,7 +183,7 @@ test("invalid IPC params, traversal names, existing folders and broken descripto
   await f.ok("project.create", { parent: f.root, name: "Good" });
   const before = await f.ok("project.session");
   const history = readFileSync(f.history, "utf8");
-  const good = readFileSync(join(f.root, "Good", "project.yaml"), "utf8");
+  const good = readFileSync(join(f.root, "Good", ".kinquiria", "project.yaml"), "utf8");
   failure(
     await f.call("project.open", { path: 1 }),
     "invalid_params",
@@ -192,14 +210,14 @@ test("invalid IPC params, traversal names, existing folders and broken descripto
   );
   const bad = f.folder("Bad");
   const broken = "schema: kinquiria.project/99\nproject:\n  title: Future\n";
-  writeFileSync(join(bad, "project.yaml"), broken);
+  writeFileSync(join(bad, ".kinquiria", "project.yaml"), broken);
   failure(
     await f.call("project.open", { path: bad }),
     "invalid_project",
     "project.yaml schema kinquiria.project/99 is not supported (this app reads kinquiria.project/1)",
   );
-  assert.equal(readFileSync(join(bad, "project.yaml"), "utf8"), broken);
-  assert.equal(readFileSync(join(f.root, "Good", "project.yaml"), "utf8"), good);
+  assert.equal(readFileSync(join(bad, ".kinquiria", "project.yaml"), "utf8"), broken);
+  assert.equal(readFileSync(join(f.root, "Good", ".kinquiria", "project.yaml"), "utf8"), good);
   assert.equal(readFileSync(f.history, "utf8"), history);
   assert.deepEqual(await f.ok("project.session"), before);
   assert.deepEqual(await f.ok("files.tree"), { path: join(f.root, "Good") });
@@ -329,30 +347,77 @@ test("a create whose open fails or is cancelled removes only what it made, so Re
     "project_exists",
     "Project folder already exists",
   );
-  assert.equal(existsSync(join(f.root, "Gone", "project.yaml")), true);
+  assert.equal(existsSync(join(f.root, "Gone", ".kinquiria", "project.yaml")), true);
 });
 
-test("a failed or cancelled open leaves no descriptor it created and restores one it changed", async (t) => {
+test("a failed open restores the descriptor it changed and writes nothing else", async (t) => {
   const f = await fixture(t);
-  const plain = f.folder("Plain");
-  f.prepare(async () => {
-    throw new Error("startup failed");
-  });
-  failure(await f.call("project.open", { path: plain }), "project_failed", "startup failed");
-  assert.equal(existsSync(join(plain, "project.yaml")), false);
-
-  f.prepare(async () => {});
-  await f.ok("project.open", { path: plain });
   const described = f.folder("Described");
+  const file = join(described, ".kinquiria", "project.yaml");
   const original = "schema: kinquiria.project/1\nproject:\n  title: Mine\n";
-  writeFileSync(join(described, "project.yaml"), original);
+  writeFileSync(file, original);
   mkdirSync(join(described, "notes"));
   f.prepare(async () => {
     throw new Error("startup failed");
   });
   failure(await f.call("project.open", { path: described }), "project_failed", "startup failed");
-  assert.equal(readFileSync(join(described, "project.yaml"), "utf8"), original);
-  assert.equal(existsSync(join(plain, "project.yaml")), true);
+  assert.equal(readFileSync(file, "utf8"), original);
+});
+
+test("a folder that is not a project is not made one by opening it", async (t) => {
+  const f = await fixture(t);
+  const plain = f.plain("Plain");
+  writeFileSync(join(plain, "paper.tex"), "x");
+  failure(
+    await f.call("project.open", { path: plain }),
+    "invalid_project",
+    "This folder is not a project: it has no project descriptor. Create a project in an empty folder, or open a project folder.",
+  );
+  assert.deepEqual(readdirSync(plain), ["paper.tex"]);
+  assert.equal(f.started.length, 0);
+  assert.equal((await f.ok("project.session")).recent.length, 0);
+});
+
+test("a project of the layout before ADR-0067 is answered with a migration message and not touched", async (t) => {
+  const f = await fixture(t);
+  const old = f.plain("Old");
+  writeFileSync(join(old, "project.yaml"), "schema: kinquiria.project/1\nproject:\n  title: Old\n");
+  mkdirSync(join(old, ".workbench"));
+  const hidden = f.plain("OnlyHidden");
+  mkdirSync(join(hidden, ".workbench"));
+  for (const path of [old, hidden]) {
+    const before = readdirSync(path).sort();
+    failure(
+      await f.call("project.open", { path }),
+      "needs_migration",
+      "This project was made by an earlier version and needs to be migrated before it can be opened. Nothing in the folder was changed.",
+    );
+    assert.deepEqual(readdirSync(path).sort(), before);
+  }
+  assert.equal(existsSync(join(old, ".kinquiria")), false);
+  assert.equal(f.started.length, 0);
+});
+
+test("a new project is an empty folder holding only the application's folder", async (t) => {
+  const f = await fixture(t);
+  await f.ok("project.create", { parent: f.root, name: "Fresh" });
+  const path = join(f.root, "Fresh");
+  assert.deepEqual(readdirSync(path), [".kinquiria"]);
+  assert.deepEqual(readdirSync(join(path, ".kinquiria")), ["project.yaml"]);
+  failure(
+    await f.call("project.create", { parent: f.root, name: "Fresh" }),
+    "project_exists",
+    "Project folder already exists",
+  );
+  f.prepare(async () => {
+    throw new Error("startup failed");
+  });
+  failure(
+    await f.call("project.create", { parent: f.root, name: "Failed" }),
+    "project_failed",
+    "startup failed",
+  );
+  assert.equal(existsSync(join(f.root, "Failed")), false);
 });
 
 test("project.changed is emitted before the previous project finishes closing", async (t) => {

@@ -8,7 +8,7 @@ import { applyAllowlist, compare, inventory, validateAllowlist, type HonestUnava
 import { startServer } from "./server.ts";
 import { captureWindow, chooseNativeFolder, gatePreparation, launchStartup, releasePreparation, startupPage } from "./startup-electron.ts";
 
-export const STARTUP_PARITY_STATES = ["selector", "welcome", "form", "loading", "start"] as const;
+export const STARTUP_PARITY_STATES = ["selector", "welcome", "form", "loading", "failed", "start"] as const;
 
 // These are additional mapped states, not a weaker startup-specific comparator.
 test("parity startup welcome selector form loading and start in real Electron", async ({ browser }, info) => {
@@ -65,6 +65,14 @@ test("parity startup welcome selector form loading and start in real Electron", 
     await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await mockup.evaluate("load(['Untitled study','/research/untitled-study']);");
     await take("loading");
+    // A project that could not be opened: startup-failed.html, an agent draft of the owner's loading card.
+    await releasePreparation(app, "The project descriptor needs schema: kinquiria.project/1.");
+    await expect(page.getByRole("alert").filter({ hasText: "Could not open this project" })).toBeVisible();
+    await mockup.goto(`${server.origin}/mockups/startup-failed.html#failed`);
+    await mockup.evaluate((theme) => { document.documentElement.dataset.theme = theme; document.querySelectorAll('.prototype').forEach((el) => el.remove()); }, info.project.name);
+    await take("failed");
+    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await releasePreparation(app);
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
     await mockup.goto(`${server.origin}/mockups/start.html?theme=${info.project.name}`);

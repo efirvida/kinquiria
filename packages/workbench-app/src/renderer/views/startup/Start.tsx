@@ -92,7 +92,7 @@ export function Start({ project }: { project: Project }) {
   const [prompt, setPrompt] = useState("");
   const [filter, setFilter] = useState("All");
   const files = useRequest("files.tree", {});
-  const empty = files.data?.entries.every((entry) => entry.path === "project.yaml") ?? true;
+  const empty = files.data === undefined || files.data.entries.length === 0;
   // A project that has files is not a Start project (the same rule App follows when it opens).
   useEffect(() => {
     if (!empty) go("library");

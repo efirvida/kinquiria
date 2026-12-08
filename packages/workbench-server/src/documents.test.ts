@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { createDocumentService, revisionOf } from "./documents.js";
 import { InvalidParams, MethodError } from "./errors.js";
 import { emptyNotebook, serializeNotebook } from "./ipynb.js";
@@ -506,8 +507,9 @@ test("files.read2 reports the viewer: default, then the manuscript location, the
     assert.equal((await of("x.dat")).format, "text");
     assert.equal((await of("b.bin")).viewer, "binary");
 
+    await mkdir(layoutPath(dir, "applicationFolder"), { recursive: true });
     await writeFile(
-      join(dir, "project.yaml"),
+      layoutPath(dir, "projectFile"),
       `${PROJECT}locations:\n  manuscript:\n    path: paper/main.md\nviewers:\n  - glob: "*.dat"\n    viewer: csv\n  - glob: "*.{"\n    viewer: text\n  - glob: "*.bin"\n    viewer: text\n`,
     );
     const main = await of("paper/main.md");
@@ -536,7 +538,8 @@ test("files.read2 reports the viewer: default, then the manuscript location, the
 
 test("a project.yaml that does not parse does not stop a read: defaults and a problem", async () => {
   await withProject(async ({ dir, docs }) => {
-    await writeFile(join(dir, "project.yaml"), "schema: kinquiria.project/9\n");
+    await mkdir(layoutPath(dir, "applicationFolder"), { recursive: true });
+    await writeFile(layoutPath(dir, "projectFile"), "schema: kinquiria.project/9\n");
     await writeFile(join(dir, "n.md"), "x");
     const result = await docs.read({ path: "n.md" });
     assert.equal(result.viewer, "markdown");

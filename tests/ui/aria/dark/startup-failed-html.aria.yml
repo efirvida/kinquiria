@@ -1,0 +1,60 @@
+- banner:
+  - text: Kinquiria
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Dark"'
+- main "Welcome":
+  - heading "Kinquiria" [level=1]
+  - paragraph: From first question to scientific work. Human-led. AI-assisted.
+  - link "New project…":
+    - /url: start.html
+  - button "Open project…"
+  - region "Recent projects":
+    - heading "Recent projects" [level=2]
+    - button "Clear list"
+    - list "Recent projects":
+      - listitem:
+        - link /Blade fatigue study ~\/research\/blade-fatigue-study \d+ references · 3 manuscripts Today, \d+:\d+/:
+          - /url: files.html
+      - listitem:
+        - button /Sepsis biomarkers review ~\/research\/sepsis-biomarkers \d+ references · 1 manuscript Yesterday/
+      - listitem:
+        - button /Sulfide electrolytes ~\/research\/sulfide-electrolytes \d+ references · 2 notebooks Oct \d+/
+      - listitem:
+        - button /SST trend analysis ~\/work\/sst-trend \d+ references · 1 notebook Oct \d+/
+      - listitem:
+        - button /Cash transfers meta-analysis ~\/work\/cash-transfers \d+ references · 1 manuscript Sep \d+/
+  - complementary "Getting ready":
+    - heading "Getting ready" [level=2]
+    - paragraph: 2 of 3 required steps done. You can open a project while the rest finishes.
+    - list:
+      - listitem:
+        - paragraph: Connect a model provider (done)
+        - paragraph: Anthropic · key kept in your system keychain
+      - listitem:
+        - paragraph: "/Base environment: Python \\d+\\.\\d+, R 4\\.4 \\(in progress\\)/"
+        - paragraph: Downloading from conda-forge · about 2 min left
+        - progressbar "Base environment setup"
+        - text: /\d+%/
+      - listitem:
+        - paragraph: "Sandbox: bubblewrap found (done)"
+        - paragraph: Commands and kernels run isolated Linux
+      - listitem:
+        - paragraph:
+          - text: "Optional: TeX Live for documents that need"
+          - code: "--shell-escape"
+          - text: (not installed)
+        - paragraph: Not installed. Most documents build with Tectonic.
+        - button "Install…"
+- contentinfo "Status bar":
+  - button "Kinquiria 0.4.0"
+  - link "2 running":
+    - /url: notifications.html
+  - button "Up to date · checked just now"
+- dialog "Untitled study":
+  - region "Proposed startup surface":
+    - button "Close"
+    - heading "Untitled study" [level=2]
+    - alert: Could not open this project
+    - paragraph: "The project descriptor needs schema: kinquiria.project/1."
+    - button "Cancel"
+    - button "Retry"

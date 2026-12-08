@@ -231,6 +231,13 @@
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
   },
   {
+    "screen": "start",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
+  },
+  {
     "screen": "keywords",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",

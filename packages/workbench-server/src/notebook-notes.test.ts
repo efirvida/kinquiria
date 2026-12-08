@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { parseNote } from "@kinquiria/core";
+import { layoutPath, parseNote } from "@kinquiria/core";
 import { PROJECT_SCHEMA } from "@kinquiria/harness";
 import type { NbCell, NbOutput } from "./ipynb.js";
 import {
@@ -326,13 +326,14 @@ describe("who answers for a note", () => {
       assert.equal(noteOrigin(folder).project, basename(folder));
       assert.match(noteOrigin(folder).actor.id, /^human:./);
       assert.deepEqual(noteOrigin(folder, "human:ada").actor, { id: "human:ada" });
+      mkdirSync(layoutPath(folder, "applicationFolder"));
       writeFileSync(
-        join(folder, "project.yaml"),
+        layoutPath(folder, "projectFile"),
         `schema: ${PROJECT_SCHEMA}\nproject:\n  id: fatigue-thesis\n  title: Fatigue\n`,
       );
       assert.equal(noteOrigin(folder).project, "fatigue-thesis");
       // A descriptor that cannot be read does not stop a note from being made.
-      writeFileSync(join(folder, "project.yaml"), "project: [broken");
+      writeFileSync(layoutPath(folder, "projectFile"), "project: [broken");
       assert.equal(noteOrigin(folder).project, basename(folder));
     } finally {
       rmSync(folder, { recursive: true, force: true });

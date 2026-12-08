@@ -6,9 +6,11 @@ import { join } from "node:path";
  * Callers ask for an entry; none of them writes `notes/` or `.workbench/` as a string.
  *
  * Two tables of the same entries exist on purpose. `LEGACY_LAYOUT` is the layout of the projects made before
- * ADR-0067; `ADOPTED_LAYOUT` is the layout the ADR decides. `ACTIVE` says which one the code uses. Moving to the
- * ADR's layout is: set `ACTIVE = ADOPTED_LAYOUT`, and ship the migration (L6), which moves every entry from its
- * `LEGACY_LAYOUT` path to its `ADOPTED_LAYOUT` path. Nothing else in the code changes.
+ * ADR-0067; `ADOPTED_LAYOUT` is the layout the ADR decides. `ACTIVE` is what the code uses: the legacy path of
+ * every entry, except the entries listed in `ADOPTED_ENTRIES`, which take their adopted path. Each unit of
+ * phase L that rewrites the consumers of some entries adds them to that list (one line, tested); when the list
+ * holds every entry, `ACTIVE` is `ADOPTED_LAYOUT` and the migration (L6), which moves every entry from its
+ * `LEGACY_LAYOUT` path to its `ADOPTED_LAYOUT` path, has nothing left to wait for.
  *
  * Paths are project-relative with `/`, never absolute, so they can be stored and compared.
  */
@@ -108,8 +110,30 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   keptOutputRecords: ".kinquiria/kept-outputs",
 });
 
-/** The layout the code uses. The one line that moves the application to ADR-0067's layout. */
-const ACTIVE: LayoutTable = LEGACY_LAYOUT;
+/**
+ * The entries already moved to the adopted layout. L2: the folder and the descriptor (a project is a folder with
+ * `.kinquiria/project.yaml`, ADR-0067 d.2). The others follow with their units (L3 notes, L4/L5, L7).
+ */
+export const ADOPTED_ENTRIES: readonly LayoutEntry[] = Object.freeze([
+  "applicationFolder",
+  "projectFile",
+]);
+
+/** A table that takes the adopted path for the entries named, and the legacy path for the rest. */
+export function composeLayout(adopted: readonly LayoutEntry[]): LayoutTable {
+  const moved = new Set(adopted);
+  return Object.freeze(
+    Object.fromEntries(
+      (Object.keys(LEGACY_LAYOUT) as LayoutEntry[]).map((entry) => [
+        entry,
+        moved.has(entry) ? ADOPTED_LAYOUT[entry] : LEGACY_LAYOUT[entry],
+      ]),
+    ) as unknown as LayoutTable,
+  );
+}
+
+/** The layout the code uses. */
+const ACTIVE: LayoutTable = composeLayout(ADOPTED_ENTRIES);
 
 export const LAYOUT_ENTRIES = Object.freeze(Object.keys(LEGACY_LAYOUT) as LayoutEntry[]);
 

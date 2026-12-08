@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import {
   type EngramMemory,
   memoryLine,
@@ -84,8 +85,9 @@ describe("agent memory (ADR-0024)", () => {
     const bare = mkdtempSync(join(tmpdir(), "mem-bare-"));
     try {
       assert.deepEqual(Object.keys(openMemory(bare)), ["status", "reason"]);
+      mkdirSync(layoutPath(bare, "applicationFolder"));
       writeFileSync(
-        join(bare, "project.yaml"),
+        layoutPath(bare, "projectFile"),
         `schema: ${PROJECT_SCHEMA}\nproject:\n  title: x\n`,
       );
       assert.match(String((openMemory(bare) as { reason: string }).reason), /project id/);

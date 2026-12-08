@@ -1,6 +1,7 @@
 @import url("../../../../docs/design/mockups/welcome.css");
 
 @import url("../../../../docs/design/mockups/startup.css");
+@import url("../../../../docs/design/mockups/startup-failed.css");
 
 /* Start: the original start.html stylesheet, scoped by its screen classes. */
 .start { flex: 1; min-height: 0; overflow: auto; display: flex; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build and open the workbench in one command: `pnpm ui [path/to/project.yaml] [options]`.
+// Build and open the workbench in one command: `pnpm ui [path/to/project] [options]`.
 // With no project, the app opens on its Welcome screen and loads nothing by itself.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -13,10 +13,10 @@ const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 
 if (flag("--help") || flag("-h")) {
-  console.log(`Usage: pnpm ui [path/to/project.yaml] [options]
+  console.log(`Usage: pnpm ui [path/to/project] [options]
 
-  project.yaml   The project to open (its folder is accepted too). Without it, the app opens on Welcome and no project
-                 is loaded.
+  project        The project folder to open (a folder with .kinquiria/project.yaml). Without it, the app opens on
+                 Welcome and no project is loaded.
   --agent        Replay the recorded demo agent script (no model is called).
   --no-build     Skip the build and start what is already in dist/.
   --registry F   Libraries file (default: the data folder's, ~/.kinquiria/libraries.json).`);
@@ -48,6 +48,6 @@ if (flag("--agent")) {
 }
 
 console.log(
-  `${project ? `Opening ${join(project, "project.yaml")}` : "Opening Welcome"}${env.WORKBENCH_AGENT_SCRIPT ? " with the demo agent" : ""}`,
+  `${project ? `Opening ${project}` : "Opening Welcome"}${env.WORKBENCH_AGENT_SCRIPT ? " with the demo agent" : ""}`,
 );
 run("pnpm", ["--filter", "@kinquiria/workbench-app", "start"], { env });

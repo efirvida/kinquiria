@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { readProject, writeProject } from "@kinquiria/harness";
 import {
   admitImport,
@@ -221,7 +222,7 @@ test("library.path.save writes the order and policies, validates, and leaves a r
       ["lab-shared", "thesis"],
     );
     assert.deepEqual(saved.path[1]?.policy, { share: "never" });
-    const file = join(fixture.projectDir, "project.yaml");
+    const file = layoutPath(fixture.projectDir, "projectFile");
     const written = readFileSync(file, "utf8");
     assert.deepEqual(
       readProject(fixture.projectDir)?.libraries?.map((l) => l.id),
@@ -231,7 +232,7 @@ test("library.path.save writes the order and policies, validates, and leaves a r
     assert.equal((await call("library.sources", {})).rows[0]?.qualifiedRef, "lab-shared:S-0001");
     const announced = events.filter((e) => e.event === "library.changed");
     assert.deepEqual(announced, [{ event: "library.changed", data: { libraryId: "lab-shared" } }]);
-    const descriptor = readFileSync(join(fixture.projectDir, "project.yaml"), "utf8");
+    const descriptor = readFileSync(layoutPath(fixture.projectDir, "projectFile"), "utf8");
     for (const params of [
       { resolution: ["thesis", "thesis"] },
       { resolution: ["Bad Id"] },
@@ -260,7 +261,7 @@ test("library.path.save writes the order and policies, validates, and leaves a r
       "invalid_params",
     );
     assert.equal(readFileSync(file, "utf8"), written);
-    assert.equal(readFileSync(join(fixture.projectDir, "project.yaml"), "utf8"), descriptor);
+    assert.equal(readFileSync(layoutPath(fixture.projectDir, "projectFile"), "utf8"), descriptor);
     assert.deepEqual(
       events.filter((e) => e.event === "library.changed"),
       announced,
@@ -413,7 +414,7 @@ test("YAML read_only rejects writes without data, descriptor or event changes", 
         library.id === "thesis" ? { ...library, read_only: true } : library,
       ),
     });
-    const file = join(fixture.projectDir, "project.yaml");
+    const file = layoutPath(fixture.projectDir, "projectFile");
     const before = readFileSync(file, "utf8");
     const catalog = loadCatalogState(fixture.thesisRoot).state;
     assert.equal(
@@ -438,8 +439,9 @@ test("unstamped matching YAML and legacy read_only reject imports without rewrit
   try {
     createLibrary({ root, id: "papers", name: "Papers", ts: "2026-10-26T00:00:00Z" });
     registerLibrary({ registry, root });
-    const yaml = join(workspace, "project.yaml");
+    const yaml = layoutPath(workspace, "projectFile");
     const legacy = join(workspace, "libraries.json");
+    mkdirSync(dirname(yaml), { recursive: true });
     writeFileSync(
       yaml,
       "schema: kinquiria.project/1\nproject: { id: stable, title: Authored }\nlibraries: [{ id: papers, root: papers }]\n",

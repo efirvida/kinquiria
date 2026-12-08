@@ -6,7 +6,7 @@ import { expect as baseExpect, test, type Page } from "@playwright/test";
 
 // Opening a project starts a server for it and prepares its data for real; that takes seconds, not milliseconds.
 const expect = baseExpect.configure({ timeout: 30_000 });
-import { chooseNativeFolder, chooseNativeProject, gatePreparation, launchStartup, preparationHeld, releasePreparation, startupPage } from "./startup-electron.ts";
+import { chooseNativeFolder, gatePreparation, launchStartup, preparationHeld, releasePreparation, startupPage } from "./startup-electron.ts";
 
 async function switchProject(page: Page, name: string) {
   await page.getByTitle("Switch project", { exact: true }).click();
@@ -79,13 +79,13 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
     await page.locator(".suggest:visible").click();
     await expect(page.getByRole("textbox", { name: "What do you want to find out?" })).toHaveValue(/Which biomarkers/);
     await converse(page, "Only project A knows this question.");
-    const aDescriptor = join(dir, "projects", "Startup A", "project.yaml");
+    const aDescriptor = join(dir, "projects", "Startup A", ".kinquiria", "project.yaml");
     const descriptor = await readFile(aDescriptor, "utf8");
     expect(descriptor).toContain("Startup A");
     expect(descriptor).not.toContain("Only project A");
     expect(descriptor).not.toContain("Recorded startup answer");
     await page.getByTitle("Switch project", { exact: true }).click();
-    await chooseNativeProject(app, fixture.projectDir);
+    await chooseNativeFolder(app, fixture.projectDir);
     await clickOpenFolder(page);
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await page.evaluate(() => { location.hash = "#/library"; });
@@ -106,12 +106,12 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
     await page.getByRole("list", { name: "Recent projects" }).getByRole("listitem").first().getByRole("button").click();
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
     // A real invalid descriptor must not replace last/active or damage its files.
-    const bad = join(dir, "broken"); await mkdir(bad);
-    await writeFile(join(bad, "project.yaml"), "version: 999\nname: Broken\n");
+    const bad = join(dir, "broken"); await mkdir(join(bad, ".kinquiria"), { recursive: true });
+    await writeFile(join(bad, ".kinquiria", "project.yaml"), "version: 999\nname: Broken\n");
     const historyPath = join(fixture.registry, "..", "projects.json");
     const before = await readFile(historyPath, "utf8");
     await page.getByTitle("Switch project", { exact: true }).click();
-    await chooseNativeProject(app, bad);
+    await chooseNativeFolder(app, bad);
     await clickOpenFolder(page);
     await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
     // The failure reads on the compact card (project name, the reason, Cancel and Retry); Cancel keeps Startup A open (checked below).
@@ -132,10 +132,11 @@ test("startup Electron controlled preparation: in-flight cancel, failure and rea
   let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
   try {
     const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
-    const candidate = join(dir, "Candidate"); await mkdir(candidate);
+    const candidate = join(dir, "Candidate"); await mkdir(join(candidate, ".kinquiria"), { recursive: true });
+    await writeFile(join(candidate, ".kinquiria", "project.yaml"), "schema: kinquiria.project/1\nproject:\n  id: candidate-0001\n  title: Candidate\n");
     app = await launchStartup(dir, fixture.registry);
     const page = await startupPage(app, info.project.name);
-    await chooseNativeProject(app, fixture.projectDir);
+    await chooseNativeFolder(app, fixture.projectDir);
     await clickOpenFolder(page);
     const grid = page.getByRole("grid", { name: /^References in/ });
     await expect(page.getByRole("dialog")).not.toBeVisible({ timeout: 30_000 }); // real preparation of the fixture
@@ -144,7 +145,7 @@ test("startup Electron controlled preparation: in-flight cancel, failure and rea
     const before = await readFile(history, "utf8");
     await gatePreparation(app, dir);
     await page.getByTitle("Switch project", { exact: true }).click();
-    await chooseNativeProject(app, candidate);
+    await chooseNativeFolder(app, candidate);
     await clickOpenFolder(page);
     await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await preparationHeld(app);
@@ -160,7 +161,8 @@ test("startup Electron controlled preparation: in-flight cancel, failure and rea
     await clickOpenFolder(page);
     await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await releasePreparation(app, "Controlled preparation failure for lifecycle probe.");
-    await expect(page.getByRole("status").filter({ hasText: "Controlled preparation failure" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Could not open this project" })).toBeVisible();
+    await expect(page.locator(".load-view")).toContainText("Controlled preparation failure");
     await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
     expect(await readFile(history, "utf8")).toBe(before);
     await page.getByRole("button", { name: "Retry", exact: true }).click();
@@ -184,12 +186,12 @@ test("startup Electron descriptor: library metadata and locations update, resear
     const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
     app = await launchStartup(dir, fixture.registry);
     const page = await startupPage(app, info.project.name);
-    await chooseNativeProject(app, fixture.projectDir);
+    await chooseNativeFolder(app, fixture.projectDir);
     await clickOpenFolder(page);
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await page.evaluate(() => { location.hash = "#/library/manage"; });
     await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
-    const yaml = join(fixture.projectDir, "project.yaml");
+    const yaml = join(fixture.projectDir, ".kinquiria", "project.yaml");
     const original = await readFile(yaml, "utf8");
     // This real file appears after activation; the next real library mutation must synchronize locations.
     await mkdir(join(fixture.projectDir, "notes"), { recursive: true });

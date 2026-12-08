@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createWorkbenchServer } from "@kinquiria/workbench-server";
 import { createProjectLifecycle } from "../src/main/project-lifecycle.ts";
+import { makeProject } from "./project-folder.ts";
 
 interface SessionList {
   sessions: { title: string; kind: string; state: string }[];
@@ -17,8 +18,8 @@ test("A/B/A switches flush and recover separate public agent sessions and restor
   const root = mkdtempSync(join(tmpdir(), "gs-project-agent-"));
   const a = join(root, "A");
   const b = join(root, "B");
-  mkdirSync(a);
-  mkdirSync(b);
+  makeProject(a);
+  makeProject(b);
   const registry = join(root, "user", "libraries.json");
   const prompts: { project: string; text: string; dir: string | undefined }[] = [];
   const closes: Promise<void>[] = [];

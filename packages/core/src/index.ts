@@ -13,6 +13,7 @@ export * from "./entities.js";
 export * from "./events.js";
 export * from "./layout.js";
 export * from "./locator.js";
+export * from "./project-state.js";
 export * from "./proposal.js";
 export * from "./reference.js";
 export * from "./subagent.js";

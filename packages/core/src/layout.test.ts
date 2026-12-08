@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
+  ADOPTED_ENTRIES,
   ADOPTED_LAYOUT,
+  composeLayout,
   defaultLocations,
   isInsideApplicationFolder,
   LAYOUT_ENTRIES,
@@ -45,13 +47,25 @@ describe("the project layout (ADR-0067)", () => {
     }
   });
 
-  it("answers from the table that is active, and that is the legacy one until the move is made", () => {
-    // The single place that moves the application to ADR-0067's layout is `ACTIVE` in layout.ts; this test is
-    // the one that changes with it (it then compares with ADOPTED_LAYOUT).
+  it("composes a table from the entries already moved: adopted for them, legacy for the rest", () => {
+    assert.deepEqual(composeLayout([]), LEGACY_LAYOUT);
+    assert.deepEqual(composeLayout(LAYOUT_ENTRIES), ADOPTED_LAYOUT);
+    const some = composeLayout(["notes"]);
+    assert.equal(some.notes, ADOPTED_LAYOUT.notes);
+    assert.equal(some.ledger, LEGACY_LAYOUT.ledger);
+  });
+
+  it("answers from the active table: the entries of ADOPTED_ENTRIES are adopted, the others legacy", () => {
+    // This test changes with each unit that adds entries to ADOPTED_ENTRIES in layout.ts.
+    assert.deepEqual([...ADOPTED_ENTRIES], ["applicationFolder", "projectFile"]);
     for (const entry of LAYOUT_ENTRIES) {
-      assert.equal(layoutRelative(entry), LEGACY_LAYOUT[entry]);
-      assert.equal(layoutPath("/p", entry), join("/p", LEGACY_LAYOUT[entry]));
+      const expected = ADOPTED_ENTRIES.includes(entry)
+        ? ADOPTED_LAYOUT[entry]
+        : LEGACY_LAYOUT[entry];
+      assert.equal(layoutRelative(entry), expected);
+      assert.equal(layoutPath("/p", entry), join("/p", expected));
     }
+    assert.equal(layoutRelative("projectFile"), ".kinquiria/project.yaml");
   });
 
   it("adds segments under an entry", () => {
@@ -63,7 +77,7 @@ describe("the project layout (ADR-0067)", () => {
   });
 
   it("recognises a path in the application's folder, whatever its spelling", () => {
-    const folder = LEGACY_LAYOUT.applicationFolder;
+    const folder = ADOPTED_LAYOUT.applicationFolder;
     assert.equal(isInsideApplicationFolder(folder), true);
     assert.equal(isInsideApplicationFolder(`${folder}/sessions/s1.json`), true);
     assert.equal(isInsideApplicationFolder(`./${folder}/x`), true);

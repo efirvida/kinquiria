@@ -1,10 +1,10 @@
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, expect, type Page } from "@playwright/test";
-import { root } from "./fixtures.ts";
+import { makeProjectFolder, root } from "./fixtures.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 
 // ADR-0066 settlement 4: a dirty tab is never dropped silently. The page is files-close-unsaved.html.
@@ -208,8 +208,7 @@ const executablePath: string = createRequire(`${appDir}/package.json`)("electron
 test("in the desktop app, switching project and closing the window ask first (#many, #one, #save-failed)", async ({}, info) => {
   test.skip(info.project.name === "dark", "one launch is enough for the process behaviour; the dialog is compared in both themes by the parity gate");
   const dir = await mkdtemp(join(tmpdir(), "wb-close-unsaved-"));
-  const projectDir = join(dir, "study");
-  await mkdir(projectDir);
+  const projectDir = makeProjectFolder(join(dir, "study"));
   const alpha = join(projectDir, "alpha-notes.txt");
   const beta = join(projectDir, "beta-notes.txt");
   writeFileSync(alpha, ALPHA);

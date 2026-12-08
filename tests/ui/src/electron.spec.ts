@@ -1,10 +1,10 @@
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFixtureProject } from "@kinquiria/workbench-server";
 import { _electron as electron, expect, test } from "@playwright/test";
-import { root } from "./fixtures.ts";
+import { makeProjectFolder, root } from "./fixtures.ts";
 
 const appDir = `${root}packages/workbench-app`;
 const executablePath: string = createRequire(`${appDir}/package.json`)("electron");
@@ -31,7 +31,7 @@ test("the built app connects renderer → preload → MessagePort → utility pr
   test.skip(info.project.name === "dark", "one launch is enough; the process architecture is not theme-specific");
   const dir = await mkdtemp(join(tmpdir(), "wb-electron-"));
   const projectDir = join(dir, projectName);
-  await mkdir(projectDir);
+  makeProjectFolder(projectDir);
   // Linux: Ozone's headless platform needs no display server (Electron 45 supports it; with only
   // show:false the launch exits when no display is reachable). WORKBENCH_TEST=1 also keeps the window hidden.
   const headless = process.platform === "linux" ? ["--ozone-platform=headless"] : [];
