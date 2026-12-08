@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import type { LibraryApp } from "./library-app.ts";
 // The server's own test support writes kept outputs, references and a ledger as the notebook and a review do.
+import { proposeChange } from "../../../packages/harness/dist/index.js";
 import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-ledger.js";
 import { keepFigure, keepPassage, keepTable, png } from "../../../packages/workbench-server/dist/kq-test-support.js";
 
@@ -217,6 +218,28 @@ const PICKERS: Record<string, string> = {
 };
 
 /**
+ * Saving the file changes its revision, and the agent proposal the fixture made against the old bytes goes stale, which the
+ * mockup does not draw. The agent proposes the same change again against the saved file, and the stale one is rejected, as the
+ * seed does at the start.
+ */
+async function renewProposal(page: Page, app: LibraryApp): Promise<void> {
+  const path = `${FOLDER}/main.tex`;
+  const list = async () =>
+    ((await app.call("manuscript.proposals", { path })) as { proposals: { id: string; status: string; inputsChanged?: boolean }[] }).proposals;
+  for (const proposal of (await list()).filter((item) => item.status === "stale" || item.inputsChanged))
+    await app.call("manuscript.decide", { proposalId: proposal.id, decision: "reject", confirmed: true });
+  await proposeChange({
+    workspace: app.fixture.projectDir,
+    proposalsRoot: "proposals",
+    target: path,
+    change: { type: "replace", quote: "Joints fail", prefix: "", suffix: " by cumulative", replacement: "Bonded joints fail" },
+    rationale: "Say which joints.",
+  });
+  // The dock reads the list again when the server announces the new proposal file.
+  await page.getByRole("complementary", { name: "Dock" }).getByText("Stale: the file changed since it was proposed").waitFor({ state: "hidden" });
+}
+
+/**
  * The editor's context menu opened on the source, and its "Insert" submenu opened; the person has not yet chosen. By default the
  * menu is opened by a right click past the end of the last line (the caret goes to the end of the text, where Ctrl+End puts it);
  * with `atCaret` it is opened with the keyboard (Shift+F10) and the caret stays where the person put it.
@@ -231,13 +254,17 @@ export async function openInsertSubmenu(page: Page, options: { atCaret?: boolean
     if (!box) throw new Error("the editor draws no line");
     await line.click({ button: "right", position: { x: box.width - 2, y: box.height / 2 } });
   }
-  await page.getByRole("menuitem", { name: "Insert" }).click();
+  // Monaco chooses on the release of the button: a click that is too short is not taken.
+  await page.getByRole("menuitem", { name: "Insert" }).click({ delay: 120 });
 }
 
 /** Insert > `item` through the context menu, as the owner's pages draw it. */
 export async function chooseInsert(page: Page, item: string, options: { atCaret?: boolean } = {}): Promise<void> {
   await openInsertSubmenu(page, options);
-  await page.getByRole("menuitem", { name: item }).click();
+  const entry = page.getByRole("menuitem", { name: item });
+  await entry.waitFor();
+  // Monaco chooses on the release of the button: a click that is too short is not taken.
+  await entry.click({ delay: 120 });
 }
 
 /** The mockup's manuscript already inputs the definitions: the person has typed the line after \\documentclass (the preamble is line 1 here). */
@@ -252,7 +279,7 @@ async function inputDefinitions(page: Page): Promise<void> {
  * Reaches a state of files-manuscript-references.html the way a person does, from main.tex open in the manuscript viewer: the
  * Insert menu, a picker, a choice made, `\kqfigure{` or `\kqvalue{` typed, or a macro typed with no line that inputs the definitions.
  */
-export async function driveReferencesState(page: Page, state: ReferencesState): Promise<void> {
+export async function driveReferencesState(page: Page, app: LibraryApp, state: ReferencesState): Promise<void> {
   const source = page.getByRole("textbox", { name: "main.tex source" });
   const pane = page.getByRole("region", { name: "LaTeX source" });
   await source.focus();
@@ -281,5 +308,6 @@ export async function driveReferencesState(page: Page, state: ReferencesState): 
   if (["inserted-figure", "first-use", "complete", "complete-value", "line-missing"].includes(state)) {
     await page.keyboard.press("Control+s");
     await page.getByRole("button", { name: /^Save/ }).and(page.locator('[aria-disabled="true"]')).waitFor();
+    await renewProposal(page, app);
   }
 }

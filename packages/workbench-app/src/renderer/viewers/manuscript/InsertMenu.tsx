@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { InsertItem } from "../../ui/TextEditor";
-import { useDismiss } from "../../ui/useDismiss";
 import type { HostApi } from "../types";
 import { ReferencePicker } from "./ReferencePicker";
 import type { PickerKind } from "./references";
@@ -33,13 +32,22 @@ export function InsertPicker({
   onClose(): void;
 }) {
   const anchor = useRef<HTMLDivElement>(null);
-  // The picker opens from a click on the context menu: armed on the next turn, so that click is not taken as one outside it.
-  const [armed, setArmed] = useState(false);
+  // The picker opens from a click on the context menu, and that click is still on its way to the document: only a press that
+  // begins after the picker is there, outside it, closes it (a `click` listener would take the opening gesture for one).
   useEffect(() => {
-    const timer = setTimeout(() => setArmed(true), 0);
-    return () => clearTimeout(timer);
-  }, []);
-  useDismiss(armed, anchor, onClose);
+    const away = (event: PointerEvent) => {
+      if (!(event.target instanceof Node) || !anchor.current?.contains(event.target)) onClose();
+    };
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [onClose]);
   return (
     <div className="menu-anchor" ref={anchor}>
       <ReferencePicker

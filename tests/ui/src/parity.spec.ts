@@ -429,7 +429,7 @@ for (const pair of screens) {
         await openManuscriptParity(page, filesManuscript);
         const buildState = pair.screen.startsWith("files manuscript build ") ? (pair.screen.split(" ")[3] as BuildParityState) : undefined;
         if (buildState !== undefined) await driveBuildState(page, app, buildState);
-        if (referencesState !== undefined) await driveReferencesState(page, referencesState);
+        if (referencesState !== undefined) await driveReferencesState(page, app, referencesState);
       } else if (pair.screen === "reader") {
         await expect(page.locator('.rd-slot[data-page="1"] .rd-text')).toContainText("Fatigue tests");
         // The mockup is on page 2 with one highlight selected: a person goes to page 2, marks a passage and opens its row.

@@ -1,5 +1,6 @@
 import { openKqMacro } from "@kinquiria/formats";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { useEvent } from "../../bridge/bridge";
 import { messageOf } from "../../bridge/refusal";
 import type { TextEditorHandle } from "../../ui/TextEditor";
 import type { DocumentHandle, HostApi } from "../types";
@@ -7,13 +8,15 @@ import { type CiteOption, citeContext, citeOption } from "./citations";
 import { filtered, type PickerKind, pickerOf, type RowView } from "./references";
 import type { OutlineItem, Proposal } from "./types";
 
-/** The open file's agent proposals, read again whenever the file's revision moves (a save, an outside change, an accepted proposal). */
+/** The open file's agent proposals, read again whenever the file's revision moves (a save, an outside change, an accepted proposal) and when the server says a file changed (a new proposal). */
 export function useProposals(host: HostApi, path: string, revision: string) {
   const [state, setState] = useState<{
     proposals?: readonly Proposal[];
     error?: string;
   }>({});
   const [again, setAgain] = useState(0);
+  // An agent proposes while the file is open: a proposal is a file of the project, and the server announces files that change.
+  useEvent("files.changed", () => setAgain((n) => n + 1));
   // biome-ignore lint/correctness/useExhaustiveDependencies: `revision` and `again` are what make the list stale.
   useEffect(() => {
     let current = true;
