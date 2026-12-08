@@ -18,6 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { isReferenceId, type Reference } from "@kinquiria/core";
 import type { KqMacroName } from "@kinquiria/formats";
 import { collectCitations, GENERATED_FOLDER, type MacroUse } from "./citations-scan.js";
+import { splitValueName } from "./kq-values.js";
 import type { ReferenceIndex } from "./reference-index.js";
 
 /** The first line of every generated text file, in `%` comment form. A file whose first line differs is not ours. */
@@ -44,22 +45,34 @@ export interface PreprocessOutcome {
   readonly notes: string[];
 }
 
+/**
+ * What TeX acts on in text, each as the text that prints it. Beyond the ten special characters: `[` `]` and `*` are
+ * wrapped because, first in a table cell after a row's `\\`, they are read as its optional argument or its starred
+ * form; `--`, `---`, `''` and a backtick are ligatures; and `"` `<` `>` `|` have other glyphs in the default font encoding.
+ */
+const ESCAPES: Readonly<Record<string, string>> = {
+  "\\": "\\textbackslash{}",
+  "^": "\\textasciicircum{}",
+  "~": "\\textasciitilde{}",
+  "[": "{[}",
+  "]": "{]}",
+  "*": "{*}",
+  "-": "-{}",
+  "'": "'{}",
+  "`": "\\textasciigrave{}",
+  // OT1, the default encoding, has no \textquotedbl, and its own glyph at the quote's code is a closing quote.
+  '"': "\\texttt{\\char34}",
+  "<": "\\textless{}",
+  ">": "\\textgreater{}",
+  "|": "\\textbar{}",
+};
+const ACTIVE = /[\\{}$&#^_%~[\]*`"<>|]|-(?=-)|'(?=')/g;
+
 /** The text as TeX prints it: the special characters escaped, line breaks and control characters as one space. */
 export function texEscape(text: string): string {
   return text
     .replace(/\p{Cc}+/gu, " ")
-    .replace(/[\\{}$&#^_%~]/g, (c) => {
-      switch (c) {
-        case "\\":
-          return "\\textbackslash{}";
-        case "^":
-          return "\\textasciicircum{}";
-        case "~":
-          return "\\textasciitilde{}";
-        default:
-          return `\\${c}`;
-      }
-    })
+    .replace(ACTIVE, (c) => ESCAPES[c] ?? `\\${c}`)
     .trim();
 }
 
@@ -85,6 +98,12 @@ export interface GeneratedFile {
 export interface Resolvers {
   /** A figure reference: copy and sidecar (M4c). */
   figure?(reference: Reference & { type: "figure" }, id: string): Promise<Resolution>;
+  /** A passage of a library source, as a citation of it (M4f). */
+  cite?(reference: Reference & { type: "source-passage" }, id: string): Promise<Resolution>;
+  /** A value of the ledger by entity id and field path (M4e). */
+  value?(entity: string, field: string): Promise<Resolution>;
+  /** A table reference: the generated `tabular` (M4d). */
+  table?(reference: Reference & { type: "table" }, id: string): Promise<Resolution>;
 }
 
 const SAFE_NAME = /^[A-Za-z0-9._:/+@-]+$/;
@@ -117,6 +136,10 @@ export function fixedPart(): string {
     "  \\expandafter\\@firstoftwo\\else\\expandafter\\@secondoftwo\\fi",
     "  {\\csname kq@#1\\detokenize{#2}\\endcsname{#3}}",
     "  {\\kq@bad{\\detokenize{#2}}{not defined by the last build}}}",
+    // A passage's citation: the macro's own note, else the locator's (#2, which may be empty), else none.
+    "\\providecommand\\kq@cite[3]{\\if\\relax\\detokenize{#1}\\relax",
+    "  \\if\\relax\\detokenize{#2}\\relax\\cite{#3}\\else\\cite[#2]{#3}\\fi",
+    "  \\else\\cite[#1]{#3}\\fi}",
     ...FIXED_MACROS.map(([name, , rest]) => `\\DeclareRobustCommand\\${name}${rest}`),
   ].join("\n");
 }
@@ -128,19 +151,22 @@ interface Entry {
   resolution?: Resolution;
 }
 
-const NOT_YET: Partial<Record<KqMacroName, string>> = {
-  kqtable: "tables are not available in this version",
-  kqvalue: "values are not available in this version",
-  kqcite: "source passages are not available in this version",
-};
-
 async function resolveOne(
   entry: Entry,
   find: ReferenceIndex,
   resolvers: Resolvers,
 ): Promise<Resolution> {
   const { macro, id } = entry;
-  if (macro === "kqvalue") return { ok: false, reason: NOT_YET.kqvalue as string };
+  if (macro === "kqvalue") {
+    const named = splitValueName(id);
+    if (named === undefined)
+      return { ok: false, reason: "expected <entity>/<field>, for example C-004/mean" };
+    if (!SAFE_NAME.test(id))
+      return { ok: false, reason: "the name has a character a macro name cannot hold" };
+    return resolvers.value === undefined
+      ? { ok: false, reason: "values are not available in this build" }
+      : resolvers.value(named.entity, named.field);
+  }
   if (!isReferenceId(id))
     return { ok: false, reason: "not a reference id (R- and eight hex digits)" };
   const reference = find(id);
@@ -158,9 +184,20 @@ async function resolveOne(
       ? { ok: false, reason: "figures are not available in this build" }
       : resolvers.figure(reference as Reference & { type: "figure" }, id);
   }
-  if (macro === "kqcite" && reference.type === "source-passage" && reference.anchor.target.file)
+  if (macro === "kqtable") {
+    if (reference.type !== "table")
+      return { ok: false, reason: `this reference is a ${reference.type}, not a table` };
+    return resolvers.table === undefined
+      ? { ok: false, reason: "tables are not available in this build" }
+      : resolvers.table(reference as Reference & { type: "table" }, id);
+  }
+  if (reference.type !== "source-passage")
+    return { ok: false, reason: `this reference is a ${reference.type}, not a source passage` };
+  if (reference.anchor.target.file)
     return { ok: false, reason: "a passage of a project file has no citation key" };
-  return { ok: false, reason: NOT_YET[macro] as string };
+  return resolvers.cite === undefined
+    ? { ok: false, reason: "source passages are not available in this build" }
+    : resolvers.cite(reference as Reference & { type: "source-passage" }, id);
 }
 
 /** A path made safe for a TeX comment line. */

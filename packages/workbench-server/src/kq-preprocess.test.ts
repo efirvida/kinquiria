@@ -187,7 +187,7 @@ describe("the definitions file", () => {
     }
   });
 
-  it("an id that is not a reference id, a reference of another type and the macros not built yet each say why", async () => {
+  it("an id that is not a reference id, a reference of another type and a build without the resolvers each say why", async () => {
     const p = project();
     try {
       p.put(
@@ -197,9 +197,9 @@ describe("the definitions file", () => {
       const out = await p.run([figure("R-00000001", "t")]);
       const reasons = Object.fromEntries(out.unresolved.map((u) => [u.macro, u.reason]));
       assert.match(reasons.kqfigure as string, /not a reference id/);
-      assert.match(reasons.kqtable as string, /not available in this version/);
-      assert.match(reasons.kqvalue as string, /not available in this version/);
-      assert.match(reasons.kqcite as string, /not available in this version/);
+      assert.match(reasons.kqtable as string, /this reference is a figure, not a table/);
+      assert.match(reasons.kqvalue as string, /values are not available in this build/);
+      assert.match(reasons.kqcite as string, /this reference is a figure, not a source passage/);
     } finally {
       p.done();
     }
@@ -270,5 +270,20 @@ describe("texEscape", () => {
       "a\\_b \\& 50\\% \\$x\\$ \\#1 \\{y\\} \\textasciitilde{} \\textasciicircum{} \\textbackslash{}",
     );
     assert.equal(texEscape("two\nlines\t"), "two lines");
+  });
+
+  it("also defuses what TeX acts on in running text and at the start of a table row", () => {
+    // `[` and `]` after a row's `\\` are read as its optional argument, `*` as the starred break.
+    assert.equal(texEscape("[x]"), "{[}x{]}");
+    assert.equal(texEscape("*y"), "{*}y");
+    // Ligatures and the characters whose glyph depends on the font encoding.
+    assert.equal(texEscape("1--2"), "1-{}-2");
+    assert.equal(texEscape("a---b"), "a-{}-{}-b");
+    assert.equal(texEscape("it''s"), "it'{}'s");
+    assert.equal(texEscape("`a`"), "\\textasciigrave{}a\\textasciigrave{}");
+    assert.equal(texEscape('say "hi"'), "say \\texttt{\\char34}hi\\texttt{\\char34}");
+    assert.equal(texEscape("<a>|b"), "\\textless{}a\\textgreater{}\\textbar{}b");
+    // A single hyphen and an accent are text.
+    assert.equal(texEscape("a-b é"), "a-b é");
   });
 });

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { type FileChange, FileLedger, revisionHash, sha256Hex } from "@kinquiria/ledger";
-import { proposeUpdates, renderManuscript } from "./index.js";
+import { admittedValues, proposeUpdates, renderManuscript, resolveValue } from "./index.js";
 
 function entity(dir: string, kind: string, id: string, extra: Record<string, unknown>) {
   const content: Record<string, unknown> = { schemaVersion: 1, kind, id, ...extra };
@@ -154,6 +154,48 @@ describe("value placeholders", () => {
     assert.equal(r.ok, false);
     assert.equal(r.problems[0]?.code, "entity_drifted");
     assert.ok(!r.output.includes("99"));
+  });
+});
+
+describe("resolveValue, the one rule every use of a value follows", () => {
+  it("returns the scalar with the entity and the revision it came from", async () => {
+    await commit([run("R-0001", 4.25)]);
+    const snapshot = await admittedValues(root);
+    assert.ok(snapshot);
+    const r = resolveValue(snapshot, "R-0001", "result.mean");
+    assert.ok(r.ok);
+    assert.deepEqual([r.value, r.entity], [4.25, { kind: "run", id: "R-0001" }]);
+    const text = resolveValue(snapshot, "R-0001", "result.label");
+    assert.ok(text.ok && text.value === "fit");
+  });
+
+  it("says why, by code, for an unknown entity, a missing field, a field that is not a scalar and drifted bytes", async () => {
+    await commit([run("R-0001", 4.25)]);
+    const snapshot = await admittedValues(root);
+    assert.ok(snapshot);
+    const code = (id: string, field: string) => {
+      const r = resolveValue(snapshot, id, field);
+      return r.ok ? "ok" : r.code;
+    };
+    assert.equal(code("R-9999", "result.mean"), "entity_unknown");
+    assert.equal(code("R-0001", "result.nope"), "field_missing");
+    assert.equal(code("R-0001", "nested.a"), "not_scalar");
+    assert.equal(code("R-0001", "result"), "not_scalar");
+    const tampered = run("R-0001", 99);
+    writeFileSync(join(root, tampered.path), tampered.bytes);
+    const after = await admittedValues(root);
+    assert.ok(after);
+    // The live bytes are compared with the admitted revision at each resolution, whatever the snapshot said.
+    assert.equal(code("R-0001", "result.mean"), "entity_drifted");
+    const r = resolveValue(after, "R-0001", "result.mean");
+    assert.ok(!r.ok && r.code === "entity_drifted");
+  });
+
+  it("opens no ledger where there is none, and creates nothing there", async () => {
+    const empty = join(root, "elsewhere");
+    mkdirSync(empty, { recursive: true });
+    assert.equal(await admittedValues(empty), undefined);
+    assert.equal(existsSync(join(empty, "ledger")), false);
   });
 });
 

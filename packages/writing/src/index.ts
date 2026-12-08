@@ -7,8 +7,16 @@ export { checkManuscript, validateDocumentSchema } from "./schema.js";
 export type {
   Binding,
   ClaimDisclosure,
+  LedgerSnapshot,
   ProposedUpdate,
   RenderProblem,
   RenderResult,
+  ValueResolution,
 } from "./writing.js";
-export { proposeUpdates, renderManuscript } from "./writing.js";
+export {
+  admittedValues,
+  proposeUpdates,
+  renderManuscript,
+  resolveValue,
+  snapshotLedger,
+} from "./writing.js";

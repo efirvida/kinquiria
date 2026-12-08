@@ -4,7 +4,6 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
@@ -17,36 +16,20 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { crc32, deflateSync } from "node:zlib";
-import { formatNote, type Reference } from "@kinquiria/core";
-import { pdfjsTextExtractor } from "@kinquiria/harness";
-import { findOnPath } from "./manuscript-build.js";
-import type { Harness } from "./test-support.js";
-import { withHarness } from "./test-support.js";
-
-const PATH = process.env.PATH;
-const have = (name: string) => findOnPath(name, PATH) !== undefined;
-const skip = have("pdflatex") ? undefined : "pdflatex is not on PATH";
-
-const dir = (h: Harness) => join(h.fixture.projectDir, "manuscript");
-const withTools = (run: (h: Harness) => Promise<void>) =>
-  withHarness(run, { env: { PATH, HOME: process.env.HOME } });
-const textOf = async (pdf: string) => {
-  const result = await pdfjsTextExtractor.extract(readFileSync(pdf));
-  assert.ok("text" in result, "reason" in result ? result.reason : "");
-  return result.text;
-};
-
-export const PAPER = (body: string, head = "") =>
-  `\\documentclass{article}\n\\usepackage{graphicx}\n${head}\\input{kq-generated/references}\n\\begin{document}\n${body}\n\\end{document}\n`;
-
-export function writeReference(h: Harness, reference: Reference, name: string): void {
-  mkdirSync(join(h.fixture.projectDir, "notes"), { recursive: true });
-  writeFileSync(join(h.fixture.projectDir, "notes", name), formatNote({ reference, body: "" }));
-}
-
-const build = (h: Harness, tool: "pdflatex" | "xelatex" = "pdflatex") =>
-  h.call("manuscript.build", { path: h.fixture.manuscript, tool });
+import {
+  build,
+  dir,
+  have,
+  keepFigure,
+  PAPER,
+  PATH,
+  png,
+  sha,
+  skip,
+  textOf,
+  withTools,
+  writeReference,
+} from "./kq-test-support.js";
 
 test(
   "a paper with one unknown reference builds, the mark is in the PDF, the log warns with the line, the result names it",
@@ -186,88 +169,6 @@ test(
 );
 
 // ---- M4c: figures from kept notebook artifacts ----
-
-/** A valid PNG of `size` by `size` grey pixels. */
-export function png(size = 8, grey = 128): Buffer {
-  const chunk = (type: string, data: Buffer) => {
-    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
-    const out = Buffer.alloc(12 + data.length);
-    out.writeUInt32BE(data.length, 0);
-    body.copy(out, 4);
-    out.writeUInt32BE(crc32(body), 8 + data.length);
-    return out;
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
-  header[8] = 8; // bit depth
-  header[9] = 0; // grey
-  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(size, grey)]);
-  const raw = Buffer.concat(Array.from({ length: size }, () => row));
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(raw)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
-const sha = (bytes: Buffer) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
-
-/** A kept output as the notebook keeps it (`artifacts/<file>` and its sidecar) and the reference made from it. */
-export function keepFigure(
-  h: Harness,
-  options: { id: string; file?: string; bytes?: Buffer; title?: string; sidecar?: boolean },
-): { path: string; bytes: Buffer } {
-  const file = options.file ?? "fatigue-cell-3-output-1.png";
-  const bytes = options.bytes ?? png();
-  const dir = join(h.fixture.projectDir, "artifacts");
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, file), bytes);
-  if (options.sidecar !== false)
-    writeFileSync(
-      join(dir, `${file}.artifact.json`),
-      `${JSON.stringify({
-        schemaVersion: 1,
-        name: file.replace(/\.[^.]+$/, ""),
-        file,
-        kind: "figure",
-        mime: "image/png",
-        bytes: bytes.length,
-        hash: sha(bytes),
-        createdAt: "2026-12-01T10:00:00.000Z",
-        source: {
-          notebook: "analysis/coupons.ipynb",
-          cellIndex: 2,
-          cellId: "c3",
-          output: 0,
-          executionCount: 7,
-          environment: "py312",
-          lockDigest: "sha256:abc",
-        },
-      })}\n`,
-    );
-  writeReference(
-    h,
-    {
-      id: options.id,
-      type: "figure",
-      created: "2026-12-07T10:00:00Z",
-      origin: { by: "person", actor: { id: "human:x" }, project: "p", from: "notebook" },
-      title: options.title ?? "Fatigue life of the coupons",
-      anchor: {
-        artifact: `artifacts/${file}`,
-        hash: sha(bytes),
-        notebook: "analysis/coupons.ipynb",
-        cell: "c3",
-        run: 7,
-        output: 0,
-      },
-    },
-    `${options.id}.md`,
-  );
-  return { path: join(dir, file), bytes };
-}
 
 const FIGURE_PAPER = (id: string, options = "width=.5\\linewidth") =>
   PAPER(

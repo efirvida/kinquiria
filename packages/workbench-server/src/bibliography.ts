@@ -44,6 +44,11 @@ export async function writeBibliography(options: {
   /** The manuscript's `.tex`, absolute and confined to the project. */
   readonly manuscript: string;
   readonly citable: () => Citable;
+  /**
+   * Names the manuscript cites through its references and not by typing them (`\kqcite`, M4f): the primary names of
+   * sources the libraries have. They are written like any cited name and never reported as unresolved.
+   */
+  readonly extraKeys?: readonly string[];
 }): Promise<BibliographyOutcome> {
   const found = await collectCitations(options.projectDir, options.manuscript);
   const notes = [...found.notes];
@@ -58,7 +63,8 @@ export async function writeBibliography(options: {
   );
   const foreign = existing !== undefined && (existing === null || !isGenerated(existing));
   // Nothing cited and nothing of ours to bring up to date: no file, and no look at the libraries.
-  if (found.keys.length === 0 && !found.nociteAll && existing === undefined)
+  const extra = options.extraKeys ?? [];
+  if (found.keys.length === 0 && !found.nociteAll && extra.length === 0 && existing === undefined)
     return { unresolved: [], notes };
 
   const { keys, where } = options.citable();
@@ -80,6 +86,12 @@ export async function writeBibliography(options: {
     const place = ref === undefined ? undefined : where.get(ref);
     if (place === undefined) unresolved.push(typed);
     else request(typed, place);
+  }
+
+  for (const typed of extra) {
+    const ref = resolveKey(keys, typed);
+    const place = ref === undefined ? undefined : where.get(ref);
+    if (place !== undefined) request(typed, place);
   }
 
   if (foreign) {

@@ -439,6 +439,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         : undefined;
     },
     citable: () => library.citable(),
+    ledgerRoots: () => library.ledgerRoots(),
     changed: (path, revision) => emit({ event: "manuscript.changed", data: { path, revision } }),
   });
 

@@ -15,8 +15,11 @@ import { decideProposal, listProposals, workspacePath } from "@kinquiria/harness
 import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { citeResolvers, passageNames } from "./kq-cite.js";
 import { figureResolvers } from "./kq-figures.js";
 import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js";
+import { tableResolvers } from "./kq-tables.js";
+import { valueResolvers } from "./kq-values.js";
 import { detectLatex, type LatexEnvironment } from "./latex-environment.js";
 import {
   chooseTool,
@@ -62,6 +65,11 @@ export interface ManuscriptServiceOptions {
    * (M2 of Phase M); without it the build writes no bibliography.
    */
   readonly citable?: () => Citable;
+  /**
+   * The folders of the project's libraries that may hold a ledger, in path order (ADR-0016: a library keeps its own).
+   * `\kqvalue` is resolved against them (M4e of Phase M); without it no value resolves.
+   */
+  readonly ledgerRoots?: () => readonly string[];
   /** Finds and runs latexmk or Tectonic. Default: `PATH` of `env` and real processes. */
   readonly toolchain?: Toolchain;
   /**
@@ -365,36 +373,50 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       building.add(rel);
       try {
         // Before the tool starts, inside the one-build-at-a-time refusal above. A person's own refs.bib is never touched.
+        const known = readReferences(options.projectDir);
+        const { citable } = options;
         const bibliography: BibliographyOutcome | undefined =
-          options.citable === undefined
+          citable === undefined
             ? undefined
             : await writeBibliography({
                 projectDir: options.projectDir,
                 manuscript: target,
-                citable: options.citable,
+                citable,
+                // The sources of the `\kqcite` passages are cited too, though the person never types their keys (M4f).
+                extraKeys: await passageNames({
+                  projectDir: options.projectDir,
+                  manuscript: target,
+                  references: known,
+                  citable,
+                }),
               });
         const outRel = posix(join(buildRoot, rel.replace(/\.tex$/i, "")));
         const outDir = join(root, outRel);
         await mkdir(outDir, { recursive: true });
         // After the bibliography and before the tool, for every route (ADR-0068 decision 1). It writes generated files only.
-        const references: PreprocessOutcome = await preprocessReferences({
+        const prepared: PreprocessOutcome = await preprocessReferences({
           projectDir: options.projectDir,
           manuscript: target,
           recordDir: outDir,
-          references: readReferences(options.projectDir),
-          resolvers: figureResolvers(options.projectDir, dirname(target)),
+          references: known,
+          resolvers: {
+            ...figureResolvers(options.projectDir, dirname(target)),
+            ...tableResolvers(options.projectDir, dirname(target)),
+            ...valueResolvers(options.ledgerRoots ?? (() => [])),
+            ...(citable === undefined ? {} : citeResolvers(citable)),
+          },
         }).catch((error: unknown) => ({
           unresolved: [],
           notes: [`The references could not be prepared: ${(error as Error).message}`],
         }));
-        const notes = [...(bibliography?.notes ?? []), ...references.notes, ...engineNote];
+        const notes = [...(bibliography?.notes ?? []), ...prepared.notes, ...engineNote];
         const said = {
           ...(bibliography === undefined || bibliography.unresolved.length === 0
             ? {}
             : { unresolvedCitations: bibliography.unresolved }),
-          ...(references.unresolved.length === 0
+          ...(prepared.unresolved.length === 0
             ? {}
-            : { unresolvedReferences: references.unresolved }),
+            : { unresolvedReferences: prepared.unresolved }),
           ...(notes.length === 0 ? {} : { bibliographyNotes: notes }),
         };
         for (const folder of await includeFolders(dirname(target), bytes.toString("utf8")))

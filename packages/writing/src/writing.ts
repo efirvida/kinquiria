@@ -6,9 +6,9 @@
  * that cannot be resolved stays visible in the output and is reported; a value
  * is never guessed. Contesting evidence is disclosed, not filtered.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type FileLedger, sha256Hex } from "@kinquiria/ledger";
+import { FileLedger, sha256Hex } from "@kinquiria/ledger";
 import { loadCatalogState } from "@kinquiria/library";
 
 export interface Binding {
@@ -94,6 +94,81 @@ function pick(content: unknown, field: string): { found: boolean; value?: unknow
   return { found: true, value: cur };
 }
 
+type IndexedEntity = ReturnType<FileLedger["indexedEntities"]>[number];
+
+/** The admitted entities of a ledger and which of their files have drifted, read once. */
+export interface LedgerSnapshot {
+  readonly root: string;
+  readonly entities: readonly IndexedEntity[];
+  readonly byId: ReadonlyMap<string, IndexedEntity>;
+  /** Paths whose live bytes are not the admitted revision. */
+  readonly drifted: ReadonlySet<string>;
+}
+
+export async function snapshotLedger(ledger: FileLedger): Promise<LedgerSnapshot> {
+  await ledger.reindex();
+  const drift = await ledger.check();
+  const entities = ledger.indexedEntities();
+  return {
+    root: ledger.root,
+    entities,
+    byId: new Map(entities.map((e) => [e.id, e])),
+    drifted: new Set(drift.drift.map((d) => d.path)),
+  };
+}
+
+/**
+ * The snapshot of the ledger under `root`, or `undefined` when there is none there. A `FileLedger` creates its folders
+ * when it is constructed, so nothing is constructed for a folder that is not a ledger already.
+ */
+export async function admittedValues(root: string): Promise<LedgerSnapshot | undefined> {
+  if (!existsSync(join(root, "ledger", "journal"))) return undefined;
+  return snapshotLedger(new FileLedger(root));
+}
+
+export type ValueResolution =
+  | {
+      readonly ok: true;
+      readonly entity: { readonly kind: string; readonly id: string };
+      readonly canonicalHash: string;
+      readonly value: string | number | boolean | null;
+    }
+  | {
+      readonly ok: false;
+      readonly code: "entity_unknown" | "entity_drifted" | "field_missing" | "not_scalar";
+      readonly detail: string;
+    };
+
+/**
+ * One scalar of an admitted entity, by the rules of `{{value:<id>#<field>}}` and of every other use of a value: the
+ * entity must be admitted, its live bytes must be its admitted revision, the field (a dotted path) must exist and be a
+ * scalar. A value is never guessed, and never read from drifted bytes.
+ */
+export function resolveValue(snapshot: LedgerSnapshot, id: string, field: string): ValueResolution {
+  const e = snapshot.byId.get(id);
+  if (!e) return { ok: false, code: "entity_unknown", detail: `no admitted entity ${id}` };
+  const raw = readJson(snapshot.root, e.path);
+  const live = raw ? sha256Hex(readFileSync(join(snapshot.root, e.path), "utf8")) : undefined;
+  if (snapshot.drifted.has(e.path) || live !== e.byteHash)
+    return {
+      ok: false,
+      code: "entity_drifted",
+      detail: `${e.path} differs from its admitted revision`,
+    };
+  const got = pick(raw, field);
+  if (!got.found)
+    return { ok: false, code: "field_missing", detail: `${id} has no field ${field}` };
+  const v = got.value;
+  if (!(v === null || ["string", "number", "boolean"].includes(typeof v)))
+    return { ok: false, code: "not_scalar", detail: `${id}#${field} is not a scalar` };
+  return {
+    ok: true,
+    entity: { kind: e.kind, id: e.id },
+    canonicalHash: e.canonicalHash,
+    value: v as Binding["value"],
+  };
+}
+
 export async function renderManuscript(
   ledger: FileLedger,
   template: string,
@@ -103,11 +178,8 @@ export async function renderManuscript(
     ? new Set(loadCatalogState(options.libraryRoot).state.sources.map((x) => x.id))
     : new Set<string>();
   const citations = new Set<string>();
-  await ledger.reindex();
-  const drift = await ledger.check();
-  const drifted = new Set(drift.drift.map((d) => d.path));
-  const entities = ledger.indexedEntities();
-  const byId = new Map(entities.map((e) => [e.id, e]));
+  const snapshot = await snapshotLedger(ledger);
+  const { drifted, entities, byId } = snapshot;
 
   const bindings: Binding[] = [];
   const problems: RenderProblem[] = [];
@@ -246,37 +318,18 @@ export async function renderManuscript(
       problems.push({ placeholder, code: "malformed", detail: "expected {{value:<id>#<field>}}" });
       continue;
     }
-    const e = byId.get(id.trim());
-    if (!e) {
-      problems.push({ placeholder, code: "entity_unknown", detail: `no admitted entity ${id}` });
+    const resolved = resolveValue(snapshot, id.trim(), field.trim());
+    if (!resolved.ok) {
+      problems.push({ placeholder, code: resolved.code, detail: resolved.detail });
       continue;
     }
-    const raw = readJson(ledger.root, e.path);
-    const live = raw ? sha256Hex(readFileSync(join(ledger.root, e.path), "utf8")) : undefined;
-    if (drifted.has(e.path) || live !== e.byteHash) {
-      problems.push({
-        placeholder,
-        code: "entity_drifted",
-        detail: `${e.path} differs from its admitted revision`,
-      });
-      continue;
-    }
-    const got = pick(raw, field.trim());
-    if (!got.found) {
-      problems.push({ placeholder, code: "field_missing", detail: `${id} has no field ${field}` });
-      continue;
-    }
-    const v = got.value;
-    if (!(v === null || ["string", "number", "boolean"].includes(typeof v))) {
-      problems.push({ placeholder, code: "not_scalar", detail: `${id}#${field} is not a scalar` });
-      continue;
-    }
+    const v = resolved.value;
     bindings.push({
       placeholder,
-      entity: { kind: e.kind, id: e.id },
+      entity: resolved.entity,
       field: field.trim(),
-      canonicalHash: e.canonicalHash,
-      value: v as Binding["value"],
+      canonicalHash: resolved.canonicalHash,
+      value: v,
     });
     pending.push({ start, end, text: String(v) });
   }

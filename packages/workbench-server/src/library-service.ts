@@ -1169,6 +1169,12 @@ export function createLibraryService(options: LibraryServiceOptions) {
             where.set(view.qualifiedRef, { libraryRoot: location.root, sourceId: view.sourceId });
       return { keys, where };
     },
+    /** The folders of the libraries on the path that are open, in path order: each may hold a ledger (ADR-0016). */
+    ledgerRoots(): string[] {
+      return pathState()
+        .path.filter(usable)
+        .map((location) => location.root);
+    },
     libraries: (): Methods["library.libraries"]["result"] => {
       const { path, defaultUnnamed } = pathState();
       return {

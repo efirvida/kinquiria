@@ -1,0 +1,177 @@
+/**
+ * Values from the ledger, built with the real `pdflatex` of this computer (ADR-0068, M4e). Skipped where it is not on
+ * `PATH`. The ledger is the one a library keeps (`<library root>/ledger`).
+ */
+import assert from "node:assert/strict";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { admit, run, tamper } from "./kq-test-ledger.js";
+import { build, dir, have, PAPER, skip, textOf, withTools } from "./kq-test-support.js";
+import type { Harness } from "./test-support.js";
+
+const rootOf = async (h: Harness): Promise<string> => {
+  const first = (await h.call("library.libraries", {})).path.find((x) => x.root !== undefined);
+  assert.ok(first?.root, "a library with a root");
+  return first.root;
+};
+const defs = (h: Harness) => readFileSync(join(dir(h), "kq-generated", "references.tex"), "utf8");
+
+test(
+  "an admitted scalar builds into the PDF as the ledger holds it: no rounding, no grouping, escaped for TeX",
+  { skip },
+  () =>
+    withTools(async (h) => {
+      await admit(await rootOf(h), [
+        run("R-0001", {
+          mean: 4.25,
+          sum: 0.1 + 0.2,
+          big: 1234567.891,
+          tiny: 1e-7,
+          huge: 1e21,
+          neg: -2,
+          n: 12,
+          ok: true,
+          none: null,
+          label: "fit_1 & 50%",
+        }),
+      ]);
+      const fields = ["mean", "sum", "big", "tiny", "huge", "neg", "n", "ok", "none", "label"];
+      writeFileSync(
+        join(dir(h), "main.tex"),
+        PAPER(fields.map((f) => `${f}=[\\kqvalue{R-0001/result.${f}}]`).join("\\\\\n")),
+      );
+      const result = await build(h);
+      assert.equal(result.status, "built", JSON.stringify(result));
+      if (result.status !== "built") return;
+      assert.equal(result.unresolvedReferences, undefined, JSON.stringify(result));
+      assert.doesNotMatch(result.log, /Package kq Warning|LaTeX (Warning|Error)/);
+      const text = await textOf(join(dir(h), "main.pdf"));
+      for (const want of [
+        "mean=[4.25]",
+        "sum=[0.30000000000000004]",
+        "big=[1234567.891]",
+        "tiny=[1e-7]",
+        "huge=[1e+21]",
+        "neg=[-2]",
+        "n=[12]",
+        "ok=[true]",
+        "none=[null]",
+      ])
+        assert.ok(text.includes(want), `${want} is in: ${text}`);
+      assert.match(text, /label=\[fit.1 & 50%\]/);
+      assert.match(defs(h), /\\@namedef\{kq@val@R-0001\/result\.mean\}#1\{4\.25\}/);
+    }),
+);
+
+test(
+  "a drifted entity, an unknown one, a missing field, a field that is not a scalar and a malformed argument each give the mark with its own reason and an entry",
+  { skip },
+  () =>
+    withTools(async (h) => {
+      const files = await admit(await rootOf(h), [
+        run("R-0001", { mean: 4.25 }),
+        run("R-0002", { mean: 1 }),
+      ]);
+      tamper(files.get("R-0002") as string, (r) => {
+        (r.result as Record<string, unknown>).mean = 987654;
+      });
+      writeFileSync(
+        join(dir(h), "main.tex"),
+        PAPER(
+          [
+            "R-0002/result.mean",
+            "R-9999/result.mean",
+            "R-0001/result.nope",
+            "R-0001/nested.a",
+            "R-0001",
+            "R-0001/result.mean",
+          ]
+            .map((a) => `\\kqvalue{${a}}`)
+            .join("\n\n"),
+        ),
+      );
+      const result = await build(h);
+      assert.equal(result.status, "built", JSON.stringify(result));
+      if (result.status !== "built") return;
+      assert.deepEqual(
+        result.unresolvedReferences?.map((u) => [u.id, u.macro, u.reason, u.line]),
+        [
+          [
+            "R-0002/result.mean",
+            "kqvalue",
+            "drifted: runs/R-0002.json differs from its admitted revision",
+            5,
+          ],
+          ["R-9999/result.mean", "kqvalue", "not admitted: no admitted entity R-9999", 7],
+          ["R-0001/result.nope", "kqvalue", "R-0001 has no field result.nope", 9],
+          ["R-0001/nested.a", "kqvalue", "R-0001#nested.a is not a scalar", 11],
+          ["R-0001", "kqvalue", "expected <entity>/<field>, for example C-004/mean", 13],
+        ],
+      );
+      const text = await textOf(join(dir(h), "main.pdf"));
+      assert.match(text, /\?\? R-0002\/result\.mean: drifted: runs\/R-0002\.json differs/);
+      assert.match(text, /\?\? R-9999\/result\.mean: not admitted/);
+      assert.ok(!text.includes("987654"), "the drifted value is not printed");
+      assert.match(result.log, /Package kq Warning: R-9999\/result\.mean: not admitted/);
+      assert.ok(text.includes("4.25"), "the admitted one next to them is");
+    }),
+);
+
+test("a project with no ledger says so, and the build still runs", { skip }, () =>
+  withTools(async (h) => {
+    for (const library of (await h.call("library.libraries", {})).path)
+      if (library.root !== undefined)
+        rmSync(join(library.root, "ledger"), { recursive: true, force: true });
+    writeFileSync(join(dir(h), "main.tex"), PAPER("\\kqvalue{C-004/mean}"));
+    const result = await build(h);
+    assert.equal(result.status, "built", JSON.stringify(result));
+    if (result.status !== "built") return;
+    assert.equal(result.unresolvedReferences?.[0]?.reason, "the project has no ledger");
+    assert.match(
+      await textOf(join(dir(h), "main.pdf")),
+      /\?\? C-004\/mean: the project has no ledger/,
+    );
+  }),
+);
+
+test("editing the entity after the build gives the drifted mark on the next one", { skip }, () =>
+  withTools(async (h) => {
+    const files = await admit(await rootOf(h), [run("R-0001", { mean: 4.25 })]);
+    writeFileSync(join(dir(h), "main.tex"), PAPER("[\\kqvalue{R-0001/result.mean}]"));
+    const first = await build(h);
+    assert.equal(first.status, "built", JSON.stringify(first));
+    if (first.status !== "built") return;
+    assert.equal(first.unresolvedReferences, undefined);
+    assert.ok((await textOf(join(dir(h), "main.pdf"))).includes("[4.25]"));
+    tamper(files.get("R-0001") as string, (r) => {
+      (r.result as Record<string, unknown>).mean = 5;
+    });
+    const second = await build(h);
+    assert.equal(second.status, "built", JSON.stringify(second));
+    if (second.status !== "built") return;
+    assert.match(second.unresolvedReferences?.[0]?.reason ?? "", /^drifted:/);
+    assert.ok(!(await textOf(join(dir(h), "main.pdf"))).includes("[5]"));
+  }),
+);
+
+test(
+  "a name TeX cannot hold in a macro name is refused with its reason, and the value builds with xelatex too",
+  { skip: skip ?? (have("xelatex") ? undefined : "xelatex is not on PATH") },
+  () =>
+    withTools(async (h) => {
+      await admit(await rootOf(h), [run("R-0001", { mean: 4.25, "a b": 1 })]);
+      writeFileSync(
+        join(dir(h), "main.tex"),
+        PAPER("[\\kqvalue{R-0001/result.mean}]\n\n\\kqvalue{R-0001/result.a b}"),
+      );
+      const result = await build(h, "xelatex");
+      assert.equal(result.status, "built", JSON.stringify(result));
+      if (result.status !== "built") return;
+      assert.ok((await textOf(join(dir(h), "main.pdf"))).includes("[4.25]"));
+      assert.deepEqual(
+        result.unresolvedReferences?.map((u) => u.reason),
+        ["the name has a character a macro name cannot hold"],
+      );
+    }),
+);
