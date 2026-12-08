@@ -361,21 +361,17 @@ test("the other causes use the failed layout with the server's reason as the sen
   assert.equal(none.log, undefined);
 });
 
-test("the Build panel without a toolchain (#unavailable) names the two tools, and its button is Build PDF", async (t) => {
+test("the Build panel without a LaTeX environment (#unavailable) says so and links to Set up LaTeX", async (t) => {
   const { dir, build } = await load();
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   assert.deepEqual(build.panelOf(build.fromResult(unavailable), "main.tex", undefined), {
     kind: "unavailable",
     chip: { className: "chip chip-inconclusive", text: "Unavailable", icon: "alert" },
-    title: "No LaTeX tool found",
+    title: "No LaTeX environment is set up",
     body: [
-      "Building needs ",
-      { code: "latexmk" },
-      " or ",
-      { code: "Tectonic" },
-      ", and neither is on this computer’s PATH. The application does not install them. Install one of them, then build again.",
+      "Building needs a LaTeX environment, and none was found on this computer. Set one up in Settings: you choose which, and nothing is downloaded until you confirm.",
     ],
-    button: "Build PDF",
+    link: "Set up LaTeX",
   });
 });
 
@@ -422,7 +418,7 @@ test("the status bar item of each state (title and words as the mockup has them)
     icon: "alert",
     iconClass: "is-warn",
     text: "build unavailable",
-    title: "Cannot build: neither latexmk nor Tectonic is installed.",
+    title: "Cannot build: no LaTeX environment is set up. Open Settings to set one up.",
   });
   assert.deepEqual(build.statusOf({ state: "building", tool: "latexmk" }, "main.tex"), {
     icon: "refresh",
@@ -445,7 +441,7 @@ test("the toolbar's Build button: its title per state, and not pressable while b
   });
   assert.deepEqual(of({ state: "idle" }), { title: "Build PDF", disabled: false });
   assert.deepEqual(of(build.fromResult(unavailable)), {
-    title: "Build PDF (needs latexmk or Tectonic)",
+    title: "Build PDF (needs a LaTeX environment: set one up in Settings)",
     disabled: false,
   });
   assert.deepEqual(of({ state: "building" }), {
@@ -491,7 +487,7 @@ test("the PDF pane of each state: the built PDF, the previous PDF marked out of 
     kind: "none",
     icon: "alert",
     title: "No PDF yet",
-    text: "A PDF needs latexmk or Tectonic, and neither was found. The build panel says what to do.",
+    text: "A PDF needs a LaTeX environment, and none is set up. The build panel has the action.",
   });
   // No build in this session: the PDF beside the .tex, if an earlier build left one, drawn as the built pane (no note, no
   // "out of date" claim, no build time); the pane learns whether there is one by opening it, and says the sentence if not.
@@ -503,4 +499,22 @@ test("the PDF pane of each state: the built PDF, the previous PDF marked out of 
   });
   // A file at the root of the project has its PDF at the root.
   assert.equal(build.paneOf({ state: "building" }, "main.tex").target.path, "main.pdf");
+});
+
+test("a toolchain with no route makes an unbuilt file unavailable, and never overrides a build that ran", async (t) => {
+  const { dir, build } = await load();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const none = { engines: [], drivers: [], bibliography: [] };
+  const route = { tool: "pdflatex", path: "/usr/bin/pdflatex" };
+  assert.deepEqual(build.withToolchain({ state: "idle" }, none), {
+    state: "unavailable",
+    reason: "no LaTeX environment was found on this computer",
+  });
+  assert.deepEqual(build.withToolchain({ state: "idle" }, { ...none, route }), { state: "idle" });
+  // Still looking, or the question failed: nothing is claimed.
+  assert.deepEqual(build.withToolchain({ state: "idle" }, undefined), { state: "idle" });
+  const worked = build.fromResult(built);
+  assert.equal(build.withToolchain(worked, none), worked);
+  const building = { state: "building" } as const;
+  assert.equal(build.withToolchain(building, none), building);
 });

@@ -423,6 +423,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     env: options.env ?? process.env,
     buildRoot: join(".workbench", "build"),
+    storedEngine: () => {
+      const { user, project } = settings.effective("project");
+      const stored = project.values["manuscript.engine"] ?? user.values["manuscript.engine"];
+      return stored === "pdflatex" || stored === "xelatex" || stored === "lualatex"
+        ? stored
+        : undefined;
+    },
     citable: () => library.citable(),
     changed: (path, revision) => emit({ event: "manuscript.changed", data: { path, revision } }),
   });

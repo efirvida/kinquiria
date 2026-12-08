@@ -1,3 +1,4 @@
+import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { type Build, panelOf } from "./build";
 
@@ -112,7 +113,12 @@ export function BuildPanel({
                   </p>
                 </div>
               </div>
-              <div className="card-actions">{button(view.button)}</div>
+              <div className="card-actions">
+                <a className="btn btn-sm" href={HREF["settings-latex"]}>
+                  <Icon name="hammer" />
+                  {view.link}
+                </a>
+              </div>
             </>
           )}
           {view.kind === "failed" && (

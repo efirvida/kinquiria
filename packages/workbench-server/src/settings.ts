@@ -32,6 +32,7 @@ const defaults: Record<string, Value> = {
   "packages.cranBioconductor": false,
   "packages.mirror": "",
   "tools.texEngine": "tectonic",
+  "manuscript.engine": "pdflatex",
   "sources.contactEmail": "",
   "notifications.onlyMine": false,
   "notifications.longTaskMinutes": 10,
@@ -131,6 +132,8 @@ export function validateSetting(key: string, value: unknown): void {
   else if (key === "packages.mirror") valid = value === "" || safeEndpoint(value);
   else if (key === "sources.contactEmail")
     valid = typeof value === "string" && (value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
+  else if (key === "manuscript.engine")
+    valid = value === "pdflatex" || value === "xelatex" || value === "lualatex";
   else if (key === "tools.texEngine") valid = value === "tectonic" || value === "texlive";
   else valid = typeof value === "boolean";
   if (!valid) throw new InvalidParams("Invalid setting value.");

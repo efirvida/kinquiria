@@ -5,6 +5,7 @@ import { HREF, type Route } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
 import { Appearance } from "./Appearance";
+import { Latex } from "./Latex";
 import { Models } from "./Models";
 import { Notifications } from "./Notifications";
 import { Providers } from "./Providers";
@@ -18,7 +19,7 @@ const sections: readonly { route?: Route; label: string; icon: IconName }[] = [
   { route: "settings-tools", label: "Tools and packages", icon: "hammer" },
   { route: "environments", label: "Environments", icon: "box" },
   { label: "Permissions and sandbox", icon: "shield-check" },
-  { label: "Editor and LaTeX", icon: "file-code" },
+  { route: "settings-latex", label: "Editor and LaTeX", icon: "file-code" },
   { route: "settings-appearance", label: "Appearance", icon: "palette" },
   { route: "settings-notifications", label: "Notifications", icon: "bell" },
   { label: "About", icon: "info" },
@@ -113,38 +114,43 @@ export function SettingsShell({
           </button>
         </div>
         <SettingsValues scope={scope}>
-          {current !== "settings-providers" && current !== "settings-appearance" && (
-            <div className="scope-bar">
-              <div className="seg" role="group" aria-label="Scope of these settings">
-                <button
-                  type="button"
-                  aria-pressed={scope === "user"}
-                  onClick={() => setScope("user")}
-                >
-                  Defaults for all projects
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={scope === "project"}
-                  onClick={() => setScope("project")}
-                >
-                  This project (overrides)
-                </button>
+          {current !== "settings-providers" &&
+            current !== "settings-appearance" &&
+            current !== "settings-latex" && (
+              <div className="scope-bar">
+                <div className="seg" role="group" aria-label="Scope of these settings">
+                  <button
+                    type="button"
+                    aria-pressed={scope === "user"}
+                    onClick={() => setScope("user")}
+                  >
+                    Defaults for all projects
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={scope === "project"}
+                    onClick={() => setScope("project")}
+                  >
+                    This project (overrides)
+                  </button>
+                </div>
+                <p className="meta">
+                  Showing{" "}
+                  <strong>{scope === "project" ? projectName : "Defaults for all projects"}</strong>
+                  . A row that differs from the defaults is tagged{" "}
+                  <span className="tag tag-over">overridden</span>.
+                </p>
               </div>
-              <p className="meta">
-                Showing{" "}
-                <strong>{scope === "project" ? projectName : "Defaults for all projects"}</strong>.
-                A row that differs from the defaults is tagged{" "}
-                <span className="tag tag-over">overridden</span>.
-              </p>
-            </div>
-          )}
+            )}
           <div className="set-scroll">
-            <div className={`set-col${current === "settings-providers" ? "" : " set-wide"}`}>
+            <div
+              className={`set-col${current === "settings-providers" ? "" : " set-wide"}${current === "settings-latex" ? " lx" : ""}`}
+            >
               {current === "settings-models" && <Models onProvidersChanged={providers.reload} />}
               {current === "settings-providers" && <Providers onChanged={providers.reload} />}
               {current === "settings-sources" && <Sources onChanged={credentials.reload} />}
               {current === "settings-tools" && <Tools />}
+              {current === "settings-latex" && <Latex />}
               {current === "settings-appearance" && <Appearance />}
               {current === "settings-notifications" && <Notifications />}
             </div>

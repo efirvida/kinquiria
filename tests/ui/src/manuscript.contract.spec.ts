@@ -94,7 +94,8 @@ test("every request and event of a walk through the manuscript viewer honours th
     .click();
   await expect(cards).toHaveCount(1);
   await dock.getByRole("tab", { name: "Build" }).click();
-  await dock.getByRole("button", { name: "Build PDF", exact: true }).click();
+  // No LaTeX is on the server's PATH, so the dock offers the Settings link instead of Build PDF; the head's Build asks the server.
+  await page.getByRole("button", { name: "Build", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "PDF preview" }).getByRole("heading", { name: "No PDF yet" }),
   ).toBeVisible();

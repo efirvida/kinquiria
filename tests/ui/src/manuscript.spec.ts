@@ -13,6 +13,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { checkCss } from "./checks.ts";
+import { fakeLatexmk } from "./manuscript-build-fake.ts";
 import { root } from "./fixtures.ts";
 import { APP_ROUTE, type LibraryApp, openApp, test, type Watch, watch } from "./library-app.ts";
 
@@ -41,7 +42,10 @@ const lines = async (page: Page) =>
   ).map((line) => line.replace(/\u00a0/g, " "));
 
 /** `#/manuscript` hands the main manuscript to Files, which opens it in the manuscript viewer. */
-async function openManuscript(page: Page, app: LibraryApp) {
+async function openManuscript(page: Page, app: LibraryApp, latex = true) {
+  // With no LaTeX on the server's PATH the Build panel, the PDF pane and the status bar say so (files-manuscript-build.html #unavailable):
+  // every screen but that one is drawn with a LaTeX tool at hand, a stand-in latexmk.
+  if (latex) await fakeLatexmk(app, "built");
   await openApp(page, app, "#/manuscript");
   await source(page).waitFor({ state: "attached" });
   await expect(shown(page)).toContainText("Fatigue life of bonded joints");
@@ -349,19 +353,21 @@ test("a stale proposal says so and cannot be accepted, only rejected", async ({ 
   expect(disk(app), "rejecting changes no file").toBe(before);
 });
 
-test("Build says no LaTeX tool was found, in the Build panel and in the PDF pane (files-manuscript-build.html #unavailable)", async ({
+test("with no LaTeX environment the Build panel and the PDF pane say so, and Set up LaTeX opens the Settings page (files-manuscript-build.html #unavailable)", async ({
   page,
   app,
 }) => {
-  await openManuscript(page, app);
+  await openManuscript(page, app, false);
   const pane = page.getByRole("region", { name: "PDF preview" });
   await expect(pane).not.toBeEmpty();
-  // Build PDF is in the dock's Build tab (the head's Build button asks the same thing).
+  // The server's PATH has no LaTeX: the Build tab says so before anything is pressed, and has the link, not Build PDF.
   await review(page).getByRole("tab", { name: "Build" }).click();
-  await review(page).getByRole("button", { name: "Build PDF", exact: true }).click();
-  await expect(review(page).getByRole("alert").getByText("No LaTeX tool found")).toBeVisible();
+  await expect(review(page).getByRole("alert").getByText("No LaTeX environment is set up")).toBeVisible();
+  await expect(review(page).getByRole("button", { name: "Build PDF", exact: true })).toHaveCount(0);
   await expect(pane.getByRole("heading", { name: "No PDF yet" })).toBeVisible();
-  await expect(pane.getByText(/neither was found/)).toBeVisible();
+  await expect(pane.getByText("A PDF needs a LaTeX environment, and none is set up. The build panel has the action.")).toBeVisible();
+  await review(page).getByRole("link", { name: "Set up LaTeX" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Editor and LaTeX" })).toBeVisible();
 });
 
 test("the outline moves the editor by keyboard: arrows move along it, Enter goes to the section", async ({

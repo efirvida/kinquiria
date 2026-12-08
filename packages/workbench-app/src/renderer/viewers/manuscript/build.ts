@@ -70,6 +70,21 @@ export function fromResult(result: Answer): Build {
   }
 }
 
+/**
+ * What the build is, given what the server found on this computer: a file that has not been built, with no LaTeX environment
+ * to build it, is `unavailable` (files-manuscript-build.html #unavailable) before anything is pressed. A build that ran, or is
+ * running, is what it is; so is a question that has not been answered.
+ */
+export function withToolchain(
+  build: Build,
+  toolchain: { readonly route?: unknown } | undefined,
+): Build {
+  if (toolchain === undefined || toolchain.route !== undefined) return build;
+  return build.state === "idle"
+    ? { state: "unavailable", reason: "no LaTeX environment was found on this computer" }
+    : build;
+}
+
 type Host = {
   request(method: "manuscript.build", params: { path: string }): Promise<Answer>;
 };
@@ -182,7 +197,8 @@ export type PanelView =
       readonly chip: Chip;
       readonly title: string;
       readonly body: readonly (string | { readonly code: string })[];
-      readonly button: string;
+      /** The link to the Settings page that sets LaTeX up (files-manuscript-build.html #unavailable has a link and no Build PDF). */
+      readonly link: string;
     }
   | {
       readonly kind: "failed";
@@ -251,15 +267,11 @@ export function panelOf(build: Build, file: string, pages: number | undefined): 
       return {
         kind: "unavailable",
         chip: { className: "chip chip-inconclusive", text: "Unavailable", icon: "alert" },
-        title: "No LaTeX tool found",
+        title: "No LaTeX environment is set up",
         body: [
-          "Building needs ",
-          { code: "latexmk" },
-          " or ",
-          { code: "Tectonic" },
-          ", and neither is on this computer’s PATH. The application does not install them. Install one of them, then build again.",
+          "Building needs a LaTeX environment, and none was found on this computer. Set one up in Settings: you choose which, and nothing is downloaded until you confirm.",
         ],
-        button: "Build PDF",
+        link: "Set up LaTeX",
       };
     case "failed": {
       const timeout = build.cause === "timeout";
@@ -354,7 +366,7 @@ export function statusOf(build: Build, file: string): StatusItem & { iconClass?:
         icon: "alert",
         iconClass: "is-warn",
         text: "build unavailable",
-        title: "Cannot build: neither latexmk nor Tectonic is installed.",
+        title: "Cannot build: no LaTeX environment is set up. Open Settings to set one up.",
       };
   }
 }
@@ -364,7 +376,10 @@ export function toolbarOf(build: Build, file: string): { title: string; disabled
   if (build.state === "building")
     return { title: `${file} is already being built`, disabled: true };
   if (build.state === "unavailable")
-    return { title: "Build PDF (needs latexmk or Tectonic)", disabled: false };
+    return {
+      title: "Build PDF (needs a LaTeX environment: set one up in Settings)",
+      disabled: false,
+    };
   const tool = toolOf(build);
   return { title: tool === undefined ? "Build PDF" : `Build PDF (${tool})`, disabled: false };
 }
@@ -428,7 +443,7 @@ export function paneOf(build: Build, path: string): PaneView {
         kind: "none",
         icon: "alert",
         title: "No PDF yet",
-        text: "A PDF needs latexmk or Tectonic, and neither was found. The build panel says what to do.",
+        text: "A PDF needs a LaTeX environment, and none is set up. The build panel has the action.",
       };
     case "failed":
       return build.cause === "timeout"

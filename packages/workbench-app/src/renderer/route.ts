@@ -24,6 +24,7 @@ export type Route =
   | "settings-providers"
   | "settings-sources"
   | "settings-tools"
+  | "settings-latex"
   | "settings-appearance"
   | "settings-notifications";
 
@@ -51,6 +52,7 @@ export const HREF: Record<Route, string> = {
   "settings-providers": "#/settings/providers",
   "settings-sources": "#/settings/sources",
   "settings-tools": "#/settings/tools",
+  "settings-latex": "#/settings/latex",
   "settings-appearance": "#/settings/appearance",
   "settings-notifications": "#/settings/notifications",
 };

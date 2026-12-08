@@ -208,6 +208,68 @@ test(
 );
 
 test(
+  "the engine stored in the project's settings builds when neither the request nor the manuscript names one",
+  { skip: skipXe },
+  () =>
+    withTools(async (h) => {
+      writeFileSync(MAIN(h), PAPER("Built by the stored engine."));
+      await h.call("settings.set", {
+        scope: "project",
+        key: "manuscript.engine",
+        value: "xelatex",
+      });
+      const stored = await h.call("manuscript.build", { path: h.fixture.manuscript });
+      assert.equal(stored.status, "built", JSON.stringify(stored));
+      if (stored.status !== "built") return;
+      // Where a latexmk or Tectonic is on PATH it takes the build; the engine it is given is not asserted there.
+      if (!have("latexmk") && !have("tectonic")) {
+        assert.equal(stored.tool, "xelatex");
+        assert.match(stored.log, /==> xelatex, pass 1/);
+      }
+      // The manuscript's magic comment wins over the stored engine, and the request wins over both.
+      writeFileSync(MAIN(h), `% !TEX program = pdflatex\n${PAPER("Magic wins.")}`);
+      const magic = await h.call("manuscript.build", { path: h.fixture.manuscript });
+      assert.equal(magic.status, "built", JSON.stringify(magic));
+      if (magic.status === "built" && !have("latexmk") && !have("tectonic"))
+        assert.equal(magic.tool, "pdflatex");
+      if (have("lualatex") && !have("latexmk") && !have("tectonic")) {
+        const asked = await h.call("manuscript.build", {
+          path: h.fixture.manuscript,
+          engine: "lualatex",
+        });
+        assert.equal(asked.status, "built", JSON.stringify(asked));
+        if (asked.status === "built") assert.equal(asked.tool, "lualatex");
+      }
+    }),
+);
+
+test("a stored engine that is not installed says so rather than building with another", () =>
+  withHarness(
+    async (h) => {
+      await h.call("settings.set", {
+        scope: "project",
+        key: "manuscript.engine",
+        value: "lualatex",
+      });
+      const result = await h.call("manuscript.build", { path: h.fixture.manuscript });
+      assert.equal(result.status, "toolchain_unavailable", JSON.stringify(result));
+    },
+    { env: { PATH: "" } },
+  ));
+
+test("the engine setting takes only the three engines", () =>
+  withHarness(async (h) => {
+    const response = await h.raw("settings.set", {
+      scope: "project",
+      key: "manuscript.engine",
+      value: "tectonic",
+    });
+    assert.equal(response.ok, false);
+    const got = await h.call("settings.get", { scope: "project" });
+    assert.deepEqual(got.values["manuscript.engine"], { value: "pdflatex", overridden: false });
+  }));
+
+test(
   "an unresolved key still builds (a warning, not an error); a missing .bib stops at bibtex, named",
   {
     skip,

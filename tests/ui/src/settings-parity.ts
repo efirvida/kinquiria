@@ -1,3 +1,6 @@
+import { chmod, mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { binOf } from "./manuscript-build-fake.ts";
 import type { LibraryApp } from "./library-app.ts";
 
 /**
@@ -27,5 +30,26 @@ export async function seedSettingsAppearanceParity(app: LibraryApp, state: "defa
   if (state === "classics") {
     await set("appearance.installedSchemes", "dark-plus,monokai,solarized-dark,solarized-light,dracula,github-dark,github-light");
     await set("appearance.editorScheme", "dracula");
+  }
+}
+
+/**
+ * settings-latex.html#found draws a computer with TeX Live 2025: pdfLaTeX, XeLaTeX, LuaLaTeX and BibTeX found, latexmk and Biber not.
+ * The server's PATH is one directory, so those four are stand-ins that state their version as the real tools do; #none and #steps
+ * draw a computer with no LaTeX, so the directory stays empty.
+ */
+export async function seedLatexParity(app: LibraryApp, state: "found" | "none"): Promise<void> {
+  const bin = binOf(app);
+  await mkdir(bin, { recursive: true });
+  if (state === "none") return;
+  const says: Record<string, string> = {
+    pdflatex: "pdfTeX 3.141592653-2.6-1.40.27 (TeX Live 2025)",
+    xelatex: "XeTeX 3.141592653-2.6-0.999996 (TeX Live 2025)",
+    lualatex: "This is LuaTeX, Version 1.22.0 (TeX Live 2025)",
+    bibtex: "BibTeX 0.99d (TeX Live 2025)",
+  };
+  for (const [name, line] of Object.entries(says)) {
+    await writeFile(join(bin, name), `#!/bin/sh\necho "${line}"\n`);
+    await chmod(join(bin, name), 0o755);
   }
 }

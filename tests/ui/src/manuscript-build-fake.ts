@@ -63,20 +63,23 @@ printf '%s\\n' "l.12 \\oops"
 printf '%s\\n' "./sections/results.tex:8: Missing \$ inserted."
 exit 1
 `;
+  // The application asks every tool for its version before any build; the stand-in answers that without building.
+  const version = `case "$1" in --version) echo "latexmk (a stand-in for the tests)"; exit 0;; esac
+`;
   const scripts: Record<Outcome, string> = {
     built: `#!/bin/sh
-i=0
+${version}i=0
 while [ $i -lt 20000 ]; do i=$((i+1)); done
 ${writesPdf}`,
     held: `#!/bin/sh
-: > "${join(bin, "started")}"
+${version}: > "${join(bin, "started")}"
 while [ ! -e "${join(bin, "release")}" ]; do :; done
 ${writesPdf}`,
     failed: `#!/bin/sh
-echo "This is pdfTeX (a stand-in latexmk for the tests)"
+${version}echo "This is pdfTeX (a stand-in latexmk for the tests)"
 ${errors}`,
     long: `#!/bin/sh
-i=0
+${version}i=0
 while [ $i -lt 4000 ]; do
   echo "(./sections/results.tex [$i] Overfull hbox in paragraph at lines 61--64 of the long generated log)"
   i=$((i+1))
@@ -162,7 +165,7 @@ export async function driveBuildState(page: Page, app: LibraryApp, state: BuildP
     await press();
     await expect(chip("Timed out")).toBeVisible();
   } else if (state === "unavailable") {
-    await press();
+    // No LaTeX on the server's PATH: the panel says so on its own, and has a link where Build PDF was.
     await expect(chip("Unavailable")).toBeVisible();
   }
 }

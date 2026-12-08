@@ -12,12 +12,13 @@ import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { type FilesCloseState, type FilesCsvState, type FilesTextState, openFilesBinaryParity, openFilesCloseParity, seedFilesCloseParity, stubDesktopSession, stubFullDisk, openFilesCsvParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesCsvParity, seedFilesParity, seedFilesTextParity, sortByCycles } from "./files-parity.ts";
-import { seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
+import { seedLatexParity, seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
 import { type FilesManuscriptState, openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
 import { type BuildParityState, driveBuildState, release } from "./manuscript-build-fake.ts";
+import { fakeLatexmk } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
 import { type InboxDraft, recordInboxDocuments } from "../../../packages/library/dist/index.js";
@@ -105,6 +106,12 @@ const screens = [
   { screen: "environments-add", mockup: "environments-add.html", route: "#/environments" },
   ...["models", "providers", "sources", "tools", "notifications"].map((name) => ({ screen: `Settings ${name}`, mockup: `settings-${name}.html`, route: `#/settings/${name}` })),
   // Appearance (ADR-0065) and its two reachable states: #large (150 %, 24 px) and #classics (every classic installed, Dracula chosen).
+  // Editor and LaTeX (settings-latex.html): what a computer with TeX Live 2025 shows (#found), with none (#none) and the system installer's steps (#steps).
+  // The Grammar and spelling section is drawn in its LTeX+-is-not-installed state (&g=none), the only one this application can be in.
+  // #confirm, #confirm-tinytex, #fetching, #failed, #offline and #managed, and the grammar section's other states, need an installer the server does not have: nothing reaches them.
+  { screen: "Settings latex", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=none" },
+  { screen: "Settings latex none", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#none&g=none" },
+  { screen: "Settings latex steps", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#steps&g=none" },
   { screen: "Settings appearance", mockup: "settings-appearance.html", route: "#/settings/appearance" },
   { screen: "Settings appearance large", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#large" },
   { screen: "Settings appearance classics", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#classics" },
@@ -281,9 +288,12 @@ for (const pair of screens) {
     if (INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
     if (pair.screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, pair.screen.endsWith("large") ? "large" : pair.screen.endsWith("classics") ? "classics" : "default");
+    if (pair.screen.startsWith("Settings latex")) await seedLatexParity(app, pair.screen === "Settings latex" ? "found" : "none");
     const filesManuscript: FilesManuscriptState | undefined = pair.screen.startsWith("files manuscript") ? ((pair.screen.split(" ")[2] ?? "proposals") as FilesManuscriptState) : undefined;
     if (filesManuscript !== undefined) {
       await seedManuscriptParity(app);
+      // Every state but #unavailable has a LaTeX tool on the server's PATH (a stand-in latexmk); with none the Build panel says so on its own.
+      if (pair.screen !== "files manuscript build unavailable") await fakeLatexmk(app, "built");
       // files-manuscript.html draws "5 changed" (3 modified, 2 new) in the status bar and the legend: a git project with that many changes.
       await seedFilesChanges(app.fixture.projectDir);
     }
@@ -523,6 +533,13 @@ for (const pair of screens) {
           await expect(page.getByRole("list", { name: "Search results" })).toBeVisible();
         }
         // The page reads the person's settings once the server answers: the state the mockup draws is on screen when they are.
+        // settings-latex.html#steps is reached from the choices: Show the steps.
+        if (pair.screen === "Settings latex") await expect(page.getByRole("heading", { name: "TeX Live 2025 found" })).toBeVisible();
+        if (pair.screen === "Settings latex none") await expect(page.getByRole("heading", { name: "No LaTeX environment found" })).toBeVisible();
+        if (pair.screen === "Settings latex steps") {
+          await page.getByRole("list", { name: "LaTeX environments you can set up" }).getByRole("button", { name: "Show the steps…" }).first().click();
+          await expect(page.getByRole("heading", { name: "Install TeX Live or MiKTeX with your system" })).toBeVisible();
+        }
         if (pair.screen === "Settings appearance large") await expect(page.locator("#scale-seg [aria-pressed=true]")).toHaveText("150 %");
         if (pair.screen === "Settings appearance classics") await expect(page.locator("#reset-note")).toContainText("Dracula");
         if (pair.screen === "Settings sources")
@@ -564,7 +581,8 @@ for (const pair of screens) {
       // The build states of files-manuscript-build.html share the page's host chrome (tabs, comment gutters, the splitters) with files-manuscript.html#build:
       // they take that screen's allowances, none of their own. Each state shows a subset of them, so unused ones are not stale there.
       // The close question's states share the host chrome of files-text.html#edit (same tree, tabs and status bar): they take that screen's allowances, none of their own.
-      const allowanceScreen = pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen;
+      // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
+      const allowanceScreen = pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen;
       // The close question's own entries (the dock-rail ordering, ADR-0062) sit beside the host chrome's, which it takes from files text edit.
       const entries = pair.screen.startsWith("files close unsaved ") ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);

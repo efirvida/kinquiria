@@ -44,7 +44,7 @@ async function open(page: Page, app: LibraryApp, theme: string): Promise<void> {
   await openApp(page, app, "#/files");
   await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
   await openManuscriptParity(page, "build");
-  await dock(page).getByRole("button", { name: "Build PDF" }).waitFor();
+  await card(page).waitFor();
 }
 
 const buildButton = (page: Page) => dock(page).getByRole("button", { name: /^Build PDF/ });
@@ -144,23 +144,28 @@ test("#failed after a good build: the PDF beside main.tex stays, marked Out of d
   if (process.env.T41_SHOTS) await photograph(page, info.project.name, "failed");
 });
 
-test("#unavailable: with no latexmk or Tectonic on the PATH the panel, the pane, the status bar and the button say so", async ({ page, app }, info) => {
+test("#unavailable: with no LaTeX environment on the PATH the panel, the pane, the status bar and the button say so before anything is pressed, and the link opens the Settings page", async ({ page, app }, info) => {
   await open(page, app, info.project.name);
-  await buildButton(page).click();
 
   await expect(dock(page).getByText("Unavailable", { exact: true })).toBeVisible();
   const notice = card(page).getByRole("alert");
-  await expect(notice).toContainText("No LaTeX tool found");
-  await expect(notice).toContainText("Building needs latexmk or Tectonic, and neither is on this computer’s PATH. The application does not install them. Install one of them, then build again.");
-  await expect(notice.locator("code")).toHaveText(["latexmk", "Tectonic"]);
-  await expect(card(page).getByRole("button", { name: "Build PDF", exact: true })).toBeVisible();
+  await expect(notice).toContainText("No LaTeX environment is set up");
+  await expect(notice).toContainText("Building needs a LaTeX environment, and none was found on this computer. Set one up in Settings: you choose which, and nothing is downloaded until you confirm.");
+  // The draft page has the link and no Build PDF in this state.
+  await expect(card(page).getByRole("button", { name: "Build PDF" })).toHaveCount(0);
+  const link = card(page).getByRole("link", { name: "Set up LaTeX" });
+  await expect(link).toBeVisible();
 
   const item = bar(page).getByRole("button", { name: "build unavailable" });
-  await expect(item).toHaveAttribute("title", "Cannot build: neither latexmk nor Tectonic is installed.");
-  await expect(page.getByRole("button", { name: "Build", exact: true })).toHaveAttribute("title", "Build PDF (needs latexmk or Tectonic)");
+  await expect(item).toHaveAttribute("title", "Cannot build: no LaTeX environment is set up. Open Settings to set one up.");
+  await expect(page.getByRole("button", { name: "Build", exact: true })).toHaveAttribute("title", "Build PDF (needs a LaTeX environment: set one up in Settings)");
   await expect(pane(page).getByLabel("No PDF")).toBeVisible();
-  await expect(pane(page).getByText("A PDF needs latexmk or Tectonic, and neither was found. The build panel says what to do.")).toBeVisible();
+  await expect(pane(page).getByText("A PDF needs a LaTeX environment, and none is set up. The build panel has the action.")).toBeVisible();
   if (process.env.T41_SHOTS) await photograph(page, info.project.name, "unavailable");
+
+  await link.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Editor and LaTeX" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No LaTeX environment found" })).toBeVisible();
 });
 
 test("#building: while a build runs the panel, the status bar and the buttons say so, and the build then ends well", async ({ page, app }, info) => {
@@ -233,6 +238,7 @@ test("a second Build refused while one runs shows what #building draws, and ends
 test("#timeout: a build the server stopped after its time limit says so in the panel, with the server's reason, and the pane has no PDF", async ({ page, app }, info) => {
   // The server's limit is five minutes and is not an option of the server a test starts, so the answer is the server's own shape
   // (`manuscript.build`, cause "timeout", the reason its service words) put on the wire by the test.
+  await fakeLatexmk(app, "built");
   await stubTimeout(page, true);
   await open(page, app, info.project.name);
   await buildButton(page).click();
@@ -254,6 +260,7 @@ test("#timeout: a build the server stopped after its time limit says so in the p
 });
 
 test("no build in this session, a PDF beside main.tex: the pane opens it, with no build time claimed and no note", async ({ page, app }, info) => {
+  await fakeLatexmk(app, "built");
   writeFileSync(join(app.fixture.projectDir, "manuscript", "main.pdf"), samplePdf());
   await open(page, app, info.project.name);
   await expect(dock(page).getByText("No build yet")).toBeVisible();
@@ -265,6 +272,7 @@ test("no build in this session, a PDF beside main.tex: the pane opens it, with n
 });
 
 test("no build and no PDF beside main.tex: the pane says there is none yet", async ({ page, app }, info) => {
+  await fakeLatexmk(app, "built");
   await open(page, app, info.project.name);
   await expect(pane(page).getByText("No PDF yet. Build asks the server to compile main.tex.")).toBeVisible();
   await expect(pane(page).locator("canvas")).toHaveCount(0);

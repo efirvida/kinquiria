@@ -1,3 +1,4 @@
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { languageOf } from "../../languages";
@@ -7,7 +8,7 @@ import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
 import { unavailable } from "../../ui/Unavailable";
 import type { LiveContributions, StatusItem, ViewerProps } from "../types";
 import { BuildPanel } from "./BuildPanel";
-import { statusOf, useBuild } from "./build";
+import { statusOf, useBuild, withToolchain } from "./build";
 import { CitePopup } from "./CitePopup";
 import { Comments } from "./Comments";
 import { DecideDialog } from "./DecideDialog";
@@ -28,7 +29,20 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const name = baseName(path);
   const editor = useRef<TextEditorHandle>(null);
   const [line, setLine] = useState(1);
-  const { build, serial, run } = useBuild(host, path);
+  const { build: answered, serial, run } = useBuild(host, path);
+  // What this computer has to build with: with no LaTeX environment the panel says so before anything is pressed.
+  const [toolchain, setToolchain] = useState<Methods["manuscript.toolchain"]["result"]>();
+  useEffect(() => {
+    let live = true;
+    host.request("manuscript.toolchain", {}).then(
+      (report) => live && setToolchain(report),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [host]);
+  const build = useMemo(() => withToolchain(answered, toolchain), [answered, toolchain]);
   const [pages, setPages] = useState<number>();
   const found = useProposals(host, path, document.revision);
   const outline = useOutline(host, document);

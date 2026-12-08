@@ -20,6 +20,7 @@ import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js
 import { detectLatex, type LatexEnvironment } from "./latex-environment.js";
 import {
   chooseTool,
+  type Engine,
   errorLines,
   includeFolders,
   magicEngine,
@@ -61,6 +62,11 @@ export interface ManuscriptServiceOptions {
   /** Finds and runs latexmk or Tectonic. Default: `PATH` of `env` and real processes. */
   readonly toolchain?: Toolchain;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  /**
+   * The engine the person stored in the settings (project, else user), or `undefined` when none was stored. A build with
+   * no engine in the request and none in the manuscript's magic comment takes it.
+   */
+  readonly storedEngine?: () => Engine | undefined;
   /** The longest a build may run. Default 5 minutes. */
   readonly timeoutMs?: number;
   /** The most log bytes kept (the last ones). Default 256 KiB. */
@@ -290,9 +296,9 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       const { target, rel, root } = confine(path);
       const bytes = await readTex(target);
       const text = bytes.subarray(0, 4096).toString("utf8");
-      // The request's engine, else the manuscript's magic comment, else the default engine.
+      // The request's engine, else the manuscript's magic comment, else the engine stored in the settings, else the default.
       const magic = magicEngine(text);
-      const engine = params.engine ?? magic;
+      const engine = params.engine ?? magic ?? options.storedEngine?.();
       const wanted: Wanted = {
         ...(params.tool === undefined ? {} : { tool: params.tool }),
         ...(engine === undefined ? {} : { engine, explicit: true }),

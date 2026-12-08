@@ -1140,6 +1140,8 @@ export const SETTING_KEYS = [
   "packages.cranBioconductor",
   "packages.mirror",
   "tools.texEngine",
+  // The engine that compiles the manuscripts of a project (M0 of Phase M); saved in the project, read by `manuscript.build`.
+  "manuscript.engine",
   "sources.contactEmail",
   "notifications.quietHours",
   "notifications.onlyMine",
