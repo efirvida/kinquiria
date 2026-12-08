@@ -9,11 +9,12 @@
  * Neither is a claim: nothing here touches the ledger (ADR-0016). Every path is built here, from a slug, and never
  * from what a caller sends.
  */
+
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, open, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
-import { formatNote, type Reference } from "@kinquiria/core";
+import { basename, join, posix } from "node:path";
+import { formatNote, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
 import { readProject } from "@kinquiria/harness";
 import type { NoteOrigin } from "@kinquiria/library";
 import { MethodError } from "./errors.js";
@@ -145,7 +146,7 @@ const sha = (bytes: Buffer) => `sha256:${createHash("sha256").update(bytes).dige
 
 /** The project's kept artifacts, as their sidecars say, in name order. */
 export function listArtifacts(projectDir: string): ArtifactRecord[] {
-  const dir = join(projectDir, "artifacts");
+  const dir = layoutPath(projectDir, "keptOutputRecords");
   let names: string[] = [];
   try {
     names = readdirSync(dir).filter((name) => name.endsWith(".artifact.json"));
@@ -172,7 +173,7 @@ export function listArtifacts(projectDir: string): ArtifactRecord[] {
 /** Whether the file still has the bytes it was kept with. */
 export function intact(projectDir: string, record: ArtifactRecord): boolean {
   try {
-    return sha(readFileSync(join(projectDir, "artifacts", record.file))) === record.hash;
+    return sha(readFileSync(layoutPath(projectDir, "keptOutputs", record.file))) === record.hash;
   } catch {
     return false;
   }
@@ -191,7 +192,7 @@ export function stemFor(name: string | undefined, source: Provenance): string {
 export function candidateFile(projectDir: string, stem: string, extension: string): string {
   for (let attempt = 1; attempt < 1000; attempt++) {
     const file = `${attempt === 1 ? stem : `${stem}-${attempt}`}.${extension}`;
-    if (!existsSync(join(projectDir, "artifacts", file))) return file;
+    if (!existsSync(layoutPath(projectDir, "keptOutputs", file))) return file;
   }
   return `${stem}.${extension}`;
 }
@@ -222,8 +223,10 @@ export async function keepArtifact(
   const kept = keepable(input.output);
   if (kept === undefined)
     throw new MethodError("rejected", "this output has nothing to keep as a file");
-  const dir = join(projectDir, "artifacts");
+  const dir = layoutPath(projectDir, "keptOutputs");
+  const recordsDir = layoutPath(projectDir, "keptOutputRecords");
   await mkdir(dir, { recursive: true });
+  await mkdir(recordsDir, { recursive: true });
   const base = stemFor(input.name, input.source);
   for (let attempt = 1; attempt < 1000; attempt++) {
     const stem = attempt === 1 ? base : `${base}-${attempt}`;
@@ -253,7 +256,7 @@ export async function keepArtifact(
       createdAt: input.now.toISOString(),
       source: input.source,
     };
-    await writeFile(join(dir, side), `${JSON.stringify(record, null, 2)}\n`);
+    await writeFile(join(recordsDir, side), `${JSON.stringify(record, null, 2)}\n`);
     return record;
   }
   throw new MethodError("rejected", "too many artifacts of that name");
@@ -334,7 +337,7 @@ function referenceOf(input: NoteInput, id: string): Reference {
       ...base,
       type: artifactType,
       anchor: {
-        artifact: `artifacts/${kept.file}`,
+        artifact: layoutRelative("keptOutputs", kept.file),
         hash: kept.hash,
         notebook: anchor.notebook,
         cell,
@@ -360,7 +363,10 @@ function bodyOf(input: NoteInput): string {
     } else {
       const kept = keepable(anchor.output);
       if (anchor.artifact !== undefined && anchor.artifact.kind === "figure")
-        lines.push(`![${input.title}](../artifacts/${anchor.artifact.file})`, "");
+        lines.push(
+          `![${input.title}](${posix.relative(layoutRelative("notes"), layoutRelative("keptOutputs", anchor.artifact.file))})`,
+          "",
+        );
       else if (kept?.kind === "table")
         lines.push("```csv", kept.bytes.toString("utf8").replace(/\n+$/, ""), "```", "");
       else if (kept?.kind === "text")
@@ -378,9 +384,9 @@ export function noteMarkdown(input: NoteInput): string {
   return formatNote({ reference: referenceOf(input, id), body: bodyOf(input) });
 }
 
-/** Writes the note as `notes/<slug>.md`, never over another note. */
+/** Writes the note in the notes folder as `<slug>.md`, never over another note. */
 export async function writeNote(projectDir: string, input: NoteInput): Promise<string> {
-  const dir = join(projectDir, "notes");
+  const dir = layoutPath(projectDir, "notes");
   await mkdir(dir, { recursive: true });
   const base = slug(input.title, "note");
   const markdown = noteMarkdown(input);
@@ -399,7 +405,7 @@ export async function writeNote(projectDir: string, input: NoteInput): Promise<s
     } finally {
       await handle.close();
     }
-    return `notes/${name}`;
+    return layoutRelative("notes", name);
   }
   throw new MethodError("rejected", "too many notes of that title");
 }

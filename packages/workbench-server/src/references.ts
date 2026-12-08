@@ -7,6 +7,7 @@
  * text, so `origin.by` stays `agent`, with the session the answer came from; making the note is the person's
  * act and is not a claim. A note made twice from the same text of the same answer is one note.
  */
+
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, open } from "node:fs/promises";
@@ -14,6 +15,8 @@ import { join } from "node:path";
 import {
   formatNote,
   type Locator,
+  layoutPath,
+  layoutRelative,
   parseNote,
   type Reference,
   referenceIdentity,
@@ -43,7 +46,7 @@ export function createReferencesService(options: {
   /** An annotation of a PDF, written as a core note. */
   pdf(params: Extract<AllParams, { from: "pdf" }>): Promise<NonNullable<Result["annotation"]>>;
 }) {
-  const notesDir = join(options.projectDir, "notes");
+  const notesDir = layoutPath(options.projectDir, "notes");
 
   /** The citation `n` of the turn the message belongs to: its `grounded_turn` follows the turn's last text. */
   function citationOf(
@@ -138,7 +141,11 @@ export function createReferencesService(options: {
       // An answer note is the same note when it quotes the same text of the same message.
       if (reference.type === "answer" && reference.anchor.turn !== params.messageId) continue;
       if (referenceIdentity(reference) !== wanted) continue;
-      return { id: reference.id, path: `notes/${name}`, title: reference.title ?? name };
+      return {
+        id: reference.id,
+        path: layoutRelative("notes", name),
+        title: reference.title ?? name,
+      };
     }
     return undefined;
   }
@@ -161,7 +168,7 @@ export function createReferencesService(options: {
       } finally {
         await handle.close();
       }
-      return `notes/${name}`;
+      return layoutRelative("notes", name);
     }
     throw new MethodError("rejected", "too many notes of that title");
   }

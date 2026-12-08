@@ -3,13 +3,13 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { createLibrary, registerLibrary } from "@kinquiria/library";
 import { RETRIEVAL_ADVICE } from "./delegation/grounding.js";
 import {
   checkProject,
   deriveProject,
   describeProject,
-  PROJECT_FILE,
   PROJECT_SCHEMA,
   readProject,
   renderProjectBrief,
@@ -70,14 +70,14 @@ describe("project descriptor (ADR-0025)", () => {
 
   it("round-trips through the file and keeps keys it does not know", () => {
     writeFileSync(
-      join(workspace, PROJECT_FILE),
+      layoutPath(workspace, "projectFile"),
       `schema: ${PROJECT_SCHEMA}\nproject:\n  title: Fatigue\nfuture_thing:\n  keep: me\nlocations:\n  notes:\n    path: notes\n    description: Mine\n`,
     );
     const synced = syncProject({ workspace, registry });
     assert.deepEqual(synced.future_thing, { keep: "me" });
     assert.equal(synced.locations?.notes?.description, "Mine"); // the person's wording wins
     assert.equal(readProject(workspace)?.libraries?.[0]?.id, "thesis");
-    assert.match(readFileSync(join(workspace, PROJECT_FILE), "utf8"), /future_thing/);
+    assert.match(readFileSync(layoutPath(workspace, "projectFile"), "utf8"), /future_thing/);
   });
 
   it("sync drops the list the first release froze into the file, and keeps one a person wrote", () => {

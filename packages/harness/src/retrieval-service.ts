@@ -29,6 +29,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { layoutRelative } from "@kinquiria/core";
 import {
   ASSET_MEDIA_TYPE,
   type AssetRecord,
@@ -62,7 +63,7 @@ import {
 } from "./embedding-provider.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 
-export const RETRIEVAL_DIRECTORY = ".workbench/retrieval";
+export const RETRIEVAL_DIRECTORY = layoutRelative("retrieval");
 /** Overrides where the embedding model is (`<dir>/<model id>/...`); unset: `<app home>/models/embeddings` if it exists, else lexical retrieval. */
 export const EMBEDDINGS_DIR_ENV = "KINQUIRIA_EMBEDDINGS_DIR";
 /** Formulations of one question that are used; more are ignored. */

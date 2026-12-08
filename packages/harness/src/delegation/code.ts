@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
+import { layoutRelative } from "@kinquiria/core";
 import { memoryProject } from "../memory.js";
 import { readProject, renderProjectBrief } from "../project.js";
 import { GROUNDING_BRIEF, GROUNDING_EXTENSION } from "./grounding.js";
@@ -158,7 +159,7 @@ export async function codeDelegate(
     ...(g.ledgerRoot ? { GS_GROUNDING_LEDGER: g.ledgerRoot } : {}),
     ...(g.libraryRoot ? { GS_GROUNDING_LIBRARY: g.libraryRoot } : {}),
     ...(g.notesDir ? { GS_GROUNDING_NOTES: g.notesDir } : {}),
-    GS_GROUNDING_PROPOSALS: g.proposalsRoot ?? "proposals",
+    GS_GROUNDING_PROPOSALS: g.proposalsRoot ?? layoutRelative("proposals"),
   };
   const result = await dependencies.run("pi", args, { cwd: repo, timeoutMs, env });
   // Includes pre-existing dirty/untracked paths; it is a workspace observation, not authorship proof.

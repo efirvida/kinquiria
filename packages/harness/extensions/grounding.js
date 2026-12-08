@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { layoutRelative } from "@kinquiria/core";
 import { memoryTools } from "./memory.js";
 import { proposeChange, queryLedger, retrieveFromLibraryIndexed, searchProviders, workspaceRead, workspaceSearch, WORKSPACE_KINDS } from "../dist/index.js";
 
@@ -20,7 +21,7 @@ export default function grounding(pi) {
   const ledgerRoot = process.env.GS_GROUNDING_LEDGER;
   const libraryRoot = process.env.GS_GROUNDING_LIBRARY;
   const notesDir = process.env.GS_GROUNDING_NOTES;
-  const proposalsRoot = process.env.GS_GROUNDING_PROPOSALS || "proposals";
+  const proposalsRoot = process.env.GS_GROUNDING_PROPOSALS || layoutRelative("proposals");
   const where = { workspace, ...(notesDir ? { notesDir } : {}), proposalsRoot, ...(ledgerRoot ? { ledgerRoot } : {}), ...(libraryRoot ? { libraryRoot } : {}) };
   const tool = (name, description, properties, required, run, annotations = readOnly) =>
     pi.registerTool({

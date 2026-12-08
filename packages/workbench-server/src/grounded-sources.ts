@@ -2,9 +2,10 @@
  * What a grounded session can be scoped to, and how it is counted (ADR-0029 decision 1): the libraries of the
  * project's path and the project's notes. The agent service asks this port; tests give it a stand-in.
  */
+
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { parseNote } from "@kinquiria/core";
+import { layoutPath, parseNote } from "@kinquiria/core";
 import { currentTextAssets, readProject } from "@kinquiria/harness";
 import { LibraryCatalog, readLibraryManifest, sourceViews } from "@kinquiria/library";
 
@@ -33,7 +34,7 @@ export function createGroundedSources(options: {
   projectDir: string;
   scopes: () => readonly { id: string; root: string }[];
 }): GroundedSources {
-  const notesDir = join(options.projectDir, "notes");
+  const notesDir = layoutPath(options.projectDir, "notes");
   return {
     workspace: options.projectDir,
     libraries: () =>

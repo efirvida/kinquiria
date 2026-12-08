@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { layoutPath } from "@kinquiria/core";
 import { loadCatalogState } from "./catalog.js";
 
 export interface LibraryManifest {
@@ -186,7 +187,7 @@ export function validateLibrarySelection(value: unknown): LibrarySelection {
 
 /** Explicit compatibility reader, not an ongoing project configuration authority. */
 export function readLegacyLibrarySelection(projectDir: string): LibrarySelection | undefined {
-  const path = join(projectDir, "libraries.json");
+  const path = layoutPath(projectDir, "librarySelection");
   return existsSync(path) ? validateLibrarySelection(json(path)) : undefined;
 }
 
@@ -219,7 +220,7 @@ export function resolveLibraryPath(request: {
     : resolveLibrarySelection({ ...selection, registry: request.registry });
 }
 /**
- * Legacy compatibility writer: replace the project's `libraries.json` atomically. The candidate is written to a scratch
+ * Legacy compatibility writer: replace the project's library selection file atomically. The candidate is written to a scratch
  * directory beside the target and read back through `resolveLibraryPath`, so a path that
  * does not validate never replaces a good one. Returns the resolved path.
  */
@@ -232,12 +233,16 @@ export function writeLibraryPath(request: {
   mkdirSync(request.projectDir, { recursive: true });
   const scratch = mkdtempSync(join(request.projectDir, ".libraries-"));
   try {
-    save(join(scratch, "libraries.json"), {
+    const staged = layoutPath(scratch, "librarySelection");
+    mkdirSync(dirname(staged), { recursive: true });
+    save(staged, {
       resolution: request.resolution,
       ...(request.policies === undefined ? {} : { policies: request.policies }),
     });
     resolveLibraryPath({ projectDir: scratch, registry: request.registry });
-    renameSync(join(scratch, "libraries.json"), join(request.projectDir, "libraries.json"));
+    const target = layoutPath(request.projectDir, "librarySelection");
+    mkdirSync(dirname(target), { recursive: true });
+    renameSync(staged, target);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

@@ -14,8 +14,10 @@
  *   project/data/coupons.csv        eight coupons: id, stress, cycles
  *   project/analysis/coupons.ipynb  a Python notebook: a Markdown cell, a code cell with a stored table result, a code cell with a stored error
  */
+
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { layoutRelative } from "@kinquiria/core";
 import { proposeChange, registerPdfExtractor, writeProjectLibraryPath } from "@kinquiria/harness";
 import {
   ASSET_MEDIA_TYPE,
@@ -51,7 +53,7 @@ export interface FixtureProject {
 }
 
 export const MANUSCRIPT = "manuscript/main.tex";
-export const PROPOSALS_ROOT = "proposals";
+export const PROPOSALS_ROOT = layoutRelative("proposals");
 export const MAP = "maps/fatigue.canvas";
 export const NOTEBOOK = "analysis/coupons.ipynb";
 const COUPONS_CSV = "data/coupons.csv";

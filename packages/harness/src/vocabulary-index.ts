@@ -21,6 +21,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { layoutRelative } from "@kinquiria/core";
 import { workspacePath } from "./pdf.js";
 import { listSelection, type SelectionKind, type SelectionRef } from "./project-selection.js";
 import { listConcepts } from "./vocabulary.js";
@@ -96,7 +97,7 @@ const hash = (text: string) => createHash("sha256").update(text).digest("hex").s
 
 /** The project's one derived database. */
 export function projectIndexPath(workspace: string): string {
-  return workspacePath(workspace, ".workbench/project-index.sqlite");
+  return workspacePath(workspace, layoutRelative("projectIndex"));
 }
 
 const stamp = (path: string): string => {
@@ -277,7 +278,9 @@ function sync(
       vocabularyChanged = true;
     }
 
-    const selectionStamp = stamp(workspacePath(workspace, ".workbench/selection/selection.jsonl"));
+    const selectionStamp = stamp(
+      workspacePath(workspace, layoutRelative("selection", "selection.jsonl")),
+    );
     if (states.get("selection") !== selectionStamp) {
       db.exec("DELETE FROM selection");
       const add = db.prepare("INSERT INTO selection (library_id, kind, id) VALUES (?, ?, ?)");

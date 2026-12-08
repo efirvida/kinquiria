@@ -1,4 +1,5 @@
 /** The project's chosen labels, not a vocabulary: identity never stems or removes punctuation. */
+
 import { randomUUID } from "node:crypto";
 import {
   closeSync,
@@ -11,6 +12,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { layoutRelative } from "@kinquiria/core";
 import { workspacePath } from "./pdf.js";
 
 export interface KeywordOrigin {
@@ -38,7 +40,8 @@ export function validateProjectKeywordLabel(label: string): void {
   )
     throw new Error("label must contain 1 to 120 characters after trimming");
 }
-const pathOf = (workspace: string) => workspacePath(workspace, ".workbench/keywords/base.json");
+const pathOf = (workspace: string) =>
+  workspacePath(workspace, layoutRelative("keywords", "base.json"));
 export function listProjectKeywords(workspace: string): ProjectKeyword[] {
   const path = pathOf(workspace);
   try {
@@ -63,7 +66,7 @@ export async function addProjectKeywords(
   for (const { label } of labels) validateProjectKeywordLabel(label);
   const path = pathOf(workspace);
   mkdirSync(join(path, ".."), { recursive: true });
-  const lock = workspacePath(workspace, ".workbench/keywords/base.lock");
+  const lock = workspacePath(workspace, layoutRelative("keywords", "base.lock"));
   const deadline = Date.now() + 10_000;
   let fd: number;
   for (;;) {
@@ -113,7 +116,7 @@ export async function addProjectKeywords(
         });
       }
     }
-    const temp = workspacePath(workspace, `.workbench/keywords/base.${randomUUID()}.tmp`);
+    const temp = workspacePath(workspace, layoutRelative("keywords", `base.${randomUUID()}.tmp`));
     try {
       writeFileSync(temp, `${JSON.stringify(keywords, null, 2)}\n`, { flag: "wx", mode: 0o600 });
       renameSync(temp, pathOf(workspace));

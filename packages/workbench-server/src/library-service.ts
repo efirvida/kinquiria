@@ -3,8 +3,10 @@
  * `packages/harness`; the only logic of its own is presentation (rows, details, what differs).
  * The project directory is the harness workspace, so a library root outside it is not usable.
  */
+
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { basename, delimiter, dirname, extname, join, resolve } from "node:path";
+import { layoutPath } from "@kinquiria/core";
 import { type HttpClient, lookupCrossrefWork } from "@kinquiria/discovery";
 import {
   type AcrossHit,
@@ -926,7 +928,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     usable(location) ? { location, catalog: LibraryCatalog.open(location.root) } : undefined;
 
   /** Where the stored citation keys of this project live (M1 of Phase M; see citation-keys.ts for why they are stored). */
-  const keyStore = citationKeyStore(join(workspace, ".workbench", "citation-keys.json"));
+  const keyStore = citationKeyStore(layoutPath(workspace, "citationKeys"));
 
   /** What bears on a source's citation key: libraries in the order given, each library's sources in id order. */
   const citeCandidates = (opened: readonly Opened[]): CiteCandidate[] =>

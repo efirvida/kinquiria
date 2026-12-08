@@ -3,13 +3,15 @@
  *
  * Two small JSON files, written with the settings layers' own atomic writer (0600, no symlinked path):
  * "everywhere" lives with the app's configuration (`<configDir>/notebook-permissions.json`) and "project" and
- * "notebook" live with the project (`<projectDir>/.workbench/notebook-permissions.json`).
+ * "notebook" live with the project (the project's notebook-permissions file, named by the layout).
  * They are not in `settings.json` because that file is a strict whitelist of scalar keys that the Settings view
  * edits through `settings.set`; a list of grants with dates is not a setting and must not be settable by that
  * method, since a permission is only ever granted by the person's answer to a confirmation.
  * Edits and runs are separate kinds. Files are read on each question so a forget takes effect at once.
  */
+
 import { join } from "node:path";
+import { layoutPath } from "@kinquiria/core";
 import type { NotebookPermissionKind, NotebookPermissions } from "@kinquiria/harness";
 import { InvalidParams, MethodError } from "./errors.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
@@ -75,7 +77,7 @@ export function createNotebookPermissions(options: {
 }) {
   const files = {
     everywhere: join(options.configDir, "notebook-permissions.json"),
-    project: join(options.projectDir, ".workbench", "notebook-permissions.json"),
+    project: layoutPath(options.projectDir, "notebookPermissions"),
   };
   const fileOf = (scope: PermissionScope) =>
     scope === "everywhere" ? files.everywhere : files.project;

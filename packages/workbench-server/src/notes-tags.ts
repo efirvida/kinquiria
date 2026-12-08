@@ -2,8 +2,10 @@
  * Tag suggestions for notes (ADR-0030 decisions 2 and 5): the free tags the project already uses, the
  * vocabulary the project selected, and every theme of the project's libraries. Files only; nothing leaves the machine.
  */
+
 import { readdir, readFile, stat } from "node:fs/promises";
 import { extname, join } from "node:path";
+import { layoutRelative } from "@kinquiria/core";
 import { workspacePath } from "@kinquiria/harness";
 import { readTagsField, tagKey } from "@kinquiria/library";
 import { domainAsync } from "./errors.js";
@@ -49,7 +51,7 @@ export function createNoteTagsService(options: {
         }
       }
     };
-    await walk(workspacePath(options.projectDir, "notes"), 0);
+    await walk(workspacePath(options.projectDir, layoutRelative("notes")), 0);
     return found;
   }
 

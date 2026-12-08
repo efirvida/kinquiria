@@ -134,6 +134,33 @@ Before Phase 5, so the owner's project is migrated once. Units and their file se
 - [ ] L7 Notes listed, read and edited in the application (T4.5 with editing), from `map.html`.
 - [ ] L8 Migrate a copy of `p1`; then the real one with the owner.
 
+### L1 — layout module and inventory (2026-12-08)
+
+**Module.** `packages/core/src/layout.ts`, exported from `@kinquiria/core`. Core is the lowest package and every consumer of project paths (harness, library, server) already depends on it. API: `layoutRelative(entry, ...segments)` (project-relative, `/`), `layoutPath(root, entry, ...segments)` (absolute), `isInsideApplicationFolder(rel)` (L5 uses it), `defaultLocations()` (where new things go; the descriptor's `locations`), `LAYOUT_ENTRIES`, and the two tables `LEGACY_LAYOUT` (today) and `ADOPTED_LAYOUT` (ADR-0067). Pure; the only I/O-free `node:path` use is `join`.
+
+**How the layout flips (L2..L8).** One line, `const ACTIVE = ADOPTED_LAYOUT` in `layout.ts`, plus the migration (L6), which moves each entry from `LEGACY_LAYOUT[entry]` to `ADOPTED_LAYOUT[entry]` (both tables stay: they are the migration's source and target). `layout.test.ts` "answers from the table that is active" changes with it. Writers that create a file first create its folder (`project.ts`, `libraries.ts`, `viewers.ts`, `environments.ts`, kept outputs do); others must be checked when flipping (settings, notebook-permissions, citation keys, selection, keywords, discover: they use `mkdir` of their own parents today; L2 runs the suites after the flip).
+
+**Decisions (reversible, in `layout.ts`).** (1) The old project `libraries.json` and `.workbench/libraries.json` would both become `libraries.json`; the old selection takes `.kinquiria/libraries-selection.json`. (2) Records of kept outputs go to `.kinquiria/kept-outputs/`; the kept file stays in `artifacts/` (`keptOutputs` / `keptOutputRecords` are two entries, equal today). (3) The default library is a library root (`library/` in it holds the catalog), so `defaultLibrary` is `.kinquiria/library`, and a ledger root is `.kinquiria/ledger`. (4) `PROJECT_FILE` of harness is removed; use `layoutRelative("projectFile")`.
+
+**Inventory: entry -> where it was hardcoded (now through the module unless marked).**
+
+| Entry | Files (src) |
+|---|---|
+| `projectFile` | harness `project.ts` (read/write, now makes the folder), `viewers.ts` (server); NOT YET: app `main/main.ts:153`, `main/project-lifecycle.ts:147,235`, `renderer/App.tsx:84`, `renderer/views/startup/Start.tsx:95` (L2) |
+| `libraryRegistry` | server `server.ts` |
+| `defaultLibrary` | server `server.ts` (`defaultLibraryRoot`), `utility-entry.ts` option |
+| `librarySelection` | library `libraries.ts` (read, write with scratch) |
+| `notes` | harness `workspace.ts`, `delegation/code.ts`(env default only for proposals), server `notes-tags.ts`, `reference-index.ts`, `grounded-sources.ts`, `references.ts`, `notebook-notes.ts` (and the returned `notes/<name>` paths) |
+| `proposals` | harness `delegation/code.ts`, `extensions/grounding.js`; server `manuscript.ts`, `fixture.ts` |
+| `ledger` | `defaultLocations()` only (harness `project.ts` uses it) |
+| `vocabulary` (project, legacy) | harness `vocabulary-migration.ts` `PROJECT_FILES` |
+| `discover`, `keywords`, `selection`, `retrieval`, `projectIndex` | harness `discover-store.ts`, `discover-doi.ts`, `project-keywords.ts`, `project-selection.ts`, `retrieval-service.ts`, `vocabulary-index.ts` |
+| `imports` | library `import-inbox.ts` (server `reader.ts` uses its constant) |
+| `sessions`, `build`, `settings`, `notebookPermissions`, `environment`, `citationKeys` | server `server.ts`, `manuscript.ts`, `settings.ts`, `notebook-permissions.ts`, `environments.ts`, `library-service.ts` |
+| `keptOutputs`, `keptOutputRecords` | server `notebook-notes.ts` |
+
+**Left on purpose.** (a) Store formats under a ledger or library root: `ledger/journal`, `ledger/events.jsonl`, `library/blobs`, `library/<record>` in `ledger/src/engine.ts`, `library/src/*.ts`, `cli.ts`, `writing.ts`, harness `*-tools.ts` checks of `join(root,"library")`, `server reader.ts`, `library-exclude.ts`: they name what is inside a root, and the root moves with `defaultLibrary`/`ledger` (named libraries elsewhere keep this form, ADR-0067 d.9). (b) Library-level vocabulary (`vocabulary/concepts.jsonl` etc. in harness `vocabulary*.ts`, `keyword-*.ts`, `theme-proposals.ts`, `library-keywords.ts`): inside a library root, not the project. (c) `proposals/` and `decisions/` inside the proposals root (`proposals.ts`): the proposals store's own format. (d) `vocabulary-migration.ts` `keywords/assertions.jsonl` and the `vocabulary-migrated-<ts>` archive folder written at the project root: a one-off legacy migration; the archive should go inside the application folder (open for L3/L6). (e) `workbench-app` `main/main.ts` `<userData>/libraries.json` (app data, not the project). (f) The agent prose that says `notes/` or `project.yaml` (`manifests.ts`, extensions' tool descriptions, `StartupDialog.tsx`, `ResolutionPathEditor.tsx`, `Bibliometrics.tsx`, `SelectionPopover.tsx` `notes/` default): L3/L2/L7 with the UI they belong to. (g) Test fixtures: 34 `*.test.ts` under packages and the UI specs that write `.workbench`, `project.yaml`, `libraries.json`, `notes/` (`tests/ui/src/`: bibliometrics, discover.journeys, electron, electron-startup, files*, library-import, manuscript(-parity), map, settings-*, startup-*, unsaved-guard, vocabulary-map): they keep passing while `ACTIVE` is legacy; each is rewritten with the unit that flips the entry (L2: project file, L3: notes, L4/L5: files, L7: map).
+
 ## Phase 5 — The journey on the owner's project
 
 - [ ] T5.1 Import the owner's `referencias.bib` and PDF folder into a copy of `p1`; record counts, refusals and time.

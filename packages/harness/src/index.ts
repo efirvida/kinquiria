@@ -194,7 +194,6 @@ export {
   DEFAULT_KNOWLEDGE_SOURCES,
   deriveProject,
   describeProject,
-  PROJECT_FILE,
   PROJECT_SCHEMA,
   PROJECT_SECTIONS,
   readProject,

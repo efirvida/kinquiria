@@ -8,11 +8,12 @@
  * folder first and must equal the old document everywhere but `viewers`; otherwise the file is left untouched.
  */
 import { existsSync } from "node:fs";
-import { lstat, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, posix } from "node:path";
+import { dirname, join, posix } from "node:path";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { type Association, compileGlob } from "@kinquiria/formats";
-import { PROJECT_FILE, readProject } from "@kinquiria/harness";
+import { readProject } from "@kinquiria/harness";
 import type { DocumentService } from "./documents.js";
 import { InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
@@ -37,7 +38,10 @@ export function readViewerSettings(projectDir: string): ViewerSettings {
     descriptor = readProject(projectDir);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return { associations: [], problems: [reason.split("\n")[0]?.slice(0, 200) ?? PROJECT_FILE] };
+    return {
+      associations: [],
+      problems: [reason.split("\n")[0]?.slice(0, 200) ?? layoutRelative("projectFile")],
+    };
   }
   const problems: string[] = [];
   const associations: Association[] = [];
@@ -128,7 +132,7 @@ export function createViewerSettings(options: {
   readonly projectDir: string;
   readonly documents: DocumentService;
 }) {
-  const file = join(options.projectDir, PROJECT_FILE);
+  const file = layoutPath(options.projectDir, "projectFile");
 
   /** `project.viewers.set`: add (at the front, so the newest choice wins), change, or remove one association. */
   async function set(
@@ -183,7 +187,7 @@ export function createViewerSettings(options: {
     await verify(next, before, entries);
     const revision = options.documents.revisionOf(bytes);
     await options.documents.commit({
-      rel: PROJECT_FILE,
+      rel: layoutRelative("projectFile"),
       target: file,
       bytes: Buffer.from(next, "utf8"),
       baseRevision: revision,
@@ -201,8 +205,10 @@ export function createViewerSettings(options: {
   ) {
     const scratch = await mkdtemp(join(tmpdir(), "kq-project-"));
     try {
-      await writeFile(join(scratch, PROJECT_FILE), next);
-      const after = existsSync(join(scratch, PROJECT_FILE)) ? readProject(scratch) : undefined;
+      const staged = layoutPath(scratch, "projectFile");
+      await mkdir(dirname(staged), { recursive: true });
+      await writeFile(staged, next);
+      const after = existsSync(staged) ? readProject(scratch) : undefined;
       const rest = (descriptor: object | undefined) => {
         const { viewers: _dropped, ...others } = (descriptor ?? {}) as Record<string, unknown>;
         return others;

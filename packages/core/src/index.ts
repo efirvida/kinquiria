@@ -11,6 +11,7 @@ export * from "./capabilities.js";
 export * from "./checks.js";
 export * from "./entities.js";
 export * from "./events.js";
+export * from "./layout.js";
 export * from "./locator.js";
 export * from "./proposal.js";
 export * from "./reference.js";

@@ -1,5 +1,6 @@
 import type { watch } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { layoutPath } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
@@ -96,7 +97,7 @@ export interface WorkbenchServerOptions {
   dataDir?: string;
   /** Where settings, keys, providers and the app's Pi live; default: beside `dataDir`/`registry` when given, else the OS configuration folder. */
   configDir?: string;
-  /** Keep agent conversations under `<project>/.workbench/sessions` so they survive a restart. The app sets it. */
+  /** Keep agent conversations under the project's sessions folder (the layout names it) so they survive a restart. The app sets it. */
   keepSessions?: boolean;
   /** Explicitly granted provider actions; absent means offline without a request. */
   providerNetwork?: ProviderNetwork;
@@ -198,7 +199,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     options.dataDir ?? (options.registry ? dirname(options.registry) : appDataHome(env));
   const configDir =
     options.configDir ?? (options.dataDir || options.registry ? dataDir : appConfigHome(env));
-  const registryPath = options.registry ?? join(options.projectDir, ".workbench", "libraries.json");
+  const registryPath = options.registry ?? layoutPath(options.projectDir, "libraryRegistry");
   const descriptor = createDescriptorKeeper({
     projectDir: options.projectDir,
     registry: registryPath,
@@ -216,7 +217,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const library = createLibraryService({
     projectDir: options.projectDir,
     registry: registryPath,
-    defaultLibraryRoot: options.defaultLibraryRoot ?? join(options.projectDir, "library"),
+    defaultLibraryRoot:
+      options.defaultLibraryRoot ?? layoutPath(options.projectDir, "defaultLibrary"),
     libraryHome: join(dataDir, "libraries"),
     now,
     changed,
@@ -430,7 +432,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
     now,
     env: options.env ?? process.env,
-    buildRoot: join(".workbench", "build"),
     storedEngine: () => {
       const { user, project } = settings.effective("project");
       const stored = project.values["manuscript.engine"] ?? user.values["manuscript.engine"];
@@ -633,9 +634,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     sources:
       options.groundedSources ??
       createGroundedSources({ projectDir: options.projectDir, scopes: () => library.scopes() }),
-    ...(options.keepSessions
-      ? { sessionsDir: join(options.projectDir, ".workbench", "sessions") }
-      : {}),
+    ...(options.keepSessions ? { sessionsDir: layoutPath(options.projectDir, "sessions") } : {}),
     agent:
       options.agent ??
       configuredAgent({

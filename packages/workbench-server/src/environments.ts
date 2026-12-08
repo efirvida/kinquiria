@@ -5,15 +5,17 @@
  *
  * Each environment is a pixi project under `<data>/environments/<name>/` (`pixi.toml`, `pixi.lock` and the
  * environment itself in `.pixi/envs/default`) with a small `meta.json` of what the person asked for. The default
- * of a project is `<project>/.workbench/environment.json`. Every command runs with an argument list, never a shell.
+ * of a project is the project's environment file (named by the layout). Every command runs with an argument list, never a shell.
  */
+
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { condaPlatform, pythonPath } from "@kinquiria/compute";
+import { layoutPath } from "@kinquiria/core";
 import { MethodError } from "./errors.js";
 
 /** The result of one command: its output lines are for the person, its exit for the service. */
@@ -147,7 +149,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
   const home = options.home ?? homedir();
   const now = options.now ?? (() => new Date());
   const root = join(options.dataDir, "environments");
-  const defaultFile = join(options.projectDir, ".workbench", "environment.json");
+  const defaultFile = layoutPath(options.projectDir, "environment");
   let creating: Creation | undefined;
   let pixiInfo: PixiInfo | undefined;
 
@@ -306,7 +308,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
   async function setDefault(name: string): Promise<void> {
     if (!NAME.test(name) || !existsSync(interpreterOf(name)))
       throw new MethodError("not_found", "no such environment");
-    await mkdir(join(options.projectDir, ".workbench"), { recursive: true });
+    await mkdir(dirname(defaultFile), { recursive: true });
     const temporary = `${defaultFile}.${process.pid}.tmp`;
     await writeFile(temporary, `${JSON.stringify({ default: name }, null, 2)}\n`);
     await rename(temporary, defaultFile);

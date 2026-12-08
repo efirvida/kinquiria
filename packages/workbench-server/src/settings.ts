@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { layoutPath } from "@kinquiria/core";
 import { InvalidParams, MethodError } from "./errors.js";
 import {
   APPEARANCE_KEYS,
@@ -159,7 +160,7 @@ export function safeEndpoint(value: unknown): boolean {
 export function createSettingsStore(options: { dataDir: string; projectDir: string }) {
   const paths = {
     user: join(options.dataDir, "settings.json"),
-    project: join(options.projectDir, ".workbench", "settings.json"),
+    project: layoutPath(options.projectDir, "settings"),
   };
   const read = (scope: Scope): Data => {
     const data = readConfiguration(paths[scope]);

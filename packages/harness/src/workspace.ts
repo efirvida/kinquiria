@@ -12,6 +12,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { layoutRelative } from "@kinquiria/core";
 import { loadCatalogState } from "@kinquiria/library";
 import { workspacePath } from "./pdf.js";
 import { listProposals } from "./proposals.js";
@@ -39,7 +40,7 @@ export interface WorkspaceIndex {
 
 export interface WorkspaceWhere {
   readonly workspace: string;
-  /** Workspace-relative notes directory; `notes` when omitted. */
+  /** Workspace-relative notes directory; the project's notes folder when omitted. */
   readonly notesDir?: string;
   readonly proposalsRoot?: string;
   readonly ledgerRoot?: string;
@@ -119,7 +120,7 @@ const wikilinks = (text: string) =>
 export function buildWorkspaceIndex(where: WorkspaceWhere): WorkspaceIndex {
   const root = workspacePath(where.workspace, ".");
   const items: WorkspaceItem[] = [];
-  const notesDir = workspacePath(where.workspace, where.notesDir ?? "notes");
+  const notesDir = workspacePath(where.workspace, where.notesDir ?? layoutRelative("notes"));
   for (const file of files(notesDir)) {
     const bytes = readFileSync(file);
     const text = bytes.toString("utf8");

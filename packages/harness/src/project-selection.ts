@@ -3,6 +3,7 @@
  * libraries on its path that the person chose. A plain append-only log in the project, never written
  * to a library; the current selection is its fold. Items are qualified references (ADR-0027).
  */
+
 import {
   appendFileSync,
   closeSync,
@@ -14,6 +15,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { layoutRelative } from "@kinquiria/core";
 import { workspacePath } from "./pdf.js";
 
 export type SelectionKind = "keyword" | "term" | "theme";
@@ -34,7 +36,7 @@ interface SelectionEvent {
   readonly ts: string;
 }
 
-const FILE = ".workbench/selection/selection.jsonl";
+const FILE = layoutRelative("selection", "selection.jsonl");
 export const selectionKey = (ref: SelectionRef): string =>
   `${ref.libraryId}\u0000${ref.kind}\u0000${ref.id}`;
 
@@ -74,7 +76,7 @@ export async function changeSelection(
 ): Promise<{ changed: SelectionRef[]; unchanged: SelectionRef[] }> {
   const path = workspacePath(workspace, FILE);
   mkdirSync(join(path, ".."), { recursive: true });
-  const lock = workspacePath(workspace, ".workbench/selection/selection.lock");
+  const lock = workspacePath(workspace, layoutRelative("selection", "selection.lock"));
   const deadline = Date.now() + 10_000;
   let fd: number;
   for (;;) {

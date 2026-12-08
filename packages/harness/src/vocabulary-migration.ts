@@ -13,6 +13,7 @@
  * and changes nothing. The project's files are never touched by a run; `cleanupProjectVocabulary`
  * archives them, and only when the plan shows nothing left to migrate or report.
  */
+
 import {
   appendFileSync,
   closeSync,
@@ -26,6 +27,7 @@ import {
 } from "node:fs";
 import { basename, join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { layoutRelative } from "@kinquiria/core";
 import { workspacePath } from "./pdf.js";
 import { readProject } from "./project.js";
 import { listConcepts } from "./vocabulary.js";
@@ -105,9 +107,9 @@ const FILES = {
   ledger: "vocabulary/migrations.jsonl",
 } as const;
 const PROJECT_FILES = {
-  concepts: "vocabulary/concepts.jsonl",
-  proposals: "vocabulary/proposals.jsonl",
-  taxonomy: "vocabulary/taxonomy.jsonl",
+  concepts: layoutRelative("vocabulary", "concepts.jsonl"),
+  proposals: layoutRelative("vocabulary", "proposals.jsonl"),
+  taxonomy: layoutRelative("vocabulary", "taxonomy.jsonl"),
   assertions: "keywords/assertions.jsonl",
 } as const;
 

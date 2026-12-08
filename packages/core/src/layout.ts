@@ -1,0 +1,160 @@
+import { join } from "node:path";
+
+/**
+ * Where a project keeps its files (ADR-0067). This module is the only place that knows a name inside the
+ * project: the application's hidden folder and every path in it, and the defaults for where new things go.
+ * Callers ask for an entry; none of them writes `notes/` or `.workbench/` as a string.
+ *
+ * Two tables of the same entries exist on purpose. `LEGACY_LAYOUT` is the layout of the projects made before
+ * ADR-0067; `ADOPTED_LAYOUT` is the layout the ADR decides. `ACTIVE` says which one the code uses. Moving to the
+ * ADR's layout is: set `ACTIVE = ADOPTED_LAYOUT`, and ship the migration (L6), which moves every entry from its
+ * `LEGACY_LAYOUT` path to its `ADOPTED_LAYOUT` path. Nothing else in the code changes.
+ *
+ * Paths are project-relative with `/`, never absolute, so they can be stored and compared.
+ */
+
+export interface LayoutTable {
+  /** The hidden folder: everything the application keeps for the project lives under it (ADR-0067 d.1). */
+  readonly applicationFolder: string;
+  /** The descriptor: where things are, and what the project is called (ADR-0025). */
+  readonly projectFile: string;
+  /** The project's research record (a ledger root). */
+  readonly ledger: string;
+  /** The project's default library (a library root, holding `library/` and its blobs). */
+  readonly defaultLibrary: string;
+  readonly notes: string;
+  /** The agent's proposals and decisions. */
+  readonly proposals: string;
+  /** The keyword records: concepts, taxonomy, proposals, assertions. */
+  readonly vocabulary: string;
+  /** The libraries of the project before `project.yaml` held them (`libraries.json`); read, never written by default. */
+  readonly librarySelection: string;
+  /** The project's own registry of libraries (ids to folders). */
+  readonly libraryRegistry: string;
+  readonly discover: string;
+  readonly keywords: string;
+  readonly selection: string;
+  readonly retrieval: string;
+  readonly imports: string;
+  readonly sessions: string;
+  readonly build: string;
+  readonly settings: string;
+  readonly notebookPermissions: string;
+  readonly environment: string;
+  readonly citationKeys: string;
+  readonly projectIndex: string;
+  /** Where a kept output (a figure, a table) is written: a file the person owns (ADR-0067 d.6). */
+  readonly keptOutputs: string;
+  /** The records of kept outputs, one per file: the application's. */
+  readonly keptOutputRecords: string;
+}
+
+export type LayoutEntry = keyof LayoutTable;
+
+export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
+  applicationFolder: ".workbench",
+  projectFile: "project.yaml",
+  ledger: "ledger",
+  defaultLibrary: "library",
+  notes: "notes",
+  proposals: "proposals",
+  vocabulary: "vocabulary",
+  librarySelection: "libraries.json",
+  libraryRegistry: ".workbench/libraries.json",
+  discover: ".workbench/discover",
+  keywords: ".workbench/keywords",
+  selection: ".workbench/selection",
+  retrieval: ".workbench/retrieval",
+  imports: ".workbench/imports",
+  sessions: ".workbench/sessions",
+  build: ".workbench/build",
+  settings: ".workbench/settings.json",
+  notebookPermissions: ".workbench/notebook-permissions.json",
+  environment: ".workbench/environment.json",
+  citationKeys: ".workbench/citation-keys.json",
+  projectIndex: ".workbench/project-index.sqlite",
+  keptOutputs: "artifacts",
+  keptOutputRecords: "artifacts",
+});
+
+/**
+ * ADR-0067. `libraries.json` of the old root and `.workbench/libraries.json` would both be `libraries.json` in
+ * the hidden folder, so the old selection file takes `libraries-selection.json` (decision of L1, reversible here).
+ * The records of kept outputs go to `kept-outputs/` (the ADR names no folder).
+ */
+export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
+  applicationFolder: ".kinquiria",
+  projectFile: ".kinquiria/project.yaml",
+  ledger: ".kinquiria/ledger",
+  defaultLibrary: ".kinquiria/library",
+  notes: ".kinquiria/notes",
+  proposals: ".kinquiria/proposals",
+  vocabulary: ".kinquiria/vocabulary",
+  librarySelection: ".kinquiria/libraries-selection.json",
+  libraryRegistry: ".kinquiria/libraries.json",
+  discover: ".kinquiria/discover",
+  keywords: ".kinquiria/keywords",
+  selection: ".kinquiria/selection",
+  retrieval: ".kinquiria/retrieval",
+  imports: ".kinquiria/imports",
+  sessions: ".kinquiria/sessions",
+  build: ".kinquiria/build",
+  settings: ".kinquiria/settings.json",
+  notebookPermissions: ".kinquiria/notebook-permissions.json",
+  environment: ".kinquiria/environment.json",
+  citationKeys: ".kinquiria/citation-keys.json",
+  projectIndex: ".kinquiria/project-index.sqlite",
+  keptOutputs: "artifacts",
+  keptOutputRecords: ".kinquiria/kept-outputs",
+});
+
+/** The layout the code uses. The one line that moves the application to ADR-0067's layout. */
+const ACTIVE: LayoutTable = LEGACY_LAYOUT;
+
+export const LAYOUT_ENTRIES = Object.freeze(Object.keys(LEGACY_LAYOUT) as LayoutEntry[]);
+
+/** The project-relative path of an entry, with `/`, and what is under it when segments follow. */
+export function layoutRelative(entry: LayoutEntry, ...segments: string[]): string {
+  return [ACTIVE[entry], ...segments].join("/");
+}
+
+/** The absolute path of an entry of the project at `root`. */
+export function layoutPath(root: string, entry: LayoutEntry, ...segments: string[]): string {
+  return join(root, ACTIVE[entry], ...segments);
+}
+
+/** Whether a project-relative path is in the application's hidden folder: the file methods refuse it (ADR-0067 d.7). */
+export function isInsideApplicationFolder(relativePath: string): boolean {
+  const first = relativePath.split(/[\\/]/).find((part) => part !== "" && part !== ".");
+  return first === ACTIVE.applicationFolder;
+}
+
+export interface DefaultLocation {
+  readonly name: string;
+  readonly path: string;
+  readonly description: string;
+}
+
+/**
+ * Where a new thing is made when the person does not say where (ADR-0067 d.5); also what the descriptor lists
+ * when the project has the folder. The folders of the person's own work are theirs: these are only defaults.
+ */
+export function defaultLocations(): readonly DefaultLocation[] {
+  return [
+    {
+      name: "ledger",
+      path: ACTIVE.ledger,
+      description: "Research record: claims, evidence links, checks and runs.",
+    },
+    { name: "notes", path: ACTIVE.notes, description: "The person's notes (Markdown)." },
+    { name: "maps", path: "maps", description: "Concept maps (JSON Canvas)." },
+    { name: "notebooks", path: "analysis", description: "Analysis notebooks." },
+    { name: "data", path: "data", description: "Data files." },
+    {
+      name: "proposals",
+      path: ACTIVE.proposals,
+      description: "Changes proposed by the agent, awaiting a decision.",
+    },
+    { name: "manuscript", path: "manuscript", description: "The manuscript sources." },
+  ];
+}

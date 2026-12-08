@@ -3,7 +3,7 @@
  * file, with the metadata that could be read. Nothing enters a library by itself: a person promotes
  * each document, and the promotion goes through the library's ordinary admission.
  *
- * WHERE IT LIVES: `<project>/.workbench/imports/documents.jsonl`, the project's derived-data area,
+ * WHERE IT LIVES: `<project>/<imports folder of the layout>/documents.jsonl`, the project's derived-data area,
  * beside the discover runs and the selection. It is plain append-only JSON Lines, one event per line,
  * and the current documents are the fold of those lines. It is never part of a library, so a document
  * that is only waiting writes nothing to any library. A PDF's bytes, when a PDF lands here, go under the
@@ -13,11 +13,12 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { layoutRelative } from "@kinquiria/core";
 import { readAsset, removeAsset, sha256Bytes, storeAsset } from "./assets.js";
 import type { IngestedEntry, IngestedFields } from "./ingest.js";
 import { ASSET_MEDIA_TYPE, type AssetMediaType } from "./records.js";
 
-export const INBOX_DIRECTORY = ".workbench/imports";
+export const INBOX_DIRECTORY = layoutRelative("imports");
 const INBOX_FILE = "documents.jsonl";
 
 export const INBOX_FORMATS = ["bibtex", "ris", "csl-json", "pdf"] as const;

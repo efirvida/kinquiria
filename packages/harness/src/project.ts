@@ -1,13 +1,14 @@
 /**
- * The project descriptor — ADR-0025. `project.yaml` at the project root tells the agent where
+ * The project descriptor — ADR-0025. `project.yaml` (where `layout` puts it) tells the agent where
  * everything is, so it never has to ask. Paths, names and descriptions only: no secrets and no
  * research content. A file with an unknown major version is rejected, not interpreted, and keys
  * this code does not know are kept when it rewrites the file.
  */
 
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { defaultLocations, layoutPath } from "@kinquiria/core";
 import type { LibraryPolicy } from "@kinquiria/library";
 import { parse, stringify } from "yaml";
 import { RETRIEVAL_ADVICE } from "./delegation/grounding.js";
@@ -17,7 +18,6 @@ import {
   projectLibrarySelection,
 } from "./project-libraries.js";
 
-export const PROJECT_FILE = "project.yaml";
 export const PROJECT_SCHEMA = "kinquiria.project/1";
 const SCHEMA_FAMILY = "kinquiria.project/";
 
@@ -95,17 +95,6 @@ const LEGACY_KNOWLEDGE_SOURCES = [
 ];
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** What `deriveProject` looks for, as workspace-relative directories or files. */
-const KNOWN_LOCATIONS: readonly (readonly [string, string, string])[] = [
-  ["ledger", "ledger", "Research record: claims, evidence links, checks and runs."],
-  ["notes", "notes", "The person's notes (Markdown)."],
-  ["maps", "maps", "Concept maps (JSON Canvas)."],
-  ["notebooks", "analysis", "Analysis notebooks."],
-  ["data", "data", "Data files."],
-  ["proposals", "proposals", "Changes proposed by the agent, awaiting a decision."],
-  ["manuscript", "manuscript", "The manuscript sources."],
-];
-
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const text = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
@@ -156,16 +145,17 @@ export function validateProject(value: unknown): ProjectDescriptor {
 
 /** The descriptor on disk, or undefined when the project has none. A bad file throws. */
 export function readProject(workspace: string): ProjectDescriptor | undefined {
-  const file = join(workspace, PROJECT_FILE);
+  const file = layoutPath(workspace, "projectFile");
   if (!existsSync(file)) return undefined;
   return validateProject(parse(readFileSync(file, "utf8")));
 }
 
 function writeAtomic(workspace: string, descriptor: ProjectDescriptor): void {
-  const file = join(workspace, PROJECT_FILE);
+  const file = layoutPath(workspace, "projectFile");
   const body = stringify(descriptor, { lineWidth: 100 });
   if (existsSync(file) && readFileSync(file, "utf8") === body) return; // imports fire often; no churn
   const scratch = `${file}.tmp`;
+  mkdirSync(dirname(file), { recursive: true });
   writeFileSync(scratch, body);
   renameSync(scratch, file);
 }
@@ -196,7 +186,7 @@ function deriveStructure(options: DeriveOptions): ProjectDescriptor {
   const { workspace } = options;
   const title = options.title ?? workspace.split(/[\\/]/).filter(Boolean).pop() ?? "Project";
   const locations: Record<string, ProjectLocation> = {};
-  for (const [name, path, description] of KNOWN_LOCATIONS)
+  for (const { name, path, description } of defaultLocations())
     if (existsSync(join(workspace, path))) locations[name] = { path, description };
   return {
     schema: PROJECT_SCHEMA,

@@ -1,5 +1,7 @@
 /** DOI registration, not landing-page availability or relevance. Failures never hide a work. */
+
 import { setTimeout as delay } from "node:timers/promises";
+import { layoutRelative } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
 import {
   type NewRun,
@@ -34,7 +36,7 @@ export async function verifyDois(
   if (!Number.isInteger(maxChecks) || maxChecks < 0)
     throw new Error("maxChecks must be a non-negative integer");
   const checkPath = () =>
-    assertLedgerTree(workspace, workspacePath(workspace, ".workbench/discover/doi"));
+    assertLedgerTree(workspace, workspacePath(workspace, layoutRelative("discover", "doi")));
   checkPath();
   const now = (options.now ?? (() => new Date()))().getTime();
   const result = new Map<string, DoiStatus>(dois.map((doi) => [normalize(doi), "unverified"]));

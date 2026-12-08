@@ -16,11 +16,12 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { layoutRelative } from "@kinquiria/core";
 import type { ImportFormat, IngestedEntry, IngestedFields } from "@kinquiria/library";
 import { mergeFields } from "./discover-merge.js";
 import { workspacePath } from "./pdf.js";
 
-export const DISCOVER_DIRECTORY = ".workbench/discover";
+export const DISCOVER_DIRECTORY = layoutRelative("discover");
 
 export const VERDICTS = ["relevant", "not_relevant", "unclear"] as const;
 export type Verdict = (typeof VERDICTS)[number];

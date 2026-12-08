@@ -3,15 +3,16 @@
  * matter holds it; this reads those files and nothing else. A file that is not a note, or whose reference does not
  * validate, is not one. Two files with one id: the first in name order is the reference.
  */
+
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseNote, type Reference } from "@kinquiria/core";
+import { layoutPath, parseNote, type Reference } from "@kinquiria/core";
 
 export type ReferenceIndex = (id: string) => Reference | undefined;
 
 /** Every reference of the project, in file-name order; the first of two with one id. */
 export function listReferences(projectDir: string): Reference[] {
-  const dir = join(projectDir, "notes");
+  const dir = layoutPath(projectDir, "notes");
   const held = new Map<string, Reference>();
   let names: string[] = [];
   try {

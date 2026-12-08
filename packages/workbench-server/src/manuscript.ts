@@ -6,10 +6,12 @@
  * `sha256:…` of the file's bytes, the form proposals record. The only process started here is the
  * build (`manuscript-build.ts`: latexmk, Tectonic or a plain engine from `PATH`, ADR-0066 settlement 5 and its second amendment).
  */
+
 import { randomBytes } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { copyFile, lstat, mkdir, readdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, extname, join, normalize, relative, sep } from "node:path";
+import { layoutRelative } from "@kinquiria/core";
 import { outlineOf, titleOf } from "@kinquiria/formats";
 import { decideProposal, listProposals, workspacePath } from "@kinquiria/harness";
 import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
@@ -49,7 +51,7 @@ import type { TectonicTool } from "./tectonic-tool.js";
 import { readViewerSettings } from "./viewers.js";
 
 /** The directory of `proposals/` and `decisions/` the harness reads and writes by default. */
-export const DEFAULT_PROPOSALS_ROOT = "proposals";
+export const DEFAULT_PROPOSALS_ROOT = layoutRelative("proposals");
 const MAX_TEX_BYTES = 8 * 1024 * 1024;
 const MAX_FILES = 1000;
 /** The preamble is where `\title` is; reading further for a list row would be wasted work. */
@@ -99,8 +101,8 @@ export interface ManuscriptServiceOptions {
   readonly signal?: AbortSignal;
 }
 
-/** The application's hidden folder inside the project, as the other server files name it today (ADR-0067 renames it). */
-export const DEFAULT_BUILD_ROOT = ".workbench/build";
+/** Where a build writes, inside the application's folder. */
+export const DEFAULT_BUILD_ROOT = layoutRelative("build");
 const BUILD_TIMEOUT_MS = 5 * 60 * 1000;
 const BUILD_LOG_BYTES = 256 * 1024;
 
