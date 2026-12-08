@@ -263,12 +263,13 @@
         <section class="pane" aria-label="PDF preview">
           <div class="pane-head">
             <span class="path">main.pdf</span>
-            <span class="muted tnum" data-s="built failed building">page 1 of 9</span>
+            <span class="muted tnum" data-s="built built-unresolved failed building">page 1 of 9</span>
             <span class="grow"></span>
-            <span class="chip chip-selected" data-s="built" title="Preview follows the cursor (SyncTeX)"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Synced to line <span id="sync-line" class="tnum">16</span></span>
+            <span class="chip chip-selected" data-s="built built-unresolved" title="Preview follows the cursor (SyncTeX)"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Synced to line <span id="sync-line" class="tnum">16</span></span>
             <span class="chip chip-inconclusive" data-s="failed building" title="This PDF does not show the current source"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Out of date</span>
             <span class="chip chip-notrun" data-s="timeout unavailable"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>No PDF</span>
           </div>
+          <div class="notice pdf-note" data-s="built-unresolved" role="status"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p>4 things could not be resolved. Where they should appear, this PDF has a <code>?</code> for a citation or a boxed <code>??</code> for a reference. The build panel lists them.</p></div>
           <div class="notice is-warn pdf-note" data-s="failed" role="status"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><p>The last build failed. This is the PDF from the last successful build, so it does not show your latest changes.</p></div>
           <div class="notice is-warn pdf-note" data-s="building" role="status"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><p>A new PDF is being built. Until it is ready, this is the PDF from the last successful build.</p></div>
           <div class="pdf-gutter pdf-none" data-s="timeout" tabindex="0" aria-label="No PDF">
@@ -277,7 +278,7 @@
           <div class="pdf-gutter pdf-none" data-s="unavailable" tabindex="0" aria-label="No PDF">
             <div class="pdf-empty"><svg class="i i-lg" aria-hidden="true"><use href="#i-alert"/></svg><h2>No PDF yet</h2><p>A PDF needs a LaTeX environment, and none is set up. The build panel has the action.</p></div>
           </div>
-          <div class="pdf-gutter" data-s="built failed building" tabindex="0" aria-label="PDF page 1 of 9">
+          <div class="pdf-gutter" data-s="built built-unresolved failed building" tabindex="0" aria-label="PDF page 1 of 9">
             <article class="pdf-page">
               <h1>Fatigue life of bonded composite joints under variable-amplitude loading</h1>
               <p class="authors">M. Alvarez, J. Okafor, L. Brandt</p>
@@ -331,6 +332,7 @@
           <span class="chip chip-inconclusive" data-s="unavailable"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Unavailable</span>
           <span class="chip chip-selected" data-s="building"><svg class="i spin" aria-hidden="true"><use href="#i-refresh"/></svg>Building</span>
           <span class="chip chip-supported" data-s="built"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Succeeded</span>
+          <span class="chip chip-inconclusive chip-ink" data-s="built-unresolved"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Succeeded, 4 not resolved</span>
         </div>
         <div class="dock-scroll">
           <!-- failed: exit -->
@@ -404,7 +406,7 @@ Latexmk: stopped before the build ended.</code></pre>
           <article class="card build-card" data-s="building" aria-label="Last build">
             <p class="build-line" role="status"><svg class="i spin" aria-hidden="true"><use href="#i-refresh"/></svg>Building with latexmk…</p>
             <p class="meta">The PDF is replaced only when the build ends well.</p>
-            <p class="meta"><code>refs.bib</code> is written by the build from the Library, and <code>gs-values.tex</code> from the Ledger.</p>
+            <p class="meta"><code>refs.bib</code> is written by the build from the Library, and <code>kq-generated/</code> from your references and the Ledger.</p>
             <p class="meta build-busy"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>main.tex is already being built. Build PDF is available again when this build ends.</p>
             <div class="card-actions">
               <button class="btn btn-sm btn-primary" type="button" aria-disabled="true" title="main.tex is already being built"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg>Build PDF</button>
@@ -415,9 +417,42 @@ Latexmk: stopped before the build ended.</code></pre>
           <article class="card build-card" data-s="built" aria-label="Last build">
             <p class="build-line"><svg class="i is-on" aria-hidden="true"><use href="#i-check-circle"/></svg>Last build: latexmk, <span class="tnum">2.1&nbsp;s</span></p>
             <p class="meta">main.pdf · <span class="tnum">9 pages</span></p>
-            <p class="meta"><code>refs.bib</code> is written by the build from the Library, and <code>gs-values.tex</code> from the Ledger.</p>
+            <p class="meta"><code>refs.bib</code> is written by the build from the Library, and <code>kq-generated/</code> from your references and the Ledger.</p>
             <div class="card-actions">
               <button class="btn btn-sm btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg>Build PDF</button>
+            </div>
+          </article>
+
+          <!-- succeeded, with things that could not be resolved (ADR-0068 decision 6). A failed build with such things draws the same
+               "Not resolved" block between "Errors found in the log" and "Log"; its PDF pane keeps the old PDF and so has no sentence about the marks. -->
+          <article class="card build-card build-unresolved" data-s="built-unresolved" aria-label="Last build">
+            <p class="build-line"><svg class="i is-on" aria-hidden="true"><use href="#i-check-circle"/></svg>Last build: Tectonic, <span class="tnum">4.1&nbsp;s</span></p>
+            <p class="meta">main.pdf · <span class="tnum">9 pages</span></p>
+            <p class="meta"><code>refs.bib</code> is written by the build from the Library, and <code>kq-generated/</code> from your references and the Ledger.</p>
+            <div class="notice is-warn" role="status"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div class="conflict-body"><p class="conflict-title">The build succeeded, but 4 things could not be resolved</p><p>Each one is marked in the PDF where it should appear. The list says which and why.</p></div></div>
+            <h3 class="build-sub">Not resolved: <span class="tnum">4</span></h3>
+            <section aria-labelledby="nr-citations">
+              <h4 class="build-sub" id="nr-citations">Citations (<span class="tnum">1</span>)</h4>
+              <ul class="build-errors is-warn" aria-labelledby="nr-citations">
+                <li><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><code>haverkamp2019</code> matches no source in the library.</span></li>
+              </ul>
+            </section>
+            <section aria-labelledby="nr-references">
+              <h4 class="build-sub" id="nr-references">References (<span class="tnum">3</span>)</h4>
+              <ul class="build-errors is-warn" aria-labelledby="nr-references">
+                <li><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><code>main.tex:41</code> <code>\kqfigure{R-8b04d6e1}</code>: changed since kept.</span></li>
+                <li><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><code>sections/results.tex:8</code> <code>\kqvalue{C-009/mean}</code>: not admitted: no admitted entity C-009.</span></li>
+                <li><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><code>sections/results.tex:23</code> <code>\kqtable{R-c52e7a90}</code>: file missing.</span></li>
+              </ul>
+            </section>
+            <section aria-labelledby="nr-notes">
+              <h4 class="build-sub" id="nr-notes">Notes (<span class="tnum">1</span>)</h4>
+              <ul class="build-errors" aria-labelledby="nr-notes">
+                <li><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Tectonic compiles with XeTeX only, so pdflatex was not used: this build ran XeTeX. To build with pdflatex, set up a LaTeX environment that has it.</span></li>
+              </ul>
+            </section>
+            <div class="card-actions">
+              <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg>Build PDF</button>
             </div>
           </article>
         </div>
@@ -566,6 +601,7 @@ Latexmk: stopped before the build ended.</code></pre>
       <button class="sb-item" type="button" title="Files changed since the last snapshot: 3 modified, 2 new"><svg class="i" aria-hidden="true"><use href="#i-diff"/></svg>5 changed</button>
       <span class="sb-sep" aria-hidden="true"></span>
       <button class="sb-item" data-s="built" type="button" title="Last build: latexmk, 2.1 s"><svg class="i is-on" aria-hidden="true"><use href="#i-check-circle"/></svg>build ✓ 2.1&nbsp;s</button>
+      <button class="sb-item is-note" data-s="built-unresolved" type="button" title="Last build: Tectonic, 4.1 s. 4 things could not be resolved: 1 citation, 3 references. Open the Build panel for the list."><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>build ✓ 4 not resolved</button>
       <button class="sb-item is-err" data-s="failed" type="button" title="Last build failed: latexmk stopped with exit status 12. Open the Build panel for the log."><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>build ✗ failed</button>
       <button class="sb-item is-err" data-s="timeout" type="button" title="Last build timed out: latexmk was stopped after 60 s. Open the Build panel for the log."><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>build ✗ timed out</button>
       <button class="sb-item is-warn" data-s="unavailable" type="button" title="Cannot build: no LaTeX environment is set up. Open Settings to set one up."><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>build unavailable</button>
@@ -590,10 +626,10 @@ Latexmk: stopped before the build ended.</code></pre>
   </footer>
 </div>
 
-<!-- Mockup only: the build state by address. #failed (default: latexmk exit), #timeout, #unavailable (no latexmk or Tectonic), #building, #built (as files-manuscript.html). The Build panel is open. -->
+<!-- Mockup only: the build state by address. #failed (default: latexmk exit), #timeout, #unavailable (no latexmk or Tectonic), #building, #built (as files-manuscript.html), #built-unresolved (agent draft: the build ran and some citations, references or notes are listed; sample data). The Build panel is open. -->
 <script>
 (() => {
-  const states = ["failed", "timeout", "unavailable", "building", "built"];
+  const states = ["failed", "timeout", "unavailable", "building", "built", "built-unresolved"];
   const apply = () => {
     const h = location.hash.slice(1);
     const st = states.includes(h) ? h : "failed";
@@ -601,7 +637,7 @@ Latexmk: stopped before the build ended.</code></pre>
     document.querySelectorAll("[data-s]").forEach((e) => { e.hidden = !e.dataset.s.split(" ").includes(st); });
     const tb = document.getElementById("tb-build");
     if (st === "building") { tb.setAttribute("aria-disabled", "true"); tb.title = "main.tex is already being built"; }
-    else { tb.removeAttribute("aria-disabled"); tb.title = st === "unavailable" ? "Build PDF (needs a LaTeX environment: set one up in Settings)" : "Build PDF (latexmk)"; }
+    else { tb.removeAttribute("aria-disabled"); tb.title = st === "unavailable" ? "Build PDF (needs a LaTeX environment: set one up in Settings)" : st === "built-unresolved" ? "Build PDF (Tectonic)" : "Build PDF (latexmk)"; }
   };
   const panels = ["build", "proposals", "comments", "agent"];
   document.querySelectorAll(".dock [role=tab]").forEach((t) => t.addEventListener("click", () => {
