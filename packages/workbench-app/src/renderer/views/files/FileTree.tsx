@@ -152,14 +152,24 @@ export function FileTree({
             )}
             <Icon name={iconOf(entry, row.expanded)} />
             <span className="label">{isDir ? `${entry.name}/` : entry.name}</span>
-            {marker && entry.status && (
+            {((marker && entry.status) || entry.generated) && (
               <span className="trail">
-                <span
-                  className={marker.className}
-                  role="img"
-                  aria-label={entry.status}
-                  title={marker.title}
-                />
+                {entry.generated && (
+                  <span
+                    className="tag"
+                    title="Generated from the library. Edit the library, not this file."
+                  >
+                    generated
+                  </span>
+                )}
+                {marker && entry.status && (
+                  <span
+                    className={marker.className}
+                    role="img"
+                    aria-label={entry.status}
+                    title={marker.title}
+                  />
+                )}
               </span>
             )}
           </div>,

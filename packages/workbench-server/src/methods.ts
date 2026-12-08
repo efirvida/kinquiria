@@ -522,7 +522,7 @@ const columnSummary = tagged("type", {
 
 const fileEntry = object(
   { path: nonEmpty(), name: nonEmpty(), kind: oneOf(["file", "dir"]) },
-  { size: int(), status: oneOf(["modified", "new"]) },
+  { size: int(), status: oneOf(["modified", "new"]), generated: lit(true) },
 );
 
 const fileContent = tagged("kind", {
