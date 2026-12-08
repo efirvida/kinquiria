@@ -13,7 +13,7 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
 
 - [x] T0.1 ADR-0066 written.
 - [ ] T0.2 Owner: merge the 5 commits of `origin/main` and push `main` (owner pushes in one batch). **Risk until done: six weeks of work exist on one disk.**
-- [ ] T0.3 Label open issues outside ADR-0066 `post-v1`; close the ones already built (#193 partly, #195, #196, #198, #204, #212, #218, #222 need a check each).
+- [x] T0.3 (done 2026-12-08, from a read-only audit of #193–#222, #241, #244 against code, tests and this file): label `post-v1` created and applied to #194, #199, #200, #201, #202, #203, #205, #206, #207, #211, #214, #216, #241 (outside ADR-0066 v1). Nothing is Done: partly done, kept open: #193, #195, #196, #197, #198, #204, #208, #209, #210, #212, #213, #217, #218, #219, #222, #244 (what is left is in T2.4, T4.2, T4.3, T4.6, T4.7, T2.3/T2.5); #215 stays open (needs the owner on mockups). No issue was closed or commented.
 
 ## Phase 1 — Green baseline
 
@@ -259,7 +259,7 @@ Before Phase 5, so the owner's project is migrated once. Units and their file se
 ## Phase 6 — Close
 
 - [x] T6.1 Licences of shipped dependencies listed: ADR-0069 (2026-12-08). All permissive except `sharp-libvips` (LGPL-3.0, dynamic) and ten `@jspreadsheet/formula` / `@lemonadejs/*` packages that publish no licence (upstream repos are MIT): shipped as a recorded risk; open item for the owner: ask upstream to add the licence (T6.4 note).
-- [ ] T6.2 Dependabot alerts (#217).
+- [x] T6.2 Dependabot alerts (#217): `node-forge` 1.4.3 and `undici` 8.12.3 through `overrides` in pnpm-workspace.yaml (b1a1fbe; Electron keeps its own undici 7). The 22 `tar` alerts and the rest are all in the frozen `experiments/rag-spike/package-lock.json`, which is not shipped: dismiss them as "not used" after the push (the owner's call). `sharp` and `zod` alerts of the original issue are gone from the open list.
 - [x] T6.3 ADR housekeeping (done 2026-12-08, from a read-only audit of every non-final ADR against code and tests): statuses and README index corrected (0005, 0006, 0009, 0011, 0013, 0014, 0036, 0042, 0046, 0049, 0053, 0056, 0060, 0061, 0068); stale sentences fixed in 0005, 0040, 0048, 0053. Decisions made by the orchestrator and reversible by the owner: ADR-0068 accepted (M4a–M7 are built) and ADR-0042 accepted with P2 deferred and POSIX only. Not audited: 0007, 0018, 0024–0028, 0044, 0045, 0057–0059, and ADR-0013 d.22–28; stale lines still said "none yet" in 0051, 0065, 0067 (0067's moves with Phase L). Proposed stay Proposed (nothing built): 0008, 0010, 0015, 0017, 0019–0023, 0029, 0032–0035, 0043.
 - [ ] T6.4 README: install and first steps. CHANGELOG `0.1.0`. Tag.
 
