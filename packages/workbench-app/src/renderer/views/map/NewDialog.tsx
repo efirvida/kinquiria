@@ -1,16 +1,9 @@
 import { type FormEvent, useState } from "react";
 import { Modal } from "../../ui/Modal";
+import { type Making, nameFor } from "./note-text";
 
-/** `<name>.canvas` from what the person typed, or the reason it cannot be. The server puts it where new maps go. */
-export function fileNameFor(typed: string): { file: string } | { problem: string } {
-  const name = typed.trim().replace(/\.canvas$/i, "");
-  if (name === "") return { problem: "Give the map a name." };
-  if (/[\\/]/.test(name)) return { problem: "A name cannot contain a slash." };
-  if (name.startsWith(".")) return { problem: "A name cannot start with a dot." };
-  return { file: `${name}.canvas` };
-}
-
-export function NewMapDialog({
+/** The one dialog of the "+" button: a new map or a new note (docs/design/mockups/map-notes.html, #new). */
+export function NewDialog({
   error,
   busy,
   onCreate,
@@ -18,36 +11,53 @@ export function NewMapDialog({
 }: {
   error: string | undefined;
   busy: boolean;
-  onCreate(file: string): void;
+  onCreate(kind: Making, name: string): void;
   onCancel(): void;
 }) {
-  const [name, setName] = useState("");
-  const target = fileNameFor(name);
+  const [kind, setKind] = useState<Making>("note");
+  const [typed, setTyped] = useState("");
+  const target = nameFor(kind, typed);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if ("file" in target) onCreate(target.file);
+    if ("name" in target) onCreate(kind, target.name);
   };
   return (
-    <Modal title="New map" onCancel={onCancel}>
+    <Modal title="New map or note" onCancel={onCancel}>
       <form onSubmit={submit}>
         <div className="dialog-field">
-          <label className="field-label" htmlFor="new-map-name">
-            Map name
+          <fieldset className="seg" aria-label="What to make">
+            <button type="button" aria-pressed={kind === "map"} onClick={() => setKind("map")}>
+              Map
+            </button>
+            <button type="button" aria-pressed={kind === "note"} onClick={() => setKind("note")}>
+              Note
+            </button>
+          </fieldset>
+        </div>
+        <div className="dialog-field">
+          <label className="field-label" htmlFor="new-name">
+            {kind === "map" ? "Map name" : "Note title"}
           </label>
           <input
             className="input"
-            id="new-map-name"
+            id="new-name"
             data-autofocus
-            value={name}
-            onChange={(event) => setName(event.target.value)}
+            spellCheck={false}
+            autoComplete="off"
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
           />
           <p className="dialog-note">
-            {"file" in target ? (
-              <>
-                Saved as <code>{target.file}</code>, a JSON Canvas file other tools can open.
-              </>
+            {"name" in target ? (
+              target.file !== undefined ? (
+                <>
+                  Saved as <code>{target.file}</code>, a JSON Canvas file other tools can open.
+                </>
+              ) : (
+                "Saved in the project’s notes as a Markdown file, with its title as the first line."
+              )
             ) : (
-              name !== "" && target.problem
+              typed !== "" && target.problem
             )}
           </p>
         </div>
@@ -60,8 +70,8 @@ export function NewMapDialog({
           <button className="btn" type="button" onClick={onCancel}>
             Cancel
           </button>
-          <button className="btn btn-primary" type="submit" disabled={!("file" in target) || busy}>
-            Create map
+          <button className="btn btn-primary" type="submit" disabled={!("name" in target) || busy}>
+            {kind === "map" ? "Create map" : "Create note"}
           </button>
         </div>
       </form>

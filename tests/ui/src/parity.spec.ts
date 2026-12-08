@@ -7,7 +7,7 @@ import { root } from "./fixtures.ts";
 import { fakeKernel, openApp, test, watch } from "./library-app.ts";
 import { seedInferredParity, seedKeywordMapParity, seedKeywordParity, seedPanelCounts, seedQueuePair, seedReviewQueueParity, seedTaxonomyParity, seedThemeProposalsParity } from "./keyword-parity.ts";
 import { seedLiteratureParity } from "./literature-parity.ts";
-import { seedMapParity } from "./map-parity.ts";
+import { type MapNotesState, openMapNotesParity, seedMapParity } from "./map-parity.ts";
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
@@ -94,6 +94,11 @@ const screens = [
   ...REFERENCES_STATES.map((state) => ({ screen: `files manuscript references ${state}`, mockup: "files-manuscript-references.html", route: "#/files", mockupHash: `#${state}` })),
   { screen: "files manuscript agent", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#agent" },
   { screen: "map", mockup: "map.html", route: "#/map" },
+  // The note pane after a person presses Editing, and the dialog of "+" (map-notes.html, an agent draft for the owner's review, L7).
+  { screen: "map notes editing", mockup: "map-notes.html", route: "#/map", mockupHash: "#editing" },
+  { screen: "map notes conflict", mockup: "map-notes.html", route: "#/map", mockupHash: "#conflict" },
+  { screen: "map notes new", mockup: "map-notes.html", route: "#/map", mockupHash: "#new" },
+  { screen: "map notes empty", mockup: "map-notes.html", route: "#/map", mockupHash: "#empty" },
   { screen: "notebook", mockup: "notebook.html", route: "#/notebook" },
   // A notebook with no environment: the create-environment screen (ADR-0050).
   { screen: "notebook-first-use", mockup: "notebook-first-use.html", route: "#/notebook" },
@@ -250,7 +255,7 @@ for (const pair of screens) {
       // keyword-review.html draws the Taxonomy count in the side panel: a taxonomy exists.
       await seedTaxonomyParity(app);
     }
-    if (pair.screen === "map") await seedMapParity(app);
+    if (pair.screen === "map" || pair.screen.startsWith("map notes ")) await seedMapParity(app);
     if (pair.screen === "agent grounded") await seedGrounded(app);
     if (pair.screen === "vocabulary migration") {
       await seedLegacyVocabulary(app);
@@ -472,6 +477,9 @@ for (const pair of screens) {
         // The mockup reads the note spectrum-loading-hypotheses: a person opens it from the Notes tree.
         await page.getByRole("tree", { name: "Notes", exact: true }).getByRole("treeitem", { name: /spectrum-loading-hypotheses/ }).click();
         await expect(page.getByRole("heading", { level: 1, name: "Spectrum loading hypotheses" })).toBeVisible();
+      } else if (pair.screen.startsWith("map notes ")) {
+        await expect(page.locator(".react-flow__node")).toHaveCount(10);
+        await openMapNotesParity(page, app.fixture.projectDir, pair.screen.slice("map notes ".length) as MapNotesState);
       } else if (pair.screen === "notebook-dock") {
         // The mockup has fatigue-sn-fit open, its second code cell being edited with completions open.
         const notebooks = page.getByRole("tree", { name: "Notebooks", exact: true });
@@ -612,7 +620,7 @@ for (const pair of screens) {
       // The close question's states share the host chrome of files-text.html#edit (same tree, tabs and status bar): they take that screen's allowances, none of their own.
       // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
       // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
-      const allowanceScreen = pair.screen.startsWith("files manuscript references ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen;
+      const allowanceScreen = pair.screen.startsWith("files manuscript references ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen;
       // The close question's own entries (the dock-rail ordering, ADR-0062) sit beside the host chrome's, which it takes from files text edit.
       const entries = pair.screen.startsWith("files close unsaved ") ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);

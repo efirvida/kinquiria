@@ -280,6 +280,8 @@ export interface NoteInput {
   readonly id?: string;
   /** Who answers for the note and the project it is made in (ADR-0063). */
   readonly origin: NoteOrigin;
+  /** The part of the app it is made in (`origin.from`); the notebook when absent. */
+  readonly from?: string;
 }
 
 /**
@@ -309,7 +311,7 @@ function referenceOf(input: NoteInput, id: string): Reference {
       by: "person",
       actor: input.origin.actor,
       project: input.origin.project,
-      from: "notebook",
+      from: input.from ?? "notebook",
     } as const,
     title: input.title,
     ...(input.tags.length === 0 ? {} : { tags: [...input.tags] }),

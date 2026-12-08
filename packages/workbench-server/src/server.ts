@@ -54,7 +54,7 @@ import {
 } from "./notebook.js";
 import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort } from "./notebook-port.js";
-import { createNotesListService } from "./notes-list.js";
+import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
@@ -631,7 +631,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       }
     },
   });
-  const notesList = createNotesListService({ projectDir: options.projectDir });
+  const notes = createNotesService({
+    projectDir: options.projectDir,
+    now,
+    documents,
+    mapFiles: () => map.filesNamed(),
+  });
   const noteTags = createNoteTagsService({
     projectDir: options.projectDir,
     selection: () => keywordSelection.list({}),
@@ -919,8 +924,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "reader.open": (params) => reader.open(params),
     "reader.read": (params) => reader.read(params),
     "reader.objects": (params) => reader.objects(params),
-    "notes.list": () => notesList.list(),
-    "notes.read": (params) => domainAsync(() => notesList.read(params.path)),
+    "notes.list": () => domainAsync(() => notes.list()),
+    "notes.read": (params) => domainAsync(() => notes.read(params.path)),
+    "notes.write": (params) => domainAsync(() => notes.write(params)),
+    "notes.create": (params) => domainAsync(() => notes.create(params)),
     "notes.tagSuggestions": () => noteTags.suggestions(),
     "annotations.list": (params) => annotations.list(params),
     "annotations.update": (params) => annotations.update(params),

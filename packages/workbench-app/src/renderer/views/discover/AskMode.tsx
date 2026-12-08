@@ -2,8 +2,9 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useEffect, useRef, useState } from "react";
 import { messageOf, refusalOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
+import { relativeTime } from "../../ui/relativeTime";
 import { unavailable } from "../../ui/Unavailable";
-import { Notice, Providers, relativeTime, usePopover, Years } from "./controls";
+import { Notice, Providers, usePopover, Years } from "./controls";
 import type { Provider } from "./types";
 
 type Run = Methods["discover.runs"]["result"]["runs"][number];

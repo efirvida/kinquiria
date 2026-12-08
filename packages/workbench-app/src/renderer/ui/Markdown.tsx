@@ -21,6 +21,8 @@ export function MarkdownText({
   wikilinks = false,
   cite,
   math = false,
+  plain = false,
+  wikilink,
 }: {
   text: string /** Draw `[[Target]]` as the mockup's chip (a note's link to a claim or a note). */;
   wikilinks?: boolean;
@@ -28,9 +30,13 @@ export function MarkdownText({
   cite?(n: number | undefined): ReactNode;
   /** Draw `$…$` and `$$…$$` as equations (a notebook's Markdown); off, a dollar sign is only a dollar sign. */
   math?: boolean;
+  /** Draw no `.md` wrapper: the caller's own stylesheet styles the elements (a note's `.note` in Maps and notes). */
+  plain?: boolean;
+  /** Draw a `[[Target]]` as the caller's element in place of the chip (implies `wikilinks`). */
+  wikilink?(target: string): ReactNode;
 }) {
-  return (
-    <div className="md">
+  const body = (
+    <>
       <Markdown
         remarkPlugins={math ? [remarkGfm, remarkMath] : [remarkGfm]}
         components={{
@@ -58,7 +64,8 @@ export function MarkdownText({
               const n = Number(href.slice(CITE_PREFIX.length));
               return <>{cite(Number.isInteger(n) ? n : undefined)}</>;
             }
-            const target = wikilinks ? wikilinkTarget(href) : undefined;
+            const target = wikilinks || wikilink ? wikilinkTarget(href) : undefined;
+            if (target !== undefined && wikilink) return <>{wikilink(target)}</>;
             if (target !== undefined)
               return (
                 <span className="wikilink" title={`Link to ${target}`}>
@@ -75,8 +82,9 @@ export function MarkdownText({
           },
         }}
       >
-        {prepareMarkdown(text, wikilinks)}
+        {prepareMarkdown(text, wikilinks || wikilink !== undefined)}
       </Markdown>
-    </div>
+    </>
   );
+  return plain ? body : <div className="md">{body}</div>;
 }

@@ -32,13 +32,15 @@
     - treeitem "fatigue" [level=1] [selected]
   - text: Notes 1
   - tree "Notes":
-    - treeitem "reading-okonkwo" [level=1]
+    - treeitem "Free note reading-okonkwo 1" [level=1]:
+      - img "Free note"
+      - text: ""
   - note "Where a note lives": Free Source Claim Cell
 - main "Maps and notes":
   - 'region "Map: fatigue.canvas"':
     - tablist "Open maps":
       - tab "fatigue.canvas Close fatigue.canvas" [selected]:
-        - text: fatigue.canvas
+        - text: ""
         - img "Close fatigue.canvas"
     - group "Canvas tools":
       - button "Select" [pressed]
@@ -51,30 +53,30 @@
     - application "Canvas keyboard controls":
       - application "Map fatigue. Tab moves between cards, Enter selects one, arrow keys move it, Delete removes it.":
         - img:
-          - group /Connection from Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/reading-okonkwo\.md/
+          - group /Connection from Mean life drops under block spectra\. See thesis:S-\d+ and C… to \.kinquiria\/notes\/reading-okonkwo\.md/
         - img:
-          - 'group /Connection from Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/test-plan-b3\.md: needs a test/'
+          - 'group /Connection from Mean life drops under block spectra\. See thesis:S-\d+ and C… to \.kinquiria\/notes\/test-plan-b3\.md: needs a test/'
         - img:
-          - group "Connection from notes/reading-okonkwo.md to notes/test-plan-b3.md"
+          - group "Connection from .kinquiria/notes/reading-okonkwo.md to .kinquiria/notes/test-plan-b3.md"
         - 'group "Group: Block loading"'
         - 'group /Text node: Mean life drops under block spectra\. See thesis:S-\d+ and C…/':
-          - text: Note Colour 4
+          - text: Text Colour 4
           - paragraph:
             - text: Mean life drops under block spectra. See
             - link /thesis:S-\d+/:
               - /url: "#/library"
             - text: /and C-\d+ \(unchecked\) \./
-        - 'group "File node: notes/reading-okonkwo.md"':
+        - 'group "File node: .kinquiria/notes/reading-okonkwo.md"':
           - text: Note
           - 'heading /Reading notes: Okonkwo \d+/ [level=3]'
           - blockquote: Stiffness loss accelerated once the load ratio drifted between blocks.
           - code: /thesis:S-\d+#p3/
           - paragraph: Open in reader — not yet available
           - paragraph:
-            - code: notes/reading-okonkwo.md
-        - 'group "File node: notes/test-plan-b3.md"':
+            - code: .kinquiria/notes/reading-okonkwo.md
+        - 'group "File node: .kinquiria/notes/test-plan-b3.md"':
           - text: Missing file
-          - paragraph: "Missing: notes/test-plan-b3.md"
+          - paragraph: "Missing: .kinquiria/notes/test-plan-b3.md"
         - img
         - group "Zoom":
           - button "Zoom out"
@@ -85,7 +87,7 @@
         - button "Hide minimap" [expanded]
   - region "Notes":
     - group "Note mode":
-      - button "Reading" [pressed]
+      - button "Reading" [disabled] [pressed]
       - button "Editing" [disabled]
     - paragraph: Open a note from the list.
 - contentinfo "Status bar":

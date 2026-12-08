@@ -1,6 +1,6 @@
 import { Icon } from "../../ui/Icon";
+import { relativeTime } from "../../ui/relativeTime";
 import { unavailable } from "../../ui/Unavailable";
-import { relativeTime } from "./controls";
 import type { Report } from "./types";
 
 export function ImportReport({ report, file, ts }: { report: Report; file: string; ts: string }) {

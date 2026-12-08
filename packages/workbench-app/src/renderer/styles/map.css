@@ -169,3 +169,9 @@
 .map-node[data-color="4"] { --node-colour: var(--series-4); }
 .map-node[data-color="5"] { --node-colour: var(--series-5); }
 .map-node[data-color="6"] { --node-colour: var(--series-6); }
+
+/* The mockup's `.origin` of a note row (mockup.css) shares its name with the dock's `.origin` block (manuscript-comment.css, folder-import.css): in one stylesheet that block's margin, rule and flex would reach the row's icon. */
+.tree-row > .i.origin { display: inline-block; margin: 0; padding: 0; border: 0; }
+
+/* Likewise the mockup's `.note` article (map.css) and the Library import page's `.note` line (folder-import.css, flex and muted): here the article is a block of prose in the text colour. */
+.note-scroll > .note { display: block; color: var(--ink); }

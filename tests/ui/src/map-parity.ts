@@ -1,5 +1,7 @@
+import { appendFileSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { expect, type Page } from "@playwright/test";
 import type { LibraryApp } from "./library-app.ts";
 import { layoutPath, layoutRelative } from "@kinquiria/workbench-server";
 
@@ -25,9 +27,9 @@ Is *R* constant across the whole spectrum? If not, the S–N curve at *R* = 0.1 
 `,
   "rainflow-counting-vs-blocks": "# Rainflow counting vs cycle blocks\n\nRainflow counting discards the order of the blocks.\n",
   "interface-failure-modes": "# Interface failure modes\n\nEarly failures cluster in batch B2, interface mode.\n",
-  "okonkwo-2019-p3-load-ratio": "---\nanchor: thesis:S-0001#p3\n---\n\n# Okonkwo 2019, p. 3\n\nStiffness loss accelerated once the load ratio drifted between blocks.\n",
+  "okonkwo-2019-p3-load-ratio": "---\ntype: source-passage\nanchor: thesis:S-0001#p3\n---\n\n# Okonkwo 2019, p. 3\n\nStiffness loss accelerated once the load ratio drifted between blocks.\n",
   "c-004-execution-check": "# C-004 execution check\n\nThe execution check of claim C-004 has not run.\n",
-  "b2-residuals": "# B2 residuals\n\nResiduals of the S–N fit for batch B2.\n",
+  "b2-residuals": "---\ntype: cell\n---\n\n# B2 residuals\n\nResiduals of the S–N fit for batch B2.\n",
 };
 
 interface Box { id: string; x: number; y: number; width: number; height: number }
@@ -74,4 +76,28 @@ export async function seedMapParity(app: LibraryApp): Promise<void> {
   await writeFile(join(project, "maps", "bonded-joints-early-failure.canvas"), canvas(CANVAS));
   await writeFile(join(project, "maps", "test-programme-b3.canvas"), canvas(SECOND));
   for (const [name, body] of Object.entries(NOTES)) await writeFile(layoutPath(project, "notes", `${name}.md`), body);
+}
+
+export type MapNotesState = "empty" | "editing" | "conflict" | "new";
+
+/** map-notes.html (the agent draft): the note open for editing with an edit made, the same with its file changed on disk, the dialog, or no note open. */
+export async function openMapNotesParity(page: Page, projectDir: string, state: MapNotesState): Promise<void> {
+  if (state === "empty") return;
+  await page.getByRole("tree", { name: "Notes", exact: true }).getByRole("treeitem", { name: /spectrum-loading-hypotheses/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Spectrum loading hypotheses" })).toBeVisible();
+  if (state === "new") {
+    await page.getByRole("button", { name: "New map or note" }).click();
+    await page.getByRole("textbox", { name: "Note title" }).fill("Interface failure modes");
+    return;
+  }
+  await page.getByRole("button", { name: "Editing", exact: true }).click();
+  const editor = page.getByRole("textbox", { name: "spectrum-loading-hypotheses.md", exact: true });
+  await editor.waitFor({ state: "attached" });
+  await editor.focus();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type(" ");
+  await page.getByRole("tab", { name: /^spectrum-loading-hypotheses\.md/ }).locator(".mod-dot").waitFor();
+  if (state === "editing") return;
+  appendFileSync(layoutPath(projectDir, "notes", "spectrum-loading-hypotheses.md"), "\nChecked outside.\n");
+  await page.getByRole("alert").filter({ hasText: "The file changed outside the app" }).waitFor({ timeout: 15_000 });
 }

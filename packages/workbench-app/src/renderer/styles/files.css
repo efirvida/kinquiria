@@ -21,6 +21,7 @@
 
 /* The conflict card and the read-only reason sit in the viewer's column as files-text.css draws them: a card with the page's margins. */
 .tab-fill > .notice.conflict,
+.map-split .pane > .notice.conflict,
 .tab-fill > .notice.is-readonly { margin: var(--s-3) var(--s-3) 0; border-radius: var(--radius-card); }
 .tab-fill > .notice.is-readonly { border-color: var(--border-strong); background: var(--sunken); }
 .tab-fill > .notice.is-readonly > .i { color: var(--ink-muted); }

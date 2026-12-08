@@ -11,6 +11,8 @@ export interface MapActions {
   editing: string | undefined;
   edit(id: string | undefined): void;
   openReference(qualifiedRef: string): void;
+  /** Open a note of the project in the note pane. */
+  openNote(path: string): void;
 }
 export const MapActionsContext = createContext<MapActions | null>(null);
 export function useActions(): MapActions {
@@ -59,10 +61,13 @@ function kindOf(node: MapNode["data"]): { icon: IconName; label: string } {
 function Card({
   data,
   selected,
+  onOpen,
   children,
 }: {
   data: MapNode["data"];
   selected: boolean;
+  /** Double click opens what the card is (a note); it is also an item of the card's menu and Enter. */
+  onOpen?: () => void;
   children: ReactNode;
 }) {
   const kind = kindOf(data);
@@ -70,7 +75,9 @@ function Card({
   return (
     <>
       <NodeResizer isVisible={selected} minWidth={100} minHeight={60} />
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the keyboard way is Enter and the card's menu */}
       <div
+        onDoubleClick={onOpen}
         className={`map-node is-${data.node.type}${selected ? " is-selected" : ""}${
           data.embed?.kind === "missing" ? " is-missing" : ""
         }`}
@@ -233,9 +240,11 @@ function Embedded({ path, embed }: { path: string; embed: Embed | undefined }) {
 }
 
 function FileNode({ data, selected }: NodeProps<MapNode>) {
+  const { openNote } = useActions();
   const path = (data.node.file as string | undefined) ?? "";
+  const note = data.embed?.kind === "note";
   return (
-    <Card data={data} selected={selected}>
+    <Card data={data} selected={selected} {...(note ? { onOpen: () => openNote(path) } : {})}>
       <Embedded path={path} embed={data.embed} />
     </Card>
   );

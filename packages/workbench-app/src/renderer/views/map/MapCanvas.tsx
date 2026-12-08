@@ -66,6 +66,9 @@ export function CanvasTools({ tool, onTool }: { tool: Tool; onTool(tool: Tool): 
       >
         <Icon name="sparkle" className="ico-agent" />
         Agent
+        <span className="tab-count" title="Agent map proposals: not yet available">
+          0
+        </span>
       </button>
     </>
   );
@@ -131,7 +134,20 @@ function Canvas({ name, map, tool, onTool, zoom, onZoom }: Props) {
     icon: "sparkle",
     reason: "Agent map context: not yet available",
   };
+  const noteOf = (node: MapNode): string | undefined =>
+    node.type === "file" && node.data.embed?.kind === "note"
+      ? (node.data.node.file as string | undefined)
+      : undefined;
   const nodeItems = (node: MapNode): MenuItem[] => [
+    ...(noteOf(node) === undefined
+      ? []
+      : [
+          {
+            label: "Open note",
+            icon: "file-text" as const,
+            run: () => actions.openNote(noteOf(node) as string),
+          },
+        ]),
     ...(node.type === "text" || node.type === "group"
       ? [
           {
@@ -209,6 +225,12 @@ function Canvas({ name, map, tool, onTool, zoom, onZoom }: Props) {
           return;
         }
         if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const note = node === undefined ? undefined : noteOf(node);
+        if (event.key === "Enter" && note !== undefined) {
+          event.preventDefault();
+          actions.openNote(note);
+          return;
+        }
         if (
           (event.key === "F2" || event.key === "Enter") &&
           node &&

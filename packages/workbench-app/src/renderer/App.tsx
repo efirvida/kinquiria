@@ -27,6 +27,7 @@ import { useCloseAsk } from "./views/files/useCloseAsk";
 import { useFilesSession } from "./views/files/useFilesSession";
 import { LibraryShell } from "./views/library/LibraryShell";
 import { useMapSession } from "./views/map/useMapSession";
+import { useNotes } from "./views/map/useNotes";
 import { useNotebookSession } from "./views/notebook/useNotebookSession";
 import { forgetOpenPdfs } from "./views/reader/openPdfs";
 import { SettingsShell } from "./views/settings/SettingsShell";
@@ -111,11 +112,12 @@ function Workbench({
   seen.current.map ||= view === "map";
   seen.current.notebook ||= view === "notebook";
   const mapSession = useMapSession(seen.current.map);
+  const noteSession = useNotes(seen.current.map);
   const notebookSession = useNotebookSession(seen.current.notebook);
   const [libraries, setLibraries] = useState<StatusItem[]>([]);
   const [sessions, setSessions] = useState<string>();
   const [notebookStatus, setNotebookStatus] = useState<ViewStatus>({ items: [], end: [] });
-  const [mapStatus, setMapStatus] = useState<StatusItem[]>([]);
+  const [mapStatus, setMapStatus] = useState<ViewStatus>({ items: [], end: [] });
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
   const tasks = useRequest("tasks.list", {});
   useEvent("task.updated", tasks.reload);
@@ -156,7 +158,7 @@ function Workbench({
               </main>
             }
           >
-            <MapShell session={mapSession} onStatus={setMapStatus} />
+            <MapShell session={mapSession} notes={noteSession} onStatus={setMapStatus} />
           </Suspense>
         )}
         {view === "notebook" && (
@@ -181,7 +183,7 @@ function Workbench({
           view === "library"
             ? libraries
             : view === "map"
-              ? mapStatus
+              ? mapStatus.items
               : view === "notebook" || view === "environments"
                 ? notebookStatus.items
                 : extra === undefined
@@ -189,7 +191,9 @@ function Workbench({
                   : [{ icon: view === "agent" ? "sparkle" : "library", text: extra, title: extra }]
         }
         afterEnvironment={view === "notebook" ? notebookStatus.afterEnvironment : undefined}
-        endItems={view === "notebook" ? notebookStatus.end : undefined}
+        endItems={
+          view === "notebook" ? notebookStatus.end : view === "map" ? mapStatus.end : undefined
+        }
         environmentItem={
           view === "notebook" || view === "environments" ? notebookStatus.environment : undefined
         }

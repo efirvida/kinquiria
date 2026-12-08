@@ -1,10 +1,10 @@
 /**
  * The one guard for documents with unsaved edits (ADR-0066 settlement 4). Every view that holds documents (Files, Notebooks,
- * Maps) registers a source that lists its dirty ones; switching project and closing the window ask once about all of them, with
+ * Maps and notes) registers a source that lists its dirty ones; switching project and closing the window ask once about all of them, with
  * one dialog, and the total is what the Electron main process is told so that it can hold a window close.
  */
 
-export type Kind = "file" | "notebook" | "map";
+export type Kind = "file" | "notebook" | "map" | "note";
 
 /** One document with unsaved edits, as the dialog needs it: what it is called, and how to save it or let it go. */
 export interface UnsavedDocument {
@@ -27,7 +27,7 @@ export interface UnsavedSource {
   asking?(): boolean;
 }
 
-const ORDER: Record<Kind, number> = { file: 0, notebook: 1, map: 2 };
+const ORDER: Record<Kind, number> = { file: 0, notebook: 1, map: 2, note: 3 };
 
 /** A guard over its own sources; `report` is told the total each time it changes. */
 export function createGuard(report: (count: number) => void) {
@@ -38,7 +38,7 @@ export function createGuard(report: (count: number) => void) {
     [...sources]
       .flatMap((source) => [...source.documents()])
       .map((doc, at) => ({ doc, at }))
-      // Text files, then notebooks, then maps; inside a kind, as its view lists them.
+      // Text files, then notebooks, then maps, then notes; inside a kind, as its view lists them.
       .sort((a, b) => ORDER[a.doc.kind] - ORDER[b.doc.kind] || a.at - b.at)
       .map(({ doc }) => doc);
   const changed = (): void => {

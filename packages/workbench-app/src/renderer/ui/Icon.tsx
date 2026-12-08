@@ -767,20 +767,32 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-/** Decorative: the words next to an icon carry the meaning, so it is hidden from assistive tech. */
+/**
+ * Decorative: the words next to an icon carry the meaning, so it is hidden from assistive tech. An icon that is the
+ * only thing that says something (where a note lives) takes `label` and is an image with that name.
+ */
 export function Icon({
   name,
   size,
   className: extra,
+  label,
 }: {
   name: IconName;
   size?: "sm" | "lg";
   className?: string;
+  label?: string;
 }) {
   const className = [size === undefined ? "i" : `i i-${size}`, extra].filter(Boolean).join(" ");
+  const drawn = PATHS[name];
+  if (label === undefined)
+    return (
+      <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        {drawn}
+      </svg>
+    );
   return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {PATHS[name]}
+    <svg className={className} viewBox="0 0 24 24" role="img" aria-label={label} focusable="false">
+      {drawn}
     </svg>
   );
 }

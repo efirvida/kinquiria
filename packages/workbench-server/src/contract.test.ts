@@ -492,10 +492,20 @@ test("every method's real response and every emitted event pass the protocol val
         const notesListed = (await exercise("notes.list", {})) as { notes: { path: string }[] };
         const note = notesListed.notes[0];
         assert.ok(note !== undefined);
-        assert.equal(
-          typeof ((await exercise("notes.read", { path: note.path })) as { text: string }).text,
-          "string",
-        );
+        const read = (await exercise("notes.read", { path: note.path })) as {
+          text: string;
+          revision: string;
+        };
+        assert.equal(typeof read.text, "string");
+        await exercise("notes.write", {
+          path: note.path,
+          text: `${read.text}\nEdited.\n`,
+          baseRevision: read.revision,
+        });
+        const madeNote = (await exercise("notes.create", { title: "Contract free note" })) as {
+          path: string;
+        };
+        assert.match(madeNote.path, /contract-free-note\.md$/);
         const suggested = (await exercise("notes.tagSuggestions", {})) as {
           used: { label: string; count: number }[];
         };

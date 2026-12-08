@@ -7,7 +7,7 @@
  */
 import { realpathSync } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
-import { basename, extname, join, relative, sep } from "node:path";
+import { basename, extname, join, posix as posixPath, relative, sep } from "node:path";
 import { workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
@@ -60,7 +60,7 @@ const MEDIA_TYPES: Readonly<Record<string, string>> = {
 };
 
 /** The YAML front matter's lines and the body after it. Only a block at the very top counts. */
-function splitFrontMatter(text: string): { front: string[]; body: string } {
+export function splitFrontMatter(text: string): { front: string[]; body: string } {
   const lines = text.replace(/\r\n?/g, "\n").replace(/^﻿/, "").split("\n");
   if (lines[0]?.trimEnd() !== "---") return { front: [], body: lines.join("\n") };
   const end = lines.findIndex((line, index) => index > 0 && /^(---|\.\.\.)\s*$/.test(line));
@@ -79,7 +79,7 @@ function anchorOf(front: readonly string[]): string | undefined {
   return undefined;
 }
 
-function describeNote(path: string, text: string): Embed {
+export function describeNote(path: string, text: string): Embed {
   const { front, body } = splitFrontMatter(text);
   let title: string | undefined;
   let fenced = false;
@@ -105,6 +105,13 @@ function describeNote(path: string, text: string): Embed {
 }
 
 const WIKILINK = /\[\[([^[\]\n]*)\]\]/g;
+
+/** What each `[[Target]]` of a text names: the part before a `|` alias or a `#` section, trimmed; none empty. */
+export function wikilinkTargets(text: string): string[] {
+  return [...text.matchAll(WIKILINK)]
+    .map((match) => (match[1] ?? "").split("|")[0]?.split("#")[0]?.trim() ?? "")
+    .filter((target) => target !== "");
+}
 
 export function createMapService(options: MapServiceOptions) {
   const scanner = options.scanner ?? createProjectScanner({ projectDir: options.projectDir });
@@ -172,9 +179,8 @@ export function createMapService(options: MapServiceOptions) {
   function linksOf(text: string): Link[] {
     const links: Link[] = [];
     const seen = new Set<string>();
-    for (const match of text.matchAll(WIKILINK)) {
-      const target = (match[1] ?? "").split("|")[0]?.split("#")[0]?.trim() ?? "";
-      if (target === "" || seen.has(target)) continue;
+    for (const target of wikilinkTargets(text)) {
+      if (seen.has(target)) continue;
       seen.add(target);
       if (target.startsWith("ref:"))
         links.push({ target, kind: "ref", resolved: options.sourceExists(target.slice(4)) });
@@ -271,6 +277,28 @@ export function createMapService(options: MapServiceOptions) {
     );
   }
 
+  /** The files the project's maps put on a canvas (`file` nodes), by path: the maps that name each one. */
+  async function filesNamed(): Promise<ReadonlyMap<string, readonly string[]>> {
+    const root = realpathSync(options.projectDir);
+    const named = new Map<string, string[]>();
+    for (const path of (await scanner.scan()).files.map) {
+      const bytes = await readFile(join(root, path)).catch(() => undefined);
+      if (bytes === undefined) continue; // Gone since the scan.
+      let nodes: readonly { type?: unknown; file?: unknown }[];
+      try {
+        nodes = parseCanvas(decode(bytes)).nodes ?? [];
+      } catch {
+        continue; // A map that cannot be opened names nothing.
+      }
+      for (const node of nodes) {
+        if (node.type !== "file" || typeof node.file !== "string") continue;
+        const file = posixPath.normalize(node.file);
+        named.set(file, [...(named.get(file) ?? []), path]);
+      }
+    }
+    return named;
+  }
+
   /** The watcher saw these project paths change: announce the `.canvas` ones that are new to us. */
   async function noteChanged(paths: readonly string[]): Promise<void> {
     for (const path of paths) {
@@ -291,5 +319,5 @@ export function createMapService(options: MapServiceOptions) {
     }
   }
 
-  return { list, read, save, create, noteChanged };
+  return { list, read, save, create, noteChanged, filesNamed };
 }

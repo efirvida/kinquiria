@@ -1,32 +1,39 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { messageOf } from "../../bridge/bridge";
 import { goReference } from "../../route";
 import { ConflictCard } from "../../ui/ConflictCard";
 import { Icon } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
-import type { StatusItem } from "../../ui/StatusBar";
-import { Unavailable } from "../../ui/Unavailable";
+import type { ViewStatus } from "../../ui/StatusBar";
+import { LeaveDialog } from "./LeaveDialog";
 import { CanvasTools, MapCanvas, type Tool } from "./MapCanvas";
-import { NewMapDialog } from "./NewMapDialog";
+import { NewDialog } from "./NewDialog";
+import { NotePane } from "./NotePane";
 import { MapActionsContext } from "./nodes";
+import { type Making, noteName } from "./note-text";
 import { mapName, SidePanel } from "./SidePanel";
 import { useMap } from "./useMap";
 import type { MapSession } from "./useMapSession";
+import type { NoteSession } from "./useNotes";
 
 /** Canvas and notes share the main area; the list remains an accessible editing alternative. */
 export function MapShell({
   session,
+  notes,
   onStatus,
 }: {
   /** The open map, kept above this view (`useMapSession`): leaving the view does not drop it. */
   session: MapSession;
-  onStatus(items: StatusItem[]): void;
+  /** The notes and the open one, kept above this view for the same reason (`useNotes`). */
+  notes: NoteSession;
+  onStatus(status: ViewStatus): void;
 }) {
   const map = useMap(session);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState<string>();
+  /** What the person asked for while the open note has unsaved text: done when they discard it. */
+  const [leavingNote, setLeavingNote] = useState<{ then(): void }>();
   // The guard for switching project and closing the window asks nothing while this view's own question is open.
   const { asking } = session;
   useEffect(() => {
@@ -35,6 +42,13 @@ export function MapShell({
       asking.current = false;
     };
   }, [asking, leaving]);
+  const noteAsking = notes.asking;
+  useEffect(() => {
+    noteAsking.current = leavingNote !== undefined;
+    return () => {
+      noteAsking.current = false;
+    };
+  }, [noteAsking, leavingNote]);
   const [tool, setTool] = useState<Tool>("select");
   const [zoom, setZoom] = useState(100);
   const [editing, setEditing] = useState<string>();
@@ -42,17 +56,27 @@ export function MapShell({
   const linkCount = links.length;
   const unresolved = links.filter((link) => !link.resolved && !link.unchecked).length;
   const count = map.maps.data?.length ?? 0;
+  const noteCount = notes.notes.length;
   useEffect(() => {
-    onStatus([
-      { icon: "network", text: `${count} maps`, title: "Maps in this project" },
-      {
-        icon: "link",
-        text: `${linkCount} links · ${unresolved} unresolved`,
-        title: "Links reported by map.read; unchecked links are not counted as unresolved",
-      },
-      { icon: "map", text: `JSON Canvas · ${zoom}%`, title: "Canvas zoom" },
-    ]);
-  }, [count, linkCount, unresolved, zoom, onStatus]);
+    onStatus({
+      items: [
+        {
+          icon: "network",
+          text: `${count} maps · ${noteCount} notes`,
+          title: "Maps and notes in this project",
+        },
+        {
+          icon: "link",
+          text: `${linkCount} links · ${unresolved} unresolved`,
+          title: "Links reported by map.read; unchecked links are not counted as unresolved",
+        },
+      ],
+      end: [
+        { text: `JSON Canvas · ${zoom}%`, title: "Canvas zoom" },
+        { text: "Markdown", title: "The notes are Markdown" },
+      ],
+    });
+  }, [count, noteCount, linkCount, unresolved, zoom, onStatus]);
   const { save, dirty } = map;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -65,19 +89,45 @@ export function MapShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [save, dirty]);
 
+  const { open: openNoteNow, close: closeNoteNow, path: openedNote } = notes;
+  /** Does `then`, after asking when the open note holds text that is not saved. */
+  const afterNote = useCallback(
+    (then: () => void) => {
+      if (notes.dirty) setLeavingNote({ then });
+      else then();
+    },
+    [notes.dirty],
+  );
+  const openNote = useCallback(
+    (path: string) => {
+      if (path === openedNote) return;
+      afterNote(() => openNoteNow(path));
+    },
+    [afterNote, openNoteNow, openedNote],
+  );
   const actions = useMemo(
-    () => ({ setText: map.setText, openReference: goReference, editing, edit: setEditing }),
-    [map.setText, editing],
+    () => ({
+      setText: map.setText,
+      openReference: goReference,
+      openNote,
+      editing,
+      edit: setEditing,
+    }),
+    [map.setText, openNote, editing],
   );
   const select = (path: string) => {
     if (path === map.path) return;
     if (map.dirty) setLeaving(path);
     else map.select(path);
   };
-  const create = async (file: string) => {
+  const create = async (kind: Making, typed: string) => {
     setBusy(true);
     try {
-      await map.create(file);
+      if (kind === "map") await map.create(`${typed}.canvas`);
+      else {
+        const path = await notes.create(typed);
+        afterNote(() => openNoteNow(path, "editing"));
+      }
       setCreating(false);
       setCreateError(undefined);
     } catch (error) {
@@ -91,9 +141,13 @@ export function MapShell({
     <>
       <SidePanel
         maps={map.maps.data}
+        notes={notes.notes}
         active={map.path}
+        activeNote={notes.path}
         error={map.maps.error}
+        notesError={notes.listFailure}
         onSelect={select}
+        onSelectNote={openNote}
         onNew={() => {
           setCreateError(undefined);
           setCreating(true);
@@ -106,44 +160,37 @@ export function MapShell({
               {map.maps.loading ? "Loading…" : "Make a map to start thinking on a canvas."}
             </p>
           ) : (
-            <section className="pane" aria-label={`Map: ${name}`}>
+            <section className="pane" aria-label={`Map: ${name}.canvas`}>
               <div className="tabbar">
-                <div className="map-tabs" role="tablist" aria-label="Open maps">
+                <div className="tablist-flat" role="tablist" aria-label="Open maps">
                   <button className="tab" role="tab" aria-selected="true" type="button">
                     <Icon name="network" />
-                    {name}.canvas
+                    {name}.canvas{" "}
+                    {map.dirty && (
+                      <span
+                        className="mod-dot"
+                        title="Unsaved changes"
+                        role="img"
+                        aria-label="Unsaved changes"
+                      />
+                    )}
+                    {/* biome-ignore lint/a11y/useKeyWithClickEvents: the mockup's close mark is not a control of its own; it closes the tab with the pointer */}
+                    <span
+                      className="tab-close"
+                      role="img"
+                      aria-label={`Close ${name}.canvas`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (map.dirty) setLeaving("");
+                        else map.close();
+                      }}
+                    >
+                      <Icon name="x" size="sm" />
+                    </span>
                   </button>
                 </div>
-                <button
-                  className="btn btn-ghost btn-icon btn-sm map-close"
-                  type="button"
-                  aria-label={`Close ${name}.canvas`}
-                  onClick={() => {
-                    if (map.dirty) setLeaving("");
-                    else map.close();
-                  }}
-                >
-                  <Icon name="x" size="sm" />
-                </button>
-                {map.dirty && (
-                  <span
-                    className="mod-dot"
-                    title="Unsaved changes"
-                    role="img"
-                    aria-label="Unsaved changes"
-                  />
-                )}
                 <div className="tabbar-end">
                   <CanvasTools tool={tool} onTool={setTool} />
-                  <button
-                    className="btn btn-sm btn-primary"
-                    type="button"
-                    disabled={!map.dirty || map.saving}
-                    onClick={() => void map.save()}
-                  >
-                    <Icon name="check" />
-                    Save
-                  </button>
                 </div>
               </div>
               {map.failure !== undefined && (
@@ -177,56 +224,51 @@ export function MapShell({
               </div>
             </section>
           )}
-          <section className="pane" aria-label="Notes">
-            <div className="tabbar" role="tablist" aria-label="Open notes">
-              <button className="tab" role="tab" aria-selected="true" type="button">
-                Notes
-              </button>
-            </div>
-            <div className="pane-body map-notes">
-              <Unavailable title="Notes">
-                The notes index, reading, editing and backlinks are not yet available (ADR-0013
-                decision 8).
-              </Unavailable>
-            </div>
-          </section>
+          <NotePane
+            session={notes}
+            onOpenNote={openNote}
+            onOpenMap={select}
+            onMakeNote={(title) =>
+              void notes.create(title).then(
+                (path) => afterNote(() => openNoteNow(path, "editing")),
+                (error) => notes.fail(messageOf(error)),
+              )
+            }
+            onClose={() => afterNote(closeNoteNow)}
+          />
         </div>
       </main>
       {creating && (
-        <NewMapDialog
+        <NewDialog
           error={createError}
           busy={busy}
-          onCreate={(file) => void create(file)}
+          onCreate={(kind, typed) => void create(kind, typed)}
           onCancel={() => setCreating(false)}
         />
       )}
       {leaving !== undefined && (
-        <Modal title="Leave without saving?" alert onCancel={() => setLeaving(undefined)}>
-          <p className="dialog-message">
-            {name} has changes that are not saved. Leaving this map discards them.
-          </p>
-          <div className="dialog-actions">
-            <button
-              className="btn"
-              type="button"
-              data-autofocus
-              onClick={() => setLeaving(undefined)}
-            >
-              Keep editing
-            </button>
-            <button
-              className="btn btn-primary"
-              type="button"
-              onClick={() => {
-                if (leaving === "") map.close();
-                else map.select(leaving);
-                setLeaving(undefined);
-              }}
-            >
-              Discard changes
-            </button>
-          </div>
-        </Modal>
+        <LeaveDialog
+          what={name ?? ""}
+          consequence="Leaving this map discards them."
+          onKeep={() => setLeaving(undefined)}
+          onDiscard={() => {
+            if (leaving === "") map.close();
+            else map.select(leaving);
+            setLeaving(undefined);
+          }}
+        />
+      )}
+      {leavingNote !== undefined && notes.path !== undefined && (
+        <LeaveDialog
+          what={`${noteName(notes.path)}.md`}
+          consequence="Leaving this note discards them."
+          onKeep={() => setLeavingNote(undefined)}
+          onDiscard={() => {
+            const { then } = leavingNote;
+            setLeavingNote(undefined);
+            then();
+          }}
+        />
       )}
     </>
   );

@@ -113,13 +113,13 @@ test("map chrome follows the split canvas and notes design", async ({ page, app 
   await expect(page.getByRole("complementary", { name: "Dock", exact: true })).toHaveCount(0);
   await expect(page.getByRole("tree", { name: "Maps", exact: true }).getByRole("treeitem", { selected: true })).toHaveText("fatigue");
   await expect(page.getByRole("tablist", { name: "Open maps" })).toBeVisible();
-  // A note opens from the Notes tree into the right pane, in reading mode; editing and backlinks are drawn unavailable.
+  // A note opens from the Notes tree into the right pane, in reading mode; "All notes" is a view that is not built, and is drawn unavailable.
   await page.getByRole("tree", { name: "Notes", exact: true }).getByRole("treeitem", { name: /reading-okonkwo/ }).click();
   await expect(page.getByRole("tablist", { name: "Open notes" }).getByRole("tab", { name: /^reading-okonkwo\.md/ })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Reading notes: Okonkwo 2019" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reading", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Editing", exact: true })).toHaveAttribute("aria-disabled", "true");
-  await expect(page.getByRole("button", { name: /^Backlinks/ })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("button", { name: "Editing", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: /^Backlinks/ })).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("tree", { name: "All project notes" }).getByRole("treeitem", { name: /All notes/ })).toHaveAttribute("aria-disabled", "true");
   await page.getByRole("img", { name: "Close reading-okonkwo.md" }).click();
   await expect(page.getByRole("tab", { name: /^reading-okonkwo\.md/ })).toHaveCount(0);
@@ -569,7 +569,8 @@ test("a wikilink to a library reference opens that reference in the Library", as
 test("New map… creates an empty canvas file and opens it", async ({ page, app }) => {
   await openMap(page, app);
   await page.getByRole("button", { name: "New map or note" }).click();
-  const dialog = page.getByRole("dialog", { name: "New map" });
+  const dialog = page.getByRole("dialog", { name: "New map or note" });
+  await dialog.getByRole("group", { name: "What to make" }).getByRole("button", { name: "Map" }).click();
   await dialog.getByRole("textbox", { name: "Map name" }).fill("ideas");
   await dialog.getByRole("button", { name: "Create map" }).click();
   await expect(dialog).toHaveCount(0);

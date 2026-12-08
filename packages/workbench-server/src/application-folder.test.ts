@@ -8,7 +8,7 @@ import { APPLICATION_FOLDER_CODE, APPLICATION_FOLDER_MESSAGE } from "./applicati
 import { createDocumentService, revisionOf } from "./documents.js";
 import { MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
-import { createNotesListService } from "./notes-list.js";
+import { createNotesService } from "./notes.js";
 
 const FOLDER = layoutRelative("applicationFolder");
 const DESCRIPTOR = layoutRelative("projectFile");
@@ -167,14 +167,19 @@ test("the application's own writers do not go through the file methods and keep 
   }));
 
 test("notes.read reads a note the list gave, and nothing else in the hidden folder", () =>
-  withProject(async ({ dir }) => {
-    const notes = createNotesListService({ projectDir: dir });
+  withProject(async ({ dir, docs }) => {
+    const notes = createNotesService({
+      projectDir: dir,
+      now: () => new Date(),
+      documents: docs,
+      mapFiles: async () => new Map(),
+    });
     const listed = (await notes.list()).notes;
     assert.deepEqual(
       listed.map((note) => note.path),
       [layoutRelative("notes", "idea.md")],
     );
-    assert.deepEqual(await notes.read(listed[0]?.path ?? ""), { text: "# Idea\n" });
+    assert.equal((await notes.read(listed[0]?.path ?? "")).text, "# Idea\n");
     await writeFile(join(dir, FOLDER, "other.json"), "{}");
     await symlink(join(dir, DESCRIPTOR), layoutPath(dir, "notes", "link.md"));
     for (const path of [

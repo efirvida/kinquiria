@@ -18,7 +18,7 @@ interface Exchange {
 }
 
 /** Every method the Map view is allowed to use: app and map, plus the Library lookup a wikilink opens. */
-const ALLOWED = /^(app|map|files|library|tasks|project|routing|vocabulary)\.|^settings\.get$/;
+const ALLOWED = /^(app|map|notes|files|library|tasks|project|routing|vocabulary)\.|^settings\.get$/;
 const FILE = "maps/fatigue.canvas";
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
@@ -85,7 +85,8 @@ test("every request and event of a walk through the Map view honours the protoco
 
   // A new map, then back to the first one.
   await page.getByRole("button", { name: "New map or note" }).click();
-  const dialog = page.getByRole("dialog", { name: "New map" });
+  const dialog = page.getByRole("dialog", { name: "New map or note" });
+  await dialog.getByRole("group", { name: "What to make" }).getByRole("button", { name: "Map" }).click();
   await dialog.getByRole("textbox", { name: "Map name" }).fill("ideas");
   await dialog.getByRole("button", { name: "Create map" }).click();
   await expect(dialog).toHaveCount(0);
