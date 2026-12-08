@@ -148,10 +148,24 @@ export function layoutPath(root: string, entry: LayoutEntry, ...segments: string
   return join(root, ACTIVE[entry], ...segments);
 }
 
-/** Whether a project-relative path is in the application's hidden folder: the file methods refuse it (ADR-0067 d.7). */
+/**
+ * Whether a project-relative path is the application's hidden folder or inside it: the file methods refuse it
+ * (ADR-0067 d.7). The path is read as the file system would: `.` and empty parts are nothing, `..` takes the
+ * previous part away (a path that climbs above the project is not inside it), a backslash separates like `/`, and the
+ * name is compared without regard to case, because on a case-insensitive file system `.Kinquiria` is the same
+ * folder. Symlinks are not decided here (no file system is read): the caller resolves the path first.
+ */
 export function isInsideApplicationFolder(relativePath: string): boolean {
-  const first = relativePath.split(/[\\/]/).find((part) => part !== "" && part !== ".");
-  return first === ACTIVE.applicationFolder;
+  const parts: string[] = [];
+  for (const part of relativePath.split(/[\\/]/)) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") {
+      if (parts.pop() === undefined) return false;
+      continue;
+    }
+    parts.push(part);
+  }
+  return parts[0]?.toLowerCase() === ACTIVE.applicationFolder.toLowerCase();
 }
 
 export interface DefaultLocation {

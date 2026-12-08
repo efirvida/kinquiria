@@ -34,7 +34,7 @@ export function splitNote(text: string): { tags: string[]; body: string } {
 export function useNotes() {
   const tree = useRequest("notes.list", {});
   const [path, setPath] = useState<string>();
-  const content = useRequest("files.read", path === undefined ? null : { path });
+  const content = useRequest("notes.read", path === undefined ? null : { path });
   const { reload } = tree;
   useEvent("files.changed", reload);
   const notes: NoteFile[] = (tree.data?.notes ?? []).map((note) => ({
@@ -52,7 +52,7 @@ export function useNotes() {
     path,
     open: setPath,
     close: () => setPath(undefined),
-    text: content.data?.kind === "text" ? content.data.text : undefined,
+    text: content.data?.text,
     failure: content.error,
   };
 }

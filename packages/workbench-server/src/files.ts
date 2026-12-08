@@ -7,11 +7,12 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { type FSWatcher, watch as fsWatch, realpathSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
-import { extname, join, relative, sep } from "node:path";
+import { extname, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
-import { layoutRelative } from "@kinquiria/core";
+import { isInsideApplicationFolder, layoutRelative } from "@kinquiria/core";
 import { parseCsv, summarizeColumns } from "@kinquiria/formats";
 import { workspacePath } from "@kinquiria/harness";
+import { refuseApplicationFolder } from "./application-folder.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
 
@@ -168,6 +169,8 @@ export function createFilesService(options: FilesServiceOptions) {
     if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
     // Resolved per call: the harness check realpaths the root itself.
     const root = realpathSync(options.projectDir);
+    // The application's folder is neither listed nor read as files (ADR-0067 d.7), by the path as written.
+    refuseApplicationFolder(relative(root, resolve(root, path)));
     return { root, target: workspacePath(options.projectDir, path) };
   };
 
@@ -181,6 +184,8 @@ export function createFilesService(options: FilesServiceOptions) {
         const entries: Entry[] = [];
         for (const dirent of await readdir(target, { withFileTypes: true })) {
           if (!params.includeHidden && hiddenName(dirent.name)) continue;
+          // `includeHidden` shows the person's dot-files; the application's folder is never one of them.
+          if (isInsideApplicationFolder(posix(relative(root, join(target, dirent.name))))) continue;
           // Symlinks are not listed: nothing in the view can lead out of the project.
           const kind = dirent.isDirectory() ? "dir" : dirent.isFile() ? "file" : undefined;
           if (kind === undefined) continue;

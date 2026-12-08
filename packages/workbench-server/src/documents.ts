@@ -20,7 +20,7 @@ import {
   unlink,
   writeFile,
 } from "node:fs/promises";
-import { dirname, isAbsolute, relative, sep } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import {
   candidatesOf,
   chooseViewer,
@@ -38,6 +38,7 @@ import {
   validateContent,
 } from "@kinquiria/formats";
 import { workspacePath } from "@kinquiria/harness";
+import { refuseApplicationFolder } from "./application-folder.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import {
   emptyNotebook,
@@ -107,6 +108,9 @@ export function createDocumentService(options: DocumentServiceOptions) {
   const confine = (path: string): { root: string; target: string; rel: string } => {
     if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
     const root = realpathSync(options.projectDir);
+    // Reads and every change go through here: the application's folder is not a folder of files (ADR-0067 d.7).
+    // Asked of the path as written, before the file system is looked at, so a path through a file is refused too.
+    refuseApplicationFolder(relative(root, resolve(root, path)));
     let target: string;
     try {
       target = workspacePath(options.projectDir, path);

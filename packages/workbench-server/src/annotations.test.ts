@@ -254,8 +254,10 @@ test("through the server: events fire, the note shows up in the notes folder, an
     assert.ok(events.some((event) => event.event === "annotations.changed"));
     const listed = await call("notes.list", {});
     assert.ok(listed.notes.some((note) => note.path === made.annotation?.notePath));
-    const read = await call("files.read", { path: made.annotation?.notePath ?? "" });
-    assert.equal(read.kind, "text");
+    const notePath = made.annotation?.notePath ?? "";
+    assert.match((await call("notes.read", { path: notePath })).text, /\S/);
+    // The note is in the application's folder: a view reads it through `notes.read`, not as a file.
+    assert.equal(errorOf(await raw("files.read", { path: notePath })).code, "application_folder");
     assert.equal(errorOf(await raw("annotations.delete", { id: "R-00000000" })).code, "not_found");
     assert.equal(
       errorOf(

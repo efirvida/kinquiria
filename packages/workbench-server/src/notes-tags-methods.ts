@@ -1,5 +1,5 @@
 /** The note protocol schemas: tag suggestions (ADR-0030) and the list of notes (ADR-0067 d.4). Browser-safe: no Node or harness import. */
-import { array, int, nonEmpty, object } from "./schema.js";
+import { array, int, nonEmpty, object, str } from "./schema.js";
 
 const counted = object({ label: nonEmpty(), count: int() });
 
@@ -12,6 +12,15 @@ export const NOTES_TAG_METHODS = {
   "notes.list": {
     params: object({}),
     result: object({ notes: array(object({ path: nonEmpty(), name: nonEmpty() })) }),
+  },
+  /**
+   * One note's Markdown, by a `path` that `notes.list` gave. The notes are in the application's hidden folder, which
+   * the generic file methods refuse (ADR-0067 d.7), so a view reads a note here. Only the Markdown files of the notes
+   * folder are read; the first 512 KiB of one larger than that.
+   */
+  "notes.read": {
+    params: object({ path: nonEmpty() }),
+    result: object({ text: str() }),
   },
   /**
    * What a person can tag a note with, for the tag field's completion. `used`: tags already on any

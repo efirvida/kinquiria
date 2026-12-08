@@ -89,6 +89,18 @@ describe("the project layout (ADR-0067)", () => {
     assert.equal(isInsideApplicationFolder(""), false);
   });
 
+  it("reads the path as the file system would: dots, climbing and case", () => {
+    const folder = ADOPTED_LAYOUT.applicationFolder;
+    assert.equal(isInsideApplicationFolder(`analysis/../${folder}/project.yaml`), true);
+    assert.equal(isInsideApplicationFolder(`./${folder}/./x`), true);
+    assert.equal(isInsideApplicationFolder(`${folder}//x`), true);
+    assert.equal(isInsideApplicationFolder(folder.toUpperCase()), true);
+    assert.equal(isInsideApplicationFolder(`${folder[0]}${folder.slice(1).toUpperCase()}/x`), true);
+    assert.equal(isInsideApplicationFolder(`${folder}/../analysis/a.ipynb`), false);
+    assert.equal(isInsideApplicationFolder(`../${folder}/x`), false);
+    assert.equal(isInsideApplicationFolder(`a/../../${folder}`), false);
+  });
+
   it("lists the default locations: the application's from the layout, the person's as plain folders", () => {
     const byName = new Map(defaultLocations().map((location) => [location.name, location.path]));
     assert.equal(byName.get("notes"), ADOPTED_LAYOUT.notes);

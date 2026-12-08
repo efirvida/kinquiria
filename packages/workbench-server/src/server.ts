@@ -920,6 +920,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "reader.read": (params) => reader.read(params),
     "reader.objects": (params) => reader.objects(params),
     "notes.list": () => notesList.list(),
+    "notes.read": (params) => domainAsync(() => notesList.read(params.path)),
     "notes.tagSuggestions": () => noteTags.suggestions(),
     "annotations.list": (params) => annotations.list(params),
     "annotations.update": (params) => annotations.update(params),

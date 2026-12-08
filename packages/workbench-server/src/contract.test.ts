@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { layoutRelative } from "@kinquiria/core";
 import type { AgentScript } from "@kinquiria/driver";
 import { proposeInferredKeywords, recordExpansion, recordRun } from "@kinquiria/harness";
 import { importPdfFolder, ingestProviderJson } from "@kinquiria/library";
@@ -99,7 +98,7 @@ const readCalls: Calls = [
   ["library.retrieve", { query: "wave" }],
   ["import.folder.preview", { folder: "papers", libraryId: "thesis" }],
   ["files.tree", { dir: "papers", includeHidden: true }],
-  ["files.read", { path: layoutRelative("projectFile"), maxBytes: 4096 }],
+  ["files.read", { path: "manuscript/main.tex", maxBytes: 4096 }],
   ["manuscript.list", {}],
   ["manuscript.read", { path: "manuscript/main.tex" }],
   ["manuscript.proposals", { path: "manuscript/main.tex" }],
@@ -490,7 +489,13 @@ test("every method's real response and every emitted event pass the protocol val
           text: "Changed",
           tags: ["fatigue"],
         });
-        await exercise("notes.list", {});
+        const notesListed = (await exercise("notes.list", {})) as { notes: { path: string }[] };
+        const note = notesListed.notes[0];
+        assert.ok(note !== undefined);
+        assert.equal(
+          typeof ((await exercise("notes.read", { path: note.path })) as { text: string }).text,
+          "string",
+        );
         const suggested = (await exercise("notes.tagSuggestions", {})) as {
           used: { label: string; count: number }[];
         };
