@@ -1,7 +1,7 @@
 # ADR-0042 — Execution environment and isolation posture are declared, verified and recorded on every Run
 
 **Date:** 2026-11-01
-**Status:** Proposed (design intent; P1/P4 implemented in packages/compute, P2 not implemented; amended 2026-11-02 for the environment-only posture)
+**Status:** Accepted (2026-12-08, decided under the same rule: ADR-0048 and ADR-0061 rely on it; P1/P4 implemented in packages/compute; P2 deferred; POSIX only; amended 2026-11-02 for the environment-only posture)
 **Implementation:** `packages/compute/src/environment.ts` (descriptor, snapshot, verification), `packages/compute/src/isolation.ts` (posture and refusal), `packages/compute/src/compute.ts` (submit gate, refresh propagation), `packages/compute/src/local.ts` (sandbox posture, fail-closed backend). Tests: `environment.test.ts`, `compute.test.ts`, `local.test.mjs`.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §15.5; [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0016](0016-ledger-and-code-harness.md); [research note](../research/2026-11-claude-science-reverse-engineering.md) (proposals P1, P2, P4)

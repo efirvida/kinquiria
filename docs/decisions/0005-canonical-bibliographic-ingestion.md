@@ -1,7 +1,7 @@
 # ADR-0005 — Resolve bibliographic identity before canonical admission
 
 **Date:** 2026-10-15
-**Status:** Accepted (design intent only; resolver and examples unimplemented)
+**Status:** Accepted (design intent; the resolver is `packages/library/src/resolve.ts` and examples 1–14 run as tests in `acceptance*.test.ts`; EvidenceLink not checked). Corrected 2026-12-08 by the T6.3 audit.
 **Implementation (2026-10-24):** `packages/library/src` (adapters for BibTeX, RIS, CSL-JSON, eight providers and extracted references; normalize, resolve, admit; pending; identity operations).
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md); [ADR-0002](0002-recoverable-portable-ledger.md); [ADR-0003](0003-incremental-validation-roadmap.md)
@@ -48,7 +48,7 @@ Retain field-level origins, original values, normalization rule/version and reso
 
 Persistent deduplication operates **within one authorized library**. Federation across independent libraries is a view over library-qualified IDs: possible equivalences may be displayed without mutating either library. Read access across a resolution path grants no cross-library write or merge authority. An explicitly authorized local import still passes through the common resolver.
 
-### Prospective acceptance examples — not executed tests
+### Acceptance examples (executed as tests)
 
 Counts below concern canonical entities/relations in one library, not retained raw mentions, pending inputs or event records. Unless stated, examples are independent fixtures; counts are expected deltas, not observed results.
 
@@ -68,7 +68,7 @@ Counts below concern canonical entities/relations in one library, not retained r
 | Crossref/OpenAlex returns zero references | Preserve existing graph and coverage limitation; +0 edges from that response, no assertion of no citations |
 | Malformed import or ungranted cross-library write | Reject before canonical admission; canonical Sources/authors/authorships/edges, accepted fields and bindings unchanged; rejection/provenance may be retained separately |
 
-M1 fixes minimum identity, idempotence, revision binding and integrity contracts before richer imports. M2 exercises normalization/resolution and structured graph queries through the public ingestion boundary. These examples are future acceptance criteria, not a test suite or proof of implementation.
+M1 fixes minimum identity, idempotence, revision binding and integrity contracts before richer imports. M2 exercises normalization/resolution and structured graph queries through the public ingestion boundary. These examples are executed as acceptance tests or proof of implementation.
 
 ## Options considered
 

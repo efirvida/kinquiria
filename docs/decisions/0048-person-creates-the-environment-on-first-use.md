@@ -15,7 +15,7 @@ the moment they need it.
 
 ## Decision
 
-1. **Installation offers conda; it does not force it.** When the app is installed, it offers to download and
+1. **Installation offers pixi (per-user install script, pinned by URL and sha256; superseded wording, ADR-0061); the offer is not built.** When the app is installed, it offers to download and
    install Miniconda. A person who accepts gets notebooks; one who declines does not. The installer is not
    built yet; this record fixes only what it must offer.
 2. **The first environment is proposed, not created, on first use of the notebook tab.** The person sees
@@ -33,7 +33,7 @@ the moment they need it.
 - **One lock per platform is enough for one person.** A person creates the environment on their own machine,
   so each lock is for the platform that produced it. Multi-platform locks (ADR-0042) matter only when a project
   is shared between machines.
-- **The kernel changes its interpreter.** `pythonKernelAvailability` currently uses `python3` from `PATH`
+- **The kernel changes its interpreter.** the kernel uses the default environment's interpreter (`server.ts:521`), not `python3` from `PATH`
   (ADR-0044). Under this decision it uses the default environment's interpreter, found with `pythonPath`
   (`packages/compute/src/platform.ts`).
 - **The proposal dialog needed a mockup page first.** `AGENTS.md` §1 forbids drawing UI the owner has not seen.

@@ -207,7 +207,7 @@ Before Phase 5, so the owner's project is migrated once. Units and their file se
 
 - [x] T6.1 Licences of shipped dependencies listed: ADR-0069 (2026-12-08). All permissive except `sharp-libvips` (LGPL-3.0, dynamic) and ten `@jspreadsheet/formula` / `@lemonadejs/*` packages that publish no licence (upstream repos are MIT): shipped as a recorded risk; open item for the owner: ask upstream to add the licence (T6.4 note).
 - [ ] T6.2 Dependabot alerts (#217).
-- [ ] T6.3 ADR housekeeping (ADR-0066 s.11): statuses, index, ADR-0013 to Accepted with its superseded points marked.
+- [x] T6.3 ADR housekeeping (done 2026-12-08, from a read-only audit of every non-final ADR against code and tests): statuses and README index corrected (0005, 0006, 0009, 0011, 0013, 0014, 0036, 0042, 0046, 0049, 0053, 0056, 0060, 0061, 0068); stale sentences fixed in 0005, 0040, 0048, 0053. Decisions made by the orchestrator and reversible by the owner: ADR-0068 accepted (M4a–M7 are built) and ADR-0042 accepted with P2 deferred and POSIX only. Not audited: 0007, 0018, 0024–0028, 0044, 0045, 0057–0059, and ADR-0013 d.22–28; stale lines still said "none yet" in 0051, 0065, 0067 (0067's moves with Phase L). Proposed stay Proposed (nothing built): 0008, 0010, 0015, 0017, 0019–0023, 0029, 0032–0035, 0043.
 - [ ] T6.4 README: install and first steps. CHANGELOG `0.1.0`. Tag.
 
 ## Parallel, not blocking

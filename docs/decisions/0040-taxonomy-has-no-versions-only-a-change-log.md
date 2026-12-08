@@ -30,3 +30,6 @@ The Taxonomy view showed a version select (v3 · current, v2, v1), a diff betwee
 ## Compliance
 
 Complies with D7 and ADR-0005 (plain append-only files; old lines are kept and read) and with ADR-0011 (only a person confirms). Supersedes part of ADR-0030 decision 10 and amends ADR-0013, ADR-0017, ADR-0038 and ADR-0039 as stated above.
+
+
+**Implementation:** `harness/src/vocabulary-taxonomy.ts`; `vocabulary-taxonomy.test.ts` (no version or unstable keys; legacy `overridden` read as confirmed); `views/library/TaxonomyHistory.tsx`.

@@ -1,7 +1,7 @@
 # ADR-0053 — The kernel's lifecycle and long runs are configurable, with stable defaults
 
 **Date:** 2026-11-02
-**Status:** Accepted (owner's direction: "lo que sea más intuitivo y estable y configurable"; the values below are the orchestrator's reading of it, open to the owner's correction; not built; needs mockup changes)
+**Status:** Accepted (owner's direction). Decisions 1, 2, 3, 5 and 6 built (`settings.ts:52-60`, `kernel.ts:76`, `server.ts:463-469`, `KernelCard.tsx:119-137`); decision 4 (the Jobs lane) not built. Corrected 2026-12-08 by the T6.3 audit.
 **Implementation:** none. Today: idle stop 300 s fixed and cell wall limit 120 s fixed (`packages/workbench-server/src/kernel.ts`), Interrupt and Restart drawn disabled (`notebook.html`), compute runs capped at 600 s (`packages/compute/src/local.ts`).
 **Supersedes:** ADR-0044 decision 7's fixed 300 s default.
 **Related:** [ADR-0044](0044-local-python-kernel-for-the-notebook.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (Jobs card); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [research note](../research/2026-11-claude-science-notebook-execution.md) §2
