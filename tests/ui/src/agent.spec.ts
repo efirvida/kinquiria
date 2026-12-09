@@ -132,7 +132,8 @@ async function checkScreen(page: Page, seen: Watch, info: TestInfo, name: string
 }
 
 test.describe("with a scripted agent", () => {
-  test.use({ agent: demo });
+  // The times the transcript draws are local; a fixed zone makes the committed accessible tree the same everywhere.
+  test.use({ agent: demo, timezoneId: "UTC" });
 
   test("a finished run with tool and work rows passes every check", async ({ page, app }, info) => {
     const seen = await watch(page, app.origin);
@@ -206,7 +207,8 @@ test.describe("with a scripted agent", () => {
     await expect(turn).toHaveCount(1);
     await expect(turn.locator(".msg-head")).toHaveCount(1);
     await expect(turn).toContainText("library_retrieve · 3 passages from 2 sources");
-    await expect(turn).toContainText("Literature search · background");
+    // The mockups draw a finished task as its name and how long it took; "background" belongs to a running one.
+    await expect(turn).toContainText(/Literature search\s*0:00/);
     await expect(composer(page)).toHaveValue("");
 
     const tool = convo(page).locator("details.trace:not(.is-subagent)");

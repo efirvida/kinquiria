@@ -105,6 +105,8 @@ test("asking starts a background task routed as extraction; the proposals it rec
         kind: "user_text",
         id: "u1",
         text: "Ask for variants of “FEM”",
+        // When the person asked, from the harness clock.
+        ts: "2026-10-25T12:00:00.000Z",
       });
       // It only proposes, and no internal agent is named in what the person reads.
       assert.match(seen.prompts[0] ?? "", /only proposes/);

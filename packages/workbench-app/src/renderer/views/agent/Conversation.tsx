@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { HREF } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
@@ -42,7 +42,7 @@ export function UserMessage({
       <div className="msg-head">
         <Icon name="comment" />
         You
-        {timed && <When />}
+        {timed && <When ts={item.ts} />}
       </div>
       <div className="msg-body">
         <p>{item.text}</p>
@@ -51,13 +51,40 @@ export function UserMessage({
   );
 }
 
-/** Messages carry no time yet: the mockup's time is drawn, honestly empty. */
-function When() {
+/** The time beside "You" and "Agent" (local hh:mm). Items stored before times were recorded have none: drawn, honestly empty. */
+function When({ ts }: { ts: string | undefined }) {
+  const at = ts === undefined ? undefined : new Date(ts);
+  if (at === undefined || Number.isNaN(at.getTime()))
+    return (
+      <span className="when" title={unavailableBecause("this message was stored without its time")}>
+        –
+      </span>
+    );
+  const pad = (n: number) => String(n).padStart(2, "0");
   return (
-    <span className="when" title={unavailableBecause("messages carry no time yet")}>
-      –
-    </span>
+    <time className="when tnum" dateTime={ts}>
+      {pad(at.getHours())}:{pad(at.getMinutes())}
+    </time>
   );
+}
+
+/** "1:52": a duration as the task row draws it. */
+const clock = (ms: number): string => {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
+/** Milliseconds since `ts`, counted again every second while `live`. */
+function useElapsed(ts: string | undefined, live: boolean): number | undefined {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!live) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [live]);
+  if (ts === undefined || !live) return undefined;
+  const from = new Date(ts).getTime();
+  return Number.isNaN(from) ? undefined : now - from;
 }
 
 /** "0.2 s": how long a search took. */
@@ -110,17 +137,48 @@ function ToolRow({
   );
 }
 
-/** Background work is a trace row like a tool: ink text, a bot, its state at the end. */
+/**
+ * Background work is a trace row like a tool: ink text, a bot. The mockups draw it running as "Literature search ·
+ * background · 0:41" with its state, and finished as "Literature search" with how long it took ("1:52").
+ */
 function WorkRow({ item }: { item: Extract<Item, { kind: "work" }> }) {
+  const running = item.state === "running";
+  const elapsed = useElapsed(item.ts, running);
   return (
     <details className="trace is-subagent">
       <summary>
         <Icon name="chevron-right" className="twisty" />
         <Icon name="bot" className="tool-ico" />
-        <span className="trunc">{item.label} · background</span>
-        <span className="end">
-          <RunStateLabel state={item.state} />
+        <span className="trunc">
+          {item.label}
+          {running && (
+            <>
+              {" · background"}
+              {elapsed !== undefined && (
+                <>
+                  {" · "}
+                  <span className="tnum">{clock(elapsed)}</span>
+                </>
+              )}
+            </>
+          )}
         </span>
+        {item.state === "done" ? (
+          item.durationMs !== undefined ? (
+            <span className="end tnum">{clock(item.durationMs)}</span>
+          ) : (
+            <span
+              className="end tnum"
+              title={unavailableBecause("this task was stored without its duration")}
+            >
+              –
+            </span>
+          )
+        ) : (
+          <span className="end">
+            <RunStateLabel state={item.state} />
+          </span>
+        )}
       </summary>
       <div className="detail">
         <p>No details were reported.</p>
@@ -212,7 +270,7 @@ export function AgentTurn({
       <div className="msg-head">
         <Icon name="sparkle" />
         Agent
-        {timed && <When />}
+        {timed && <When ts={pieces[0]?.ts} />}
       </div>
       {parts}
     </div>
@@ -250,12 +308,17 @@ export const DOCK_GROUNDED: GroundedContext = {
 
 /** The turns of a dock, in the order they came: a grounded session's as agent-dock-grounded.html, any other row by row. */
 export function DockTurns({ items, grounded }: { items: readonly Item[]; grounded: boolean }) {
-  if (!grounded) return items.map((item) => <TraceItem key={item.id} item={item} />);
+  // discover.html, library.html and the other docks draw the time beside "You" and "Agent"; agent-dock-grounded.html does not.
   return groupTurns(items).map((turn) =>
     turn.kind === "user" ? (
-      <UserMessage key={turn.item.id} item={turn.item} />
+      <UserMessage key={turn.item.id} item={turn.item} timed={!grounded} />
     ) : (
-      <AgentTurn key={turn.pieces[0]?.id} pieces={turn.pieces} grounded={DOCK_GROUNDED} />
+      <AgentTurn
+        key={turn.pieces[0]?.id}
+        pieces={turn.pieces}
+        timed={!grounded}
+        {...(grounded ? { grounded: DOCK_GROUNDED } : {})}
+      />
     ),
   );
 }

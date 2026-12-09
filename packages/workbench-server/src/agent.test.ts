@@ -45,13 +45,14 @@ let counter = 0;
 async function withRig(
   agent: WorkbenchServerOptions["agent"],
   run: (rig: Rig) => Promise<void>,
+  clock: () => Date = () => NOW,
 ): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "wb-agent-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
-    now: () => NOW,
+    now: clock,
     watch: false,
     ...(agent ? { agent } : {}),
   });
@@ -149,7 +150,12 @@ test("a scripted run streams ordered items and the transcript matches them", () 
       items.map((item) => item.kind),
       ["user_text", "agent_text", "tool", "work", "agent_text"],
     );
-    assert.deepEqual(items[0], { kind: "user_text", id: items[0]?.id, text: demoPrompt });
+    assert.deepEqual(items[0], {
+      kind: "user_text",
+      id: items[0]?.id,
+      text: demoPrompt,
+      ts: NOW.toISOString(),
+    });
     const tool = items[2];
     assert.ok(tool?.kind === "tool");
     assert.equal(tool.tool, "library_retrieve");
@@ -387,4 +393,61 @@ test("closing the server disposes the driver", async () => {
     await rig.call("agent.session.create", { kind: "code" });
   });
   assert.equal(disposed, 1);
+});
+
+test("every item of the transcript carries the time it began, kept through its updates", () =>
+  withRig(
+    scriptAgent({
+      version: 1,
+      steps: [
+        { action: "prompt", text: "*" },
+        { action: "event", event: { type: "turn_start" } },
+        { action: "event", event: { type: "text", text: "Looking" } },
+        { action: "event", event: { type: "text", text: " now." } },
+        { action: "event", event: { type: "turn_end" } },
+      ],
+    }),
+    async (rig) => {
+      const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+      await rig.call("agent.prompt", { sessionId, text: "hello" });
+      await rig.until(() => lastState(rig, sessionId) === "idle");
+      const stamps = rig.items(sessionId).map((item) => item.ts);
+      assert.deepEqual(stamps, [NOW.toISOString(), NOW.toISOString()]);
+      const transcript = await rig.call("agent.transcript", { sessionId });
+      assert.deepEqual(
+        transcript.items.map((item) => item.ts),
+        stamps,
+      );
+    },
+  ));
+
+test("a task row carries how long the work took, once it ends", () => {
+  let tick = 0;
+  return withRig(
+    scriptAgent({
+      version: 1,
+      steps: [
+        { action: "prompt", text: "*" },
+        { action: "event", event: { type: "turn_start" } },
+        { action: "event", event: { type: "subagent_start", id: "w1" } },
+        { action: "event", event: { type: "subagent_end", id: "w1", isError: false } },
+        { action: "event", event: { type: "turn_end" } },
+      ],
+    }),
+    async (rig) => {
+      const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+      await rig.call("agent.prompt", { sessionId, text: "search" });
+      await rig.until(() => lastState(rig, sessionId) === "idle");
+      const first = rig.events
+        .map((e) => (e.event === "agent.item" ? (e.data as { item: AgentItem }).item : undefined))
+        .find((item) => item?.kind === "work");
+      assert.ok(first?.kind === "work");
+      assert.equal(first.durationMs, undefined, "running work has no duration yet");
+      const work = rig.items(sessionId).find((item) => item.kind === "work");
+      assert.ok(work?.kind === "work");
+      assert.ok(work.durationMs !== undefined && work.durationMs > 0);
+      assert.equal(work.durationMs % 1000, 0);
+    },
+    () => new Date(NOW.getTime() + 1000 * ++tick),
+  );
 });

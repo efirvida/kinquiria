@@ -501,8 +501,13 @@ export function createAgentService(options: {
   };
 
   /** Items are upserts keyed by id; a changed item is announced whole. */
-  const put = (session: Session, item: AgentItem): void => {
-    const at = session.items.findIndex((existing) => existing.id === item.id);
+  const put = (session: Session, stamped: AgentItem): void => {
+    const at = session.items.findIndex((existing) => existing.id === stamped.id);
+    // The time an item began is kept through its updates (a streamed answer, a tool that ends).
+    const item: AgentItem = {
+      ...stamped,
+      ts: stamped.ts ?? session.items[at]?.ts ?? options.now().toISOString(),
+    };
     if (at >= 0) session.items[at] = item;
     else session.items.push(item);
     keep(session);
@@ -827,6 +832,11 @@ export function createAgentService(options: {
           id: `work:${event.id}`,
           label: before?.kind === "work" ? before.label : labelFor(session.workers.get(event.id)),
           state: event.isError ? "error" : "done",
+          ...(before?.ts === undefined
+            ? {}
+            : {
+                durationMs: Math.max(0, options.now().getTime() - new Date(before.ts).getTime()),
+              }),
         });
         session.workers.delete(event.id);
         return;

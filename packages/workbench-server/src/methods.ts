@@ -1083,12 +1083,13 @@ const citation = object(
     notePath: str(),
   },
 );
+/** Every item of a transcript may carry `ts`, the ISO time it began; items stored before it was recorded have none. */
 const agentItem = tagged("kind", {
-  user_text: object({ kind: lit("user_text"), id: nonEmpty(), text: str() }),
+  user_text: object({ kind: lit("user_text"), id: nonEmpty(), text: str() }, { ts: str() }),
   agent_text: object(
     { kind: lit("agent_text"), id: nonEmpty(), text: str() },
     /** Grounded sessions only: `text` has each citation as `[n]` (`[?]` when unresolved); `segments` is the structured form. */
-    { segments: array(answerSegment) },
+    { segments: array(answerSegment), ts: str() },
   ),
   tool: object(
     {
@@ -1103,9 +1104,13 @@ const agentItem = tagged("kind", {
      * your libraries"), `summary` the whole line of the mockup ("Searched your libraries for “q” · 5 passages"),
      * `detail` the sentence under it, `ms` how long it took. No tool identifier, query syntax or handle in any.
      */
-    { detail: str(), ms: int() },
+    { detail: str(), ms: int(), ts: str() },
   ),
-  work: object({ kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState }),
+  /** `ts` is when the work began; `durationMs` is set when it ends (the task row's "1:52"). */
+  work: object(
+    { kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState },
+    { ts: str(), durationMs: int() },
+  ),
   /**
    * Grounded sessions only: the end of a turn that answered (one per turn, upserted by id `g<turn>`, after the
    * turn's last text). `ungrounded`: the turn answered with no search over the scope, so the answer is not from the
@@ -1114,17 +1119,20 @@ const agentItem = tagged("kind", {
    * in the selected sources:" before each `text`); `origin: "search"` is a gap the server added because every
    * search of the turn found nothing and the agent wrote none.
    */
-  grounded_turn: object({
-    kind: lit("grounded_turn"),
-    id: nonEmpty(),
-    state: oneOf(["grounded", "ungrounded"]),
-    /** Searches over the scope in the turn. */
-    searches: int(),
-    citations: array(citation),
-    /** Citations the agent wrote that no search of the session returned. */
-    unresolved: int(),
-    gaps: array(object({ text: str(), origin: oneOf(["agent", "search"]) })),
-  }),
+  grounded_turn: object(
+    {
+      kind: lit("grounded_turn"),
+      id: nonEmpty(),
+      state: oneOf(["grounded", "ungrounded"]),
+      /** Searches over the scope in the turn. */
+      searches: int(),
+      citations: array(citation),
+      /** Citations the agent wrote that no search of the session returned. */
+      unresolved: int(),
+      gaps: array(object({ text: str(), origin: oneOf(["agent", "search"]) })),
+    },
+    { ts: str() },
+  ),
 });
 /** A confirmation about a notebook cell that offers "Don't ask again" (ADR-0052): the code, or the change. */
 const rememberOffer = object(

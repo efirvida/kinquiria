@@ -543,7 +543,7 @@ export function ResultPanel({
           Skip
         </button>
         <span className="grow" />
-        {relevance?.by === "agent" && proposal?.packet === "titles_only" && (
+        {!work?.reached && relevance?.by === "agent" && proposal?.packet === "titles_only" && (
           <button
             className="btn btn-ghost btn-ask"
             type="button"

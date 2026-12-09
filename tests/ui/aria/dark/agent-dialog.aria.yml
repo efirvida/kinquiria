@@ -43,14 +43,16 @@
     - text: "/Library: not yet available Started \\d+:\\d+ Environment not yet available Needs you/"
     - paragraph: The agent plans first and asks before it imports, edits or runs anything.
     - log "Conversation":
-      - text: You –
+      - text: You
+      - time: 10:00
       - paragraph: What does the thesis library say about mesh refinement?
-      - text: Agent –
+      - text: Agent
+      - time: 10:00
       - paragraph: Let me look in the thesis library.
       - group:
         - code: library_retrieve
         - text: · 3 passages from 2 sources Done
-      - group: Literature search · background Done
+      - group: Literature search 0:00
       - group "Add papers":
         - heading "Add papers" [level=3]
         - paragraph: Needs your confirmation.
