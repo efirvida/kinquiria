@@ -11,6 +11,10 @@
     },
     "./schemas/event.schema.json": "./schemas/event.schema.json",
     "./schemas/capability.schema.json": "./schemas/capability.schema.json",
+    "./notes": {
+      "types": "./dist/notes.d.ts",
+      "default": "./dist/notes.js"
+    },
     "./tree-watch": {
       "types": "./dist/tree-watch.d.ts",
       "default": "./dist/tree-watch.js"

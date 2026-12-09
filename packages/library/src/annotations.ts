@@ -8,7 +8,7 @@
  * `AnnotationRecord` the relocation code works on. There is no other format: a file that is not such a note
  * is not an annotation.
  */
-import { formatNote, type Note, parseNote, type Reference } from "@kinquiria/core";
+import { formatNote, type Note, parseNote, type Reference } from "@kinquiria/core/notes";
 
 export const ANNOTATION_KINDS = ["highlight", "note"] as const;
 export type AnnotationKind = (typeof ANNOTATION_KINDS)[number];
