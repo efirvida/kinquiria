@@ -31,7 +31,8 @@ if (outside.length > 0) {
 
 const app = await electron.launch({
   executablePath,
-  args: [appDir, "--project", `${dir}/project`, "--ozone-platform=headless"],
+  // KINQUIRIA_LIVE_VISIBLE=1 shows the windows on the desktop: a check page sees a real browser window, as a person's.
+  args: [appDir, "--project", `${dir}/project`, ...(process.env.KINQUIRIA_LIVE_VISIBLE === "1" ? [] : ["--ozone-platform=headless"])],
   env: { ...process.env, WORKBENCH_TEST: "1", KINQUIRIA_HOME: `${dir}/user-data`, ELECTRON_DISABLE_SECURITY_WARNINGS: "1" },
   timeout: 60_000,
 });
