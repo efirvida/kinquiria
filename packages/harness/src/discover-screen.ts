@@ -22,7 +22,7 @@ import {
   VERDICTS,
   type Verdict,
 } from "./discover-store.js";
-import { checkDiscoverWorkspace } from "./discover-tools.js";
+import { checkDiscoverWorkspace, keysFoundEarlier } from "./discover-tools.js";
 
 /** One independent call to a model: a system instruction and one user message, answered in text. */
 export type Complete = (system: string, user: string, signal: AbortSignal) => Promise<string>;
@@ -76,6 +76,8 @@ export interface ScreenResult {
   readonly failed: number;
   /** Works left alone: a person judged them, or an agent did and `redo` was not asked. */
   readonly skipped: number;
+  /** Works of a session's refinement run that an earlier run of the session already found: not judged, not counted against the limit. */
+  readonly seenEarlier: number;
   /** Works that still have no judgment because the limit was reached. */
   readonly remaining: number;
   readonly withAbstract: number;
@@ -200,10 +202,14 @@ export async function screenRun(
   if ((request.runId === undefined) === (request.expansionId === undefined))
     throw new Error("give exactly one of runId or expansionId");
   let source: { readonly id: string; readonly keys: readonly string[] };
+  let earlier = new Set<string>();
   if (request.runId !== undefined) {
     const run = readRun(request.workspace, request.runId);
     if (run === undefined) throw new Error(`unknown run: ${request.runId}`);
     source = run;
+    const session = run.sessionId ?? request.sessionId;
+    if (session !== undefined)
+      earlier = keysFoundEarlier(listRuns(request.workspace), run.id, session);
   } else {
     const expansion = readExpansion(request.workspace, request.expansionId as string);
     if (expansion === undefined) throw new Error(`unknown expansion: ${request.expansionId}`);
@@ -217,8 +223,13 @@ export async function screenRun(
     throw new Error("limit must be an integer from 0 to 5000");
 
   let skipped = 0;
+  let seenEarlier = 0;
   const todo: string[] = [];
   for (const key of source.keys) {
+    if (earlier.has(key)) {
+      seenEarlier += 1;
+      continue;
+    }
     const record = readJudgment(request.workspace, key);
     if (record?.person !== undefined || (record?.agent !== undefined && request.redo !== true)) {
       skipped += 1;
@@ -354,6 +365,7 @@ export async function screenRun(
     ...(request.runId === undefined ? { expansionId: source.id } : { runId: source.id }),
     ...out,
     skipped,
+    seenEarlier,
     remaining: pending - batch.length,
     ...(sessionLimit === undefined ? {} : { sessionLimit }),
     ...(criteria === undefined ? {} : { criteria }),

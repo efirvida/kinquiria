@@ -10,13 +10,19 @@ import {
   RateLimited,
   screenRun,
 } from "./discover-screen.js";
-import { judge, readJudgment, recordRun } from "./discover-store.js";
+import { judge, readJudgment, recordRun, writeSessionConstraints } from "./discover-store.js";
 
 const TS = "2026-10-26T12:00:00.000Z";
 
-function seed(workspace: string, titles: { title: string; abstract?: string }[]) {
+function seed(
+  workspace: string,
+  titles: { title: string; abstract?: string }[],
+  sessionId?: string,
+  first = 0,
+) {
   return recordRun(workspace, {
     ts: TS,
+    ...(sessionId === undefined ? {} : { sessionId }),
     origin: "person",
     queries: [
       {
@@ -25,7 +31,7 @@ function seed(workspace: string, titles: { title: string; abstract?: string }[])
         coverage: [{ provider: "openalex", status: "ok", returned: titles.length }],
         works: titles.map((t, i) => ({
           title: t.title,
-          doi: `10.1/${i}`,
+          doi: `10.1/${first + i}`,
           provider: "openalex",
           ...(t.abstract === undefined ? {} : { abstract: t.abstract }),
           entry: {
@@ -299,7 +305,8 @@ test("an expansion's candidates are screened, each by its own judge, and a run i
   assert.equal(rest.skipped, 1);
   assert.equal(seen.length, 2);
   for (const user of seen) assert.ok(!user.includes("Gamma"), "only the candidates are judged");
-  for (const user of seen) assert.equal(["Alpha", "Beta"].filter((t) => user.includes(t)).length, 1);
+  for (const user of seen)
+    assert.equal(["Alpha", "Beta"].filter((t) => user.includes(t)).length, 1);
   assert.ok(readJudgment(dir, run.keys[0] as string)?.agent);
   assert.equal(readJudgment(dir, run.keys[2] as string), undefined);
 });
@@ -313,11 +320,54 @@ test("exactly one of runId and expansionId is required, and an unknown expansion
     /exactly one of runId or expansionId/,
   );
   await assert.rejects(
-    screenRun({ workspace: dir, runId: run.id, expansionId: "E-0001", question: "q" }, { complete }),
+    screenRun(
+      { workspace: dir, runId: run.id, expansionId: "E-0001", question: "q" },
+      { complete },
+    ),
     /exactly one of runId or expansionId/,
   );
   await assert.rejects(
     screenRun({ workspace: dir, expansionId: "E-0009", question: "q" }, { complete }),
     /unknown expansion/,
   );
+});
+
+test("a refinement run of a session judges only works no earlier run of the session found", async () => {
+  const dir = await workspace();
+  writeSessionConstraints(dir, "s7", { screenLimit: 3 });
+  const a = seed(dir, [{ title: "A0" }, { title: "A1" }, { title: "A2" }], "s7");
+  const asked: string[] = [];
+  const complete: Complete = async (_s, user) => {
+    asked.push(user);
+    return answer("relevant");
+  };
+  const first = await screenRun(
+    { workspace: dir, runId: a.id, question: "Q?", sessionId: "s7", limit: 1 },
+    { complete },
+  );
+  assert.equal(first.seenEarlier, 0);
+  assert.equal(first.judged, 1);
+  // Run B repeats A1 and A2 (never screened) and brings one new work.
+  const b = seed(dir, [{ title: "A1" }, { title: "A2" }, { title: "B3" }], "s7", 1);
+  asked.length = 0;
+  const second = await screenRun(
+    { workspace: dir, runId: b.id, question: "Q?", sessionId: "s7" },
+    { complete },
+  );
+  assert.equal(second.seenEarlier, 2);
+  assert.equal(second.judged, 1);
+  assert.equal(asked.length, 1);
+  assert.match(asked[0] as string, /B3/);
+  assert.equal(second.sessionLimit?.left, 1);
+});
+
+test("a run without a session, and an expansion, count no work as seen earlier", async () => {
+  const dir = await workspace();
+  const a = seed(dir, [{ title: "X0" }]);
+  const b = seed(dir, [{ title: "X0" }]);
+  const complete: Complete = async () => answer("relevant");
+  const result = await screenRun({ workspace: dir, runId: b.id, question: "Q?" }, { complete });
+  assert.equal(result.seenEarlier, 0);
+  assert.equal(result.judged, 1);
+  assert.ok(a.id !== b.id);
 });

@@ -356,6 +356,26 @@ export function getDiscover(request: DiscoverGetRequest) {
     }),
   };
 }
+/**
+ * The works any run of `sessionId` created before run `runId` already found. `runs` is the store's list,
+ * newest first, so the earlier runs are the ones after `runId`.
+ */
+export function keysFoundEarlier(
+  runs: readonly {
+    readonly id: string;
+    readonly sessionId?: string;
+    readonly keys: readonly string[];
+  }[],
+  runId: string,
+  sessionId: string,
+): Set<string> {
+  const found = new Set<string>();
+  const at = runs.findIndex((run) => run.id === runId);
+  if (at < 0) return found;
+  for (const run of runs.slice(at + 1))
+    if (run.sessionId === sessionId) for (const key of run.keys) found.add(key);
+  return found;
+}
 export interface DiscoverStatusRequest {
   readonly workspace: string;
   /** Only the runs of this agent session; also reports that session's screening budget. */
@@ -371,11 +391,10 @@ export function discoverStatus(request: DiscoverStatusRequest) {
   validateRunSessionId(request.sessionId);
   const runs = listRuns(request.workspace);
   const judgments = allJudgments(request.workspace);
-  const seenIn = new Map<string, Set<string>>();
   const novelty = new Map<string, { new: number; seen: number; newRelevant: number }>();
-  for (const run of [...runs].reverse()) {
+  for (const run of runs) {
     if (run.sessionId === undefined) continue;
-    const before = seenIn.get(run.sessionId) ?? new Set<string>();
+    const before = keysFoundEarlier(runs, run.id, run.sessionId);
     const fresh = run.keys.filter((key) => !before.has(key));
     novelty.set(run.id, {
       new: fresh.length,
@@ -383,8 +402,6 @@ export function discoverStatus(request: DiscoverStatusRequest) {
       newRelevant: fresh.filter((key) => effective(judgments.get(key))?.verdict === "relevant")
         .length,
     });
-    for (const key of run.keys) before.add(key);
-    seenIn.set(run.sessionId, before);
   }
   const shown = runs
     .filter((run) => request.sessionId === undefined || run.sessionId === request.sessionId)

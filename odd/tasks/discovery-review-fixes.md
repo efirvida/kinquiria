@@ -82,6 +82,11 @@ Wire the elements `docs/design/mockups/discover.html` has and the app shows as u
 (expansion candidates), "Re-assess with abstract", "Details" of the last run. Anything the mockup lacks waits for a
 mockup page from the owner (list in the final report).
 
+### T9 the refinement round screens only new works (S6.3)
+- `discover_screen` on a run of a session judges only works that no earlier run of the same session found; works
+  seen before are reported as skipped (counted apart), not judged. The person's screen limit is spent only on new works.
+- `buildAskPrompt`'s refinement text stays true ("only the new works are judged").
+
 ## Log
 T1 baseline: packages/discovery 163 pass, 0 fail (before any edit).
 T1 RED: new src/true-counts.test.ts with types stubbed, no behaviour: 12 pass / 28 fail (40 tests).
@@ -130,3 +135,4 @@ T8 specs: discover.screen.spec.ts (journey with scripted agent + no-agent reason
 - Server on an old-layout project: `createWorkbenchServer` refuses it with the app's "needs to be migrated" text and writes nothing (it used to write `.kinquiria/project.yaml`, hiding the migration and the settings). RED/GREEN 1 new test; server 899/0. Commit c9bf1c9.
 - With a screen limit the refinement round could never run: the first `discover_screen` took the whole limit, then `session.left` was 0. `buildAskPrompt` now gives the first screening the limit less a third (rounded down) and says the rest is kept for the round; a limit under 3 is not shared. RED 1 / GREEN discover-ask 7/0; discover+contract+citations 64/0.
 - Live refinement round (Haiku 5.5 via pi-claude, screenLimit 9, session s7): run D-0005 (5 queries, 135 unique), first screening 6 judged (5 relevant, 1 unclear, 0 failed); discover_status, discover_get of the relevant works, refinement run D-0006 with 3 new AND queries (124 unique, 112 new), second screening 3 judged (limit reached, 9/9), stop; the summary reports the new-relevant share (0%). Finding, not fixed: the second screening judges the first unassessed works of the new run, including works already in round 1's pool (the one relevant there was not new), so S6.3 "only new works screened" does not hold; needs `discover_screen` to skip works seen in earlier runs of the session.
+- T9 (worker, parent-verified): `screenRun` on a run of a session skips works an earlier run of the session found (`ScreenResult.seenEarlier`), they cost none of the screen limit; `keysFoundEarlier(runs, runId, sessionId)` (discover-tools.ts) is shared with `discoverStatus` novelty. RED as a compile error (no `seenEarlier`); GREEN harness dist 610/0 (+2), extensions 143/0 with nested-model-call, server discover+contract 54/0. Not re-run live.
