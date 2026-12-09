@@ -3,7 +3,7 @@
 id: asme
 name: ASME
 version: 1
-verified: null
+verified: "2026-12-09"
 doiPrefixes: ["10.1115"]
 hosts:
   - asmedigitalcollection.asme.org
