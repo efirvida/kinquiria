@@ -123,3 +123,56 @@ describe("full text through the article's own pages (ADR-0028)", () => {
     );
   });
 });
+
+describe("after the person passes a check, the refused addresses are tried again", () => {
+  const PDF_URL = "https://publisher.example/a.pdf";
+  const LANDING = `<meta content="${PDF_URL}" name="citation_pdf_url">`;
+  const CHECK = `<title>Just a moment...</title><script src="/cdn-cgi/challenge-platform/h"></script>`;
+
+  const scenario = (passes: boolean) => {
+    let passed = false;
+    let asked = 0;
+    let pdfCalls = 0;
+    const http = {
+      async get(url: string): Promise<HttpResponse> {
+        if (url.includes("api.crossref.org"))
+          return json({ message: { link: [{ URL: PDF_URL, "content-type": "application/pdf" }] } });
+        if (url.includes("doi.org")) return passed ? page(LANDING) : page(CHECK, 403);
+        return page("", 404);
+      },
+      async getBytes(url: string): Promise<HttpResponse> {
+        if (url === PDF_URL) {
+          pdfCalls++;
+          return passed ? bin(PDF) : page(CHECK, 403);
+        }
+        return page("", 404);
+      },
+    };
+    const result = acquireFullText({
+      candidate: { doi: DOI },
+      libraryRoot: root,
+      http,
+      onBlocked: async () => {
+        asked++;
+        passed = passes;
+        return passes;
+      },
+    });
+    return { result, calls: () => ({ asked, pdfCalls }) };
+  };
+
+  it("a PDF the plain client was refused on is fetched again once the check is passed", async () => {
+    const { result, calls } = scenario(true);
+    const done = await result;
+    assert.equal(done.status, "stored");
+    assert.equal(done.asset?.retrievedFrom, PDF_URL);
+    assert.equal(calls().pdfCalls, 2);
+  });
+
+  it("without a pass, nothing is retried", async () => {
+    const { result, calls } = scenario(false);
+    const done = await result;
+    assert.notEqual(done.status, "stored");
+    assert.equal(calls().pdfCalls, 1);
+  });
+});

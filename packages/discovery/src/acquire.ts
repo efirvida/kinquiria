@@ -182,6 +182,9 @@ export async function acquireFullText(input: {
   const getBytes = http.getBytes?.bind(http);
   if (getBytes === undefined) throw new Error("the HTTP client cannot fetch binary content");
   const tried = new Set<string>();
+  // Addresses the plain client was refused on (a block, or a check page in place of the file). When the
+  // person passes a check they are triable once more, through the session; then the set is emptied.
+  const refused = new Set<string>();
   const doi = candidate.doi?.trim();
   const now = () => (input.now ?? (() => new Date()))().toISOString();
   const note = (
@@ -191,6 +194,8 @@ export async function acquireFullText(input: {
     detail?: string,
   ): undefined => {
     attempts.push({ source, url, outcome, ...(detail === undefined ? {} : { detail }) });
+    if (outcome === "blocked" || outcome === "not_pdf" || outcome === "not_jats")
+      refused.add(normalized(url));
     return undefined;
   };
   const failure = (source: AttemptSource, url: string, error: unknown): undefined => {
@@ -337,6 +342,8 @@ export async function acquireFullText(input: {
         if (interactive && input.onBlocked !== undefined && !asked.has(at)) {
           asked.add(at);
           if (await input.onBlocked(at)) {
+            for (const address of refused) tried.delete(address);
+            refused.clear();
             url = at;
             rendered = false;
             continue;

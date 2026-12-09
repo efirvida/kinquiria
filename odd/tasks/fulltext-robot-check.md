@@ -34,6 +34,17 @@ gives (its `citation_pdf_url`/PDF link), never a site the person did not pass.
 
 ## Log
 
+### U4 discovery: after a pass, the addresses the check refused are tried again
+- Live run (owner, 2026-12-09, trace /tmp/fulltexts-trace.log): Wiley's PDF addresses were tried plain first (Crossref
+  links, 403 / text/html), the person passed the check, the passed page listed the same addresses, and `acquire.ts:361`
+  ended "the page's full-text addresses were already tried": `grant` lines, no `granted request`.
+- When `onBlocked` answers passed, the addresses whose attempt ended `blocked`, `not_pdf` or `not_jats` are tried once
+  more (through the session the gate now routes); an address that was stored or failed otherwise is not retried.
+- Done (2026-12-09): `acquire.ts` keeps a `refused` set (filled by `note` on blocked/not_pdf/not_jats); when `onBlocked`
+  answers true those addresses leave `tried` once and the set is emptied. Tests in `acquire-landing.test.ts` (pass → PDF
+  stored on the second fetch; no pass → one fetch). RED: landing file 6 pass / 1 fail (the suite of two, first-run). GREEN:
+  landing 7/0, discovery 204/0 (baseline 202), harness 618/0.
+
 ## Next: ADR-0070 publisher profiles (after U1-U3 are verified)
 - P1 schema + loader (harness): `schemas/publisher-profile.schema.json`, YAML files shipped/user/project, precedence, invalid files reported and ignored.
 - P2 engine (discovery): profile matching by DOI prefix / landing host, `fullText` templates before the generic landing step, `checks` pauses for the window at once, `minIntervalMs`/`timeoutMs`, `hosts` as "that site" for the passed session; the profile id/origin/version in the attempt.
