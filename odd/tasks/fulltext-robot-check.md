@@ -45,6 +45,16 @@ gives (its `citation_pdf_url`/PDF link), never a site the person did not pass.
   stored on the second fetch; no pass → one fetch). RED: landing file 6 pass / 1 fail (the suite of two, first-run). GREEN:
   landing 7/0, discovery 204/0 (baseline 202), harness 618/0.
 
+### U5 the person is offered the window for an open copy in a repository
+- Live run 3: the open copies of 10.1016/j.rser.2022.112489 (flore.unifi.it) and 10.1016/j.rser.2023.114092
+  (orbit.dtu.dk) are behind Cloudflare; only the DOI landing page is interactive, so the person never sees a window.
+  Open-access locations (Unpaywall, OpenAlex, metadata) that show a check get the same `onBlocked` treatment.
+### U6 an HTML answer in place of the file is read once as a page
+- Live run 3: SSRN `Delivery.cfm` (and ScienceDirect `/pdfft`, IEEE `getPDF.jsp`) answer HTML where a PDF was expected.
+  Such a body is read once with `readLandingPage`: a redirect or a full-text address it gives is followed (same
+  `tried`/grant rules); a paywall, login or check page stays what it is. With GS_TRACE_FULLTEXTS the first 2 KB of
+  each such body (no cookies, no headers) are written to the trace, to see what each publisher answers.
+
 ## Next: ADR-0070 publisher profiles (after U1-U3 are verified)
 - P1 schema + loader (harness): `schemas/publisher-profile.schema.json`, YAML files shipped/user/project, precedence, invalid files reported and ignored.
 - P2 engine (discovery): profile matching by DOI prefix / landing host, `fullText` templates before the generic landing step, `checks` pauses for the window at once, `minIntervalMs`/`timeoutMs`, `hosts` as "that site" for the passed session; the profile id/origin/version in the attempt.
