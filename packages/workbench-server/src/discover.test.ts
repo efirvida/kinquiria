@@ -1864,6 +1864,15 @@ test("discover.session reads the criteria stored for a session and how many of i
       reason: "fits",
       packet: "titles_only",
       model: "test-model",
+      sessionId: "s1",
+      ts: NOW.toISOString(),
+    });
+    // T17: a judgment made in another session, or before sessions were recorded, is not this session's.
+    judge(context.fixture.projectDir, run.keys[1] as string, {
+      by: "agent",
+      verdict: "relevant",
+      reason: "fits",
+      sessionId: "s0",
       ts: NOW.toISOString(),
     });
     const read = await discoverCall(context, "discover.session", { sessionId: "s1" });

@@ -10,7 +10,6 @@
 
 import { createHash } from "node:crypto";
 import {
-  allJudgments,
   judge,
   listRuns,
   readExpansion,
@@ -19,6 +18,7 @@ import {
   readSessionConstraints,
   readWork,
   type StoredWork,
+  screenedInSession,
   VERDICTS,
   type Verdict,
 } from "./discover-store.js";
@@ -249,12 +249,7 @@ export async function screenRun(
     constraints.screenLimit > 0 &&
     request.sessionId !== undefined
   ) {
-    const judgments = allJudgments(request.workspace);
-    const screened = new Set<string>();
-    for (const other of listRuns(request.workspace))
-      if (other.sessionId === request.sessionId)
-        for (const key of other.keys)
-          if (judgments.get(key)?.agent !== undefined) screened.add(key);
+    const screened = screenedInSession(request.workspace, request.sessionId);
     // Works this call re-judges are already counted: only the ones without an agent judgment add to it.
     const fresh = (key: string) => !screened.has(key);
     const room = Math.max(0, constraints.screenLimit - screened.size);
@@ -350,6 +345,7 @@ export async function screenRun(
         ts: now().toISOString(),
         promptVersion: SCREEN_PROMPT_VERSION,
         ...(criteria === undefined ? {} : { criteria }),
+        ...(request.sessionId === undefined ? {} : { sessionId: request.sessionId }),
         ...(context.model === undefined ? {} : { model: context.model }),
       });
       out.judged += 1;

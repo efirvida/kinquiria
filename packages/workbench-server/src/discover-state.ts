@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { type CredentialStore, type HttpClient, parseQuery } from "@kinquiria/discovery";
 import {
   acceptCandidateOf,
-  allJudgments,
   checkDiscoverWorkspace,
   DISCOVER_DIRECTORY,
   DISCOVERY_PROVIDERS,
@@ -32,6 +31,7 @@ import {
   removeSavedSearch,
   type StoredWork,
   saveSavedSearch,
+  screenedInSession,
   updateSavedSearch,
   validateRunSessionId,
 } from "@kinquiria/harness";
@@ -448,12 +448,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       }
       return checked(() => {
         const stored = readSessionConstraints(workspace, sessionId);
-        const judgments = allJudgments(workspace);
-        const screened = new Set<string>();
-        for (const run of listRuns(workspace))
-          if (run.sessionId === sessionId)
-            for (const key of run.keys)
-              if (judgments.get(key)?.agent !== undefined) screened.add(key);
+        const screened = screenedInSession(workspace, sessionId);
         return {
           screened: screened.size,
           ...(stored?.include === undefined ? {} : { include: stored.include }),

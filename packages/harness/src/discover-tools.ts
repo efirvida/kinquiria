@@ -20,6 +20,7 @@ import {
   recordRun,
   relevanceCounts,
   type StoredWork,
+  screenedInSession,
   VERDICTS,
   type Verdict,
   validateRunSessionId,
@@ -414,11 +415,10 @@ export function discoverStatus(request: DiscoverStatusRequest) {
       ...(novelty.has(run.id) ? { novelty: novelty.get(run.id) } : {}),
     }));
   const limit = readSessionConstraints(request.workspace, request.sessionId)?.screenLimit;
-  const screened = new Set<string>();
-  if (request.sessionId !== undefined)
-    for (const run of runs)
-      if (run.sessionId === request.sessionId)
-        for (const key of run.keys) if (judgments.get(key)?.agent !== undefined) screened.add(key);
+  const screened =
+    request.sessionId === undefined
+      ? new Set<string>()
+      : screenedInSession(request.workspace, request.sessionId, runs, judgments);
   return {
     runs: shown,
     relevanceCounts: relevanceCounts(request.workspace),

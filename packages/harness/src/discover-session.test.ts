@@ -19,6 +19,7 @@ import {
   recordRun,
   runDiscover,
   SCREEN_PROMPT_VERSION,
+  screenedInSession,
   screenRun,
   writeProject,
   writeSessionConstraints,
@@ -191,6 +192,45 @@ test("discover_screen cannot go past the session's screen limit, over every call
     assert.equal(c.sessionLimit, undefined);
   }));
 
+test("T17: a session's screen limit counts only the judgments made in that session", async () =>
+  withWorkspace(async (workspace) => {
+    const a = seed(workspace, [1, 2], "s1");
+    await screenRun(
+      { workspace, runId: a.id, question: "q", sessionId: "s1" },
+      { complete: relevant },
+    );
+    assert.equal(readJudgment(workspace, a.keys[0] as string)?.agent?.sessionId, "s1");
+    writeSessionConstraints(workspace, "s2", { screenLimit: 3 });
+    const b = seed(workspace, [1, 2, 3, 4, 5], "s2");
+    const first = await screenRun(
+      { workspace, runId: b.id, question: "q", sessionId: "s2" },
+      { complete: relevant },
+    );
+    // Works 1 and 2 are skipped and use none of B's limit; B judges 3, 4, 5.
+    assert.equal(first.skipped, 2);
+    assert.equal(first.judged, 3);
+    assert.deepEqual(first.sessionLimit, { screenLimit: 3, alreadyScreened: 0, left: 0 });
+    assert.deepEqual(discoverStatus({ workspace, sessionId: "s2" }).session, {
+      screenLimit: 3,
+      screened: 3,
+      left: 0,
+    });
+    assert.deepEqual(discoverStatus({ workspace, sessionId: "s1" }).session, undefined);
+    // A judgment stored before (no session) counts for no session.
+    judge(workspace, b.keys[2] as string, { by: "agent", verdict: "relevant", ts: TS });
+    assert.equal(screenedInSession(workspace, "s2").size, 2);
+    // A redo in B of a work judged elsewhere counts once for B.
+    writeSessionConstraints(workspace, "s3", { screenLimit: 5 });
+    const c = seed(workspace, [1, 2], "s3");
+    const redo = await screenRun(
+      { workspace, runId: c.id, question: "q", sessionId: "s3", redo: true },
+      { complete: relevant },
+    );
+    assert.equal(redo.judged, 2);
+    assert.deepEqual(redo.sessionLimit, { screenLimit: 5, alreadyScreened: 0, left: 3 });
+    assert.equal(screenedInSession(workspace, "s3").size, 2);
+  }));
+
 // ---- S6.2 ----
 test("every agent judgment stores the prompt version, and the criteria when the person gave some", async () =>
   withWorkspace(async (workspace) => {
@@ -237,11 +277,18 @@ test("discover_status says per run how many works were new, how many seen, and h
     const two = seed(workspace, [3, 4, 5, 6], "s3");
     seed(workspace, [9], "s8");
     for (const key of [one.keys[0], two.keys[1], two.keys[2]] as string[])
-      judge(workspace, key, { by: "agent", verdict: "relevant", reason: "r", ts: TS });
+      judge(workspace, key, {
+        by: "agent",
+        verdict: "relevant",
+        reason: "r",
+        sessionId: "s3",
+        ts: TS,
+      });
     judge(workspace, two.keys[3] as string, {
       by: "agent",
       verdict: "not_relevant",
       reason: "r",
+      sessionId: "s3",
       ts: TS,
     });
     const status = discoverStatus({ workspace, sessionId: "s3" });

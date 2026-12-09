@@ -39,6 +39,8 @@ export interface Judgment {
   readonly promptVersion?: string;
   /** Agent judgments: the inclusion and exclusion criteria the judge was given, as it read them. */
   readonly criteria?: string;
+  /** Agent judgments: the agent session that made it. Judgments stored before carry none and count for no session. */
+  readonly sessionId?: string;
   readonly ts: string;
 }
 
@@ -660,6 +662,23 @@ export function judge(
   };
   writeJson(join(root(workspace), "judgments", fileOf(key)), next);
   return next;
+}
+
+/** The works of `sessionId`'s runs whose agent judgment was made in that session (not in another one). */
+export function screenedInSession(
+  workspace: string,
+  sessionId: string,
+  runs: readonly { readonly sessionId?: string; readonly keys: readonly string[] }[] = listRuns(
+    workspace,
+  ),
+  judgments: ReadonlyMap<string, JudgmentRecord> = allJudgments(workspace),
+): Set<string> {
+  const screened = new Set<string>();
+  for (const run of runs)
+    if (run.sessionId === sessionId)
+      for (const key of run.keys)
+        if (judgments.get(key)?.agent?.sessionId === sessionId) screened.add(key);
+  return screened;
 }
 
 /** The verdict that counts: the person's, else the agent's proposal, else none. */
