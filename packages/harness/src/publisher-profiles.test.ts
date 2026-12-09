@@ -267,9 +267,9 @@ describe("the shipped profiles (ADR-0070 decision 7)", () => {
   it("all validate, are the six of the ADR, and only the ones checked live say verified", () => {
     assert.deepEqual(shipped.problems, []);
     assert.deepEqual(shipped.profiles.map((p) => p.id).sort(), Object.keys(FIXTURES).sort());
-    // Verified live on 2026-12-09 (owner's run 3): Wiley stored through /doi/pdfdirect/, ASME through its own page.
+    // Verified live on 2026-12-09: Wiley stored through /doi/pdfdirect/, ASME and Copernicus through their own pages.
     // The others had no open article to test them with (ADR-0070 d.7): they stay unverified until a live run says so.
-    const verifiedLive: Record<string, string> = { wiley: "2026-12-09", asme: "2026-12-09" };
+    const verifiedLive: Record<string, string> = { wiley: "2026-12-09", asme: "2026-12-09", copernicus: "2026-12-09" };
     for (const profile of shipped.profiles) {
       assert.equal(profile.origin, "shipped");
       assert.equal(profile.verified, verifiedLive[profile.id] ?? null, profile.id);

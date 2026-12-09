@@ -1,4 +1,4 @@
-# IEEE Xplore (ADR-0070). Not verified live yet. The landing page advertises no full-text address.
+# IEEE Xplore (ADR-0070). Not verified: on 2026-12-09 IEEE answered HTTP 418 to a plain client and the only IEEE work in the owner's library is closed access. The landing page advertises no full-text address.
 id: ieee
 name: IEEE Xplore
 version: 1
