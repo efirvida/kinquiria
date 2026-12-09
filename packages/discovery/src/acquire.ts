@@ -21,6 +21,17 @@ import {
 import { SOURCES } from "./acquire-sources.js";
 import { BudgetExceededError, type HttpClient, type HttpResponse } from "./http.js";
 import { readLandingPage } from "./landing.js";
+import {
+  entryUrl,
+  fullTextAddresses,
+  type LoadedProfile,
+  matchProfile,
+  type ProfileTag,
+  profileHttp,
+  profileTag,
+  type SitePacer,
+  sharedPacer,
+} from "./publisher-profile.js";
 
 /**
  * Renders a page the way a browser would, for pages that need scripts to show their metadata
@@ -82,6 +93,8 @@ export interface FullTextAttempt {
   readonly url: string;
   readonly outcome: AttemptOutcome;
   readonly detail?: string;
+  /** The publisher profile that produced this attempt (ADR-0070); absent for every other attempt. */
+  readonly profile?: ProfileTag;
 }
 
 /** Which form of the article an open copy is, when its source says. */
@@ -158,6 +171,14 @@ const isHttp = (url: string) => /^https?:\/\//i.test(url);
 /** Same address up to its fragment and a trailing slash, so one location is not asked twice. */
 const normalized = (url: string) => url.replace(/#.*$/, "").replace(/\/$/, "");
 
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
+};
+
 /** Acquire the best open full text for a work, or say why none was found. */
 export async function acquireFullText(input: {
   readonly candidate: FullTextCandidate;
@@ -176,11 +197,27 @@ export async function acquireFullText(input: {
    * client routes that site there); false when they skipped it. Absent outside the workbench.
    */
   readonly onBlocked?: (url: string) => Promise<boolean>;
+  /** Publisher profiles in precedence order (ADR-0070): where a matched work's publisher puts its open copy. */
+  readonly profiles?: readonly LoadedProfile[];
+  /** Spaces the requests one profile's site gets, across works; one shared by default. */
+  readonly pacer?: SitePacer;
 }): Promise<FullTextResult> {
-  const { candidate, http } = input;
+  const { candidate } = input;
   const attempts: FullTextAttempt[] = [];
-  const getBytes = http.getBytes?.bind(http);
-  if (getBytes === undefined) throw new Error("the HTTP client cannot fetch binary content");
+  if (input.http.getBytes === undefined)
+    throw new Error("the HTTP client cannot fetch binary content");
+  // The client is the caller's, wrapped for the matched profile's site (its spacing and time limit).
+  let http: HttpClient = input.http;
+  const getBytes: NonNullable<HttpClient["getBytes"]> = (url, init) =>
+    (http.getBytes as NonNullable<HttpClient["getBytes"]>)(url, init);
+  const profiles = input.profiles ?? [];
+  let active: LoadedProfile | undefined;
+  const adopt = (profile: LoadedProfile) => {
+    active = profile;
+    http = profileHttp(input.http, profile, input.pacer ?? sharedPacer);
+  };
+  // Set while the profile's own steps run: what they attempt records the profile.
+  let tagged: ProfileTag | undefined;
   const tried = new Set<string>();
   // Addresses the plain client was refused on (a block, or a check page in place of the file). When the
   // person passes a check they are triable once more, through the session; then the set is emptied.
@@ -193,7 +230,13 @@ export async function acquireFullText(input: {
     outcome: AttemptOutcome,
     detail?: string,
   ): undefined => {
-    attempts.push({ source, url, outcome, ...(detail === undefined ? {} : { detail }) });
+    attempts.push({
+      source,
+      url,
+      outcome,
+      ...(detail === undefined ? {} : { detail }),
+      ...(tagged === undefined ? {} : { profile: tagged }),
+    });
     if (outcome === "blocked" || outcome === "not_pdf" || outcome === "not_jats")
       refused.add(normalized(url));
     return undefined;
@@ -272,6 +315,7 @@ export async function acquireFullText(input: {
       url,
       outcome: "stored",
       ...(location.version === undefined ? {} : { detail: `${location.version} version` }),
+      ...(tagged === undefined ? {} : { profile: tagged }),
     });
     return {
       status: "stored",
@@ -281,6 +325,48 @@ export async function acquireFullText(input: {
         ...(location.version === undefined ? {} : { version: location.version }),
       },
     };
+  };
+
+  /** The addresses refused so far are triable once more, through the session the person just passed. */
+  const retryRefused = () => {
+    for (const address of refused) tried.delete(address);
+    refused.clear();
+  };
+
+  /**
+   * The profile's own full-text addresses for this work, in its order (ADR-0070). `landingUrl` is where the
+   * article's page ended up, when known: the ids the profile captures come from it.
+   */
+  const fromProfile = async (
+    profile: LoadedProfile,
+    landingUrl?: string,
+  ): Promise<FullTextResult | undefined> => {
+    const addresses = fullTextAddresses(profile, {
+      ...(doi === undefined ? {} : { doi }),
+      ...(landingUrl === undefined ? {} : { landingUrl }),
+    });
+    tagged = profileTag(profile);
+    try {
+      for (const address of addresses) {
+        const done = await fetchFullText("landing-page", address);
+        if (done) return done;
+      }
+    } finally {
+      tagged = undefined;
+    }
+    return undefined;
+  };
+
+  /**
+   * A site known to show a robot check goes to the person's window at once, before anything is requested of
+   * it; then its addresses are fetched, through the session they passed.
+   */
+  const profileStep = async (profile: LoadedProfile): Promise<FullTextResult | undefined> => {
+    const door = entryUrl(profile);
+    if (profile.checks === true && input.onBlocked !== undefined && door !== undefined) {
+      if (await input.onBlocked(door)) retryRefused();
+    }
+    return fromProfile(profile);
   };
 
   /**
@@ -342,8 +428,7 @@ export async function acquireFullText(input: {
         if (interactive && input.onBlocked !== undefined && !asked.has(at)) {
           asked.add(at);
           if (await input.onBlocked(at)) {
-            for (const address of refused) tried.delete(address);
-            refused.clear();
+            retryRefused();
             url = at;
             rendered = false;
             continue;
@@ -357,6 +442,15 @@ export async function acquireFullText(input: {
       if (page.redirect !== undefined) {
         url = page.redirect;
         continue;
+      }
+      // The publisher's own addresses come before what its page advertises; the page's host may be the match.
+      if (interactive) {
+        const known = active ?? matchProfile(profiles, { host: hostOf(at) });
+        if (known !== undefined) {
+          if (active === undefined) adopt(known);
+          const done = await fromProfile(known, at);
+          if (done) return done;
+        }
       }
       if (page.pdf.length === 0 && page.xml.length === 0) {
         note(source, at, "no_location", "the page advertises no full-text address");
@@ -413,9 +507,16 @@ export async function acquireFullText(input: {
     asset: describe,
   };
 
+  const matched = doi === undefined ? undefined : matchProfile(profiles, { doi });
+  if (matched !== undefined) adopt(matched);
   try {
     for (const source of SOURCES) {
       if (source.needsDoi && doi === undefined) continue;
+      // The matched profile's addresses come before the generic landing step; the chain stays the fallback.
+      if (source.id === "landing-page" && matched !== undefined) {
+        const done = await profileStep(matched);
+        if (done) return done;
+      }
       const located = await source.locate(run);
       if ("done" in located) return located.done;
       for (const location of located.locations) {

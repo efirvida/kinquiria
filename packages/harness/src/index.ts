@@ -233,6 +233,20 @@ export {
 export * from "./project-selection.js";
 export type { ProposalStatus, ProposalView } from "./proposals.js";
 export { decideProposal, listProposals, PROPOSAL_ACTOR, proposeChange } from "./proposals.js";
+export type {
+  LoadedProfiles,
+  ProfileFolders,
+  ProfileProblem,
+} from "./publisher-profiles.js";
+export {
+  loadPublisherProfiles,
+  PROFILE_FIELDS,
+  profileFolders,
+  projectProfilesDir,
+  shippedProfilesDir,
+  userProfilesDir,
+  validateProfile,
+} from "./publisher-profiles.js";
 export type { HandoffRequest, ManuscriptRequest } from "./record-tools.js";
 export { buildRecordHandoff, buildRecordManuscript, HANDOFF_TEXT_LIMIT } from "./record-tools.js";
 export type { CapabilitySearch, CapabilitySummary } from "./registry.js";
@@ -259,7 +273,7 @@ export type { RetrieveRequest } from "./retrieve-tool.js";
 export { retrieveFromLibrary } from "./retrieve-tool.js";
 export type { CheckedFinding, RefStatus } from "./scout-check.js";
 export { checkScoutFindings } from "./scout-check.js";
-export type { BrowserSession, GateState, WaitHooks } from "./site-gate.js";
+export type { BrowserSession, GateState, SiteProfile, WaitHooks } from "./site-gate.js";
 export { pausableLimit, SiteGate } from "./site-gate.js";
 export type { StructureResult } from "./structure-tool.js";
 export { extractStructure } from "./structure-tool.js";

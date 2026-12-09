@@ -59,3 +59,15 @@ node tests/live/lazy-tools-eval.mjs --probe --reps 2        # two turns: turn 1 
 
 The report prints the routed model, and how many turns described a capability and then called the tool directly, through `capability_call`, or not at all (`afterDescribe` in each trace). Traces (full calls and results from Pi's session file, the verdict): `/tmp/gs-lazy-traces/<label>-Q<n>-r<k>.json`. Findings: `docs/research/lazy-tool-exposure.md`.
 
+
+## Publisher profiles (`publisher-profiles.mjs`)
+
+ADR-0070: per profile (shipped, the person's, the project's), which works of a library it matches and what each of its full-text addresses answers today (HTTP status, content type, and what the bytes are: PDF, JATS, a check, a refusal, something else). It prints which profiles would get `verified` today. Not part of `pnpm test`: it needs a network. It makes plain requests, one at a time, spaced by each profile's `minIntervalMs`, with the client's own identity; it never solves, waits out or goes around a check, a login or a paywall, so a profile whose site shows a check is reported "not verifiable by plain requests" and is confirmed in the app, with the person passing the check. It edits nothing: `verified` is set by hand in the profile's file.
+
+```sh
+pnpm -r build                                    # the script imports the built packages
+node tests/live/publisher-profiles.mjs ~/gs-demo/user-data/libraries/test                    # shipped profiles
+node tests/live/publisher-profiles.mjs <library root> --project <project dir> --app-data <app data dir> --per-profile 5
+```
+
+`--per-profile N` limits how many matching works are asked per profile (3 by default). Profiles with no matching work in the library say so; invalid profile files are listed first and ignored. To set `verified`, put the date it printed in the profile's YAML (`verified: "2026-12-10"`) and bump its `version` if you changed an address.

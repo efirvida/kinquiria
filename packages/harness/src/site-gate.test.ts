@@ -223,3 +223,75 @@ describe("a robot check is the person's to pass (ADR-0028 decision 4)", () => {
     limit.stop();
   });
 });
+
+describe("a publisher profile's hosts are one site (ADR-0070 decision 3)", () => {
+  const profiles = [
+    { id: "sd", hosts: ["www.sciencedirect.com", "pdf.sciencedirectassets.com", "*.elsevier.com"] },
+  ];
+
+  it("a check passed on one host of a profile lets the session serve all its hosts; other hosts stay plain", async () => {
+    const fake = fakeBrowser();
+    const gate = new SiteGate(fake.browser, () => undefined, profiles);
+    const asset = gate.blocked("https://pdf.sciencedirectassets.com/a.pdf");
+    await tick();
+    // The work on the asset host and a work on the page host wait for one window, not two.
+    const page = gate.client(plain).get("https://www.sciencedirect.com/science/article/pii/S1");
+    await tick();
+    assert.equal(fake.windows.length, 1);
+    assert.equal(gate.state().showing?.host, "pdf.sciencedirectassets.com");
+    assert.equal(gate.state().showing?.waiting, 2);
+    // The browser's one session now serves every host of the site.
+    for (const host of ["www.sciencedirect.com", "pdf.sciencedirectassets.com"])
+      fake.passed.add(host);
+    fake.windows[0]?.settle("passed");
+    assert.equal(await asset, true);
+    assert.equal((await page).body, "browser:https://www.sciencedirect.com/science/article/pii/S1");
+    assert.equal(
+      (await gate.client(plain).get("https://pdf.sciencedirectassets.com/a.pdf")).body,
+      "browser:https://pdf.sciencedirectassets.com/a.pdf",
+    );
+    // Another host of the profile, given by no page, is the same site: through the session.
+    fake.passed.add("linkinghub.elsevier.com");
+    assert.equal(
+      (await gate.client(plain).get("https://linkinghub.elsevier.com/retrieve/pii/S1")).body,
+      "browser:https://linkinghub.elsevier.com/retrieve/pii/S1",
+    );
+    // A host that is not the profile's stays plain, even on a related name.
+    assert.equal(
+      (await gate.client(plain).get("https://sciencedirect.com.evil.example/x")).body,
+      "plain:https://sciencedirect.com.evil.example/x",
+    );
+    assert.equal(
+      (await gate.client(plain).get("https://elsevier.com/x")).body,
+      "plain:https://elsevier.com/x",
+    );
+  });
+
+  it("skipping the site ends its works on every host of the profile as blocked", async () => {
+    const fake = fakeBrowser();
+    const gate = new SiteGate(fake.browser, () => undefined, profiles);
+    const first = gate.blocked("https://www.sciencedirect.com/a");
+    const waiting = gate.client(plain).get("https://www.sciencedirect.com/a");
+    await tick();
+    gate.skip("pdf.sciencedirectassets.com");
+    assert.equal(await first, false);
+    await assert.rejects(waiting, SiteBlockedError);
+    await assert.rejects(
+      gate.client(plain).get("https://pdf.sciencedirectassets.com/a.pdf"),
+      SiteBlockedError,
+    );
+  });
+
+  it("a site without a profile keeps its exact-URL grants only", async () => {
+    const fake = fakeBrowser();
+    const gate = new SiteGate(fake.browser, () => undefined, profiles);
+    const blocked = gate.blocked("https://journal.example/a");
+    await tick();
+    fake.windows[0]?.settle("passed");
+    await blocked;
+    assert.equal(
+      (await gate.client(plain).get("https://cdn.journal.example/x.pdf")).body,
+      "plain:https://cdn.journal.example/x.pdf",
+    );
+  });
+});

@@ -161,7 +161,7 @@ it("truncates attempts and long strings without rejecting the call", async () =>
   const saved = loadCatalogState(root).state.acquisitions[0];
   assert.equal(saved?.attempts.length, 30);
   for (const item of saved?.attempts ?? []) {
-    for (const value of Object.values(item)) assert.equal(value.length, 2000);
+    for (const value of Object.values(item)) assert.equal(String(value).length, 2000);
   }
 });
 
@@ -233,3 +233,28 @@ for (const [mediaType, bytes, expected] of [
     });
   });
 }
+
+const profiled = { ...attempt, profile: { id: "wiley", origin: "user", version: 2 } };
+
+it("keeps the publisher profile an attempt records (ADR-0070), and reads records written without it", async () => {
+  assert.equal((await write({ attempts: [profiled, attempt] })).accepted, true);
+  const saved = lastAcquisition(loadCatalogState(root).state.acquisitions, "S-0001");
+  assert.deepEqual(saved?.attempts[0]?.profile, { id: "wiley", origin: "user", version: 2 });
+  assert.equal(saved?.attempts[1]?.profile, undefined);
+  assert.deepEqual(validateAcquisitionRecord({ ...record, attempts: [profiled, attempt] }), []);
+  assert.deepEqual(validateAcquisitionRecord(record), []);
+});
+
+it("refuses a profile of the wrong shape", () => {
+  for (const profile of [
+    "wiley",
+    { id: "wiley" },
+    { id: "wiley", origin: "elsewhere", version: 1 },
+    { id: "wiley", origin: "user", version: "1" },
+    { id: "wiley", origin: "user", version: 1, extra: true },
+  ])
+    assert.notDeepEqual(
+      validateAcquisitionRecord({ ...record, attempts: [{ ...attempt, profile }] }),
+      [],
+    );
+});

@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "keywords": ["pi-package"],
-  "files": ["dist", "schemas", "extensions", "prompts", "skills", "agents", "lenses", "!dist/**/*.test.*", "!extensions/*.test.mjs"],
+  "files": ["dist", "schemas", "publisher-profiles", "extensions", "prompts", "skills", "agents", "lenses", "!dist/**/*.test.*", "!extensions/*.test.mjs"],
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "scripts": {
     "typecheck": "tsc --build",

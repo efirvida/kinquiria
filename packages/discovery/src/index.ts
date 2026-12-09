@@ -46,6 +46,25 @@ export type { OrcidEmployment, OrcidRecordLookup } from "./orcid.js";
 export { lookupOrcidRecord } from "./orcid.js";
 export { crossref, openalex } from "./providers.js";
 export { arxiv, ieee, pubmed, scopus, semanticScholar, wos } from "./providers-more.js";
+export type {
+  LoadedProfile,
+  ProfileFullText,
+  ProfileOrigin,
+  ProfileTag,
+  PublisherProfile,
+} from "./publisher-profile.js";
+export {
+  capturedIds,
+  entryUrl,
+  fullTextAddresses,
+  hostMatches,
+  matchProfile,
+  profileHttp,
+  profileOwnsHost,
+  profileTag,
+  SitePacer,
+  sharedPacer,
+} from "./publisher-profile.js";
 export type { QueryField, QueryNode } from "./query.js";
 export { formatQuery, parseQuery, QUERY_FIELDS, walk } from "./query.js";
 export type { RorCandidate, RorLookup } from "./ror.js";

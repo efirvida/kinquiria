@@ -9,6 +9,7 @@ import { appendFileSync } from "node:fs";
 import {
   type HttpClient,
   type HttpResponse,
+  profileOwnsHost,
   readLandingPage,
   SiteBlockedError,
 } from "@kinquiria/discovery";
@@ -27,6 +28,12 @@ export interface BrowserSession {
    * shows a check, "skipped" when they close the window; aborting closes it.
    */
   challenge(url: string, signal: AbortSignal): Promise<"passed" | "skipped">;
+}
+
+/** The part of a publisher profile the gate needs: which hosts make its site (ADR-0070). */
+export interface SiteProfile {
+  readonly id: string;
+  readonly hosts?: readonly string[];
 }
 
 /** What a work does while it waits: its time limit stops counting. */
@@ -88,14 +95,28 @@ export class SiteGate {
   constructor(
     private readonly browser: BrowserSession,
     private readonly onChange: (state: GateState) => void = () => undefined,
+    /** A profile's hosts are one site: a check passed on one host serves all of them (ADR-0070 decision 3). */
+    private readonly profiles: readonly SiteProfile[] = [],
   ) {}
+
+  /** The site a host belongs to: its profile's, or the host itself. */
+  #key(host: string): string {
+    const profile = this.profiles.find((candidate) => profileOwnsHost(candidate, host));
+    return profile === undefined ? host : `profile:${profile.id}`;
+  }
 
   state(): GateState {
     const sites = [...this.#sites.entries()].filter(([, site]) => site.status === "waiting");
     const showing = sites.find(([, site]) => site.shown);
     return {
       ...(showing
-        ? { showing: { host: showing[0], url: showing[1].url, waiting: showing[1].waiting } }
+        ? {
+            showing: {
+              host: hostOf(showing[1].url),
+              url: showing[1].url,
+              waiting: showing[1].waiting,
+            },
+          }
         : {}),
       queued: sites.filter(([, site]) => !site.shown).length,
     };
@@ -108,7 +129,8 @@ export class SiteGate {
   /** A page of `url` shows a check: queue its site's window, or join the wait already queued. */
   #queue(url: string): Site {
     const host = hostOf(url);
-    const known = this.#sites.get(host);
+    const key = this.#key(host);
+    const known = this.#sites.get(key);
     if (known !== undefined) {
       trace("joins", { host, url, status: known.status });
       return known;
@@ -163,7 +185,7 @@ export class SiteGate {
       },
       () => undefined,
     );
-    this.#sites.set(host, site);
+    this.#sites.set(key, site);
     this.#changed();
     return site;
   }
@@ -210,7 +232,7 @@ export class SiteGate {
 
   /** The person skips a site: its window closes and its works end as blocked. */
   skip(host: string): void {
-    const site = this.#sites.get(host.toLowerCase());
+    const site = this.#sites.get(this.#key(host.toLowerCase()));
     if (site === undefined || site.status !== "waiting") return;
     site.abort.abort();
   }
@@ -230,7 +252,8 @@ export class SiteGate {
       call: (client: HttpClient) => Promise<HttpResponse>,
     ): Promise<HttpResponse> => {
       const host = hostOf(url);
-      const site = this.#sites.get(host);
+      const key = this.#key(host);
+      const site = this.#sites.get(key);
       const status = site === undefined ? undefined : await this.#wait(site, hooks);
       if (status === "skipped")
         throw new SiteBlockedError(`${host} asks for a robot check, which was skipped`);
@@ -240,7 +263,7 @@ export class SiteGate {
       if (viaGrant) trace("granted request", { host, url, origin });
       const viaSession = status === "passed" || viaGrant;
       const answer = await call(viaSession ? (this.browser.afterPass ?? this.browser.http) : base);
-      if (status === "passed") this.#learn(host, url, answer);
+      if (status === "passed") this.#learn(key, url, answer);
       else if (viaGrant) this.#learn(origin, url, answer);
       return answer;
     };

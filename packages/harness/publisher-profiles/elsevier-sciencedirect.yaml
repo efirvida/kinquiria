@@ -1,0 +1,16 @@
+# Elsevier / ScienceDirect (ADR-0070). Not verified live yet: `verified` stays null until tests/live/publisher-profiles.mjs says so.
+id: elsevier-sciencedirect
+name: Elsevier / ScienceDirect
+version: 1
+verified: null
+doiPrefixes: ["10.1016"]
+hosts:
+  - www.sciencedirect.com
+  - pdf.sciencedirectassets.com
+  - linkinghub.elsevier.com
+ids:
+  pii: "/pii/(S[0-9A-Z]+)"
+fullText:
+  - url: "https://www.sciencedirect.com/science/article/pii/{pii}/pdfft?isDTMRedirect=true&download=true"
+    expect: pdf
+checks: true

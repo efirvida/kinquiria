@@ -19,6 +19,7 @@ import {
   fetchHttp,
   fileCredentials,
   type HttpClient,
+  type LoadedProfile,
   resolveCredentials,
 } from "@kinquiria/discovery";
 import {
@@ -130,6 +131,8 @@ export interface AcquireContext {
   readonly credentialsPath?: string;
   readonly http?: HttpClient;
   readonly now?: () => Date;
+  /** Publisher profiles in precedence order (ADR-0070); a work one matches goes to its publisher's addresses first. */
+  readonly profiles?: readonly LoadedProfile[];
 }
 
 export interface AcquireResult {
@@ -236,6 +239,7 @@ export async function acquireSourceCore(
       now,
       ...(context.signal ? { signal: context.signal } : {}),
       ...(context.onBlocked ? { onBlocked: context.onBlocked } : {}),
+      ...(context.profiles ? { profiles: context.profiles } : {}),
     });
     // Attaching and recording write records with ids taken from disk: one writer per library.
     return await withLibraryWrite(root, async () => {

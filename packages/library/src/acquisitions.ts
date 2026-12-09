@@ -50,6 +50,15 @@ export async function recordAcquisition(
       url: attempt.url.split(/[?#]/)[0]?.slice(0, 2000) ?? "",
       outcome: attempt.outcome.slice(0, 2000),
       ...(attempt.detail === undefined ? {} : { detail: attempt.detail.slice(0, 2000) }),
+      ...(attempt.profile === undefined
+        ? {}
+        : {
+            profile: {
+              id: attempt.profile.id.slice(0, 2000),
+              origin: attempt.profile.origin,
+              version: attempt.profile.version,
+            },
+          }),
     })),
     ...(input.versionId === undefined ? {} : { versionId: input.versionId }),
     ...(input.assetIds === undefined ? {} : { assetIds: input.assetIds }),

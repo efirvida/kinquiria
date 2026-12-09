@@ -428,20 +428,30 @@ test("the article's PDF on another host than the passed page is fetched through 
 test("a work a check stood in front of stays the person's to open when no file came after the pass", async () => {
   // Wiley, live: after the pass its /doi/pdf/ address answers its HTML reader, not the file. The copy exists and the
   // person can open it: "no open copy" would be false.
-  const plain = recordedHttp({ ...emptyEuropePmc, "doi.org": checkPage, "assets.example": checkPage });
+  const plain = recordedHttp({
+    ...emptyEuropePmc,
+    "doi.org": checkPage,
+    "assets.example": checkPage,
+  });
   const page = recordedHttp({
     "doi.org/10.1000/doi": {
       status: 200,
       headers: {},
       body: '<meta name="citation_pdf_url" content="https://assets.example/pdf/a.pdf">',
     },
-    "assets.example/pdf": { status: 200, headers: { "content-type": "text/html" }, body: "<html>reader</html>" },
+    "assets.example/pdf": {
+      status: 200,
+      headers: { "content-type": "text/html" },
+      body: "<html>reader</html>",
+    },
   });
   let passed = false;
   const browserHttp: typeof page = {
     get: (url, init) => (passed ? page.get(url, init) : Promise.resolve(checkPage)),
     getBytes: (url, init) =>
-      passed ? (page.getBytes as NonNullable<typeof page.getBytes>)(url, init) : Promise.resolve(checkPage),
+      passed
+        ? (page.getBytes as NonNullable<typeof page.getBytes>)(url, init)
+        : Promise.resolve(checkPage),
   };
   const gate = new SiteGate({
     http: browserHttp,
@@ -493,4 +503,36 @@ test("a PDF linked from a page of a site the person did not pass stays plain, an
   assert.equal(result.results[0]?.outcome, "open_it_yourself", JSON.stringify(result.results));
   assert.equal(result.results[0]?.blocked?.url, "https://assets.example/pdf/a.pdf");
   assert.deepEqual(asked, []);
+});
+
+test("a work a publisher profile matches is stored from its address, and the attempt records the profile (ADR-0070)", async () => {
+  const profile = {
+    id: "demo-publisher",
+    name: "Demo",
+    version: 4,
+    verified: null,
+    origin: "project" as const,
+    doiPrefixes: ["10.1000"],
+    hosts: ["pub.example"],
+    fullText: [{ url: "https://pub.example/pdf/{doi}", expect: "pdf" as const }],
+  };
+  const http = recordedHttp({
+    "pub.example/pdf/10.1000/doi": {
+      status: 200,
+      headers: {},
+      body: "",
+      bytes: Buffer.from("%PDF-1.4\nthe article"),
+    },
+  });
+  const run = await runAcquisition(
+    { ...options(), sourceIds: ["S-0005"], includeUnknown: true, requestBudget: 20, maxSources: 1 },
+    { ...context(http), profiles: [profile] },
+  );
+  assert.equal(run.stored, 1);
+  const saved = loadCatalogState(root).state.acquisitions.find((r) => r.sourceId === "S-0005");
+  const tagged = saved?.attempts.filter((a) => a.profile !== undefined) ?? [];
+  assert.deepEqual(
+    tagged.map((a) => [a.outcome, a.profile]),
+    [["stored", { id: "demo-publisher", origin: "project", version: 4 }]],
+  );
 });

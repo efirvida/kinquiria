@@ -290,6 +290,12 @@ export interface AcquisitionRecord {
     readonly url: string;
     readonly outcome: string;
     readonly detail?: string;
+    /** The publisher profile that produced the attempt (ADR-0070); records written before have none. */
+    readonly profile?: {
+      readonly id: string;
+      readonly origin: "shipped" | "user" | "project";
+      readonly version: number;
+    };
   }[];
   readonly versionId?: string;
   readonly assetIds?: readonly string[];
@@ -785,7 +791,20 @@ export function validateAcquisitionRecord(value: unknown): readonly ValidationPr
           problems.push({ path, message: "must be an object" });
           return;
         }
-        keys(attempt, ["source", "url", "outcome", "detail"], `${path}.`);
+        keys(attempt, ["source", "url", "outcome", "detail", "profile"], `${path}.`);
+        if (attempt.profile !== undefined) {
+          const profile = attempt.profile;
+          if (!isPlainObject(profile)) {
+            problems.push({ path: `${path}.profile`, message: "must be an object" });
+          } else {
+            keys(profile, ["id", "origin", "version"], `${path}.profile.`);
+            text(profile.id, `${path}.profile.id`);
+            if (!["shipped", "user", "project"].includes(String(profile.origin)))
+              problems.push({ path: `${path}.profile.origin`, message: "unknown profile origin" });
+            if (!Number.isInteger(profile.version))
+              problems.push({ path: `${path}.profile.version`, message: "must be a whole number" });
+          }
+        }
         for (const field of ["source", "url", "outcome"]) text(attempt[field], `${path}.${field}`);
         if (attempt.detail !== undefined) text(attempt.detail, `${path}.detail`);
         if (typeof attempt.url === "string" && /[?#]/.test(attempt.url)) {

@@ -1,0 +1,11 @@
+# ASME Digital Collection (ADR-0070). Not verified live yet. No address template: the page's own citation_pdf_url is used.
+# Its crawl governor shows a captcha after quick requests (live run 2), so requests are spaced.
+id: asme
+name: ASME
+version: 1
+verified: null
+doiPrefixes: ["10.1115"]
+hosts:
+  - asmedigitalcollection.asme.org
+checks: true
+minIntervalMs: 15000

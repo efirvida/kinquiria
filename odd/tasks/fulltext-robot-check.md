@@ -69,3 +69,26 @@ gives (its `citation_pdf_url`/PDF link), never a site the person did not pass.
   19/0 (7 in fulltext-clear.test.ts, incl. unpassed read = 1 look, no wait; afterPass waits for clear, 10 s bound; flag
   over the port); gate test for quiet vs after-pass client in harness.
 - Live run 2 (owner, trace /tmp/fulltexts-trace2.log): with U4 the refused addresses were retried through the session, but Wiley `/doi/pdf/` answers its HTML reader (not_pdf) and ASME answers its crawl-governor captcha (too many requests); with the U1 "last judged attempt" rule those works fell to "No open copy", which is false. Rule restored: any blocked attempt and nothing stored is `open_it_yourself`, with the last check met as reason. RED (no_open_copy) / GREEN harness 619/0. Wiley `/doi/pdfdirect/`, ASME spacing, SSRN and ScienceDirect go to ADR-0070 profiles.
+- 2026-12-09 T5 ADR-0070 P1-P4 (not committed, not run live; no network here). Tests first everywhere.
+  - P1 harness: `schemas/publisher-profile.schema.json`, `schemas/publisher-profile.md` (format, precedence, examples), `src/publisher-profiles.ts`
+    (`validateProfile`, `loadPublisherProfiles`, `profileFolders`, folders shipped/user/project; invalid file -> `{path, reason}` problem and ignored;
+    project > user > shipped by id; result order = matching order). Validation is hand-written like `validateProject`; a test checks the schema file lists
+    the same fields as the validator. No layout entry added: the project folder is `layoutPath(root, "applicationFolder", "publisher-profiles")`
+    (core untouched). `package.json` "files" ships `publisher-profiles`.
+  - P2 engine: discovery `publisher-profile.ts` (types, `matchProfile` by DOI prefix or landing host, `hostMatches` exact or `*.domain`, `capturedIds`,
+    `fullTextAddresses`, `entryUrl`, `SitePacer`/`profileHttp` for `minIntervalMs`/`timeoutMs`) and `acquire.ts` (`profiles`, `pacer` inputs; the profile
+    step runs right before the generic landing-page source; ids come from the landing page's final URL; `checks: true` opens the window on the site's first
+    exact host before anything is requested of it; attempts the profile produced carry `profile: {id, origin, version}`, source `landing-page`).
+    Gate: `SiteGate(browser, onChange, profiles)` makes all hosts of a profile one site (one window, one pass, skip ends all); U1 exact-URL grants unchanged.
+    Harness `AcquireContext.profiles` (acquire-tools.ts). Library: attempts keep an optional `profile` (records.ts validation, acquisitions.ts), old records read as before.
+    Server: `profilesFor()` in fulltext.ts (user folder = `dirname(credentialsPath)/publisher-profiles`, as `subscriptions.json`), passed to the gate, `runAcquisition` and `acquireForSource`.
+  - P3 six shipped profiles, all `verified: null`. Copernicus also has `hosts: ["*.copernicus.org"]` (without a host its `timeoutMs` would apply to nothing).
+    Wiley hosts: `onlinelibrary.wiley.com`, `*.onlinelibrary.wiley.com`. Each has a fixture test (DOI + landing URL -> expected addresses, DOI and host matching).
+  - P4 `tests/live/publisher-profiles.mjs` + README section (not run).
+  - Known limit: for a `checks` profile the generic landing request (`doi.org`) still goes out plain once and is recorded `blocked` before the passed session
+    re-reads it; the profile's own addresses never go out plain first. Other sources before the profile step (Crossref links) can also record a plain block; after a pass those are retried.
+  - RED/GREEN: discovery new tests failed to compile (no module, `profiles`, `profile`) -> 229/0 (baseline 204, +25); harness gate tests: 2 failed on first run
+    (a request to an unqueued site does not queue it; test fixed, behaviour correct) and profile/batch tests failed to compile -> 661/0 (baseline 619), extensions 143/0;
+    library failed to compile (`profile`) -> 671/0 (baseline 669); server fulltext-profiles 2/0, whole server 914/0; app `tsc --noEmit` clean.
+  - Owner, to set `verified`: `node tests/live/publisher-profiles.mjs <library root>` with a network; for the profiles with `checks: true` (ScienceDirect, Wiley, ASME, SSRN) a plain run
+    only reports "check/refused", so confirm them in the app (Get full texts, passing the check yourself) and then write `verified: "YYYY-MM-DD"` in the file. IEEE and Copernicus can be confirmed by the script.

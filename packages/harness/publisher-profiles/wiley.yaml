@@ -1,0 +1,13 @@
+# Wiley Online Library (ADR-0070). Not verified live yet. Its society journals live on subdomains of onlinelibrary.wiley.com.
+id: wiley
+name: Wiley
+version: 1
+verified: null
+doiPrefixes: ["10.1002", "10.1111"]
+hosts:
+  - onlinelibrary.wiley.com
+  - "*.onlinelibrary.wiley.com"
+fullText:
+  - url: "https://onlinelibrary.wiley.com/doi/pdfdirect/{doi}?download=true"
+    expect: pdf
+checks: true

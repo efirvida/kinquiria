@@ -1,0 +1,14 @@
+# SSRN (ADR-0070). Not verified live yet.
+id: ssrn
+name: SSRN
+version: 1
+verified: null
+doiPrefixes: ["10.2139"]
+hosts:
+  - papers.ssrn.com
+ids:
+  abstractId: "abstract_id=(\\d+)"
+fullText:
+  - url: "https://papers.ssrn.com/sol3/Delivery.cfm?abstractid={abstractId}&mirid=1&type=2"
+    expect: pdf
+checks: true

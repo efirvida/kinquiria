@@ -3,11 +3,15 @@
  * harness's `acquireForSource`, which tries lawful open locations only and records every attempt.
  * The HTTP client is the one Discover uses, so an offline build says so and sends nothing.
  */
-import { BudgetExceededError, type HttpClient } from "@kinquiria/discovery";
+import { dirname } from "node:path";
+import { BudgetExceededError, type HttpClient, type LoadedProfile } from "@kinquiria/discovery";
 import {
   acquireForSource,
   attachLocalFile,
   type BrowserSession,
+  loadPublisherProfiles,
+  type ProfileProblem,
+  profileFolders,
   runAcquisition,
   SiteGate,
 } from "@kinquiria/harness";
@@ -46,6 +50,30 @@ function lookupClient(base: HttpClient, onRefused: () => void): HttpClient {
             (base.getBytes as NonNullable<HttpClient["getBytes"]>)(url, init).catch(note),
         }),
   };
+}
+
+/**
+ * The publisher profiles one pass uses (ADR-0070): the shipped ones, the person's in the app data folder (beside
+ * the credentials, as the server's other per-person files are), and the project's. Read again for each pass, so an
+ * edited file counts at once. A file that does not validate is reported and ignored.
+ */
+export function profilesFor(options: {
+  projectDir: string;
+  credentialsPath: string;
+  report?: (problem: ProfileProblem) => void;
+}): { profiles: readonly LoadedProfile[] } {
+  const loaded = loadPublisherProfiles(
+    profileFolders({
+      appData: dirname(options.credentialsPath),
+      projectDir: options.projectDir,
+    }),
+  );
+  const report =
+    options.report ??
+    ((problem: ProfileProblem) =>
+      console.warn(`publisher profile ignored: ${problem.path}: ${problem.reason}`));
+  for (const problem of loaded.problems) report(problem);
+  return { profiles: loaded.profiles };
 }
 
 export function createFullTextService(options: {
@@ -101,29 +129,34 @@ export function createFullTextService(options: {
     const entry = tasks.get(id);
     if (entry === undefined) return;
     publish(id, { state: "running" });
+    const { profiles } = profilesFor(options);
     // A robot check is the person's to pass, one site's window at a time (ADR-0028 decision 4).
     const gate =
       options.browser === undefined
         ? undefined
-        : new SiteGate(options.browser, (state) => {
-            const current = tasks.get(id)?.task;
-            if (current === undefined) return;
-            const { waiting: _gone, ...rest } = current;
-            entry.task = (
-              state.showing === undefined
-                ? rest
-                : {
-                    ...rest,
-                    waiting: {
-                      host: state.showing.host,
-                      url: state.showing.url,
-                      references: state.showing.waiting,
-                      queued: state.queued,
-                    },
-                  }
-            ) as FullTextsTask;
-            options.emit(entry.task);
-          });
+        : new SiteGate(
+            options.browser,
+            (state) => {
+              const current = tasks.get(id)?.task;
+              if (current === undefined) return;
+              const { waiting: _gone, ...rest } = current;
+              entry.task = (
+                state.showing === undefined
+                  ? rest
+                  : {
+                      ...rest,
+                      waiting: {
+                        host: state.showing.host,
+                        url: state.showing.url,
+                        references: state.showing.waiting,
+                        queued: state.queued,
+                      },
+                    }
+              ) as FullTextsTask;
+              options.emit(entry.task);
+            },
+            profiles,
+          );
     if (gate !== undefined) entry.gate = gate;
     entry.controller.signal.addEventListener("abort", () => gate?.close(), { once: true });
     const counts = { stored: 0, no_open_copy: 0, open_it_yourself: 0, failed: 0 };
@@ -160,6 +193,7 @@ export function createFullTextService(options: {
             now: options.now,
             signal: entry.controller.signal,
             ...(gate ? { gate } : {}),
+            profiles,
             onProgress: (progress) => {
               done = doneBefore + progress.done;
               publish(id, {
@@ -307,6 +341,7 @@ export function createFullTextService(options: {
             credentialsPath: options.credentialsPath,
             http,
             now: options.now,
+            profiles: profilesFor(options).profiles,
           },
         );
         const attempts = run.attempts.map((attempt) => ({
