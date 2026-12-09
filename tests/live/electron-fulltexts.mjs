@@ -108,11 +108,17 @@ for (;;) {
   }
   await new Promise((r) => setTimeout(r, 1500));
 }
-await main.screenshot({ path: `${dir}/shots/dialog-end.png` });
-const yours = await main.evaluate(async () => {
-  const { tasks } = await window.workbench.request("tasks.list", {});
-  return tasks.filter((t) => t.kind === "full_texts").at(-1)?.yours ?? [];
-});
+// The end of the run is recorded even when the window is slow to answer (run 4 ended in a TimeoutError here).
+await main.screenshot({ path: `${dir}/shots/dialog-end.png`, timeout: 15_000 }).catch((error) => note("end screenshot failed", { error: String(error).slice(0, 120) }));
+const yours = await main
+  .evaluate(async () => {
+    const { tasks } = await window.workbench.request("tasks.list", {});
+    return tasks.filter((t) => t.kind === "full_texts").at(-1)?.yours ?? [];
+  })
+  .catch((error) => {
+    note("reading the final list failed", { error: String(error).slice(0, 120) });
+    return [];
+  });
 note("open these yourself", { yours: yours.map((y) => `${y.qualifiedRef} ${new URL(y.url).host} ${y.reason}`) });
 writeFileSync(`${dir}/shots/log.json`, JSON.stringify(log, null, 2));
-await app.close();
+await app.close().catch(() => undefined);
