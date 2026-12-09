@@ -48,7 +48,7 @@ export function buildAskPrompt(
     "Plan 3-5 typed queries using ADR-0008 syntax: AND/OR/NOT and quoted phrases. Most providers cannot express field prefixes (title:, abstract:) and Crossref expresses only an AND of plain terms and phrases, so write mostly plain queries without field prefixes, and include at least two simple queries (an AND of 2-4 plain terms or phrases, no OR, no fields) that every provider can run, plus broader ones with OR groups. A provider that cannot express a query says so in the run's coverage; widen or simplify the query rather than accepting a thin result. State the plan and the options, then run the queries with discover_run and an explicit bounded request budget. One budget is shared by every query of the call, and each provider takes one request per query (PubMed two), so ask for at least two requests per provider per query (5 queries on 3 providers: 30 or more); a provider that reports budget_exhausted was not asked: run its queries again before screening.",
     options.screenLimit === undefined || options.screenLimit === 0
       ? "After the queries, screen EVERY work of the run: call discover_screen once with the run id and the research question, with no limit."
-      : `After the queries, call discover_screen once with the run id, the research question and limit ${options.screenLimit}: the person asked to screen at most ${options.screenLimit} works, so the rest stay not assessed on purpose.`,
+      : `After the queries, call discover_screen once with the run id, the research question and limit ${firstScreen(options.screenLimit)}: the person asked to screen at most ${options.screenLimit} works in this session, so the rest stay not assessed on purpose.${refinementReserve(options.screenLimit) > 0 ? ` The other ${refinementReserve(options.screenLimit)} are kept for the refinement round.` : ""}`,
     "discover_screen judges each work with its own independent and blind judge, so judges cannot influence each other. Do NOT read abstracts yourself and do NOT propose verdicts with discover_judge for the works: that would make one reader see many works. If discover_screen reports failed works or remaining works you were allowed to judge, call it once more to continue; never page through the results by hand.",
     ...(options.include?.trim() || options.exclude?.trim()
       ? [
@@ -59,6 +59,19 @@ export function buildAskPrompt(
     "Never import: importing is the person's action in the app. Do not call discover_import or accept candidates. Nothing is imported by this task.",
     "Finally summarise the counts (found, screened, relevant, not relevant, unclear and not assessed), the share of new relevant works the refinement round added (when it ran) and say these are proposals, not the person's judgments, and that this search is a sample of the literature, not all of it.",
   ].join("\n");
+}
+
+/**
+ * Works of the person's screen limit kept for the refinement round: a third, rounded down. Without it the first
+ * screening uses the whole limit and the round, which screens only the new works, never has any left.
+ */
+function refinementReserve(screenLimit: number): number {
+  return Math.floor(screenLimit / 3);
+}
+
+/** How many works the first screening may judge: the limit less what the refinement round keeps. */
+function firstScreen(screenLimit: number): number {
+  return screenLimit - refinementReserve(screenLimit);
 }
 
 /** One refinement round after the first screening, driven by the figures `discover_status` reports. */

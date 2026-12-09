@@ -58,8 +58,17 @@ test("screening has no limit unless the person sets one", () => {
   const zero = buildAskPrompt("/p", { question: "q", screenLimit: 0 }, "s1");
   assert.match(zero, /screen EVERY work/);
   const capped = buildAskPrompt("/p", { question: "q", screenLimit: 75 }, "s1");
-  assert.match(capped, /limit 75/);
+  // A third of the person's limit is kept for the refinement round, or the first screening uses it all and the
+  // round can never run.
+  assert.match(capped, /limit 50/);
+  assert.ok(!/limit 75/.test(capped));
   assert.match(capped, /at most 75 works/);
+  assert.match(capped, /25 are kept for the refinement round/);
+  assert.match(buildAskPrompt("/p", { question: "q", screenLimit: 5 }, "s1"), /limit 4\b/);
+  // Too small a limit to share: the first screening takes all of it.
+  const two = buildAskPrompt("/p", { question: "q", screenLimit: 2 }, "s1");
+  assert.match(two, /limit 2\b/);
+  assert.ok(!two.includes("kept for the refinement round"));
   // Nobody reads abstracts by hand any more: one reader would see many works.
   assert.match(capped, /do NOT read abstracts yourself/i);
 });
@@ -133,8 +142,20 @@ test("re-assess names one work, reads its abstract and records one proposal with
 });
 
 test("screening an expansion calls discover_screen once with the expansion id and never imports", () => {
-  const prompt = buildScreenExpansionPrompt("/p", { expansionId: "E-0003", question: "Which models?" });
-  for (const text of ["/p", "Which models?", '"E-0003"', "discover_screen", "exactly once", "Never import", "never accept", "proposals"])
+  const prompt = buildScreenExpansionPrompt("/p", {
+    expansionId: "E-0003",
+    question: "Which models?",
+  });
+  for (const text of [
+    "/p",
+    "Which models?",
+    '"E-0003"',
+    "discover_screen",
+    "exactly once",
+    "Never import",
+    "never accept",
+    "proposals",
+  ])
     assert.ok(prompt.includes(text), text);
-  assert.ok(!prompt.includes("runId \"") && !prompt.includes("discover_run"));
+  assert.ok(!prompt.includes('runId "') && !prompt.includes("discover_run"));
 });
