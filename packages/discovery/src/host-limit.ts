@@ -101,6 +101,8 @@ export function spaceRequest(
       const wait = minIntervalMs - (clock.now() - entry.last);
       if (wait > 0) await clock.sleep(wait);
     }
+    // A cancel that came while this request waited its turn: it is not sent, and the host's turn is not spent.
+    signal?.throwIfAborted();
     entry.last = clock.now();
   });
   entry.chain = turn.catch(() => undefined);
