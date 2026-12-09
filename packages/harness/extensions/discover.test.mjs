@@ -63,7 +63,7 @@ test("imports one stored entry at a time, records attribution and skips an alrea
   assert.equal(catalog.state.sources.length, 2);
   assert.deepEqual(catalog.state.imports.map(x => [x.id, x.entries, x.provider, x.inputName]), [["I-0001", 1, "openalex", `discover:${run.id}`], ["I-0002", 1, "openalex", `discover:${run.id}`]]);
   assert.equal(h.readWork(workspace, run.keys[0]).imported.libraryId, "papers");
-  assert.deepEqual(await h.importWorks({ workspace, libraryRoot: "lib", keys: run.keys, now }), { imported: [], problems: [] });
+  assert.deepEqual(await h.importWorks({ workspace, libraryRoot: "lib", keys: run.keys, now }), { imported: [], problems: [], outcomes: run.keys.map((key, i) => ({ key, action: "already_in_library", sourceId: `S-000${i + 1}` })) });
   catalog = LibraryCatalog.open(join(workspace, "lib"));
   assert.equal(catalog.state.imports.length, 2);
 });
@@ -184,7 +184,7 @@ test("imports remember each destination library and respect the project's read-o
   const result = await h.importWorks(request);
   assert.equal(result.imported[0].action, "admitted");
   const before = LibraryCatalog.open(join(workspace, "lib")).snapshot();
-  assert.deepEqual(await h.importWorks({ ...request, libraryRoot: "lib" }), { imported: [], problems: [] });
+  assert.deepEqual(await h.importWorks({ ...request, libraryRoot: "lib" }), { imported: [], problems: [], outcomes: [{ key: request.keys[0], action: "already_in_library", sourceId: "S-0001" }] });
   assert.equal(LibraryCatalog.open(join(workspace, "lib")).snapshot(), before);
   const more = record(workspace, [work(7)]);
   mkdirSync(layoutPath(workspace, "applicationFolder"), { recursive: true });
@@ -440,7 +440,7 @@ test("run validates every query and bound before network; five queries share a b
   const base = { workspace, question: "Question", queries: [query], requestBudget: 1 };
   for (const extra of [
     { queries: [] }, { queries: Array(6).fill(query) }, { requestBudget: 0 }, { requestBudget: 51 },
-    { limit: 101 }, { limit: 0 }, { question: " " },
+    { limit: 501 }, { limit: 0 }, { question: " " },
     { queries: [query, { query: "(mesh" }] },
     { queries: [query, { query: "mesh", providers: ["unknown"] }] },
     { queries: [{ ...query, yearFrom: 2021, yearTo: 2020 }] },

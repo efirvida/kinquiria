@@ -1,18 +1,24 @@
 /** Agent discovery operations: bounded summaries, explicit screening packets and a human import gate. */
+import { isAbsolute, resolve } from "node:path";
 import { budgeted, fetchHttp, parseQuery } from "@kinquiria/discovery";
+import { LibraryCatalog } from "@kinquiria/library";
 import { verifyDiscoverWorks } from "./discover-doi.js";
 import { importWorks } from "./discover-import.js";
 import {
+  allJudgments,
   DISCOVER_DIRECTORY,
   effective,
   judge,
+  listRuns,
   type NewRun,
   type Packet,
   readExpansion,
   readJudgment,
   readRun,
+  readSessionConstraints,
   readWork,
   recordRun,
+  relevanceCounts,
   type StoredWork,
   VERDICTS,
   type Verdict,
@@ -26,7 +32,8 @@ import {
   type SearchContext,
   searchProvidersDetailed,
 } from "./discovery-tools.js";
-import { assertLedgerTree, workspacePath } from "./pdf.js";
+import { assertLedgerTree, LIBRARY_REGISTRY_ENV, workspacePath } from "./pdf.js";
+import { readProjectLibraries, resolveProjectLibraryPath } from "./project-libraries.js";
 
 /** The search limits and the run's coverage record, for the server (which reads this module through the index). */
 export {
@@ -45,13 +52,143 @@ function bound(value: number, name: string, min: number, max: number): void {
 export function checkDiscoverWorkspace(workspace: string): void {
   assertLedgerTree(workspace, workspacePath(workspace, DISCOVER_DIRECTORY));
 }
-export function discoverSummary(work: StoredWork) {
+/** A library of the project that already holds the work. */
+export interface InLibrary {
+  readonly libraryId: string;
+  readonly sourceId: string;
+}
+export function discoverSummary(work: StoredWork, inLibrary?: InLibrary) {
   return {
     key: work.key,
     title: work.title,
     year: work.year,
     venue: work.venue,
     hasAbstract: Boolean(work.abstract),
+    ...(inLibrary === undefined ? {} : { inLibrary }),
+  };
+}
+
+/**
+ * Which works are already in a library on the project's path, by the discovery import record or by DOI / arXiv
+ * identity in the library's catalogue. The tool process has no server, so it reads the project's libraries
+ * itself: the registry the session was started with when there is one, else the libraries of the project file.
+ * Each catalogue is opened once per lookup (one tool call) and only when a work needs it. A library that cannot
+ * be read is left out: this is a hint to the agent, never a gate.
+ */
+export function libraryLookup(workspace: string): (work: StoredWork) => InLibrary | undefined {
+  let places: { id: string; root: string }[] | undefined;
+  const catalogs = new Map<string, LibraryCatalog | undefined>();
+  const load = () => {
+    if (places !== undefined) return places;
+    places = [];
+    try {
+      const registry = process.env[LIBRARY_REGISTRY_ENV];
+      const found: { id: string; root: string | undefined }[] =
+        registry === undefined || registry === ""
+          ? (readProjectLibraries({ projectDir: workspace }).libraries ?? []).map((library) => ({
+              id: library.id,
+              root: library.root,
+            }))
+          : resolveProjectLibraryPath({ projectDir: workspace, registry }).map((location) => ({
+              id: location.id,
+              root:
+                location.status === "ok" || location.status === "unnamed"
+                  ? location.root
+                  : undefined,
+            }));
+      for (const { id, root } of found) {
+        if (root === undefined) continue;
+        const absolute = isAbsolute(root) ? root : resolve(workspace, root);
+        try {
+          assertLedgerTree(workspace, absolute, { reading: true });
+          places.push({ id, root: absolute });
+        } catch {
+          // outside the project or unreadable: not consulted
+        }
+      }
+    } catch {
+      // no readable project configuration: nothing to say
+    }
+    return places;
+  };
+  const catalogOf = (id: string, root: string) => {
+    if (!catalogs.has(id)) {
+      try {
+        catalogs.set(id, LibraryCatalog.open(root));
+      } catch {
+        catalogs.set(id, undefined);
+      }
+    }
+    return catalogs.get(id);
+  };
+  return (work) => {
+    const recorded = [work.imported, ...(work.importedTo ?? [])].filter(
+      (item): item is NonNullable<typeof item> => item !== undefined,
+    );
+    for (const place of load()) {
+      const done = recorded.find((item) => item.libraryId === place.id);
+      if (done) return { libraryId: place.id, sourceId: done.sourceId };
+      const catalog = catalogOf(place.id, place.root);
+      if (catalog === undefined) continue;
+      for (const [scheme, value] of [
+        ["doi", work.doi],
+        ["arxiv", work.arxiv],
+      ] as const) {
+        if (value === undefined || value === "") continue;
+        const source = catalog.byIdentifier(scheme, value)[0];
+        if (source) return { libraryId: place.id, sourceId: source.id };
+      }
+    }
+    return undefined;
+  };
+}
+
+/**
+ * What the person's constraints for the session change in a call. The session id is a label, not authorization:
+ * it only selects a small file the app wrote, so a made-up id gets no constraints and today's behaviour.
+ */
+function appliedConstraints(
+  workspace: string,
+  sessionId: string | undefined,
+  queries: DiscoverRunRequest["queries"],
+): {
+  queries: DiscoverRunRequest["queries"];
+  report?: { applied: Record<string, unknown>; overridden: string[] };
+} {
+  const stored = readSessionConstraints(workspace, sessionId);
+  if (
+    stored === undefined ||
+    (stored.yearFrom === undefined && stored.yearTo === undefined && stored.providers === undefined)
+  )
+    return { queries };
+  const overridden: string[] = [];
+  const same = (a: readonly string[] | undefined, b: readonly string[]) =>
+    a !== undefined && a.length === b.length && b.every((item) => a.includes(item));
+  const next = queries.map((query, index) => {
+    const out: Record<string, unknown> = { ...query };
+    for (const name of ["yearFrom", "yearTo"] as const) {
+      const value = stored[name];
+      if (value === undefined) continue;
+      if (query[name] !== value) overridden.push(`${name} of query ${index + 1}`);
+      out[name] = value;
+    }
+    if (stored.providers !== undefined) {
+      if (!same(query.providers, stored.providers))
+        overridden.push(`providers of query ${index + 1}`);
+      out.providers = [...stored.providers];
+    }
+    return out as unknown as DiscoverRunRequest["queries"][number];
+  });
+  return {
+    queries: next,
+    report: {
+      applied: {
+        ...(stored.yearFrom === undefined ? {} : { yearFrom: stored.yearFrom }),
+        ...(stored.yearTo === undefined ? {} : { yearTo: stored.yearTo }),
+        ...(stored.providers === undefined ? {} : { providers: [...stored.providers] }),
+      },
+      overridden,
+    },
   };
 }
 export interface DiscoverRunRequest {
@@ -80,8 +217,11 @@ export async function runDiscover(
   if (typeof request.question !== "string" || !request.question.trim())
     throw new Error("question is required");
   if (request.limit !== undefined) bound(request.limit, "limit", 1, MAX_SEARCH_LIMIT);
+  // What the person asked of this session wins over what the agent wrote in a query.
+  const enforced = appliedConstraints(request.workspace, request.sessionId, request.queries);
+  const planned = enforced.queries;
   // Validate every query before the first HTTP call, not after a successful sibling.
-  for (const query of request.queries) {
+  for (const query of planned) {
     parseQuery(query.query);
     for (const provider of query.providers ?? DISCOVERY_PROVIDERS)
       if (!DISCOVERY_PROVIDERS.includes(provider)) throw new Error(`unknown provider: ${provider}`);
@@ -93,7 +233,7 @@ export async function runDiscover(
   const registryHttp = context.http ?? fetchHttp({ userAgent: "kinquiria research harness" });
   const http = budgeted(registryHttp, request.requestBudget);
   const queries: NewRun["queries"][number][] = [];
-  for (const query of request.queries) {
+  for (const query of planned) {
     const result = await searchProvidersDetailed(
       {
         ...query,
@@ -136,8 +276,10 @@ export async function runDiscover(
     })),
     rejected: verified.rejected,
   });
+  const inLibrary = libraryLookup(request.workspace);
   return {
     runId: run.id,
+    ...(enforced.report === undefined ? {} : { constraints: enforced.report }),
     hiddenDoiNotFound: verified.rejected.length,
     doiUnverified: new Set(
       verified.works.filter((work) => work.doiStatus === "unverified").map(workKey),
@@ -152,7 +294,7 @@ export async function runDiscover(
     duplicates: run.hits - run.keys.length,
     works: run.keys.slice(0, 100).flatMap((key) => {
       const work = readWork(request.workspace, key);
-      return work === undefined ? [] : [discoverSummary(work)];
+      return work === undefined ? [] : [discoverSummary(work, inLibrary(work))];
     }),
   };
 }
@@ -164,6 +306,8 @@ export interface DiscoverGetRequest {
   readonly expansionId?: string;
   readonly offset?: number;
   readonly limit?: number;
+  /** Only the works whose effective judgment (a person's, else an agent's) has this verdict. */
+  readonly verdict?: Verdict;
 }
 /** Read a bounded screening packet, not the raw ingestion payload. */
 export function getDiscover(request: DiscoverGetRequest) {
@@ -178,11 +322,18 @@ export function getDiscover(request: DiscoverGetRequest) {
   if (request.runId !== undefined && run === undefined) throw new Error("run not found");
   if (request.expansionId !== undefined && expansion === undefined)
     throw new Error("expansion not found");
+  if (request.verdict !== undefined && !VERDICTS.includes(request.verdict))
+    throw new Error("invalid verdict");
   const keys = [
     ...new Set(
       request.keys ?? run?.keys ?? expansion?.candidates.map((candidate) => candidate.key) ?? [],
     ),
-  ];
+  ].filter(
+    (key) =>
+      request.verdict === undefined ||
+      effective(readJudgment(request.workspace, key))?.verdict === request.verdict,
+  );
+  const inLibrary = libraryLookup(request.workspace);
   const offset = request.offset ?? 0;
   return {
     total: keys.length,
@@ -192,8 +343,9 @@ export function getDiscover(request: DiscoverGetRequest) {
       if (work === undefined) return [];
       return [
         {
-          ...discoverSummary(work),
+          ...discoverSummary(work, inLibrary(work)),
           authors: work.authors,
+          keywords: (work.fields ?? work.entry.fields).keywords,
           doi: work.doi,
           arxiv: work.arxiv,
           abstract: work.abstract?.slice(0, 1500),
@@ -204,6 +356,66 @@ export function getDiscover(request: DiscoverGetRequest) {
     }),
   };
 }
+export interface DiscoverStatusRequest {
+  readonly workspace: string;
+  /** Only the runs of this agent session; also reports that session's screening budget. */
+  readonly sessionId?: string;
+}
+/**
+ * Recent runs and the figures a refinement round needs. For a run of an agent session: how many of its works
+ * were new, how many an earlier run of the same session had already found, and how many of the new ones are
+ * judged relevant (a person's judgment, else an agent's proposal).
+ */
+export function discoverStatus(request: DiscoverStatusRequest) {
+  checkDiscoverWorkspace(request.workspace);
+  validateRunSessionId(request.sessionId);
+  const runs = listRuns(request.workspace);
+  const judgments = allJudgments(request.workspace);
+  const seenIn = new Map<string, Set<string>>();
+  const novelty = new Map<string, { new: number; seen: number; newRelevant: number }>();
+  for (const run of [...runs].reverse()) {
+    if (run.sessionId === undefined) continue;
+    const before = seenIn.get(run.sessionId) ?? new Set<string>();
+    const fresh = run.keys.filter((key) => !before.has(key));
+    novelty.set(run.id, {
+      new: fresh.length,
+      seen: run.keys.length - fresh.length,
+      newRelevant: fresh.filter((key) => effective(judgments.get(key))?.verdict === "relevant")
+        .length,
+    });
+    for (const key of run.keys) before.add(key);
+    seenIn.set(run.sessionId, before);
+  }
+  const shown = runs
+    .filter((run) => request.sessionId === undefined || run.sessionId === request.sessionId)
+    .slice(0, 25)
+    .map((run) => ({
+      id: run.id,
+      question: run.question,
+      counts: { queries: run.queries.length, hits: run.hits, unique: run.keys.length },
+      ...(novelty.has(run.id) ? { novelty: novelty.get(run.id) } : {}),
+    }));
+  const limit = readSessionConstraints(request.workspace, request.sessionId)?.screenLimit;
+  const screened = new Set<string>();
+  if (request.sessionId !== undefined)
+    for (const run of runs)
+      if (run.sessionId === request.sessionId)
+        for (const key of run.keys) if (judgments.get(key)?.agent !== undefined) screened.add(key);
+  return {
+    runs: shown,
+    relevanceCounts: relevanceCounts(request.workspace),
+    ...(limit === undefined || limit === 0
+      ? {}
+      : {
+          session: {
+            screenLimit: limit,
+            screened: screened.size,
+            left: Math.max(0, limit - screened.size),
+          },
+        }),
+  };
+}
+
 export interface DiscoverJudgeRequest {
   readonly workspace: string;
   readonly judgments: readonly {

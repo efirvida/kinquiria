@@ -35,6 +35,10 @@ export interface Judgment {
   readonly packet?: Packet;
   /** The model that proposed it, when the judge is an agent. */
   readonly model?: string;
+  /** Agent judgments: the version (a short hash) of the screening prompt that produced it. */
+  readonly promptVersion?: string;
+  /** Agent judgments: the inclusion and exclusion criteria the judge was given, as it read them. */
+  readonly criteria?: string;
   readonly ts: string;
 }
 
@@ -515,6 +519,51 @@ export function validateRunSessionId(sessionId: unknown): void {
     (typeof sessionId !== "string" || !/^s\d+$/.test(sessionId) || sessionId.trim() !== sessionId)
   )
     throw new Error("sessionId must match /^s\\d+$/");
+}
+
+// ---- session constraints ----
+
+/**
+ * What the person asked of one agent session (`discover.ask`): the server writes it, the agent's tools read it.
+ * The session id is a LABEL, not authorization: whoever can write the project's discover directory can write
+ * this file, and a tool call that names another id simply gets that session's constraints or none. What the file
+ * does is stop an agent from drifting from what the person asked, not defend against a hostile one.
+ */
+export interface SessionConstraints {
+  readonly yearFrom?: number;
+  readonly yearTo?: number;
+  readonly providers?: readonly string[];
+  /** Most works the session may have screened in all; absent or 0 means no cap. */
+  readonly screenLimit?: number;
+  /** The person's inclusion and exclusion criteria, each bounded by `MAX_CRITERIA`. */
+  readonly include?: string;
+  readonly exclude?: string;
+}
+export const MAX_CRITERIA = 1000;
+
+const sessionFile = (workspace: string, sessionId: string): string => {
+  validateRunSessionId(sessionId);
+  return join(root(workspace), "sessions", `${sessionId}.json`);
+};
+
+export function writeSessionConstraints(
+  workspace: string,
+  sessionId: string,
+  constraints: SessionConstraints,
+): void {
+  for (const text of [constraints.include, constraints.exclude])
+    if (text !== undefined && (typeof text !== "string" || text.length > MAX_CRITERIA))
+      throw new Error(`criteria must be text of at most ${MAX_CRITERIA} characters`);
+  writeJson(sessionFile(workspace, sessionId), constraints);
+}
+
+/** The constraints stored for a session; none (today's behaviour) when absent or unreadable. */
+export function readSessionConstraints(
+  workspace: string,
+  sessionId: string | undefined,
+): SessionConstraints | undefined {
+  if (sessionId === undefined) return undefined;
+  return readJson<SessionConstraints>(sessionFile(workspace, sessionId));
 }
 
 /** Record a run and its works. Works found by several providers or queries are merged. */

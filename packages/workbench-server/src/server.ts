@@ -9,13 +9,14 @@ import {
   appDataHome,
   currentThemes,
   LIBRARY_REGISTRY_ENV,
+  writeSessionConstraints,
 } from "@kinquiria/harness";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
 import { createAnnotationsService } from "./annotations.js";
 import { createCitationsService } from "./citations.js";
 import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
-import { buildAskPrompt } from "./discover-ask.js";
+import { askConstraints, buildAskPrompt } from "./discover-ask.js";
 import { validateYears } from "./discover-state.js";
 import { createDocumentService } from "./documents.js";
 import {
@@ -899,10 +900,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       validateYears(params);
       if (params.screenLimit !== undefined && (params.screenLimit < 0 || params.screenLimit > 5000))
         throw new InvalidParams("screenLimit must be from 0 to 5000");
+      const constraints = askConstraints(params);
       const status = agent.status();
       if (!status.available)
         throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
       const created = await agent.create({ kind: "literature" });
+      // What the person asked, kept for the session so the tools enforce it. The id is a label, not authorization.
+      if (constraints !== undefined)
+        writeSessionConstraints(resolve(options.projectDir), created.sessionId, constraints);
       agent.prompt({
         sessionId: created.sessionId,
         text: buildAskPrompt(resolve(options.projectDir), params, created.sessionId),

@@ -1876,6 +1876,9 @@ export const METHODS = {
         concepts: bool(),
         /** Most works to screen; 0 or absent screens every work of the run. */
         screenLimit: int(),
+        /** What a work must be about / must not be about, in the person's words; at most 1000 characters each. */
+        include: str(),
+        exclude: str(),
       },
     ),
     result: object({ sessionId: nonEmpty() }),

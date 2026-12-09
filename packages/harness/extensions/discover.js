@@ -2,9 +2,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fetchHttp } from "@kinquiria/discovery";
 import {
-  DISCOVERY_PROVIDERS, VERDICTS, checkDiscoverWorkspace, discoverSummary,
+  DISCOVERY_PROVIDERS, VERDICTS, discoverStatus, discoverSummary,
   expandFromSeeds, getDiscover, importDiscover, judgeDiscover,
-  listRuns, readWork, relevanceCounts, runDiscover, screenRun, RateLimited,
+  readWork, runDiscover, screenRun, RateLimited,
 } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
@@ -51,7 +51,7 @@ export function createDiscoverExtension(services = {}) {
         ...(ctx?.model?.id ? { model: ctx.model.id } : {}),
       };
     };
-    register("discover_run", "Run a literature search", "Run 1–5 typed queries with one shared request budget (1–50), retain one agent run and provider coverage, ask each provider for `limit` records (default 25, at most 500: every hit costs screening, so this is not the 100 a person's search asks by default), keep all of them, record per provider what was requested, returned, kept, omitted and the total the provider states, and return at most 100 work summaries, never abstracts. Check DOI existence against the DOI registry for OpenAlex works only; a matching Crossref hit proves registration without a registry request. Other providers are not checked by default. Hide only registry-confirmed missing DOIs; keep unverified works. Return hiddenDoiNotFound and doiUnverified counts. This checks registration, not landing-page availability or paper relevance. Up to 200 DOI checks outside the provider request budget (doiChecks reports requested, cached, checked, skipped and unverified; a work whose check was skipped is kept as unverified); cached valid answers last 90 days, missing answers 3 days.", {
+    register("discover_run", "Run a literature search", "Run 1–5 typed queries with one shared request budget (1–50), retain one agent run and provider coverage, ask each provider for `limit` records (default 25, at most 500: every hit costs screening, so this is not the 100 a person's search asks by default), keep all of them, record per provider what was requested, returned, kept, omitted and the total the provider states, and return at most 100 work summaries, never abstracts. Check DOI existence against the DOI registry for OpenAlex works only; a matching Crossref hit proves registration without a registry request. Other providers are not checked by default. Hide only registry-confirmed missing DOIs; keep unverified works. Return hiddenDoiNotFound and doiUnverified counts. When the person set constraints for this session (years, providers) they replace what a query says and the result lists them under `constraints`; a summary with `inLibrary` is already in a library of the project (library id and source id). This checks registration, not landing-page availability or paper relevance. Up to 200 DOI checks outside the provider request budget (doiChecks reports requested, cached, checked, skipped and unverified; a work whose check was skipped is kept as unverified); cached valid answers last 90 days, missing answers 3 days.", {
       sessionId: { ...string, pattern: "^s\\d+$", description: "App session label supplied in the task, for display only; grants no authority" },
       question: string,
       queries: { type: "array", minItems: 1, maxItems: 5, items: {
@@ -62,8 +62,8 @@ export function createDiscoverExtension(services = {}) {
       } },
       requestBudget: { type: "integer", minimum: 1, maximum: 50 }, limit: { type: "integer", minimum: 1, maximum: 500, default: 25 },
     }, ["question", "queries", "requestBudget"], false, true, (params, signal, ctx) => runDiscover(params, context(signal, ctx)));
-    register("discover_get", "Read works for screening", "Read up to 25 stored works from keys, a run or an expansion, with current person judgments and agent proposals. Abstracts are truncated to 1500 characters. offset and limit page the packet; raw provider entries are never returned.", {
-      keys, runId: string, expansionId: string,
+    register("discover_get", "Read works for screening", "Read up to 25 stored works from keys, a run or an expansion, with current person judgments and agent proposals. Abstracts are truncated to 1500 characters and keywords are listed. verdict keeps only the works judged that way (for example `relevant`). offset and limit page the packet; raw provider entries are never returned.", {
+      keys, runId: string, expansionId: string, verdict: { type: "string", enum: [...VERDICTS] },
       offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 25 },
     }, [], true, false, params => getDiscover(params));
     register("discover_judge", "Propose relevance judgments", "Write only AGENT proposals for up to 50 works, each with a required one-line reason (at most 300 characters) and the screening packet seen. Never writes a person's judgment and nothing is imported.", {
@@ -76,7 +76,8 @@ export function createDiscoverExtension(services = {}) {
     }, ["judgments"], false, false, (params, _signal, ctx) => judgeDiscover(params, {
       ...(services.now ? { now: services.now } : {}), ...(ctx?.model?.id ? { model: ctx.model.id } : {}),
     }));
-    register("discover_screen", "Screen a run with independent judges", "Judge every work of a run, each by its own independent and blind model call: the judge sees only the research question and that one work (title, venue, year, abstract when there is one), never another work and never any verdict, so judges cannot influence each other. Records agent proposals with the packet actually sent (titles_only without an abstract). A person's judgment is never replaced; works an agent already judged are skipped unless redo is true. limit caps how many works are judged in this call (omit it to judge all); concurrency 1–8 judges at once. Use this instead of reading abstracts yourself and proposing with discover_judge. Returns counts, not the judgments.", {
+    register("discover_screen", "Screen a run with independent judges", "Judge every work of a run, each by its own independent and blind model call: the judge sees only the research question and that one work (title, venue, year, abstract when there is one), never another work and never any verdict, so judges cannot influence each other. Records agent proposals with the packet actually sent (titles_only without an abstract). A person's judgment is never replaced; works an agent already judged are skipped unless redo is true. limit caps how many works are judged in this call (omit it to judge all); concurrency 1–8 judges at once. Use this instead of reading abstracts yourself and proposing with discover_judge. With sessionId, the person's inclusion and exclusion criteria are given to every judge and the session's screen limit cannot be exceeded (the result lists sessionLimit). Returns counts, not the judgments.", {
+      sessionId: { ...string, pattern: "^s\\d+$", description: "App session label supplied in the task; the person's criteria and screen limit for that session apply. A label, not authorization" },
       runId: string, question: { ...string, maxLength: 2000 },
       limit: { type: "integer", minimum: 0, maximum: 5000 }, concurrency: { type: "integer", minimum: 1, maximum: 8 }, redo: { type: "boolean" },
     }, ["runId", "question"], false, true, (params, signal, ctx) => {
@@ -127,13 +128,9 @@ export function createDiscoverExtension(services = {}) {
         }),
       };
     });
-    register("discover_status", "Discovery status", "Read recent search runs (questions and hit/unique counts) and effective relevance counts, separating person judgments from agent proposals. No writes or network.", {}, [], true, false, params => {
-      checkDiscoverWorkspace(params.workspace);
-      return {
-        runs: listRuns(params.workspace).slice(0, 25).map(run => ({ id: run.id, question: run.question, counts: { queries: run.queries.length, hits: run.hits, unique: run.keys.length } })),
-        relevanceCounts: relevanceCounts(params.workspace),
-      };
-    });
+    register("discover_status", "Discovery status", "Read recent search runs (questions and hit/unique counts) and effective relevance counts, separating person judgments from agent proposals. With sessionId: only that session's runs, for each run how many works were new, how many an earlier run of the session had already found and how many new ones are judged relevant (novelty), and the session's screening budget (session: screenLimit, screened, left) when the person set one. No writes or network.", {
+      sessionId: { ...string, pattern: "^s\\d+$", description: "App session label supplied in the task; display and filter only" },
+    }, [], true, false, params => discoverStatus(params));
   };
 }
 

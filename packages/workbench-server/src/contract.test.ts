@@ -6,7 +6,12 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { AgentScript } from "@kinquiria/driver";
-import { proposeInferredKeywords, recordExpansion, recordRun } from "@kinquiria/harness";
+import {
+  proposeInferredKeywords,
+  readSessionConstraints,
+  recordExpansion,
+  recordRun,
+} from "@kinquiria/harness";
 import { importPdfFolder, ingestProviderJson } from "@kinquiria/library";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
@@ -853,7 +858,22 @@ test("every agent method's real response and every agent event pass the protocol
     assert.ok(predicate(), "condition not reached");
   };
   try {
-    await exercise("discover.ask", { question: "Which papers?" });
+    const ask = (await exercise("discover.ask", {
+      question: "Which papers?",
+      yearFrom: 2015,
+      providers: ["openalex"],
+      screenLimit: 12,
+      include: "bonded joints",
+      exclude: "wind turbines",
+    })) as { sessionId: string };
+    // The constraints are stored for the session before the agent is prompted.
+    assert.deepEqual(readSessionConstraints(fixture.projectDir, ask.sessionId), {
+      yearFrom: 2015,
+      providers: ["openalex"],
+      screenLimit: 12,
+      include: "bonded joints",
+      exclude: "wind turbines",
+    });
     await exercise("keywords.variants.ask", { normalForm: "solver" });
     await exercise("keywords.infer.ask", {});
     await exercise("keywords.groupings.ask", {});

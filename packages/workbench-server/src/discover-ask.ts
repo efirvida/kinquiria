@@ -1,5 +1,35 @@
 /** A research task, not another agent implementation: the Agent service owns execution. */
+import { MAX_CRITERIA, type SessionConstraints } from "@kinquiria/harness";
+import { InvalidParams } from "./errors.js";
 import type { Methods } from "./methods.js";
+
+/**
+ * What the person asked of this session, to be stored for the tools to enforce (`discover_run`, `discover_screen`).
+ * Nothing set means nothing stored and the tools behave as before. The session id is a label, never authorization.
+ */
+export function askConstraints(
+  options: Methods["discover.ask"]["params"],
+): SessionConstraints | undefined {
+  const text = (name: "include" | "exclude") => {
+    const value = options[name]?.trim();
+    if (value !== undefined && value.length > MAX_CRITERIA)
+      throw new InvalidParams(`${name} must be at most ${MAX_CRITERIA} characters`);
+    return value === undefined || value === "" ? undefined : value;
+  };
+  const include = text("include");
+  const exclude = text("exclude");
+  const constraints: SessionConstraints = {
+    ...(options.yearFrom === undefined ? {} : { yearFrom: options.yearFrom }),
+    ...(options.yearTo === undefined ? {} : { yearTo: options.yearTo }),
+    ...(options.providers === undefined ? {} : { providers: [...options.providers] }),
+    ...(options.screenLimit === undefined || options.screenLimit === 0
+      ? {}
+      : { screenLimit: options.screenLimit }),
+    ...(include === undefined ? {} : { include }),
+    ...(exclude === undefined ? {} : { exclude }),
+  };
+  return Object.keys(constraints).length === 0 ? undefined : constraints;
+}
 
 export function buildAskPrompt(
   workspace: string,
@@ -20,7 +50,21 @@ export function buildAskPrompt(
       ? "After the queries, screen EVERY work of the run: call discover_screen once with the run id and the research question, with no limit."
       : `After the queries, call discover_screen once with the run id, the research question and limit ${options.screenLimit}: the person asked to screen at most ${options.screenLimit} works, so the rest stay not assessed on purpose.`,
     "discover_screen judges each work with its own independent and blind judge, so judges cannot influence each other. Do NOT read abstracts yourself and do NOT propose verdicts with discover_judge for the works: that would make one reader see many works. If discover_screen reports failed works or remaining works you were allowed to judge, call it once more to continue; never page through the results by hand.",
+    ...(options.include?.trim() || options.exclude?.trim()
+      ? [
+          "The person set inclusion or exclusion criteria for this search. They are applied by discover_screen to every judge: do not apply or restate them yourself.",
+        ]
+      : []),
+    ...refinement(options, sessionId),
     "Never import: importing is the person's action in the app. Do not call discover_import or accept candidates. Nothing is imported by this task.",
-    "Finally summarise the counts (found, screened, relevant, not relevant, unclear and not assessed) and say these are proposals, not the person's judgments.",
+    "Finally summarise the counts (found, screened, relevant, not relevant, unclear and not assessed), the share of new relevant works the refinement round added (when it ran) and say these are proposals, not the person's judgments, and that this search is a sample of the literature, not all of it.",
   ].join("\n");
+}
+
+/** One refinement round after the first screening, driven by the figures `discover_status` reports. */
+function refinement(options: Methods["discover.ask"]["params"], sessionId: string): string[] {
+  const limited = options.screenLimit !== undefined && options.screenLimit > 0;
+  return [
+    `After screening, do ONE refinement round and then stop. Call discover_status with sessionId ${JSON.stringify(sessionId)}.${limited ? " If its session.left is 0 the person's screening limit is used up: skip the round and say so." : ""} If no work was judged relevant, skip the round and say so. Otherwise read the titles and keywords of the works judged relevant with discover_get (runId, verdict "relevant", paging by offset), write at most 3 new queries that use terms you had not used before, run them with discover_run (same sessionId), call discover_screen once on that new run so only the new works are judged, and then stop: no second round. Read the run's novelty in discover_status (new, seen, newRelevant) and report the share of new relevant works that round added.`,
+  ];
 }
