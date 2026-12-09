@@ -33,3 +33,9 @@ gives (its `citation_pdf_url`/PDF link), never a site the person did not pass.
 - The "Open yourself" row shows the recorded reason using the copy the mockup has for it; no new copy without a mockup.
 
 ## Log
+
+## Next: ADR-0070 publisher profiles (after U1-U3 are verified)
+- P1 schema + loader (harness): `schemas/publisher-profile.schema.json`, YAML files shipped/user/project, precedence, invalid files reported and ignored.
+- P2 engine (discovery): profile matching by DOI prefix / landing host, `fullText` templates before the generic landing step, `checks` pauses for the window at once, `minIntervalMs`/`timeoutMs`, `hosts` as "that site" for the passed session; the profile id/origin/version in the attempt.
+- P3 first profiles (Elsevier/ScienceDirect, Wiley, ASME, IEEE, SSRN, Copernicus) with fixture tests; templates verified live before `verified` is set.
+- P4 live script: per profile, whether its addresses still answer.
