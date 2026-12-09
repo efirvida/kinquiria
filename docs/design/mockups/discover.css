@@ -228,3 +228,51 @@ th[aria-sort] .th-sort .i { color: var(--primary); }
 .qb-field .menu-item .tag + .hint { margin-left: 0; min-width: 22px; text-align: right; }
 .qb-field .menu-item[aria-selected="true"] { background: var(--sunken); box-shadow: inset 0 0 0 2px var(--primary); }
 .qb-field .input { width: 100%; }
+
+/* ---------- A search in progress: one row per provider, then Cancel (T13) ---------- */
+.srun-slot { flex: none; display: flex; flex-direction: column; }
+.srun-slot > [hidden] { display: none; }
+.srun-slot .cit-note { margin: var(--s-2) var(--s-3); }
+.srun { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: var(--s-2); padding: var(--s-3); border-top: 1px solid var(--border); border-left: 3px solid var(--primary); background: var(--surface); }
+.srun.is-agent { border-left-color: var(--agent); }
+.srun.is-over { border-left-color: var(--border-strong); }
+.srun-head { display: flex; align-items: center; gap: var(--s-2); min-height: 28px; }
+.srun-head > .i { width: 14px; height: 14px; flex: none; color: var(--primary); }
+.srun-head h2 { flex: none; font-size: var(--text-lg); font-weight: 600; white-space: nowrap; }
+.srun-head .grow { flex: 1; }
+.srun-head .meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.srun-head .meta b { font-weight: 600; color: var(--ink); }
+.srun.is-over .srun-head > .i { color: var(--ink-muted); }
+.srun[aria-busy="true"] .srun-head > .i { animation: spin 1s linear infinite; }
+.srun-list { width: 100%; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.srun-list > li { display: grid; grid-template-columns: 148px minmax(80px, 1fr) 96px 168px; align-items: center; gap: var(--s-3); min-height: 28px; border-top: 1px solid var(--border); }
+.srun-list > li:first-child { border-top: 0; }
+.srun-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ink); }
+.srun-list .progress { height: 6px; }
+.srun-n { text-align: right; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.srun-n b { font-weight: 600; color: var(--ink); }
+.srun-list .st { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.srun-list .st.is-wait { color: var(--inconclusive); }
+.srun-list .st[data-state="asking"] .i { animation: spin 1s linear infinite; }
+.srun-list .st-detail { min-width: 0; font-weight: 400; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; }
+
+/* Per provider counts and DOI checks, in the run's Details (dock) */
+.prov-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.prov-table th { padding: 4px 2px; font-size: var(--text-xs); text-align: right; font-weight: 600; color: var(--ink-muted); border-bottom: 1px solid var(--border); }
+.prov-table th:first-child { padding-left: var(--s-2); text-align: left; width: 21%; }
+.prov-table td { padding: 4px 2px; text-align: right; border-bottom: 1px solid var(--border); color: var(--ink); }
+.prov-table tbody th { font-size: var(--text-sm); font-weight: 500; color: var(--ink); border-bottom: 1px solid var(--border); }
+.prov-table tbody tr:last-child th { border-bottom: 0; }
+.prov-table td.is-none { color: var(--ink-faint); }
+.prov-table td:last-child, .prov-table th:last-child { padding-right: var(--s-2); }
+.prov-table tr:last-child td { border-bottom: 0; }
+.rd-doi { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 6px var(--s-2) 8px; border-top: 1px solid var(--border); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.rd-doi .i { width: 12px; height: 12px; flex: none; margin-top: 3px; }
+.rd-doi b { font-weight: 600; color: var(--ink); }
+
+/* The criteria of an agent session, read-only, in the dock */
+.sess-note { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 6px var(--s-2) 8px; border-top: 1px solid var(--border); color: var(--ink-muted); }
+.sess-note .i { width: 12px; height: 12px; flex: none; margin-top: 3px; }
+.stage-list dd.is-text { white-space: normal; overflow-wrap: anywhere; }
+.stage-list dd .progress { display: block; width: 100%; height: 6px; margin-top: 4px; }
+.stage-list dd .progress > span { background: var(--agent); }

@@ -216,7 +216,7 @@
               <label class="field-label" for="x-budget">Budget</label>
               <input class="input num" id="x-budget" value="500" inputmode="numeric" aria-label="Request budget"><span class="muted">requests</span>
               <span class="grow"></span>
-              <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg>Expand</button>
+              <button class="btn btn-primary" type="button" id="expand-go"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg>Expand</button>
             </div>
             <p class="frontier"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg>Last expansion: both directions · depth 1 · 420 of 500 requests · stopped: budget</p>
           </div>
@@ -294,6 +294,27 @@
           </div>
         </div>
       </section>
+      </div>
+
+      <div class="srun-slot" id="prog-slot">
+        <section class="srun" id="prog" aria-labelledby="prog-title" hidden>
+          <div class="srun-head">
+            <svg class="i" id="prog-ico" aria-hidden="true"><use href="#i-refresh"/></svg>
+            <h2 id="prog-title">Searching 5 providers</h2>
+            <span class="meta" id="prog-sub" role="status" aria-live="polite"></span>
+            <span class="grow"></span>
+            <button class="btn btn-sm" type="button" id="prog-cancel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Cancel</button>
+          </div>
+          <ul class="srun-list" id="prog-list" aria-label="Providers"></ul>
+        </section>
+        <div class="cit-note" id="prog-cancelled" role="status" hidden>
+          <svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>
+          <span><b>Cancelled</b> — nothing was recorded. The works already returned were discarded, and the library is unchanged.</span>
+        </div>
+        <div class="cit-note is-warn" id="prog-busy" role="alert" hidden>
+          <svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>
+          <span><b>4 discovery operations are already running (at most 4 at once).</b> Nothing was started. Cancel one, or wait for one to finish, then try again.</span>
+        </div>
       </div>
 
       <div id="res-main">
@@ -483,16 +504,33 @@
           <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
         </div>
         <div class="dock-scroll">
+          <details class="rd" id="run-criteria" open>
+            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="rd-title">This session's criteria</span><span class="end tnum">31 of 40 screened</span></summary>
+            <dl class="stage-list">
+              <dt>Include</dt><dd class="is-text">Experimental or modelling studies of bonded composite joints under variable-amplitude or spectrum loading.</dd>
+              <dt>Exclude</dt><dd class="is-text">Bolted or riveted joints. Reviews with no new data. Electronics and solder joints.</dd>
+              <dt>Screen limit</dt><dd class="is-text"><span><b>31</b> of <b>40</b> works screened · 9 left</span><span class="progress" role="progressbar" aria-label="Screen limit used" aria-valuemin="0" aria-valuemax="40" aria-valuenow="31" aria-valuetext="31 of 40 works screened"><span style="width:77.5%"></span></span></dd>
+              <dt>Providers</dt><dd>OpenAlex, Crossref, Semantic Scholar</dd>
+              <dt>Years</dt><dd>2015 to 2026</dd>
+            </dl>
+            <p class="sess-note"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span class="meta">Set when you asked the question. They apply to every run of this session and cannot be changed here.</span></p>
+          </details>
           <details class="rd" id="run-details">
             <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="rd-title">Last run: stages</span><span class="end tnum">1:52</span></summary>
             <ol class="rd-list">
               <li><details open><summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="stage-n">1</span><b>Plan queries</b><span class="rd-sum">3 queries</span></summary>
                 <ol class="plan"><li><span class="plan-n">Q1</span><div class="plan-q"><span class="opt">(</span>"fatigue model" <span class="op">OR</span> "damage accumulation"<span class="opt">)</span> <span class="op">AND</span> <span class="opt">(</span>"adhesive joint" <span class="op">OR</span> "bonded joint"<span class="opt">)</span> <span class="op">AND</span> <span class="opt">(</span>"variable amplitude" <span class="op">OR</span> "spectrum loading"<span class="opt">)</span></div><button class="btn btn-sm btn-ghost" type="button" data-load="1"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit in builder</button></li><li><span class="plan-n">Q2</span><div class="plan-q"><span class="opt">(</span>"cohesive zone model" <span class="op">OR</span> "CZM" <span class="op">OR</span> "S–N curve"<span class="opt">)</span> <span class="op">AND</span> "variable amplitude loading" <span class="op">AND</span> <span class="opt">(</span>"adhesive joint" <span class="op">OR</span> "bonded joint"<span class="opt">)</span> <span class="op">NOT</span> "bolted joint"</div><button class="btn btn-sm btn-ghost" type="button" data-load="2"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit in builder</button></li><li><span class="plan-n">Q3</span><div class="plan-q"><span class="opt">(</span>"rainflow counting" <span class="op">OR</span> "Palmgren–Miner"<span class="opt">)</span> <span class="op">AND</span> <span class="opt">(</span>"adhesive joint" <span class="op">OR</span> "bonded joint"<span class="opt">)</span> <span class="op">AND</span> <span class="opt">(</span>"validation" <span class="op">OR</span> "experimental"<span class="opt">)</span></div><button class="btn btn-sm btn-ghost" type="button" data-load="3"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit in builder</button></li></ol></details></li>
               <li><details><summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="stage-n">2</span><b>Search providers</b><span class="rd-sum">101 hits</span></summary>
+                <table class="prov-table" aria-label="Works per provider">
+                  <thead><tr><th scope="col">Provider</th><th scope="col" title="What the search asked this provider for">Requested</th><th scope="col" title="Records the provider sent and the library could read">Returned</th><th scope="col" title="Records kept as results">Kept</th><th scope="col" title="Returned minus kept">Omitted</th><th scope="col" title="Works that match in all, when the provider states it">Total</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row" class="is-name">OpenAlex</th><td>50</td><td>54</td><td>48</td><td>6</td><td>1,284</td></tr>
+                    <tr><th scope="row" class="is-name">Crossref</th><td>35</td><td>38</td><td>31</td><td>7</td><td>912</td></tr>
+                    <tr><th scope="row" class="is-name">Semantic Scholar</th><td>25</td><td>22</td><td>22</td><td>0</td><td class="is-none" title="This provider does not state a total"><span aria-hidden="true">—</span><span class="sr-only">not stated</span></td></tr>
+                  </tbody>
+                </table>
+                <p class="rd-doi"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span><b>DOI checks</b> · 64 requested · 53 checked · 9 cached · 2 skipped · 3 unverified</span></p>
                 <dl class="stage-list">
-                  <dt>OpenAlex</dt><dd>48 hits</dd>
-                  <dt>Crossref</dt><dd>31 hits</dd>
-                  <dt>Semantic Scholar</dt><dd>22 hits</dd>
                   <dt>Scopus</dt><dd class="warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Skipped: no key. Add one in <a href="settings-sources.html">Settings, Data sources</a>.</dd>
                   <dt>Merged</dt><dd>64 unique after 37 duplicates</dd>
                 </dl></details></li>
@@ -939,22 +977,54 @@
     }, 1400);
   });
 
-  /* Run search: while it runs the button and the summary line say so. */
-  var runButton = $('run-search');
-  if (runButton) runButton.addEventListener('click', function () {
-    var bar = document.querySelector('#res-main .res-line span');
-    var was = bar.innerHTML;
-    $('run-search-label').textContent = 'Searching…';
-    runButton.setAttribute('aria-busy', 'true');
-    bar.textContent = 'Searching…';
-    setTimeout(function () {
-      $('run-search-label').textContent = 'Run search';
-      runButton.removeAttribute('aria-busy');
-      bar.innerHTML = was;
-    }, 1500);
-  });
+  /* A search in progress: one row per provider and a Cancel. Three kinds: a person's search, a saved search re-run, an expansion.
+     discover.progress events fill the rows; Cancel (discover.cancel) records nothing; a fifth operation is refused (busy). */
+  var STATUS = {
+    asking: ['refresh', 'Asking', ''], done: ['check', 'Done', 'is-on'], limited: ['clock', 'Rate limited', 'is-wait'],
+    unavailable: ['ban', 'Unavailable', 'is-off'], failed: ['alert', 'Failed', 'is-error'], cancelled: ['minus-circle', 'Cancelled', 'is-off']
+  };
+  var RUNS = {
+    search: { title: 'Searching 5 providers', over: 'Search cancelled', agent: false, sub: 'Up to 100 works from each provider', rows: [
+      ['OpenAlex', 'asking', 62, 100, 1284], ['Crossref', 'done', 100, 100, 912], ['Semantic Scholar', 'limited', 40, 100, null, 'waiting 12 s'],
+      ['arXiv', 'asking', 0, 100, null], ['Web of Science', 'unavailable', 0, 100, null, 'no key'] ] },
+    saved: { title: 'Re-running “bonded joints · fatigue”', over: 'Saved search cancelled', agent: false, sub: 'Saved search · up to 100 per provider', rows: [
+      ['OpenAlex', 'done', 100, 100, 1284], ['Crossref', 'failed', 0, 100, null, 'answered 500'], ['Semantic Scholar', 'asking', 37, 100, null] ] },
+    expand: { title: 'Expanding from your seeds', over: 'Expansion cancelled', agent: false, sub: 'Both directions · depth 1', expand: true, rows: [
+      ['Requests used', 'asking', 212, 500, null], ['Works fetched', 'asking', 1846, null, null] ] }
+  };
+  var running = null, runButton = $('run-search');
+  var num = function (n) { return n.toLocaleString('en-US'); };
+  function progRows(run, over) {
+    return run.rows.map(function (r) {
+      var st = (r[1] === 'asking' || r[1] === 'limited') && over ? 'cancelled' : r[1], S = STATUS[st], detail = r[5] && !over ? r[5] : '';
+      var bar = r[3] ? '<span class="progress" role="progressbar" aria-label="' + r[0] + '" aria-valuemin="0" aria-valuemax="' + r[3] + '" aria-valuenow="' + r[2] + '" aria-valuetext="' + (run.expand ? num(r[2]) + ' of ' + num(r[3]) + ' requests' : num(r[2]) + ' of ' + num(r[3]) + ' asked for') + '"><span style="width:' + Math.round(100 * r[2] / r[3]) + '%"></span></span>' : '<span></span>';
+      var count = run.expand ? (r[3] ? '<b>' + num(r[2]) + '</b> of ' + num(r[3]) : '<b>' + num(r[2]) + '</b>')
+        : r[4] ? '<b>' + num(r[2]) + '</b> of ' + num(r[4]) : st === 'unavailable' ? '<span aria-hidden="true">—</span><span class="sr-only">none</span>' : '<b>' + num(r[2]) + '</b> so far';
+      return '<li><span class="srun-name">' + r[0] + '</span>' + bar + '<span class="srun-n">' + count + '</span>'
+        + '<span class="st st-sm ' + S[2] + '" data-state="' + st + '">' + icon(S[0]) + S[1] + (detail ? '<span class="st-detail">· ' + detail + '</span>' : '') + '</span></li>';
+    }).join('');
+  }
+  function showProg(kind, over) {
+    var run = RUNS[kind], prog = $('prog');
+    prog.hidden = false; prog.classList.toggle('is-over', !!over);
+    prog.setAttribute('aria-busy', over ? 'false' : 'true');
+    $('prog-title').textContent = over ? run.over : run.title;
+    $('prog-ico').innerHTML = '<use href="#i-' + (over ? 'minus-circle' : 'refresh') + '"/>';
+    var fetched = run.expand ? '<b>' + num(run.rows[1][2]) + '</b> works fetched' : '<b>' + num(run.rows.reduce(function (n, r) { return n + r[2]; }, 0)) + '</b> works so far';
+    $('prog-sub').innerHTML = run.sub + ' · ' + fetched;
+    $('prog-list').innerHTML = progRows(run, over);
+    $('prog-cancel').hidden = !!over;
+    $('prog-cancelled').hidden = !over; $('prog-busy').hidden = true;
+    running = over ? null : kind;
+    var btn = kind === 'expand' ? $('expand-go') : runButton;
+    if (btn) btn.setAttribute('aria-busy', over ? 'false' : 'true');
+  }
+  function showBusy() { $('prog').hidden = true; $('prog-cancelled').hidden = true; $('prog-busy').hidden = false; }
+  $('prog-cancel').addEventListener('click', function () { if (running) showProg(running, true); });
+  if (runButton) runButton.addEventListener('click', function () { showProg('search'); });
+  $('expand-go').addEventListener('click', function () { showProg('expand'); });
 
-  /* Initial state, and a URL hash for review: #sources, #build, #build-2, #options, #details */
+  /* Initial state, and a URL hash for review: #sources, #build, #build-2, #options, #details, #criteria, #progress, #progress-saved, #progress-expand, #cancelled, #cancelled-expand, #busy */
   showDetail('r1');
   var h = location.hash;
   if (h === '#sources') setMode('sources');
@@ -962,6 +1032,13 @@
   else if (/^#build-[123]$/.test(h)) loadQuery(h.slice(-1));
   else if (h === '#options') optPop.set(true);
   else if (h === '#details') openDetails();
+  else if (h === '#criteria') { showDock('panel-agent'); $('run-criteria').open = true; }
+  else if (h === '#progress') { setMode('build'); showProg('search'); }
+  else if (h === '#progress-saved') { setMode('build'); showProg('saved'); }
+  else if (h === '#progress-expand') { setMode('sources'); showProg('expand'); }
+  else if (h === '#cancelled') { setMode('build'); showProg('search', true); }
+  else if (h === '#cancelled-expand') { setMode('sources'); showProg('expand', true); }
+  else if (h === '#busy') { setMode('build'); showBusy(); }
 })();
 
 </script>
