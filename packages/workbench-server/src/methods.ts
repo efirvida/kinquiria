@@ -813,6 +813,13 @@ export const discoverWork = object(
   },
 );
 export type DiscoverWork = Infer<typeof discoverWork>;
+const doiChecks = object({
+  requested: int(),
+  cached: int(),
+  checked: int(),
+  skipped: int(),
+  unverified: int(),
+});
 const discoverRun = object(
   {
     id: nonEmpty(),
@@ -824,7 +831,18 @@ const discoverRun = object(
           query: str(),
           providers: array(str()),
           coverage: array(
-            object({ provider: str(), status: str() }, { returned: int(), detail: str() }),
+            object(
+              { provider: str(), status: str() },
+              {
+                returned: int(),
+                detail: str(),
+                /** What the search asked this provider for, what was kept, what was left out, and the provider's stated total. */
+                requested: int(),
+                kept: int(),
+                omitted: int(),
+                total: int(),
+              },
+            ),
           ),
           count: int(),
         },
@@ -840,7 +858,12 @@ const discoverRun = object(
     unclear: int(),
     notAssessed: int(),
   },
-  { question: str(), model: str() },
+  {
+    question: str(),
+    model: str(),
+    /** The DOI checks of the search that made this run; a run an agent recorded has none. */
+    doiChecks,
+  },
 );
 const relevanceCounts = object({
   relevant: int(),
@@ -859,13 +882,6 @@ const expansionFields = {
   seeds: int(),
   stoppedBy: oneOf(["done", "budget", "offline", "error"]),
 };
-const doiChecks = object({
-  requested: int(),
-  cached: int(),
-  checked: int(),
-  skipped: int(),
-  unverified: int(),
-});
 const expansionOptional = {
   detail: str(),
   /** Library DOIs left out by the 200-seed cap, and frontier works left out by the 50 cap. */
@@ -1808,6 +1824,21 @@ export const METHODS = {
   "discover.run": {
     params: object({ runId: nonEmpty() }),
     result: object({ run: discoverRun, results: array(discoverWork), hidden: hiddenWorks }),
+  },
+  /** What the person set for an agent session (read-only) and how many of its works the agent has screened. */
+  "discover.session": {
+    params: object({ sessionId: nonEmpty() }),
+    result: object(
+      { screened: int() },
+      {
+        include: str(),
+        exclude: str(),
+        screenLimit: int(),
+        providers: array(providerId),
+        yearFrom: int(),
+        yearTo: int(),
+      },
+    ),
   },
   "discover.judge": {
     params: object({ keys: array(nonEmpty()), verdict }, { reason: str() }),

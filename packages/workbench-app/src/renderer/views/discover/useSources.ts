@@ -3,11 +3,12 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"
 import { goImport } from "../../route";
 import { isWritable, type Location } from "../library/types";
 import type { ImportState } from "./types";
+import type { Operations } from "./useOperation";
 
 type Chooser = { request(method: "dialog.chooseFile", params: object): Promise<string | null> };
 
 /** One destination owns file imports, search imports and accepted expansion candidates. */
-export function useSources(path: readonly Location[]) {
+export function useSources(path: readonly Location[], operations: Operations) {
   const bridge = useBridge();
   const destinations = path.filter(isWritable);
   const [chosen, setChosen] = useState("");
@@ -113,12 +114,26 @@ export function useSources(path: readonly Location[]) {
     setExpanding(true);
     setExpandError(undefined);
     try {
-      await bridge.request("discover.expand", {
-        libraryId: destination,
-        direction,
-        depth,
-        budget: requests,
-      });
+      await operations.run(
+        {
+          kind: "expand",
+          title: "Expanding from your seeds",
+          over: "Expansion cancelled",
+          sub: `${direction === "both" ? "Both directions" : direction === "references" ? "References" : "Citations"} · depth ${depth}`,
+          rows: [
+            { name: "Requests used", state: "asking", returned: 0, asked: requests },
+            { name: "Works fetched", state: "asking", returned: 0 },
+          ],
+        },
+        (searchId) =>
+          bridge.request("discover.expand", {
+            libraryId: destination,
+            direction,
+            depth,
+            budget: requests,
+            searchId,
+          }),
+      );
       expansions.reload();
       detail.reload();
     } catch (failure) {

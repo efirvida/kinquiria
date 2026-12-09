@@ -16,9 +16,24 @@ import {
   typedQuery,
 } from "./query";
 import type { SearchState } from "./types";
+import { ASKED_PER_PROVIDER, type Operations, type Row } from "./useOperation";
+
+const asking = (id: string, name: string): Row => ({
+  id,
+  name,
+  state: "asking",
+  returned: 0,
+  asked: ASKED_PER_PROVIDER,
+});
+const searching = (n: number) => `Searching ${n} provider${n === 1 ? "" : "s"}`;
 
 /** Builder state stays alive across modes. Loading is transactional: an unreadable plan changes nothing. */
-export function useBuild(path: readonly Location[], libraryId?: string, active = false) {
+export function useBuild(
+  path: readonly Location[],
+  operations: Operations,
+  libraryId?: string,
+  active = false,
+) {
   const bridge = useBridge();
   const providers = useRequest("discover.providers", {});
   const [groups, setGroups] = useState<readonly Group[]>([]);
@@ -145,14 +160,27 @@ export function useBuild(path: readonly Location[], libraryId?: string, active =
         setSearch({ state: "idle" });
         return;
       }
-      const result = await bridge.request("discover.search", {
-        query: text,
-        providers: selected.map((p) => p.id),
-        yearFrom,
-        yearTo,
-        expansion,
-      });
-      setSearch({ state: "done", result });
+      const { value } = await operations.run(
+        {
+          kind: "search",
+          title: searching(selected.length),
+          over: "Search cancelled",
+          sub: `Up to ${ASKED_PER_PROVIDER} works from each provider`,
+          rows: selected.map((p) => asking(p.id, p.name)),
+        },
+        (searchId) =>
+          bridge.request("discover.search", {
+            query: text,
+            providers: selected.map((p) => p.id),
+            yearFrom,
+            yearTo,
+            expansion,
+            limit: ASKED_PER_PROVIDER,
+            searchId,
+          }),
+      );
+      // Cancelled or refused as busy: nothing was recorded, and the strip says so.
+      setSearch(value ? { state: "done", result: value } : { state: "idle" });
     } catch (failure) {
       setSearch({ state: "failed", error: messageOf(failure) });
     }
@@ -217,14 +245,29 @@ export function useBuild(path: readonly Location[], libraryId?: string, active =
     setTarget,
     candidates,
     unavailableKinds,
-    canSearch: !!text && !syntax && selected.length > 0 && search.state !== "running",
+    canSearch: !!text && !syntax && selected.length > 0,
     search,
     run,
     runSaved: async (id: string) => {
       setSearch({ state: "running" });
       try {
-        const result = await bridge.request("discover.saved.run", { id });
-        setSearch({ state: "done", result });
+        const { saved } = await bridge.request("discover.saved.list", {});
+        const search = saved.find((item) => item.id === id);
+        if (!search) throw new Error("This saved search no longer exists.");
+        const names = new Map(all.map((p) => [p.id, p.name]));
+        const { value } = await operations.run(
+          {
+            kind: "saved",
+            title: `Re-running “${search.name}”`,
+            over: "Saved search cancelled",
+            sub: `Saved search · up to ${ASKED_PER_PROVIDER} per provider`,
+            rows: search.providers.map((provider) =>
+              asking(provider, names.get(provider) ?? provider),
+            ),
+          },
+          (searchId) => bridge.request("discover.saved.run", { id, searchId }),
+        );
+        setSearch(value ? { state: "done", result: value } : { state: "idle" });
       } catch (failure) {
         setSearch({ state: "failed", error: messageOf(failure) });
       }

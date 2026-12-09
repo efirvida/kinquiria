@@ -163,7 +163,9 @@ export function SourcesMode({ sources }: { sources: Sources }) {
           <button
             className="btn btn-primary"
             type="button"
-            disabled={!sources.destination || sources.expanding}
+            id="expand-go"
+            disabled={!sources.destination}
+            aria-busy={sources.expanding}
             onClick={() => void sources.expand()}
           >
             <Icon name="network" />

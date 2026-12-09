@@ -415,7 +415,7 @@ export function BuildMode({ build, onBack }: { build: Build; onBack(): void }) {
               onClick={() => void build.run()}
             >
               <Icon name="search" />
-              {build.search.state === "running" ? "Searching…" : "Run search"}
+              Run search
             </button>
           </div>
         </div>

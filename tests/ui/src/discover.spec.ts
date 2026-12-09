@@ -129,7 +129,8 @@ test("Discover expansion uses direction depth budget and reports offline in word
   await page.getByRole("textbox", { name: "Request budget" }).fill("7");
   await page.getByRole("button", { name: "Expand", exact: true }).click();
   await expect(page.locator(".frontier")).toContainText("stopped: offline — no network grant; nothing was sent.");
-  expect(requests).toEqual([{ libraryId: "thesis", direction: "references", depth: 2, budget: 7 }]);
+  // The page names the expansion (`searchId`) so its progress can be shown and it can be cancelled.
+  expect(requests).toEqual([{ libraryId: "thesis", direction: "references", depth: 2, budget: 7, searchId: expect.any(String) }]);
   expect(seen.forbidden).toEqual([]);
 });
 

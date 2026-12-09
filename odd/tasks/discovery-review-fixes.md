@@ -114,6 +114,14 @@ mockup page from the owner (list in the final report).
   `discover.cancel` and the `busy` refusal; the session criteria in the Agent dock; the per-provider table and DOI checks
   in the run Details. CLAUDE.md rules 1-2: parity gate and light/dark screenshots, looked at, differences listed.
 
+### T15 Discover drift the parity gate found (T14)
+- Build mode: the app lists PubMed and IEEE Xplore (real providers) that discover.html does not draw; provider order,
+  keyed state and term groups differ. Sources mode: "Choose from library…" disabled and "change" in the app, the
+  mockup's "review" link missing. Session dock: the app's shared SessionTranscript draws a labelled "Agent conversation"
+  region and a list (as agent-dock-grounded.html), discover.html's dock is a plain div.
+- Ask mode Options has no inclusion/exclusion inputs: a person cannot set the criteria the app now shows.
+- Decide per item: the app follows the mockup, or the mockup is updated (owner authorised new mockup content in T13).
+
 ## Log
 T1 baseline: packages/discovery 163 pass, 0 fail (before any edit).
 T1 RED: new src/true-counts.test.ts with types stubbed, no behaviour: 12 pass / 28 fail (40 tests).
@@ -169,3 +177,4 @@ T8 specs: discover.screen.spec.ts (journey with scripted agent + no-agent reason
 - T11 (worker, parent-verified): `discover.saved.run` takes `searchId` (progress, cancel and duplicate refusal through the same `search` path); `MAX_CONCURRENT_DISCOVERY` = 4 (discover-state.ts), one more is refused `busy` with the count, slots released on success, error and cancel. Server 901/0, app tsc clean. Findings: a keyless expansion is refused by the key gate before it takes a slot (fine); possible cancel hang in packages/discovery `discover.ts` (no abort re-check between `spaceRequest` and `get`), unconfirmed.
 - Cancel during host spacing (from T11 finding): `spaceRequest` re-checks the signal after its wait, so a request cancelled while waiting is not sent and does not spend the host turn. RED 1 / GREEN new host-limit.test.ts; discovery 202/0 (the T1 log said 203 before its commit; no discovery source changed since 012b7b0).
 - T13 mockup (worker, parent-reviewed in light and dark): discover.html/css gain the progress strip `#prog` (.srun: per-provider rows, Cancel, saved-search and expansion variants, cancelled `#prog-cancelled`, busy `#prog-busy`), the session criteria `details.rd#run-criteria` in the Agent dock, and in `#run-details` stage 2 the `.prov-table` (requested/returned/kept/omitted/total) with the DOI checks line. States: hashes #progress, #progress-saved, #progress-expand, #cancelled, #cancelled-expand, #busy, #criteria, #details.
+- T14 (worker, parent-reviewed screenshots): progress strip (Progress.tsx, useOperation.ts) for search, saved run and expansion with Cancel, cancelled and busy notes; session criteria panel (new read `discover.session {sessionId}`); `.prov-table` and DOI checks in Details; `RunRecord.doiChecks` (harness) written by both the agent's and the person's search; a cancelled expansion now ends `cancelled` and its partial record is removed. Harness 613/0, server 905/0, discover.progress.spec 12/12 both themes. Parity: plain discover passes; the 8 new states fail on drift that predates T14 (T15), the T14 elements themselves show no difference.

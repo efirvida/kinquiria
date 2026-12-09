@@ -366,6 +366,7 @@ export function createDiscoverService(options: DiscoverOptions) {
           ts: options.now().toISOString(),
           origin: "person",
           rejected: verified.rejected,
+          doiChecks: verified.doiChecks,
           ...(params.question === undefined ? {} : { question: params.question }),
           ...(params.expansion === undefined ? {} : { expansion: { mode: params.expansion } }),
           queries: [

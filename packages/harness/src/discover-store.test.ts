@@ -368,3 +368,21 @@ test("openAccess and retracted that disagree between providers are kept as confl
     await rm(workspace, { recursive: true, force: true });
   }
 });
+
+test("a run keeps the DOI checks it was recorded with, and none when it had none", async () => {
+  const workspace = await mkdtemp(join(tmpdir(), "discover-doi-checks-"));
+  try {
+    const checks = { requested: 4, cached: 1, checked: 2, skipped: 1, unverified: 1 };
+    const withChecks = recordRun(workspace, {
+      ts,
+      origin: "person",
+      doiChecks: checks,
+      queries: [{ query: "paper", providers: ["openalex"], coverage: [], works: [] }],
+    });
+    assert.deepEqual(readRun(workspace, withChecks.id)?.doiChecks, checks);
+    const without = record(workspace, []);
+    assert.equal(readRun(workspace, without.id)?.doiChecks, undefined);
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});

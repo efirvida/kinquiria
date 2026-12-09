@@ -64,7 +64,7 @@ test.describe("Discover journeys", () => {
     await expect(page.getByRole("button", { name: "Add Archive to the path" })).toBeVisible();
   });
 
-  test("the query builder has no research question and says it is searching while it runs", async ({ page, app }) => {
+  test("the query builder has no research question and shows a progress strip while it runs", async ({ page, app }) => {
     await openApp(page, app, "#/discover/build");
     await expect(page.getByRole("textbox", { name: "Research question" })).toHaveCount(0);
     await page.getByRole("combobox", { name: "Add a term" }).fill("bonded joint");
@@ -77,12 +77,13 @@ test.describe("Discover journeys", () => {
       await route.continue();
     });
     await page.getByRole("button", { name: "Run search" }).click();
-    const running = page.getByRole("button", { name: "Searching…" });
-    await expect(running).toHaveAttribute("aria-busy", "true");
-    await expect(page.locator(".res-bar").first()).toContainText("Searching…");
-    release();
-    await expect(page.getByRole("button", { name: "Run search" })).toBeVisible();
+    // discover.html draws the running state as the progress strip and an aria-busy button, not as a changed label.
+    await expect(page.getByRole("button", { name: "Run search" })).toHaveAttribute("aria-busy", "true");
+    await expect(page.locator("#prog")).toBeVisible();
     await expect(page.locator(".res-bar").first()).not.toContainText("Searching…");
+    release();
+    await expect(page.locator("#prog")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Run search" })).toHaveAttribute("aria-busy", "false");
   });
 
   test("a library can be taken out of the project's path, and a leftover name is shown as a missing library", async ({ page, app }) => {

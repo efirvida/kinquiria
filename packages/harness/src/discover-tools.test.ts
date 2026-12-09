@@ -77,3 +77,10 @@ test("discover_run reports its DOI checks", async () => {
     });
   });
 });
+
+test("discover_run keeps its DOI checks in the run record", async () => {
+  await run(answer(rows(3, true)), {}, (workspace, result) => {
+    assert.deepEqual(readRun(workspace, result.runId)?.doiChecks, result.doiChecks);
+    assert.equal(readRun(workspace, result.runId)?.doiChecks?.requested, 3);
+  });
+});

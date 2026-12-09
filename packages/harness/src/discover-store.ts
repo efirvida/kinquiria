@@ -145,6 +145,8 @@ export interface RunRecord {
   readonly hits: number;
   readonly model?: string;
   readonly expansion?: ExpansionDeclaration;
+  /** The DOI checks made for the run's works, when the run was recorded with them. */
+  readonly doiChecks?: DoiChecks;
 }
 
 export interface ExpansionDeclaration {
@@ -518,6 +520,7 @@ export interface NewRun {
   readonly question?: string;
   readonly model?: string;
   readonly expansion?: ExpansionDeclaration;
+  readonly doiChecks?: DoiChecks;
   readonly queries: readonly (Omit<RunQuery, "keys"> & {
     readonly works: readonly Omit<StoredWork, "foundBy" | "key">[];
   })[];
@@ -611,6 +614,7 @@ export function recordRun(workspace: string, input: NewRun): RunRecord {
     hits,
     ...(input.model === undefined ? {} : { model: input.model }),
     ...(input.expansion === undefined ? {} : { expansion: input.expansion }),
+    ...(input.doiChecks === undefined ? {} : { doiChecks: input.doiChecks }),
   };
   writeJson(join(directory, `${id}.json`), run);
   return run;

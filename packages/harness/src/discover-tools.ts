@@ -275,6 +275,7 @@ export async function runDiscover(
         .map((work) => byEntry.get(work.entry) as typeof work),
     })),
     rejected: verified.rejected,
+    doiChecks: verified.doiChecks,
   });
   const inLibrary = libraryLookup(request.workspace);
   return {

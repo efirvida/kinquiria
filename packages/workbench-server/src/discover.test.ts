@@ -11,6 +11,7 @@ import {
   recordExpansion,
   recordRun,
   updateSavedSearch,
+  writeSessionConstraints,
 } from "@kinquiria/harness";
 import {
   bindConcept,
@@ -1755,5 +1756,157 @@ test("discover.expand sends the OpenAlex key and reports its DOI checks", () => 
         },
       },
     },
+  );
+});
+
+test("discover.run carries each provider's counts and the DOI checks of the search that made it", () =>
+  withDiscover(
+    async (context) => {
+      const search = await discoverCall(context, "discover.search", {
+        query: "mesh",
+        providers: ["openalex"],
+      });
+      assert.ok(search.runId);
+      const read = await discoverCall(context, "discover.run", { runId: search.runId });
+      const coverage = read.run.queries[0]?.coverage[0];
+      assert.deepEqual(
+        [coverage?.requested, coverage?.returned, coverage?.kept, coverage?.omitted],
+        [100, 150, 100, 50],
+      );
+      assert.equal(coverage?.total, 4321);
+      assert.deepEqual(read.run.doiChecks, search.doiChecks);
+      // The summaries in the list carry the same.
+      const listed = (await discoverCall(context, "discover.runs", {})).runs.find(
+        (item) => item.id === search.runId,
+      );
+      assert.deepEqual(listed?.doiChecks, search.doiChecks);
+      // A saved search re-run is a search too.
+      const saved = await discoverCall(context, "discover.saved.save", {
+        name: "Mesh",
+        query: "mesh",
+        providers: ["openalex"],
+      });
+      const again = await discoverCall(context, "discover.saved.run", saved);
+      const reread = await discoverCall(context, "discover.run", { runId: again.runId ?? "" });
+      assert.deepEqual(reread.run.doiChecks, again.doiChecks);
+    },
+    {
+      env: { OPENALEX_API_KEY: FAKE_KEY },
+      http: {
+        async get(url) {
+          if (new URL(url).hostname === "doi.org")
+            return { status: 200, headers: {}, body: '{"responseCode":1}' };
+          return { status: 200, headers: {}, body: manyRows(150) };
+        },
+      },
+    },
+  ));
+
+test("a run recorded without a search (an agent's) has no DOI checks to carry", () =>
+  withDiscover(async (context) => {
+    const run = recordRun(context.fixture.projectDir, {
+      ts: NOW.toISOString(),
+      origin: "agent",
+      queries: [
+        {
+          query: "mesh",
+          providers: ["openalex"],
+          coverage: [{ provider: "openalex", status: "ok", returned: 3 }],
+          works: [],
+        },
+      ],
+    });
+    const read = await discoverCall(context, "discover.run", { runId: run.id });
+    assert.equal(read.run.doiChecks, undefined);
+    assert.deepEqual(read.run.queries[0]?.coverage[0], {
+      provider: "openalex",
+      status: "ok",
+      returned: 3,
+    });
+  }));
+
+test("discover.session reads the criteria stored for a session and how many of its works were screened", () =>
+  withDiscover(async (context) => {
+    const none = await discoverCall(context, "discover.session", { sessionId: "s9" });
+    assert.deepEqual(none, { screened: 0 });
+    writeSessionConstraints(context.fixture.projectDir, "s1", {
+      include: "Bonded joints under spectrum loading.",
+      exclude: "Bolted joints.",
+      screenLimit: 40,
+      providers: ["openalex", "crossref"],
+      yearFrom: 2015,
+      yearTo: 2026,
+    });
+    const ingested = ingestProviderJson(manyRows(2), { provider: "openalex" });
+    const run = recordRun(context.fixture.projectDir, {
+      ts: NOW.toISOString(),
+      origin: "agent",
+      sessionId: "s1",
+      queries: [
+        {
+          query: "mesh",
+          providers: ["openalex"],
+          coverage: [{ provider: "openalex", status: "ok", returned: 2 }],
+          works: ingested.entries.map((entry) => ({
+            title: entry.fields.title as string,
+            provider: "openalex",
+            entry,
+            format: ingested.format,
+            adapterVersion: ingested.adapterVersion,
+            payloadHash: ingested.payloadHash,
+          })),
+        },
+      ],
+    });
+    judge(context.fixture.projectDir, run.keys[0] as string, {
+      by: "agent",
+      verdict: "relevant",
+      reason: "fits",
+      packet: "titles_only",
+      model: "test-model",
+      ts: NOW.toISOString(),
+    });
+    const read = await discoverCall(context, "discover.session", { sessionId: "s1" });
+    assert.deepEqual(read, {
+      include: "Bonded joints under spectrum loading.",
+      exclude: "Bolted joints.",
+      screenLimit: 40,
+      providers: ["openalex", "crossref"],
+      yearFrom: 2015,
+      yearTo: 2026,
+      screened: 1,
+    });
+    // A session id that is not a plain label is refused, never read as a path.
+    assert.equal(
+      errorOf(await context.raw("discover.session", { sessionId: "../escape" })).code,
+      "invalid_params",
+    );
+  }));
+
+test("discover.cancel ends an expansion with `cancelled` and keeps no expansion", () => {
+  let reached: () => void = () => {};
+  const waiting = new Promise<void>((resolve) => {
+    reached = resolve;
+  });
+  return withDiscover(
+    async (context) => {
+      const walk = context.raw("discover.expand", {
+        libraryId: "thesis",
+        direction: "both",
+        depth: 1,
+        budget: 5,
+        searchId: "walk-cancel",
+      });
+      await waiting;
+      assert.deepEqual(
+        await discoverCall(context, "discover.cancel", { searchId: "walk-cancel" }),
+        {
+          cancelled: true,
+        },
+      );
+      assert.equal(errorOf(await walk).code, "cancelled");
+      assert.deepEqual((await discoverCall(context, "discover.expansions", {})).expansions, []);
+    },
+    { env: { OPENALEX_API_KEY: FAKE_KEY }, http: hanging(() => reached()) },
   );
 });

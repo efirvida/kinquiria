@@ -20,6 +20,7 @@ import { driveReferencesState, type FilesManuscriptState, openManuscriptParity, 
 import { type BuildParityState, driveBuildState, release } from "./manuscript-build-fake.ts";
 import { fakeLatexmk } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
+import { DISCOVER_STATES, type DiscoverState, driveDiscoverParity, seedDiscover, startDiscoverParityApp } from "./discover-parity.ts";
 import { startServer } from "./server.ts";
 import { type InboxDraft, recordInboxDocuments } from "../../../packages/library/dist/index.js";
 
@@ -82,6 +83,15 @@ const screens = [
   // The grounded research session of agent.html (#grounded): a session made grounded through the server, one answer with citations.
   { screen: "agent grounded", mockup: "agent.html", route: "#/agent", mockupHash: "#grounded" },
   { screen: "discover", mockup: "discover.html", route: "#/discover" },
+  // A search in progress, its cancelled and busy states, the session criteria and the run's Details (discover.html, T13/T14).
+  { screen: "discover progress", mockup: "discover.html", route: "#/discover/build", mockupHash: "#progress" },
+  { screen: "discover progress saved", mockup: "discover.html", route: "#/discover", mockupHash: "#progress-saved" },
+  { screen: "discover progress expand", mockup: "discover.html", route: "#/discover/sources", mockupHash: "#progress-expand" },
+  { screen: "discover cancelled", mockup: "discover.html", route: "#/discover/build", mockupHash: "#cancelled" },
+  { screen: "discover cancelled expand", mockup: "discover.html", route: "#/discover/sources", mockupHash: "#cancelled-expand" },
+  { screen: "discover busy", mockup: "discover.html", route: "#/discover/build", mockupHash: "#busy" },
+  { screen: "discover criteria", mockup: "discover.html", route: "#/discover", mockupHash: "#criteria" },
+  { screen: "discover details", mockup: "discover.html", route: "#/discover", mockupHash: "#details" },
   // The manuscript as a viewer inside Files (files-manuscript.html, ADR-0060 U2): the dock on Proposals, the \cite{ list open, and the other dock tabs.
   // The Manuscript route is retired (U8): its page, manuscript.html, stays a mockup until the owner retires it, and is no longer compared.
   { screen: "files manuscript", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#proposals" },
@@ -170,6 +180,8 @@ function report(): void {
 }
 
 test.afterAll(() => report());
+const extraApps: { close(): Promise<void>; release(): void }[] = [];
+test.afterEach(async () => { for (const app of extraApps.splice(0)) { app.release(); await app.close(); } });
 
 /** The Library pages whose mockups draw the side panel's "Documents to review" row with its waiting chip (14). */
 const INBOX_PANEL = ["imports inbox", "library", "bibliometrics", "library manager", "folder import", "discover", "keyword-review", "keywords", "taxonomy", "vocabulary-map", "vocabulary migration", "reader"];
@@ -238,8 +250,17 @@ for (const pair of screens) {
   // The agent screen replays its own script, so that the session is the one agent.html draws.
   // notebook-keys.html draws the restart question, which a kernel's Restart asks: this pair has the fake kernel the e2e journeys use.
   const group = (register: () => void) => (pair.screen === "notebook-keys" ? test.describe("with a kernel", () => { test.use({ kernel: fakeKernel }); register(); }) : pair.screen === "agent" || pair.screen === "agent grounded" || pair.screen === "agent-dock-grounded" ? test.describe("agent session", () => { test.use({ agent: pair.screen === "agent" ? agentParityScript : groundedParityScript }); register(); }) : register());
-  group(() => test(`parity ${pair.screen}`, async ({ page, app, browser }, info) => {
+  group(() => test(`parity ${pair.screen}`, async ({ page, app: shared, browser }, info) => {
     let readerRoute: string | undefined;
+    // The discover states of a search in progress need providers that answer when the test says: their own app, with the discover.html project's data.
+    const discoverState = pair.screen in DISCOVER_STATES ? (pair.screen as DiscoverState) : undefined;
+    const app = discoverState === undefined ? shared : await startDiscoverParityApp();
+    if (discoverState !== undefined) {
+      extraApps.push(app as { close(): Promise<void>; release(): void });
+      seedDiscover(app, undefined, true);
+      await seedPanelCounts(app);
+      await seedInboxParity(app);
+    }
     // The vocabulary fixture imports hundreds of sources through the server before the page opens: about 2 minutes on a loaded machine, as long as the default timeout.
     if (pair.screen === "vocabulary-map") test.setTimeout(300_000);
     if (pair.screen === "keywords") {
@@ -344,6 +365,8 @@ for (const pair of screens) {
       await mockup.goto(`${server.origin}/mockups/${pair.mockup}?theme=${info.project.name}${"mockupHash" in pair ? pair.mockupHash : ""}`, { waitUntil: "networkidle" });
       // reader.html is read on its Annotations tab, where the open note's row is (the app's driver below opens that tab).
       if (pair.screen === "reader") await mockup.evaluate(() => { location.hash = "#annotations"; });
+      // The per-provider table is in stage 2, which #details leaves closed: a person opens it, in the app and in the mockup.
+      if (pair.screen === "discover details") await mockup.locator("#run-details .rd-list > li").nth(1).locator("summary").click();
       await mockup.evaluate(() => document.fonts.ready);
       const seen = await watch(page, app.origin);
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
@@ -592,6 +615,8 @@ for (const pair of screens) {
         await expect(page.getByRole("button", { name: "Save path", exact: true })).toBeEnabled();
       } else if (pair.screen === "discover") {
         await expect(page.getByRole("tab", { name: /Ask the agent/ })).toBeVisible();
+      } else if (discoverState !== undefined) {
+        await driveDiscoverParity(page, app, discoverState);
       } else if (pair.screen === "agent") {
         await openAgentParity(page);
       } else if (pair.screen === "agent grounded") {
@@ -620,7 +645,7 @@ for (const pair of screens) {
       // The close question's states share the host chrome of files-text.html#edit (same tree, tabs and status bar): they take that screen's allowances, none of their own.
       // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
       // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
-      const allowanceScreen = pair.screen.startsWith("files manuscript references ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen;
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files manuscript references ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen;
       // The close question's own entries (the dock-rail ordering, ADR-0062) sit beside the host chrome's, which it takes from files text edit.
       const entries = pair.screen.startsWith("files close unsaved ") ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);

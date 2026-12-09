@@ -907,6 +907,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "discover.saved.save": (params) => discover.savedSave(params),
     "discover.saved.remove": (params) => discover.savedRemove(params),
     "discover.saved.run": (params) => discover.savedRun(params, discover.search),
+    "discover.session": (params) => discover.session(params),
     "discover.concepts": (params) => discover.concepts(params),
     "discover.ask": async (params) => {
       validateYears(params);

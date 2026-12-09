@@ -278,7 +278,8 @@ test("J7 rate limit and missing key appear in coverage instead of masquerading a
     await page.getByRole("button", { name: /^Coverage journey/ }).click();
     await expect(mode(page, "Build the query")).toHaveAttribute("aria-selected", "true", { timeout: 20_000 });
     const coverage = page.getByRole("list", { name: "Provider status", exact: true });
-    await expect(coverage).toContainText("Scopus");
+    // The builder is shown while the saved search runs (its progress strip is under it); the coverage appears when it ends.
+    await expect(coverage).toContainText("Scopus", { timeout: 20_000 });
     await expect(coverage).toContainText("Inactive: no key");
     await expect(coverage).toContainText("OpenAlex");
     await expect(coverage).toContainText(/429|rate.limit/i);

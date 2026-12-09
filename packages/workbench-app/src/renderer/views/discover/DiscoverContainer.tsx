@@ -9,11 +9,13 @@ import { BuildMode } from "./BuildMode";
 import { CitationsMode } from "./CitationsMode";
 import { publishCitations } from "./citations-store";
 import { Notice } from "./controls";
+import { ProgressStrip } from "./Progress";
 import { ProviderStatus, ResultSummary, Results } from "./SearchResults";
 import { DestinationChoice, SourcesMode } from "./SourcesMode";
 import type { Found } from "./types";
 import { useBuild } from "./useBuild";
 import { useCitations } from "./useCitations";
+import { useOperation } from "./useOperation";
 import { useSearchProgress } from "./useSearchProgress";
 import { useSources } from "./useSources";
 
@@ -59,8 +61,9 @@ export function DiscoverContainer({
 }) {
   const bridge = useBridge();
   const [mode, setMode] = useState<Mode>("ask");
-  const sources = useSources(path);
-  const build = useBuild(path, sources.destination || undefined, mode === "build");
+  const operations = useOperation();
+  const sources = useSources(path, operations);
+  const build = useBuild(path, operations, sources.destination || undefined, mode === "build");
   const runs = useRequest("discover.runs", {});
   const agentStatus = useRequest("agent.status", {});
   useEvent("providers.changed", agentStatus.reload);
@@ -149,8 +152,9 @@ export function DiscoverContainer({
   useImperativeHandle(ref, () => ({
     loadQuery,
     runSaved: async (id) => {
-      await build.runSaved(id);
+      // The strip is drawn under the builder (discover.html #progress-saved), so the builder is shown while it runs.
       setMode("build");
+      await build.runSaved(id);
     },
     judge: async (key, verdict) => {
       setError(undefined);
@@ -286,19 +290,16 @@ export function DiscoverContainer({
           error={<Notice error={error ?? runs.error ?? citations.error} />}
         />
       )}
+      <ProgressStrip operations={operations} />
       <div id={mode === "sources" ? "res-sources" : "res-main"} hidden={mode === "citations"}>
         <div className="res-bar" role="status">
           <span className="res-line">
             <span>
-              {mode === "build" && build.search.state === "running" ? (
-                "Searching…"
-              ) : (
-                <ResultSummary
-                  works={works}
-                  sources={mode === "sources"}
-                  seeds={sources.expansion?.seeds ?? sources.seeds}
-                />
-              )}
+              <ResultSummary
+                works={works}
+                sources={mode === "sources"}
+                seeds={sources.expansion?.seeds ?? sources.seeds}
+              />
               {hidden.length > 0 && (
                 <>
                   {" · "}

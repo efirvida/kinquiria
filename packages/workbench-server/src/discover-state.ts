@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { type CredentialStore, type HttpClient, parseQuery } from "@kinquiria/discovery";
 import {
   acceptCandidateOf,
+  allJudgments,
   checkDiscoverWorkspace,
   DISCOVER_DIRECTORY,
   DISCOVERY_PROVIDERS,
@@ -23,6 +24,7 @@ import {
   readJudgment,
   readRun,
   readSavedSearch,
+  readSessionConstraints,
   readWork,
   recordExpansion,
   recordRun,
@@ -31,6 +33,7 @@ import {
   type StoredWork,
   saveSavedSearch,
   updateSavedSearch,
+  validateRunSessionId,
 } from "@kinquiria/harness";
 import { LibraryCatalog } from "@kinquiria/library";
 import { NO_KEY_REASON, openAlexKey } from "./citations.js";
@@ -299,14 +302,21 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       origin: run.origin,
       ...(run.question === undefined ? {} : { question: run.question }),
       ...(run.model === undefined ? {} : { model: run.model }),
+      ...(run.doiChecks === undefined ? {} : { doiChecks: run.doiChecks }),
       queries: run.queries.map(({ keys, coverage, ...query }) => ({
         ...query,
-        coverage: coverage.map(({ provider, status, returned, detail }) => ({
-          provider,
-          status,
-          ...(returned === undefined ? {} : { returned }),
-          ...(detail === undefined ? {} : { detail }),
-        })),
+        coverage: coverage.map(
+          ({ provider, status, returned, detail, requested, kept, omitted, total }) => ({
+            provider,
+            status,
+            ...(returned === undefined ? {} : { returned }),
+            ...(detail === undefined ? {} : { detail }),
+            ...(requested === undefined ? {} : { requested }),
+            ...(kept === undefined ? {} : { kept }),
+            ...(omitted === undefined ? {} : { omitted }),
+            ...(total === undefined ? {} : { total }),
+          }),
+        ),
         count: keys.length,
       })),
       found: run.keys.length,
@@ -427,6 +437,36 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       return { cancelled: true };
     },
     progress: options.progress,
+    /** What the person set for an agent session, and how many of its works the agent has screened. */
+    session({
+      sessionId,
+    }: Methods["discover.session"]["params"]): Methods["discover.session"]["result"] {
+      try {
+        validateRunSessionId(sessionId);
+      } catch (error) {
+        throw new InvalidParams(error instanceof Error ? error.message : "invalid sessionId");
+      }
+      return checked(() => {
+        const stored = readSessionConstraints(workspace, sessionId);
+        const judgments = allJudgments(workspace);
+        const screened = new Set<string>();
+        for (const run of listRuns(workspace))
+          if (run.sessionId === sessionId)
+            for (const key of run.keys)
+              if (judgments.get(key)?.agent !== undefined) screened.add(key);
+        return {
+          screened: screened.size,
+          ...(stored?.include === undefined ? {} : { include: stored.include }),
+          ...(stored?.exclude === undefined ? {} : { exclude: stored.exclude }),
+          ...(stored?.screenLimit === undefined || stored.screenLimit === 0
+            ? {}
+            : { screenLimit: stored.screenLimit }),
+          ...(stored?.providers === undefined ? {} : { providers: [...stored.providers] }),
+          ...(stored?.yearFrom === undefined ? {} : { yearFrom: stored.yearFrom }),
+          ...(stored?.yearTo === undefined ? {} : { yearTo: stored.yearTo }),
+        };
+      });
+    },
     sessionRun(sessionId: string) {
       return checked(() => {
         const runs = listRuns(workspace)
@@ -545,6 +585,13 @@ export function createDiscoverState(options: DiscoverStateOptions) {
                     }),
                 }),
           });
+          // The walk records what it had when it was stopped; a cancelled call keeps nothing.
+          if (operation.signal?.aborted) {
+            rmSync(join(workspace, DISCOVER_DIRECTORY, "expansions", `${expansion.id}.json`), {
+              force: true,
+            });
+            throw cancelled();
+          }
           options.changed({ expansionId: expansion.id });
           return expansionResult(expansion);
         } finally {
