@@ -101,6 +101,14 @@ mockup page from the owner (list in the final report).
 - The summaries of `discover_import` and `discover_expand` carry `inLibrary` as `discover_run`/`discover_get` do.
 - A merged `openAccess`/`retracted` conflict records which provider said what.
 
+### T13 mockup pages for what the app could not draw (owner, 2026-12-09: "las maquetas que faltan puedes desarrollarlas siempre que conserven el estilo general de la aplicacion")
+- In `docs/design/mockups/discover.html` (+ `discover.css`), in the existing style and patterns, nothing new in look:
+  (a) a search in progress: per-provider progress (returned so far, total when known, status) and a Cancel control,
+      for a person's search, a saved search and an expansion; the cancelled and the "busy" (4 running) states;
+  (b) the inclusion/exclusion criteria and the screen limit of an agent session, where the person sees that session's run;
+  (c) in the run's Details, per provider: requested, returned, kept, omitted, total, and the DOI checks.
+- Then the app implements them (CLAUDE.md rules 1-2), as a separate unit.
+
 ## Log
 T1 baseline: packages/discovery 163 pass, 0 fail (before any edit).
 T1 RED: new src/true-counts.test.ts with types stubbed, no behaviour: 12 pass / 28 fail (40 tests).
