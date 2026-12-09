@@ -61,6 +61,7 @@ const isAgent = (name: string) =>
   name === "references.create" ||
   name === "discover.ask" ||
   name === "discover.reassess" ||
+  name === "discover.screenExpansion" ||
   name === "keywords.variants.ask" ||
   name === "keywords.infer.ask" ||
   name === "keywords.groupings.ask" ||
@@ -876,6 +877,7 @@ test("every agent method's real response and every agent event pass the protocol
       exclude: "wind turbines",
     });
     await exercise("discover.reassess", { key: "doi:10.1/x", question: "Which papers?" });
+    await exercise("discover.screenExpansion", { expansionId: "E-0001", question: "Which papers?" });
     await exercise("keywords.variants.ask", { normalForm: "solver" });
     await exercise("keywords.infer.ask", {});
     await exercise("keywords.groupings.ask", {});

@@ -69,6 +69,22 @@ function refinement(options: Methods["discover.ask"]["params"], sessionId: strin
   ];
 }
 
+/** The candidates of one expansion screened by independent judges: one tool call, counts back, proposals only. */
+export function buildScreenExpansionPrompt(
+  workspace: string,
+  options: Methods["discover.screenExpansion"]["params"],
+): string {
+  return [
+    `Research question: ${options.question}`,
+    `Use this absolute project directory as workspace: ${workspace}`,
+    `Screen the candidates of the expansion ${JSON.stringify(options.expansionId)}.`,
+    "The tool discover_screen is already available: call it directly. Do NOT call capability_describe or capability_search for it, and never ask the person to send another message to continue.",
+    `Call discover_screen exactly once, with expansionId ${JSON.stringify(options.expansionId)} (no runId) and the research question above. Do not run a search, do not expand again and do not judge any work yourself with discover_judge.`,
+    "Never import and never accept a candidate: importing and accepting are the person's actions in the app.",
+    "Finally summarise the counts the tool returned (screened, relevant, not relevant, unclear, failed, left over) and say these are proposals, not the person's judgments.",
+  ].join("\n");
+}
+
 /** One work judged again now that its abstract can be read: one reader, one work, one proposal. */
 export function buildReassessPrompt(
   workspace: string,

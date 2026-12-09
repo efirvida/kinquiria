@@ -13,6 +13,7 @@ import {
   allJudgments,
   judge,
   listRuns,
+  readExpansion,
   readJudgment,
   readRun,
   readSessionConstraints,
@@ -45,7 +46,9 @@ const SILENT_LIMIT = 4;
 
 export interface ScreenRequest {
   readonly workspace: string;
-  readonly runId: string;
+  /** Exactly one of `runId` and `expansionId`: the works are a run's, or an expansion's candidates. */
+  readonly runId?: string;
+  readonly expansionId?: string;
   readonly question: string;
   /** Most works to judge in this call; 0 or absent means every work of the run that needs one. */
   readonly limit?: number;
@@ -61,7 +64,10 @@ export interface ScreenRequest {
 }
 
 export interface ScreenResult {
-  readonly runId: string;
+  /** The run screened; absent when an expansion's candidates were. */
+  readonly runId?: string;
+  /** The expansion whose candidates were screened; absent for a run. */
+  readonly expansionId?: string;
   readonly judged: number;
   readonly relevant: number;
   readonly notRelevant: number;
@@ -191,8 +197,18 @@ export async function screenRun(
   },
 ): Promise<ScreenResult> {
   checkDiscoverWorkspace(request.workspace);
-  const run = readRun(request.workspace, request.runId);
-  if (run === undefined) throw new Error(`unknown run: ${request.runId}`);
+  if ((request.runId === undefined) === (request.expansionId === undefined))
+    throw new Error("give exactly one of runId or expansionId");
+  let source: { readonly id: string; readonly keys: readonly string[] };
+  if (request.runId !== undefined) {
+    const run = readRun(request.workspace, request.runId);
+    if (run === undefined) throw new Error(`unknown run: ${request.runId}`);
+    source = run;
+  } else {
+    const expansion = readExpansion(request.workspace, request.expansionId as string);
+    if (expansion === undefined) throw new Error(`unknown expansion: ${request.expansionId}`);
+    source = { id: expansion.id, keys: expansion.candidates.map((candidate) => candidate.key) };
+  }
   const concurrency = request.concurrency ?? 4;
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8)
     throw new Error("concurrency must be an integer from 1 to 8");
@@ -202,7 +218,7 @@ export async function screenRun(
 
   let skipped = 0;
   const todo: string[] = [];
-  for (const key of run.keys) {
+  for (const key of source.keys) {
     const record = readJudgment(request.workspace, key);
     if (record?.person !== undefined || (record?.agent !== undefined && request.redo !== true)) {
       skipped += 1;
@@ -335,7 +351,7 @@ export async function screenRun(
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, batch.length) }, worker));
   return {
-    runId: run.id,
+    ...(request.runId === undefined ? { expansionId: source.id } : { runId: source.id }),
     ...out,
     skipped,
     remaining: pending - batch.length,

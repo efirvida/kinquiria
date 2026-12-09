@@ -7,7 +7,7 @@ import { startServer } from "./server.ts";
 const dock = (page: Page) => page.getByRole("complementary", { name: "Dock", exact: true });
 const SHOTS = "/tmp/claude-shots";
 
-test.describe("T7 controls the mockup draws: re-assess, screen candidates, run details", () => {
+test.describe("T7/T8 controls the mockup draws: re-assess, screen candidates, run details", () => {
   test.use({ agent: { version: 1, steps: [{ action: "prompt", text: "*" }, { action: "event", event: { type: "text", text: "Assessed again." } }] } as never });
 
   test("Re-assess with abstract starts one agent task for the selected work and follows it in the dock", async ({ page, app }) => {
@@ -28,13 +28,20 @@ test.describe("T7 controls the mockup draws: re-assess, screen candidates, run d
     await expect(dock(page)).not.toContainText("Use this absolute project directory");
   });
 
-  test("Ask the agent to screen stays unavailable, with the reason in words", async ({ page, app }) => {
+  test("Ask the agent to screen starts one agent task for the expansion and follows it in the dock", async ({ page, app }) => {
     seedDiscover(app);
     await openApp(page, app, "#/discover/sources");
     const screen = page.getByRole("button", { name: "Ask the agent to screen", exact: true });
     await expect(screen).toBeVisible();
-    await expect(screen).toHaveAttribute("aria-disabled", "true");
-    await expect(screen).toHaveAttribute("title", /no server method.*cannot yet screen the candidates of an expansion/);
+    await expect(screen).not.toHaveAttribute("aria-disabled", "true");
+    const before = (await app.call("agent.sessions", {}) as { sessions: unknown[] }).sessions.length;
+    await screen.click();
+    await expect(dock(page).getByRole("tab", { name: "Agent", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(dock(page).getByText("Assessed again.", { exact: true })).toBeVisible();
+    const sessions = (await app.call("agent.sessions", {}) as { sessions: unknown[] }).sessions;
+    expect(sessions.length).toBe(before + 1);
+    await expect(dock(page)).not.toContainText("Use this absolute project directory");
+    await expect(dock(page)).toContainText("Screen the candidates of E-");
   });
 
   test("Details of the last run opens the stages in the dock", async ({ page, app }) => {
@@ -77,7 +84,10 @@ test.describe("T7 controls the mockup draws: re-assess, screen candidates, run d
       // Screen: the expansion candidates and their bar.
       await page.getByRole("tablist", { name: "How to search" }).getByRole("tab", { name: /^From sources/ }).click();
       await open("#sources");
+      await mockup.getByRole("tablist", { name: "How to search" }).getByRole("tab", { name: /^From sources/ }).click();
       await shoot("screen", page);
+      await page.screenshot({ path: `${SHOTS}/t8-screen-app-${theme}.png` });
+      await mockup.screenshot({ path: `${SHOTS}/t8-screen-mockup-${theme}.png` });
       // Details: the stages in the dock.
       await page.getByRole("tablist", { name: "How to search" }).getByRole("tab", { name: /^Ask the agent/ }).click();
       await page.getByRole("button", { name: "Details", exact: true }).click();
@@ -86,4 +96,12 @@ test.describe("T7 controls the mockup draws: re-assess, screen candidates, run d
       expect(blocked).toEqual([]);
     } finally { await context.close(); await server.close(); }
   });
+});
+
+test("Ask the agent to screen is unavailable with the agent's reason when no agent is connected", async ({ page, app }) => {
+  seedDiscover(app);
+  await openApp(page, app, "#/discover/sources");
+  const screen = page.getByRole("button", { name: "Ask the agent to screen", exact: true });
+  await expect(screen).toHaveAttribute("aria-disabled", "true");
+  await expect(screen).toHaveAttribute("title", /Agent unavailable: No agent is connected/);
 });

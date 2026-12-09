@@ -260,3 +260,64 @@ test("a model that never answers stops the screening with a reason, not after a 
   );
   assert.ok(calls < 30, `stopped early after ${calls} calls`);
 });
+
+test("an expansion's candidates are screened, each by its own judge, and a run id is not needed", async () => {
+  const { recordExpansion } = await import("./discover-store.js");
+  const dir = await workspace();
+  const run = seed(dir, [
+    { title: "Alpha cand", abstract: "About alpha." },
+    { title: "Beta cand", abstract: "About beta." },
+    { title: "Gamma cand" },
+  ]);
+  const expansion = recordExpansion(dir, {
+    ts: TS,
+    direction: "both",
+    depth: 1,
+    budget: 10,
+    used: 1,
+    seeds: 1,
+    stoppedBy: "done",
+    candidates: run.keys.slice(0, 2).map((key) => ({ key, citedBy: 1, cites: 0, depth: 1 })),
+  });
+  const seen: string[] = [];
+  const complete: Complete = async (_s, user) => {
+    seen.push(user);
+    return answer("relevant");
+  };
+  const result = await screenRun(
+    { workspace: dir, expansionId: expansion.id, question: "Which?", limit: 1 },
+    { complete },
+  );
+  assert.equal(result.judged, 1);
+  assert.equal(result.remaining, 1);
+  assert.equal(result.expansionId, expansion.id);
+  const rest = await screenRun(
+    { workspace: dir, expansionId: expansion.id, question: "Which?" },
+    { complete },
+  );
+  assert.equal(rest.judged, 1);
+  assert.equal(rest.skipped, 1);
+  assert.equal(seen.length, 2);
+  for (const user of seen) assert.ok(!user.includes("Gamma"), "only the candidates are judged");
+  for (const user of seen) assert.equal(["Alpha", "Beta"].filter((t) => user.includes(t)).length, 1);
+  assert.ok(readJudgment(dir, run.keys[0] as string)?.agent);
+  assert.equal(readJudgment(dir, run.keys[2] as string), undefined);
+});
+
+test("exactly one of runId and expansionId is required, and an unknown expansion is an error", async () => {
+  const dir = await workspace();
+  const run = seed(dir, [{ title: "A" }]);
+  const complete: Complete = async () => answer("relevant");
+  await assert.rejects(
+    screenRun({ workspace: dir, question: "q" }, { complete }),
+    /exactly one of runId or expansionId/,
+  );
+  await assert.rejects(
+    screenRun({ workspace: dir, runId: run.id, expansionId: "E-0001", question: "q" }, { complete }),
+    /exactly one of runId or expansionId/,
+  );
+  await assert.rejects(
+    screenRun({ workspace: dir, expansionId: "E-0009", question: "q" }, { complete }),
+    /unknown expansion/,
+  );
+});

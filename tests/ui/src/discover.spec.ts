@@ -161,7 +161,7 @@ test("Discover imports a search result into the writable destination and marks i
   expect(stored.results[0]?.library).toMatchObject({ libraryId: "thesis" });
 });
 
-test("Discover sources keep the library choice, candidate accept and unavailable screening control", async ({ page, app }) => {
+test("Discover sources keep the library choice, candidate accept and screening control that waits for an agent", async ({ page, app }) => {
   seedDiscover(app);
   await openApp(page, app, "#/discover/sources");
   await page.getByRole("button", { name: "change", exact: true }).click();
@@ -170,7 +170,7 @@ test("Discover sources keep the library choice, candidate accept and unavailable
   await page.keyboard.press("Escape");
   const screen = page.getByRole("button", { name: "Ask the agent to screen", exact: true });
   await expect(screen).toHaveAttribute("aria-disabled", "true");
-  await expect(screen).toHaveAttribute("title", /no server method/);
+  await expect(screen).toHaveAttribute("title", /Agent unavailable: No agent is connected/);
   const row = page.getByRole("table", { name: "Expansion candidates", exact: true }).getByRole("row").nth(1);
   await expect(row.locator(".seed")).toContainText("9 cite it");
   await row.getByRole("button", { name: "Accept", exact: true }).click();

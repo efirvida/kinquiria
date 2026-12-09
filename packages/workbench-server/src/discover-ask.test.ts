@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { askConstraints, buildAskPrompt, buildReassessPrompt } from "./discover-ask.js";
+import {
+  askConstraints,
+  buildAskPrompt,
+  buildReassessPrompt,
+  buildScreenExpansionPrompt,
+} from "./discover-ask.js";
 
 test("Ask prompt declares workspace, options, lazy capabilities and the person-only import rule", () => {
   const prompt = buildAskPrompt(
@@ -125,4 +130,11 @@ test("re-assess names one work, reads its abstract and records one proposal with
   ])
     assert.ok(prompt.includes(text), text);
   assert.ok(!prompt.includes("discover_screen") && !prompt.includes("discover_run"));
+});
+
+test("screening an expansion calls discover_screen once with the expansion id and never imports", () => {
+  const prompt = buildScreenExpansionPrompt("/p", { expansionId: "E-0003", question: "Which models?" });
+  for (const text of ["/p", "Which models?", '"E-0003"', "discover_screen", "exactly once", "Never import", "never accept", "proposals"])
+    assert.ok(prompt.includes(text), text);
+  assert.ok(!prompt.includes("runId \"") && !prompt.includes("discover_run"));
 });

@@ -62,6 +62,8 @@ export function DiscoverContainer({
   const sources = useSources(path);
   const build = useBuild(path, sources.destination || undefined, mode === "build");
   const runs = useRequest("discover.runs", {});
+  const agentStatus = useRequest("agent.status", {});
+  useEvent("providers.changed", agentStatus.reload);
   const refreshRuns = () => runs.reload();
   useEvent("discover.changed", refreshRuns);
   useEvent("agent.state", refreshRuns);
@@ -118,6 +120,31 @@ export function DiscoverContainer({
     // A refusal is shown in the builder's existing notice without changing any builder state.
     setMode("build");
     return loaded;
+  };
+  // The agent screens the candidates of the shown expansion; the person's question is the last agent run's.
+  const agentReason =
+    agentStatus.data?.available === false
+      ? (agentStatus.data.reason ?? "No agent is connected.")
+      : undefined;
+  const screenExpansion = async () => {
+    const expansionId = sources.expansion?.id;
+    const question = lastAgent?.question ?? sorted[0]?.question;
+    if (!expansionId) {
+      setError("There is no expansion to screen yet: expand from your sources first.");
+      return;
+    }
+    if (!question) {
+      setError("The research question of this project is not known: ask the agent first.");
+      return;
+    }
+    setError(undefined);
+    try {
+      const result = await bridge.request("discover.screenExpansion", { expansionId, question });
+      onSession?.(result.sessionId);
+      onOpenDetails?.();
+    } catch (failure) {
+      setError(messageOf(failure));
+    }
   };
   useImperativeHandle(ref, () => ({
     loadQuery,
@@ -295,9 +322,10 @@ export function DiscoverContainer({
               <button
                 className="btn btn-ghost btn-sm btn-ask"
                 type="button"
-                {...unavailable(
-                  "Candidate screening has no server method: screening works on a search run, and the harness cannot yet screen the candidates of an expansion.",
-                )}
+                {...(agentReason ? unavailable(`Agent unavailable: ${agentReason}`) : {})}
+                onClick={() => {
+                  if (!agentReason) void screenExpansion();
+                }}
               >
                 <Icon name="sparkle" />
                 Ask the agent to screen

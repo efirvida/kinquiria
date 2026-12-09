@@ -16,7 +16,12 @@ import { createAnnotationsService } from "./annotations.js";
 import { createCitationsService } from "./citations.js";
 import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
-import { askConstraints, buildAskPrompt, buildReassessPrompt } from "./discover-ask.js";
+import {
+  askConstraints,
+  buildAskPrompt,
+  buildReassessPrompt,
+  buildScreenExpansionPrompt,
+} from "./discover-ask.js";
 import { validateKeys, validateYears } from "./discover-state.js";
 import { createDocumentService } from "./documents.js";
 import {
@@ -926,6 +931,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         sessionId: created.sessionId,
         text: buildReassessPrompt(resolve(options.projectDir), params),
         shown: `Assess again with its abstract: ${params.key}`,
+      });
+      return created;
+    },
+    "discover.screenExpansion": async (params) => {
+      if (!/^E-\d{4,}$/.test(params.expansionId))
+        throw new MethodError("invalid_params", "That is not an expansion id.");
+      const status = agent.status();
+      if (!status.available)
+        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+      const created = await agent.create({ kind: "literature" });
+      agent.prompt({
+        sessionId: created.sessionId,
+        text: buildScreenExpansionPrompt(resolve(options.projectDir), params),
+        shown: `Screen the candidates of ${params.expansionId}`,
       });
       return created;
     },

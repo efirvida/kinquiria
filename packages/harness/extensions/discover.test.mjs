@@ -529,3 +529,25 @@ test("discover_run validates and retains a session label without granting it aut
   assert.equal(registered.get("discover_run").parameters.properties.sessionId.pattern, "^s\\d+$");
   assert.equal(registered.get("discover_run").parameters.required.includes("sessionId"), false);
 });
+
+test("discover_screen takes an expansion id and exactly one of run or expansion", async t => {
+  const workspace = scratch(t);
+  const run = record(workspace, [work(1), work(2)]);
+  const expansion = h.recordExpansion(workspace, { ts, direction: "both", depth: 1, budget: 1, used: 1, seeds: 1, stoppedBy: "done", candidates: [{ key: run.keys[1], citedBy: 1, cites: 0, depth: 1 }] });
+  const registered = await tools(workspace, { get: async () => ok([]) });
+  const prompts = [];
+  const ctx = {
+    model: { id: "test-model", provider: "p", maxTokens: 1000 },
+    modelRegistry: { streamSimple: (_model, request) => ({ result: async () => {
+      prompts.push(request.messages[0].content[0].text);
+      return { stopReason: "stop", content: [{ type: "text", text: JSON.stringify({ verdict: "unclear", reason: "r" }) }] };
+    } }) },
+  };
+  const out = await execute(registered, "discover_screen", { workspace, expansionId: expansion.id, question: "q" }, ctx);
+  assert.equal(out.judged, 1);
+  assert.equal(out.expansionId, expansion.id);
+  assert.equal(prompts.length, 1);
+  assert.ok(prompts[0].includes("Paper 2"));
+  await assert.rejects(execute(registered, "discover_screen", { workspace, question: "q" }, ctx), /exactly one/);
+  await assert.rejects(execute(registered, "discover_screen", { workspace, runId: run.id, expansionId: expansion.id, question: "q" }, ctx), /exactly one/);
+});

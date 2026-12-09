@@ -1888,6 +1888,11 @@ export const METHODS = {
     params: object({ key: nonEmpty(), question: nonEmpty() }),
     result: object({ sessionId: nonEmpty() }),
   },
+  /** Starts an agent task: screen the candidates of one expansion, one blind judge each. Proposals only. */
+  "discover.screenExpansion": {
+    params: object({ expansionId: nonEmpty(), question: nonEmpty() }),
+    result: object({ sessionId: nonEmpty() }),
+  },
   "files.tree": {
     params: object({}, { dir: str(), includeHidden: bool() }),
     result: object({ entries: array(fileEntry), vcs: oneOf(["git", "none"]) }),
