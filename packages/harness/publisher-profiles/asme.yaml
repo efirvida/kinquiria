@@ -1,4 +1,4 @@
-# ASME Digital Collection (ADR-0070). Not verified live yet. No address template: the page's own citation_pdf_url is used.
+# ASME Digital Collection (ADR-0070). Verified live 2026-12-09 (spacing kept the crawl governor away; 1 open article stored). No address template: the page's own citation_pdf_url is used.
 # Its crawl governor shows a captcha after quick requests (live run 2), so requests are spaced.
 id: asme
 name: ASME
