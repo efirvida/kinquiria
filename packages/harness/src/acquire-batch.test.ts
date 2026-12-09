@@ -367,3 +367,98 @@ test("a work held up by a robot check goes on once the person passes it, through
   assert.deepEqual(shown, ["https://doi.org/10.1000/doi"]);
   assert.equal(result.results[0]?.outcome, "stored", JSON.stringify(result.results));
 });
+
+const checkPage = {
+  status: 403,
+  headers: {},
+  body: "<title>Just a moment...</title><script src='/cdn-cgi/challenge-platform/x'></script>",
+};
+const emptyEuropePmc = {
+  "www.ebi.ac.uk/europepmc/webservices/rest/search": {
+    status: 200,
+    headers: {},
+    body: JSON.stringify({ resultList: { result: [] } }),
+  },
+};
+
+test("the article's PDF on another host than the passed page is fetched through the session the person passed (ADR-0028 d.4)", async () => {
+  const plain = recordedHttp({
+    ...emptyEuropePmc,
+    "doi.org": checkPage,
+    "assets.example": checkPage,
+  });
+  const pdf = Buffer.from("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n");
+  const page = recordedHttp({
+    "doi.org/10.1000/doi": {
+      status: 200,
+      headers: {},
+      body: '<meta name="citation_pdf_url" content="https://assets.example/pdf/a.pdf">',
+    },
+    "assets.example/pdf": { status: 200, headers: {}, body: "", bytes: pdf },
+  });
+  let passed = false;
+  const asked: string[] = [];
+  const browserHttp: typeof page = {
+    get: (url, init) => {
+      asked.push(url);
+      return passed ? page.get(url, init) : Promise.resolve(checkPage);
+    },
+    getBytes: (url, init) => {
+      asked.push(url);
+      return passed
+        ? (page.getBytes as NonNullable<typeof page.getBytes>)(url, init)
+        : Promise.resolve(checkPage);
+    },
+  };
+  const gate = new SiteGate({
+    http: browserHttp,
+    async challenge() {
+      passed = true;
+      return "passed";
+    },
+  });
+  const result = await runAcquisition(
+    { ...options(), sourceIds: ["S-0005"], includeUnknown: true, maxSources: 1 },
+    { ...context(plain), gate },
+  );
+  assert.equal(result.results[0]?.outcome, "stored", JSON.stringify(result.results));
+  assert.ok(asked.includes("https://assets.example/pdf/a.pdf"), asked.join(" "));
+});
+
+test("a PDF linked from a page of a site the person did not pass stays plain, and is blocked", async () => {
+  const plain = recordedHttp({
+    ...emptyEuropePmc,
+    "doi.org/10.1000/doi": {
+      status: 200,
+      headers: {},
+      body: '<meta name="citation_pdf_url" content="https://assets.example/pdf/a.pdf">',
+    },
+    "assets.example": checkPage,
+  });
+  const asked: string[] = [];
+  const gate = new SiteGate({
+    http: {
+      get: async (url) => {
+        asked.push(url);
+        return checkPage;
+      },
+      getBytes: async (url) => {
+        asked.push(url);
+        return checkPage;
+      },
+    },
+    async challenge() {
+      return "passed";
+    },
+  });
+  // A different site was passed earlier in the pass; that gives nothing to this one.
+  await gate.blocked("https://elsewhere.example/x");
+  asked.length = 0;
+  const result = await runAcquisition(
+    { ...options(), sourceIds: ["S-0005"], includeUnknown: true, maxSources: 1 },
+    { ...context(plain), gate },
+  );
+  assert.equal(result.results[0]?.outcome, "open_it_yourself", JSON.stringify(result.results));
+  assert.equal(result.results[0]?.blocked?.url, "https://assets.example/pdf/a.pdf");
+  assert.deepEqual(asked, []);
+});

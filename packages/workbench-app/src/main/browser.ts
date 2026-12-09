@@ -10,12 +10,20 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { type BrowserHost, serveBrowser, showsCheck } from "@kinquiria/workbench-server/browser";
+import {
+  type BrowserHost,
+  ClearLooks,
+  type Look,
+  readPage,
+  serveBrowser,
+} from "@kinquiria/workbench-server/browser";
 import { type BaseWindow, BrowserWindow, MessageChannelMain, session } from "electron";
 
 const PARTITION = "persist:fulltexts";
 /** How often the window looks whether the check is passed; it reads the page, it does not touch it. */
 const LOOK_EVERY_MS = 1000;
+/** The hidden page is looked at this often until it shows no check. */
+const READ_EVERY_MS = 500;
 let windows: Promise<unknown> = Promise.resolve();
 /** Hidden page loads and downloads at a time; the server's own limits stay below this anyway. */
 const SLOTS = 2;
@@ -33,9 +41,9 @@ export function browserHost(parent: BaseWindow): BrowserHost {
   return {
     // As a browser asks, not as a script: a check's pass holds for page loads and downloads, and
     // a check page refuses script-style requests even once passed (observed on Wiley, 2026-10-27).
-    fetch(url, binary, _headers, signal) {
+    fetch(url, binary, _headers, signal, afterPass) {
       return withSlot<Awaited<ReturnType<BrowserHost["fetch"]>>>(() =>
-        binary ? download(url, signal) : navigate(url, signal),
+        binary ? download(url, signal) : navigate(url, signal, afterPass === true),
       );
     },
 
@@ -60,10 +68,13 @@ export function browserHost(parent: BaseWindow): BrowserHost {
   }
 
   /**
-   * Load a page in a hidden window of the session and read it as it arrives. It does not wait for
-   * a check on the page to resolve itself: a check is returned as it is, for the person to see.
+   * Load a page in a hidden window of the session and read it at dom-ready, as it is: a check is
+   * returned as a check, for the person's window. Only when the server says the person has passed
+   * this site (`afterPass`) is the page given up to ten seconds to clear (two clear looks, as in
+   * the visible window), for the redirect interstitial that follows a pass. It only looks: it
+   * never touches the page, and never waits out a check on a site not passed.
    */
-  function navigate(url: string, signal: AbortSignal) {
+  function navigate(url: string, signal: AbortSignal, afterPass: boolean) {
     return new Promise<{
       status: number;
       url: string;
@@ -87,16 +98,24 @@ export function browserHost(parent: BaseWindow): BrowserHost {
           reject(error);
           return;
         }
-        void page.webContents
-          .executeJavaScript("document.documentElement.outerHTML", true)
-          .then((body: unknown) =>
+        const lookAtPage = async (): Promise<Look | undefined> => {
+          if (page.isDestroyed()) return undefined;
+          const html: unknown = await page.webContents.executeJavaScript(
+            "document.documentElement.outerHTML",
+            true,
+          );
+          return typeof html === "string" ? { html, url: page.webContents.getURL() } : undefined;
+        };
+        void readPage(lookAtPage, { afterPass, everyMs: READ_EVERY_MS, signal })
+          .then((read) => {
+            if (read === undefined) throw new Error("the page could not be read");
             resolve({
               status: status || 200,
-              url: page.webContents.getURL(),
+              url: read.page.url,
               headers: {},
-              body: typeof body === "string" ? body : "",
-            }),
-          )
+              body: read.page.html,
+            });
+          })
           .catch((failure: unknown) =>
             reject(failure instanceof Error ? failure : new Error(String(failure))),
           )
@@ -207,15 +226,14 @@ export function browserHost(parent: BaseWindow): BrowserHost {
       signal.addEventListener("abort", () => settle("skipped"), { once: true });
       // Pages with adverts may never finish loading: look whenever a page is there, and take the
       // check as passed after two looks in a row that show none (not a flash between pages).
-      let clear = 0;
+      const clear = new ClearLooks();
       const look = setInterval(() => {
         if (window.isDestroyed() || !loaded) return;
         void window.webContents
           .executeJavaScript("document.documentElement.outerHTML", true)
           .then((html: unknown) => {
             if (typeof html !== "string") return;
-            clear = showsCheck(html, window.webContents.getURL()) ? 0 : clear + 1;
-            if (clear >= 2) settle("passed");
+            if (clear.see({ html, url: window.webContents.getURL() })) settle("passed");
           })
           .catch(() => undefined);
       }, LOOK_EVERY_MS);

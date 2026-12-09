@@ -18,6 +18,11 @@ export interface BrowserSession {
   /** Requests through the browser's session: its cookies and its own user agent. */
   readonly http: HttpClient;
   /**
+   * The same session, asked for a site the person has passed: the page it answers may be the
+   * interstitial that follows a pass, which is given a short time to clear. Absent: `http`.
+   */
+  readonly afterPass?: HttpClient;
+  /**
    * Show the page in a visible window for the person. Resolves "passed" when the page no longer
    * shows a check, "skipped" when they close the window; aborting closes it.
    */
@@ -74,6 +79,11 @@ let windows: Promise<unknown> = Promise.resolve();
 
 export class SiteGate {
   readonly #sites = new Map<string, Site>();
+  /**
+   * Addresses a passed site pointed to as an article's full text, or redirected to: exact URL to
+   * the host of the passed site that gave it. Never a host, never a registrable domain.
+   */
+  readonly #granted = new Map<string, string>();
 
   constructor(
     private readonly browser: BrowserSession,
@@ -181,6 +191,23 @@ export class SiteGate {
     return status === "passed";
   }
 
+  /**
+   * A page the passed site `origin` answered: the full-text addresses it links to, and the address
+   * it redirected to, are that site's to reach through the same session.
+   */
+  #learn(origin: string, url: string, answer: HttpResponse): void {
+    const grant = (target: string) => {
+      if (this.#granted.has(target)) return;
+      this.#granted.set(target, origin);
+      trace("grant", { origin, from: url, url: target });
+    };
+    const at = answer.url ?? url;
+    if (at !== url) grant(at);
+    if (answer.status >= 400 || answer.body === "") return;
+    const page = readLandingPage(answer.body, at);
+    for (const target of [...page.pdf, ...page.xml]) grant(target);
+  }
+
   /** The person skips a site: its window closes and its works end as blocked. */
   skip(host: string): void {
     const site = this.#sites.get(host.toLowerCase());
@@ -202,11 +229,20 @@ export class SiteGate {
       url: string,
       call: (client: HttpClient) => Promise<HttpResponse>,
     ): Promise<HttpResponse> => {
-      const site = this.#sites.get(hostOf(url));
+      const host = hostOf(url);
+      const site = this.#sites.get(host);
       const status = site === undefined ? undefined : await this.#wait(site, hooks);
       if (status === "skipped")
-        throw new SiteBlockedError(`${hostOf(url)} asks for a robot check, which was skipped`);
-      return call(status === "passed" ? this.browser.http : base);
+        throw new SiteBlockedError(`${host} asks for a robot check, which was skipped`);
+      // An address a passed site gave is reached with that site's session, whatever its host.
+      const origin = status === undefined ? this.#granted.get(url) : undefined;
+      const viaGrant = origin !== undefined && this.#sites.get(origin)?.status === "passed";
+      if (viaGrant) trace("granted request", { host, url, origin });
+      const viaSession = status === "passed" || viaGrant;
+      const answer = await call(viaSession ? (this.browser.afterPass ?? this.browser.http) : base);
+      if (status === "passed") this.#learn(host, url, answer);
+      else if (viaGrant) this.#learn(origin, url, answer);
+      return answer;
     };
     return {
       get: (url, init) => route(url, (client) => client.get(url, init)),

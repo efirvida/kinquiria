@@ -129,6 +129,89 @@ describe("a robot check is the person's to pass (ADR-0028 decision 4)", () => {
     );
   });
 
+  it("what a passed page links to as its full text, or redirects to, goes through the session, on any host", async () => {
+    const asked: string[] = [];
+    const page = (url: string): HttpResponse => ({
+      status: 200,
+      headers: {},
+      url: url.endsWith("/go") ? "https://files.example/landed" : url,
+      body: url.endsWith("/article")
+        ? '<meta name="citation_pdf_url" content="https://cdn.example/a.pdf">'
+        : `browser:${url}`,
+    });
+    const browser: BrowserSession = {
+      http: {
+        async get(url) {
+          asked.push(url);
+          return page(url);
+        },
+      },
+      async challenge() {
+        return "passed";
+      },
+    };
+    const gate = new SiteGate(browser);
+    await gate.blocked("https://journal.example/article");
+    const client = gate.client(plain);
+    // Not linked by any passed page: plain, as before.
+    assert.equal(
+      (await client.get("https://cdn.example/other.pdf")).body,
+      "plain:https://cdn.example/other.pdf",
+    );
+    await client.get("https://journal.example/article");
+    assert.equal(
+      (await client.get("https://cdn.example/a.pdf")).body,
+      "browser:https://cdn.example/a.pdf",
+    );
+    // Only that exact address; its host is not passed.
+    assert.equal(
+      (await client.get("https://cdn.example/b.pdf")).body,
+      "plain:https://cdn.example/b.pdf",
+    );
+    // A passed request that redirects: the address it ended on is the same session's.
+    await client.get("https://journal.example/go");
+    assert.equal(
+      (await client.get("https://files.example/landed")).body,
+      "browser:https://files.example/landed",
+    );
+    assert.equal(
+      (await client.get("https://files.example/else")).body,
+      "plain:https://files.example/else",
+    );
+  });
+
+  it("a page of a site that was not passed grants nothing", async () => {
+    const fake = fakeBrowser();
+    const gate = new SiteGate(fake.browser);
+    const linking: HttpClient = {
+      get: async () => ok('<meta name="citation_pdf_url" content="https://cdn.example/a.pdf">'),
+    };
+    const client = gate.client(linking);
+    await client.get("https://journal.example/article");
+    assert.equal((await client.get("https://cdn.example/a.pdf")).body.startsWith("<meta"), true);
+    assert.deepEqual(fake.fetched, []);
+  });
+
+  it("the first quiet try asks the plain browser; what follows the pass asks as after a pass", async () => {
+    const asked: string[] = [];
+    const via = (name: string): HttpClient => ({
+      async get(url) {
+        asked.push(`${name}:${url}`);
+        return ok("page");
+      },
+    });
+    const gate = new SiteGate({
+      http: via("quiet"),
+      afterPass: via("after"),
+      async challenge() {
+        return "passed";
+      },
+    });
+    await gate.blocked("https://journal.example/a");
+    await gate.client(plain).get("https://journal.example/b");
+    assert.deepEqual(asked, ["quiet:https://journal.example/a", "after:https://journal.example/b"]);
+  });
+
   it("a work's time limit stops counting while it waits", async () => {
     const limit = pausableLimit(30);
     limit.pause();

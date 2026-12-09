@@ -11,8 +11,12 @@ type Native = {
   request(method: "shell.openExternal", params: { url: string }): Promise<boolean>;
 };
 
-/** The words for why a site stopped the lookup: every check is one the person passes in a browser. */
-const reasonWords = (_reason: string) => "Robot check";
+/**
+ * The words for why a site stopped the lookup, from the recorded reason, in the mockup's two
+ * phrases (library.html #fta): a sign-in or a login wall, or else a robot check.
+ */
+const reasonWords = (reason: string) =>
+  /sign-?\s?in|log-?\s?in|HTTP 401/i.test(reason) ? "Sign-in page" : "Robot check";
 
 /** Get full texts (docs/design/mockups/library.html, #get-full-texts): progress, counts, and what needs the person. */
 export function FullTextsDialog({

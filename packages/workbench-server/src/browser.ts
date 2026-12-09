@@ -20,6 +20,8 @@ type Request =
       readonly url: string;
       readonly binary: boolean;
       readonly headers?: Readonly<Record<string, string>>;
+      /** The person has passed this site: the page may be the interstitial that follows. */
+      readonly afterPass?: boolean;
     }
   | { readonly id: number; readonly op: "challenge"; readonly url: string }
   | { readonly id: number; readonly op: "abort"; readonly target: number };
@@ -41,6 +43,76 @@ type Reply =
 export const showsCheck = (html: string, url: string): boolean =>
   readLandingPage(html, url).blocked !== undefined;
 
+/** A page as it was looked at: its html and the address it was at. */
+export interface Look {
+  readonly html: string;
+  readonly url: string;
+}
+
+/**
+ * The rule for "the check is gone": two looks in a row that show none, not a flash between pages.
+ * One counter for the visible window and for the hidden page.
+ */
+export class ClearLooks {
+  #clear = 0;
+  constructor(private readonly needed = 2) {}
+  /** Record a look; true once enough consecutive looks showed no check. */
+  see(look: Look | undefined): boolean {
+    this.#clear = look !== undefined && !showsCheck(look.html, look.url) ? this.#clear + 1 : 0;
+    return this.#clear >= this.needed;
+  }
+}
+
+/**
+ * Look at a page every `everyMs` until it no longer shows a check (two looks in a row), within
+ * `timeoutMs`. It only reads: it never touches the page. If the check stays, the last page seen
+ * comes back as it is, with `clear: false`, for the person to pass; nothing is solved or waited
+ * out beyond the time limit. `undefined` when no look ever read a page.
+ */
+export async function readWhenClear(
+  look: () => Promise<Look | undefined>,
+  options: { everyMs: number; timeoutMs: number; signal?: AbortSignal },
+): Promise<{ page: Look; clear: boolean } | undefined> {
+  const rule = new ClearLooks();
+  const until = Date.now() + options.timeoutMs;
+  let last: Look | undefined;
+  for (;;) {
+    const seen = await look().catch(() => undefined);
+    if (seen !== undefined) last = seen;
+    if (rule.see(seen) && last !== undefined) return { page: last, clear: true };
+    if (options.signal?.aborted || Date.now() + options.everyMs >= until)
+      return last === undefined ? undefined : { page: last, clear: false };
+    await new Promise((resolve) => setTimeout(resolve, options.everyMs));
+  }
+}
+
+/** How long the interstitial after the person's pass may take to clear. */
+export const AFTER_PASS_MS = 10_000;
+
+/**
+ * Read a hidden page. Only after the person's pass is it given time to clear (two clear looks,
+ * at most `AFTER_PASS_MS`); any other page is read once, as it is, and a check stays a check:
+ * waiting out a check is never done (ADR-0028 decision 4).
+ */
+export async function readPage(
+  look: () => Promise<Look | undefined>,
+  options: {
+    afterPass: boolean;
+    everyMs?: number;
+    timeoutMs?: number;
+    signal?: AbortSignal;
+  },
+): Promise<{ page: Look; clear: boolean } | undefined> {
+  if (options.afterPass)
+    return readWhenClear(look, {
+      everyMs: options.everyMs ?? 500,
+      timeoutMs: options.timeoutMs ?? AFTER_PASS_MS,
+      ...(options.signal ? { signal: options.signal } : {}),
+    });
+  const page = await look();
+  return page === undefined ? undefined : { page, clear: !showsCheck(page.html, page.url) };
+}
+
 /**
  * The server's side: a BrowserSession whose requests go over a port attached later (the port
  * arrives after the server is made). Until then, requests wait.
@@ -60,6 +132,7 @@ export function browserOverPort(): {
         readonly url: string;
         readonly binary: boolean;
         readonly headers?: Readonly<Record<string, string>>;
+        readonly afterPass: boolean;
       }
     | { readonly op: "challenge"; readonly url: string };
   const ask = (request: Ask, signal?: AbortSignal) =>
@@ -82,10 +155,11 @@ export function browserOverPort(): {
   const fetchOver = async (
     url: string,
     binary: boolean,
+    afterPass: boolean,
     init?: { readonly headers?: Readonly<Record<string, string>>; readonly signal?: AbortSignal },
   ) => {
     const reply = await ask(
-      { op: "fetch", url, binary, ...(init?.headers ? { headers: init.headers } : {}) },
+      { op: "fetch", url, binary, afterPass, ...(init?.headers ? { headers: init.headers } : {}) },
       init?.signal,
     );
     if (!reply.ok) throw new Error(reply.error);
@@ -100,8 +174,12 @@ export function browserOverPort(): {
   return {
     session: {
       http: {
-        get: (url, init) => fetchOver(url, false, init),
-        getBytes: (url, init) => fetchOver(url, true, init),
+        get: (url, init) => fetchOver(url, false, false, init),
+        getBytes: (url, init) => fetchOver(url, true, false, init),
+      },
+      afterPass: {
+        get: (url, init) => fetchOver(url, false, true, init),
+        getBytes: (url, init) => fetchOver(url, true, true, init),
       },
       async challenge(url, signal) {
         const reply = await ask({ op: "challenge", url }, signal);
@@ -129,6 +207,8 @@ export interface BrowserHost {
     binary: boolean,
     headers: Readonly<Record<string, string>> | undefined,
     signal: AbortSignal,
+    /** The gate says the person passed this site; only then may a page be given time to clear. */
+    afterPass?: boolean,
   ): Promise<{
     status: number;
     url: string;
@@ -153,7 +233,13 @@ export function serveBrowser(port: PortSide, host: BrowserHost): void {
     const work =
       request.op === "fetch"
         ? host
-            .fetch(request.url, request.binary, request.headers, controller.signal)
+            .fetch(
+              request.url,
+              request.binary,
+              request.headers,
+              controller.signal,
+              request.afterPass === true,
+            )
             .then((answer) => ({ id: request.id, ok: true as const, ...answer }))
         : host
             .challenge(request.url, controller.signal)

@@ -175,7 +175,11 @@ const outcomeOf = (
   attempts: AcquireResult["attempts"],
 ): { outcome: WorkOutcome; blocked?: { url: string; reason: string } } => {
   if (status === "attached") return { outcome: "stored" };
-  const block = attempts.find((a) => a.outcome === "blocked");
+  // Only where the work ended: an earlier check that the person later passed is not "open yourself".
+  // Relevant: an attempt that reached a location and judged it (not a lookup that found nothing).
+  const judged = new Set(["blocked", "stored", "not_pdf", "not_jats", "too_large"]);
+  const last = attempts.findLast((a) => judged.has(a.outcome));
+  const block = last?.outcome === "blocked" ? last : undefined;
   if (status === "not_found" && block !== undefined)
     return {
       outcome: "open_it_yourself",

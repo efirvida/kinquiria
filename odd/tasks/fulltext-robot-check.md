@@ -39,3 +39,21 @@ gives (its `citation_pdf_url`/PDF link), never a site the person did not pass.
 - P2 engine (discovery): profile matching by DOI prefix / landing host, `fullText` templates before the generic landing step, `checks` pauses for the window at once, `minIntervalMs`/`timeoutMs`, `hosts` as "that site" for the passed session; the profile id/origin/version in the attempt.
 - P3 first profiles (Elsevier/ScienceDirect, Wiley, ASME, IEEE, SSRN, Copernicus) with fixture tests; templates verified live before `verified` is set.
 - P4 live script: per profile, whether its addresses still answer.
+- 2026-12-09 U1: site-gate.ts. The gate learns, from each page it answers through the passed session, the exact
+  full-text addresses the page links to (`readLandingPage` pdf/xml) and the address a passed request ended on after a
+  redirect; a request for exactly that URL goes through the session only while the site that gave it is `passed`.
+  No host or domain rule. `outcomeOf` (acquire-batch.ts): `open_it_yourself` only when the last judged attempt
+  (blocked/stored/not_pdf/not_jats/too_large) is blocked; its reason. RED: harness 613/0 baseline; new batch test
+  "PDF on another host" failed (open_it_yourself instead of stored); after: 617/0 (+2 batch, +2 gate), extensions 143/0.
+- 2026-12-09 U2: `ClearLooks` + `readWhenClear` (workbench-server/src/browser.ts, tests fulltext-clear.test.ts, 4 tests) and
+  main/browser.ts `navigate`/`showCheck` use them. main/browser.ts imports electron: no node test can drive it. The helper
+  tests were written after the helper (not RED first). Server tests: fulltext*/browser* 16/0.
+- 2026-12-09 U3: `reasonWords` gives the mockup's "Sign-in page" for a sign-in/login/HTTP 401 reason, else "Robot check".
+  library.fulltexts.spec.ts 6/6 (light+dark); no new screenshots (copy only, markup untouched).
+- 2026-12-09 U2 ruling (parent): waiting on a page of a site NOT passed is waiting out a check (d.4). `navigate` reads at
+  dom-ready, as is, unless the gate says the site was passed: `BrowserSession.afterPass` (a second HttpClient the gate uses
+  for passed/granted routes; the quiet try uses `http`), carried over the port as `afterPass` on the fetch request and as
+  the 5th arg of `BrowserHost.fetch`; then `readPage` gives it up to 10 s (`AFTER_PASS_MS`) for two clear looks. `showCheck`
+  unchanged (two-look rule). RED: new tests failed to compile (no `afterPass`, `readPage`). GREEN: server fulltext*/browser*
+  19/0 (7 in fulltext-clear.test.ts, incl. unpassed read = 1 look, no wait; afterPass waits for clear, 10 s bound; flag
+  over the port); gate test for quiet vs after-pass client in harness.
