@@ -14,6 +14,8 @@ const present = (value: unknown): boolean =>
 export interface FieldConflict {
   readonly field: "openAccess" | "retracted";
   readonly values: readonly boolean[];
+  /** Which provider said which value, when the callers named the providers. Absent on works stored before. */
+  readonly said?: readonly { readonly provider: string; readonly value: boolean }[];
 }
 
 /** Combine descriptions, not raw payloads. First declarations win scalar ties. */
@@ -21,10 +23,11 @@ export function mergeFields(a: IngestedFields, b: IngestedFields): IngestedField
   return mergeFieldsWithConflicts(a, b).fields;
 }
 
-/** As `mergeFields`, and also lists `openAccess`/`retracted` values that disagree (a retraction from any provider still wins). */
+/** As `mergeFields`, and also lists `openAccess`/`retracted` values that disagree (a retraction from any provider still wins). With `sources` naming who gave `a` and `b`, each conflict also says who said what. */
 export function mergeFieldsWithConflicts(
   a: IngestedFields,
   b: IngestedFields,
+  sources?: { readonly a: string; readonly b: string },
 ): { fields: IngestedFields; conflicts: FieldConflict[] } {
   const conflicts: FieldConflict[] = [];
   const out: Record<string, unknown> = {};
@@ -64,7 +67,18 @@ export function mergeFieldsWithConflicts(
     if (a[field] !== undefined || b[field] !== undefined) {
       out[field] = a[field] === true || b[field] === true;
       if (a[field] !== undefined && b[field] !== undefined && a[field] !== b[field])
-        conflicts.push({ field, values: [a[field] as boolean, b[field] as boolean] });
+        conflicts.push({
+          field,
+          values: [a[field] as boolean, b[field] as boolean],
+          ...(sources === undefined
+            ? {}
+            : {
+                said: [
+                  { provider: sources.a, value: a[field] as boolean },
+                  { provider: sources.b, value: b[field] as boolean },
+                ],
+              }),
+        });
     }
 
   const authors =

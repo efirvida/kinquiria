@@ -421,13 +421,24 @@ export function saveWork(workspace: string, work: StoredWork): StoredWork {
   const combined =
     earlier === undefined
       ? mergeFieldsWithConflicts({}, incoming)
-      : mergeFieldsWithConflicts(fieldsOf(earlier), incoming);
+      : mergeFieldsWithConflicts(fieldsOf(earlier), incoming, {
+          a: (earlier.providers ?? [earlier.provider]).join("+"),
+          b: work.provider,
+        });
   const fields = combined.fields;
   const conflicts = [...(earlier?.conflicts ?? [])];
   for (const found of combined.conflicts) {
     const at = conflicts.findIndex((item) => item.field === found.field);
     const known = at < 0 ? [] : (conflicts[at]?.values ?? []);
-    const entry = { field: found.field, values: [...new Set([...known, ...found.values])] };
+    const said = [...(conflicts[at]?.said ?? [])];
+    for (const item of found.said ?? [])
+      if (!said.some((s) => s.provider === item.provider && s.value === item.value))
+        said.push(item);
+    const entry: FieldConflict = {
+      field: found.field,
+      values: [...new Set([...known, ...found.values])],
+      ...(said.length > 0 ? { said } : {}),
+    };
     if (at < 0) conflicts.push(entry);
     else conflicts[at] = entry;
   }

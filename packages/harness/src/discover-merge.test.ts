@@ -119,3 +119,20 @@ test("mergeFieldsWithConflicts lists disagreeing openAccess/retracted and keeps 
   );
   assert.deepEqual(mergeFieldsWithConflicts({ openAccess: true }, {}).conflicts, []);
 });
+
+test("a conflict records which provider said what, optional and additive", () => {
+  const { conflicts } = mergeFieldsWithConflicts(
+    { openAccess: true, retracted: false },
+    { openAccess: false, retracted: true },
+    { a: "openalex", b: "crossref" },
+  );
+  assert.deepEqual(conflicts.find((c) => c.field === "retracted")?.said, [
+    { provider: "openalex", value: false },
+    { provider: "crossref", value: true },
+  ]);
+  assert.deepEqual(conflicts.find((c) => c.field === "openAccess")?.values, [true, false]);
+  assert.equal(
+    mergeFieldsWithConflicts({ openAccess: true }, { openAccess: false }).conflicts[0]?.said,
+    undefined,
+  );
+});

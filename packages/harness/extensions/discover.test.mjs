@@ -388,6 +388,7 @@ test("Crossref-only and OpenAlex plus Crossref works need no registry request", 
 test("import refuses without a person, shows titles, respects effective exclusions and explicit overrides", async t => {
   const workspace = scratch(t);
   createLibrary({ root: join(workspace, "lib"), id: "papers", name: "Papers", ts });
+  h.writeProject(workspace, { schema: "kinquiria.project/1", project: { title: "Mine" }, library_configuration: "project-yaml/1", libraries: [{ id: "papers", root: "lib" }] });
   const run = record(workspace, [work(2), work(3)]);
   h.judge(workspace, run.keys[1], { by: "person", verdict: "not_relevant", ts });
   const registered = await tools(workspace, { get: async () => { throw Error("no network"); } });
@@ -402,6 +403,8 @@ test("import refuses without a person, shows titles, respects effective exclusio
   const accepted = await execute(registered, "discover_import", req, person);
   assert.match(message, /Paper 2/);
   assert.equal(accepted.imported.length, 1);
+  assert.equal(accepted.works.length, 1);
+  assert.deepEqual(accepted.works[0].inLibrary, { libraryId: "papers", sourceId: accepted.imported[0].sourceId });
   assert.equal(LibraryCatalog.open(join(workspace, "lib")).state.sources.length, 1);
   const override = await execute(registered, "discover_import", { ...req, includeNotRelevant: [run.keys[1]] }, person);
   assert.equal(override.imported.length, 1);
@@ -416,6 +419,7 @@ test("expand tool returns only the top 25 summaries and get reads its screening 
     const filter = new URL(url).searchParams.get("filter");
     return filter.startsWith("doi:") ? ok([work(1, Array.from({ length: 30 }, (_, i) => i + 2))]) : ok(Array.from({ length: 30 }, (_, i) => work(i + 2)));
   } });
+  h.writeProject(workspace, { schema: "kinquiria.project/1", project: { title: "Mine" }, library_configuration: "project-yaml/1", libraries: [{ id: "papers", root: "lib" }] });
   const expanded = await execute(registered, "discover_expand", { workspace, libraryRoot: "lib", direction: "references", depth: 1, requestBudget: 2 });
   assert.equal(expanded.stoppedBy, "done");
   assert.equal(expanded.used, 2);
@@ -431,6 +435,12 @@ test("expand tool returns only the top 25 summaries and get reads its screening 
   assert.equal(imported.imported[0].action, "admitted");
   const catalog = LibraryCatalog.open(join(workspace, "lib"));
   assert.equal(catalog.state.imports.at(-1).inputName, `discover:${expanded.expansionId}`);
+  createLibrary({ root: join(workspace, "other"), id: "other", name: "Other", ts });
+  h.writeProject(workspace, { schema: "kinquiria.project/1", project: { title: "Mine" }, library_configuration: "project-yaml/1", libraries: [{ id: "papers", root: "lib" }, { id: "other", root: "other" }] });
+  const kept = await h.importWorks({ workspace, libraryRoot: "other", keys: [screening.works[1].key], now });
+  const again = await execute(registered, "discover_expand", { workspace, libraryRoot: "lib", direction: "references", depth: 1, requestBudget: 2 });
+  const held = again.works.find(w => w.key === screening.works[1].key);
+  assert.deepEqual(held.inLibrary, { libraryId: "other", sourceId: kept.imported[0].sourceId });
 });
 
 test("run validates every query and bound before network; five queries share a budget and remain visible", async t => {

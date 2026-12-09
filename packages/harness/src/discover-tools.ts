@@ -519,13 +519,20 @@ export async function importDiscover(
     };
   checkDiscoverWorkspace(request.workspace);
   const keys = selected().filter((key) => shown.includes(key));
+  const result = await importWorks({
+    ...request,
+    keys,
+    actor: WRITE_ACTOR,
+    ...(context.now === undefined ? {} : { now: context.now }),
+  });
+  // Read after the import: a work it admitted or matched carries its import record, so no catalogue opens for it.
+  const inLibrary = libraryLookup(request.workspace);
   return {
-    ...(await importWorks({
-      ...request,
-      keys,
-      actor: WRITE_ACTOR,
-      ...(context.now === undefined ? {} : { now: context.now }),
-    })),
+    ...result,
+    works: keys.flatMap((key) => {
+      const work = readWork(request.workspace, key);
+      return work === undefined ? [] : [discoverSummary(work, inLibrary(work))];
+    }),
     skipped: request.keys.filter((key) => !keys.includes(key)),
   };
 }

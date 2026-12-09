@@ -351,6 +351,14 @@ test("openAccess and retracted that disagree between providers are kept as confl
     const work = readWork(workspace, run.keys[0] as string);
     assert.equal(work?.fields?.retracted, true);
     assert.deepEqual(work?.conflicts?.map((c) => c.field).sort(), ["openAccess", "retracted"]);
+    const said = work?.conflicts?.find((c) => c.field === "retracted")?.said;
+    assert.deepEqual(
+      said?.map((s) => [s.provider, s.value]),
+      [
+        ["openalex", false],
+        ["crossref", true],
+      ],
+    );
     const agree = record(workspace, [
       found({ title: "Agreeing providers paper", doi: "10.5555/d", openAccess: true }),
       found({ title: "Agreeing providers paper", doi: "10.5555/d", openAccess: true }, "crossref"),

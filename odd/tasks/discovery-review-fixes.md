@@ -87,6 +87,20 @@ mockup page from the owner (list in the final report).
   seen before are reported as skipped (counted apart), not judged. The person's screen limit is spent only on new works.
 - `buildAskPrompt`'s refinement text stays true ("only the new works are judged").
 
+### T10 the two red tests
+- `tests/ui/src/discover.journeys2.spec.ts` J3 (expansion yields 1 row, 3 expected) and `packages/workbench-app/test/vite-build.test.ts`
+  "production renderer builds without warnings": find the cause; fix the code when the app is wrong, the test only when
+  the test is stale (say which, with evidence). UI rules of CLAUDE.md apply to any UI change.
+
+### T11 server: saved searches and concurrent operations
+- `discover.saved.run` accepts an optional `searchId`: progress events and `discover.cancel` work as for `discover.search`.
+- At most a stated number of discovery operations (search, saved run, expand) run at once per server; one past it is
+  refused with a reason, never queued silently.
+
+### T12 harness: library status in every summary, conflict provenance
+- The summaries of `discover_import` and `discover_expand` carry `inLibrary` as `discover_run`/`discover_get` do.
+- A merged `openAccess`/`retracted` conflict records which provider said what.
+
 ## Log
 T1 baseline: packages/discovery 163 pass, 0 fail (before any edit).
 T1 RED: new src/true-counts.test.ts with types stubbed, no behaviour: 12 pass / 28 fail (40 tests).
@@ -136,3 +150,5 @@ T8 specs: discover.screen.spec.ts (journey with scripted agent + no-agent reason
 - With a screen limit the refinement round could never run: the first `discover_screen` took the whole limit, then `session.left` was 0. `buildAskPrompt` now gives the first screening the limit less a third (rounded down) and says the rest is kept for the round; a limit under 3 is not shared. RED 1 / GREEN discover-ask 7/0; discover+contract+citations 64/0.
 - Live refinement round (Haiku 5.5 via pi-claude, screenLimit 9, session s7): run D-0005 (5 queries, 135 unique), first screening 6 judged (5 relevant, 1 unclear, 0 failed); discover_status, discover_get of the relevant works, refinement run D-0006 with 3 new AND queries (124 unique, 112 new), second screening 3 judged (limit reached, 9/9), stop; the summary reports the new-relevant share (0%). Finding, not fixed: the second screening judges the first unassessed works of the new run, including works already in round 1's pool (the one relevant there was not new), so S6.3 "only new works screened" does not hold; needs `discover_screen` to skip works seen in earlier runs of the session.
 - T9 (worker, parent-verified): `screenRun` on a run of a session skips works an earlier run of the session found (`ScreenResult.seenEarlier`), they cost none of the screen limit; `keysFoundEarlier(runs, runId, sessionId)` (discover-tools.ts) is shared with `discoverStatus` novelty. RED as a compile error (no `seenEarlier`); GREEN harness dist 610/0 (+2), extensions 143/0 with nested-model-call, server discover+contract 54/0. Not re-run live.
+- T12 (worker, parent-verified): `importDiscover` returns `works` summaries with `inLibrary`, `discover_expand` summaries use `libraryLookup` (one catalogue open per library per call); `FieldConflict.said?: {provider, value}[]`, `mergeFieldsWithConflicts(a, b, sources?)`, `saveWork` names the earlier work's providers joined with `+` (a merged earlier value does not say which of those providers gave it). RED 4, GREEN harness 611/0, extensions 143/0. `inLibrary` needs the library listed in the project (project.yaml or registry).
+- T10 J3: passes unchanged (the spec already stores the OpenAlex key); the earlier failure was most likely a stale build. vite-build warning: the renderer reaches the `@kinquiria/core` index (node:fs/node:path since ADR-0067 L1/L2) through `@kinquiria/library/annotations`; fix in progress (browser-safe core subpath).

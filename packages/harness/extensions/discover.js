@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fetchHttp } from "@kinquiria/discovery";
 import {
-  DISCOVERY_PROVIDERS, VERDICTS, discoverStatus, discoverSummary,
+  DISCOVERY_PROVIDERS, VERDICTS, discoverStatus, discoverSummary, libraryLookup,
   expandFromSeeds, getDiscover, nestedAnswerText, nestedCallOptions, nestedRequest, importDiscover, judgeDiscover,
   readWork, runDiscover, screenRun, RateLimited,
 } from "../dist/index.js";
@@ -118,6 +118,7 @@ export function createDiscoverExtension(services = {}) {
       depth: { type: "integer", minimum: 1, maximum: 3 }, requestBudget: { type: "integer", minimum: 1, maximum: 500 },
     }, ["libraryRoot", "direction", "depth", "requestBudget"], false, true, async (params, signal, ctx) => {
       const { requestBudget, ...request } = params;
+      const inLibrary = libraryLookup(params.workspace);
       const expansion = await expandFromSeeds({ ...request, budget: requestBudget, ...context(signal, ctx) });
       return {
         expansionId: expansion.id, seeds: expansion.seeds, candidates: expansion.candidates.length,
@@ -125,7 +126,7 @@ export function createDiscoverExtension(services = {}) {
         ...(expansion.detail ? { detail: expansion.detail } : {}),
         works: expansion.candidates.slice(0, 25).flatMap(candidate => {
           const work = readWork(params.workspace, candidate.key);
-          return work ? [{ ...discoverSummary(work), links: { citedBy: candidate.citedBy, cites: candidate.cites }, depth: candidate.depth }] : [];
+          return work ? [{ ...discoverSummary(work, inLibrary(work)), links: { citedBy: candidate.citedBy, cites: candidate.cites }, depth: candidate.depth }] : [];
         }),
       };
     });
