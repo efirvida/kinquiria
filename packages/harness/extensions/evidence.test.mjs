@@ -34,7 +34,8 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 const output = JSON.stringify({ candidates: [{ text: "The result is 42 units.", page: 1, quote: "Selected result is 42 units.", relation: "supports" }] });
 function host(callback = () => output) {
   return { model: { id: "MOCK-model", provider: "MOCK-provider", maxTokens: 8192 }, modelRegistry: { streamSimple(model, context, options) {
-    return { result: async () => ({ content: [{ type: "text", text: await callback(model, context, options) }], stopReason: "stop", usage: { input: 10, output: 20 } }) };
+    // A thinking block before the text, as a model that thinks answers (the Claude bridge does).
+    return { result: async () => ({ content: [{ type: "thinking", thinking: "reading" }, { type: "text", text: await callback(model, context, options) }], stopReason: "stop", usage: { input: 10, output: 20 } }) };
   } } };
 }
 const extract = (ctx, signal) => tools.get("evidence_extract_claims").execute("call", args, signal, undefined, ctx);

@@ -496,7 +496,8 @@ test("discover_screen judges each work with its own call through the host model 
     modelRegistry: { streamSimple: (_model, request, opts) => ({ result: async () => {
       prompts.push(request.messages[0].content[0].text);
       options.push(opts);
-      return { stopReason: "stop", content: [{ type: "text", text: JSON.stringify({ verdict: "relevant", reason: "on topic" }) }] };
+      // A model that thinks answers with a thinking block before its text (the Claude bridge does).
+      return { stopReason: "stop", content: [{ type: "thinking", thinking: "weighing it" }, { type: "text", text: JSON.stringify({ verdict: "relevant", reason: "on topic" }) }] };
     } }) },
   };
   const out = await execute(registered, "discover_screen", { workspace, runId: run.id, question: "Which models?" }, ctx);
@@ -504,6 +505,8 @@ test("discover_screen judges each work with its own call through the host model 
   assert.equal(out.skipped, 1);
   assert.equal(prompts.length, 2);
   for (const text of prompts) assert.equal(["Paper 1", "Paper 2", "Paper 3"].filter(title => text.includes(title)).length, 1);
+  // The instruction is in the message too: the Claude bridge does not forward a system prompt.
+  for (const text of prompts) assert.match(text, /verdict/);
   // Each judge is its own one-shot conversation: a provider that serves one request per conversation
   // (the Claude bridge, while this tool holds the conversation's turn) runs it apart and forgets it after.
   for (const opts of options) assert.equal(opts.cacheRetention, "none");

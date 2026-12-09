@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fetchHttp } from "@kinquiria/discovery";
 import {
   DISCOVERY_PROVIDERS, VERDICTS, discoverStatus, discoverSummary,
-  expandFromSeeds, getDiscover, nestedCallOptions, importDiscover, judgeDiscover,
+  expandFromSeeds, getDiscover, nestedAnswerText, nestedCallOptions, nestedRequest, importDiscover, judgeDiscover,
   readWork, runDiscover, screenRun, RateLimited,
 } from "../dist/index.js";
 
@@ -94,18 +94,16 @@ export function createDiscoverExtension(services = {}) {
       const complete = async (system, user, nested) => {
         let response;
         try {
-          response = await ctx.modelRegistry.streamSimple(model, {
-            systemPrompt: system,
-            messages: [{ role: "user", content: [{ type: "text", text: user }], timestamp: Date.now() }],
-          }, { signal: nested, maxTokens, ...nestedCallOptions() }).result();
+          response = await ctx.modelRegistry.streamSimple(model, nestedRequest(system, user), { signal: nested, maxTokens, ...nestedCallOptions() }).result();
         } catch (error) {
           nested.throwIfAborted();
           // A rate limit is something to wait out; anything else can carry request URLs or headers: never echo it.
           if (/\b429\b|rate.?limit/i.test(String(error?.message ?? error))) throw new RateLimited();
           throw new Error("the screening model failed");
         }
-        if (response.stopReason !== "stop" || response.content.some((c) => c.type !== "text")) throw new Error("the screening model gave an incomplete answer");
-        return response.content.map((c) => c.text).join("");
+        const text = nestedAnswerText(response);
+        if (text === undefined) throw new Error("the screening model gave an incomplete answer");
+        return text;
       };
       return screenRun(params, { complete, model: model.id, signal, ...(services.now ? { now: services.now } : {}) });
     });

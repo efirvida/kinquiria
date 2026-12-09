@@ -1,4 +1,4 @@
-import { EXTRACTION_LIMITS, PDF_LIMITS, extractPdfClaims, nestedCallOptions, readPdf, readPdfWithPdfjs, checkPdfLocator } from "../dist/index.js";
+import { EXTRACTION_LIMITS, PDF_LIMITS, extractPdfClaims, nestedAnswerText, nestedCallOptions, nestedRequest, readPdf, readPdfWithPdfjs, checkPdfLocator } from "../dist/index.js";
 
 // Pi accepts plain JSON Schema as well as TypeBox schemas. No second SDK/runtime is bundled.
 const string = { type: "string", minLength: 1 };
@@ -55,10 +55,10 @@ export default function evidence(pi) {
           model: async (input, nestedSignal) => {
             let response;
             try {
-              response = await ctx.modelRegistry.streamSimple(model, {
-                systemPrompt: `${input.instruction} Output UTF-8 JSON must not exceed ${input.maxOutputBytes} bytes.`,
-                messages: [{ role: "user", content: [{ type: "text", text: JSON.stringify({ pages: input.pages }) }], timestamp: Date.now() }],
-              }, { signal: nestedSignal, maxTokens, ...nestedCallOptions() }).result();
+              response = await ctx.modelRegistry.streamSimple(model, nestedRequest(
+                `${input.instruction} Output UTF-8 JSON must not exceed ${input.maxOutputBytes} bytes.`,
+                JSON.stringify({ pages: input.pages }),
+              ), { signal: nestedSignal, maxTokens, ...nestedCallOptions() }).result();
             } catch {
               nestedSignal.throwIfAborted();
               // Provider errors can contain request URLs/headers; never echo credentials.
@@ -66,8 +66,9 @@ export default function evidence(pi) {
             }
             nestedSignal.throwIfAborted();
             usage = response.usage;
-            if (response.stopReason !== "stop" || response.content.some((c) => c.type !== "text")) throw new Error("Pi extraction model returned an incomplete or non-text response");
-            return response.content.map((c) => c.text).join("");
+            const text = nestedAnswerText(response);
+            if (text === undefined) throw new Error("Pi extraction model returned an incomplete or non-text response");
+            return text;
           },
         });
         // Pi persists tool details in session results. No keys, headers or endpoint config copied.
