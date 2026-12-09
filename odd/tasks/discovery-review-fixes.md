@@ -122,6 +122,12 @@ mockup page from the owner (list in the final report).
 - Ask mode Options has no inclusion/exclusion inputs: a person cannot set the criteria the app now shows.
 - Decide per item: the app follows the mockup, or the mockup is updated (owner authorised new mockup content in T13).
 
+### T16 the remaining visible differences of Discover (from T15)
+- Sources mode: the dock footer shows "Re-assess with abstract" (clipped) where discover.html has only Accept as seed
+  and Skip.
+- The shared SessionTranscript shows no message times ("10:31") nor the agent's task row ("Literature search · 3 queries
+  1:52") that discover.html and the agent dock mockups draw.
+
 ## Log
 T1 baseline: packages/discovery 163 pass, 0 fail (before any edit).
 T1 RED: new src/true-counts.test.ts with types stubbed, no behaviour: 12 pass / 28 fail (40 tests).
