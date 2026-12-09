@@ -36,6 +36,9 @@ export function AskMode({
   const [concepts, setConcepts] = useState(true);
   // Empty screens every work; a number caps how many the independent judges read.
   const [screenLimit, setScreenLimit] = useState("");
+  // What makes a work relevant or not, for this session's screening (at most 1000 characters each).
+  const [include, setInclude] = useState("");
+  const [exclude, setExclude] = useState("");
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set(["arxiv"]));
   const [error, setError] = useState<string>();
   const [refused, setRefused] = useState<string>();
@@ -77,6 +80,8 @@ export function AskMode({
         providers: keyed.map((p) => p.id),
         concepts,
         ...(Number(screenLimit) > 0 ? { screenLimit: Number(screenLimit) } : {}),
+        ...(include.trim() ? { include: include.trim() } : {}),
+        ...(exclude.trim() ? { exclude: exclude.trim() } : {}),
       });
       onSession?.(result.sessionId);
       onOpenDetails?.();
@@ -155,6 +160,41 @@ export function AskMode({
               <div className="pop-row is-col">
                 <span className="field-label">Providers</span>
                 <Providers providers={providers} selected={selected} toggle={toggle} ask />
+              </div>
+              <div className="pop-row is-col">
+                <label className="field-label" htmlFor="a-include">
+                  Include
+                </label>
+                <textarea
+                  className="textarea"
+                  id="a-include"
+                  rows={2}
+                  maxLength={1000}
+                  aria-describedby="a-include-h"
+                  value={include}
+                  onChange={(e) => setInclude(e.target.value)}
+                />
+                <p className="meta" id="a-include-h">
+                  What a work must be about to count as relevant. The agent screens with it. Up to
+                  1000 characters.
+                </p>
+              </div>
+              <div className="pop-row is-col">
+                <label className="field-label" htmlFor="a-exclude">
+                  Exclude
+                </label>
+                <textarea
+                  className="textarea"
+                  id="a-exclude"
+                  rows={2}
+                  maxLength={1000}
+                  aria-describedby="a-exclude-h"
+                  value={exclude}
+                  onChange={(e) => setExclude(e.target.value)}
+                />
+                <p className="meta" id="a-exclude-h">
+                  What makes a work not relevant, even when it matches. Up to 1000 characters.
+                </p>
               </div>
               <label className="pop-check">
                 <input

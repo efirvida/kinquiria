@@ -178,9 +178,16 @@
                   <div class="prov" role="group" aria-label="Providers">
                     <label><input type="checkbox" checked>OpenAlex</label>
                     <label><input type="checkbox" checked>Crossref</label>
-                    <label><input type="checkbox" checked>Semantic Scholar</label>
                     <label><input type="checkbox">arXiv</label>
+                    <label><input type="checkbox" checked>Semantic Scholar</label>
+                    <label><input type="checkbox" checked>PubMed</label>
                   </div></div>
+                <div class="pop-row is-col"><label class="field-label" for="a-include">Include</label>
+                  <textarea class="textarea" id="a-include" rows="2" maxlength="1000" aria-describedby="a-include-h"></textarea>
+                  <p class="meta" id="a-include-h">What a work must be about to count as relevant. The agent screens with it. Up to 1000 characters.</p></div>
+                <div class="pop-row is-col"><label class="field-label" for="a-exclude">Exclude</label>
+                  <textarea class="textarea" id="a-exclude" rows="2" maxlength="1000" aria-describedby="a-exclude-h"></textarea>
+                  <p class="meta" id="a-exclude-h">What makes a work not relevant, even when it matches. Up to 1000 characters.</p></div>
                 <label class="pop-check" title="5 concepts → 8 labels, declared with each query. 2 pending proposals are not used."><input type="checkbox" checked>Use approved concepts for expansion</label>
                 <p class="pop-budget"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span>About <b>3 queries</b> · <b>4 providers</b> · <b>~2 min</b></span></p>
               </div>
@@ -207,7 +214,11 @@
             </div>
           </div>
           <div class="expand">
-            <div class="expand-head"><h2>Expand from your seeds</h2><span class="grow"></span><span class="meta"><b>187</b> imported, accepted as seeds · <button class="btn btn-ghost btn-sm lnk" type="button">change</button></span></div>
+            <div class="expand-head"><h2>Expand from your seeds</h2><span class="grow"></span><span class="meta"><b>187</b> imported, accepted as seeds · <span class="destination-choice"><button class="btn btn-ghost btn-sm lnk" type="button" id="dest-button" aria-haspopup="menu" aria-expanded="false" aria-controls="dest-menu">change</button>
+              <div class="menu" id="dest-menu" role="menu" aria-label="Destination library" hidden>
+                <button class="menu-item" type="button" role="menuitemradio" aria-checked="true"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="menu-item" type="button" role="menuitemradio" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Lab shared<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+              </div></span></span></div>
             <div class="expand-row">
               <span class="field-label" id="x-dir">Direction</span>
               <div class="seg" role="group" aria-labelledby="x-dir"><button type="button" aria-pressed="false">References<svg class="i i-sm" aria-hidden="true"><use href="#i-arrow-left"/></svg></button><button type="button" aria-pressed="false">Citations<svg class="i i-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></button><button type="button" aria-pressed="true">Both</button></div>
@@ -279,8 +290,10 @@
           <div class="prov" role="group" aria-label="Providers">
             <label><input type="checkbox" checked>OpenAlex</label>
             <label><input type="checkbox" checked>Crossref</label>
-            <label><input type="checkbox" checked>Semantic Scholar</label>
             <label><input type="checkbox" checked>arXiv</label>
+            <label><input type="checkbox" checked>Semantic Scholar</label>
+            <label><input type="checkbox" checked>PubMed</label>
+            <label class="is-inactive" title="Needs a key. Add one in Settings, Data sources."><input type="checkbox" disabled>IEEE Xplore<span class="tag"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>no key</span></label>
             <label class="is-inactive" title="Needs a key. Add one in Settings, Data sources."><input type="checkbox" disabled>Scopus<span class="tag"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>no key</span></label>
             <label class="is-inactive" title="Needs a key. Add one in Settings, Data sources."><input type="checkbox" disabled>Web of Science<span class="tag"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>no key</span></label>
           </div>
@@ -503,7 +516,7 @@
           <span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Finished</span>
           <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
         </div>
-        <div class="dock-scroll">
+        <div class="dock-scroll" tabindex="0" role="region" aria-label="Agent conversation">
           <details class="rd" id="run-criteria" open>
             <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="rd-title">This session's criteria</span><span class="end tnum">31 of 40 screened</span></summary>
             <dl class="stage-list">
@@ -577,7 +590,7 @@
 
   <footer class="statusbar" aria-label="Status bar">
     <div>
-      <button class="sb-item" type="button" title="OpenAlex, Crossref, Semantic Scholar and arXiv are active. Scopus and Web of Science need a key."><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg>4 providers · 2 need a key</button>
+      <button class="sb-item" type="button" title="OpenAlex, Crossref, arXiv, Semantic Scholar and PubMed are active. IEEE Xplore, Scopus and Web of Science need a key."><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg>5 providers · 3 need a key</button>
       <span class="sb-sep" aria-hidden="true"></span>
       <button class="sb-item" type="button" title="Relevant results by who judged them"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Relevance: 3 by you · 28 agent</button>
       <span class="sb-sep" aria-hidden="true"></span>
@@ -714,6 +727,8 @@
 
   /* Options popover */
   var optPop = SharedUI.popover({ button: $('opt-button'), panel: $('opt-pop') });
+  /* Destination library of the imports and accepted seeds */
+  SharedUI.popover({ button: $('dest-button'), panel: $('dest-menu') });
 
   /* Last run: Details opens the stage breakdown in the dock */
   function openDetails() { showDock('panel-agent'); $('run-details').open = true; $('run-details').scrollIntoView({ block: 'start' }); }
@@ -985,8 +1000,8 @@
   };
   var RUNS = {
     search: { title: 'Searching 5 providers', over: 'Search cancelled', agent: false, sub: 'Up to 100 works from each provider', rows: [
-      ['OpenAlex', 'asking', 62, 100, 1284], ['Crossref', 'done', 100, 100, 912], ['Semantic Scholar', 'limited', 40, 100, null, 'waiting 12 s'],
-      ['arXiv', 'asking', 0, 100, null], ['Web of Science', 'unavailable', 0, 100, null, 'no key'] ] },
+      ['OpenAlex', 'asking', 62, 100, 1284], ['Crossref', 'done', 100, 100, 912], ['arXiv', 'asking', 0, 100, null],
+      ['Semantic Scholar', 'limited', 40, 100, null, 'waiting 12 s'], ['PubMed', 'unavailable', 0, 100, null, 'answered 503'] ] },
     saved: { title: 'Re-running “bonded joints · fatigue”', over: 'Saved search cancelled', agent: false, sub: 'Saved search · up to 100 per provider', rows: [
       ['OpenAlex', 'done', 100, 100, 1284], ['Crossref', 'failed', 0, 100, null, 'answered 500'], ['Semantic Scholar', 'asking', 37, 100, null] ] },
     expand: { title: 'Expanding from your seeds', over: 'Expansion cancelled', agent: false, sub: 'Both directions · depth 1', expand: true, rows: [

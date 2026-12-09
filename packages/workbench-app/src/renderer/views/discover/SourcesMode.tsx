@@ -6,26 +6,19 @@ import { ImportReport } from "./ImportReport";
 import type { Sources } from "./useSources";
 
 /** Reused in the seed line and the results line: no second destination state or extra form region. */
-export function DestinationChoice({
-  sources,
-  choose = false,
-}: {
-  sources: Sources;
-  choose?: boolean;
-}) {
+export function DestinationChoice({ sources }: { sources: Sources }) {
   const menu = usePopover();
   return (
     <div className="destination-choice" ref={menu.root}>
       <button
-        className={choose ? "btn btn-sm" : "btn btn-ghost btn-sm lnk"}
+        className="btn btn-ghost btn-sm lnk"
         type="button"
         ref={menu.button}
         aria-haspopup="menu"
         aria-expanded={menu.open}
         onClick={() => menu.setOpen(!menu.open)}
       >
-        {choose && <Icon name="library" />}
-        {choose ? "Choose from library…" : "change"}
+        change
       </button>
       {menu.open && (
         <div className="menu" role="menu" aria-label="Destination library">
@@ -101,7 +94,17 @@ export function SourcesMode({ sources }: { sources: Sources }) {
         >
           <Icon name="upload" size="lg" />
           <p className="drop-t">Drop a .bib, RIS, CSL-JSON, PDFs or a folder</p>
-          <DestinationChoice sources={sources} choose />
+          <button
+            className="btn btn-sm"
+            type="button"
+            {...(reason ? unavailable(reason) : {})}
+            onClick={() => {
+              if (sources.canChoose) void sources.choose();
+            }}
+          >
+            <Icon name="library" />
+            Choose from library…
+          </button>
         </div>
         {sources.state.state === "done" ? (
           <ImportReport

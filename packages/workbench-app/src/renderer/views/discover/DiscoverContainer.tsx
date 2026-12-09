@@ -1,6 +1,7 @@
 import { type Ref, useEffect, useImperativeHandle, useState, useSyncExternalStore } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
+import { useDockDefault } from "../../ui/panels";
 import { panelId, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
 import { unavailable } from "../../ui/Unavailable";
 import type { Location } from "../library/types";
@@ -59,6 +60,8 @@ export function DiscoverContainer({
   onSession?(id: string): void;
   ref?: Ref<DiscoverHandle>;
 }) {
+  // discover.html draws the dock 380 px wide, as the Files mockups do, unless the person has dragged it.
+  useDockDefault(380);
   const bridge = useBridge();
   const [mode, setMode] = useState<Mode>("ask");
   const operations = useOperation();

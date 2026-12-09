@@ -226,10 +226,17 @@ test.describe("Discover with a scripted agent", () => {
     const offered = page.getByRole("group", { name: "Providers", exact: true });
     await expect(offered.getByRole("checkbox")).toHaveCount(5);
     await expect(offered).not.toContainText("no key");
+    // The criteria of the session: two text areas of at most 1000 characters, sent as `include` and `exclude`; blank ones are not sent.
+    const include = page.getByRole("textbox", { name: "Include", exact: true });
+    const exclude = page.getByRole("textbox", { name: "Exclude", exact: true });
+    await expect(include).toHaveAttribute("maxlength", "1000");
+    await expect(exclude).toHaveAttribute("maxlength", "1000");
+    await include.fill("  Studies of bonded joints under spectrum loading.  ");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Search with the agent", exact: true }).click();
     await expect.poll(() => asked.length).toBe(1);
-    expect(asked[0]).toMatchObject({ question: "Which models?", yearFrom: 2020, screenLimit: 75, concepts: true, providers: ["openalex", "crossref", "semanticscholar", "pubmed"] });
+    expect(asked[0]).toMatchObject({ include: "Studies of bonded joints under spectrum loading.", question: "Which models?", yearFrom: 2020, screenLimit: 75, concepts: true, providers: ["openalex", "crossref", "semanticscholar", "pubmed"] });
+    expect(asked[0]).not.toHaveProperty("exclude");
     const sessions = await app.call("agent.sessions", {}) as { sessions: { id: string }[] };
     expect(sessions.sessions).toHaveLength(1);
     seedDiscover(app);

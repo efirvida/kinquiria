@@ -44,6 +44,9 @@
 .pop-row { display: flex; align-items: center; gap: var(--s-2); }
 .pop-row.is-col { flex-direction: column; align-items: flex-start; gap: 4px; }
 .pop-row .field-label { margin: 0; }
+.pop .textarea { width: 100%; font-size: var(--text-sm); }
+.pop .meta { margin: 0; font-size: var(--text-xs); }
+.destination-choice { position: relative; display: inline-flex; }
 .pop-check { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); }
 .pop-check input { margin: 0; accent-color: var(--primary); }
 .pop-budget { display: flex; align-items: center; gap: 6px; margin: 0; padding-top: var(--s-2); border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--ink-muted); }
