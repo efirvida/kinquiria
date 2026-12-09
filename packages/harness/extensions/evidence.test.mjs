@@ -62,6 +62,9 @@ test("MOCK host callback sees selected fragments only; draft checks and provenan
     assert.equal(context.tools, undefined);
     assert.equal(options.signal.aborted, false);
     assert.equal(options.maxTokens, 8192);
+    // A one-shot conversation apart from the one whose turn runs this tool.
+    assert.equal(options.cacheRetention, "none");
+    assert.match(options.sessionId, /^kinquiria-nested-[0-9a-f-]{36}$/);
     return output;
   }));
   assert.equal(calls, 1);

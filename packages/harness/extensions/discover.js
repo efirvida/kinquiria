@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fetchHttp } from "@kinquiria/discovery";
 import {
   DISCOVERY_PROVIDERS, VERDICTS, discoverStatus, discoverSummary,
-  expandFromSeeds, getDiscover, importDiscover, judgeDiscover,
+  expandFromSeeds, getDiscover, nestedCallOptions, importDiscover, judgeDiscover,
   readWork, runDiscover, screenRun, RateLimited,
 } from "../dist/index.js";
 
@@ -97,7 +97,7 @@ export function createDiscoverExtension(services = {}) {
           response = await ctx.modelRegistry.streamSimple(model, {
             systemPrompt: system,
             messages: [{ role: "user", content: [{ type: "text", text: user }], timestamp: Date.now() }],
-          }, { signal: nested, maxTokens }).result();
+          }, { signal: nested, maxTokens, ...nestedCallOptions() }).result();
         } catch (error) {
           nested.throwIfAborted();
           // A rate limit is something to wait out; anything else can carry request URLs or headers: never echo it.

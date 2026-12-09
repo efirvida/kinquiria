@@ -4,6 +4,7 @@ export type { ExecuteRequest } from "./compute-tools.js";
 export { executeCompute } from "./compute-tools.js";
 export type { ExtractionInput, ExtractionModel, ExtractionRequest } from "./evidence.js";
 export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
+export { type NestedCallOptions, nestedCallOptions } from "./nested-model-call.js";
 export type { PdfLimits, PdfPage, PdfReaderId, PdfRequest, PdfText } from "./pdf.js";
 export {
   checkPdfLocator,

@@ -1,4 +1,4 @@
-import { EXTRACTION_LIMITS, PDF_LIMITS, extractPdfClaims, readPdf, readPdfWithPdfjs, checkPdfLocator } from "../dist/index.js";
+import { EXTRACTION_LIMITS, PDF_LIMITS, extractPdfClaims, nestedCallOptions, readPdf, readPdfWithPdfjs, checkPdfLocator } from "../dist/index.js";
 
 // Pi accepts plain JSON Schema as well as TypeBox schemas. No second SDK/runtime is bundled.
 const string = { type: "string", minLength: 1 };
@@ -58,7 +58,7 @@ export default function evidence(pi) {
               response = await ctx.modelRegistry.streamSimple(model, {
                 systemPrompt: `${input.instruction} Output UTF-8 JSON must not exceed ${input.maxOutputBytes} bytes.`,
                 messages: [{ role: "user", content: [{ type: "text", text: JSON.stringify({ pages: input.pages }) }], timestamp: Date.now() }],
-              }, { signal: nestedSignal, maxTokens }).result();
+              }, { signal: nestedSignal, maxTokens, ...nestedCallOptions() }).result();
             } catch {
               nestedSignal.throwIfAborted();
               // Provider errors can contain request URLs/headers; never echo credentials.

@@ -490,10 +490,12 @@ test("discover_screen judges each work with its own call through the host model 
   h.judge(workspace, run.keys[0], { by: "person", verdict: "not_relevant", reason: "mine", ts });
   const registered = await tools(workspace, { get: async () => ok([]) });
   const prompts = [];
+  const options = [];
   const ctx = {
     model: { id: "test-model", provider: "p", maxTokens: 1000 },
-    modelRegistry: { streamSimple: (_model, request) => ({ result: async () => {
+    modelRegistry: { streamSimple: (_model, request, opts) => ({ result: async () => {
       prompts.push(request.messages[0].content[0].text);
+      options.push(opts);
       return { stopReason: "stop", content: [{ type: "text", text: JSON.stringify({ verdict: "relevant", reason: "on topic" }) }] };
     } }) },
   };
@@ -502,6 +504,12 @@ test("discover_screen judges each work with its own call through the host model 
   assert.equal(out.skipped, 1);
   assert.equal(prompts.length, 2);
   for (const text of prompts) assert.equal(["Paper 1", "Paper 2", "Paper 3"].filter(title => text.includes(title)).length, 1);
+  // Each judge is its own one-shot conversation: a provider that serves one request per conversation
+  // (the Claude bridge, while this tool holds the conversation's turn) runs it apart and forgets it after.
+  for (const opts of options) assert.equal(opts.cacheRetention, "none");
+  const sessions = options.map(opts => opts.sessionId);
+  for (const id of sessions) assert.match(id, /^kinquiria-nested-[0-9a-f-]{36}$/);
+  assert.equal(new Set(sessions).size, sessions.length);
   assert.equal(h.readJudgment(workspace, run.keys[0]).agent, undefined);
   assert.equal(h.readJudgment(workspace, run.keys[1]).agent.model, "test-model");
   // Without a model there is nothing to judge with.
