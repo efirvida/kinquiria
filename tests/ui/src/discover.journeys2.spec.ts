@@ -89,14 +89,18 @@ test("J2 Judging: skip, revise beside the proposal, and reload without losing ju
 
 test("J3 From sources: choose a project bib, read the report, expand both ways, accept and skip ranked candidates", async ({ page }) => {
   const filters: string[] = [];
+  const keys: (string | null)[] = [];
   const app = await startLibraryApp({ discoverHttp: { async get(url) {
     const filter = new URL(url).searchParams.get("filter") ?? "";
     filters.push(filter);
+    if (new URL(url).hostname === "api.openalex.org") keys.push(new URL(url).searchParams.get("api_key"));
     const results = filter.startsWith("doi:") ? [work(1, [10, 20]), work(2, [20])] : filter.startsWith("openalex:") ? [work(10), work(20, [1, 2])] : Array.from({ length: 50 }, () => work(20, [1, 2]));
     return answer(results);
   } } });
   try {
     copyFileSync(`${root}packages/workbench-server/src/fixtures/refs.bib`, join(app.fixture.projectDir, "refs.bib"));
+    // OpenAlex refuses keyless requests: without a key the expansion asks nothing (as Citations does).
+    await app.call("sources.credentials.set", { name: "OPENALEX_API_KEY", credential: { kind: "value", value: "oa-journey-key-0123456789" } });
     await chooseProjectBib(page);
     await openApp(page, app, "#/discover/sources");
     await page.getByRole("group", { name: "Add sources", exact: true }).getByText("Drop a .bib, RIS, CSL-JSON, PDFs or a folder", { exact: true }).click();
@@ -123,6 +127,8 @@ test("J3 From sources: choose a project bib, read the report, expand both ways, 
     await page.getByRole("tree", { name: "Libraries and collections" }).getByRole("treeitem", { name: /^Thesis/ }).click();
     await expect(page.getByRole("grid", { name: /^References in/ })).toContainText("Journey paper 20");
     expect(filters.some((filter) => filter.startsWith("cites:"))).toBe(true);
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.every((key) => key === "oa-journey-key-0123456789")).toBe(true);
   } finally { await app.close(); }
 });
 

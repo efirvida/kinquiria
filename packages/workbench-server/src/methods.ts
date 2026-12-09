@@ -1883,6 +1883,11 @@ export const METHODS = {
     ),
     result: object({ sessionId: nonEmpty() }),
   },
+  /** Starts an agent task: assess one work again with its abstract. The proposal is recorded by the agent. */
+  "discover.reassess": {
+    params: object({ key: nonEmpty(), question: nonEmpty() }),
+    result: object({ sessionId: nonEmpty() }),
+  },
   "files.tree": {
     params: object({}, { dir: str(), includeHidden: bool() }),
     result: object({ entries: array(fileEntry), vcs: oneOf(["git", "none"]) }),

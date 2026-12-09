@@ -29,6 +29,8 @@ export interface DiscoverHandle {
   runSaved(id: string): Promise<void>;
   judge(key: string, verdict: "relevant" | "not_relevant" | "unclear"): Promise<void>;
   importWork(key: string): Promise<void>;
+  /** Starts an agent task that assesses one work again with its abstract. */
+  reassess(key: string): Promise<void>;
 }
 const subscribeHash = (listener: () => void) => {
   window.addEventListener("hashchange", listener);
@@ -130,6 +132,21 @@ export function DiscoverContainer({
         detail.reload();
         sources.reloadExpansion();
         runs.reload();
+      } catch (failure) {
+        setError(messageOf(failure));
+      }
+    },
+    reassess: async (key) => {
+      const question = detail.data?.run.question ?? lastAgent?.question;
+      if (!question) {
+        setError("The research question of this result is not known: ask the agent again.");
+        return;
+      }
+      setError(undefined);
+      try {
+        const result = await bridge.request("discover.reassess", { key, question });
+        onSession?.(result.sessionId);
+        onOpenDetails?.();
       } catch (failure) {
         setError(messageOf(failure));
       }
@@ -278,7 +295,9 @@ export function DiscoverContainer({
               <button
                 className="btn btn-ghost btn-sm btn-ask"
                 type="button"
-                {...unavailable("Candidate screening has no server method")}
+                {...unavailable(
+                  "Candidate screening has no server method: screening works on a search run, and the harness cannot yet screen the candidates of an expansion.",
+                )}
               >
                 <Icon name="sparkle" />
                 Ask the agent to screen

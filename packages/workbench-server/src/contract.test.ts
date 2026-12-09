@@ -60,6 +60,7 @@ const isAgent = (name: string) =>
   // A note made from an answer needs a session with an answer (ADR-0029 U5).
   name === "references.create" ||
   name === "discover.ask" ||
+  name === "discover.reassess" ||
   name === "keywords.variants.ask" ||
   name === "keywords.infer.ask" ||
   name === "keywords.groupings.ask" ||
@@ -874,6 +875,7 @@ test("every agent method's real response and every agent event pass the protocol
       include: "bonded joints",
       exclude: "wind turbines",
     });
+    await exercise("discover.reassess", { key: "doi:10.1/x", question: "Which papers?" });
     await exercise("keywords.variants.ask", { normalForm: "solver" });
     await exercise("keywords.infer.ask", {});
     await exercise("keywords.groupings.ask", {});

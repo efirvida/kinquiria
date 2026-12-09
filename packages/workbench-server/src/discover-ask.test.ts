@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { askConstraints, buildAskPrompt } from "./discover-ask.js";
+import { askConstraints, buildAskPrompt, buildReassessPrompt } from "./discover-ask.js";
 
 test("Ask prompt declares workspace, options, lazy capabilities and the person-only import rule", () => {
   const prompt = buildAskPrompt(
@@ -109,4 +109,20 @@ test("the person's criteria are said to be applied by the screening, not copied 
   assert.match(prompt, /applied by discover_screen/);
   assert.ok(!prompt.includes("bonded joints"));
   assert.ok(!/criteria/i.test(buildAskPrompt("/p", { question: "q" }, "s1")));
+});
+
+test("re-assess names one work, reads its abstract and records one proposal with the abstract packet", () => {
+  const prompt = buildReassessPrompt("/p", { key: "doi:10.1/x", question: "Which models?" });
+  for (const text of [
+    "/p",
+    "Which models?",
+    '"doi:10.1/x"',
+    "discover_get",
+    "discover_judge",
+    "with_abstract",
+    "no abstract",
+    "Never import",
+  ])
+    assert.ok(prompt.includes(text), text);
+  assert.ok(!prompt.includes("discover_screen") && !prompt.includes("discover_run"));
 });

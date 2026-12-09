@@ -16,8 +16,8 @@ import { createAnnotationsService } from "./annotations.js";
 import { createCitationsService } from "./citations.js";
 import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
-import { askConstraints, buildAskPrompt } from "./discover-ask.js";
-import { validateYears } from "./discover-state.js";
+import { askConstraints, buildAskPrompt, buildReassessPrompt } from "./discover-ask.js";
+import { validateKeys, validateYears } from "./discover-state.js";
 import { createDocumentService } from "./documents.js";
 import {
   createEmbeddingTasks,
@@ -913,6 +913,19 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         text: buildAskPrompt(resolve(options.projectDir), params, created.sessionId),
         // The conversation shows the question, not our instructions to the agent.
         shown: params.question,
+      });
+      return created;
+    },
+    "discover.reassess": async (params) => {
+      validateKeys([params.key]);
+      const status = agent.status();
+      if (!status.available)
+        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+      const created = await agent.create({ kind: "literature" });
+      agent.prompt({
+        sessionId: created.sessionId,
+        text: buildReassessPrompt(resolve(options.projectDir), params),
+        shown: `Assess again with its abstract: ${params.key}`,
       });
       return created;
     },

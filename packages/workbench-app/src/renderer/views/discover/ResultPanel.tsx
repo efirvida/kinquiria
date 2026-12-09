@@ -548,7 +548,8 @@ export function ResultPanel({
             className="btn btn-ghost btn-ask"
             type="button"
             id="rs-reassess"
-            {...unavailable("Re-assessing a result with its abstract has no server method")}
+            disabled={!work || working}
+            onClick={() => work && void handle?.reassess(work.key)}
           >
             <Icon name="sparkle" />
             Re-assess with abstract

@@ -68,3 +68,20 @@ function refinement(options: Methods["discover.ask"]["params"], sessionId: strin
     `After screening, do ONE refinement round and then stop. Call discover_status with sessionId ${JSON.stringify(sessionId)}.${limited ? " If its session.left is 0 the person's screening limit is used up: skip the round and say so." : ""} If no work was judged relevant, skip the round and say so. Otherwise read the titles and keywords of the works judged relevant with discover_get (runId, verdict "relevant", paging by offset), write at most 3 new queries that use terms you had not used before, run them with discover_run (same sessionId), call discover_screen once on that new run so only the new works are judged, and then stop: no second round. Read the run's novelty in discover_status (new, seen, newRelevant) and report the share of new relevant works that round added.`,
   ];
 }
+
+/** One work judged again now that its abstract can be read: one reader, one work, one proposal. */
+export function buildReassessPrompt(
+  workspace: string,
+  options: Methods["discover.reassess"]["params"],
+): string {
+  return [
+    `Research question: ${options.question}`,
+    `Use this absolute project directory as workspace: ${workspace}`,
+    `Assess ONE work again: ${JSON.stringify(options.key)}. An agent proposal for it exists from a packet with the title only.`,
+    "The tools discover_get and discover_judge are already available: call them directly. Do NOT call capability_describe or capability_search for them, and never ask the person to send another message to continue.",
+    `Call discover_get once with keys [${JSON.stringify(options.key)}] and read the work, its abstract included. If the work has no abstract, say so in one sentence and record nothing.`,
+    `Otherwise judge it against the research question alone, and record exactly one proposal with discover_judge: key ${JSON.stringify(options.key)}, packet "with_abstract", a verdict (relevant, not_relevant or unclear) and a one-line reason. Do not touch any other work and do not run a search or screen anything else.`,
+    "A person's own judgment is never replaced; if there is one, say so and record nothing.",
+    "Never import: importing is the person's action in the app. Finally say the verdict and the reason, and that it is a proposal, not the person's judgment.",
+  ].join("\n");
+}
