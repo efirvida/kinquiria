@@ -1,6 +1,6 @@
 import type { watch } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { layoutPath } from "@kinquiria/core";
+import { layoutPath, projectState } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
@@ -168,6 +168,13 @@ const fail = (id: string, code: string, message: string, data?: ErrorData): Work
 type Handler = (params: never) => unknown;
 
 export function createWorkbenchServer(options: WorkbenchServerOptions): WorkbenchServer {
+  // Opening writes the descriptor (ADR-0067 d.2): in a folder of the layout before ADR-0067 that would make it read
+  // as a new project, so its migration would never be offered and its settings would be ignored. The app migrates
+  // after the person confirms; a server never opens such a folder.
+  if (projectState(options.projectDir) === "legacy")
+    throw new Error(
+      "This project was made by an earlier version and needs to be migrated before it can be opened. Nothing in the folder was changed.",
+    );
   const now = options.now ?? (() => new Date());
   const listeners = new Set<(event: WorkbenchEvent) => void>();
   let closed = false;
