@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { TextBlock } from "@kinquiria/library";
 import { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor } from "./pdfjs-text.js";
 
@@ -234,5 +239,39 @@ describe("pdfjsTextExtractor", () => {
       Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(20 * 1024 * 1024 + 1)]),
     );
     assert.deepEqual(result, { reason: "PDF byte limit exceeded" });
+  });
+});
+
+describe("in the desktop app's server process", () => {
+  it("reads a PDF where pdf.js does not take the process for Node (Electron's utility process)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pdfjs-utility-"));
+    try {
+      const file = join(dir, "one.pdf");
+      writeFileSync(file, pdf([[{ x: 72, y: 700, text: "Read in a utility process" }]]));
+      // A fresh process: pdf.js decides what it runs in when it is loaded.
+      const script = `
+        Object.defineProperty(process.versions, "electron", { value: "45.0.0" });
+        process.type = "utility";
+        const { pdfjsTextExtractor } = await import(process.argv[1]);
+        const { readFileSync } = await import("node:fs");
+        const read = await pdfjsTextExtractor.extract(readFileSync(process.argv[2]));
+        console.log(JSON.stringify(read));`;
+      const run = spawnSync(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          script,
+          pathToFileURL(fileURLToPath(new URL("./pdfjs-text.js", import.meta.url))).href,
+          file,
+        ],
+        { encoding: "utf8" },
+      );
+      assert.equal(run.status, 0, run.stderr);
+      const read = JSON.parse(run.stdout.trim().split("\n").pop() as string);
+      assert.match(read.text, /Read in a utility process/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

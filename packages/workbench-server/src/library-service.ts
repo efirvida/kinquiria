@@ -623,6 +623,11 @@ export function createLibraryService(options: LibraryServiceOptions) {
    * One PDF, read for its identity and kept in the documents to review (S14): offline, so the local reader
    * is used and no provider is asked. Nothing is admitted into a library; a person promotes the document.
    */
+  /** New documents are waiting for review: the window that lists them is told, as it is for every other change. */
+  function announceDocuments(libraryId: string, added: number): void {
+    if (added > 0) options.changed(libraryId);
+  }
+
   async function importPdf(
     params: Methods["library.importFile"]["params"],
     root: string,
@@ -1725,7 +1730,11 @@ export function createLibraryService(options: LibraryServiceOptions) {
       if (location.policy?.read_only === true)
         throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
       const root = location.root;
-      if (extname(params.path).toLowerCase() === ".pdf") return importPdf(params, root);
+      if (extname(params.path).toLowerCase() === ".pdf") {
+        const imported = await importPdf(params, root);
+        announceDocuments(params.libraryId, imported.documents - imported.alreadyInInbox);
+        return imported;
+      }
       return domainAsync(async () => {
         // S13: the app chose this file, so it may sit outside the project.
         const file = importPath(options.projectDir, params.path, true);
@@ -1753,6 +1762,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           IMPORT_ACTOR,
           options.now().toISOString(),
         );
+        announceDocuments(params.libraryId, held.documentIds.length - held.existing);
         return {
           importIds: [],
           format,

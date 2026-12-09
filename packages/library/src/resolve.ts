@@ -105,6 +105,20 @@ function entrySerial(entry: IngestedEntry): IdentifierKey | undefined {
   return entry.fields.issn === undefined ? undefined : keyOf("issn", entry.fields.issn);
 }
 
+/**
+ * Two works that each declare a DOI, and not the same one, are two works: the authors and the year they share say
+ * only that one group wrote both, which is what a series of papers is. A DOI that cannot be normalized proves nothing.
+ */
+function declareDifferentDois(
+  entryIdentifiers: readonly IdentifierKey[],
+  existing: ExistingSource,
+): boolean {
+  const confident = (key: IdentifierKey) => key.scheme === "doi" && !key.raw;
+  return (
+    entryIdentifiers.some(confident) && assertionKeys(existing.source.externalIds).some(confident)
+  );
+}
+
 function sameKey(left: IdentifierKey, right: IdentifierKey): boolean {
   return left.scheme === right.scheme && left.value === right.value && left.raw === right.raw;
 }
@@ -340,6 +354,8 @@ export function resolveEntry(input: {
   for (const candidate of existing) {
     const { score, evidence } = candidateEvidence(entry, candidate);
     if (evidence.length === 0) continue;
+    if (!evidence.includes("title-key-equal") && declareDifferentDois(entryIdentifiers, candidate))
+      continue;
     candidates.push({ sourceId: candidate.source.id, score, evidence });
   }
 

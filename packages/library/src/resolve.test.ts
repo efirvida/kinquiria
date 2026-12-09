@@ -271,6 +271,43 @@ describe("candidates without an identifier", () => {
     );
   });
 
+  it("PRESERVE two works that declare different DOIs are two works, whatever authors and year they share", () => {
+    const decision = resolveEntry({
+      entry: entry({
+        title: "Part two of a series",
+        authors: ["Jeon, H. M.", "Lee, Y."],
+        year: "2015",
+        doi: "10.1000/part-two",
+      }),
+      existing: [
+        existing("S-0001", {
+          title: "Part one of a series",
+          authorNames: ["H. M. Jeon", "Y. Lee"],
+          year: "2015",
+          doi: "10.1000/part-one",
+        }),
+      ],
+    });
+    assert.deepEqual(decision, {
+      kind: "admit-new",
+      evidence: ["no-canonical-match:doi:10.1000/part-two"],
+    });
+  });
+
+  it("still proposes the candidate when only one side declares a DOI", () => {
+    const authors = { authors: ["Jeon, H. M.", "Lee, Y."], year: "2015" };
+    const held = existing("S-0001", {
+      title: "Part one of a series",
+      authorNames: ["H. M. Jeon", "Y. Lee"],
+      year: "2015",
+    });
+    const onlyEntry = resolveEntry({
+      entry: entry({ title: "Part two", doi: "10.1000/part-two", ...authors }),
+      existing: [held],
+    });
+    assert.equal(onlyEntry.kind, "pending");
+  });
+
   it("does not propose a candidate when the declared years contradict", () => {
     const decision = resolveEntry({
       entry: entry({ title: "Unrelated", authors: ["Jeon, H. M.", "Lee, Y."], year: "1999" }),

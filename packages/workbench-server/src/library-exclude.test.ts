@@ -257,6 +257,23 @@ test("a read-only library refuses to exclude or delete, and writes nothing", () 
     );
   }));
 
+test("importing a bibliography file tells the window, so the documents to review are listed without a reload", () =>
+  withHarness(async ({ call, events, fixture }) => {
+    writeFileSync(
+      join(fixture.projectDir, "told.bib"),
+      "@article{told,\n  title = {A paper the window must hear about},\n  author = {Doe, Jane},\n  year = {2020},\n  journal = {J},\n  doi = {10.7777/told.1}\n}\n",
+    );
+    events.length = 0;
+    const done = await call("library.importFile", { path: "told.bib", libraryId: "thesis" });
+    assert.equal(done.documents, 1);
+    assert.ok(events.some((e) => e.event === "library.changed"));
+    // The same file again holds nothing new: nothing changed, nothing is announced.
+    events.length = 0;
+    const again = await call("library.importFile", { path: "told.bib", libraryId: "thesis" });
+    assert.equal(again.alreadyInInbox, 1);
+    assert.ok(!events.some((e) => e.event === "library.changed"));
+  }));
+
 test("discarding a waiting document removes it for good; the same DOI can be imported again", () =>
   withHarness(async ({ call, raw, fixture }) => {
     writeFileSync(
