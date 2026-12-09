@@ -175,11 +175,10 @@ const outcomeOf = (
   attempts: AcquireResult["attempts"],
 ): { outcome: WorkOutcome; blocked?: { url: string; reason: string } } => {
   if (status === "attached") return { outcome: "stored" };
-  // Only where the work ended: an earlier check that the person later passed is not "open yourself".
-  // Relevant: an attempt that reached a location and judged it (not a lookup that found nothing).
-  const judged = new Set(["blocked", "stored", "not_pdf", "not_jats", "too_large"]);
-  const last = attempts.findLast((a) => judged.has(a.outcome));
-  const block = last?.outcome === "blocked" ? last : undefined;
+  // A check stood in front of the work and no file came, even after a pass (a reader page in place of the
+  // PDF, say): the copy is there and the person can open it, so it is theirs to open, never "no open copy".
+  // The reason is the last check met.
+  const block = attempts.findLast((a) => a.outcome === "blocked");
   if (status === "not_found" && block !== undefined)
     return {
       outcome: "open_it_yourself",

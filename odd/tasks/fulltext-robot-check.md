@@ -68,3 +68,4 @@ gives (its `citation_pdf_url`/PDF link), never a site the person did not pass.
   unchanged (two-look rule). RED: new tests failed to compile (no `afterPass`, `readPage`). GREEN: server fulltext*/browser*
   19/0 (7 in fulltext-clear.test.ts, incl. unpassed read = 1 look, no wait; afterPass waits for clear, 10 s bound; flag
   over the port); gate test for quiet vs after-pass client in harness.
+- Live run 2 (owner, trace /tmp/fulltexts-trace2.log): with U4 the refused addresses were retried through the session, but Wiley `/doi/pdf/` answers its HTML reader (not_pdf) and ASME answers its crawl-governor captcha (too many requests); with the U1 "last judged attempt" rule those works fell to "No open copy", which is false. Rule restored: any blocked attempt and nothing stored is `open_it_yourself`, with the last check met as reason. RED (no_open_copy) / GREEN harness 619/0. Wiley `/doi/pdfdirect/`, ASME spacing, SSRN and ScienceDirect go to ADR-0070 profiles.

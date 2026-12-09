@@ -425,6 +425,38 @@ test("the article's PDF on another host than the passed page is fetched through 
   assert.ok(asked.includes("https://assets.example/pdf/a.pdf"), asked.join(" "));
 });
 
+test("a work a check stood in front of stays the person's to open when no file came after the pass", async () => {
+  // Wiley, live: after the pass its /doi/pdf/ address answers its HTML reader, not the file. The copy exists and the
+  // person can open it: "no open copy" would be false.
+  const plain = recordedHttp({ ...emptyEuropePmc, "doi.org": checkPage, "assets.example": checkPage });
+  const page = recordedHttp({
+    "doi.org/10.1000/doi": {
+      status: 200,
+      headers: {},
+      body: '<meta name="citation_pdf_url" content="https://assets.example/pdf/a.pdf">',
+    },
+    "assets.example/pdf": { status: 200, headers: { "content-type": "text/html" }, body: "<html>reader</html>" },
+  });
+  let passed = false;
+  const browserHttp: typeof page = {
+    get: (url, init) => (passed ? page.get(url, init) : Promise.resolve(checkPage)),
+    getBytes: (url, init) =>
+      passed ? (page.getBytes as NonNullable<typeof page.getBytes>)(url, init) : Promise.resolve(checkPage),
+  };
+  const gate = new SiteGate({
+    http: browserHttp,
+    async challenge() {
+      passed = true;
+      return "passed";
+    },
+  });
+  const result = await runAcquisition(
+    { ...options(), sourceIds: ["S-0005"], includeUnknown: true, maxSources: 1 },
+    { ...context(plain), gate },
+  );
+  assert.equal(result.results[0]?.outcome, "open_it_yourself", JSON.stringify(result.results));
+});
+
 test("a PDF linked from a page of a site the person did not pass stays plain, and is blocked", async () => {
   const plain = recordedHttp({
     ...emptyEuropePmc,
