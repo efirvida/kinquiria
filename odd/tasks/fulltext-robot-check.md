@@ -103,3 +103,18 @@ gives (its `citation_pdf_url`/PDF link), never a site the person did not pass.
   - Owner, to set `verified`: `node tests/live/publisher-profiles.mjs <library root>` with a network; for the profiles with `checks: true` (ScienceDirect, Wiley, ASME, SSRN) a plain run
     only reports "check/refused", so confirm them in the app (Get full texts, passing the check yourself) and then write `verified: "YYYY-MM-DD"` in the file. IEEE and Copernicus can be confirmed by the script.
 - Live run 3 (owner, 2026-12-09): 3 stored (Wiley 2 via `/doi/pdfdirect/`, ASME 1). OpenAlex says 10 of the 13 still missing are closed access (7 ScienceDirect, IEEE, 2 ASME): their HTML is the paywall, correctly not stored; the ScienceDirect and IEEE templates stay unverified (no open article to test them). Wiley and ASME set `verified: 2026-12-09`. Open but missing: 2 green copies in repositories (flore.unifi.it, orbit.dtu.dk) behind Cloudflare, where the person is never offered the window (only the DOI landing page is interactive), and SSRN (Delivery.cfm answers HTML: template wrong).
+- 2026-12-09 T6 U5+U6 (not committed, no network). Tests first: `acquire-check.test.ts` (9) — RED 7 fail / 2 pass on the first run (two fixtures were not
+  HTML documents, so a check body was not recognised; fixed to `<!DOCTYPE html>`), GREEN 9/0.
+  - U5 `acquire.ts`: `OPEN_COPY_SOURCES` (metadata, arxiv, unpaywall, openalex, europepmc, pmc, core). `fetchFullText`: a direct address of those sources
+    refused with a check (403 + `cf-mitigated`, a 403 whose body is a check page, or a check page served 200) asks `onBlocked(url)` once per work (`asked`
+    set, shared with the landing step); on a pass `retryRefused()` and the address is fetched again (through the session). Plain 401/403 without a check is
+    never offered. `fromLandingPage`: the offer is made for `interactive` or an open-copy source's page (a repository record page), same once-per-address rule.
+    Crossref/Elsevier/Springer links keep the old behaviour (U4 retry only).
+  - U6 `acquire.ts`: an HTML body where pdf/jats was expected (`not_pdf`/`not_jats`, recorded as before) is read once with `readLandingPage`: redirect, then
+    pdf, then xml addresses are fetched through `fetchFullText(..., hopped=true)` (same `tried` rules; no second hop). Paywall/login pages have no addresses,
+    so they stay `not_pdf`. A check page is `blocked` (and offered for open-copy sources). `GS_TRACE_FULLTEXTS`: the first 2 KB of each such body (`side:"acquire"`,
+    `what:"html instead of file"`, url, body; no headers/cookies) written by a small function in acquire.ts (no harness plumbing needed).
+  - `site-gate.ts` `#learn`: a passed site's HTML answer that only redirects (meta refresh/script) grants the address it sends to, like an HTTP redirect.
+    RED harness site-gate 12/1 -> GREEN 13/0.
+  - Checks: discovery 238/0 (baseline 229, +9); server fulltext*/browser* 21/0; harness 661 pass / 1 fail: `publisher-profiles` "none is verified yet" is stale
+    (Wiley and ASME were set `verified` by the owner after T5); not in this task's surfaces, not touched.

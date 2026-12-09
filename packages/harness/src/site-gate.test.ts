@@ -180,6 +180,33 @@ describe("a robot check is the person's to pass (ADR-0028 decision 4)", () => {
     );
   });
 
+  it("an HTML answer of a passed site that redirects (meta refresh) grants the address it sends to", async () => {
+    const browser: BrowserSession = {
+      http: {
+        async get(url) {
+          return url.endsWith("/delivery")
+            ? ok('<meta http-equiv="refresh" content="0; url=https://files.example/real.pdf">')
+            : ok(`browser:${url}`);
+        },
+      },
+      async challenge() {
+        return "passed";
+      },
+    };
+    const gate = new SiteGate(browser);
+    await gate.blocked("https://journal.example/delivery");
+    const client = gate.client(plain);
+    await client.get("https://journal.example/delivery");
+    assert.equal(
+      (await client.get("https://files.example/real.pdf")).body,
+      "browser:https://files.example/real.pdf",
+    );
+    assert.equal(
+      (await client.get("https://files.example/other.pdf")).body,
+      "plain:https://files.example/other.pdf",
+    );
+  });
+
   it("a page of a site that was not passed grants nothing", async () => {
     const fake = fakeBrowser();
     const gate = new SiteGate(fake.browser);

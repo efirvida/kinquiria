@@ -11,6 +11,7 @@
  * check or wall is recorded as blocked.
  */
 
+import { appendFileSync } from "node:fs";
 import {
   ASSET_MEDIA_TYPE,
   type AssetMediaType,
@@ -171,6 +172,31 @@ const isHttp = (url: string) => /^https?:\/\//i.test(url);
 /** Same address up to its fragment and a trailing slash, so one location is not asked twice. */
 const normalized = (url: string) => url.replace(/#.*$/, "").replace(/\/$/, "");
 
+/**
+ * Sources whose locations are open copies, often in a repository behind a robot check: a check
+ * there is the person's to pass (ADR-0028 decision 4), as on the DOI's own page. A publisher's
+ * link (Crossref, Elsevier, Springer Nature) is not asked about on its own.
+ */
+const OPEN_COPY_SOURCES: ReadonlySet<AttemptSource> = new Set([
+  "metadata",
+  "arxiv",
+  "unpaywall",
+  "openalex",
+  "europepmc",
+  "pmc",
+  "core",
+]);
+
+/** With GS_TRACE_FULLTEXTS set: the start of an HTML body served where a file was expected. No headers, no cookies. */
+function traceBody(url: string, body: string): void {
+  const file = process.env.GS_TRACE_FULLTEXTS;
+  if (!file) return;
+  appendFileSync(
+    file,
+    `${JSON.stringify({ at: new Date().toISOString(), side: "acquire", what: "html instead of file", url, body: body.slice(0, 2048) })}\n`,
+  );
+}
+
 const hostOf = (url: string) => {
   try {
     return new URL(url).host;
@@ -222,6 +248,16 @@ export async function acquireFullText(input: {
   // Addresses the plain client was refused on (a block, or a check page in place of the file). When the
   // person passes a check they are triable once more, through the session; then the set is emptied.
   const refused = new Set<string>();
+  // Addresses the person was already asked about, whatever the step: each is asked once per work.
+  const asked = new Set<string>();
+  /** Offer the person the window for an address that shows a check; true when they passed it. */
+  const offer = async (url: string): Promise<boolean> => {
+    if (input.onBlocked === undefined || asked.has(normalized(url))) return false;
+    asked.add(normalized(url));
+    if (!(await input.onBlocked(url))) return false;
+    retryRefused();
+    return true;
+  };
   const doi = candidate.doi?.trim();
   const now = () => (input.now ?? (() => new Date()))().toISOString();
   const note = (
@@ -261,6 +297,7 @@ export async function acquireFullText(input: {
   const fetchFullText = async (
     source: AttemptSource,
     location: Location,
+    hopped = false,
   ): Promise<FullTextResult | undefined> => {
     const { url } = location;
     if (tried.has(normalized(url))) return undefined;
@@ -283,12 +320,20 @@ export async function acquireFullText(input: {
       const challenge = Object.entries(response.headers).some(
         ([name, value]) => name.toLowerCase() === "cf-mitigated" && value === "challenge",
       );
-      return note(
+      const check =
+        challenge ||
+        (response.status === 403 &&
+          readLandingPage(response.body || Buffer.from(response.bytes ?? []).toString("utf8"), url)
+            .blocked !== undefined);
+      note(
         source,
         url,
         "blocked",
-        `HTTP ${response.status}: the server refuses this client${challenge ? " with an anti-bot check (Cloudflare)" : ""}; open it in your browser`,
+        `HTTP ${response.status}: the server refuses this client${check ? " with an anti-bot check (Cloudflare)" : ""}; open it in your browser`,
       );
+      return check && OPEN_COPY_SOURCES.has(source) && (await offer(url))
+        ? fetchFullText(source, location, hopped)
+        : undefined;
     }
     const bytes = response.bytes ?? new Uint8Array();
     if (bytes.byteLength > MAX_ASSET_BYTES)
@@ -301,14 +346,33 @@ export async function acquireFullText(input: {
         detected === ASSET_MEDIA_TYPE.html
           ? readLandingPage(Buffer.from(bytes).toString("utf8"), url).blocked
           : undefined;
-      return check === undefined
-        ? note(
-            source,
-            url,
-            location.expect === "pdf" ? "not_pdf" : "not_jats",
-            `the bytes are ${detected}`,
-          )
-        : note(source, url, "blocked", `the server answers with ${check}; open it in your browser`);
+      if (check !== undefined) {
+        note(source, url, "blocked", `the server answers with ${check}; open it in your browser`);
+        return OPEN_COPY_SOURCES.has(source) && (await offer(url))
+          ? fetchFullText(source, location, hopped)
+          : undefined;
+      }
+      note(
+        source,
+        url,
+        location.expect === "pdf" ? "not_pdf" : "not_jats",
+        `the bytes are ${detected}`,
+      );
+      // An HTML page where the file was expected (a reader, a redirect) is read once as a page.
+      if (detected !== ASSET_MEDIA_TYPE.html || hopped) return undefined;
+      const html = Buffer.from(bytes).toString("utf8");
+      traceBody(url, html);
+      const read = readLandingPage(html, url);
+      const next: Location[] = [
+        ...(read.redirect === undefined ? [] : [{ ...location, url: read.redirect }]),
+        ...read.pdf.map((address) => ({ ...location, url: address, expect: "pdf" as const })),
+        ...read.xml.map((address) => ({ ...location, url: address, expect: "jats" as const })),
+      ];
+      for (const follow of next) {
+        const done = await fetchFullText(source, follow, true);
+        if (done) return done;
+      }
+      return undefined;
     }
     attempts.push({
       source,
@@ -383,7 +447,6 @@ export async function acquireFullText(input: {
   ): Promise<FullTextResult | undefined> => {
     let url = location.url;
     let rendered = false;
-    const asked = new Set<string>();
     const canRender = interactive && input.renderer !== undefined;
     for (let hop = 0; hop < 5; hop++) {
       const source: AttemptSource = interactive
@@ -424,15 +487,12 @@ export async function acquireFullText(input: {
       if (page.blocked !== undefined) {
         note(source, at, "blocked", `the page shows ${page.blocked}; open it in your browser`);
         // The person may pass the check in a window the workbench opens; then the page is read again,
-        // through the session they passed it in. Each page is asked about once.
-        if (interactive && input.onBlocked !== undefined && !asked.has(at)) {
-          asked.add(at);
-          if (await input.onBlocked(at)) {
-            retryRefused();
-            url = at;
-            rendered = false;
-            continue;
-          }
+        // through the session they passed it in. Each page is asked about once. An open copy's
+        // page in a repository gets the same offer as the DOI's own page.
+        if ((interactive || OPEN_COPY_SOURCES.has(owner)) && (await offer(at))) {
+          url = at;
+          rendered = false;
+          continue;
         }
         // A plain client may be refused where a browser is served; a browser that sees the check stops.
         if (rendered || !canRender) return undefined;

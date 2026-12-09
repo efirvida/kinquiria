@@ -228,6 +228,8 @@ export class SiteGate {
     if (answer.status >= 400 || answer.body === "") return;
     const page = readLandingPage(answer.body, at);
     for (const target of [...page.pdf, ...page.xml]) grant(target);
+    // An HTML answer that only sends the reader on (meta refresh, script) names where, as a redirect does.
+    if (page.redirect !== undefined) grant(page.redirect);
   }
 
   /** The person skips a site: its window closes and its works end as blocked. */
