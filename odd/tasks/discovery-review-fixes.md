@@ -109,6 +109,11 @@ mockup page from the owner (list in the final report).
   (c) in the run's Details, per provider: requested, returned, kept, omitted, total, and the DOI checks.
 - Then the app implements them (CLAUDE.md rules 1-2), as a separate unit.
 
+### T14 the app draws what T13 added to the Discover mockup
+- Search progress and Cancel (person's search, saved search, expansion), cancelled and busy states, from `discover.progress`,
+  `discover.cancel` and the `busy` refusal; the session criteria in the Agent dock; the per-provider table and DOI checks
+  in the run Details. CLAUDE.md rules 1-2: parity gate and light/dark screenshots, looked at, differences listed.
+
 ## Log
 T1 baseline: packages/discovery 163 pass, 0 fail (before any edit).
 T1 RED: new src/true-counts.test.ts with types stubbed, no behaviour: 12 pass / 28 fail (40 tests).
