@@ -323,6 +323,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     library,
     libraryChanged: changed,
     changed: (data) => emit({ event: "discover.changed", data }),
+    progress: (data) => emit({ event: "discover.progress", data }),
   });
   const citations = createCitationsService({
     projectDir: resolve(options.projectDir),
@@ -878,6 +879,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "discover.parse": (params) => discover.parse(params),
     "discover.providers": () => discover.providers(),
     "discover.search": (params) => discover.search(params),
+    "discover.cancel": (params) => discover.cancel(params),
     "discover.runs": () => discover.runs(),
     "discover.run": (params) => discover.run(params),
     "discover.judge": (params) => discover.judge(params),

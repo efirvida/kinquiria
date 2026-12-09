@@ -29,7 +29,10 @@ import {
   wos,
 } from "@kinquiria/discovery";
 import {
+  coverageRecord,
   type FoundWork,
+  MAX_SEARCH_LIMIT,
+  PERSON_SEARCH_LIMIT,
   type SearchContext,
   searchProvidersDetailed,
   verifyDiscoverWorks,
@@ -272,59 +275,120 @@ export function createDiscoverService(options: DiscoverOptions) {
 
     async search(params: Methods["discover.search"]["params"]): Promise<Searched> {
       validateYears(params);
-      if (params.limit !== undefined && (params.limit < 1 || params.limit > 100))
-        throw new InvalidParams("limit must be 1 to 100");
+      if (params.limit !== undefined && (params.limit < 1 || params.limit > MAX_SEARCH_LIMIT))
+        throw new InvalidParams(`limit must be 1 to ${MAX_SEARCH_LIMIT}`);
       const ids = validateDiscoveryQuery(params.query, params.providers);
-      const run = await searchProvidersDetailed(
-        {
-          query: params.query,
-          providers: ids,
-          ...(params.yearFrom === undefined ? {} : { yearFrom: params.yearFrom }),
-          ...(params.yearTo === undefined ? {} : { yearTo: params.yearTo }),
-          ...(params.limit === undefined ? {} : { limit: params.limit }),
-          requestBudget: 50,
-        },
-        context,
-      );
-      const works = (id: string): FoundWork[] => run.results.filter((work) => work.provider === id);
-      const perProvider: Searched["perProvider"][number][] = ids.map((id) => {
-        const coverage = run.coverage.find((entry) => entry.provider === id);
-        const detail = coverage?.detail;
-        if (coverage === undefined) return { id, status: "error", reason: "no answer recorded" };
-        if (coverage.status === "ok") return { id, status: "ok", count: works(id).length };
-        if (coverage.status === "unavailable")
-          return { id, status: "inactive_no_key", reason: reasonOf(detail, "needs a key") };
-        if (coverage.status === "budget_exhausted" && (detail === NO_GRANT || detail === OFFLINE))
-          return { id, status: "offline", reason: detail };
-        return { id, status: "error", reason: reasonOf(detail, coverage.status) };
-      });
-      const reached = perProvider.some(
-        (entry) => entry.status === "ok" || entry.status === "error",
-      );
-      if (!reached)
-        return { status: "offline", perProvider, results: [], hidden: [], hits: 0, unique: 0 };
-      const verified = await verifyDiscoverWorks(
-        run.found.map(({ work, ...provenance }) => ({ ...work, ...provenance })),
-        { workspace: options.projectDir, http: options.http, now: options.now },
-      );
-      const stored = state.record({
-        ts: options.now().toISOString(),
-        origin: "person",
-        rejected: verified.rejected,
-        ...(params.question === undefined ? {} : { question: params.question }),
-        ...(params.expansion === undefined ? {} : { expansion: { mode: params.expansion } }),
-        queries: [
+      const operation = state.begin(params.searchId);
+      const searchId = params.searchId;
+      try {
+        const run = await searchProvidersDetailed(
           {
-            query: run.query,
+            query: params.query,
             providers: ids,
-            coverage: run.coverage,
             ...(params.yearFrom === undefined ? {} : { yearFrom: params.yearFrom }),
             ...(params.yearTo === undefined ? {} : { yearTo: params.yearTo }),
-            works: verified.works,
+            // A person's search asks 100 per provider unless told otherwise; the agent's tool has its own default.
+            limit: params.limit ?? PERSON_SEARCH_LIMIT,
+            requestBudget: 50,
           },
-        ],
-      });
-      return { status: "ok", perProvider, ...stored };
+          {
+            ...context,
+            ...(operation.signal ? { signal: operation.signal } : {}),
+            ...(searchId === undefined || state.progress === undefined
+              ? {}
+              : {
+                  onProgress: (event) =>
+                    state.progress?.({
+                      searchId,
+                      operation: "search",
+                      provider: event.provider,
+                      kind: event.kind,
+                      ...(event.kind === "started" ? {} : { returned: event.returned }),
+                      ...(event.kind !== "started" && event.total !== undefined
+                        ? { total: event.total }
+                        : {}),
+                      ...(event.kind === "finished" ? { status: event.status } : {}),
+                    }),
+                }),
+          },
+        ).catch((error: unknown) => {
+          if (operation.signal?.aborted) throw state.cancelled();
+          throw error;
+        });
+        const works = (id: string): FoundWork[] =>
+          run.results.filter((work) => work.provider === id);
+        const perProvider: Searched["perProvider"][number][] = ids.map((id) => {
+          const coverage = run.coverage.find((entry) => entry.provider === id);
+          const count = run.counts.find((entry) => entry.provider === id);
+          const detail = coverage?.detail;
+          const counted =
+            count === undefined
+              ? {}
+              : {
+                  requested: count.requested,
+                  returned: count.returned,
+                  kept: count.kept,
+                  omitted: count.omitted,
+                  ...(count.total === undefined ? {} : { total: count.total }),
+                  requests: [...count.requests],
+                };
+          if (coverage === undefined) return { id, status: "error", reason: "no answer recorded" };
+          if (coverage.status === "ok")
+            return { id, status: "ok", count: works(id).length, ...counted };
+          if (coverage.status === "unavailable")
+            return {
+              id,
+              status: "inactive_no_key",
+              reason: reasonOf(detail, "needs a key"),
+              ...counted,
+            };
+          if (coverage.status === "budget_exhausted" && (detail === NO_GRANT || detail === OFFLINE))
+            return { id, status: "offline", reason: detail, ...counted };
+          return { id, status: "error", reason: reasonOf(detail, coverage.status), ...counted };
+        });
+        const reached = perProvider.some(
+          (entry) => entry.status === "ok" || entry.status === "error",
+        );
+        if (!reached)
+          return { status: "offline", perProvider, results: [], hidden: [], hits: 0, unique: 0 };
+        const verified = await verifyDiscoverWorks(
+          run.found.map(({ work, ...provenance }) => ({ ...work, ...provenance })),
+          {
+            workspace: options.projectDir,
+            http: options.http,
+            now: options.now,
+            ...(operation.signal ? { signal: operation.signal } : {}),
+          },
+        );
+        // A search cancelled while its DOIs were being checked records nothing.
+        if (operation.signal?.aborted) throw state.cancelled();
+        const stored = state.record({
+          ts: options.now().toISOString(),
+          origin: "person",
+          rejected: verified.rejected,
+          ...(params.question === undefined ? {} : { question: params.question }),
+          ...(params.expansion === undefined ? {} : { expansion: { mode: params.expansion } }),
+          queries: [
+            {
+              query: run.query,
+              providers: ids,
+              coverage: coverageRecord(run),
+              ...(params.yearFrom === undefined ? {} : { yearFrom: params.yearFrom }),
+              ...(params.yearTo === undefined ? {} : { yearTo: params.yearTo }),
+              works: verified.works,
+            },
+          ],
+        });
+        return {
+          status: "ok",
+          perProvider,
+          ...stored,
+          omitted: run.omitted,
+          doiChecks: verified.doiChecks,
+        };
+      } finally {
+        operation.end();
+      }
     },
   };
 }

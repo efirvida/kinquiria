@@ -83,10 +83,31 @@ export interface DiscoverStateOptions {
   readonly credentials?: CredentialStore;
   readonly libraryChanged: (libraryId: string) => void;
   readonly changed: (data: Events["discover.changed"]) => void;
+  /** One step of a search or walk that was given a `searchId`. */
+  readonly progress?: (data: Events["discover.progress"]) => void;
 }
 
 export function createDiscoverState(options: DiscoverStateOptions) {
   const workspace = options.projectDir;
+  /** Searches and walks that can be cancelled, by the name their caller gave them. */
+  const active = new Map<string, AbortController>();
+  /** Take a `searchId`: its signal, and a release. Two live operations never share one. */
+  function begin(searchId: string | undefined): {
+    readonly signal: AbortSignal | undefined;
+    readonly end: () => void;
+  } {
+    if (searchId === undefined) return { signal: undefined, end: () => {} };
+    if (active.has(searchId)) throw new InvalidParams(`searchId ${searchId} is already in use`);
+    const controller = new AbortController();
+    active.set(searchId, controller);
+    return {
+      signal: controller.signal,
+      end: () => {
+        if (active.get(searchId) === controller) active.delete(searchId);
+      },
+    };
+  }
+  const cancelled = () => new MethodError("cancelled", "cancelled by the person");
   const checked = <T>(fn: () => T): T =>
     domain(() => {
       checkDiscoverWorkspace(workspace);
@@ -284,6 +305,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     expansion: ExpansionRecord,
   ): Methods["discover.expand"]["result"]["expansion"] {
     const { id, ts, direction, depth, budget, used, seeds, stoppedBy, detail } = expansion;
+    const { seedsDropped, frontierDropped, doiChecks } = expansion;
     return {
       id,
       ts,
@@ -294,6 +316,9 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       seeds,
       stoppedBy,
       ...(detail === undefined ? {} : { detail }),
+      ...(seedsDropped === undefined ? {} : { seedsDropped }),
+      ...(frontierDropped === undefined ? {} : { frontierDropped }),
+      ...(doiChecks === undefined ? {} : { doiChecks }),
     };
   }
   const expansionResult = (expansion: ExpansionRecord) => {
@@ -331,8 +356,21 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         actor: "app:workbench",
         now: options.now,
       });
+      // One work that failed never hides the others that were admitted.
       if (result.imported.length) options.libraryChanged(libraryId);
       options.changed({});
+      const left = (result.outcomes ?? []).flatMap((outcome) =>
+        outcome.action === "failed" || outcome.action === "already_in_library"
+          ? [
+              {
+                key: outcome.key,
+                action: outcome.action,
+                ...(outcome.sourceId === undefined ? {} : { sourceId: outcome.sourceId }),
+                ...(outcome.reason === undefined ? {} : { reason: outcome.reason }),
+              },
+            ]
+          : [],
+      );
       return {
         imported: result.imported.map(({ key, action, sourceId }) => ({
           key,
@@ -340,6 +378,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
           ...(sourceId === undefined ? {} : { sourceId }),
         })),
         problems: result.problems,
+        ...(left.length === 0 ? {} : { outcomes: left }),
       };
     });
   }
@@ -360,6 +399,16 @@ export function createDiscoverState(options: DiscoverStateOptions) {
   };
 
   return {
+    begin,
+    cancelled,
+    /** Stop the search or walk that was given this `searchId`. */
+    cancel(params: Methods["discover.cancel"]["params"]): Methods["discover.cancel"]["result"] {
+      const controller = active.get(params.searchId);
+      if (controller === undefined) return { cancelled: false };
+      controller.abort();
+      return { cancelled: true };
+    },
+    progress: options.progress,
     sessionRun(sessionId: string) {
       return checked(() => {
         const runs = listRuns(workspace)
@@ -434,7 +483,8 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         checkDiscoverWorkspace(workspace);
         // Gated on the OpenAlex key exactly as the citations refresh is: nothing is sent without it.
         const grantless = typeof (options.http as { refused?: unknown }).refused === "number";
-        if (!grantless && openAlexKey(options) === undefined) {
+        const key = openAlexKey(options);
+        if (!grantless && key === undefined) {
           const gated = recordExpansion(workspace, {
             ts: options.now().toISOString(),
             libraryId: params.libraryId,
@@ -450,16 +500,38 @@ export function createDiscoverState(options: DiscoverStateOptions) {
           options.changed({ expansionId: gated.id });
           return expansionResult(gated);
         }
-        const expansion = await expandFromSeeds({
-          workspace,
-          libraryRoot: target.root,
-          ...params,
-          http: options.http,
-          now: options.now,
-          env: options.env,
-        });
-        options.changed({ expansionId: expansion.id });
-        return expansionResult(expansion);
+        const { searchId, libraryId, ...walk } = params;
+        const operation = begin(searchId);
+        try {
+          const expansion = await expandFromSeeds({
+            workspace,
+            libraryRoot: target.root,
+            libraryId,
+            ...walk,
+            http: options.http,
+            now: options.now,
+            env: options.env,
+            ...(key === undefined ? {} : { openAlexKey: key }),
+            ...(operation.signal ? { signal: operation.signal } : {}),
+            ...(searchId === undefined
+              ? {}
+              : {
+                  onProgress: (event) =>
+                    options.progress?.({
+                      searchId,
+                      operation: "expand",
+                      kind: event.kind,
+                      used: event.used,
+                      budget: event.budget,
+                      fetched: event.fetched,
+                    }),
+                }),
+          });
+          options.changed({ expansionId: expansion.id });
+          return expansionResult(expansion);
+        } finally {
+          operation.end();
+        }
       });
     },
     expansions: () =>

@@ -17,6 +17,7 @@ import {
   type CredentialStatus,
   type CredentialStore,
   crossref,
+  type DiscoveryProgress,
   envCredentials,
   fetchHttp,
   fileCredentials,
@@ -43,6 +44,7 @@ import {
   ingestProviderXml,
   type ProviderName,
 } from "@kinquiria/library";
+import type { RunQuery } from "./discover-store.js";
 import { workspacePath } from "./pdf.js";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -108,6 +110,31 @@ export async function credentialAction(
   };
 }
 
+/** The coverage of one query as a run keeps it: what each provider answered, was asked and left out. */
+export function coverageRecord(
+  result: Pick<Awaited<ReturnType<typeof searchProvidersDetailed>>, "coverage" | "counts">,
+): RunQuery["coverage"] {
+  return result.coverage.map((coverage) => {
+    const count = result.counts.find((entry) => entry.provider === coverage.provider);
+    return {
+      provider: coverage.provider,
+      status: coverage.status,
+      connector: coverage.connector,
+      ...(count === undefined
+        ? {}
+        : {
+            requested: count.requested,
+            returned: count.returned,
+            kept: count.kept,
+            omitted: count.omitted,
+          }),
+      ...(coverage.total === undefined ? {} : { total: coverage.total }),
+      requests: coverage.requests,
+      ...(coverage.detail === undefined ? {} : { detail: coverage.detail }),
+    };
+  });
+}
+
 const FACTORIES: Readonly<Record<string, (mailto: string | undefined) => Connector>> = {
   openalex: (mailto) => openalex(mailto ? { mailto } : {}),
   crossref: (mailto) => crossref(mailto ? { mailto } : {}),
@@ -140,6 +167,30 @@ export interface SearchContext {
   readonly env: Env;
   readonly http?: HttpClient;
   readonly now?: () => Date;
+  /** Told per provider while the search works. A listener that throws is ignored. */
+  readonly onProgress?: (event: DiscoveryProgress) => void;
+  /** Aborts every provider; the search then rejects. */
+  readonly signal?: AbortSignal;
+}
+
+/** What one provider was asked for and what became of it: nothing is dropped without a count. */
+export interface ProviderCount {
+  readonly provider: string;
+  readonly connector: string;
+  readonly status: string;
+  /** What the search asked this provider for. */
+  readonly requested: number;
+  /** Records the provider sent and the library could read. */
+  readonly returned: number;
+  /** Records kept as results. */
+  readonly kept: number;
+  /** `returned` minus `kept`. */
+  readonly omitted: number;
+  /** Records that match in all, when the provider states it. Absent when it does not. */
+  readonly total?: number;
+  /** The requests sent, keys redacted: the query each provider received. */
+  readonly requests: readonly string[];
+  readonly detail?: string;
 }
 
 export interface FoundWork {
@@ -162,7 +213,12 @@ export interface DetailedFoundWork {
   readonly provider: string;
 }
 
+/** Most rows `discovery_search` returns per provider; a person's search asks `PERSON_SEARCH_LIMIT` by default. */
 export const SEARCH_RESULT_LIMIT = 100;
+/** What a person's search asks each provider for when it says nothing else. */
+export const PERSON_SEARCH_LIMIT = 100;
+/** The most a search may ask of one provider. */
+export const MAX_SEARCH_LIMIT = 500;
 
 /** The model-facing search never exposes ingestion entries or abstracts. */
 export async function searchProviders(request: SearchRequest, context: SearchContext) {
@@ -170,7 +226,8 @@ export async function searchProviders(request: SearchRequest, context: SearchCon
   return summary;
 }
 
-/** Summarise at most min(limit, ceil(100 / providers asked)) rows per provider, 100 overall.
+/** Keep what each provider was asked for (`limit`, default 25, at most 500): no share is cut because other
+ * providers were asked too, and every row left out is counted in `omitted` and in `counts`.
  * Detailed hits retain the provider entry for later screening and ordinary library admission.
  */
 export async function searchProvidersDetailed(
@@ -180,6 +237,7 @@ export async function searchProvidersDetailed(
   query: string;
   startedAt: string;
   coverage: readonly ProviderCoverage[];
+  counts: readonly ProviderCount[];
   results: readonly FoundWork[];
   found: DetailedFoundWork[];
   omitted: number;
@@ -194,6 +252,12 @@ export async function searchProvidersDetailed(
   ) {
     throw new Error("requestBudget must be an integer from 1 to 50");
   }
+  if (
+    request.limit !== undefined &&
+    (!Number.isInteger(request.limit) || request.limit < 1 || request.limit > MAX_SEARCH_LIMIT)
+  )
+    throw new Error(`limit must be an integer from 1 to ${MAX_SEARCH_LIMIT}`);
+  const wanted = request.limit ?? 25;
   const query = parseQuery(request.query);
   const ids = request.providers ?? DISCOVERY_PROVIDERS;
   for (const id of ids) if (FACTORIES[id] === undefined) throw new Error(`unknown provider: ${id}`);
@@ -227,22 +291,21 @@ export async function searchProvidersDetailed(
       request.requestBudget,
     ),
     options: {
-      limit: Math.min(request.limit ?? 25, 100),
+      limit: wanted,
       ...(request.yearFrom === undefined ? {} : { yearFrom: request.yearFrom }),
       ...(request.yearTo === undefined ? {} : { yearTo: request.yearTo }),
     },
     credentials: values,
     ...(context.now ? { now: context.now } : {}),
+    ...(context.signal ? { signal: context.signal } : {}),
+    ...(context.onProgress ? { onProgress: context.onProgress } : {}),
   });
 
   const works: FoundWork[] = [];
   const found: DetailedFoundWork[] = [];
   const problems: string[] = [];
-  const perProviderLimit = Math.min(
-    request.limit ?? 25,
-    Math.ceil(SEARCH_RESULT_LIMIT / ids.length),
-  );
   const providerCounts = new Map<string, number>();
+  const returnedBy = new Map<string, number>();
   let total = 0;
   const payloads = ids.flatMap((id) => run.payloads.filter((payload) => payload.provider === id));
   for (const payload of payloads) {
@@ -255,9 +318,13 @@ export async function searchProvidersDetailed(
           : ingestProviderJson(payload.text, options);
     problems.push(...ingested.problems.map((problem) => `${payload.provider}: ${problem}`));
     total += ingested.entries.length;
+    returnedBy.set(
+      payload.provider,
+      (returnedBy.get(payload.provider) ?? 0) + ingested.entries.length,
+    );
     for (const entry of ingested.entries) {
       const count = providerCounts.get(payload.provider) ?? 0;
-      if (count >= perProviderLimit || works.length >= SEARCH_RESULT_LIMIT) break;
+      if (count >= wanted) break;
       providerCounts.set(payload.provider, count + 1);
       const f = entry.fields;
       const work: FoundWork = {
@@ -290,6 +357,23 @@ export async function searchProvidersDetailed(
     query: run.query,
     startedAt: run.startedAt,
     coverage: run.coverage,
+    counts: ids.map((id): ProviderCount => {
+      const coverage = run.coverage.find((entry) => entry.provider === id);
+      const returned = returnedBy.get(id) ?? 0;
+      const kept = providerCounts.get(id) ?? 0;
+      return {
+        provider: id,
+        connector: coverage?.connector ?? "",
+        status: coverage?.status ?? "error",
+        requested: wanted,
+        returned,
+        kept,
+        omitted: returned - kept,
+        ...(coverage?.total === undefined ? {} : { total: coverage.total }),
+        requests: coverage?.requests ?? [],
+        ...(coverage?.detail === undefined ? {} : { detail: coverage.detail }),
+      };
+    }),
     results: works,
     found,
     omitted: total - works.length,

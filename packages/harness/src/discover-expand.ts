@@ -1,9 +1,10 @@
 /** Bounded OpenAlex citation walks. Reaching a work is never a relevance judgment or admission. */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { budgeted, type HttpClient, type HttpResponse } from "@kinquiria/discovery";
 import { ingestProviderJson, LibraryCatalog, readLibraryManifest } from "@kinquiria/library";
-import { verifyDiscoverWorks } from "./discover-doi.js";
+import { DOI_CHECK_BUDGET, verifyDiscoverWorks } from "./discover-doi.js";
 import { mergeFields } from "./discover-merge.js";
 import {
   DISCOVER_DIRECTORY,
@@ -26,6 +27,21 @@ export interface ExpandFromSeedsRequest {
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly now?: () => Date;
   readonly signal?: AbortSignal;
+  /** The OpenAlex key, sent as `api_key` on every request. Never stored in the record. */
+  readonly openAlexKey?: string;
+  /** Waiting between retries; a test passes one that does not wait. */
+  readonly sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+  /** Told after every page fetched. A listener that throws is ignored. */
+  readonly onProgress?: (event: ExpansionProgress) => void;
+}
+
+export interface ExpansionProgress {
+  readonly kind: "page";
+  /** Requests sent so far, of the budget. */
+  readonly used: number;
+  readonly budget: number;
+  /** Works read so far. */
+  readonly fetched: number;
 }
 
 interface OpenAlexWork {
@@ -40,6 +56,25 @@ interface Candidate {
   depth: number;
 }
 class Exhausted extends Error {}
+class Cancelled extends Error {}
+const MAX_SEEDS = 200;
+const MAX_FRONTIER = 50;
+const ATTEMPTS = 4;
+const BACKOFF_BASE_MS = 1000;
+const BACKOFF_CAP_MS = 30000;
+/** Retry-After in seconds or as an HTTP date, else exponential backoff; always capped. */
+function waitFor(response: HttpResponse, attempt: number, now: number): number {
+  const backoff = Math.min(BACKOFF_BASE_MS * 2 ** attempt, BACKOFF_CAP_MS);
+  const header = response.headers["retry-after"]?.trim();
+  if (header === undefined || header === "") return backoff;
+  if (/^\d+$/.test(header)) {
+    const seconds = Number(header);
+    return seconds > 0 ? Math.min(seconds * 1000, BACKOFF_CAP_MS) : backoff;
+  }
+  const date = Date.parse(header);
+  if (Number.isNaN(date)) return backoff;
+  return date - now > 0 ? Math.min(date - now, BACKOFF_CAP_MS) : backoff;
+}
 class Offline extends Error {}
 const idOf = (value: string): string => value.replace(/^https?:\/\/openalex\.org\//i, "");
 const references = (node: OpenAlexWork): string[] =>
@@ -63,12 +98,24 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
   assertLedgerTree(request.workspace, workspacePath(request.workspace, DISCOVER_DIRECTORY));
   if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
   const catalog = LibraryCatalog.open(root);
-  const seeds = catalog.state.sources
-    .flatMap((source) => {
-      const doi = source.externalIds.find((id) => id.scheme === "doi")?.value;
-      return doi === undefined ? [] : [doi];
-    })
-    .slice(0, 200);
+  const allSeeds = catalog.state.sources.flatMap((source) => {
+    const doi = source.externalIds.find((id) => id.scheme === "doi")?.value;
+    return doi === undefined ? [] : [doi];
+  });
+  const seeds = allSeeds.slice(0, MAX_SEEDS);
+  const seedsDropped = allSeeds.length - seeds.length;
+  let frontierDropped = 0;
+  let fetched = 0;
+  const sleep =
+    request.sleep ??
+    ((ms: number, until?: AbortSignal) => delay(ms, undefined, until ? { signal: until } : {}));
+  const tell = (event: ExpansionProgress) => {
+    try {
+      request.onProgress?.(event);
+    } catch {
+      /* a listener never breaks the walk it watches */
+    }
+  };
   const libraryId = request.libraryId ?? readLibraryManifest(root)?.id;
   const candidates = new Map<string, Candidate>();
   const seedIds = new Set<string>();
@@ -90,7 +137,7 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
   async function pages(filter: string, receive: (node: OpenAlexWork, work: StoredWork) => void) {
     let page = 1;
     while (true) {
-      if (used >= request.budget) throw new Exhausted();
+      if (request.signal?.aborted) throw new Cancelled();
       const url = new URL("https://api.openalex.org/works");
       url.searchParams.set("filter", filter);
       url.searchParams.set("per_page", "50");
@@ -98,12 +145,30 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
       if (page > 1) url.searchParams.set("page", String(page));
       if (request.env?.KINQUIRIA_MAILTO)
         url.searchParams.set("mailto", request.env.KINQUIRIA_MAILTO);
-      let response: HttpResponse;
-      try {
-        response = await http.get(url.toString(), { headers: { accept: "application/json" } });
-      } catch (error) {
-        throw new Offline(error instanceof Error ? error.message : String(error));
+      if (request.openAlexKey) url.searchParams.set("api_key", request.openAlexKey);
+      let response: HttpResponse | undefined;
+      for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+        if (request.signal?.aborted) throw new Cancelled();
+        if (used >= request.budget) throw new Exhausted();
+        try {
+          response = await http.get(url.toString(), {
+            headers: { accept: "application/json" },
+            ...(request.signal ? { signal: request.signal } : {}),
+          });
+        } catch (error) {
+          if (request.signal?.aborted) throw new Cancelled();
+          throw new Offline(error instanceof Error ? error.message : String(error));
+        }
+        if (response.status !== 429 && response.status < 500) break;
+        if (attempt < ATTEMPTS - 1) {
+          try {
+            await sleep(waitFor(response, attempt, Date.now()), request.signal);
+          } catch {
+            throw new Cancelled();
+          }
+        }
       }
+      if (response === undefined) throw new Exhausted();
       if (response.status < 200 || response.status >= 300)
         throw new Error(`OpenAlex HTTP ${response.status}`);
       const parsed = JSON.parse(response.body) as {
@@ -133,6 +198,8 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
           foundBy: [],
         });
       }
+      fetched += parsed.results?.length ?? 0;
+      tell({ kind: "page", used, budget: request.budget, fetched });
       const count = parsed.results?.length ?? 0;
       if (count < 50 || (parsed.meta?.count !== undefined && page * 50 >= parsed.meta.count)) break;
       page++;
@@ -209,16 +276,19 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
           receive,
         );
       if (request.direction !== "references") await batches([...ids], "cites", receive);
-      frontier = [...round]
+      const ranked = [...round]
         .map((key) => candidates.get(key) as Candidate)
         .sort(rank)
-        .filter((candidate) => !visited.has(idOf(candidate.node.id)))
-        .slice(0, 50)
-        .map((candidate) => candidate.node);
+        .filter((candidate) => !visited.has(idOf(candidate.node.id)));
+      frontierDropped += Math.max(0, ranked.length - MAX_FRONTIER);
+      frontier = ranked.slice(0, MAX_FRONTIER).map((candidate) => candidate.node);
     }
   } catch (error) {
     if (error instanceof Exhausted) stoppedBy = "budget";
-    else {
+    else if (error instanceof Cancelled) {
+      stoppedBy = "error";
+      detail = "cancelled";
+    } else {
       stoppedBy = error instanceof Offline ? "offline" : "error";
       detail = error instanceof Error ? error.message : String(error);
     }
@@ -230,6 +300,7 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
     {
       workspace: request.workspace,
       http: request.http,
+      maxChecks: DOI_CHECK_BUDGET,
       ...(request.signal ? { signal: request.signal } : {}),
       ...(request.now ? { now: request.now } : {}),
     },
@@ -258,6 +329,9 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
     budget: request.budget,
     used,
     seeds: seeds.length,
+    ...(seedsDropped > 0 ? { seedsDropped } : {}),
+    ...(frontierDropped > 0 ? { frontierDropped } : {}),
+    doiChecks: verified.doiChecks,
     stoppedBy,
     rejected: verified.rejected,
     ...(detail === undefined ? {} : { detail }),

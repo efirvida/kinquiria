@@ -204,7 +204,7 @@ describe("searchProviders", () => {
     assert.equal(JSON.stringify(result).includes(SECRET), false);
   });
 
-  it("caps each provider fairly, counts omissions, and preserves the requested order", async () => {
+  it("keeps what each provider was asked for, counts omissions, and preserves the requested order", async () => {
     const many = JSON.stringify({
       results: Array.from({ length: 276 }, (_, i) => ({
         id: `https://openalex.org/W${i + 1}`,
@@ -227,21 +227,20 @@ describe("searchProviders", () => {
             }),
           },
         );
-        const shown = Math.min(limit, 50);
         assert.deepEqual(
           result.results.map((work) => work.provider),
           providers.flatMap((provider) =>
-            Array(provider === "openalex" ? shown : 1).fill(provider),
+            Array(provider === "openalex" ? limit : 1).fill(provider),
           ),
         );
-        assert.equal(result.omitted, 276 - shown);
-        assert.equal(result.results.length, shown + 1);
+        assert.equal(result.omitted, 276 - limit);
+        assert.equal(result.results.length, limit + 1);
         assert.deepEqual(result.problems, []);
       }
     }
   });
 
-  it("rounds the per-provider share up but never exceeds the overall 100 rows", async () => {
+  it("does not shrink a provider's share because other providers were asked too", async () => {
     const many = JSON.stringify({
       results: Array.from({ length: 120 }, (_, i) => ({
         id: `https://openalex.org/W${i + 1}`,
@@ -285,18 +284,87 @@ describe("searchProviders", () => {
       ["openalex", "crossref", "scopus"].map(
         (provider) => result.results.filter((work) => work.provider === provider).length,
       ),
-      [34, 34, 32],
+      [100, 100, 100],
     );
-    assert.equal(result.omitted, 260);
+    assert.equal(result.omitted, 60);
     assert.deepEqual(result.problems, []);
+  });
+
+  it("asks for and keeps up to 500 per provider", async () => {
+    const many = JSON.stringify({
+      results: Array.from({ length: 150 }, (_, i) => ({
+        id: `https://openalex.org/W${i + 1}`,
+        display_name: `Mesh ${i + 1}`,
+      })),
+    });
+    const result = await searchProviders(
+      { query: "mesh", providers: ["openalex"], limit: 150, requestBudget: 5 },
+      { ...base(), http: recordedHttp({ "api.openalex.org": ok(many) }) },
+    );
+    assert.equal(result.results.length, 150);
+    assert.equal(result.counts[0]?.requested, 150);
+  });
+
+  it("records for each provider what was asked, returned, kept, omitted, its total and the requests", async () => {
+    const many = JSON.stringify({
+      meta: { count: 4321 },
+      results: Array.from({ length: 12 }, (_, i) => ({
+        id: `https://openalex.org/W${i + 1}`,
+        display_name: `Mesh ${i + 1}`,
+      })),
+    });
+    const result = await searchProviders(
+      { query: "mesh", providers: ["openalex", "scopus"], limit: 5, requestBudget: 5 },
+      { ...base(), http: recordedHttp({ "api.openalex.org": ok(many) }) },
+    );
+    const [openalex, scopus] = result.counts;
+    assert.equal(openalex?.provider, "openalex");
+    assert.equal(openalex?.status, "ok");
+    assert.equal(openalex?.requested, 5);
+    assert.equal(openalex?.returned, 12);
+    assert.equal(openalex?.kept, 5);
+    assert.equal(openalex?.omitted, 7);
+    assert.equal(openalex?.total, 4321);
+    assert.ok(openalex?.connector);
+    assert.equal(openalex?.requests.length, 1);
+    assert.equal(scopus?.provider, "scopus");
+    assert.equal(scopus?.status, "unavailable");
+    assert.equal(scopus?.kept, 0);
+    assert.equal(scopus?.total, undefined);
+  });
+
+  it("tells progress per provider and stops when told to", async () => {
+    const events: { kind: string; provider: string }[] = [];
+    await searchProviders(
+      { query: "mesh", providers: ["openalex"], requestBudget: 5 },
+      {
+        ...base(),
+        http: recordedHttp({ "api.openalex.org": ok(OPENALEX) }),
+        onProgress: (event) => events.push(event),
+      },
+    );
+    assert.deepEqual(
+      events.map((event) => [event.kind, event.provider]),
+      [
+        ["started", "openalex"],
+        ["page", "openalex"],
+        ["finished", "openalex"],
+      ],
+    );
+    const controller = new AbortController();
+    controller.abort();
+    await assert.rejects(
+      searchProviders(
+        { query: "mesh", providers: ["openalex"], requestBudget: 5 },
+        { ...base(), http: http(), signal: controller.signal },
+      ),
+    );
   });
 
   it("stops at the request budget and says so", async () => {
     const result = await run({ requestBudget: 1 }, { SCOPUS_API_KEY: SECRET });
-    assert.deepEqual(
-      result.coverage.map((c) => c.status),
-      ["ok", "budget_exhausted"],
-    );
+    // Providers are asked at once, so which one gets the single request is not fixed.
+    assert.deepEqual(result.coverage.map((c) => c.status).sort(), ["budget_exhausted", "ok"]);
   });
 
   it("requires a budget between 1 and 50 and a readable query", async () => {

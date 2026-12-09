@@ -4,6 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { layoutRelative } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
 import {
+  type DoiChecks,
   type NewRun,
   type RejectedWork,
   readDoiCache,
@@ -12,6 +13,8 @@ import {
 } from "./discover-store.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 
+/** The most DOI registration checks one search or walk may send; the rest stay unverified and are counted. */
+export const DOI_CHECK_BUDGET = 200;
 export const VERIFIED_PROVIDERS: readonly string[] = ["openalex"];
 export type DoiStatus = "valid" | "not_found" | "unverified";
 interface Options {
@@ -30,7 +33,15 @@ export async function verifyDois(
   dois: readonly string[],
   options: Options,
 ): Promise<Map<string, DoiStatus>> {
-  const { workspace, http, signal, concurrency = 6, maxChecks = 300 } = options;
+  return (await verifyDoisDetailed(dois, options)).statuses;
+}
+
+/** As `verifyDois`, and what the checks did: a budget of `maxChecks` requests, the rest left unverified. */
+export async function verifyDoisDetailed(
+  dois: readonly string[],
+  options: Options,
+): Promise<{ statuses: Map<string, DoiStatus>; checks: DoiChecks }> {
+  const { workspace, http, signal, concurrency = 6, maxChecks = DOI_CHECK_BUDGET } = options;
   if (!Number.isInteger(concurrency) || concurrency < 1)
     throw new Error("concurrency must be a positive integer");
   if (!Number.isInteger(maxChecks) || maxChecks < 0)
@@ -41,6 +52,9 @@ export async function verifyDois(
   const now = (options.now ?? (() => new Date()))().getTime();
   const result = new Map<string, DoiStatus>(dois.map((doi) => [normalize(doi), "unverified"]));
   const todo: string[] = [];
+  let cachedCount = 0;
+  let skipped = 0;
+  let checked = 0;
   for (const doi of result.keys()) {
     const cached = readDoiCache(workspace, doi);
     if (
@@ -49,9 +63,11 @@ export async function verifyDois(
       Number.isFinite(cached.ts) &&
       now >= cached.ts &&
       now - cached.ts < (cached.status === "valid" ? 90 : 3) * 86400000
-    )
+    ) {
       result.set(doi, cached.status);
-    else if (todo.length < maxChecks) todo.push(doi);
+      cachedCount++;
+    } else if (todo.length < maxChecks) todo.push(doi);
+    else skipped++;
   }
   const sleep =
     options.sleep ??
@@ -62,6 +78,7 @@ export async function verifyDois(
     for (;;) {
       const doi = todo[next++];
       if (doi === undefined || signal?.aborted) return;
+      checked++;
       for (let retry = 0; retry <= 3; retry++) {
         try {
           await gate;
@@ -116,7 +133,16 @@ export async function verifyDois(
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, todo.length) }, worker));
-  return result;
+  return {
+    statuses: result,
+    checks: {
+      requested: result.size,
+      cached: cachedCount,
+      checked,
+      skipped,
+      unverified: [...result.values()].filter((status) => status === "unverified").length,
+    },
+  };
 }
 
 type Work = NewRun["queries"][number]["works"][number];
@@ -130,7 +156,7 @@ export async function verifyDiscoverWorks(works: readonly Work[], options: Optio
       .filter((w) => VERIFIED_PROVIDERS.includes(w.provider) && w.doi)
       .map((w) => normalize(w.doi as string)),
   );
-  const statuses = await verifyDois(
+  const { statuses, checks: doiChecks } = await verifyDoisDetailed(
     [...required].filter((doi) => !proven.has(doi)),
     options,
   );
@@ -158,5 +184,5 @@ export async function verifyDiscoverWorks(works: readonly Work[], options: Optio
         ...(status === "unverified" ? { doiStatus: "unverified" as const } : {}),
       });
   }
-  return { works: kept, rejected };
+  return { works: kept, rejected, doiChecks };
 }

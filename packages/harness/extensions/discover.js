@@ -51,7 +51,7 @@ export function createDiscoverExtension(services = {}) {
         ...(ctx?.model?.id ? { model: ctx.model.id } : {}),
       };
     };
-    register("discover_run", "Run a literature search", "Run 1–5 typed queries with one shared request budget (1–50), retain one agent run and provider coverage, and return at most 100 work summaries, never abstracts. Check DOI existence against the DOI registry for OpenAlex works only; a matching Crossref hit proves registration without a registry request. Other providers are not checked by default. Hide only registry-confirmed missing DOIs; keep unverified works. Return hiddenDoiNotFound and doiUnverified counts. This checks registration, not landing-page availability or paper relevance. Up to 300 DOI checks outside the provider request budget; cached valid answers last 90 days, missing answers 3 days.", {
+    register("discover_run", "Run a literature search", "Run 1–5 typed queries with one shared request budget (1–50), retain one agent run and provider coverage, ask each provider for `limit` records (default 25, at most 500: every hit costs screening, so this is not the 100 a person's search asks by default), keep all of them, record per provider what was requested, returned, kept, omitted and the total the provider states, and return at most 100 work summaries, never abstracts. Check DOI existence against the DOI registry for OpenAlex works only; a matching Crossref hit proves registration without a registry request. Other providers are not checked by default. Hide only registry-confirmed missing DOIs; keep unverified works. Return hiddenDoiNotFound and doiUnverified counts. This checks registration, not landing-page availability or paper relevance. Up to 200 DOI checks outside the provider request budget (doiChecks reports requested, cached, checked, skipped and unverified; a work whose check was skipped is kept as unverified); cached valid answers last 90 days, missing answers 3 days.", {
       sessionId: { ...string, pattern: "^s\\d+$", description: "App session label supplied in the task, for display only; grants no authority" },
       question: string,
       queries: { type: "array", minItems: 1, maxItems: 5, items: {
@@ -60,7 +60,7 @@ export function createDiscoverExtension(services = {}) {
           yearFrom: { type: "integer", minimum: 1500, maximum: 2200 }, yearTo: { type: "integer", minimum: 1500, maximum: 2200 },
         }, required: ["query"], additionalProperties: false,
       } },
-      requestBudget: { type: "integer", minimum: 1, maximum: 50 }, limit: { type: "integer", minimum: 1, maximum: 100 },
+      requestBudget: { type: "integer", minimum: 1, maximum: 50 }, limit: { type: "integer", minimum: 1, maximum: 500, default: 25 },
     }, ["question", "queries", "requestBudget"], false, true, (params, signal, ctx) => runDiscover(params, context(signal, ctx)));
     register("discover_get", "Read works for screening", "Read up to 25 stored works from keys, a run or an expansion, with current person judgments and agent proposals. Abstracts are truncated to 1500 characters. offset and limit page the packet; raw provider entries are never returned.", {
       keys, runId: string, expansionId: string,

@@ -859,7 +859,21 @@ const expansionFields = {
   seeds: int(),
   stoppedBy: oneOf(["done", "budget", "offline", "error"]),
 };
-const expansionSummary = object(expansionFields, { detail: str() });
+const doiChecks = object({
+  requested: int(),
+  cached: int(),
+  checked: int(),
+  skipped: int(),
+  unverified: int(),
+});
+const expansionOptional = {
+  detail: str(),
+  /** Library DOIs left out by the 200-seed cap, and frontier works left out by the 50 cap. */
+  seedsDropped: int(),
+  frontierDropped: int(),
+  doiChecks,
+};
+const expansionSummary = object(expansionFields, expansionOptional);
 const hiddenWorks = array(
   object(
     { doi: str(), provider: str(), reason: lit("doi_not_found") },
@@ -883,7 +897,19 @@ const searchResult = object(
     perProvider: array(
       object(
         { id: providerId, status: oneOf(["offline", "ok", "error", "inactive_no_key"]) },
-        { count: int(), reason: str() },
+        {
+          count: int(),
+          reason: str(),
+          /** What the search asked this provider for, what it sent, what was kept and left out. */
+          requested: int(),
+          returned: int(),
+          kept: int(),
+          omitted: int(),
+          /** Records that match in all, when the provider states it. */
+          total: int(),
+          /** The requests this provider received (keys redacted): the query as it was sent. */
+          requests: array(str()),
+        },
       ),
     ),
     results: array(discoverWork),
@@ -891,7 +917,12 @@ const searchResult = object(
     hits: int(),
     unique: int(),
   },
-  { runId: nonEmpty() },
+  {
+    runId: nonEmpty(),
+    /** Rows left out over all providers because a provider sent more than was asked. */
+    omitted: int(),
+    doiChecks,
+  },
 );
 const importedAction = oneOf(["admitted", "matched", "pending"]);
 const importFormat = oneOf(["bibtex", "ris", "csl-json"]);
@@ -1755,13 +1786,20 @@ export const METHODS = {
     params: object(
       { query: nonEmpty(), providers: array(providerId) },
       {
+        /** Per provider; default 100, at most 500. */
         limit: int(),
         ...years,
         question: str(),
         expansion: oneOf(["none", "normal-form", "concepts"]),
+        /** A name the caller picks so `discover.progress` events and `discover.cancel` can refer to this call. */
+        searchId: nonEmpty(),
       },
     ),
     result: searchResult,
+  },
+  "discover.cancel": {
+    params: object({ searchId: nonEmpty() }),
+    result: object({ cancelled: bool() }),
   },
   "discover.runs": {
     params: empty,
@@ -1777,25 +1815,39 @@ export const METHODS = {
   },
   "discover.import": {
     params: object({ keys: array(nonEmpty()), libraryId }),
-    result: object({
-      imported: array(object({ key: nonEmpty(), action: importedAction }, { sourceId: str() })),
-      problems: array(str()),
-    }),
+    result: object(
+      {
+        imported: array(object({ key: nonEmpty(), action: importedAction }, { sourceId: str() })),
+        problems: array(str()),
+      },
+      {
+        /** The works `imported` leaves out: those that failed, with the reason, and those already there. */
+        outcomes: array(
+          object(
+            { key: nonEmpty(), action: oneOf(["failed", "already_in_library"]) },
+            { sourceId: str(), reason: str() },
+          ),
+        ),
+      },
+    ),
   },
   "discover.expand": {
-    params: object({
-      libraryId,
-      direction: expansionFields.direction,
-      depth: int(),
-      budget: int(),
-    }),
+    params: object(
+      {
+        libraryId,
+        direction: expansionFields.direction,
+        depth: int(),
+        budget: int(),
+      },
+      { searchId: nonEmpty() },
+    ),
     result: expansionResult,
   },
   "discover.expansions": {
     params: empty,
     result: object({
       expansions: array(
-        object({ ...expansionFields, candidates: int(), accepted: int() }, { detail: str() }),
+        object({ ...expansionFields, candidates: int(), accepted: int() }, expansionOptional),
       ),
     }),
   },
@@ -2356,6 +2408,23 @@ export const EVENTS = {
   "task.updated": object({ task }),
   "library.changed": object({ libraryId }),
   "discover.changed": object({}, { runId: nonEmpty(), expansionId: nonEmpty() }),
+  /** One step of a `discover.search` or `discover.expand` that was given a `searchId`. */
+  "discover.progress": object(
+    {
+      searchId: nonEmpty(),
+      operation: oneOf(["search", "expand"]),
+      kind: oneOf(["started", "page", "finished"]),
+    },
+    {
+      provider: providerId,
+      returned: int(),
+      total: int(),
+      status: str(),
+      used: int(),
+      budget: int(),
+      fetched: int(),
+    },
+  ),
   /** A refresh of the Citations snapshot of a library finished (or failed and marked it stale). */
   "discover.citations.changed": object({ libraryId }),
   /** The providers on offer changed on their own (plugins finished loading); read `providers.list` again. */

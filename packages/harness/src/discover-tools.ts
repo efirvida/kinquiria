@@ -20,11 +20,22 @@ import {
   workKey,
 } from "./discover-store.js";
 import {
+  coverageRecord,
   DISCOVERY_PROVIDERS,
+  MAX_SEARCH_LIMIT,
   type SearchContext,
   searchProvidersDetailed,
 } from "./discovery-tools.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
+
+/** The search limits and the run's coverage record, for the server (which reads this module through the index). */
+export {
+  coverageRecord,
+  MAX_SEARCH_LIMIT,
+  PERSON_SEARCH_LIMIT,
+  type ProviderCount,
+} from "./discovery-tools.js";
+
 import { type ConfirmUi, WRITE_ACTOR } from "./write-tools.js";
 
 function bound(value: number, name: string, min: number, max: number): void {
@@ -68,7 +79,7 @@ export async function runDiscover(
   bound(request.queries.length, "queries", 1, 5);
   if (typeof request.question !== "string" || !request.question.trim())
     throw new Error("question is required");
-  if (request.limit !== undefined) bound(request.limit, "limit", 1, 100);
+  if (request.limit !== undefined) bound(request.limit, "limit", 1, MAX_SEARCH_LIMIT);
   // Validate every query before the first HTTP call, not after a successful sibling.
   for (const query of request.queries) {
     parseQuery(query.query);
@@ -95,7 +106,7 @@ export async function runDiscover(
       ...query,
       query: result.query,
       providers: query.providers ?? DISCOVERY_PROVIDERS,
-      coverage: result.coverage,
+      coverage: coverageRecord(result),
       works: result.found.map(({ work, ...provenance }) => ({ ...work, ...provenance })),
     });
   }
@@ -136,6 +147,7 @@ export async function runDiscover(
       query: query.query,
       coverage: query.coverage,
     })),
+    doiChecks: verified.doiChecks,
     merged: run.keys.length,
     duplicates: run.hits - run.keys.length,
     works: run.keys.slice(0, 100).flatMap((key) => {

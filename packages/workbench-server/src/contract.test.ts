@@ -522,6 +522,7 @@ test("every method's real response and every emitted event pass the protocol val
           query: "mesh AND wave",
           providers: ["openalex", "scopus"],
           limit: 5,
+          searchId: "contract-search",
         });
         const ingested = ingestProviderJson(
           JSON.stringify({
@@ -567,6 +568,7 @@ test("every method's real response and every emitted event pass the protocol val
           ],
         });
         const key = run.keys[0] as string;
+        await exercise("discover.cancel", { searchId: "nothing-running" });
         await exercise("discover.runs", {});
         await exercise("discover.run", { runId: run.id });
         await exercise("discover.judge", { keys: [key], verdict: "relevant" });

@@ -97,7 +97,20 @@ export interface RunQuery {
   readonly coverage: readonly {
     readonly provider: string;
     readonly status: string;
+    /** The connector version that answered. */
+    readonly connector?: string;
+    /** What the search asked this provider for. */
+    readonly requested?: number;
+    /** Records the provider sent. */
     readonly returned?: number;
+    /** Records kept as results. */
+    readonly kept?: number;
+    /** `returned` minus `kept`. */
+    readonly omitted?: number;
+    /** Records that match in all, when the provider states it. */
+    readonly total?: number;
+    /** The request URLs sent (keys redacted): the query the provider received. */
+    readonly requests?: readonly string[];
     readonly detail?: string;
   }[];
   /** Keys of the works this query returned, in provider order. */
@@ -135,6 +148,20 @@ export interface ExpansionDeclaration {
   readonly note?: string;
 }
 
+/** What the DOI registration checks of one search or walk did. */
+export interface DoiChecks {
+  /** Distinct DOIs that needed a decision (not proven by a Crossref sibling). */
+  readonly requested: number;
+  /** Answered from the cache, no request sent. */
+  readonly cached: number;
+  /** Requests sent (a retry after 429 is not counted again). */
+  readonly checked: number;
+  /** Left unchecked because the budget of checks was spent. */
+  readonly skipped: number;
+  /** Still unverified after the checks: offline, cancelled, unreadable or skipped. */
+  readonly unverified: number;
+}
+
 export interface ExpansionRecord {
   readonly rejected?: readonly RejectedWork[];
   readonly id: string;
@@ -145,6 +172,12 @@ export interface ExpansionRecord {
   readonly budget: number;
   readonly used: number;
   readonly seeds: number;
+  /** Library DOIs left out because the walk takes at most 200 seeds. Absent when none were. */
+  readonly seedsDropped?: number;
+  /** Frontier works left out because a round follows at most 50. Absent when none were. */
+  readonly frontierDropped?: number;
+  /** The DOI registration checks of this walk. */
+  readonly doiChecks?: DoiChecks;
   readonly stoppedBy: "done" | "budget" | "offline" | "error";
   readonly detail?: string;
   /** Candidates, ranked by how many seeds link to them. */

@@ -394,9 +394,16 @@ test("discover import is attributed, idempotent, and refuses read-only or unavai
     const imported = await discoverCall(context, "discover.import", { keys, libraryId: "thesis" });
     assert.equal(imported.imported[0]?.action, "admitted");
     assert.deepEqual(imported.problems, []);
+    // A work already there is not imported again, and is said to be there instead of vanishing.
     assert.deepEqual(
       await discoverCall(context, "discover.import", { keys, libraryId: "thesis" }),
-      { imported: [], problems: [] },
+      {
+        imported: [],
+        problems: [],
+        outcomes: [
+          { key: keys[0], action: "already_in_library", sourceId: imported.imported[0]?.sourceId },
+        ],
+      },
     );
     assert.equal(
       (await context.call("library.sources", { libraryId: "thesis" })).total,
@@ -1079,10 +1086,11 @@ test("library.importFile sends a .bib to the documents to review and reports eac
     const after = await context.call("library.sources", { libraryId: "thesis" });
     assert.equal(after.total, before, "nothing was admitted");
     assert.ok(!after.rows.some((row) => row.title === "Wave propagation on adaptive grids"));
+    // No source was made, but the documents to review changed: the window that lists them is told, once.
     assert.equal(
       context.events.filter((e) => e.event === "library.changed").length,
-      0,
-      "no library changed",
+      1,
+      "the documents to review changed",
     );
   }));
 
@@ -1442,3 +1450,209 @@ test("a saved search is new only against providers that answered in the earlier 
     },
     { http: online },
   ));
+
+const manyRows = (n: number) =>
+  JSON.stringify({
+    meta: { count: 4321 },
+    results: Array.from({ length: n }, (_, i) => ({
+      id: `https://openalex.org/W${i + 1}`,
+      title: `Mesh ${i + 1}`,
+      publication_year: 2023,
+      authorships: [],
+    })),
+  });
+
+test("discover.search asks each provider for 100 by default, up to 500, and says what it left out", () =>
+  withDiscover(
+    async (context) => {
+      const first = await discoverCall(context, "discover.search", {
+        query: "mesh",
+        providers: ["openalex"],
+      });
+      assert.equal(first.results.length, 100);
+      assert.equal(first.omitted, 50);
+      assert.deepEqual(
+        [
+          first.perProvider[0]?.requested,
+          first.perProvider[0]?.returned,
+          first.perProvider[0]?.kept,
+        ],
+        [100, 150, 100],
+      );
+      assert.deepEqual([first.perProvider[0]?.omitted, first.perProvider[0]?.total], [50, 4321]);
+      assert.equal(first.perProvider[0]?.requests?.length, 1);
+      assert.match(first.perProvider[0]?.requests?.[0] ?? "", /api\.openalex\.org/);
+      assert.ok(!JSON.stringify(first.perProvider).includes(FAKE_KEY));
+      const all = await discoverCall(context, "discover.search", {
+        query: "mesh",
+        providers: ["openalex"],
+        limit: 500,
+      });
+      assert.equal(all.results.length, 150);
+      assert.equal(all.omitted, 0);
+      assert.equal(
+        errorOf(
+          await context.raw("discover.search", {
+            query: "mesh",
+            providers: ["openalex"],
+            limit: 501,
+          }),
+        ).code,
+        "invalid_params",
+      );
+    },
+    {
+      env: { OPENALEX_API_KEY: FAKE_KEY },
+      http: {
+        async get(url) {
+          if (new URL(url).hostname === "doi.org")
+            return { status: 200, headers: {}, body: '{"responseCode":1}' };
+          return { status: 200, headers: {}, body: manyRows(150) };
+        },
+      },
+    },
+  ));
+
+test("discover.search reports its DOI checks", () =>
+  withDiscover(
+    async (context) => {
+      const search = await discoverCall(context, "discover.search", {
+        query: "paper",
+        providers: ["openalex"],
+      });
+      assert.deepEqual(search.doiChecks, {
+        requested: 1,
+        cached: 0,
+        checked: 1,
+        skipped: 0,
+        unverified: 0,
+      });
+    },
+    {
+      http: {
+        get: async (url) =>
+          new URL(url).hostname === "doi.org"
+            ? { status: 200, headers: {}, body: '{"responseCode":1}' }
+            : { status: 200, headers: {}, body: canned },
+      },
+    },
+  ));
+
+test("discover.search tells progress per provider under its searchId", () =>
+  withDiscover(
+    async (context) => {
+      await discoverCall(context, "discover.search", {
+        query: "paper",
+        providers: ["openalex"],
+        searchId: "find-1",
+      });
+      await discoverCall(context, "discover.search", { query: "paper", providers: ["openalex"] });
+      const progress = context.events.filter((e) => e.event === "discover.progress");
+      assert.deepEqual(
+        progress.map((e) => {
+          const data = e.data as {
+            searchId: string;
+            operation: string;
+            kind: string;
+            provider?: string;
+          };
+          return [data.searchId, data.operation, data.kind, data.provider];
+        }),
+        [
+          ["find-1", "search", "started", "openalex"],
+          ["find-1", "search", "page", "openalex"],
+          ["find-1", "search", "finished", "openalex"],
+        ],
+      );
+    },
+    { http: online },
+  ));
+
+test("discover.cancel stops a search that is waiting on a provider and records nothing", () => {
+  let reached: () => void = () => {};
+  const waiting = new Promise<void>((resolve) => {
+    reached = resolve;
+  });
+  return withDiscover(
+    async (context) => {
+      const search = context.raw("discover.search", {
+        query: "paper",
+        providers: ["openalex"],
+        searchId: "slow-1",
+      });
+      await waiting;
+      const cancelled = await discoverCall(context, "discover.cancel", { searchId: "slow-1" });
+      assert.deepEqual(cancelled, { cancelled: true });
+      assert.equal(errorOf(await search).code, "cancelled");
+      assert.deepEqual((await discoverCall(context, "discover.runs", {})).runs, []);
+      assert.deepEqual(await discoverCall(context, "discover.cancel", { searchId: "slow-1" }), {
+        cancelled: false,
+      });
+    },
+    {
+      http: {
+        get: (_url, init) =>
+          new Promise((_resolve, reject) => {
+            reached();
+            init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), {
+              once: true,
+            });
+          }),
+      },
+    },
+  );
+});
+
+test("discover.import returns the works that failed, with the reason, and still reports the library changed", () =>
+  withDiscover(async (context) => {
+    const run = seedRun(context.fixture.projectDir);
+    const imported = await discoverCall(context, "discover.import", {
+      keys: [run.keys[0] as string, "doi:10.1/does-not-exist"],
+      libraryId: "thesis",
+    });
+    assert.equal(imported.imported[0]?.action, "admitted");
+    assert.deepEqual(imported.outcomes, [
+      { key: "doi:10.1/does-not-exist", action: "failed", reason: "work not found" },
+    ]);
+    assert.ok(imported.problems.length > 0);
+    assert.ok(context.events.some((e) => e.event === "library.changed"));
+  }));
+
+test("discover.expand sends the OpenAlex key and reports its DOI checks", () => {
+  const urls: string[] = [];
+  return withDiscover(
+    async (context) => {
+      const expanded = await context.call("discover.expand", {
+        libraryId: "thesis",
+        direction: "both",
+        depth: 1,
+        budget: 5,
+        searchId: "walk-1",
+      });
+      assert.ok(urls.length > 0);
+      for (const url of urls) assert.equal(new URL(url).searchParams.get("api_key"), FAKE_KEY);
+      assert.ok(expanded.expansion.doiChecks);
+      assert.equal(expanded.expansion.seedsDropped, undefined);
+      const progress = context.events.filter((e) => e.event === "discover.progress");
+      assert.ok(progress.length > 0);
+      assert.ok(
+        progress.every(
+          (e) =>
+            (e.data as { searchId: string; operation: string }).searchId === "walk-1" &&
+            (e.data as { operation: string }).operation === "expand",
+        ),
+      );
+    },
+    {
+      env: { OPENALEX_API_KEY: FAKE_KEY },
+      http: {
+        async get(url) {
+          if (new URL(url).hostname === "doi.org")
+            return { status: 200, headers: {}, body: '{"responseCode":1}' };
+          urls.push(url);
+          return { status: 200, headers: {}, body: JSON.stringify({ results: [] }) };
+        },
+      },
+    },
+  );
+});
