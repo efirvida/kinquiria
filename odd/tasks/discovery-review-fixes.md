@@ -128,6 +128,13 @@ mockup page from the owner (list in the final report).
 - The shared SessionTranscript shows no message times ("10:31") nor the agent's task row ("Literature search · 3 queries
   1:52") that discover.html and the agent dock mockups draw.
 
+### T17 a session's screen limit counts only the judgments made in that session
+- Live (2026-12-09, session s6, screenLimit 9): round 1 judged 6, the refinement run D-0006 skipped 2 works an agent had
+  judged in an EARLIER session and judged 1; `discover.session` said 9 of 9 screened. The 2 earlier judgments counted
+  against this session's limit, so the round got 1 work instead of 3.
+- The limit counts works whose agent judgment was made in this session (record the session on the judgment; judgments
+  stored before carry none and count for no session).
+
 ## Log
 T1 baseline: packages/discovery 163 pass, 0 fail (before any edit).
 T1 RED: new src/true-counts.test.ts with types stubbed, no behaviour: 12 pass / 28 fail (40 tests).
@@ -185,3 +192,4 @@ T8 specs: discover.screen.spec.ts (journey with scripted agent + no-agent reason
 - T13 mockup (worker, parent-reviewed in light and dark): discover.html/css gain the progress strip `#prog` (.srun: per-provider rows, Cancel, saved-search and expansion variants, cancelled `#prog-cancelled`, busy `#prog-busy`), the session criteria `details.rd#run-criteria` in the Agent dock, and in `#run-details` stage 2 the `.prov-table` (requested/returned/kept/omitted/total) with the DOI checks line. States: hashes #progress, #progress-saved, #progress-expand, #cancelled, #cancelled-expand, #busy, #criteria, #details.
 - T14 (worker, parent-reviewed screenshots): progress strip (Progress.tsx, useOperation.ts) for search, saved run and expansion with Cancel, cancelled and busy notes; session criteria panel (new read `discover.session {sessionId}`); `.prov-table` and DOI checks in Details; `RunRecord.doiChecks` (harness) written by both the agent's and the person's search; a cancelled expansion now ends `cancelled` and its partial record is removed. Harness 613/0, server 905/0, discover.progress.spec 12/12 both themes. Parity: plain discover passes; the 8 new states fail on drift that predates T14 (T15), the T14 elements themselves show no difference.
 - T15 (worker, parent-reviewed screenshots): parity discover 18/18 (9 states x 2 themes). Mockup: PubMed and IEEE Xplore in the builder, catalogue provider order, the destination menu, the dock region "Agent conversation" as agent-dock-grounded.html, Include/Exclude in Ask Options (also in the app, sent as `discover.ask` include/exclude). App: dock default 380 px, "Choose from library…" a button (Unavailable in the browser). Driver fixture matches the mockup sample. Discover specs 140 pass. Remaining, not fixed: the shared SessionTranscript has no timestamps nor the subagent trace row the mockup draws; in Sources mode the dock footer shows "Re-assess with abstract" (clipped) where the mockup has only Accept as seed and Skip; the activity bar has one icon less than the mockup (app-wide).
+- Live (parent, 2026-12-09, Haiku via pi-claude, copy of the owner project): T9 holds (refinement run D-0006: seenEarlier 29 = the keys also in D-0005, 1 new work judged). Expansion with the stored OpenAlex key ran (references, depth 1, budget 15 used, 45 seeds, doiChecks 200 checked / 458 skipped by the DOI budget). Finding: T17.
