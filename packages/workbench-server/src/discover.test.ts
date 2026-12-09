@@ -22,6 +22,7 @@ import {
 } from "@kinquiria/library";
 import { scriptAgent } from "./agent.js";
 import { refusingHttp } from "./discover.js";
+import { MAX_CONCURRENT_DISCOVERY } from "./discover-state.js";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";
 import {
   type MethodName,
@@ -1599,6 +1600,106 @@ test("discover.cancel stops a search that is waiting on a provider and records n
             });
           }),
       },
+    },
+  );
+});
+
+const hanging = (reached: () => void) => ({
+  get: (_url: string, init?: { signal?: AbortSignal }) =>
+    new Promise<never>((_resolve, reject) => {
+      reached();
+      // As a real request does: a signal that is already aborted rejects at once.
+      if (init?.signal?.aborted) reject(init.signal.reason);
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+    }),
+});
+
+test("discover.saved.run tells progress and is cancelled like a search, recording nothing", () => {
+  let reached: () => void = () => {};
+  const waiting = new Promise<void>((resolve) => {
+    reached = resolve;
+  });
+  return withDiscover(
+    async (context) => {
+      const saved = await discoverCall(context, "discover.saved.save", {
+        name: "Slow",
+        query: "paper",
+        providers: ["openalex"],
+      });
+      const run = context.raw("discover.saved.run", { id: saved.id, searchId: "saved-1" });
+      await waiting;
+      assert.equal(
+        errorOf(await context.raw("discover.saved.run", { id: saved.id, searchId: "saved-1" }))
+          .code,
+        "invalid_params",
+      );
+      assert.deepEqual(await discoverCall(context, "discover.cancel", { searchId: "saved-1" }), {
+        cancelled: true,
+      });
+      assert.equal(errorOf(await run).code, "cancelled");
+      assert.deepEqual((await discoverCall(context, "discover.runs", {})).runs, []);
+      const listed = await discoverCall(context, "discover.saved.list", {});
+      assert.equal(listed.saved[0]?.lastRunId, undefined);
+      assert.ok(
+        context.events.some(
+          (e) =>
+            e.event === "discover.progress" &&
+            (e.data as { searchId: string; operation: string }).searchId === "saved-1" &&
+            (e.data as { operation: string }).operation === "search",
+        ),
+      );
+    },
+    { http: hanging(() => reached()) },
+  );
+});
+
+test("discover operations past the concurrent cap are refused with the count, and slots are released", () => {
+  let reached = 0;
+  let wake: () => void = () => {};
+  const all = new Promise<void>((resolve) => {
+    wake = resolve;
+  });
+  return withDiscover(
+    async (context) => {
+      assert.equal(MAX_CONCURRENT_DISCOVERY, 4);
+      const running = Array.from({ length: MAX_CONCURRENT_DISCOVERY }, (_, index) =>
+        context.raw("discover.search", {
+          query: `paper ${index}`,
+          // One host each: requests to a host are spaced, and a spaced one is not yet out.
+          providers: [["openalex", "crossref", "arxiv", "pubmed"][index] as string],
+          searchId: `cap-${index}`,
+        }),
+      );
+      // Providers are spaced per host, so the requests may not all be out: the starts are enough.
+      for (let wait = 0; wait < 200; wait++) {
+        if (context.events.filter((e) => e.event === "discover.progress").length >= 4) break;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      void all;
+      const refused = errorOf(
+        await context.raw("discover.search", { query: "one more", providers: ["openalex"] }),
+      );
+      assert.equal(refused.code, "busy");
+      assert.match(refused.message, /4/);
+      // A cancelled operation gives its slot back: the next one is not refused for the count.
+      await discoverCall(context, "discover.cancel", { searchId: "cap-0" });
+      assert.equal(errorOf((await running[0]) as never).code, "cancelled");
+      const next = context.raw("discover.search", {
+        query: "after",
+        providers: ["openalex"],
+        searchId: "cap-next",
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      for (const id of ["cap-1", "cap-2", "cap-3", "cap-next"])
+        await discoverCall(context, "discover.cancel", { searchId: id });
+      assert.equal(errorOf((await next) as never).code, "cancelled");
+      await Promise.all(running);
+    },
+    {
+      http: hanging(() => {
+        reached += 1;
+        if (reached >= MAX_CONCURRENT_DISCOVERY) wake();
+      }),
     },
   );
 });

@@ -605,7 +605,7 @@ test("every method's real response and every emitted event pass the protocol val
           providers: ["openalex"],
         })) as { id: string };
         await exercise("discover.saved.list", {});
-        await exercise("discover.saved.run", saved);
+        await exercise("discover.saved.run", { ...saved, searchId: "contract-saved" });
         await exercise("discover.saved.remove", saved);
         // Citing works: the stored snapshot, then a refresh (offline here, so it answers blocked with its reason).
         await exercise("discover.citations", { libraryId: "thesis" });
@@ -877,7 +877,10 @@ test("every agent method's real response and every agent event pass the protocol
       exclude: "wind turbines",
     });
     await exercise("discover.reassess", { key: "doi:10.1/x", question: "Which papers?" });
-    await exercise("discover.screenExpansion", { expansionId: "E-0001", question: "Which papers?" });
+    await exercise("discover.screenExpansion", {
+      expansionId: "E-0001",
+      question: "Which papers?",
+    });
     await exercise("keywords.variants.ask", { normalForm: "solver" });
     await exercise("keywords.infer.ask", {});
     await exercise("keywords.groupings.ask", {});

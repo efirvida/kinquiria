@@ -1859,7 +1859,14 @@ export const METHODS = {
   "discover.saved.list": { params: empty, result: object({ saved: array(savedSearch) }) },
   "discover.saved.save": { params: object(savedFields, years), result: object({ id: nonEmpty() }) },
   "discover.saved.remove": { params: object({ id: nonEmpty() }), result: empty },
-  "discover.saved.run": { params: object({ id: nonEmpty() }), result: searchResult },
+  "discover.saved.run": {
+    params: object(
+      { id: nonEmpty() },
+      /** As for `discover.search`: names the run for `discover.progress` and `discover.cancel`. */
+      { searchId: nonEmpty() },
+    ),
+    result: searchResult,
+  },
   "discover.concepts": {
     params: object({}, { libraryId }),
     result: object({

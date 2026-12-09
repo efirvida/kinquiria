@@ -72,6 +72,9 @@ export function validateKeys(keys: readonly string[]): string[] {
   return [...new Set(keys)];
 }
 
+/** How many discovery operations (search, saved run, expansion) one server runs at once. */
+export const MAX_CONCURRENT_DISCOVERY = 4;
+
 export interface DiscoverStateOptions {
   readonly projectDir: string;
   readonly library: LibraryService;
@@ -91,19 +94,34 @@ export function createDiscoverState(options: DiscoverStateOptions) {
   const workspace = options.projectDir;
   /** Searches and walks that can be cancelled, by the name their caller gave them. */
   const active = new Map<string, AbortController>();
-  /** Take a `searchId`: its signal, and a release. Two live operations never share one. */
+  /** Discovery operations holding a slot, named or not. */
+  let running = 0;
+  /**
+   * Take a slot, and a `searchId` if one is given: its signal, and a release. Two live operations
+   * never share an id, and no more than `MAX_CONCURRENT_DISCOVERY` run at once; one more is refused.
+   */
   function begin(searchId: string | undefined): {
     readonly signal: AbortSignal | undefined;
     readonly end: () => void;
   } {
-    if (searchId === undefined) return { signal: undefined, end: () => {} };
-    if (active.has(searchId)) throw new InvalidParams(`searchId ${searchId} is already in use`);
+    if (searchId !== undefined && active.has(searchId))
+      throw new InvalidParams(`searchId ${searchId} is already in use`);
+    if (running >= MAX_CONCURRENT_DISCOVERY)
+      throw new MethodError(
+        "busy",
+        `${running} discovery operations are already running (at most ${MAX_CONCURRENT_DISCOVERY} at once); try again when one has finished`,
+      );
+    running += 1;
     const controller = new AbortController();
-    active.set(searchId, controller);
+    if (searchId !== undefined) active.set(searchId, controller);
+    let released = false;
     return {
-      signal: controller.signal,
+      signal: searchId === undefined ? undefined : controller.signal,
       end: () => {
-        if (active.get(searchId) === controller) active.delete(searchId);
+        if (released) return;
+        released = true;
+        running -= 1;
+        if (searchId !== undefined && active.get(searchId) === controller) active.delete(searchId);
       },
     };
   }
@@ -603,7 +621,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         options.changed({});
         return {};
       }),
-    async savedRun({ id }: Methods["discover.saved.run"]["params"], search: Search) {
+    async savedRun({ id, searchId }: Methods["discover.saved.run"]["params"], search: Search) {
       const saved = checked(() => savedOf(id));
       const previous = checked(() =>
         saved.lastRunId === undefined ? undefined : readRun(workspace, saved.lastRunId),
@@ -613,6 +631,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         providers: saved.providers,
         ...(saved.yearFrom === undefined ? {} : { yearFrom: saved.yearFrom }),
         ...(saved.yearTo === undefined ? {} : { yearTo: saved.yearTo }),
+        ...(searchId === undefined ? {} : { searchId }),
       });
       const runId = result.runId;
       if (runId !== undefined)
