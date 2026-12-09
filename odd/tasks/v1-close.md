@@ -37,7 +37,7 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
   - Done 2026-12-07 (31d7397), as "made optional", not removed: `pdf-poppler@1` text and `poppler-page-text-nfkc-whitespace@1` checks exist in records, so that reader stays and says "Poppler is not installed" where it is absent. The locator check (`extractPdfClaims`, `evidence_verify_locator`) now reads with pdf.js by default and records the pdf.js procedure id. New text was already read by `pdfjs-text@1`.
   - Evidence: harness tests in a sandbox with no Poppler (bwrap, `/usr/bin/pdfinfo` and `pdftotext` removed): before, 29 of 741 fail; after, 728 pass, 13 skipped (the tests of the Poppler reader), 0 fail. With Poppler: 741 pass. Typecheck clean, lint clean (108 warnings as before), workbench-server tests 0 fail.
   - Open: one harness run with Poppler showed 1 failure that six later runs did not repeat; the test was not captured. `README.md:54` still lists Poppler in the container (true for the container; T6.4).
-- [ ] T2.3 Package for Linux (AppImage and deb): builder config, ASAR, the server utility process and the Python kernel worker reachable from the package, fonts bundled (IBM Plex, #222).
+- [~] T2.3 (built and merged in e5c3e12; AppImage not rebuilt after Phase L, deb not built, not installed on a clean machine) Package for Linux (AppImage and deb): builder config, ASAR, the server utility process and the Python kernel worker reachable from the package, fonts bundled (IBM Plex, #222).
   - Built 2026-12-07 on branch `t2.3-package` (worktree `gentle-science-t23`), **not merged**: the owner put the manuscript first, and the font change needs a full UI suite run. electron-builder 26.18.0 (MIT); `Kinquiria-0.1.0-x86_64.AppImage`, 198 MiB; `packaged.spec.ts` passes on the unpacked tree, the extracted AppImage and the AppImage: window, utility process connected, Library table, Monaco, Reader, notebook opens, IBM Plex in `document.fonts`, no console or CSP error.
   - `asar: false`: `kernel_worker.py` (`workbench-server/src/kernel.ts:84`), sqlite-vec's `vec0.so` and sharp's libvips are found from `import.meta.url` and cannot be read inside an archive; with ASAR sqlite-vec would have failed silently into the slow path. In the package sharp, onnxruntime-node, sqlite-vec and pdf.js text extraction work.
   - Deb not built: fpm's bundled ruby needs `libcrypt.so.1` (Fedora `libxcrypt-compat`, needs sudo). The config adds `bubblewrap`, `socat`, `ripgrep` to its dependencies (used by the compute sandbox when a run is asked, not at start; an AppImage cannot declare them).
@@ -45,7 +45,7 @@ Scope and settlements: `docs/decisions/0066-first-version-scope.md`. This file i
   - Not verified: a cell run in the package, a visible window, the deb, cold-start time. On a fresh profile Chromium's network service connected to Google addresses at start (2 of 2 fresh profiles, 0 of 3 reused); hostnames not captured; to check in T2.5 whether the dev build does the same and to turn it off.
   - Found on the way: `workbench-server`'s `files` omits `src/`, so `kernel_worker.py` is missing from a packed tarball too.
 - [ ] T2.4 First-use fetches behind a confirmation: pixi (ADR-0061), embedding model (ADR-0018, #244). Welcome's setup lines say what was found (TeX, pixi, model).
-- [ ] T2.5 Install the package on a clean Linux user and open `p1`.
+- [~] T2.5 Install the package on a clean Linux user and open `p1`. **Deferred by the owner, 2026-12-08: no packaging in this round.**
 
 ## Phase 3 — Stop data loss and wrong results
 
@@ -125,7 +125,7 @@ Before packaging is merged. Inventory of 2026-12-07 (read-only verifier): nothin
 
 Before Phase 5, so the owner's project is migrated once. Units and their file sets are fixed from the implementation map (see Log).
 
-- [ ] L1 One module owns the layout: `.kinquiria/` and every path inside it; `.workbench/` renamed; defaults for ledger, library, notes, proposals, output records.
+- [x] L1 (done 2026-12-08, 59d3e15) One module owns the layout: `.kinquiria/` and every path inside it; `.workbench/` renamed; defaults for ledger, library, notes, proposals, output records.
 - [x] L2 (done 2026-12-08, see "L2 — a project is a folder with `.kinquiria/project.yaml`"; not committed) A project is a folder with `.kinquiria/project.yaml`: detection, creation (empty folder plus `.kinquiria/`), recent projects, `pnpm ui`.
 - [x] L3 (done 2026-12-08, see "L3 — notes inside `.kinquiria/notes/`"; not committed) Notes inside: every reader and writer; note paths in maps.
 - [x] L4 (done 2026-12-08, see "L4 — found by type"; not committed) Notebooks, manuscripts, maps and data found by type anywhere; `locations` only as defaults for new things.
@@ -319,7 +319,7 @@ Before Phase 5, so the owner's project is migrated once. Units and their file se
 ## Phase 5 — The journey on the owner's project
 
 - [x] T5.1 `referencias.bib` imported through the app into a new project (2026-12-08; numbers in the T5.1 section below; the PDF folder was not part of this run).
-- [ ] T5.2 Walk steps 1–9 of ADR-0066 on the packaged app, by Playwright first, then by the owner. Each defect: fix if it stops a step, loses data or gives a wrong result; otherwise an issue `post-v1`.
+- [~] T5.2 Walk steps 1–9 of ADR-0066 on the packaged app, by Playwright first, then by the owner. Each defect: fix if it stops a step, loses data or gives a wrong result; otherwise an issue `post-v1`. **Deferred by the owner, 2026-12-08: needs the package; the same steps were exercised piecemeal by the specs and by L8 and T5.1.**
 
 ## Phase 6 — Close
 
