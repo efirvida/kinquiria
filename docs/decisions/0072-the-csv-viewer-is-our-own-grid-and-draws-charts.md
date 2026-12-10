@@ -46,6 +46,10 @@ A read-only audit of the same day found:
     | Points | needed | needed | optional | optional | optional |
     | Bars | needed | needed | no | optional: one group per value | no |
     | Surface | needed | needed | needed | no | no |
+    | Histogram | needed (numbers) | no: it is the count | no | optional: one histogram per value | no |
+    | Heat map | needed | needed | no | needed (numbers): the value of each cell | no |
+
+    A histogram chooses its bins by a stated rule and says their width; nothing is asked. A heat map takes the distinct values of X and of Y as its rows and columns, up to a stated number of each. Where several rows of the table fall in one cell, the cell shows their mean, and the chart says how many cells hold more than one row; an empty cell is drawn empty, never as zero.
 
     Colour takes a column of numbers (a scale, with its legend) or of text (one colour per value, up to a stated number of values; above it the panel says so and draws nothing by colour). Size takes a column of numbers only. A selector offers only the columns that can fill it, and an optional selector has "None". The list of types is short on purpose and is the owner's to change.
 14. **ECharts**, as ADR-0013 decision 15 decided (ECharts-GL for a third axis), loaded only when the Chart mode is first opened. One chart component in `ui/`, coloured from the tokens in both themes, so that Bibliometrics can use it later; moving Bibliometrics is not part of this record.
@@ -58,7 +62,7 @@ A read-only audit of the same day found:
 
 One delivery, in this order:
 
-1. Mockup: the owner's pages already draw the table and its states. An agent draft `files-csv-chart.html` is made for the Chart mode and the side panel's selectors (states: nothing chosen, each type with its selectors, points with colour and size, points with Z, a surface, rows left out, sample, too many values for colour), for the owner's review.
+1. Mockup: the owner's pages already draw the table and its states. An agent draft `files-csv-chart.html` is made for the Chart mode and the side panel's selectors (states: nothing chosen, each of the six types with its selectors, points with colour and size, points with Z, a surface, a histogram, a heat map with cells of several rows, rows left out, sample, too many values for colour), for the owner's review.
 2. The grid, behind the same viewer and the same specs (`tests/ui/src/files-csv.spec.ts`, 11 tests), which must keep passing; then the keyboard tests and the parity gate with no CSV entry.
 3. The server: rows by range for a file too large to edit; the summary removed.
 4. The chart component and the Chart mode.
@@ -86,5 +90,5 @@ Negative: the grid is ours to maintain (selection by ranges, the clipboard, keyb
 
 ## Open, for the owner
 
-- The list of chart types and what each takes (decision 13).
+- What each chart type takes (decision 13); the histogram and the heat map were added by the owner on 2026-12-10. For the heat map: whether the mean is the right value for a cell with several rows.
 - The seven menu items of decision 7: add to the mockup, or let them go.
