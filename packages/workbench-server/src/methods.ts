@@ -483,7 +483,7 @@ const environmentsResult = object(
   },
 );
 /**
- * A tool the application fetches and keeps (the managed Tectonic, M0 of Phase M). `progress` is bytes fetched of bytes
+ * A tool the application fetches and keeps (the managed Tectonic, M0 of Phase M; LTeX+, M8a). `progress` is bytes fetched of bytes
  * expected; `offline` is true when the host could not be reached at all, and false or absent for any other failure.
  */
 const managedToolTask = object(
@@ -492,7 +492,7 @@ const managedToolTask = object(
     kind: lit("managed_tool"),
     owner: lit("app"),
     state: oneOf(TASK_STATES),
-    tool: lit("tectonic"),
+    tool: oneOf(["tectonic", "ltex-plus"]),
   },
   {
     progress: object({ done: int(), total: int() }),
@@ -2157,6 +2157,35 @@ export const METHODS = {
   "manuscript.tectonic.clearCache": { params: empty, result: object({ freedBytes: int() }) },
   // Deletes Tectonic, its cache and any partial download from the application's folder; refused while a download runs.
   "manuscript.tectonic.remove": { params: empty, result: empty },
+  // The LTeX+ the application manages (M8a, grammar and spelling): what is installed, measured on the disk, and what a download
+  // would fetch (`release`, absent when the release has no build for this computer). `path` is the launcher the next unit starts.
+  "manuscript.ltex.status": {
+    params: empty,
+    result: object(
+      { installed: bool(), keptIn: nonEmpty() },
+      {
+        version: nonEmpty(),
+        path: nonEmpty(),
+        diskBytes: int(),
+        release: object(
+          { version: nonEmpty(), host: nonEmpty(), bytes: int() },
+          { programBytes: int() },
+        ),
+      },
+    ),
+  },
+  // Fetches LTeX+ with its Java runtime. `consent` must be the literal `true`: the person confirmed. The work is the
+  // `managed_tool` task of `tasks.list` / `task.updated`; a failed or cancelled run leaves nothing on disk.
+  "manuscript.ltex.download": {
+    params: object({ consent: lit(true) }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "manuscript.ltex.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  // Deletes LTeX+, its Java runtime and any partial download from the application's folder; refused while a download runs.
+  "manuscript.ltex.remove": { params: empty, result: empty },
   "map.list": {
     params: empty,
     // `truncated`: more maps exist than were listed (the scan is bounded).

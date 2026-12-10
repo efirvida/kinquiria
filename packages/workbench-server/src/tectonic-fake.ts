@@ -4,10 +4,11 @@
  * reaches a network. The server is pointed at it by `KINQUIRIA_TEST_TECTONIC_RELEASE` (see `tectonic-tool.ts`).
  */
 import { createHash, randomBytes } from "node:crypto";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { deflateRawSync, gzipSync } from "node:zlib";
+import { type FakeMode, type FakeRelease, serveArchive } from "./managed-tool-fake.js";
 import { RELEASE_OVERRIDE_ENV } from "./tectonic-tool.js";
+
+export type { FakeMode, FakeRelease };
 
 export function tarEntry(name: string, body: Buffer, type = "0"): Buffer {
   const header = Buffer.alloc(512);
@@ -68,82 +69,15 @@ export function zipOf(name: string, body: Buffer): Buffer {
   return Buffer.concat([first, directory, end]);
 }
 
-export type FakeMode =
-  /** The archive, as it is. */
-  | "good"
-  /** The archive, with a sha256 in the release that it does not have. */
-  | "wrong-hash"
-  /** An archive whose one entry is not named `tectonic`. */
-  | "bad-entry"
-  /** Sends nine tenths of the archive and closes the connection. */
-  | "drop"
-  /** Sends 38 percent of the archive and then waits until the client gives up or `release()` is called. */
-  | "slow"
-  /** Nothing is listening at the release's address: the host cannot be reached. */
-  | "offline";
-
-export interface FakeRelease {
-  /** The server's environment entry that points the application at this release. */
-  readonly env: Readonly<Record<string, string>>;
-  readonly url: string;
-  /** Lets a `slow` transfer end (the rest of the archive is sent). */
-  release(): void;
-  /** How many requests the release has answered: nothing is fetched before a person confirms, so a test reads zero. */
-  served(): number;
-  close(): Promise<void>;
-}
-
 /** Serves one fake archive on a loopback port, the way `mode` says. The body is incompressible and ten megabytes, so progress has bytes to count. */
 export async function serveFakeRelease(mode: FakeMode): Promise<FakeRelease> {
   const padded = Buffer.concat([PROGRAM, randomBytes(10_000_000)]);
   const archive =
     mode === "bad-entry" ? tarGz([["not-tectonic", padded]]) : tarGz([["tectonic", padded]]);
-  const waiting = new Set<() => void>();
-  let answered = 0;
-  const server = createServer((request, response) => {
-    answered++;
-    response.writeHead(200, { "content-length": String(archive.length) });
-    if (mode === "slow") {
-      const sent = Math.ceil(archive.length * 0.38);
-      response.write(archive.subarray(0, sent));
-      const done = () => response.end(archive.subarray(sent));
-      waiting.add(done);
-      request.on("close", () => {
-        waiting.delete(done);
-        response.destroy();
-      });
-      return;
-    }
-    if (mode === "drop") {
-      response.write(archive.subarray(0, Math.floor(archive.length * 0.9)));
-      setTimeout(() => request.socket.destroy(), 50);
-      return;
-    }
-    response.end(archive);
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/tectonic-fake.tar.gz`;
-  // A release nobody answers for: the port was free a moment ago and is closed again.
-  if (mode === "offline") await new Promise<void>((resolve) => server.close(() => resolve()));
-  const entry = {
-    url,
-    bytes: archive.length,
-    sha256: mode === "wrong-hash" ? "0".repeat(64) : sha(archive),
+  return serveArchive({
+    archive,
+    mode,
+    envName: RELEASE_OVERRIDE_ENV,
     name: "tectonic-fake.tar.gz",
-  };
-  return {
-    env: { [RELEASE_OVERRIDE_ENV]: JSON.stringify(entry) },
-    url,
-    served: () => answered,
-    release: () => {
-      for (const done of [...waiting]) done();
-      waiting.clear();
-    },
-    close: () =>
-      new Promise<void>((resolve) => {
-        server.closeAllConnections();
-        if (!server.listening) return resolve();
-        server.close(() => resolve());
-      }),
-  };
+  });
 }

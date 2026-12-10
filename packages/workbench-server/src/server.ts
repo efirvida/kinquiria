@@ -48,6 +48,7 @@ import { createKeywordVariantsService } from "./keyword-variants.js";
 import { createKeywordsService } from "./keywords.js";
 import { createLibraryScopes } from "./library-scope.js";
 import { createLibraryService } from "./library-service.js";
+import { createLtexTool } from "./ltex-tool.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
@@ -446,6 +447,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   // The Tectonic the application fetches with the person's confirmation: per computer, in the application's own folder.
   const tectonic = createTectonicTool({
     home: join(dataDir, "tools", "tectonic"),
+    env,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
+  });
+  // The LTeX+ it fetches the same way, for the grammar and spelling of the manuscript editor (M8a).
+  const ltex = createLtexTool({
+    home: join(dataDir, "tools", "ltex-plus"),
     env,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
   });
@@ -995,6 +1002,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await tectonic.remove();
       return {};
     },
+    "manuscript.ltex.status": () => ltex.status(),
+    "manuscript.ltex.download": (params) => ltex.download(params),
+    "manuscript.ltex.cancel": (params) => ltex.cancel(params),
+    "manuscript.ltex.remove": async () => {
+      await ltex.remove();
+      return {};
+    },
     "map.list": () => map.list(),
     "map.read": (params) => map.read(params),
     "map.save": (params) => map.save(params),
@@ -1058,6 +1072,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ...fullText.list(),
         ...embeddings.list(),
         ...tectonic.list(),
+        ...ltex.list(),
       ],
     }),
     "library.attachFile": (params) => fullText.attachFile(params),
@@ -1113,6 +1128,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await fullText.close();
       await embeddings.close();
       await tectonic.close();
+      await ltex.close();
       await agent.close();
       listeners.clear();
     },

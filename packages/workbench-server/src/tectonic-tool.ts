@@ -12,40 +12,30 @@
  *   person shares with another Tectonic (`~/.cache/Tectonic`).
  * - The files live per computer in `<app data>/tools/tectonic/` (`bin/`, `cache/`), never inside a project.
  */
-import { createHash, randomBytes } from "node:crypto";
-import {
-  chmod,
-  type FileHandle,
-  lstat,
-  mkdir,
-  open,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  rmdir,
-  stat,
-} from "node:fs/promises";
+import { chmod, mkdir, open, readFile, rename, rm, rmdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { gunzipSync, inflateRawSync } from "node:zlib";
-import { MethodError, safeMessage } from "./errors.js";
+import {
+  assetOf,
+  createDownloads,
+  type InstallContext,
+  overrideFrom as overrideEntry,
+  type PinnedRelease,
+  Refused,
+  type ReleaseAsset,
+  type ReleaseFacts,
+  releaseFacts,
+  shown,
+  sizeOfTree,
+  sweepPartials,
+  type ToolTask,
+} from "./managed-tool.js";
 import { readVersion } from "./manuscript-build.js";
 
-export interface ReleaseAsset {
-  readonly name: string;
-  readonly url: string;
-  readonly bytes: number;
-  readonly sha256: string;
-  readonly archive: "tar.gz" | "zip";
-  /** The size of the unpacked program, when it was measured from the pinned asset; absent for a platform nobody measured. */
-  readonly programBytes?: number;
-}
+export type { ReleaseAsset, ToolTask };
+export type TectonicRelease = PinnedRelease;
 
-export interface TectonicRelease {
-  readonly version: string;
-  /** By `<platform>-<arch>` as Node names them. */
-  readonly assets: Readonly<Record<string, ReleaseAsset>>;
-}
+const MAX_PROGRAM_BYTES = 256 * 1024 * 1024;
 
 const BASE = "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0";
 /**
@@ -95,67 +85,16 @@ export const TECTONIC_RELEASE: TectonicRelease = {
 };
 
 /** The asset for a computer, or `undefined` for one the release has no build for. */
-export function assetFor(platform: string, arch: string): ReleaseAsset | undefined {
-  return Object.hasOwn(TECTONIC_RELEASE.assets, `${platform}-${arch}`)
-    ? TECTONIC_RELEASE.assets[`${platform}-${arch}`]
-    : undefined;
-}
+export const assetFor = (platform: string, arch: string): ReleaseAsset | undefined =>
+  assetOf(TECTONIC_RELEASE, platform, arch);
 
 /** The variable by which a test points the server at a local release. It is read from the server's own environment only. */
 export const RELEASE_OVERRIDE_ENV = "KINQUIRIA_TEST_TECTONIC_RELEASE";
 
-const isLoopback = (url: URL) =>
-  url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost");
-
-/**
- * The release entry a test names in `KINQUIRIA_TEST_TECTONIC_RELEASE` (JSON: `url`, `bytes`, `sha256`, optional `name`,
- * `archive`), or `undefined` when there is none or it is not well formed. Only `https:` and `http://127.0.0.1` are taken.
- * The renderer cannot set it: the server reads its own process environment, which a page cannot reach.
- */
-export function overrideFrom(
+/** The release entry a test names in `KINQUIRIA_TEST_TECTONIC_RELEASE`; see `managed-tool.ts`. */
+export const overrideFrom = (
   env: Readonly<Record<string, string | undefined>>,
-): ReleaseAsset | undefined {
-  const raw = env[RELEASE_OVERRIDE_ENV];
-  if (raw === undefined || raw === "") return undefined;
-  try {
-    const value = JSON.parse(raw) as Record<string, unknown>;
-    const url = new URL(String(value.url));
-    if (url.protocol !== "https:" && !isLoopback(url)) return undefined;
-    const sha256 = String(value.sha256);
-    const bytes = value.bytes;
-    if (
-      !/^[0-9a-f]{64}$/.test(sha256) ||
-      typeof bytes !== "number" ||
-      !Number.isInteger(bytes) ||
-      bytes <= 0
-    )
-      return undefined;
-    return {
-      name: typeof value.name === "string" ? value.name : "tectonic-release",
-      url: url.href,
-      bytes,
-      sha256,
-      archive: value.archive === "zip" ? "zip" : "tar.gz",
-    };
-  } catch {
-    return undefined;
-  }
-}
-
-export interface ToolTask {
-  readonly id: string;
-  readonly kind: "managed_tool";
-  readonly owner: "app";
-  readonly state: "queued" | "running" | "done" | "failed" | "cancelled";
-  readonly tool: "tectonic";
-  /** Bytes fetched of bytes expected. */
-  readonly progress?: { readonly done: number; readonly total: number };
-  readonly error?: string;
-  /** True when the failure was that the host could not be reached at all, as opposed to a transfer that began and broke. */
-  readonly offline?: boolean;
-  /** The host the download comes from, for the words around a failure. */
-  readonly host?: string;
-}
+): ReleaseAsset | undefined => overrideEntry(env, RELEASE_OVERRIDE_ENV, "tectonic-release");
 
 export interface TectonicStatus {
   readonly installed: boolean;
@@ -167,12 +106,7 @@ export interface TectonicStatus {
   readonly keptIn: string;
   readonly cacheDir: string;
   /** What a download would fetch; absent when the release has no build for this computer. */
-  readonly release?: {
-    readonly version: string;
-    readonly host: string;
-    readonly bytes: number;
-    readonly programBytes?: number;
-  };
+  readonly release?: ReleaseFacts;
 }
 
 export interface TectonicToolOptions {
@@ -185,33 +119,6 @@ export interface TectonicToolOptions {
   readonly version?: string;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly emit?: (task: ToolTask) => void;
-}
-
-const MAX_PROGRAM_BYTES = 256 * 1024 * 1024;
-const MAX_REDIRECTS = 5;
-const PROGRESS_INTERVAL_MS = 100;
-const OFFLINE_CODES = new Set([
-  "ENOTFOUND",
-  "EAI_AGAIN",
-  "ENETUNREACH",
-  "EHOSTUNREACH",
-  "ECONNREFUSED",
-  "UND_ERR_CONNECT_TIMEOUT",
-  "ETIMEDOUT",
-]);
-
-class Refused extends Error {}
-const megabytes = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
-const shown = (name: string) => JSON.stringify(name.slice(0, 80));
-
-function codeOf(error: unknown): string | undefined {
-  let current: unknown = error;
-  for (let depth = 0; depth < 4 && current instanceof Error; depth++) {
-    const code = (current as NodeJS.ErrnoException).code;
-    if (code !== undefined) return code;
-    current = (current as { cause?: unknown }).cause;
-  }
-  return undefined;
 }
 
 // ---- archives ----------------------------------------------------------------------------------------------------------
@@ -319,192 +226,49 @@ export function programFromZip(archive: Buffer, expected: string): Buffer {
 
 // ---- the tool ----------------------------------------------------------------------------------------------------------
 
-async function sizeOfTree(path: string): Promise<number> {
-  const info = await lstat(path).catch(() => undefined);
-  if (info === undefined) return 0;
-  if (!info.isDirectory()) return info.size;
-  let total = 0;
-  for (const name of await readdir(path)) total += await sizeOfTree(join(path, name));
-  return total;
-}
-
-interface Entry {
-  task: ToolTask;
-  readonly controller: AbortController;
-  done: Promise<void>;
-}
-const active = (task: ToolTask) => task.state === "queued" || task.state === "running";
-
 export function createTectonicTool(options: TectonicToolOptions) {
   const platform = options.platform ?? process.platform;
+  const arch = options.arch ?? process.arch;
   const env = options.env ?? {};
-  const asset =
-    options.asset ?? overrideFrom(env) ?? assetFor(platform, options.arch ?? process.arch);
+  const asset = options.asset ?? overrideFrom(env) ?? assetFor(platform, arch);
   const version = options.version ?? TECTONIC_RELEASE.version;
   const { home } = options;
   const programName = platform === "win32" ? "tectonic.exe" : "tectonic";
   const binDir = join(home, "bin");
   const cacheDir = join(home, "cache");
   const binary = join(binDir, programName);
-  const entries = new Map<string, Entry>();
-  let counter = 0;
   let known: { key: string; version: string | undefined } | undefined;
-  /** The hosts the last download talked to, redirects included, for the person who wants to know. */
-  let contacted: string[] = [];
 
-  const publish = (entry: Entry, change: Partial<ToolTask>): void => {
-    entry.task = { ...entry.task, ...change } as ToolTask;
-    options.emit?.(entry.task);
-  };
-  const running = () => [...entries.values()].find((entry) => active(entry.task));
-
-  /** Opens the URL, following redirects by hand: each hop must be https (or loopback http for a loopback start). */
-  async function fetchAsset(url: string, signal: AbortSignal): Promise<Response> {
-    const first = new URL(url);
-    contacted = [];
-    let current = first;
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      if (!(current.protocol === "https:" || (isLoopback(first) && isLoopback(current))))
-        throw new Refused(
-          `The server redirected the download to an address this application will not follow (${current.protocol}).`,
-        );
-      contacted.push(current.host);
-      const response = await fetch(current, { redirect: "manual", signal });
-      if (response.status >= 300 && response.status < 400) {
-        const location = response.headers.get("location");
-        await response.body?.cancel().catch(() => undefined);
-        if (location === null) throw new Refused("The server redirected the download to nowhere.");
-        current = new URL(location, current);
-        continue;
-      }
-      if (response.status !== 200) {
-        await response.body?.cancel().catch(() => undefined);
-        throw new Refused(`${current.hostname} answered ${response.status} instead of the file.`);
-      }
-      return response;
-    }
-    throw new Refused("The download was redirected too many times.");
-  }
-
-  async function run(entry: Entry, wanted: ReleaseAsset): Promise<void> {
-    const { signal } = entry.controller;
-    const host = new URL(wanted.url).hostname;
-    const partial = join(home, `.partial-${randomBytes(6).toString("hex")}`);
-    let received = 0;
-    publish(entry, { state: "running", progress: { done: 0, total: wanted.bytes }, host });
-    let file: FileHandle | undefined;
+  /** Only the one executable is unpacked, into the partial folder, and then moved to its place in one rename. */
+  async function install({ archivePath, partial, asset: wanted }: InstallContext): Promise<void> {
+    const archive = await readFile(archivePath);
+    const program =
+      wanted.archive === "zip"
+        ? programFromZip(archive, programName)
+        : programFromTarGz(archive, programName);
+    const unpacked = join(partial, programName);
+    const out = await open(unpacked, "wx", 0o755);
     try {
-      await mkdir(home, { recursive: true });
-      // A crash may have left a partial download: it is ours and it is nothing.
-      for (const name of await readdir(home))
-        if (name.startsWith(".partial-"))
-          await rm(join(home, name), { recursive: true, force: true });
-      await mkdir(partial);
-      if (signal.aborted) return void publish(entry, { state: "cancelled" });
-      const response = await fetchAsset(wanted.url, signal).catch((error: unknown) => {
-        if (error instanceof Refused || signal.aborted) throw error;
-        const offline = OFFLINE_CODES.has(codeOf(error) ?? "");
-        throw Object.assign(
-          new Refused(
-            offline
-              ? `The application cannot reach ${host}.`
-              : `The connection to ${host} failed: ${safeMessage(error, "unknown error")}`,
-          ),
-          { offline },
-        );
-      });
-      const body = response.body;
-      if (body === null) throw new Refused(`${host} sent an empty answer.`);
-      const archivePath = join(partial, "asset");
-      file = await open(archivePath, "wx");
-      const hash = createHash("sha256");
-      let last = 0;
-      // A transfer that stalls must still show the bytes that did arrive: what the throttle held back goes out later.
-      let trailing: NodeJS.Timeout | undefined;
-      const reader = body.getReader();
-      try {
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          received += value.length;
-          if (received > wanted.bytes)
-            throw new Refused(
-              `The download is larger than the ${wanted.bytes} bytes this version of the application expects. Nothing was installed.`,
-            );
-          hash.update(value);
-          await file.write(value);
-          const at = Date.now();
-          if (at - last >= PROGRESS_INTERVAL_MS) {
-            last = at;
-            clearTimeout(trailing);
-            trailing = undefined;
-            publish(entry, { progress: { done: received, total: wanted.bytes } });
-          } else if (trailing === undefined) {
-            trailing = setTimeout(() => {
-              trailing = undefined;
-              last = Date.now();
-              publish(entry, { progress: { done: received, total: wanted.bytes } });
-            }, PROGRESS_INTERVAL_MS);
-          }
-        }
-      } catch (error) {
-        if (signal.aborted || error instanceof Refused) throw error;
-        throw new Refused(
-          `The connection to ${host} closed after ${Math.round(received / 1e6)} of ${megabytes(wanted.bytes)}.`,
-        );
-      } finally {
-        clearTimeout(trailing);
-        reader.releaseLock();
-      }
-      await file.close();
-      file = undefined;
-      // Verified before anything is unpacked.
-      if (received !== wanted.bytes)
-        throw new Refused(
-          `The download is smaller than the ${wanted.bytes} bytes this version of the application expects (${received}). Nothing was installed.`,
-        );
-      if (hash.digest("hex") !== wanted.sha256)
-        throw new Refused(
-          "The download does not match the checksum this version of the application expects. Nothing was installed.",
-        );
-      publish(entry, { progress: { done: received, total: wanted.bytes } });
-      const archive = await readFile(archivePath);
-      const program =
-        wanted.archive === "zip"
-          ? programFromZip(archive, programName)
-          : programFromTarGz(archive, programName);
-      const unpacked = join(partial, programName);
-      await (async () => {
-        const out = await open(unpacked, "wx", 0o755);
-        try {
-          await out.write(program);
-        } finally {
-          await out.close();
-        }
-      })();
-      await chmod(unpacked, 0o755);
-      await mkdir(binDir, { recursive: true });
-      await rename(unpacked, binary);
-      known = undefined;
-      publish(entry, { state: "done" });
-    } catch (error) {
-      if (signal.aborted) publish(entry, { state: "cancelled" });
-      else {
-        const offline = (error as { offline?: boolean }).offline === true;
-        publish(entry, {
-          state: "failed",
-          error:
-            error instanceof Refused ? error.message : safeMessage(error, "the download failed"),
-          ...(offline ? { offline: true } : {}),
-        });
-      }
+      await out.write(program);
     } finally {
-      await file?.close().catch(() => undefined);
-      await rm(partial, { recursive: true, force: true });
-      // The folder this made is removed again when nothing was installed.
-      await rmdir(home).catch(() => undefined);
+      await out.close();
     }
+    await chmod(unpacked, 0o755);
+    await mkdir(binDir, { recursive: true });
+    await rename(unpacked, binary);
+    known = undefined;
   }
+  const downloads = createDownloads({
+    tool: "tectonic",
+    label: "Tectonic",
+    idPrefix: "T",
+    home,
+    platform,
+    arch,
+    asset,
+    install,
+    ...(options.emit === undefined ? {} : { emit: options.emit }),
+  });
 
   async function version_(path: string): Promise<string | undefined> {
     const info = await stat(path);
@@ -527,25 +291,11 @@ export function createTectonicTool(options: TectonicToolOptions) {
       ))
         ? binary
         : undefined,
-    /** The hosts the last download contacted, redirects included. */
-    hosts: () => [...contacted],
+    hosts: downloads.hosts,
 
     async status(): Promise<TectonicStatus> {
       const present = await api.binary();
-      const base = {
-        keptIn: home,
-        cacheDir,
-        ...(asset === undefined
-          ? {}
-          : {
-              release: {
-                version,
-                host: new URL(asset.url).hostname,
-                bytes: asset.bytes,
-                ...(asset.programBytes === undefined ? {} : { programBytes: asset.programBytes }),
-              },
-            }),
-      };
+      const base = { keptIn: home, cacheDir, ...releaseFacts(version, asset) };
       if (present === undefined) return { installed: false, ...base };
       const found = await version_(present);
       return {
@@ -558,51 +308,11 @@ export function createTectonicTool(options: TectonicToolOptions) {
       };
     },
 
-    /** Starts the download. Without the person's confirmation nothing starts. */
-    download(params: { consent: true }): { taskId: string } {
-      if (params?.consent !== true)
-        throw new MethodError(
-          "confirmation_required",
-          "downloading Tectonic needs the person's confirmation",
-        );
-      if (asset === undefined)
-        throw new MethodError(
-          "rejected",
-          `this release of Tectonic has no build for ${platform} ${options.arch ?? process.arch}`,
-        );
-      const existing = running();
-      if (existing !== undefined) return { taskId: existing.task.id };
-      const id = `T-${String(++counter).padStart(4, "0")}`;
-      const entry: Entry = {
-        task: { id, kind: "managed_tool", owner: "app", state: "queued", tool: "tectonic" },
-        controller: new AbortController(),
-        done: Promise.resolve(),
-      };
-      entries.set(id, entry);
-      options.emit?.(entry.task);
-      // The answer to the request that started it goes out before any work.
-      entry.done = new Promise<void>((resolve) => setImmediate(resolve)).then(() =>
-        run(entry, asset),
-      );
-      return { taskId: id };
-    },
-
-    cancel(params: { taskId: string }): { taskId: string; state: ToolTask["state"] } {
-      const entry = entries.get(params.taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
-      if (active(entry.task)) entry.controller.abort();
-      return { taskId: params.taskId, state: entry.task.state };
-    },
-
-    list: (): ToolTask[] => [...entries.values()].map((entry) => entry.task),
-
-    /** The task once it has ended. */
-    async wait(taskId: string): Promise<ToolTask> {
-      const entry = entries.get(taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${taskId}`);
-      await entry.done;
-      return entry.task;
-    },
+    download: downloads.download,
+    cancel: downloads.cancel,
+    list: downloads.list,
+    wait: downloads.wait,
+    close: downloads.close,
 
     /** Deletes the package cache, which is this tool's own folder, and nothing else. */
     async clearCache(): Promise<{ freedBytes: number }> {
@@ -613,20 +323,12 @@ export function createTectonicTool(options: TectonicToolOptions) {
 
     /** Deletes the program, the cache and any partial download, then the folder if nothing else is in it. */
     async remove(): Promise<void> {
-      if (running() !== undefined)
-        throw new MethodError("conflict", "a download of Tectonic is running: cancel it first");
+      downloads.assertIdle();
       await rm(binDir, { recursive: true, force: true });
       await rm(cacheDir, { recursive: true, force: true });
-      for (const name of await readdir(home).catch(() => [] as string[]))
-        if (name.startsWith(".partial-"))
-          await rm(join(home, name), { recursive: true, force: true });
+      await sweepPartials(home);
       await rmdir(home).catch(() => undefined);
       known = undefined;
-    },
-
-    async close(): Promise<void> {
-      for (const entry of entries.values()) entry.controller.abort();
-      await Promise.all([...entries.values()].map((entry) => entry.done));
     },
   };
   return api;

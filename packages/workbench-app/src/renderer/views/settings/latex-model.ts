@@ -168,31 +168,50 @@ export function lookedAgain(before: LatexPage | undefined, after: LatexPage): st
   return `Looked again: ${after.environment} at ${after.foundAt} ${same ? "is still" : "is now"} the environment in use.`;
 }
 
-/** The confirmation before anything is fetched (#confirm): from where, how much, how big on disk, where it is kept. */
-export function confirmOf(report: Toolchain):
-  | {
-      readonly from: string;
-      readonly download: string;
-      readonly onDisk: string;
-      readonly keptIn: string;
-    }
-  | undefined {
-  const managed = report.managed;
-  if (managed?.release === undefined) return undefined;
+/** What a confirmation says before anything is fetched: from where, how much, how big on disk, where it is kept. */
+export interface ConfirmFacts {
+  readonly from: string;
+  readonly download: string;
+  readonly onDisk: string;
+  readonly keptIn: string;
+}
+
+/** The facts of a release, in the page's words; shared by every tool the application fetches (Tectonic, LTeX+). */
+export function confirmFacts(
+  release: {
+    readonly host: string;
+    readonly bytes: number;
+    readonly programBytes?: number | undefined;
+  },
+  keptIn: string,
+): ConfirmFacts {
   return {
-    from: managed.release.host,
-    download: `about ${megabytes(managed.release.bytes)}`,
+    from: release.host,
+    download: `about ${megabytes(release.bytes)}`,
     // Known only where the pinned asset was unpacked and measured; elsewhere the page says so (ADR-0061, "Not estimated").
     onDisk:
-      managed.release.programBytes === undefined
+      release.programBytes === undefined
         ? "Not estimated"
-        : `about ${megabytes(managed.release.programBytes)}`,
-    keptIn: managed.keptIn,
+        : `about ${megabytes(release.programBytes)}`,
+    keptIn,
   };
 }
 
+/** The confirmation before anything is fetched (#confirm). */
+export function confirmOf(report: Toolchain): ConfirmFacts | undefined {
+  const managed = report.managed;
+  if (managed?.release === undefined) return undefined;
+  return confirmFacts(managed.release, managed.keptIn);
+}
+
+/** What waits while a download runs: the sentence that ends the line under the bar, which each tool words for itself. */
+export const BUILDS_WAIT = "so builds stay unavailable until then";
+
 /** The download in progress (#fetching): the bar's percent and the words under it, from the bytes the server counted. */
-export function fetchingOf(task: ToolTask): {
+export function fetchingOf(
+  task: ToolTask,
+  waits: string = BUILDS_WAIT,
+): {
   readonly percent: number;
   readonly text: string;
   readonly valueText: string;
@@ -203,7 +222,7 @@ export function fetchingOf(task: ToolTask): {
   const of = `${Math.round(done / 1e6)} of ${megabytes(total)}`;
   return {
     percent,
-    text: `Downloading from ${task.host ?? "the release host"} · ${of}. Nothing is installed until the download is complete, so builds stay unavailable until then.`,
+    text: `Downloading from ${task.host ?? "the release host"} · ${of}. Nothing is installed until the download is complete, ${waits}.`,
     valueText: `${percent} percent, ${of}`,
   };
 }

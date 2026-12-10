@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { unavailableBecause } from "../../ui/Unavailable";
+import { Grammar } from "./Grammar";
 import {
   confirmOf,
   type Engine,
@@ -15,44 +16,19 @@ import {
   type ToolTask,
 } from "./latex-model";
 import { Head } from "./shared";
+import {
+  ConfirmCard,
+  FailedCard,
+  FetchingCard,
+  fetching,
+  OfflineCard,
+  StatusTop,
+} from "./tool-fetch";
 
-/** What the server cannot do yet: it installs only Tectonic, and has no checker. */
+/** What the server cannot do yet: it installs only Tectonic. */
 const NO_INSTALL = unavailableBecause(
   "the application cannot download or install this LaTeX environment yet, and nothing is downloaded without your confirmation",
 );
-const NO_CHECKER = unavailableBecause(
-  "the application has no grammar and spelling checker (LTeX+) to install yet",
-);
-
-/** The first card of every state: the hammer, the heading and what it says of the state. */
-function StatusTop({
-  title,
-  headingRef,
-  icon = "hammer",
-  action,
-  children,
-}: {
-  title: string;
-  headingRef?: React.Ref<HTMLHeadingElement>;
-  icon?: "hammer" | "download" | "link-off";
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="status-top">
-      <span className="status-ico">
-        <Icon name={icon} size="lg" />
-      </span>
-      <div className="grow">
-        <h3 className="row-title" tabIndex={-1} ref={headingRef}>
-          {title}
-        </h3>
-        {children}
-      </div>
-      {action}
-    </div>
-  );
-}
 
 function Found({
   page,
@@ -405,60 +381,24 @@ function Confirm({
   onCancel(): void;
   onConfirm(): void;
 }) {
-  const title = useId();
   return (
-    <div>
-      <section className="dialog is-inline" role="group" aria-labelledby={title}>
-        <div className="dialog-head">
-          <Icon name="download" size="lg" />
-          <div>
-            <h3 className="dialog-title" id={title} tabIndex={-1} ref={headingRef}>
-              Download and set up Tectonic?
-            </h3>
-            <p className="dialog-note">Nothing is downloaded until you confirm.</p>
-          </div>
-        </div>
-        <dl className="facts">
-          <div>
-            <dt>From</dt>
-            <dd>
-              <span className="mono">{facts.from}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Download</dt>
-            <dd className="tnum">{facts.download}</dd>
-          </div>
-          <div>
-            <dt>On disk</dt>
-            <dd className="tnum">{facts.onDisk}</dd>
-          </div>
-          <div>
-            <dt>Kept in</dt>
-            <dd>
-              The app data folder, in <span className="mono">{facts.keptIn}</span>
-            </dd>
-          </div>
-        </dl>
-        <p className="meta lx-gap">
-          Tectonic downloads the LaTeX packages a document needs while it builds. The first builds,
-          and any build that uses a new package, need the network. Without it, only documents whose
-          packages are already kept can be built, and the build says so.
-        </p>
-        <p className="meta">
-          It installs without administrator rights, and you can remove it on this page.
-        </p>
-        <div className="dialog-actions">
-          <button className="btn" type="button" onClick={onCancel}>
-            Cancel
-          </button>
-          <button className="btn btn-main" type="button" onClick={onConfirm}>
-            <Icon name="download" />
-            Download Tectonic
-          </button>
-        </div>
-      </section>
-    </div>
+    <ConfirmCard
+      title="Download and set up Tectonic?"
+      facts={facts}
+      headingRef={headingRef}
+      confirmLabel="Download Tectonic"
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    >
+      <p className="meta lx-gap">
+        Tectonic downloads the LaTeX packages a document needs while it builds. The first builds,
+        and any build that uses a new package, need the network. Without it, only documents whose
+        packages are already kept can be built, and the build says so.
+      </p>
+      <p className="meta">
+        It installs without administrator rights, and you can remove it on this page.
+      </p>
+    </ConfirmCard>
   );
 }
 
@@ -472,44 +412,14 @@ function Fetching({
   headingRef: React.Ref<HTMLHeadingElement>;
   onCancel(): void;
 }) {
-  const view = fetchingOf(task);
   return (
-    <div>
-      <div className="card status-card">
-        <StatusTop
-          title="Downloading Tectonic"
-          headingRef={headingRef}
-          icon="download"
-          action={
-            <button className="btn btn-main" type="button" onClick={onCancel}>
-              Cancel download
-            </button>
-          }
-        >
-          <p className="st is-on">
-            <Icon name="loader" className="spin" />
-            Downloading
-          </p>
-        </StatusTop>
-        <div className="tool-prog lx-gap">
-          <span
-            className="progress"
-            role="progressbar"
-            aria-label="Tectonic download"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={view.percent}
-            aria-valuetext={view.valueText}
-          >
-            <span style={{ width: `${view.percent}%` }} />
-          </span>
-          <span className="tnum">{view.percent}%</span>
-        </div>
-        <p className="meta lx-gap" role="status">
-          {view.text}
-        </p>
-      </div>
-    </div>
+    <FetchingCard
+      title="Downloading Tectonic"
+      label="Tectonic download"
+      view={fetchingOf(task)}
+      headingRef={headingRef}
+      onCancel={onCancel}
+    />
   );
 }
 
@@ -526,30 +436,15 @@ function Failed({
   onOther(): void;
 }) {
   return (
-    <div>
-      <div className="card status-card">
-        <StatusTop title="Tectonic could not be downloaded" headingRef={headingRef} icon="download">
-          <p className="st is-error" role="alert">
-            <Icon name="alert" />
-            Download failed
-          </p>
-        </StatusTop>
-        <p className="lx-gap">{reason}</p>
-        <p className="meta">
-          Nothing was installed, and the part that was downloaded is deleted. Builds stay
-          unavailable until a LaTeX environment is set up.
-        </p>
-        <div className="card-actions">
-          <button className="btn btn-main" type="button" onClick={onRetry}>
-            <Icon name="refresh" />
-            Try again
-          </button>
-          <button className="btn" type="button" onClick={onOther}>
-            Choose another environment
-          </button>
-        </div>
-      </div>
-    </div>
+    <FailedCard
+      title="Tectonic could not be downloaded"
+      reason={reason}
+      closing="Nothing was installed, and the part that was downloaded is deleted. Builds stay unavailable until a LaTeX environment is set up."
+      other="Choose another environment"
+      headingRef={headingRef}
+      onRetry={onRetry}
+      onOther={onOther}
+    />
   );
 }
 
@@ -567,40 +462,26 @@ function Offline({
 }) {
   const works = useId();
   return (
-    <div>
-      <div className="card status-card">
-        <StatusTop title="No network connection" headingRef={headingRef} icon="link-off">
-          <p className="st is-off" role="status">
-            <Icon name="link-off" />
-            Offline
-          </p>
-        </StatusTop>
-        <p className="lx-gap">
-          The application cannot reach {host}, so it cannot download Tectonic now. Nothing was
-          started.
-        </p>
-        <p className="row-title lx-gap" id={works}>
-          What still works
-        </p>
-        <ul className="lx-list" aria-labelledby={works}>
-          <li>Editing and saving manuscripts, notes and notebooks.</li>
-          <li>Reading the library and the ledger.</li>
-          <li>Grammar and spelling, if LTeX+ is already installed.</li>
-        </ul>
-        <p className="meta lx-gap">
-          Building a PDF waits: it needs a LaTeX environment, and none is set up yet.
-        </p>
-        <div className="card-actions">
-          <button className="btn btn-main" type="button" onClick={onRetry}>
-            <Icon name="refresh" />
-            Try again
-          </button>
-          <button className="btn" type="button" onClick={onOther}>
-            Choose another environment
-          </button>
-        </div>
-      </div>
-    </div>
+    <OfflineCard
+      host={host}
+      tool="Tectonic"
+      other="Choose another environment"
+      headingRef={headingRef}
+      onRetry={onRetry}
+      onOther={onOther}
+    >
+      <p className="row-title lx-gap" id={works}>
+        What still works
+      </p>
+      <ul className="lx-list" aria-labelledby={works}>
+        <li>Editing and saving manuscripts, notes and notebooks.</li>
+        <li>Reading the library and the ledger.</li>
+        <li>Grammar and spelling, if LTeX+ is already installed.</li>
+      </ul>
+      <p className="meta lx-gap">
+        Building a PDF waits: it needs a LaTeX environment, and none is set up yet.
+      </p>
+    </OfflineCard>
   );
 }
 
@@ -702,52 +583,7 @@ function Managed({
   );
 }
 
-/** Grammar and spelling: the application has no checker, so what it can say is the mockup's `g=none`, with its actions unavailable. */
-function Grammar() {
-  return (
-    <section className="set-section" id="gr-sec" aria-labelledby="gr-title">
-      <div className="sec-head">
-        <div className="grow">
-          <h2 className="sec-title" id="gr-title">
-            Grammar and spelling
-          </h2>
-          <p className="meta">
-            LTeX+ checks the grammar and spelling of a manuscript as you type. It runs on this
-            computer, and no text leaves it.
-          </p>
-        </div>
-      </div>
-      <div>
-        <div className="card status-card">
-          <div className="status-top">
-            <span className="status-ico">
-              <Icon name="pencil" size="lg" />
-            </span>
-            <div className="grow">
-              <h3 className="row-title" tabIndex={-1}>
-                LTeX+ is not installed
-              </h3>
-              <p className="st is-off">
-                <Icon name="circle-dashed" />
-                Manuscripts are not checked
-              </p>
-            </div>
-            <button className="btn btn-main" type="button" aria-disabled="true" title={NO_CHECKER}>
-              <Icon name="download" />
-              Set up LTeX+…
-            </button>
-          </div>
-          <p className="meta lx-gap">
-            It includes the Java runtime it needs, and it works without the network after that.
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const active = (task: ToolTask | undefined) =>
-  task !== undefined && (task.state === "queued" || task.state === "running");
+const active = fetching;
 
 /** Editor and LaTeX (settings-latex.html): what LaTeX this computer has, from `manuscript.toolchain`, and the grammar checker. */
 export function Latex() {
@@ -801,12 +637,14 @@ export function Latex() {
   useEffect(() => {
     const running = (listed.data?.tasks ?? []).find(
       (t): t is ToolTask =>
-        t.kind === "managed_tool" && (t.state === "queued" || t.state === "running"),
+        t.kind === "managed_tool" &&
+        t.tool === "tectonic" &&
+        (t.state === "queued" || t.state === "running"),
     );
     if (running !== undefined) setTask((was) => was ?? running);
   }, [listed.data]);
   useEvent("task.updated", ({ task: next }) => {
-    if (next.kind !== "managed_tool") return;
+    if (next.kind !== "managed_tool" || next.tool !== "tectonic") return;
     setTask((was) => (was !== undefined && was.id !== next.id && active(was) ? was : next));
     setMessage("");
     if (next.state === "done") {

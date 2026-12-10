@@ -142,13 +142,14 @@ test("with an empty PATH the page offers the four ways to set LaTeX up; Tectonic
   await expect(tinytex).toHaveAttribute("aria-disabled", "true");
   await expect(tinytex).toHaveAttribute("title", /^Not yet available: .*cannot download or install/);
   await tinytex.click({ force: true });
-  // The grammar section is drawn, with its action unavailable too.
+  // The grammar section is drawn with its own live action (settings-grammar.spec.ts): it only opens the question too.
   const grammar = page.getByRole("region", { name: "Grammar and spelling" });
   await expect(grammar.getByRole("heading", { level: 3, name: "LTeX+ is not installed" })).toBeVisible();
   const ltex = grammar.getByRole("button", { name: "Set up LTeX+…" });
-  await expect(ltex).toHaveAttribute("aria-disabled", "true");
-  await expect(ltex).toHaveAttribute("title", /^Not yet available: /);
-  await ltex.click({ force: true });
+  await expect(ltex).not.toHaveAttribute("aria-disabled", "true");
+  await ltex.click();
+  await expect(grammar.getByRole("heading", { level: 3, name: "Download and set up LTeX+?" })).toBeVisible();
+  await grammar.getByRole("button", { name: "Cancel" }).click();
   // The page itself asked nothing of the network, and Set up Tectonic… only opens the question: still nothing was fetched.
   await choices.getByRole("button", { name: "Set up Tectonic…" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Download and set up Tectonic?" })).toBeVisible();

@@ -71,3 +71,16 @@ export async function seedLatexParity(app: LibraryApp, state: "found" | "none" |
     await chmod(join(bin, name), 0o755);
   }
 }
+
+/** settings-latex.html#found&g=installed: LTeX+ kept by the application, fetched from the stand-in release the way a person does. */
+export async function seedGrammarParity(app: LibraryApp): Promise<void> {
+  const { taskId } = (await app.call("manuscript.ltex.download", { consent: true })) as { taskId: string };
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const { tasks } = (await app.call("tasks.list", {})) as { tasks: { id: string; state: string }[] };
+    const task = tasks.find((candidate) => candidate.id === taskId);
+    if (task?.state === "done") return;
+    if (task !== undefined && task.state !== "queued" && task.state !== "running") throw new Error(`the LTeX+ fetch ended ${task.state}`);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  throw new Error("the LTeX+ fetch did not finish");
+}

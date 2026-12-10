@@ -12,7 +12,7 @@ import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { type FilesTreeState, openFilesTreeParity, seedFilesTreeParity, type FilesCloseState, type FilesCsvState, type FilesTextState, openFilesBinaryParity, openFilesCloseParity, seedFilesCloseParity, stubDesktopSession, stubFullDisk, openFilesCsvParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesCsvParity, seedFilesParity, seedFilesTextParity, sortByCycles } from "./files-parity.ts";
-import { seedLatexParity, seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
+import { seedGrammarParity, seedLatexParity, seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
@@ -138,6 +138,13 @@ const screens = [
   { screen: "Settings latex failed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#failed&g=none" },
   { screen: "Settings latex offline", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#offline&g=none" },
   { screen: "Settings latex managed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#managed&g=none" },
+  // The grammar section's own states (M8a): LTeX+ kept (g=installed), the confirmation, the download in progress (a stand-in release that
+  // stops at 38 %), a download that broke and no network. The LaTeX section above them is the found computer of #found.
+  { screen: "Settings latex grammar installed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=installed" },
+  { screen: "Settings latex grammar confirm", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=confirm" },
+  { screen: "Settings latex grammar fetching", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=fetching" },
+  { screen: "Settings latex grammar failed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=failed" },
+  { screen: "Settings latex grammar offline", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=offline" },
   { screen: "Settings appearance", mockup: "settings-appearance.html", route: "#/settings/appearance" },
   { screen: "Settings appearance large", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#large" },
   { screen: "Settings appearance classics", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#classics" },
@@ -326,7 +333,8 @@ for (const pair of screens) {
     if (INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
     if (pair.screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, pair.screen.endsWith("large") ? "large" : pair.screen.endsWith("classics") ? "classics" : "default");
-    if (pair.screen.startsWith("Settings latex")) await seedLatexParity(app, pair.screen === "Settings latex" ? "found" : pair.screen === "Settings latex managed" ? "managed" : "none");
+    if (pair.screen.startsWith("Settings latex")) await seedLatexParity(app, pair.screen === "Settings latex" || pair.screen.startsWith("Settings latex grammar") ? "found" : pair.screen === "Settings latex managed" ? "managed" : "none");
+    if (pair.screen === "Settings latex grammar installed") await seedGrammarParity(app);
     const filesManuscript: FilesManuscriptState | undefined = pair.screen.startsWith("files manuscript") ? (pair.screen.startsWith("files manuscript references") ? "proposals" : ((pair.screen.split(" ")[2] ?? "proposals") as FilesManuscriptState)) : undefined;
     const referencesState = pair.screen.startsWith("files manuscript references ") ? (pair.screen.split(" ")[3] as ReferencesState) : undefined;
     if (filesManuscript !== undefined) {
@@ -605,6 +613,23 @@ for (const pair of screens) {
         if (pair.screen === "Settings latex failed") await expect(page.getByRole("heading", { name: "Tectonic could not be downloaded" })).toBeVisible();
         if (pair.screen === "Settings latex offline") await expect(page.getByRole("heading", { name: "No network connection" })).toBeVisible();
         if (pair.screen === "Settings latex managed") await expect(page.getByRole("heading", { name: /^Tectonic \d/ })).toBeVisible();
+        // The grammar section's states are reached as a person reaches them: Set up LTeX+…, then Download LTeX+.
+        if (pair.screen.startsWith("Settings latex grammar")) {
+          await expect(page.getByRole("heading", { name: "TeX Live 2025 found" })).toBeVisible();
+          if (pair.screen.endsWith("installed")) await expect(page.getByRole("heading", { name: "LTeX+ 19.0.0" })).toBeVisible();
+          else {
+            await expect(page.getByRole("heading", { name: "LTeX+ is not installed" })).toBeVisible();
+            await page.getByRole("button", { name: "Set up LTeX+…" }).click();
+            await expect(page.getByRole("heading", { name: "Download and set up LTeX+?" })).toBeVisible();
+          }
+          if (!pair.screen.endsWith("installed") && !pair.screen.endsWith("confirm")) await page.getByRole("button", { name: "Download LTeX+" }).click();
+          if (pair.screen.endsWith("fetching")) {
+            await expect(page.getByRole("heading", { name: "Downloading LTeX+" })).toBeVisible();
+            await expect(page.getByRole("progressbar", { name: "LTeX+ download" })).toHaveAttribute("aria-valuenow", "38");
+          }
+          if (pair.screen.endsWith("failed")) await expect(page.getByRole("heading", { name: "LTeX+ could not be downloaded" })).toBeVisible();
+          if (pair.screen.endsWith("offline")) await expect(page.getByRole("heading", { name: "No network connection" })).toBeVisible();
+        }
         if (pair.screen === "Settings appearance large") await expect(page.locator("#scale-seg [aria-pressed=true]")).toHaveText("150 %");
         if (pair.screen === "Settings appearance classics") await expect(page.locator("#reset-note")).toContainText("Dracula");
         if (pair.screen === "Settings sources")

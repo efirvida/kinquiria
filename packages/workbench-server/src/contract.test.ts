@@ -15,6 +15,7 @@ import {
 import { importPdfFolder, ingestProviderJson } from "@kinquiria/library";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
+import { serveFakeLtexRelease } from "./managed-tool-fake.js";
 import { EVENTS, METHODS } from "./methods.js";
 import {
   type MethodName,
@@ -150,6 +151,7 @@ const embedding = fakeEmbedding(false);
 test("every method's real response and every emitted event pass the protocol validators", async () => {
   // The managed Tectonic is fetched from a stand-in release on 127.0.0.1: nothing here reaches a network.
   const fakeRelease = await serveFakeRelease("good");
+  const fakeLtex = await serveFakeLtexRelease("good");
   try {
     await withHarness(
       async ({ raw, call, finished, events, fixture }) => {
@@ -399,6 +401,29 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("manuscript.tectonic.clearCache", {});
         await exercise("manuscript.tectonic.remove", {});
         assert.equal((await call("manuscript.toolchain", {})).managed?.installed, false);
+        // The managed LTeX+: not installed, fetched with consent from the stand-in release, then removed.
+        assert.equal(
+          ((await exercise("manuscript.ltex.status", {})) as { installed: boolean }).installed,
+          false,
+        );
+        const grammar = (await exercise("manuscript.ltex.download", { consent: true })) as {
+          taskId: string;
+        };
+        const ltexTask = await finished(grammar.taskId, "managed_tool");
+        assert.equal(ltexTask.state, "done", JSON.stringify(ltexTask));
+        assert.equal(ltexTask.tool, "ltex-plus");
+        const installed = (await exercise("manuscript.ltex.status", {})) as {
+          installed: boolean;
+          version?: string;
+        };
+        assert.equal(installed.installed, true);
+        assert.equal(installed.version, "19.0.0");
+        await exercise("manuscript.ltex.cancel", { taskId: grammar.taskId });
+        await exercise("manuscript.ltex.remove", {});
+        assert.equal(
+          ((await exercise("manuscript.ltex.status", {})) as { installed: boolean }).installed,
+          false,
+        );
         await exercise("settings.tools", {});
         await exercise("settings.index", {});
         await exercise("settings.index.rebuild", {});
@@ -819,10 +844,14 @@ test("every method's real response and every emitted event pass the protocol val
         );
         for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
       },
-      { embedding: { support: embedding.support, autoDelayMs: 60_000 }, env: fakeRelease.env },
+      {
+        embedding: { support: embedding.support, autoDelayMs: 60_000 },
+        env: { ...fakeRelease.env, ...fakeLtex.env },
+      },
     );
   } finally {
     await fakeRelease.close();
+    await fakeLtex.close();
   }
 });
 

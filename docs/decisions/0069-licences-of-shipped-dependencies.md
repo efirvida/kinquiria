@@ -20,3 +20,17 @@ The first release ships third-party code. Before tagging 0.1.0 the licences of t
 
 - Nothing blocks 0.1.0. One open item for the owner: the upstream licence request in decision 4.
 - A licence check is cheap to repeat: `pnpm licenses list --prod --json`; a new `Unknown` or a copyleft entry (GPL, AGPL, LGPL other than libvips) in that list needs a line here before it is merged.
+
+## Addition of 2026-12-09 — LTeX+ is fetched, not shipped (M8a, T2.4)
+
+The grammar and spelling server of the manuscript editor is `ltex-ls-plus` 19.0.0 (the maintained fork of LTeX, GitHub `ltex-plus/ltex-ls-plus`, published 2026-11-23). **The application does not ship it and does not link it.** The person asks for it in Settings > Editor and LaTeX > Grammar and spelling, confirms, and the application downloads the release asset that bundles its Java runtime into `<app data>/tools/ltex-plus/` (`packages/workbench-server/src/ltex-tool.ts`), the same way it fetches Tectonic. It later runs it as a separate process over stdio. A download the person made on their own computer is not distribution by us; the licences are recorded because the tool is named in the product and its notices are shown.
+
+Read in the downloaded `ltex-ls-plus-19.0.0-linux-x64.tar.gz` (`LICENSE.md`, `ACKNOWLEDGMENTS.md`, `jdk-21.0.10+7/legal/`):
+
+1. **LTeX+ itself: MPL-2.0** (`LICENSE.md` is the Mozilla Public License 2.0; each source file carries the MPL header). A separate process we do not modify and do not redistribute: nothing to publish on our side.
+2. **LanguageTool, inside it: LGPL-2.1-or-later.** The jars are in `lib/` (172 files), unmodified, replaceable by the person.
+3. **The bundled Java runtime: OpenJDK 21.0.10+7, GPL-2.0 with the Classpath Exception and the OpenJDK Assembly Exception** (`jdk-21.0.10+7/legal/java.base/LICENSE` and `ASSEMBLY_EXCEPTION`). Running a program on it does not make that program GPL; we do not combine it with ours.
+4. The other notices in `ACKNOWLEDGMENTS.md` are permissive: Eclipse LSP4J (EDL-1.0, also EPL-1.0), flexmark-java (BSD-2-Clause), Gson, Jansi and Picocli (Apache-2.0). They travel inside the downloaded tree.
+5. The release's own `LICENSE.md`, `ACKNOWLEDGMENTS.md` and the JDK's `legal/` folder are kept in the folder the application makes, unchanged, so the notices travel with the tool. A later change that **ships** the archive inside the installer, or bundles a Java runtime of ours, reopens this: then the third-party notices (T6.4) must carry the MPL-2.0, LGPL-2.1+ and GPL-2.0+CPE texts and the source offer.
+
+Pinned release: linux-x64 321,007,604 bytes, sha256 `17a8e662…0d80b` (the sha256 GitHub publishes for the asset, also computed on the downloaded file); the other five platforms' sizes and sha256 are in `ltex-tool.ts`. Hosts contacted: `github.com`, which redirects to `release-assets.githubusercontent.com`.
