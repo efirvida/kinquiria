@@ -27,7 +27,7 @@ type Bridge = {
   subscribe(listener: (event: { event: string; data: unknown }) => void): () => void;
 };
 
-test("the built app connects renderer → preload → MessagePort → utility process", async ({}, info) => {
+test("the built app connects renderer → preload → MessagePort → utility process", { tag: "@real" }, async ({}, info) => {
   test.skip(info.project.name === "dark", "one launch is enough; the process architecture is not theme-specific");
   const dir = await mkdtemp(join(tmpdir(), "wb-electron-"));
   const projectDir = join(dir, projectName);
@@ -95,7 +95,7 @@ test("the built app connects renderer → preload → MessagePort → utility pr
   }
 });
 
-test("the real app shows the fixture's references in the Library table, read through the utility process", async ({}, info) => {
+test("the real app shows the fixture's references in the Library table, read through the utility process", { tag: "@real" }, async ({}, info) => {
   test.skip(info.project.name === "dark", "one launch is enough; the process architecture is not theme-specific");
   const dir = await mkdtemp(join(tmpdir(), "wb-electron-library-"));
   const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
@@ -141,7 +141,7 @@ test("the real app shows the fixture's references in the Library table, read thr
   }
 });
 
-test("with WORKBENCH_AGENT_SCRIPT set, one prompt round trip runs through the utility process", async ({}, info) => {
+test("with WORKBENCH_AGENT_SCRIPT set, one prompt round trip runs through the utility process", { tag: "@real" }, async ({}, info) => {
   test.skip(info.project.name === "dark", "one launch is enough; the process architecture is not theme-specific");
   const dir = await mkdtemp(join(tmpdir(), "wb-electron-agent-"));
   const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });

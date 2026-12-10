@@ -205,7 +205,7 @@ test("leaving Files for another activity and coming back keeps the open tabs, th
 const appDir = `${root}packages/workbench-app`;
 const executablePath: string = createRequire(`${appDir}/package.json`)("electron");
 
-test("in the desktop app, switching project and closing the window ask first (#many, #one, #save-failed)", async ({}, info) => {
+test("in the desktop app, switching project and closing the window ask first (#many, #one, #save-failed)", { tag: "@real" }, async ({}, info) => {
   test.skip(info.project.name === "dark", "one launch is enough for the process behaviour; the dialog is compared in both themes by the parity gate");
   const dir = await mkdtemp(join(tmpdir(), "wb-close-unsaved-"));
   const projectDir = makeProjectFolder(join(dir, "study"));

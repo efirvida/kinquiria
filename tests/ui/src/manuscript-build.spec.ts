@@ -293,7 +293,7 @@ function onMachine(name: string): string | undefined {
 }
 const realTools = onMachine("pdflatex") && onMachine("bibtex") ? undefined : "pdflatex and bibtex are not installed on this machine";
 
-test("a real build with this machine's own pdflatex and bibtex: no fake on the PATH, the citation resolved, the PDF in the pane", async ({ page, app }, info) => {
+test("a real build with this machine's own pdflatex and bibtex: no fake on the PATH, the citation resolved, the PDF in the pane", { tag: "@real" }, async ({ page, app }, info) => {
   test.skip(realTools !== undefined, realTools);
   test.setTimeout(120_000);
   // The server's PATH is one directory: the real programs are linked into it (no stand-in `latexmk` is written).
@@ -317,7 +317,7 @@ test("a real build with this machine's own pdflatex and bibtex: no fake on the P
   expect(readFileSync(join(app.fixture.projectDir, "manuscript", "refs.bib"), "utf8")).toMatch(/@article\{adaptive,[\s\S]*journal = \{Journal of Meshes\}/);
 });
 
-test("a real build of a manuscript that uses \\kqfigure on a kept notebook figure: the copy and its sidecar are made, the PDF is in the pane", async ({ page, app }, info) => {
+test("a real build of a manuscript that uses \\kqfigure on a kept notebook figure: the copy and its sidecar are made, the PDF is in the pane", { tag: "@real" }, async ({ page, app }, info) => {
   test.skip(realTools !== undefined, realTools);
   test.setTimeout(120_000);
   const bin = binOf(app);
@@ -474,7 +474,7 @@ test("a failed build with unresolved items draws the same block between the erro
   await expect(bar(page).getByRole("button", { name: "build ✗ failed" })).toBeVisible();
 });
 
-test("a real build with this machine's own pdflatex: an unknown reference is listed with its place and reason, and the PDF pane says what the marks are", async ({ page, app }, info) => {
+test("a real build with this machine's own pdflatex: an unknown reference is listed with its place and reason, and the PDF pane says what the marks are", { tag: "@real" }, async ({ page, app }, info) => {
   test.skip(realTools !== undefined, realTools);
   test.setTimeout(120_000);
   const bin = binOf(app);

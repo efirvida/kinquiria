@@ -455,7 +455,7 @@ test("the activity bar has no Manuscripts entry, and #/manuscript opens the main
   await expect(page.getByRole("tablist", { name: "Open files" }).getByRole("tab")).toHaveText([/main\.tex/]);
 });
 
-test("in the real app a conflict reaches the renderer with its code and revision, through the preload", async ({}, info) => {
+test("in the real app a conflict reaches the renderer with its code and revision, through the preload", { tag: "@real" }, async ({}, info) => {
   test.skip(info.project.name === "dark", "one launch is enough; the bridge is not theme-specific");
   const appDir = `${root}packages/workbench-app`;
   const executablePath: string = createRequire(`${appDir}/package.json`)("electron");

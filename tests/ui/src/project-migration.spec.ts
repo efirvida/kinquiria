@@ -39,7 +39,7 @@ async function openFolder(app: Awaited<ReturnType<typeof launchStartup>>, page: 
   }
 }
 
-test("an earlier project is shown what migrating it does; cancelling changes nothing; confirming migrates it and opens it", async ({}, info) => {
+test("an earlier project is shown what migrating it does; cancelling changes nothing; confirming migrates it and opens it", { tag: "@real" }, async ({}, info) => {
   const dir = await mkdtemp(join(tmpdir(), "wb-migration-"));
   const theme = info.project.name;
   await mkdir(shots, { recursive: true });
@@ -124,7 +124,7 @@ test("an earlier project is shown what migrating it does; cancelling changes not
   }
 });
 
-test("a migration that cannot finish says so, and the folder is as it was; one that cannot start says why", async ({}, info) => {
+test("a migration that cannot finish says so, and the folder is as it was; one that cannot start says why", { tag: "@real" }, async ({}, info) => {
   const dir = await mkdtemp(join(tmpdir(), "wb-migration-fail-"));
   const theme = info.project.name;
   await mkdir(shots, { recursive: true });

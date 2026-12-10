@@ -48,7 +48,7 @@ const checklist = (page: import("@playwright/test").Page) => page.getByRole("com
 const line = (page: import("@playwright/test").Page, title: string | RegExp) =>
   checklist(page).getByRole("listitem").filter({ has: page.getByText(title) });
 
-test("Welcome's Getting ready says what is missing on an empty computer, fetches nothing and opens no project", async ({}, info) => {
+test("Welcome's Getting ready says what is missing on an empty computer, fetches nothing and opens no project", { tag: "@real" }, async ({}, info) => {
   await welcome(info, async () => {}, async (page, shot) => {
     const list = checklist(page);
     await expect(list.getByRole("listitem")).toHaveCount(5);
@@ -78,7 +78,7 @@ test("Welcome's Getting ready says what is missing on an empty computer, fetches
   });
 });
 
-test("Welcome's Getting ready says what was found: provider, pixi, TeX with versions, and the search model", async ({}, info) => {
+test("Welcome's Getting ready says what was found: provider, pixi, TeX with versions, and the search model", { tag: "@real" }, async ({}, info) => {
   await welcome(
     info,
     async ({ bin, global }) => {

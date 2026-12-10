@@ -144,3 +144,24 @@ The forces:
 4. Spike step 4 (a key never reaches a trace or a screenshot) becomes a test.
 
 Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## The suite tagged as real (2026-12-10)
+
+Item 3 of the acceptance amendment, made concrete. A test is tagged `@real` (Playwright's `{ tag: "@real" }` option, a title or a `test.describe`; Playwright 1.64) when what it asserts depends on something a fake cannot show: the real Electron app, the packaged binary, or a TeX program on the machine. The tag changes nothing a test asserts.
+
+Run only these, before a release, in both themes:
+
+```sh
+pnpm --filter @kinquiria/ui-tests exec playwright test --grep @real
+```
+
+`pnpm --filter @kinquiria/ui-tests exec playwright test --list --grep @real` lists them without running. 31 tests per theme (the Electron and packaged ones run in the light project only; the dark one skips them).
+
+| Kind | Specs |
+|---|---|
+| Real Electron (headless) | `electron.spec.ts` (3), `electron-startup.spec.ts` (3), `project-folder.spec.ts` (1), `project-migration.spec.ts` (2), `start.spec.ts` (1), `welcome-ready.spec.ts` (2), `unsaved-guard.spec.ts` (6), `files-close-unsaved.spec.ts` (1), `manuscript.spec.ts` (1), `map.spec.ts` (1) |
+| The packaged app | `packaged.spec.ts` (1; skipped unless the binary exists, see the file for `KINQUIRIA_PACKAGED`) |
+| A real TeX program (skipped where `pdflatex` or `bibtex` is not installed) | `manuscript-build.spec.ts` (3), `manuscript-references.spec.ts` (1), `settings-latex.spec.ts` (5) |
+| A real notebook kernel | **none yet.** Every notebook spec runs on `fakeKernel`, `dockKernel` or a fake pixi. A spec that runs a cell on a real Python kernel is work still to do; it takes the same tag when it is written. |
+
+Item 4 is built: `tests/ui/src/secrets.spec.ts` gives a recognisable fake model key and source key the way the app takes them, runs a scripted agent turn and a discovery search, and asserts that neither key is in the Playwright trace, the aria snapshots, the page text and markup, the console, the network bodies and requests the page saw, the server's answers, or any file the app kept outside the credentials store. A control test shows the checker finds a key planted in a file.

@@ -36,7 +36,7 @@ function isolatedEnvironment(dir: string): Record<string, string> {
   };
 }
 
-test.describe("packaged app", () => {
+test.describe("packaged app", { tag: "@real" }, () => {
   test.skip(
     !existsSync(packaged),
     `no packaged binary at ${packaged}; build one with package:linux:dir or set KINQUIRIA_PACKAGED`,

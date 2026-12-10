@@ -7,7 +7,7 @@ import { chooseNativeFolder, launchStartup, startupPage } from "./startup-electr
 
 const expect = baseExpect.configure({ timeout: 30_000 });
 
-test("Start: Refresh file tree reads the project again, and a project that gained files leaves Start", async ({}, info) => {
+test("Start: Refresh file tree reads the project again, and a project that gained files leaves Start", { tag: "@real" }, async ({}, info) => {
   const dir = await mkdtemp(join(tmpdir(), "wb-start-"));
   let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
   try {

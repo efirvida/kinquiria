@@ -229,7 +229,7 @@ const onMachine = (name: string): string | undefined => {
 };
 const realTools = onMachine("pdflatex") && onMachine("bibtex") ? undefined : "pdflatex and bibtex are not installed on this machine";
 
-test("end to end with this machine's pdflatex: insert a figure with the picker, save, Build: nothing unresolved, the caption is in the PDF", async ({ page, app }) => {
+test("end to end with this machine's pdflatex: insert a figure with the picker, save, Build: nothing unresolved, the caption is in the PDF", { tag: "@real" }, async ({ page, app }) => {
   test.skip(realTools !== undefined, realTools);
   test.setTimeout(150_000);
   const bin = binOf(app);

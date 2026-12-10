@@ -30,7 +30,7 @@ async function clickOpenFolder(page: import("@playwright/test").Page): Promise<v
   await scope.getByRole("button", { name: "Open project…", exact: true }).click();
 }
 
-test("startup Electron: create, real preparation, populated open, relaunch selector and A/B/A sessions", async ({}, info) => {
+test("startup Electron: create, real preparation, populated open, relaunch selector and A/B/A sessions", { tag: "@real" }, async ({}, info) => {
   const dir = await mkdtemp(join(tmpdir(), "wb-startup-"));
   let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
   try {
@@ -127,7 +127,7 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
   }
 });
 
-test("startup Electron controlled preparation: in-flight cancel, failure and real retry preserve active/history", async ({}, info) => {
+test("startup Electron controlled preparation: in-flight cancel, failure and real retry preserve active/history", { tag: "@real" }, async ({}, info) => {
   const dir = await mkdtemp(join(tmpdir(), "wb-startup-gate-"));
   let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
   try {
@@ -179,7 +179,7 @@ test("startup Electron controlled preparation: in-flight cancel, failure and rea
   }
 });
 
-test("startup Electron descriptor: library metadata and locations update, research content remains separate", async ({}, info) => {
+test("startup Electron descriptor: library metadata and locations update, research content remains separate", { tag: "@real" }, async ({}, info) => {
   const dir = await mkdtemp(join(tmpdir(), "wb-startup-yaml-"));
   let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
   try {

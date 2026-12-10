@@ -169,7 +169,7 @@ async function inDesktop(info: { project: { name: string } }, body: (desktop: De
 const notebookDisk = (projectDir: string) => readFileSync(join(projectDir, NOTEBOOK), "utf8");
 const mapNodes = (projectDir: string): number => JSON.parse(readFileSync(join(projectDir, MAP), "utf8")).nodes.length;
 
-test("a text file unsaved: going to another view by a rail link does not make the window close forget it", async ({}, info) => {
+test("a text file unsaved: going to another view by a rail link does not make the window close forget it", { tag: "@real" }, async ({}, info) => {
   await inDesktop(info, async ({ app, page, projectDir }) => {
     await go(page, "#/files");
     await page.getByRole("tree", { name: "Project files" }).getByRole("treeitem", { name: /^notes\.txt/ }).click();
@@ -195,7 +195,7 @@ test("a text file unsaved: going to another view by a rail link does not make th
   });
 });
 
-test("a notebook with unsaved cells: switching project asks; Cancel keeps it, Save all saves it and then the list opens", async ({}, info) => {
+test("a notebook with unsaved cells: switching project asks; Cancel keeps it, Save all saves it and then the list opens", { tag: "@real" }, async ({}, info) => {
   await inDesktop(info, async ({ page, projectDir }) => {
     await openNotebooks(page);
     await typeInNotebook(page, "\ny = 2");
@@ -215,7 +215,7 @@ test("a notebook with unsaved cells: switching project asks; Cancel keeps it, Sa
   });
 });
 
-test("a notebook with unsaved cells: closing the window is held and asks; Save writes it and the window goes", async ({}, info) => {
+test("a notebook with unsaved cells: closing the window is held and asks; Save writes it and the window goes", { tag: "@real" }, async ({}, info) => {
   await inDesktop(info, async ({ app, page, projectDir }) => {
     await openNotebooks(page);
     await typeInNotebook(page, "\ny = 2");
@@ -233,7 +233,7 @@ test("a notebook with unsaved cells: closing the window is held and asks; Save w
   });
 });
 
-test("a map with unsaved edits: switching project asks; Cancel keeps it, Save saves it and then the list opens", async ({}, info) => {
+test("a map with unsaved edits: switching project asks; Cancel keeps it, Save saves it and then the list opens", { tag: "@real" }, async ({}, info) => {
   await inDesktop(info, async ({ page, projectDir }) => {
     await go(page, "#/map");
     await expect(page.locator(".react-flow__node").first()).toBeVisible();
@@ -253,7 +253,7 @@ test("a map with unsaved edits: switching project asks; Cancel keeps it, Save sa
   });
 });
 
-test("a map with unsaved edits: closing the window is held and asks; Save writes it and the window goes", async ({}, info) => {
+test("a map with unsaved edits: closing the window is held and asks; Save writes it and the window goes", { tag: "@real" }, async ({}, info) => {
   await inDesktop(info, async ({ app, page, projectDir }) => {
     await go(page, "#/map");
     await expect(page.locator(".react-flow__node").first()).toBeVisible();
@@ -272,7 +272,7 @@ test("a map with unsaved edits: closing the window is held and asks; Save writes
   });
 });
 
-test("a text file, a notebook and a map unsaved together are one question that lists all three (#many)", async ({}, info) => {
+test("a text file, a notebook and a map unsaved together are one question that lists all three (#many)", { tag: "@real" }, async ({}, info) => {
   await inDesktop(info, async ({ app, page, projectDir }) => {
     await go(page, "#/files");
     await page.getByRole("tree", { name: "Project files" }).getByRole("treeitem", { name: /^notes\.txt/ }).click();

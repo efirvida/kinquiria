@@ -9,7 +9,7 @@ import { captureWindow, chooseNativeFolder, launchStartup, startupPage } from ".
 const expect = baseExpect.configure({ timeout: 30_000 });
 const shots = join(root, "tests/ui/test-results/project-folder");
 
-test("a new project is an empty folder with only .kinquiria; recent opens it; an old-layout folder is answered, not changed", async ({}, info) => {
+test("a new project is an empty folder with only .kinquiria; recent opens it; an old-layout folder is answered, not changed", { tag: "@real" }, async ({}, info) => {
   const dir = await mkdtemp(join(tmpdir(), "wb-project-folder-"));
   const theme = info.project.name;
   await mkdir(shots, { recursive: true });

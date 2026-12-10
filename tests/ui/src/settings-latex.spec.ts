@@ -62,7 +62,7 @@ const section = (page: Page) => page.getByRole("region", { name: "LaTeX environm
 const table = (page: Page) => page.getByRole("table", { name: "What it provides" });
 const state = (page: Page) => page.locator("#lx-look");
 
-test("with this machine's real tools on the PATH the page names the distribution and its year, and the table is what is installed", async ({ page, app }, info) => {
+test("with this machine's real tools on the PATH the page names the distribution and its year, and the table is what is installed", { tag: "@real" }, async ({ page, app }, info) => {
   test.skip(realTools !== undefined, realTools);
   const linked = linkReal(app);
   const year = /TeX Live (\d{4})/.exec(execFileSync(onMachine("pdflatex") as string, ["--version"], { encoding: "utf8" }))?.[1];
@@ -90,7 +90,7 @@ test("with this machine's real tools on the PATH the page names the distribution
   await expect(page.getByRole("list", { name: "LaTeX environments you can set up" })).toHaveCount(0);
 });
 
-test("the engine for builds is saved in the project and the next build uses it", async ({ page, app }, info) => {
+test("the engine for builds is saved in the project and the next build uses it", { tag: "@real" }, async ({ page, app }, info) => {
   test.skip(realTools !== undefined || onMachine("xelatex") === undefined, "pdflatex and xelatex are not both installed on this machine");
   test.setTimeout(120_000);
   const linked = linkReal(app, ["pdflatex", "xelatex"]);
@@ -182,7 +182,7 @@ test("Show the steps shows the system installer's steps for TeX Live and MiKTeX,
   await expect(section(page).getByRole("heading", { level: 3, name: "No LaTeX environment found" })).toBeVisible();
 });
 
-test("Look again finds a tool that was installed since, and says so; so does the window getting the focus", async ({ page, app }, info) => {
+test("Look again finds a tool that was installed since, and says so; so does the window getting the focus", { tag: "@real" }, async ({ page, app }, info) => {
   test.skip(realTools !== undefined, realTools);
   await openPage(page, app, info.project.name);
   await expect(section(page).getByRole("heading", { level: 3, name: "No LaTeX environment found" })).toBeVisible();
@@ -202,7 +202,7 @@ test("Look again finds a tool that was installed since, and says so; so does the
   await expect(state(page)).toHaveText(/ is still the environment in use\.$/);
 });
 
-test("the window getting the focus looks again while there is nothing to use", async ({ page, app }, info) => {
+test("the window getting the focus looks again while there is nothing to use", { tag: "@real" }, async ({ page, app }, info) => {
   test.skip(realTools !== undefined, realTools);
   await openPage(page, app, info.project.name);
   await expect(section(page).getByRole("heading", { level: 3, name: "No LaTeX environment found" })).toBeVisible();
@@ -211,7 +211,7 @@ test("the window getting the focus looks again while there is nothing to use", a
   await expect(section(page).getByRole("heading", { level: 3, name: /found$/ })).toBeVisible();
 });
 
-test("the Build panel's Set up LaTeX link opens this page, and the page's Look again brings the Build button back", async ({ page, app }, info) => {
+test("the Build panel's Set up LaTeX link opens this page, and the page's Look again brings the Build button back", { tag: "@real" }, async ({ page, app }, info) => {
   test.skip(realTools !== undefined, realTools);
   await seedManuscriptParity(app);
   await page.addInitScript((value) => localStorage.setItem("gs-theme", value), info.project.name);

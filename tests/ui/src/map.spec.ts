@@ -604,7 +604,7 @@ test("the Maps and notes entry of the activity bar is the current page on #/map"
   );
 });
 
-test("in the real app the map view loads over file:// with its own stylesheet and no error", async ({}, info) => {
+test("in the real app the map view loads over file:// with its own stylesheet and no error", { tag: "@real" }, async ({}, info) => {
   test.skip(info.project.name === "dark", "one launch is enough; the loading is not theme-specific");
   const appDir = `${root}packages/workbench-app`;
   const executablePath: string = createRequire(`${appDir}/package.json`)("electron");
