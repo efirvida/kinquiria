@@ -242,7 +242,7 @@ describe("a person's answer to the agent's notebook confirmation", () => {
     assert.deepEqual((r.asked[0] as { remember: unknown }).remember, {
       kind: "run",
       notebook: "a.ipynb",
-      cell: "cell 4",
+      cell: "cell 5",
       after: "x = 1\nx",
     });
     assert.deepEqual(

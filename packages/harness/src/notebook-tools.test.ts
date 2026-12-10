@@ -265,7 +265,7 @@ describe("the Pi bridge of a notebook confirmation", () => {
     assert.deepEqual((asked[0] as { remember: unknown }).remember, {
       kind: "run",
       notebook: read.path,
-      cell: "cell 0",
+      cell: "cell 1",
       after: "print(1)",
     });
   });
@@ -333,6 +333,28 @@ describe("adding a cell", () => {
       { kind: "edit", notebook: read.path, cell: "cell 3", before: "", after: "print('hola')" },
       { kind: "edit", notebook: read.path, cell: "cell 3", before: "", after: "print('hola')" },
     ]);
+  });
+
+  it("names the cell for the person by its place, not by the id the model used", async () => {
+    const { port } = fake();
+    const offers: { kind: string; cell: string }[] = [];
+    const ui = {
+      hasUI: true,
+      confirm: async (_title: string, _message: string, offer?: unknown) => {
+        offers.push(offer as { kind: string; cell: string });
+        return true;
+      },
+    };
+    await byName(port, "notebook_edit").execute(
+      { path: read.path, cellId: "fit", source: "print(3)", baseRevision: "sha256:aa" },
+      { ui },
+    );
+    await byName(port, "execute_cell").execute({ path: read.path, cellId: "fit" }, { ui });
+    await byName(port, "execute_cell").execute({ path: read.path, cellIndex: 0 }, { ui });
+    assert.deepEqual(
+      offers.map((offer) => `${offer.kind} ${offer.cell}`),
+      ["edit cell 2", "run cell 2", "run cell 1"],
+    );
   });
 
   it("puts the cell after the one named, and can be a Markdown cell", async () => {

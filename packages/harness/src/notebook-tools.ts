@@ -158,6 +158,12 @@ const cellAt = (notebook: NotebookRead, address: NotebookAddress): NotebookCellV
 const describeAddress = (address: NotebookAddress): string =>
   "cellId" in address ? `cell "${address.cellId}"` : `cell ${address.cellIndex}`;
 
+/**
+ * How a person is told which cell is meant: its place, counted from 1 as the card's "cell 4" and an inserted
+ * cell's name are. The model's address (an id such as "a41f3f11", or a zero-based index) is for the tool.
+ */
+const placeOf = (cell: NotebookCellView): string => `cell ${cell.index + 1}`;
+
 const path = {
   type: "string",
   minLength: 1,
@@ -261,7 +267,7 @@ export function notebookTools(
             capped(String(params.source)),
           ].join("\n"),
           cell: {
-            name: describeAddress(addressed.address),
+            name: placeOf(current),
             before: current.source,
             after: String(params.source),
           },
@@ -401,7 +407,7 @@ export function notebookTools(
             notebook: notebookPath,
             title: `Run ${describeAddress(addressed.address)} of ${notebookPath}?`,
             message: capped(cell.source),
-            cell: { name: describeAddress(addressed.address), after: cell.source },
+            cell: { name: placeOf(cell), after: cell.source },
             ui: context?.ui,
             permissions: options.permissions,
           });

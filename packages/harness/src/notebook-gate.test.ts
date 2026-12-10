@@ -244,7 +244,7 @@ describe("the offer a confirmation carries so the person can remember the answer
     const o = offers();
     await tool(port, "execute_cell").execute(run(), { ui: o.ui });
     assert.deepEqual(o.seen, [
-      { kind: "run", notebook: "a.ipynb", cell: 'cell "fit"', after: "fit()" },
+      { kind: "run", notebook: "a.ipynb", cell: "cell 2", after: "fit()" },
     ]);
   });
 
@@ -253,7 +253,7 @@ describe("the offer a confirmation carries so the person can remember the answer
     const o = offers();
     await tool(port, "notebook_edit").execute(edit(), { ui: o.ui });
     assert.deepEqual(o.seen, [
-      { kind: "edit", notebook: "a.ipynb", cell: 'cell "fit"', before: "fit()", after: "fit(2)" },
+      { kind: "edit", notebook: "a.ipynb", cell: "cell 2", before: "fit()", after: "fit(2)" },
     ]);
   });
 });
