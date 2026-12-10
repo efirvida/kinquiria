@@ -265,7 +265,7 @@ test("text, markdown, tex, bib and json read as text with the truncated flag", (
     });
   }));
 
-test("csv and tsv read as a table with a column summary and a 500 row cap", () =>
+test("csv and tsv read as a table with a 500 row cap", () =>
   withProject(async ({ dir, files }) => {
     await writeFile(join(dir, "t.csv"), 'id,label,score\n1,"a, b",2.5\n2,c,\n3,c,4\n');
     const result = await files.read({ path: "t.csv" });
@@ -278,20 +278,6 @@ test("csv and tsv read as a table with a column summary and a 500 row cap", () =
         ["3", "c", "4"],
       ],
       totalRows: 3,
-      summary: [
-        { type: "number", count: 3, missing: 0, min: 1, max: 3, mean: 2, median: 2 },
-        {
-          type: "text",
-          count: 3,
-          missing: 0,
-          distinct: 2,
-          top: [
-            ["c", 2],
-            ["a, b", 1],
-          ],
-        },
-        { type: "number", count: 2, missing: 1, min: 2.5, max: 4, mean: 3.25, median: 3.25 },
-      ],
     });
     assert.deepEqual(validateResult("files.read", result), []);
 
@@ -307,15 +293,6 @@ test("csv and tsv read as a table with a column summary and a 500 row cap", () =
     assert.ok(long.kind === "csv");
     assert.equal(long.rows.length, 500);
     assert.equal(long.totalRows, 750);
-    assert.deepEqual(long.summary[0], {
-      type: "number",
-      count: 750,
-      missing: 0,
-      min: 1,
-      max: 750,
-      mean: 375.5,
-      median: 375.5,
-    });
   }));
 
 test("ragged csv rows are padded or cut to the header width", () =>

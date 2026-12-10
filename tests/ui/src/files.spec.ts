@@ -148,7 +148,7 @@ async function checkScreen(page: Page, seen: Watch, info: TestInfo, name: string
   expect.soft(seen.errors, "console and uncaught errors").toEqual([]);
 }
 
-test("the tree with a CSV and its column summary passes every check", async ({
+test("the tree with a CSV shows only the data and passes every check", async ({
   page,
   app,
 }, info) => {
@@ -157,7 +157,8 @@ test("the tree with a CSV and its column summary passes every check", async ({
   await openApp(page, app, "#/files");
   await openFile(page, ["data/"], "coupons.csv");
   await expect(item(page, "new-notes.txt")).toBeVisible();
-  await expect(page.getByRole("table", { name: "Column summary" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Column summary" })).toHaveCount(0);
+  await expect(page.locator(".sheet-host .jss_worksheet")).toBeVisible();
   await checkScreen(page, seen, info, "files-csv");
 });
 
@@ -336,31 +337,26 @@ test("a text up to the 2 MB edit limit opens editable; above it, read-only with 
   await expect(viewer(page).getByRole("status").filter({ hasText: "Read-only: too large to edit" })).toBeVisible();
 });
 
-test("the CSV summary reads its denominators", async ({ page, app }) => {
+test("the CSV table shows only the data: no summary rows, no filter row", async ({ page, app }) => {
   await seeded(app);
   await openApp(page, app, "#/files");
   await openFile(page, ["data/"], "coupons.csv");
   await expect(viewer(page)).toContainText("Rows 1–6 of 6");
 
-  // One column each: sample, batch, stress_mpa, cycles. The summary shares them with the table below.
-  const summary = viewer(page).getByRole("table", { name: "Column summary" });
-  const row = (name: string) => summary.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
-  await expect(row("type").getByRole("cell")).toHaveText(["text", "category", "float", "int"]);
-  await expect(row("missing").getByRole("cell")).toHaveText(["0", "0", "1", "0"]);
-  await expect(row("min").getByRole("cell")).toHaveText(["S1", "B1", "44.0", "4870"]);
-  await expect(row("max").getByRole("cell")).toHaveText(["S6", "B3", "60.0", "97800"]);
-  // The spread: "6 unique" for a column whose values all differ, bars for the rest, as many as the values or the bins.
-  await expect(row("spread").getByRole("cell").first()).toHaveText("6 unique");
-  await expect(row("spread").getByRole("img")).toHaveCount(3);
-  await expect(row("spread").getByRole("img").first()).toHaveAccessibleName("Spread of batch: B1 2, B2 2, B3 2");
+  // The summary (spread, type, missing, min, max) is gone, and nothing of it is left in the page.
+  await expect(viewer(page).getByRole("table", { name: "Column summary" })).toHaveCount(0);
+  for (const name of ["spread", "type", "missing", "min", "max"])
+    await expect(viewer(page).getByRole("rowheader", { name, exact: true })).toHaveCount(0);
+  await expect(viewer(page).locator(".summary, .sum-strip, .spark")).toHaveCount(0);
+  await expect(page.getByText("column summary", { exact: false })).toHaveCount(0);
+
+  // The grid's filter row takes no room under the heads.
+  const filterCell = viewer(page).locator(".sheet-host td.jss_column_filter").first();
+  expect((await filterCell.boundingBox())?.height ?? 0).toBeLessThan(1);
 
   // The missing cell is empty in the grid, and the heads are the file's.
   await expect(viewer(page).locator('.sheet-host tbody td[data-x="2"][data-y="2"]')).toHaveText("");
   await expect(viewer(page).locator(".sheet-host thead tr:first-child td[data-x]")).toHaveText(["sample", "batch", "stress_mpa", "cycles"]);
-
-  // Other kinds do not pretend to have a summary.
-  await openFile(page, ["notes/"], "readme.md");
-  await expect(viewer(page).getByRole("table", { name: "Column summary" })).toHaveCount(0);
 });
 
 test("Find in table keeps the rows that match and counts them", async ({ page, app }) => {

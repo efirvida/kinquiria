@@ -78,11 +78,8 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 /* Files view: what the mockup's static page does not need. */
 .tab .tab-close { margin-left: var(--s-1); cursor: default; }
 
-/* The summary lives in the dock, so the table's header sticks to the top of its own scroll region. */
-.data-table th { top: 0; }
 .data-table thead th:first-child { width: 56px; }
 .data-table tbody th[scope="row"] { position: static; }
-.grid-scroll > .grid-wrap { --sum-h: 0px; }
 
 .text-scroll { flex: 1; min-height: 0; overflow: auto; background: var(--surface); }
 .text-view {
@@ -103,9 +100,6 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
 .main > .empty { padding: var(--s-6); }
 
-.colsum { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--s-4); }
-.colsum-name { margin: 0; font-size: var(--text-md); font-weight: 600; overflow-wrap: anywhere; }
-.top-values { margin: var(--s-1) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
 
 /* The context menu of the reader and of the manuscript source (ui/ContextMenu), as context-menus.html draws .cm-menu and .cm-submenu. */
 .ctx-menu { position: fixed; z-index: 30; display: block; width: max-content; min-width: 236px; max-width: 100%; }
@@ -184,8 +178,6 @@ fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 /* Class names the mockups reuse for different things: put back what each view's own rule says. */
 /* The notebook mockup's `.src` is a code block; Discover's From sources panel is a form. */
 section.src { margin: 0; overflow: visible; border: 0; border-radius: 0; font: inherit; tab-size: initial; padding: var(--s-3); background: var(--surface); }
-/* The Files mockup's `.summary` is the CSV's sticky header; the import review's is a line of text. */
-.imp .summary { position: static; z-index: auto; background: none; border-bottom: 0; }
 /* The activity bar's `.act` is a 40px button; in the import review it is a stack of controls in a cell. */
 .rev .act { display: flex; width: auto; height: auto; color: inherit; border-radius: 0; background: none; }
 .rev .act:hover { background: none; color: inherit; }

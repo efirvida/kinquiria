@@ -29,7 +29,7 @@ function Modes({ mode, onMode }: { mode: Mode; onMode(mode: Mode): void }) {
 }
 
 /**
- * A CSV or TSV as an editable table with the summary of its columns, or as text. Both modes edit the document's shared
+ * A CSV or TSV as an editable table, or as text. Both modes edit the document's shared
  * buffer (ADR-0060 §5): a cell edit rewrites only that cell's bytes in it, and the host saves it. Above the edit limit the
  * buffer is not offered, and the table is only read, from the rows of the old read.
  */

@@ -410,3 +410,21 @@ The plan's units, in brackets, carry these steps out with their dependencies and
   - The *Open in …* dialog with *Remember my choice* (§4b).
 - The Settings section for remembered workspace choices, with *Forget* and *Forget all*.
 - The manuscript as a viewer inside Files.
+
+## Amendment 2026-12-09: the CSV table shows only the data
+
+The owner, 2026-12-09: "The CSV viewer should be more minimal, it should only show the data." Asked what that meant, the owner chose **an editable table, without the summary**.
+
+**Removed**
+
+- The per-column summary rows above the data: SPREAD (with the distribution bars and "N unique"), TYPE, MISSING, MIN and MAX.
+- The filter row under the column heads (the grid's own row of filter cells).
+- The column summary in the dock (a summary tab or panel for a CSV, with its empty text "Open a CSV file to see its column summary."). Checked on 2026-12-09: no mockup draws it and the app has no such tab or panel (the Files dock holds the Agent, Review and Claim panels), so there was nothing to delete there; only its unused styles (`.colsum`, `.top-values`) went.
+
+**Kept**: the editable spreadsheet table (Jspreadsheet CE, §"CSV table: Jspreadsheet CE") with its column heads, row numbers, sorting, the cell, row, column and corner context menus and editing; Find in table; the minimal bar (Save, the Table / Text switch); the file facts line, Copy path, Open in notebook and the foot line. The per-column Filter dialog and its menu items (*Filter…*, *Clear filters*) stay, because the mockups draw them in the column menu and in the `#filter` state; only the filter *row* is gone,.
+
+**Mockups.** Because the owner asked, the mockups changed here, and only by what the decision removes: the "Column summary" table is out of `files.html`, `files-csv-edit.html`, `files-csv-sheet.html` (all ten states), `files-tree-actions.html` and `files-new.html`, with its CSS in `files.css` (`.summary`, `.spark`, `.ty`, `.miss`, `--sum-h`). The head row now sticks at the top of the grid (`top: 0`), and the menus and the filter dialog of `files-csv-sheet.html` moved up by the summary's height (148 px), so that each still opens at the cell, row number or head it belongs to.
+
+**Server.** The summary was a field of the `files.read` result for a CSV (`summary`), computed by `summarizeColumns`. No agent tool or other caller reads it, so `summary` was removed from that result, from its schema in `methods.ts` and from its tests. Left in place: `documents.ts` (`files.read2` facts for a CSV still carry `summary`; that file was outside the edit surface of this change) and `summarizeColumns` / `describeColumns` of `@kinquiria/formats` (`describeColumns` still gives the table its column kinds, which decide alignment; `summarizeColumns` is now used only by those facts). Removing both is a follow-up.
+
+**This amends:** the sentence in §U3 that the summary above the table follows every edit, and the list of differences that names "a filter row under the heads". Neither applies any more.

@@ -1,7 +1,7 @@
 /* Files with a CSV or TSV open as a small spreadsheet (files-csv-sheet.html). Loaded after mockup.css, files.css and files-text.css.
    Tokens only; no colours of its own. Drafted by the agent from files-csv-edit.css and files.css; the owner has not reviewed it yet.
    It adds to files.html: the Table / Text switch (at the right end of the tab bar), Save, find and replace, ranges, the filter
-   dialog and the context menus. The summary, the heads, the foot and the placeholder rows are files.html's. */
+   dialog and the context menus. The heads, the foot and the placeholder rows are files.html's. */
 
 /* Text mode: the editor sits 12px under the head and has a rule on top, as files-text.css draws it */
 .ed-scroll { margin-top: var(--s-3); border-top: 1px solid var(--border); }

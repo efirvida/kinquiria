@@ -11,7 +11,6 @@ import {
   moveRow,
   parseCsv,
   removeDuplicateRows,
-  summarizeColumns,
   trimWhitespace,
 } from "@kinquiria/formats";
 
@@ -23,11 +22,11 @@ export interface Cell {
 
 export type Delimiter = "," | "\t" | ";";
 
-/** The table the text holds: its header, its rows as wide as the header, and the summary of every column. */
+/** The table the text holds: its header and its rows as wide as the header. */
 export function tableOf(text: string, delimiter: Delimiter) {
   const [columns = [], ...body] = parseCsv(text, delimiter);
   const rows = body.map((row) => columns.map((_, index) => row[index] ?? ""));
-  return { columns, rows, summary: summarizeColumns(columns, rows) };
+  return { columns, rows };
 }
 
 /** `count` empty rows after data row `after`; -1 puts them right under the header. */

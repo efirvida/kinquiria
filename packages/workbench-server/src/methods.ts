@@ -548,7 +548,6 @@ const fileContent = tagged("kind", {
     columns: array(str()),
     rows: array(array(str())),
     totalRows: int(),
-    summary: array(columnSummary),
   }),
   image: object({ kind: lit("image"), mediaType: str(), dataUrl: str(), bytes: int() }),
   pdf: object({ kind: lit("pdf"), bytes: int(), byteHash: nonEmpty() }),

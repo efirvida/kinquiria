@@ -6,14 +6,8 @@
 @import url("../../../../../docs/design/mockups/files-close-unsaved.css");
 
 
-/* The summary and the rows share the columns, whatever the file has: both fill the width. */
+/* The rows fill the width, whatever the file has. */
 .grid-wrap .table { width: 100%; }
-
-/* The spread of a column is not available: a dotted baseline stands where the mockup draws bars. */
-.spark line { stroke: var(--ink-faint); }
-
-/* The import review's `.summary` is a line of text capped at 80ch (folder-import.css); the CSV's summary is a table. */
-.grid-wrap .summary { max-width: none; }
 
 /* The text editor (Monaco) fills the mockup's .ed-scroll and scrolls itself; the page around it does not scroll. */
 .ed-scroll { overflow: hidden; }
@@ -60,11 +54,7 @@
 .tab-fill > .notice.conflict + .find-bar { margin-top: var(--s-3); border-top: 1px solid var(--border); }
 .agent-ref.is-none { color: var(--ink-faint); }
 
-/* The summary strip above the grid is ours; the grid scrolls under it, and the strip scrolls sideways with it. */
 .grid-wrap.is-sheet { position: relative; display: flex; flex-direction: column; overflow: hidden; }
-.sum-strip { flex: none; overflow: hidden; border-bottom: 1px solid var(--border-strong); background: var(--paper); }
-.sum-strip > div { will-change: transform; }
-.sum-strip .summary { border-bottom: 0; }
 .sheet-host { position: relative; flex: 1; min-height: 0; background: var(--surface); }
 .sheet-host .jss_spreadsheet, .sheet-host .jtabs-content, .sheet-host .jss_container { height: 100%; width: 100%; }
 .sheet-host .jss_content { height: 100% !important; max-height: none !important; width: 100% !important; max-width: none !important; }
@@ -89,8 +79,10 @@
 .sheet-host .jss_selectall { background: var(--paper); }
 .sheet-host .jss_worksheet td.highlight-selected, .sheet-host .jss_worksheet td.highlight-selected.highlight { background-color: var(--sunken); }
 .sheet-host .jss_corner { background-color: var(--primary); }
-.sheet-host .jss_filter > div { background: var(--paper); }
-.sheet-host .jss_filter { background: var(--paper); color: var(--ink-muted); }
+/* The grid's filter row is not drawn (owner, 2026-12-09: the table shows only the data); the column's Filter… dialog is (the grid opens it inside that row's cell, so the cell stays, with no height), and opens under the head. */
+.sheet-host .jss_worksheet > thead > tr:has(> td.jss_column_filter) > td { height: 0; padding: 0; border: 0; line-height: 0; }
+.sheet-host td.jss_column_filter { position: relative; }
+.sheet-host td.jss_column_filter > * { position: absolute; left: 0; top: 0; line-height: normal; }
 .sheet-host input, .sheet-host textarea { font: inherit; color: var(--ink); background: var(--surface); }
 .sheet-host .jss_worksheet .editor { background: var(--surface); color: var(--ink); }
 /* No icon font is loaded (CSP, offline): whatever the library draws as a ligature is hidden, its shapes are drawn with SVG. */

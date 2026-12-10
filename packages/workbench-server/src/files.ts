@@ -10,7 +10,7 @@ import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { isInsideApplicationFolder, layoutRelative } from "@kinquiria/core";
-import { parseCsv, summarizeColumns } from "@kinquiria/formats";
+import { parseCsv } from "@kinquiria/formats";
 import { workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
@@ -286,7 +286,6 @@ export function createFilesService(options: FilesServiceOptions) {
             columns,
             rows: table.slice(0, MAX_CSV_ROWS),
             totalRows: table.length,
-            summary: summarizeColumns(columns, table),
           };
         }
 

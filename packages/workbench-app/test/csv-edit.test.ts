@@ -20,14 +20,14 @@ import {
 const TEXT = 'id,name,note\r\n1,"Doe, Jane",ok\r\n2,Roe,"say ""hi"""\r\n';
 
 describe("the table of a CSV", () => {
-  it("is the header, rows as wide as the header, and a summary per column", () => {
+  it("is the header and rows as wide as the header, with no summary of the columns", () => {
     const table = tableOf("a,b\n1\n2,3\n", ",");
     assert.deepEqual(table.columns, ["a", "b"]);
     assert.deepEqual(table.rows, [
       ["1", ""],
       ["2", "3"],
     ]);
-    assert.equal(table.summary[1]?.missing, 1);
+    assert.deepEqual(Object.keys(table), ["columns", "rows"]);
   });
 
   it("splits a TSV on tabs", () => {

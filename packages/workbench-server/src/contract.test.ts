@@ -1142,9 +1142,8 @@ test("the validators refuse results and events that break the contract", () => {
     validateResult("files.read", {
       kind: "csv",
       columns: ["a"],
-      rows: [["1"]],
+      rows: [[1]],
       totalRows: 1,
-      summary: [{ type: "text", count: 1, missing: 0, distinct: 1, top: [["1"]] }],
     }),
     [],
   );

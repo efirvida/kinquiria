@@ -158,7 +158,13 @@ test("sort is a view: the grid is sorted, the file keeps its order, and an edit 
 test("a column's filter is the grid's own and only hides rows; the file does not change", async ({ page, app }) => {
   const file = await openSheet(page, app);
   await choose(page, head(page, 1), "Filter…");
-  await expect(page.locator(".jdropdown-container, .jdropdown-content, .jdropdown-menu").first()).toBeVisible();
+  const list = page.locator(".jdropdown-container, .jdropdown-content, .jdropdown-menu").first();
+  await expect(list).toBeVisible();
+  // The grid's filter row is not drawn, yet its dialog is: it is on top, not clipped by the zero-height row, and it
+  // opens under the head (rows below it do not move).
+  const box = (await list.boundingBox())!;
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".jdropdown-container, .jdropdown-content, .jdropdown-menu") !== null, [box.x + 6, box.y + 6])).toBe(true);
+  expect(box.y).toBeLessThan((await cellAt(page, 1, 1).boundingBox())!.y);
   expect(readFileSync(file, "utf8")).toBe(SHEET);
 });
 

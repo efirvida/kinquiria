@@ -1,4 +1,4 @@
-import { type ColumnProfile, describeColumns } from "@kinquiria/formats";
+import { describeColumns } from "@kinquiria/formats";
 import jspreadsheet from "jspreadsheet-ce";
 import "jsuites/dist/jsuites.css";
 import "jspreadsheet-ce/dist/jspreadsheet.css";
@@ -41,7 +41,7 @@ type Item = jspreadsheet.ContextMenuItem;
 /** What the table draws: the same whether the rows come from the buffer (editable) or from the server's read (above the edit limit). */
 export type TableContent = Pick<
   Extract<LegacyRead, { kind: "csv" }>,
-  "columns" | "rows" | "summary" | "totalRows"
+  "columns" | "rows" | "totalRows"
 >;
 
 /** The shared buffer the table edits: every change is a new text for it (the host saves it). Absent, the table is only read. */
@@ -96,12 +96,11 @@ export function CsvTable({
   query: string;
   edit?: TableEdit | undefined;
 }) {
-  const { columns, rows, summary } = content;
+  const { columns, rows } = content;
   const [view, setView] = useState<View>(NO_VIEW);
   const [gen, setGen] = useState(0);
   const [note, setNote] = useState("");
   const [window_, setWindow] = useState({ first: 1, last: 0 });
-  const [grid, setGrid] = useState({ head: 50, widths: [] as number[] });
   const [find, setFind] = useState<FindState & { open: boolean; at: number }>({
     open: false,
     at: 0,
@@ -116,7 +115,6 @@ export function CsvTable({
     field: "find",
   });
   const host = useRef<HTMLDivElement>(null);
-  const strip = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [renaming, setRenaming] = useState<{
     col: number;
@@ -648,16 +646,6 @@ export function CsvTable({
   handlers.current = { menu, events, rename: renameHeader };
 
   // ---------- The grid: built from the text, once for each `gen` ----------
-  const syncStrip = useCallback(
-    (sheetNow: Worksheet) => {
-      const head = host.current?.querySelector<HTMLElement>(".jss_worksheet thead td:first-child");
-      setGrid({
-        head: head?.offsetWidth ?? 50,
-        widths: columns.map((_, col) => Number(sheetNow.getWidth(col)) || DEFAULT_WIDTH),
-      });
-    },
-    [columns],
-  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: the grid is rebuilt when `gen` says so, from `latest`
   useEffect(() => {
     const element = host.current;
@@ -742,16 +730,12 @@ export function CsvTable({
         Math.min(row + (goal?.rows ?? 1) - 1, lastRow),
       );
     }
-    syncStrip(current);
-    // The summary strip above the grid scrolls sideways with it; the foot says which rows are in view.
+    // The foot says which rows are in view.
     const content = element.querySelector<HTMLElement>(".jss_content");
     const onScroll = () => {
       if (content === null) return;
-      const inner = strip.current?.firstElementChild as HTMLElement | null;
-      if (inner !== null && inner !== undefined)
-        inner.style.transform = `translateX(${-content.scrollLeft}px)`;
       const first = Math.floor(content.scrollTop / ROW_HEIGHT) + 1;
-      const rowsHeight = content.clientHeight - ROW_HEIGHT * 2;
+      const rowsHeight = content.clientHeight - ROW_HEIGHT;
       setWindow({
         first,
         last: Math.min(
@@ -875,17 +859,6 @@ export function CsvTable({
   ));
   const sepMark = <span className="sb-sep" aria-hidden="true" />;
   const label = `${name}, rows 1 to ${rows.length} of ${totalRows}`;
-  const shown = shownCols;
-  const stripWidth =
-    grid.head + shown.reduce((sum, col) => sum + (grid.widths[col] ?? DEFAULT_WIDTH), 0);
-  const colgroup = (
-    <colgroup>
-      <col style={{ width: grid.head }} />
-      {shown.map((col) => (
-        <col key={col} style={{ width: grid.widths[col] ?? DEFAULT_WIDTH }} />
-      ))}
-    </colgroup>
-  );
 
   return (
     <>
@@ -909,71 +882,6 @@ export function CsvTable({
       )}
       <div className="grid-scroll">
         <div className="grid-wrap is-sheet" ref={wrap}>
-          <div className="sum-strip" ref={strip}>
-            <div style={{ width: stripWidth }}>
-              <table
-                className="table summary"
-                aria-label="Column summary"
-                style={{ width: stripWidth }}
-              >
-                {colgroup}
-                <tbody>
-                  <tr className="sum-spark">
-                    <th scope="row">spread</th>
-                    {shown.map((col) => {
-                      const one = profile[col];
-                      return (
-                        <td key={col} className={numeric(col) ? "r" : undefined}>
-                          {one === undefined || one.bars.length === 0 ? (
-                            <span className="faint">
-                              {one?.kind === "empty" ? "no values" : `${one?.unique ?? 0} unique`}
-                            </span>
-                          ) : (
-                            <Spark name={columns[col] ?? ""} profile={one} />
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                  <tr>
-                    <th scope="row">type</th>
-                    {shown.map((col) => (
-                      <td key={col} className={numeric(col) ? "r" : undefined}>
-                        <span className="ty">{profile[col]?.kind}</span>
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th scope="row">missing</th>
-                    {shown.map((col) =>
-                      (summary[col]?.missing ?? 0) > 0 ? (
-                        <td key={col} className={numeric(col) ? "r" : undefined}>
-                          <span className="miss">
-                            <Icon name="alert" size="sm" />
-                            {summary[col]?.missing}
-                          </span>
-                        </td>
-                      ) : (
-                        <td key={col} className={`${numeric(col) ? "r " : ""}faint`.trim()}>
-                          0
-                        </td>
-                      ),
-                    )}
-                  </tr>
-                  {(["min", "max"] as const).map((stat) => (
-                    <tr key={stat}>
-                      <th scope="row">{stat}</th>
-                      {shown.map((col) => (
-                        <td key={col} className={numeric(col) ? "r" : undefined}>
-                          {profile[col]?.[stat]}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
           {/* biome-ignore lint/a11y/useSemanticElements: a labelled container for the table the grid library builds inside it */}
           <div className="sheet-host" ref={host} role="group" aria-label={label} />
           {renaming !== undefined && (
@@ -1051,37 +959,5 @@ export function CsvTable({
         {rows.length > ON_DEMAND && <span className="faint">Rendered on demand</span>}
       </div>
     </>
-  );
-}
-
-/** The spread of a column in the summary: bars of equal width, as tall as their counts (files.html's `.spark`). */
-function Spark({ name, profile }: { name: string; profile: ColumnProfile }) {
-  const { bars, labels, kind, min, max } = profile;
-  const n = bars.length;
-  const width = (92 - (n - 1) * 2) / n;
-  const top = Math.max(...bars);
-  const text =
-    kind === "category"
-      ? `Spread of ${name}: ${labels.map((label, at) => `${label} ${bars[at]}`).join(", ")}`
-      : n === 1
-        ? `${name} is ${min} in every row`
-        : `Spread of ${name}: ${n} equal bins from ${min} to ${max}`;
-  return (
-    <svg className="spark" viewBox="0 0 92 30" role="img" aria-label={text}>
-      {bars.map((count, at) => {
-        const height = (28 * count) / top;
-        return (
-          <rect
-            // biome-ignore lint/suspicious/noArrayIndexKey: bars are positional
-            key={at}
-            x={(at * (width + 2)).toFixed(1)}
-            y={(30 - height).toFixed(1)}
-            width={width.toFixed(1)}
-            height={height.toFixed(1)}
-            rx="1.5"
-          />
-        );
-      })}
-    </svg>
   );
 }
