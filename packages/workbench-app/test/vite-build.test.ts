@@ -35,10 +35,11 @@ test("production renderer builds without warnings or Node runtime modules", (t) 
           /__vite-browser-external|node:(?:fs|path|crypto|sqlite|child_process)|require\(["'](?:fs|path|crypto)["']\)/,
           path,
         );
-        // The text editor is its own lazy chunk (ADR-0060 §6, ui/TextEditor.tsx): 3.1 MB, loaded when a text file opens.
+        // The text editor is its own lazy chunk (ADR-0060 §6, ui/TextEditor.tsx): 3.3 MB, loaded when a text file opens. M8b added
+        // Monaco's quick-fix modules (Ctrl+. on a grammar finding), which took the chunk to 3,300,110 bytes: the budget and the warning limit of vite.config.ts went from 3.30 to 3.40 MB.
         // The CSV table's chunk carries Jspreadsheet CE and jsuites (ADR-0060, "CSV table: Jspreadsheet CE"): about 0.5 MB, loaded when a CSV opens.
         const budget = /^monaco-[\w-]+\.js$/.test(name)
-          ? 3_300_000
+          ? 3_400_000
           : /^CsvViewer-[\w-]+\.js$/.test(name)
             ? 600_000
             : 500_000;

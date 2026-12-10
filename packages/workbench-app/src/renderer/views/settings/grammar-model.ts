@@ -23,17 +23,30 @@ export type GrammarPage =
       readonly keptIn: string;
       /** What the tree takes on the disk, as the server measured it. */
       readonly size: string;
+      /** The languages this installation can check (the select's options), as `manuscript.ltex.status` listed them. */
+      readonly languages: readonly { readonly code: string; readonly name: string }[];
+      /** The "Languages" fact: each language once, its variants folded ("English" for US and UK); absent when none was listed. */
+      readonly languageList: string | undefined;
     };
 
+/** "English (US)" and "English (UK)" are one "English" in the list of what LTeX+ checks, as settings-latex.html draws it. */
+export function languageFamilies(languages: readonly { readonly name: string }[]): string {
+  return [...new Set(languages.map(({ name }) => name.replace(/\s*\(.*\)$/, "")))].join(", ");
+}
+
 export function grammarPageOf(status: LtexStatus): GrammarPage {
-  if (status.installed)
+  if (status.installed) {
+    const languages = status.languages ?? [];
     return {
       state: "installed",
       title: status.version === undefined ? "LTeX+" : `LTeX+ ${status.version}`,
       version: status.version ?? "Not stated",
       keptIn: status.keptIn,
       size: status.diskBytes === undefined ? "Not measured" : model.megabytes(status.diskBytes),
+      languages,
+      languageList: languages.length === 0 ? undefined : languageFamilies(languages),
     };
+  }
   return status.release === undefined
     ? { state: "none" }
     : {

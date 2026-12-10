@@ -58,6 +58,11 @@ export {
   validateContent,
 } from "./formats.js";
 export {
+  GRAMMAR_COMMANDS,
+  GRAMMAR_ENVIRONMENTS,
+  type GrammarCommandAction,
+} from "./latex-grammar.js";
+export {
   type CiteUse,
   DEFINITIONS_INPUT,
   definitionsPlace,

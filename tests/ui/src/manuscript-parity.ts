@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Page } from "@playwright/test";
 import type { LibraryApp } from "./library-app.ts";
+import { installFakeLtex } from "../../../packages/workbench-server/test-fixtures/install-fake-ltex.mjs";
 // The server's own test support writes kept outputs, references and a ledger as the notebook and a review do.
 import { proposeChange } from "../../../packages/harness/dist/index.js";
 import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-ledger.js";
@@ -33,7 +34,21 @@ const REFS = `@article{okafor2023,
  * second proposal is the stale one the mockup has no state for, so it is rejected here. main.tex itself is left as the
  * fixture wrote it: a proposal is made against its bytes, and an edit would make it stale.
  */
-export async function seedManuscriptParity(app: LibraryApp): Promise<void> {
+/** The states of the status bar's grammar item (files-manuscript.html draws `found`; files-manuscript-grammar.html, an agent draft, the rest). */
+export type GrammarParityState = "found" | "clean" | "checking" | "not-installed" | "stopped";
+/** What the item is called in each state, and its role. */
+export const GRAMMAR_ITEM: Record<GrammarParityState, { role: "button" | "link"; name: string }> = {
+  found: { role: "button", name: "3 grammar" },
+  clean: { role: "button", name: "0 grammar" },
+  checking: { role: "button", name: "grammar: checking" },
+  "not-installed": { role: "link", name: "grammar: not installed" },
+  stopped: { role: "button", name: "grammar: stopped" },
+};
+export async function seedManuscriptParity(app: LibraryApp, grammar: GrammarParityState = "found"): Promise<void> {
+  // The stand-in LTeX+ is what makes the item the state the page draws: three words reported ("3 grammar"), none ("0 grammar"),
+  // one that never answers (checking), none installed, or one that dies at start (stopped).
+  const args = { found: ["--flag", "cumulative", "--flag", "damage", "--flag", "coupons"], clean: [], checking: ["--never-start"], "not-installed": undefined, stopped: ["--die-at-start"] }[grammar];
+  if (args !== undefined) installFakeLtex(join(dirname(app.fixture.registry), "tools", "ltex-plus"), { args });
   const folder = join(app.fixture.projectDir, FOLDER);
   await mkdir(join(folder, "sections"), { recursive: true });
   await writeFile(join(folder, "sections", "results.tex"), RESULTS);
@@ -57,7 +72,7 @@ export async function seedManuscriptParity(app: LibraryApp): Promise<void> {
  * unsaved edit) and refs.bib are open and main.tex is the one being read; then the dock tab, or for #complete the caret
  * after the `\cite{` of the introduction, which opens the list of citations.
  */
-export async function openManuscriptParity(page: Page, state: FilesManuscriptState): Promise<void> {
+export async function openManuscriptParity(page: Page, state: FilesManuscriptState, grammar?: GrammarParityState): Promise<void> {
   const tree = page.getByRole("tree", { name: "Project files" });
   await tree.getByRole("treeitem", { name: /^manuscript\// }).click();
   await tree.getByRole("treeitem", { name: /^sections\// }).click();
@@ -75,6 +90,10 @@ export async function openManuscriptParity(page: Page, state: FilesManuscriptSta
   await source.waitFor({ state: "attached" });
   const dock = page.getByRole("complementary", { name: "Dock" });
   await dock.getByRole("tab", { name: "Proposals" }).waitFor();
+  // The grammar item of the status bar is the state's ("3 grammar" for the mockup's own) once the stand-in LTeX+ has answered; a spec that
+  // did not install one (`seedManuscriptParity` does) has nothing to wait for.
+  if (grammar !== undefined)
+    await page.getByRole("contentinfo", { name: "Status bar" }).getByRole(GRAMMAR_ITEM[grammar].role, { name: GRAMMAR_ITEM[grammar].name }).waitFor({ timeout: 30_000 });
   if (state === "complete") {
     // The caret goes just after the `\cite{` of line 8 ("Joints fail by cumulative damage \cite{adaptive}.").
     await source.focus();

@@ -17,6 +17,7 @@ import {
 import { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";
 import { citationsMethods } from "./citations-methods.js";
 import { FOLDER_IMPORT_METHODS, typedByPerson } from "./folder-import-methods.js";
+import { GRAMMAR_METHODS } from "./grammar-methods.js";
 import { type NbOutput, type Notebook, validateNotebook, validateOutput } from "./ipynb.js";
 import { type Canvas, validateCanvas } from "./json-canvas.js";
 import { KEYWORD_INFERENCE_METHODS } from "./keyword-inference-methods.js";
@@ -1233,6 +1234,8 @@ export const SETTING_KEYS = [
   "tools.texEngine",
   // The engine that compiles the manuscripts of a project (M0 of Phase M); saved in the project, read by `manuscript.build`.
   "manuscript.engine",
+  // The language of the project's manuscripts for grammar and spelling (a LanguageTool code); saved in the project (M8b).
+  "manuscript.language",
   "sources.contactEmail",
   "notifications.quietHours",
   "notifications.onlyMine",
@@ -1412,6 +1415,7 @@ export const METHODS = {
   ...VOCABULARY_PROPOSALS_METHODS,
   ...VOCABULARY_TAXONOMY_METHODS,
   ...READER_METHODS,
+  ...GRAMMAR_METHODS,
   ...ANNOTATION_METHODS,
   ...NOTES_TAG_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
@@ -2167,6 +2171,8 @@ export const METHODS = {
         version: nonEmpty(),
         path: nonEmpty(),
         diskBytes: int(),
+        // The languages this installation can check: the modules found in its `lib/`.
+        languages: array(object({ code: nonEmpty(), name: nonEmpty() })),
         release: object(
           { version: nonEmpty(), host: nonEmpty(), bytes: int() },
           { programBytes: int() },

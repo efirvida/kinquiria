@@ -34,6 +34,7 @@ import { domainAsync, type ErrorData, InvalidParams, MethodError } from "./error
 import { createFilesService } from "./files.js";
 import { createFolderImportActions } from "./folder-import.js";
 import { createFullTextService } from "./fulltext.js";
+import { createGrammarStore } from "./grammar-store.js";
 import { createGroundedSources, type GroundedSources } from "./grounded-sources.js";
 import { createImportTasks } from "./import-tasks.js";
 import {
@@ -48,6 +49,8 @@ import { createKeywordVariantsService } from "./keyword-variants.js";
 import { createKeywordsService } from "./keywords.js";
 import { createLibraryScopes } from "./library-scope.js";
 import { createLibraryService } from "./library-service.js";
+import { createLtexChecker } from "./ltex-checker.js";
+import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
 import { createLtexTool } from "./ltex-tool.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
@@ -456,6 +459,22 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     env,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
   });
+  // Grammar and spelling of the manuscripts (M8b): one LTeX+ process at most, started by the first check and stopped when idle.
+  const grammarLanguage = (): string => {
+    const { user, project } = settings.effective("project");
+    const stored = project.values["manuscript.language"] ?? user.values["manuscript.language"];
+    return isLtexLanguage(stored) ? stored : DEFAULT_LANGUAGE;
+  };
+  const grammar = createLtexChecker({
+    projectDir: options.projectDir,
+    store: createGrammarStore({ projectDir: options.projectDir }),
+    language: grammarLanguage,
+    env,
+    launch: async () => {
+      const launcher = await ltex.launcher();
+      return launcher === undefined ? undefined : { command: launcher, args: [] };
+    },
+  });
   const manuscript = createManuscriptService({
     managed: tectonic,
     documents,
@@ -819,7 +838,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "taxonomy.assign.override": (params) => taxonomy.override(params),
     "taxonomy.theme.assignments": (params) => taxonomy.assignments(params),
     "settings.get": (params) => settings.get(params),
-    "settings.set": (params) => settings.set(params),
+    "settings.set": (params) => {
+      const done = settings.set(params);
+      if (params.key === "manuscript.language") grammar.configurationChanged();
+      return done;
+    },
     "routing.get": (params) => routing.get(params),
     "routing.set": (params) => routing.set(params),
     "providers.list": () => providers.list(),
@@ -1006,9 +1029,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.ltex.download": (params) => ltex.download(params),
     "manuscript.ltex.cancel": (params) => ltex.cancel(params),
     "manuscript.ltex.remove": async () => {
+      await grammar.stop();
       await ltex.remove();
       return {};
     },
+    "manuscript.grammar.check": (params) => grammar.check(params),
+    "manuscript.grammar.addWord": (params) => grammar.addWord(params.word),
+    "manuscript.grammar.ignoreRule": (params) => grammar.ignoreRule(params.rule),
     "map.list": () => map.list(),
     "map.read": (params) => map.read(params),
     "map.save": (params) => map.save(params),
@@ -1128,6 +1155,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await fullText.close();
       await embeddings.close();
       await tectonic.close();
+      await grammar.close();
       await ltex.close();
       await agent.close();
       listeners.clear();

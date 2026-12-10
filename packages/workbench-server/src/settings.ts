@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { InvalidParams, MethodError } from "./errors.js";
+import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
 import {
   APPEARANCE_KEYS,
   BUILT_IN_SCHEMES,
@@ -34,6 +35,7 @@ const defaults: Record<string, Value> = {
   "packages.mirror": "",
   "tools.texEngine": "tectonic",
   "manuscript.engine": "pdflatex",
+  "manuscript.language": DEFAULT_LANGUAGE,
   "sources.contactEmail": "",
   "notifications.onlyMine": false,
   "notifications.longTaskMinutes": 10,
@@ -135,6 +137,7 @@ export function validateSetting(key: string, value: unknown): void {
     valid = typeof value === "string" && (value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
   else if (key === "manuscript.engine")
     valid = value === "pdflatex" || value === "xelatex" || value === "lualatex";
+  else if (key === "manuscript.language") valid = isLtexLanguage(value);
   else if (key === "tools.texEngine") valid = value === "tectonic" || value === "texlive";
   else valid = typeof value === "boolean";
   if (!valid) throw new InvalidParams("Invalid setting value.");

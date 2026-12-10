@@ -9,7 +9,7 @@ import { root } from "./fixtures.ts";
 /**
  * The manuscript source's context menu is what context-menus.html draws in its three cards "LaTeX editor — on a selection",
  * "— on a grammar finding" and "— on a \gsval value". The mockup's HTML is read from the file and parsed in a page of its own:
- * nothing of it is typed again here. The grammar finding needs LTeX+, which is not built, so its card cannot be reached in the app.
+ * nothing of it is typed again here. The grammar finding's card needs a finding: it is walked in `manuscript-grammar.spec.ts`.
  */
 const MOCKUP = readFileSync(join(root, "docs/design/mockups/context-menus.html"), "utf8");
 
@@ -166,15 +166,6 @@ test("on a \\gsval value: the menu of the 'LaTeX editor — on a \\gsval value' 
   await expect(shown.menu).not.toHaveClass(/has-icons/);
   await expect(page.getByRole("menu", { name: "Editor, selection" })).toHaveCount(0);
   await page.keyboard.press("Escape");
-});
-
-test("a grammar finding cannot be reached (LTeX+ is not built): the card is in the mockup, and the app's status says so", async ({ page, app }) => {
-  await open(page, app);
-  const mockup = await mockupPage(page);
-  const drawn = await card(mockup, "LaTeX editor — on a grammar finding", "Editor, grammar finding");
-  await mockup.close();
-  expect(drawn.entries[0]).toMatchObject({ kind: "note", label: "Subject–verb agreement" });
-  await expect(page.getByText("grammar: not yet available")).toBeVisible();
 });
 
 test("Format wraps the selection as one undoable edit; with nothing selected it puts the caret between the marks", async ({ page, app }) => {

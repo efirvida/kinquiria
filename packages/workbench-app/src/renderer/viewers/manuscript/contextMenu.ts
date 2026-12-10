@@ -2,19 +2,24 @@ import type { MenuItem } from "../../ui/ContextMenu";
 
 /**
  * What the right click landed on (context-menus.html: "LaTeX editor — on a selection", "— on a grammar finding", "— on a
- * \gsval value"). A grammar finding needs LTeX+, which is not built: nothing produces that target yet, but its menu is drawn
- * from the mockup so that it is there the day a finding exists.
+ * \gsval value"). A grammar finding is one LTeX+ reported (`grammar.ts`): its `rule` is what the card's note says (the
+ * checker's own message, the mockup's "Subject–verb agreement"), `suggestions` are the replacements the card lists first, and
+ * `word` is what "Add to dictionary" would add (absent when the finding covers more than one word).
  */
 export type EditorTarget =
   | { kind: "selection" }
   | { kind: "value" }
-  | { kind: "finding"; rule: string; suggestions: readonly string[] };
+  | { kind: "finding"; rule: string; suggestions: readonly string[]; word?: string };
 
 /** What the menu can do; a missing action is drawn disabled, with the reason. */
 export interface EditorActions {
   clipboard(command: "cut" | "copy" | "paste" | "selectAll" | "toggleComment"): void;
   wrap(before: string, after: string): void;
   insert(kind: "value" | "figure" | "table"): void;
+  /** A grammar finding's menu: write a suggestion where the finding is, add its word to the project's dictionary, ignore its rule. */
+  replace(text: string): void;
+  addWord(): void;
+  ignoreRule(): void;
 }
 
 const NO_CLAIMS = "claims are not built (ADR-0033)";
@@ -66,10 +71,16 @@ export function editorRows(target: EditorTarget, act: EditorActions): MenuItem[]
       ...target.suggestions.map((word) => ({
         label: word,
         lead: true,
-        reason: "grammar fixes are not built",
+        run: () => act.replace(word),
       })),
-      { label: "Add to dictionary", before: true, reason: "grammar checking (LTeX+) is not built" },
-      { label: "Ignore this rule", reason: "grammar checking (LTeX+) is not built" },
+      target.word === undefined
+        ? {
+            label: "Add to dictionary",
+            before: true,
+            reason: "the finding covers more than one word, and the dictionary takes words",
+          }
+        : { label: "Add to dictionary", before: true, run: () => act.addWord() },
+      { label: "Ignore this rule", run: () => act.ignoreRule() },
       ...clipboard.map((row, at) => (at === 0 ? { ...row, before: true } : row)),
       comment,
       insert,

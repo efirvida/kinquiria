@@ -9,6 +9,8 @@ export interface StatusItem {
   text: string;
   title: string;
   disabled?: boolean;
+  /** The item takes the person to another page (the mockup's `a.sb-item`): LTeX+ not installed leads to Settings. */
+  href?: string;
 }
 
 /** A view's status items: at the left after the connection, and at the right before the tasks. */
@@ -26,6 +28,18 @@ export interface ViewStatus {
 const Sep = () => <span className="sb-sep" aria-hidden="true" />;
 
 function Item({ item }: { item: StatusItem }) {
+  if (item.href !== undefined)
+    return (
+      <a className="sb-item" href={item.href} title={item.title}>
+        {item.icon !== undefined && (
+          <Icon
+            name={item.icon}
+            {...(item.iconClass === undefined ? {} : { className: item.iconClass })}
+          />
+        )}
+        {item.text}
+      </a>
+    );
   return (
     <button
       className="sb-item"

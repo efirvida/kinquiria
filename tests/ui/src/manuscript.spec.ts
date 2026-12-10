@@ -438,7 +438,8 @@ test("the status bar follows the cursor and says what has no data behind it", as
   await page.keyboard.press("Control+End");
   await expect(bar.getByRole("button", { name: /^Ln \d+, Col \d+$/ })).not.toHaveText("Ln 1, Col 1");
   await expect(bar.getByRole("button", { name: "LaTeX" })).toBeVisible();
-  await expect(bar.getByRole("button", { name: "grammar: not yet available" })).toHaveAttribute("aria-disabled", "true");
+  // No LTeX+ is installed in this project's computer: the item says so and leads to where it is set up (the states with it: manuscript-grammar.spec.ts).
+  await expect(bar.getByRole("link", { name: "grammar: not installed" })).toHaveAttribute("href", "#/settings/latex");
   await expect(bar.getByRole("button", { name: /agent proposals? pending/ })).toBeVisible();
 });
 

@@ -21,6 +21,8 @@ import {
   useDefinitions,
   useMissingDefinitions,
 } from "./definitions";
+import { GrammarTooltip } from "./GrammarTooltip";
+import { type Finding, grammarStatus, suggestionsOf, wordOf } from "./grammar";
 import { useCitations, useOutline, useProposals } from "./hooks";
 import { InsertPicker } from "./InsertMenu";
 import { Outline } from "./Outline";
@@ -29,6 +31,7 @@ import { Proposals, waitingOf } from "./Proposals";
 import type { PickerKind } from "./references";
 import { Toolbar } from "./Toolbar";
 import type { Decision, Proposal } from "./types";
+import { useGrammar } from "./useGrammar";
 
 /**
  * A LaTeX file as the manuscript (ADR-0060 §11, files-manuscript.html): the source in the editor beside the PDF preview. It
@@ -41,7 +44,13 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const editor = useRef<TextEditorHandle>(null);
   const [line, setLine] = useState(1);
   const [picker, setPicker] = useState<PickerKind>();
-  const [menu, setMenu] = useState<{ x: number; y: number; target: EditorTarget }>();
+  const [menu, setMenu] = useState<{
+    x: number;
+    y: number;
+    target: EditorTarget;
+    /** For a grammar finding: where it is, so that a replacement is written over exactly it. */
+    finding?: { from: number; to: number; rule: string };
+  }>();
   const { build: answered, serial, run } = useBuild(host, path);
   // What this computer has to build with: with no LaTeX environment the panel says so before anything is pressed.
   const [toolchain, setToolchain] = useState<Methods["manuscript.toolchain"]["result"]>();
@@ -60,6 +69,37 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   const found = useProposals(host, path, document.revision);
   const outline = useOutline(host, document);
   const cite = useCitations(host, editor);
+  const grammar = useGrammar(host, path, document.text, document.revision);
+  /** The finding the pointer rests on and where its word is: its tooltip is open (manuscript-editor.js's lint tooltip). */
+  const [tip, setTip] = useState<{
+    finding: Finding;
+    at: { left: number; top: number; bottom: number };
+  }>();
+  const tipTimer = useRef<number | undefined>(undefined);
+  const overTip = useRef(false);
+  const shown = useRef(tip);
+  shown.current = tip;
+  // New findings (a new check answered) are not the ones the tooltip was about.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the view is what is being watched.
+  useEffect(() => setTip(undefined), [grammar.view]);
+  useEffect(() => () => window.clearTimeout(tipTimer.current), []);
+  const hover = useCallback(
+    (offset: number | undefined) => {
+      window.clearTimeout(tipTimer.current);
+      const finding = offset === undefined ? undefined : grammar.at(offset);
+      if (finding === undefined) {
+        if (shown.current !== undefined && !overTip.current)
+          tipTimer.current = window.setTimeout(() => setTip(undefined), 200);
+        return;
+      }
+      if (shown.current?.finding === finding) return;
+      tipTimer.current = window.setTimeout(() => {
+        const at = editor.current?.rectOf(finding.from);
+        if (at !== undefined) setTip({ finding, at });
+      }, 300);
+    },
+    [grammar.at],
+  );
   // Whether the definitions are input, by the build's scan of the saved file; the buffer's own text is read here.
   const definitions = useDefinitions(host, path, document.revision);
   const missing = useMissingDefinitions(document.text ?? "", definitions);
@@ -131,10 +171,27 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
   /** The editor asked for its context menu: what is under the click decides which menu it is. */
   const openMenu = useCallback(
     (request: { x: number; y: number; offset: number }) => {
+      setTip(undefined);
+      const found = grammar.at(request.offset);
+      if (found !== undefined) {
+        const word = wordOf(found, document.text ?? "");
+        setMenu({
+          x: request.x,
+          y: request.y,
+          target: {
+            kind: "finding",
+            rule: found.message,
+            suggestions: suggestionsOf(found),
+            ...(word === undefined ? {} : { word }),
+          },
+          finding: { from: found.from, to: found.to, rule: found.rule },
+        });
+        return;
+      }
       const onValue = valueAt(document.text ?? "", request.offset) !== undefined;
       setMenu({ x: request.x, y: request.y, target: { kind: onValue ? "value" : "selection" } });
     },
-    [document.text],
+    [document.text, grammar.at],
   );
   /** Ctrl+B and Ctrl+I, which the Format submenu's hints promise; every other key is the citation list's. */
   const onKey = useCallback(
@@ -161,14 +218,9 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
         text: `${waiting} agent proposal${waiting === 1 ? "" : "s"} pending`,
         title: "Agent proposals waiting for a person to accept or reject them",
       },
-      {
-        icon: "alert",
-        text: "grammar: not yet available",
-        title: "Grammar and spelling findings (LTeX+): not yet available",
-        disabled: true,
-      },
+      grammarStatus(grammar.view),
     ],
-    [build, name, waiting],
+    [build, name, waiting, grammar.view],
   );
 
   const contribution = useMemo<LiveContributions>(
@@ -298,6 +350,8 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
                 label={`${name} source`}
                 handle={editor}
                 onContextMenu={openMenu}
+                diagnostics={grammar.diagnostics}
+                onHover={hover}
                 onChange={document.setText}
                 onSave={() => void document.save()}
                 onKey={onKey}
@@ -321,9 +375,37 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
         </section>
         <PdfPane path={path} line={line} build={build} serial={serial} onPages={setPages} />
       </div>
+      {tip !== undefined && menu === undefined && (
+        <GrammarTooltip
+          finding={tip.finding}
+          at={tip.at}
+          onFix={(text) => {
+            editor.current?.replaceRange(tip.finding.from, tip.finding.to, text);
+            setTip(undefined);
+          }}
+          onIgnore={() => {
+            grammar.act.ignoreRule(tip.finding.rule);
+            setTip(undefined);
+          }}
+          onEnter={() => {
+            overTip.current = true;
+            window.clearTimeout(tipTimer.current);
+          }}
+          onLeave={() => {
+            overTip.current = false;
+            tipTimer.current = window.setTimeout(() => setTip(undefined), 200);
+          }}
+        />
+      )}
       {menu !== undefined && (
         <ContextMenu
-          label={menu.target.kind === "value" ? "Editor, ledger value" : "Editor, selection"}
+          label={
+            menu.target.kind === "value"
+              ? "Editor, ledger value"
+              : menu.target.kind === "finding"
+                ? "Editor, grammar finding"
+                : "Editor, selection"
+          }
           x={menu.x}
           y={menu.y}
           icons={menu.target.kind === "selection"}
@@ -331,6 +413,14 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
             clipboard: (command) => editor.current?.run(command),
             wrap: (before, after) => editor.current?.wrap(before, after),
             insert: setPicker,
+            replace: (text) =>
+              menu.finding &&
+              editor.current?.replaceRange(menu.finding.from, menu.finding.to, text),
+            addWord: () =>
+              menu.target.kind === "finding" &&
+              menu.target.word !== undefined &&
+              grammar.act.addWord(menu.target.word),
+            ignoreRule: () => menu.finding && grammar.act.ignoreRule(menu.finding.rule),
           })}
           onClose={(restoreFocus) => {
             setMenu(undefined);

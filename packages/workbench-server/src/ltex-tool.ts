@@ -16,6 +16,7 @@
  */
 import { readdir, rename, rm, rmdir, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { languagesIn } from "./ltex-languages.js";
 import {
   assetOf,
   createDownloads,
@@ -107,6 +108,8 @@ export interface LtexStatus {
   readonly path?: string;
   /** What the tree takes on the disk, measured. */
   readonly diskBytes?: number;
+  /** The languages this installation can check (its `lib/` holds their modules), by LanguageTool code and name. */
+  readonly languages?: readonly { readonly code: string; readonly name: string }[];
   /** The tool's own folder. */
   readonly keptIn: string;
   /** What a download would fetch; absent when the release has no build for this computer. */
@@ -219,6 +222,10 @@ export function createLtexTool(options: LtexToolOptions) {
         version: present.version,
         path: launcherOf(present.folder),
         diskBytes: await sizeOfTree(join(home, present.folder)),
+        languages: (await languagesIn(join(home, present.folder, "lib"))).map(({ code, name }) => ({
+          code,
+          name,
+        })),
         ...base,
       };
     },

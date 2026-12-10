@@ -9,6 +9,12 @@ import "../../../node_modules/monaco-editor/esm/vs/base/browser/ui/codicons/codi
 import "monaco-editor/editor/contrib/bracketMatching/browser/bracketMatching";
 import "monaco-editor/editor/contrib/caretOperations/browser/transpose";
 import "monaco-editor/editor/contrib/clipboard/browser/clipboard";
+// The quick fix of Ctrl+. (the grammar findings'): Monaco's code-action controller, registered as codeActionContributions.js does, and
+// Ctrl+. bound here to its manual trigger. That file also registers the refactor, source, organize-imports, auto-fix and fix-all actions
+// and the quick-fix action, which this editor does not use and which take the chunk past the size the build allows (3,300 kB). Monaco is
+// pinned to one version, so this list of internals is read again at each upgrade.
+import { registerEditorContribution } from "monaco-editor/editor/browser/editorExtensions";
+import { CodeActionController } from "monaco-editor/editor/contrib/codeAction/browser/codeActionController";
 import "monaco-editor/editor/contrib/comment/browser/comment";
 import "monaco-editor/editor/contrib/contextmenu/browser/contextmenu";
 import "monaco-editor/editor/contrib/cursorUndo/browser/cursorUndo";
@@ -34,6 +40,9 @@ const environment = globalThis as unknown as {
   MonacoEnvironment?: { getWorker(id: string, label: string): Worker };
 };
 environment.MonacoEnvironment ??= { getWorker: () => new EditorWorker() };
+
+/** EditorContributionInstantiation.Eventually, as codeActionContributions.js passes it. The light bulb is off here (`lightbulb.enabled`), so its widget is not registered. */
+registerEditorContribution(CodeActionController.ID, CodeActionController, 3);
 
 const registered = new Map<string, Promise<void>>();
 /** Tells Monaco a language, once, with its Monarch tokenizer; plain text needs nothing. */
@@ -105,6 +114,39 @@ export interface TextEditorProps {
    * caret. `x` and `y` are client pixels; `offset` is where the click (or the caret) is in the text.
    */
   onContextMenu?(request: { x: number; y: number; offset: number }): void;
+  /**
+   * Findings drawn as markers with the squiggle of the grammar finding, and quick fixes (Ctrl+.). Given from the first render,
+   * the editor has the quick-fix provider; without it it has none. What a finding says on hover is the owner's (`onHover`).
+   */
+  diagnostics?: EditorDiagnostics;
+  /**
+   * The text under the pointer, as an offset, or `undefined` when the pointer left the text, the text scrolled or the person
+   * typed: for a tooltip the owner draws (the grammar finding's).
+   */
+  onHover?(offset: number | undefined): void;
+}
+
+/** A finding drawn in the text (a squiggle and a hover): offsets into the text the editor shows. */
+export interface EditorMarker {
+  readonly from: number;
+  readonly to: number;
+  readonly message: string;
+  /** Who found it and by which rule, as the tooltip says it under the message (`LTeX+ · SUBJECT_VERB_AGREEMENT`). */
+  readonly source: string;
+}
+
+/** One way to mend a finding: write `replace`, or call `run` (Quick fix, Ctrl+.). */
+export interface EditorFix {
+  readonly title: string;
+  readonly replace?: { readonly from: number; readonly to: number; readonly text: string };
+  readonly run?: () => void;
+}
+
+/** Findings the editor draws as markers, and the quick fixes it offers where the caret or a click is on one. */
+export interface EditorDiagnostics {
+  readonly markers: readonly EditorMarker[];
+  /** The fixes for what is selected or under the caret, as offsets; the first is the preferred one. */
+  fixes(range: { from: number; to: number }): readonly EditorFix[];
 }
 
 /** What a completion source offered at a caret: where the replaced text begins (an offset) and the names. */
@@ -151,7 +193,21 @@ export interface TextEditorHandle {
    * the caret goes between them.
    */
   wrap(before: string, after: string): void;
+  /** Writes `text` over `from`..`to` (offsets) as ONE undoable edit, the caret after it. */
+  replaceRange(from: number, to: number, text: string): void;
+  /** Where the character at `offset` is on the screen (client pixels), or `undefined` when it is scrolled out of view. */
+  rectOf(offset: number): { left: number; top: number; bottom: number } | undefined;
 }
+
+/** The one command of the quick fixes that are not a text edit: Monaco calls it with the function to run. */
+const RUN_FIX = "kinquiria.editor.runFix";
+let fixCommandRegistered = false;
+function ensureFixCommand(): void {
+  if (fixCommandRegistered) return;
+  fixCommandRegistered = true;
+  monaco.editor.registerCommand(RUN_FIX, (_accessor, run: () => void) => run());
+}
+const MARKERS = "grammar";
 
 /**
  * The only place Monaco is used (ADR-0060 §6). A viewer asks for an editor with text and a language and gets edits back;
@@ -164,6 +220,31 @@ export function TextEditor(props: TextEditorProps) {
   const latest = useRef(props);
   latest.current = props;
   const agreed = useRef(props.value);
+
+  /** Draws the findings the owner gave as markers on the editor's model (and none when there are none). */
+  const showMarkers = useRef(() => {});
+  showMarkers.current = () => {
+    const model = editor.current?.getModel();
+    if (!model) return;
+    const length = model.getValueLength();
+    monaco.editor.setModelMarkers(
+      model,
+      MARKERS,
+      (latest.current.diagnostics?.markers ?? []).map((marker) => {
+        const start = model.getPositionAt(Math.min(marker.from, length));
+        const end = model.getPositionAt(Math.min(Math.max(marker.to, marker.from), length));
+        return {
+          severity: monaco.MarkerSeverity.Warning,
+          message: marker.message,
+          source: marker.source,
+          startLineNumber: start.lineNumber,
+          startColumn: start.column,
+          endLineNumber: end.lineNumber,
+          endColumn: end.column,
+        };
+      }),
+    );
+  };
 
   useEffect(() => {
     const node = host.current;
@@ -244,15 +325,84 @@ export function TextEditor(props: TextEditorProps) {
         acceptSuggestionOnCommitCharacter: false,
         snippetSuggestions: "none",
         suggest: { showIcons: false, showStatusBar: false, preview: false },
-        fixedOverflowWidgets: cell,
+        fixedOverflowWidgets: cell || latest.current.diagnostics !== undefined,
         occurrencesHighlight: "off",
         selectionHighlight: false,
         links: false,
         hover: { enabled: "off" },
+        lightbulb: { enabled: monaco.editor.ShowLightbulbIconMode.Off },
         unicodeHighlight: { ambiguousCharacters: false, invisibleCharacters: false },
         accessibilitySupport: "auto",
       });
       editor.current = made;
+      if (latest.current.diagnostics !== undefined) {
+        ensureFixCommand();
+        disposables.push(
+          monaco.languages.registerCodeActionProvider(
+            language.id,
+            {
+              provideCodeActions(on, range) {
+                const fixes =
+                  on === model
+                    ? (latest.current.diagnostics?.fixes({
+                        from: on.getOffsetAt(range.getStartPosition()),
+                        to: on.getOffsetAt(range.getEndPosition()),
+                      }) ?? [])
+                    : [];
+                return {
+                  actions: fixes.map((fix, order) => {
+                    const edit = fix.replace;
+                    const at = edit && {
+                      start: on.getPositionAt(edit.from),
+                      end: on.getPositionAt(edit.to),
+                    };
+                    return {
+                      title: fix.title,
+                      kind: "quickfix",
+                      isPreferred: order === 0,
+                      ...(edit && at
+                        ? {
+                            edit: {
+                              edits: [
+                                {
+                                  resource: on.uri,
+                                  versionId: on.getVersionId(),
+                                  textEdit: {
+                                    range: {
+                                      startLineNumber: at.start.lineNumber,
+                                      startColumn: at.start.column,
+                                      endLineNumber: at.end.lineNumber,
+                                      endColumn: at.end.column,
+                                    },
+                                    text: edit.text,
+                                  },
+                                },
+                              ],
+                            },
+                          }
+                        : fix.run
+                          ? { command: { id: RUN_FIX, title: fix.title, arguments: [fix.run] } }
+                          : {}),
+                    };
+                  }),
+                  dispose() {},
+                };
+              },
+            },
+            { providedCodeActionKinds: ["quickfix"] },
+          ),
+        );
+      }
+      // Ctrl+. at the caret or on the selection, as Monaco's quick-fix action does ("quick fix action" is its trigger source).
+      if (latest.current.diagnostics !== undefined)
+        made.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Period, () =>
+          (
+            made.getContribution(CodeActionController.ID) as unknown as {
+              manualTriggerAtCurrentPosition(message: string, source: string): void;
+            } | null
+          )?.manualTriggerAtCurrentPosition("No quick fixes here", "quick fix action"),
+        );
+      showMarkers.current();
       if (cell)
         disposables.push(
           made.onDidContentSizeChange(({ contentHeight }) => {
@@ -298,6 +448,8 @@ export function TextEditor(props: TextEditorProps) {
       disposables.push(
         made.onKeyDown((event) => {
           const key = event.browserEvent;
+          // The keyboard is in use: a tooltip the pointer opened goes (the quick fix of Ctrl+. is the keyboard's).
+          latest.current.onHover?.(undefined);
           if (
             latest.current.onContextMenu &&
             (key.key === "ContextMenu" || (key.key === "F10" && key.shiftKey))
@@ -322,6 +474,19 @@ export function TextEditor(props: TextEditorProps) {
           }
         }),
       );
+      if (latest.current.onHover)
+        disposables.push(
+          made.onMouseMove((event) => {
+            const on =
+              event.target.type === monaco.editor.MouseTargetType.CONTENT_TEXT
+                ? event.target.position
+                : null;
+            latest.current.onHover?.(on ? model.getOffsetAt(on) : undefined);
+          }),
+          made.onMouseLeave(() => latest.current.onHover?.(undefined)),
+          made.onDidScrollChange(() => latest.current.onHover?.(undefined)),
+          made.onDidChangeModelContent(() => latest.current.onHover?.(undefined)),
+        );
       // What the kernel offered for the Tab that asked, so that the list it opens does not ask again.
       let asked:
         | { source: string; cursor: number; answer: EditorCompletions | undefined }
@@ -485,6 +650,37 @@ export function TextEditor(props: TextEditorProps) {
             });
             made.focus();
           },
+          rectOf(offset) {
+            const at = model.getPositionAt(offset);
+            const shown = made.getScrolledVisiblePosition(at);
+            const box = made.getDomNode()?.getBoundingClientRect();
+            if (!shown || !box) return undefined;
+            if (shown.top < 0 || shown.top > box.height) return undefined;
+            return {
+              left: box.left + shown.left,
+              top: box.top + shown.top,
+              bottom: box.top + shown.top + shown.height,
+            };
+          },
+          replaceRange(from, to, text) {
+            const start = model.getPositionAt(from);
+            const end = model.getPositionAt(to);
+            made.pushUndoStop();
+            made.executeEdits("fix", [
+              {
+                range: {
+                  startLineNumber: start.lineNumber,
+                  startColumn: start.column,
+                  endLineNumber: end.lineNumber,
+                  endColumn: end.column,
+                },
+                text,
+                forceMoveMarkers: true,
+              },
+            ]);
+            made.pushUndoStop();
+            made.focus();
+          },
           replaceBeforeCaret(fromColumn, text) {
             const position = made.getPosition();
             if (!position) return;
@@ -567,6 +763,12 @@ export function TextEditor(props: TextEditorProps) {
     agreed.current = props.value;
     if (model.getValue() !== props.value) model.setValue(props.value);
   }, [props.value]);
+
+  // The findings changed (a new check answered): the markers are drawn again.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the markers array is what is being watched.
+  useEffect(() => {
+    showMarkers.current();
+  }, [props.diagnostics?.markers]);
 
   useEffect(() => {
     editor.current?.updateOptions({ lineNumbers: props.numbers === false ? "off" : "on" });

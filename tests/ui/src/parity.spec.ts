@@ -16,7 +16,7 @@ import { seedGrammarParity, seedLatexParity, seedSettingsAppearanceParity, seedS
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
-import { driveReferencesState, type FilesManuscriptState, openManuscriptParity, REFERENCES_STATES, type ReferencesState, seedManuscriptParity, seedReferencesParity, seedUnresolvedParity } from "./manuscript-parity.ts";
+import { driveReferencesState, type FilesManuscriptState, type GrammarParityState, openManuscriptParity, REFERENCES_STATES, type ReferencesState, seedManuscriptParity, seedReferencesParity, seedUnresolvedParity } from "./manuscript-parity.ts";
 import { type BuildParityState, driveBuildState, release } from "./manuscript-build-fake.ts";
 import { fakeLatexmk } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
@@ -105,6 +105,8 @@ const screens = [
   // Using references in the editor (files-manuscript-references.html, an agent draft): the Insert submenu of the context menu, its three pickers, an inserted figure, the completion, the line added to the preamble and the line missing.
   ...REFERENCES_STATES.map((state) => ({ screen: `files manuscript references ${state}`, mockup: "files-manuscript-references.html", route: "#/files", mockupHash: `#${state}` })),
   { screen: "files manuscript agent", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#agent" },
+  // The grammar item of the status bar in the states files-manuscript.html does not draw (files-manuscript-grammar.html, an agent draft; "found" is files-manuscript.html's own).
+  ...(["clean", "checking", "not-installed", "stopped"] as const).map((state) => ({ screen: `files manuscript grammar ${state}`, mockup: "files-manuscript-grammar.html", route: "#/files", mockupHash: `#${state}` })),
   { screen: "map", mockup: "map.html", route: "#/map" },
   // The note pane after a person presses Editing, and the dialog of "+" (map-notes.html, an agent draft for the owner's review, L7).
   { screen: "map notes editing", mockup: "map-notes.html", route: "#/map", mockupHash: "#editing" },
@@ -335,10 +337,11 @@ for (const pair of screens) {
     if (pair.screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, pair.screen.endsWith("large") ? "large" : pair.screen.endsWith("classics") ? "classics" : "default");
     if (pair.screen.startsWith("Settings latex")) await seedLatexParity(app, pair.screen === "Settings latex" || pair.screen.startsWith("Settings latex grammar") ? "found" : pair.screen === "Settings latex managed" ? "managed" : "none");
     if (pair.screen === "Settings latex grammar installed") await seedGrammarParity(app);
-    const filesManuscript: FilesManuscriptState | undefined = pair.screen.startsWith("files manuscript") ? (pair.screen.startsWith("files manuscript references") ? "proposals" : ((pair.screen.split(" ")[2] ?? "proposals") as FilesManuscriptState)) : undefined;
+    const grammarState = pair.screen.startsWith("files manuscript grammar ") ? (pair.screen.split(" ")[3] as GrammarParityState) : undefined;
+    const filesManuscript: FilesManuscriptState | undefined = pair.screen.startsWith("files manuscript") ? (pair.screen.startsWith("files manuscript references") || grammarState !== undefined ? "proposals" : ((pair.screen.split(" ")[2] ?? "proposals") as FilesManuscriptState)) : undefined;
     const referencesState = pair.screen.startsWith("files manuscript references ") ? (pair.screen.split(" ")[3] as ReferencesState) : undefined;
     if (filesManuscript !== undefined) {
-      await seedManuscriptParity(app);
+      await seedManuscriptParity(app, grammarState);
       // Every state but #unavailable has a LaTeX tool on the server's PATH (a stand-in latexmk); with none the Build panel says so on its own.
       if (pair.screen !== "files manuscript build unavailable") await fakeLatexmk(app, "built");
       // files-manuscript.html draws "5 changed" (3 modified, 2 new) in the status bar and the legend: a git project with that many changes.
@@ -467,7 +470,7 @@ for (const pair of screens) {
       } else if (filesClose !== undefined) {
         await openFilesCloseParity(page, app.fixture.projectDir, filesClose);
       } else if (filesManuscript !== undefined) {
-        await openManuscriptParity(page, filesManuscript);
+        await openManuscriptParity(page, filesManuscript, grammarState ?? "found");
         const buildState = pair.screen.startsWith("files manuscript build ") ? (pair.screen.split(" ")[3] as BuildParityState) : undefined;
         if (buildState !== undefined) await driveBuildState(page, app, buildState);
         if (referencesState !== undefined) await driveReferencesState(page, app, referencesState);
@@ -675,7 +678,7 @@ for (const pair of screens) {
       // The close question's states share the host chrome of files-text.html#edit (same tree, tabs and status bar): they take that screen's allowances, none of their own.
       // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
       // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files tree ") ? "files new" : pair.screen.startsWith("files manuscript references ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen;
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files tree ") ? "files new" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen;
       // The close question's own entries (the dock-rail ordering, ADR-0062) sit beside the host chrome's, which it takes from files text edit.
       const entries = pair.screen.startsWith("files close unsaved ") ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);

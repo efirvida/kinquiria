@@ -1,5 +1,5 @@
 import { chmod, mkdir, truncate, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { binOf } from "./manuscript-build-fake.ts";
 import type { LibraryApp } from "./library-app.ts";
 
@@ -78,7 +78,12 @@ export async function seedGrammarParity(app: LibraryApp): Promise<void> {
   for (let attempt = 0; attempt < 400; attempt++) {
     const { tasks } = (await app.call("tasks.list", {})) as { tasks: { id: string; state: string }[] };
     const task = tasks.find((candidate) => candidate.id === taskId);
-    if (task?.state === "done") return;
+    if (task?.state === "done") {
+      // The stand-in release holds no language module; the real one holds one per language. The five the mockup lists are put in lib/.
+      const { path } = (await app.call("manuscript.ltex.status", {})) as { path: string };
+      for (const module of ["en", "es", "fr", "de", "pt"]) await writeFile(join(dirname(path), "..", "lib", `language-${module}-6.8.jar`), "");
+      return;
+    }
     if (task !== undefined && task.state !== "queued" && task.state !== "running") throw new Error(`the LTeX+ fetch ended ${task.state}`);
     await new Promise((resolve) => setTimeout(resolve, 25));
   }

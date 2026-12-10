@@ -32,7 +32,7 @@ function flat(items: readonly MenuItem[]): string[] {
   ]);
 }
 
-const act: EditorActions = { clipboard() {}, wrap() {}, insert() {} };
+const act: EditorActions = { clipboard() {}, wrap() {}, insert() {}, replace() {}, addWord() {}, ignoreRule() {} };
 
 test("on a selection: the items are the card's, in order", () => {
   assert.deepEqual(flat(editorRows({ kind: "selection" }, act)), drawn("Editor, selection"));
@@ -45,6 +45,17 @@ test("on a \\gsval value: the items are the card's, in order", () => {
 test("on a grammar finding: the rule, the suggestions, then the card's rest", () => {
   const target: EditorTarget = { kind: "finding", rule: "Subject–verb agreement", suggestions: ["were", "have been"] };
   assert.deepEqual(flat(editorRows(target, act)), drawn("Editor, grammar finding"));
+});
+
+test("on a grammar finding, the suggestions, the dictionary and the rule act; a finding over several words cannot be added", () => {
+  const calls: string[] = [];
+  const live: EditorActions = { ...act, replace: (text) => calls.push(`replace ${text}`), addWord: () => calls.push("word"), ignoreRule: () => calls.push("rule") };
+  const rows = editorRows({ kind: "finding", rule: "Subject–verb agreement", suggestions: ["were", "have been"], word: "was" }, live);
+  for (const label of ["were", "have been", "Add to dictionary", "Ignore this rule"]) rows.find((row) => row.label === label)?.run?.();
+  assert.deepEqual(calls, ["replace were", "replace have been", "word", "rule"]);
+  const many = editorRows({ kind: "finding", rule: "x", suggestions: [] }, live).find((row) => row.label === "Add to dictionary");
+  assert.equal(many?.run, undefined);
+  assert.match(many?.reason ?? "", /more than one word/);
 });
 
 test("Format wraps with the marks the card names", () => {

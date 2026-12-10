@@ -52,10 +52,10 @@ export default defineConfig({
     emptyOutDir: true,
     // Minifying rewrites \`transparent\` as \`#0000\`; the UI tests check the shipped CSS for hard-coded colours.
     cssMinify: false,
-    // The text editor (Monaco) is one lazy chunk of about 3.1 MB that Vite cannot split without breaking its start order
+    // The text editor (Monaco) is one lazy chunk of about 3.3 MB (M8b: 3,300,110 bytes with the quick-fix controller, hence 3400) that Vite cannot split without breaking its start order
     // (a size-split chunk fails with "t is not a constructor"). Every other chunk keeps the default 500 kB budget, which
     // test/vite-build.test.ts checks file by file; this limit only silences the warning for the editor's own chunk.
-    chunkSizeWarningLimit: 3300,
+    chunkSizeWarningLimit: 3400,
     rolldownOptions: {
       output: {
         // The browser-mode server (transport-http.ts) knows `.js` but not `.mjs` as JavaScript; a module worker

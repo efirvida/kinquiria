@@ -20,28 +20,29 @@ import {
   StatusTop,
 } from "./tool-fetch";
 
-/** What nothing is behind yet: the language is read by the checker that runs LTeX+, which the next step builds. */
-const NO_LANGUAGE = unavailableBecause(
-  "the language of a project's manuscripts is read by the checker that runs LTeX+, which is not built yet",
-);
+/** A release the server could not list the languages of: the select and the fact say so, they do not guess. */
 const NO_LANGUAGES = unavailableBecause(
-  "the languages LTeX+ checks are listed once the checker that runs it is built",
+  "this installation of LTeX+ did not list the languages it checks",
 );
 const NO_BUILD = unavailableBecause("this release of LTeX+ has no build for this computer");
-
-const LANGUAGES = ["English (US)", "English (UK)", "Spanish", "French", "German", "Portuguese"];
 
 /** g=installed: the version, where it is kept, its size measured, the language of the project and the removal. */
 function Installed({
   page,
   headingRef,
+  language,
+  onLanguage,
   onRemove,
 }: {
   page: Extract<GrammarPage, { state: "installed" }>;
   headingRef: React.Ref<HTMLHeadingElement>;
+  /** The project's language (a LanguageTool code) and the person's choice of another. */
+  language: string;
+  onLanguage(code: string): void;
   onRemove(): void;
 }) {
   const lang = useId();
+  const listed = page.languages.length > 0;
   return (
     <div>
       <div className="card status-card">
@@ -69,9 +70,11 @@ function Installed({
           <div>
             <dt>Languages</dt>
             <dd>
-              <span className="muted" aria-disabled="true" title={NO_LANGUAGES}>
-                Not yet available: {NO_LANGUAGES.replace(/^Not yet available: /, "")}
-              </span>
+              {page.languageList ?? (
+                <span className="muted" aria-disabled="true" title={NO_LANGUAGES}>
+                  {NO_LANGUAGES}
+                </span>
+              )}
             </dd>
           </div>
         </dl>
@@ -89,13 +92,17 @@ function Installed({
           <select
             className="select"
             id={lang}
-            disabled
-            aria-disabled="true"
-            title={NO_LANGUAGE}
-            defaultValue={LANGUAGES[0]}
+            value={language}
+            onChange={(event) => onLanguage(event.target.value)}
+            {...(listed ? {} : { disabled: true, "aria-disabled": true, title: NO_LANGUAGES })}
           >
-            {LANGUAGES.map((name) => (
-              <option key={name}>{name}</option>
+            {(listed && page.languages.some(({ code }) => code === language)
+              ? page.languages
+              : [...page.languages, { code: language, name: language }]
+            ).map(({ code, name }) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
             ))}
           </select>
         </div>
@@ -188,6 +195,8 @@ export function Grammar() {
   const bridge = useBridge();
   const initial = useRequest("manuscript.ltex.status", {});
   const listed = useRequest("tasks.list", {});
+  const stored = useRequest("settings.get", { scope: "project" });
+  const [chosen, setChosen] = useState<string>();
   const [report, setReport] = useState<LtexStatus>();
   const [confirming, setConfirming] = useState(false);
   const [task, setTask] = useState<ToolTask>();
@@ -273,6 +282,24 @@ export function Grammar() {
       go(false);
     });
 
+  const saved = stored.data?.values["manuscript.language"]?.value;
+  const language = chosen ?? (typeof saved === "string" ? saved : "en-US");
+  /** The language of the project's manuscripts, saved in the project; the open manuscripts are checked in it from their next check. */
+  const chooseLanguage = (code: string) =>
+    act(async () => {
+      setChosen(code);
+      try {
+        await bridge.request("settings.set", {
+          scope: "project",
+          key: "manuscript.language",
+          value: code,
+        });
+      } catch (error) {
+        setChosen(undefined);
+        throw error;
+      }
+    });
+
   const facts = current === undefined ? undefined : grammarConfirmOf(current);
   const failed = task?.state === "failed" ? failureOf(task) : undefined;
   const none = page?.state === "none";
@@ -296,7 +323,13 @@ export function Grammar() {
         </p>
       )}
       {page?.state === "installed" && (
-        <Installed page={page} headingRef={heading} onRemove={() => void remove()} />
+        <Installed
+          page={page}
+          headingRef={heading}
+          language={language}
+          onLanguage={(code) => void chooseLanguage(code)}
+          onRemove={() => void remove()}
+        />
       )}
       {none && fetching(task) && task !== undefined && (
         <FetchingCard

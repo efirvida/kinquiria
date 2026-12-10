@@ -13,6 +13,7 @@ import {
   recordRun,
 } from "@kinquiria/harness";
 import { importPdfFolder, ingestProviderJson } from "@kinquiria/library";
+import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
 import { serveFakeLtexRelease } from "./managed-tool-fake.js";
@@ -424,6 +425,76 @@ test("every method's real response and every emitted event pass the protocol val
           ((await exercise("manuscript.ltex.status", {})) as { installed: boolean }).installed,
           false,
         );
+        // Grammar and spelling: with no LTeX+ nothing starts. With a stand-in that speaks its protocol, a check answers and
+        // its findings pass the schema; a word and a rule go to the project.
+        const sample = {
+          path: "manuscript/main.tex",
+          text: "A tset. The results shows it.",
+          revision: "r1",
+        };
+        assert.deepEqual(await exercise("manuscript.grammar.check", sample), {
+          state: "not_installed",
+          revision: "r1",
+        });
+        const { keptIn } = (await exercise("manuscript.ltex.status", {})) as { keptIn: string };
+        installFakeLtex(keptIn);
+        const grammarStatus = (await exercise("manuscript.ltex.status", {})) as {
+          languages?: { code: string }[];
+        };
+        assert.deepEqual(
+          grammarStatus.languages?.map((l) => l.code),
+          [
+            "en-US",
+            "en-GB",
+            "en-AU",
+            "en-CA",
+            "en-NZ",
+            "en-ZA",
+            "es",
+            "es-AR",
+            "fr",
+            "de-DE",
+            "de-AT",
+            "de-CH",
+            "pt-PT",
+            "pt-BR",
+            "pt-AO",
+            "pt-MZ",
+          ],
+        );
+        const answered = (await exercise("manuscript.grammar.check", sample)) as {
+          state: string;
+          findings: { rule: string }[];
+        };
+        assert.equal(answered.state, "checked");
+        assert.deepEqual(
+          answered.findings.map((f) => f.rule),
+          ["MORFOLOGIK_RULE_EN_US", "SUBJECT_VERB_AGREEMENT"],
+        );
+        await exercise("manuscript.grammar.addWord", { word: "tset" });
+        await exercise("manuscript.grammar.ignoreRule", { rule: "SUBJECT_VERB_AGREEMENT" });
+        assert.deepEqual(
+          (
+            (await exercise("manuscript.grammar.check", { ...sample, revision: "r2" })) as {
+              findings: unknown[];
+            }
+          ).findings,
+          [],
+        );
+        await exercise("settings.set", {
+          scope: "project",
+          key: "manuscript.language",
+          value: "es",
+        });
+        assert.equal(
+          (
+            (await exercise("manuscript.grammar.check", { ...sample, revision: "r3" })) as {
+              language: string;
+            }
+          ).language,
+          "es",
+        );
+        await exercise("manuscript.ltex.remove", {});
         await exercise("settings.tools", {});
         await exercise("settings.index", {});
         await exercise("settings.index.rebuild", {});

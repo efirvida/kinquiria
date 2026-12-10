@@ -9,6 +9,7 @@ import {
   grammarFetchingOf,
   grammarPageOf,
   type LtexStatus,
+  languageFamilies,
 } from "../src/renderer/views/settings/grammar-model.ts";
 import { failureOf, fetchingOf } from "../src/renderer/views/settings/latex-model.ts";
 
@@ -29,6 +30,13 @@ const there: LtexStatus = {
   path: "/home/ada/.kinquiria/tools/ltex-plus/ltex-ls-plus-19.0.0/bin/ltex-ls-plus",
   diskBytes: 353_900_000,
   keptIn: none.keptIn,
+  languages: [
+    { code: "en-US", name: "English (US)" },
+    { code: "en-GB", name: "English (UK)" },
+    { code: "es", name: "Spanish" },
+    { code: "de-DE", name: "German" },
+    { code: "de-AT", name: "German (Austria)" },
+  ],
   release,
 };
 const task = (change: object) => ({
@@ -49,7 +57,20 @@ describe("the grammar section, from what manuscript.ltex.status measured", () =>
       version: "19.0.0",
       keptIn: "/home/ada/.kinquiria/tools/ltex-plus",
       size: "354 MB",
+      languages: there.languages ?? [],
+      languageList: "English, Spanish, German",
     });
+  });
+
+  it("lists the languages the installation can check, each family once; none when the server listed none", () => {
+    const { languages: _l, ...bare } = there;
+    const page = grammarPageOf(bare);
+    assert.equal(page.state === "installed" && page.languageList, undefined);
+    assert.deepEqual(page.state === "installed" && page.languages, []);
+    assert.equal(
+      languageFamilies([{ name: "Portuguese (Brazil)" }, { name: "Portuguese" }]),
+      "Portuguese",
+    );
   });
 
   it("does not claim a version or a size that was not measured", () => {
@@ -60,6 +81,8 @@ describe("the grammar section, from what manuscript.ltex.status measured", () =>
       version: "Not stated",
       keptIn: none.keptIn,
       size: "Not measured",
+      languages: there.languages ?? [],
+      languageList: "English, Spanish, German",
     });
   });
 

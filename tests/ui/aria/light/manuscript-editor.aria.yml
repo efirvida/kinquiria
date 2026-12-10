@@ -105,7 +105,8 @@
   - status "Connected · protocol 1 · project"
   - button "no build yet"
   - button "2 agent proposals pending"
-  - 'button "grammar: not yet available" [disabled]'
+  - 'link "grammar: not installed"':
+    - /url: "#/settings/latex"
   - button "No kernel" [disabled]
   - button "No environment" [disabled]
   - button "0 running" [disabled]

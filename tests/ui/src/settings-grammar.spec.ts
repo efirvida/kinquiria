@@ -1,11 +1,13 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 
 /**
  * M8a of Phase M: Settings > Editor and LaTeX > Grammar and spelling (settings-latex.html, the `g=` states). LTeX+ is fetched from a
  * stand-in release on 127.0.0.1 only after the person confirms, verified, unpacked into the application's own folder and kept; Remove
- * deletes it. Running it is the next unit: the language select and the list of languages are drawn unavailable, with their reason.
+ * deletes it. M8b: the language select and the "Languages" fact are what the installed LTeX+ can check (the language modules in its
+ * `lib/`); an installation that lists none draws them unavailable, with the reason.
  */
 
 type Status = {
@@ -75,12 +77,27 @@ test.describe("a release that works", () => {
     await expect(rows.nth(0)).toContainText("19.0.0");
     await expect(rows.nth(1)).toContainText(after.keptIn);
     await expect(rows.nth(2)).toContainText(`${mb(after.diskBytes as number)}, with its Java runtime`);
-    // The language select and the languages have nothing behind them yet: drawn, unavailable, with the reason.
+    // The stand-in release holds no language module: the select and the languages are drawn, unavailable, with the reason.
     const language = section(page).getByRole("combobox", { name: "Language of this project’s manuscripts" });
     await expect(language).toBeDisabled();
-    await expect(language).toHaveAttribute("title", /Not yet available: .*not built yet/);
+    await expect(language).toHaveAttribute("title", /Not yet available: this installation of LTeX\+ did not list the languages it checks/);
     await expect(rows.nth(3).locator("dt")).toHaveText("Languages");
     await expect(rows.nth(3).locator("[aria-disabled=true]")).toBeVisible();
+    // With the modules of three languages in its lib/ (as the real release has), the select is live with exactly those.
+    const lib = join(dirname(after.path as string), "..", "lib");
+    for (const module of ["en", "es", "de"]) writeFileSync(join(lib, `language-${module}-6.8.jar`), "");
+    await page.reload();
+    await expect(heading(page, "LTeX+ 19.0.0")).toBeVisible();
+    await expect(language).toBeEnabled();
+    await expect(language.locator("option")).toHaveText(["English (US)", "English (UK)", "English (Australia)", "English (Canada)", "English (New Zealand)", "English (South Africa)", "Spanish", "Spanish (Argentina)", "German", "German (Austria)", "German (Switzerland)"]);
+    await expect(language).toHaveValue("en-US");
+    await expect(rows.nth(3)).toContainText("English, Spanish, German");
+    await language.selectOption("es");
+    await expect.poll(async () => ((await app.call("settings.get", { scope: "project" })) as { values: Record<string, { value: unknown }> }).values["manuscript.language"]?.value).toBe("es");
+    // Saved in this project: the project's own settings file holds it, and a reload shows it.
+    expect(JSON.parse(readFileSync(join(app.fixture.projectDir, ".kinquiria", "settings.json"), "utf8")).values["manuscript.language"]).toBe("es");
+    await page.reload();
+    await expect(language).toHaveValue("es");
     await expect(section(page).getByText(`frees ${mb(after.diskBytes as number)}`, { exact: false })).toBeVisible();
     await page.reload();
     await expect(heading(page, "LTeX+ 19.0.0")).toBeVisible();

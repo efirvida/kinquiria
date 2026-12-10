@@ -140,3 +140,28 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
 .pane > .notice > .i { color: var(--ink); }
 .pane > .notice.is-warn > .i { color: var(--inconclusive); }
 .pane > .notice .card-actions { margin-top: var(--s-2); }
+
+/* Grammar and spelling findings (M8b): the wave of mockup.css `.squiggle` (a 1.5px wavy underline in --inconclusive) on the empty
+   box Monaco lays under a marker's text. A box has no text to decorate, so the wave is a mask in the token's colour. */
+.ed-monaco .monaco-editor .squiggly-warning {
+  background: var(--inconclusive);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M0 3Q2-.2 4 3T8 3' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E") repeat-x left 0 bottom 0 / 8px 6px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M0 3Q2-.2 4 3T8 3' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E") repeat-x left 0 bottom 0 / 8px 6px;
+}
+/* The tooltip of a finding (GrammarTooltip.tsx) is manuscript-editor.js's `.cm-tooltip` + `.cm-diagnostic`, with its values: the message, the
+   fix and the ignore as buttons, the source under them; fixed above the word, as CodeMirror's `.cm-tooltip-above` is. */
+.cm-tooltip {
+  position: fixed; z-index: 30; background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control); box-shadow: var(--shadow-float); font-family: var(--font-sans); font-size: var(--text-sm);
+}
+.cm-tooltip-lint { max-width: 280px; overflow: hidden; margin: 0; padding: 0; list-style: none; }
+.cm-diagnostic {
+  padding: 6px var(--s-3) 6px var(--s-2); margin-left: 0; line-height: 1.4; white-space: normal; border-left: 3px solid var(--border-strong);
+}
+.cm-diagnostic-warning { border-left-color: var(--inconclusive); }
+.cm-diagnosticSource { display: block; margin-top: 2px; color: var(--ink-muted); font-size: var(--text-xs); }
+.cm-diagnosticAction {
+  margin: 6px 6px 0 0; padding: 0 var(--s-2); height: 22px; border: 1px solid var(--border-strong); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--ink); font-size: var(--text-sm); cursor: pointer;
+}
+.cm-diagnosticAction:first-of-type { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 500; }
