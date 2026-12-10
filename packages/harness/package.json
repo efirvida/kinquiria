@@ -9,7 +9,7 @@
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "scripts": {
     "typecheck": "tsc --build",
-    "test": "tsc --build && node --test dist/*.test.js extensions/*.test.mjs"
+    "test": "tsc --build && node --test dist/*.test.js dist/delegation/*.test.js extensions/*.test.mjs"
   },
   "dependencies": {
     "@kinquiria/compute": "workspace:*",

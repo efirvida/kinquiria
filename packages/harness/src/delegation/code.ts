@@ -128,6 +128,9 @@ export async function codeDelegate(
   if (contains(top, research) || contains(research, top))
     throw new Error("code git work tree must not contain the research directory");
   const handoffPath = join(repo, `.gs-handoff-${randomUUID()}.md`);
+  // A provider bridge may forward none of the system prompt (ADR-0025), so the message carries it too.
+  // The 16000 limit above is on the person's task text; the grounding is added after it is checked.
+  const grounding = projectGrounding(research);
   const args = [
     "--offline",
     "--no-session",
@@ -142,12 +145,12 @@ export async function codeDelegate(
     "-e",
     GROUNDING_EXTENSION,
     "--append-system-prompt",
-    projectGrounding(research),
+    grounding,
     "--model",
     model,
     "--thinking",
     thinking,
-    `${request.brief}\nWrite a file handoff at ${handoffPath}, including changed paths, tests, remaining risks and any review receipt path. Never stage, commit, push or publish.`,
+    `${grounding}\n\n${request.brief}\nWrite a file handoff at ${handoffPath}, including changed paths, tests, remaining risks and any review receipt path. Never stage, commit, push or publish.`,
   ];
   const g = request.grounding ?? {};
   const memory = memoryProject(research);

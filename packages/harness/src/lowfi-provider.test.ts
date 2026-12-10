@@ -225,6 +225,21 @@ describe("LowFidelityProvider", () => {
     assert.match(text.text, /Table 1\. Results of the run/);
   });
 
+  it("answers with the pdf.js part alone when the liteparse loader itself throws (import or platform package)", async () => {
+    const throwing: LiteLoader = async () => {
+      throw new Error("Cannot find module '@llamaindex/liteparse-linux-x64-gnu'");
+    };
+    const provider = new LowFidelityProvider({ liteparse: throwing });
+    const { raw, layout } = await read(provider);
+    assert.match(raw.extractor, /^lowfi-reader@1\+pdfjs-\d[\w.]*$/);
+    assert.deepEqual(layout.degraded, ["tables", "regions"]);
+    assert.equal(layout.members.liteparse, null);
+    assert.deepEqual(layout.notServed, ["formulas", "references"]);
+    const availability = await provider.availability();
+    assert.equal(availability.status, "available");
+    assert.match(availability.detail ?? "", /liteparse is missing/);
+  });
+
   it("degrades the same way when liteparse fails on a document", async () => {
     const failing: LiteLoader = async () => ({
       version: "9.9.9",
