@@ -1774,6 +1774,8 @@ test("discover.run carries each provider's counts and the DOI checks of the sear
         [100, 150, 100, 50],
       );
       assert.equal(coverage?.total, 4321);
+      // The run says whether its connector had been run against the live service (ADR-0008).
+      assert.match(coverage?.liveCheck?.status ?? "", /^(verified_live|not_verified_live)$/);
       assert.deepEqual(read.run.doiChecks, search.doiChecks);
       // The summaries in the list carry the same.
       const listed = (await discoverCall(context, "discover.runs", {})).runs.find(

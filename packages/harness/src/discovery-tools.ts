@@ -120,6 +120,7 @@ export function coverageRecord(
       provider: coverage.provider,
       status: coverage.status,
       connector: coverage.connector,
+      liveCheck: coverage.liveCheck,
       ...(count === undefined
         ? {}
         : {

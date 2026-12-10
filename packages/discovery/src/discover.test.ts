@@ -6,11 +6,14 @@ import {
   budgeted,
   crossref,
   type HttpClient,
+  ieee,
   type HttpResponse,
   openalex,
   parseQuery,
   recordedHttp,
   runDiscovery,
+  scopus,
+  wos,
 } from "./index.js";
 
 const OPENALEX_PAGE = JSON.stringify({
@@ -188,5 +191,83 @@ describe("runDiscovery", () => {
     const ingested = ingestProviderJson(payload?.text ?? "", { provider: "openalex" });
     assert.equal(ingested.entries.length, 2);
     assert.equal(ingested.entries[0]?.fields.title, "Mesh refinement");
+  });
+});
+
+const query = parseQuery("mesh");
+
+describe("ADR-0008 acceptance 2: a provider failing is declared in coverage and stops no other", () => {
+  // The same rule is proved by "one provider failing is recorded and the others still complete".
+  it("a thrown error of one provider leaves the other's payload and its own failed entry", async () => {
+    const http: HttpClient = {
+      async get(url) {
+        if (url.includes("api.openalex.org")) throw new Error("socket closed");
+        return ok(CROSSREF_PAGE);
+      },
+    };
+    const run = await runDiscovery({
+      query,
+      connectors: [openalex(), crossref()],
+      http,
+      now: NOW,
+      clock: { now: () => 0, sleep: async () => {} },
+    });
+    assert.deepEqual(
+      run.coverage.map((c) => [c.provider, c.status]),
+      [
+        ["openalex", "failed"],
+        ["crossref", "ok"],
+      ],
+    );
+    assert.deepEqual(
+      run.payloads.map((p) => p.provider),
+      ["crossref"],
+    );
+  });
+});
+
+describe("live verification of a connector (ADR-0008 amendment, ADR-0047 decision 6)", () => {
+  const KEYS = { SCOPUS_API_KEY: "k", IEEE_API_KEY: "k", WOS_API_KEY: "k" };
+
+  it("a connector with only recorded-response tests says not verified live, as data, in its coverage entry", async () => {
+    const run = await runDiscovery({
+      query,
+      connectors: [ieee(), wos()],
+      http: recordedHttp({}),
+      credentials: {},
+      now: NOW,
+    });
+    for (const entry of run.coverage) {
+      assert.equal(entry.status, "unavailable");
+      assert.deepEqual(entry.liveCheck, { status: "not_verified_live" });
+    }
+  });
+
+  it("a connector with a recorded live run carries the date of that run", async () => {
+    const run = await runDiscovery({
+      query,
+      connectors: [openalex(), scopus()],
+      http: recordedHttp({
+        "api.openalex.org": ok(OPENALEX_PAGE),
+        "api.elsevier.com": ok(JSON.stringify({ "search-results": { entry: [] } })),
+      }),
+      credentials: KEYS,
+      now: NOW,
+    });
+    for (const entry of run.coverage)
+      assert.deepEqual(entry.liveCheck, { status: "verified_live", date: "2026-10-24" });
+  });
+
+  it("only the providers the repository records as run live have a date", () => {
+    assert.deepEqual(
+      [openalex(), crossref(), ieee(), wos(), scopus()].map((c) => [c.id, c.verifiedLive]),
+      [
+        ["openalex", "2026-10-24"],
+        ["crossref", "2026-10-24"],
+        ["ieee", undefined],
+        ["wos", undefined],
+        ["scopus", "2026-10-24"],
+      ],
+    );
   });
 });

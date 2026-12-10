@@ -836,6 +836,11 @@ const discoverRun = object(
               {
                 returned: int(),
                 detail: str(),
+                /** Whether the connector had been run against the live service, and when (ADR-0008); absent in older runs. */
+                liveCheck: object(
+                  { status: oneOf(["verified_live", "not_verified_live"]) },
+                  { date: str() },
+                ),
                 /** What the search asked this provider for, what was kept, what was left out, and the provider's stated total. */
                 requested: int(),
                 kept: int(),

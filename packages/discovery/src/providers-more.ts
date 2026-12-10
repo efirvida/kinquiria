@@ -61,6 +61,7 @@ export function arxiv(): Connector {
   return {
     id: "arxiv",
     version: "arxiv-connector@1",
+    verifiedLive: "2026-10-24",
     minIntervalMs: 3000,
     translate(query, options) {
       return build(query, arxivDialect, (rendered) => {
@@ -105,6 +106,7 @@ export function semanticScholar(): Connector {
   return {
     id: "semanticscholar",
     version: "semanticscholar-connector@1",
+    verifiedLive: "2026-10-24",
     minIntervalMs: 1100,
     optionalAuth: ["SEMANTIC_SCHOLAR_API_KEY"],
     translate(query, options) {
@@ -170,6 +172,7 @@ export function pubmed(): Connector {
   return {
     id: "pubmed",
     version: "pubmed-connector@1",
+    verifiedLive: "2026-10-24",
     minIntervalMs: 340,
     optionalAuth: ["NCBI_API_KEY"],
     translate(query, options) {
@@ -338,6 +341,7 @@ export function scopus(): Connector {
   return {
     id: "scopus",
     version: "scopus-connector@1",
+    verifiedLive: "2026-10-24",
     minIntervalMs: 500,
     auth: ["SCOPUS_API_KEY"],
     translate(query, options) {

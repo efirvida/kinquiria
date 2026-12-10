@@ -59,9 +59,16 @@ export type CoverageStatus =
   | "unavailable"
   | "budget_exhausted";
 
+/** Whether the connector was ever run against the live service (ADR-0008 amendment, ADR-0047). */
+export type LiveCheck =
+  | { readonly status: "not_verified_live" }
+  | { readonly status: "verified_live"; readonly date: string };
+
 export interface ProviderCoverage {
   readonly provider: string;
   readonly connector: string;
+  /** Never absent: a person must not read an unverified provider's empty answer as "nothing exists". */
+  readonly liveCheck: LiveCheck;
   readonly status: CoverageStatus;
   /** Records kept so far, whatever the status: also when a later page failed or was rate limited. */
   readonly returned?: number;
@@ -119,7 +126,13 @@ export async function runDiscovery(input: {
   const wanted = Math.min(input.options?.limit ?? 25, MAX_WANTED);
   const options = input.options ?? {};
   const credentials = input.credentials ?? {};
-  const base = (connector: Connector) => ({ provider: connector.id, connector: connector.version });
+  const base = (connector: Connector) => ({
+    provider: connector.id,
+    connector: connector.version,
+    liveCheck: (connector.verifiedLive === undefined
+      ? { status: "not_verified_live" }
+      : { status: "verified_live", date: connector.verifiedLive }) as LiveCheck,
+  });
   // A listener that throws never breaks the search it watches.
   const tell = (event: DiscoveryProgress) => {
     try {

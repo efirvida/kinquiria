@@ -24,6 +24,11 @@ export interface Connector {
   /** Credential names used when present (a higher rate limit) and not required. */
   readonly optionalAuth?: readonly string[];
   readonly version: string;
+  /**
+   * Date (YYYY-MM-DD) of a run against the live service that the repository records (odd/tasks).
+   * Absent: only recorded-response tests exist, and the coverage entry says "not verified live".
+   */
+  readonly verifiedLive?: string;
   /** Least time between two of this provider's requests, from its published rate limit. */
   readonly minIntervalMs?: number;
   translate(query: QueryNode, options: SearchOptions): Translation;

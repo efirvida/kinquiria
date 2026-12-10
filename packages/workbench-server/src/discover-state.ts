@@ -306,9 +306,10 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       queries: run.queries.map(({ keys, coverage, ...query }) => ({
         ...query,
         coverage: coverage.map(
-          ({ provider, status, returned, detail, requested, kept, omitted, total }) => ({
+          ({ provider, status, liveCheck, returned, detail, requested, kept, omitted, total }) => ({
             provider,
             status,
+            ...(liveCheck === undefined ? {} : { liveCheck }),
             ...(returned === undefined ? {} : { returned }),
             ...(detail === undefined ? {} : { detail }),
             ...(requested === undefined ? {} : { requested }),

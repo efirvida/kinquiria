@@ -17,6 +17,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
+import type { LiveCheck } from "@kinquiria/discovery";
 import type { ImportFormat, IngestedEntry, IngestedFields } from "@kinquiria/library";
 import { type FieldConflict, mergeFields, mergeFieldsWithConflicts } from "./discover-merge.js";
 import { workspacePath } from "./pdf.js";
@@ -105,6 +106,8 @@ export interface RunQuery {
     readonly status: string;
     /** The connector version that answered. */
     readonly connector?: string;
+    /** Whether the connector had been run against the live service when it answered (ADR-0008); absent in runs kept before 2026-12-10. */
+    readonly liveCheck?: LiveCheck;
     /** What the search asked this provider for. */
     readonly requested?: number;
     /** Records the provider sent. */

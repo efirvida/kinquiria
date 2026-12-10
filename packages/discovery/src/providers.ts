@@ -133,6 +133,7 @@ export function openalex(options: { readonly mailto?: string } = {}): Connector 
   return {
     id: "openalex",
     version: "openalex-connector@1",
+    verifiedLive: "2026-10-24",
     minIntervalMs: 150,
     optionalAuth: ["OPENALEX_API_KEY"],
     translate(query, search) {
@@ -197,6 +198,7 @@ export function crossref(options: { readonly mailto?: string } = {}): Connector 
   return {
     id: "crossref",
     version: "crossref-connector@1",
+    verifiedLive: "2026-10-24",
     minIntervalMs: 100,
     translate(query, search) {
       const parts = conjunction(query);

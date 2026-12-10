@@ -30,6 +30,7 @@ export type {
   DiscoveryPayload,
   DiscoveryProgress,
   DiscoveryRun,
+  LiveCheck,
   ProviderCoverage,
 } from "./discover.js";
 export { runDiscovery } from "./discover.js";
