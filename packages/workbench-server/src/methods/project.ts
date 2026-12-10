@@ -15,6 +15,29 @@ export const projectSession = object(
 );
 
 /**
+ * What this computer has for the first run, read without a project (the Welcome checklist): what was found, never
+ * fetched. Looking runs the programs found with `--version` and reads folders and files; it opens no connection.
+ */
+export const startupReadiness = object({
+  /** The providers that are connected, by name, and where each one's key is kept. */
+  provider: object({
+    connected: array(
+      object({ name: nonEmpty(), keptIn: oneOf(["file", "environment", "none"] as const) }),
+    ),
+  }),
+  pixi: object({ found: bool() }, { path: nonEmpty(), version: nonEmpty() }),
+  /** The isolation commands and kernels run in (bubblewrap on Linux). */
+  sandbox: object({ available: bool() }),
+  /** The way a build would take: LaTeX on the PATH, else the Tectonic the app manages. */
+  tex: object(
+    { found: bool() },
+    { tool: nonEmpty(), version: nonEmpty(), managed: bool(), distribution: nonEmpty() },
+  ),
+  /** The search model (embedding): installed means its files are on this computer. */
+  model: object({ name: nonEmpty(), installed: bool() }),
+});
+
+/**
  * What migrating an old-layout project would do (ADR-0067 d.8), as the person is told before they confirm: what
  * moves, what is rewritten, what is not touched, and what stops it.
  */
@@ -39,6 +62,7 @@ export const projectMigration = object({
 /** Desktop host methods. HTTP remains bound to its explicitly started project. */
 export const PROJECT_METHODS = {
   "project.session": { params: object({}), result: projectSession },
+  "startup.readiness": { params: object({}), result: startupReadiness },
   "project.open": { params: object({ path: nonEmpty() }), result: projectSession },
   "project.create": {
     params: object({ parent: nonEmpty(), name: nonEmpty() }),

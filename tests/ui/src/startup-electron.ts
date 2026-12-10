@@ -8,7 +8,7 @@ const appDir = `${root}packages/workbench-app`;
 const executablePath: string = createRequire(`${appDir}/package.json`)("electron");
 
 /** Isolated HOME/config/registry; credentials are removed by key name, never read or printed. */
-export async function launchStartup(dir: string, registry: string, script?: string): Promise<ElectronApplication> {
+export async function launchStartup(dir: string, registry: string, script?: string, extra: Record<string, string> = {}): Promise<ElectronApplication> {
   const env: Record<string, string> = {};
   for (const key of Object.keys(process.env)) {
     if (/(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|^ANTHROPIC|^OPENAI|^GEMINI|^WORKBENCH_|^KINQUIRIA_HOME)/i.test(key)) continue;
@@ -21,7 +21,7 @@ export async function launchStartup(dir: string, registry: string, script?: stri
       XDG_CACHE_HOME: join(dir, "cache"), XDG_DATA_HOME: join(dir, "data"),
       KINQUIRIA_HOME: join(dir, "global"), WORKBENCH_REGISTRY: registry,
       WORKBENCH_TEST: "1", ELECTRON_DISABLE_SECURITY_WARNINGS: "1",
-      ...(script ? { WORKBENCH_AGENT_SCRIPT: script } : {}) }, timeout: 60_000 });
+      ...(script ? { WORKBENCH_AGENT_SCRIPT: script } : {}), ...extra }, timeout: 60_000 });
 }
 
 /** The native folder dialog answers with a folder: "Open project…" opens the project folder (ADR-0067 d.2). */

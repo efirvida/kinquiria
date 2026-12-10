@@ -80,6 +80,8 @@ interface Options {
   start(path: string, signal: AbortSignal): Promise<ProjectBackend>;
   /** An explicit project that main will open through `restore(path)`: the last project is not offered meanwhile. */
   explicit?: boolean;
+  /** What this computer has for the first run, read with no project open (`startup.readiness`). Absent: the method is unknown. */
+  readiness?(): Promise<Methods["startup.readiness"]["result"]>;
 }
 /** Preparations of one open that may be repeated because the project changed under them. */
 const MAX_PREPARE_ATTEMPTS = 3;
@@ -446,10 +448,14 @@ export function createProjectLifecycle(options: Options) {
   async function host(
     method: string,
     params: Record<string, string>,
-  ): Promise<Session | Migration> {
+  ): Promise<Session | Migration | Methods["startup.readiness"]["result"]> {
     switch (method) {
       case "project.session":
         return session();
+      case "startup.readiness":
+        if (options.readiness === undefined)
+          throw new ProjectError("unknown_method", `unknown method: ${method}`);
+        return options.readiness();
       case "project.cancel":
         generation++;
         candidate?.abort();

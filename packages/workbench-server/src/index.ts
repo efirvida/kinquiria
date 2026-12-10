@@ -17,6 +17,7 @@ export {
 } from "./kernel.js";
 export type { Kernel } from "./notebook.js";
 export * from "./protocol.js";
+export { probeReadiness, type ReadinessOptions, type StartupReadiness } from "./readiness.js";
 export {
   createWorkbenchServer,
   type WorkbenchServer,

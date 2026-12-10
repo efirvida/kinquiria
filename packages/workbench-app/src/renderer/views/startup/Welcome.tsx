@@ -1,10 +1,12 @@
-import { useBridge } from "../../bridge/bridge";
+import { useBridge, useRequest } from "../../bridge/bridge";
 import { PRODUCT_NAME } from "../../product";
+import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Mark } from "../../ui/Mark";
 import { ThemeMenu } from "../../ui/ThemeMenu";
-import { unavailable } from "../../ui/Unavailable";
+import { unavailable, unavailableBecause } from "../../ui/Unavailable";
 import type { StartupState } from "./controller";
+import { readinessSteps, readinessSummary } from "./readiness";
 import { chooseFolder, Recents, type StartupController } from "./StartupDialog";
 
 export function Welcome({
@@ -99,64 +101,7 @@ export function Welcome({
               <h2 className="block-title" id="setup-title">
                 Getting ready
               </h2>
-              <p className="meta" {...unavailable("Setup checklist status")}>
-                Setup status: not yet available.
-              </p>
-              <ul className="steps">
-                <li className="step">
-                  <Icon name="circle-dashed" size="lg" className="step-ico" />
-                  <div className="step-body">
-                    <p className="step-title">Connect a model provider</p>
-                    <p className="meta">
-                      Provider setup status: not yet available without an open project.
-                    </p>
-                  </div>
-                </li>
-                <li className="step">
-                  <Icon name="circle-dashed" size="lg" className="step-ico" />
-                  <div className="step-body">
-                    <p className="step-title">Base environment: Python 3.12, R 4.4</p>
-                    <p className="meta">Base environment installation: not yet available.</p>
-                    <div className="step-progress">
-                      <span
-                        className="progress"
-                        role="progressbar"
-                        aria-label="Base environment setup"
-                        aria-disabled="true"
-                        aria-description="Base environment installation: not yet available"
-                      >
-                        <span />
-                      </span>
-                    </div>
-                  </div>
-                </li>
-                <li className="step">
-                  <Icon name="circle-dashed" size="lg" className="step-ico" />
-                  <div className="step-body">
-                    <p className="step-title">Sandbox: bubblewrap found</p>
-                    <p className="meta">
-                      Sandbox status: not yet available without an open project.
-                    </p>
-                  </div>
-                </li>
-                <li className="step is-optional">
-                  <Icon name="circle-dashed" size="lg" className="step-ico" />
-                  <div className="step-body">
-                    <p className="step-title">
-                      Optional: TeX Live for documents that need <code>--shell-escape</code>
-                    </p>
-                    <p className="meta">TeX Live installation: not yet available.</p>
-                    <button
-                      className="btn btn-sm step-action"
-                      type="button"
-                      {...unavailable("TeX Live installation")}
-                    >
-                      <Icon name="download" />
-                      Install…
-                    </button>
-                  </div>
-                </li>
-              </ul>
+              <Checklist />
             </aside>
           </div>
         </div>
@@ -184,5 +129,74 @@ export function Welcome({
         </div>
       </footer>
     </div>
+  );
+}
+
+/** The first-run checklist, read from this computer with no project open: what was found, never fetched. */
+function Checklist() {
+  const found = useRequest("startup.readiness", {});
+  if (found.data === undefined)
+    return (
+      <p className="meta" role={found.error === undefined ? "status" : "alert"}>
+        {found.error === undefined
+          ? "Looking at this computer…"
+          : `This computer could not be looked at: ${found.error}`}
+      </p>
+    );
+  const steps = readinessSteps(found.data);
+  return (
+    <>
+      <p className="meta">{readinessSummary(steps)}</p>
+      <ul className="steps">
+        {steps.map((step) => (
+          <li
+            key={step.id}
+            className={`step${step.done ? " is-done" : ""}${step.optional ? " is-optional" : ""}`}
+          >
+            <Icon
+              name={step.done ? "check-circle" : "circle-dashed"}
+              size="lg"
+              className="step-ico"
+            />
+            <div className="step-body">
+              <p className="step-title">
+                {step.title}
+                <span className="sr-only">
+                  {step.done ? " (done)" : step.optional ? " (not found)" : " (not done)"}
+                </span>
+              </p>
+              <p className="meta">
+                {step.meta}
+                {step.tag !== undefined && <span className="tag">{step.tag}</span>}
+              </p>
+              {step.action !== undefined && (
+                <button
+                  className="btn btn-sm step-action"
+                  type="button"
+                  aria-disabled="true"
+                  title={unavailableBecause(step.action.because)}
+                >
+                  <Icon name="download" />
+                  {step.action.label}
+                </button>
+              )}
+              {step.setting !== undefined && (
+                <p className="meta step-where">
+                  Change it in{" "}
+                  <a
+                    href={HREF[step.setting.route]}
+                    aria-disabled="true"
+                    title="Open a project first: Settings needs one"
+                    onClick={(e) => e.preventDefault()}
+                  >
+                    {step.setting.label}
+                  </a>
+                </p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

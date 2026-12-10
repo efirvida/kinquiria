@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -234,6 +234,15 @@ async function start(): Promise<void> {
     registry: registryPath(),
     start: (path, signal) => startProjectServer(path, signal, window),
     explicit: projectDir !== undefined,
+    // The first-run checklist reads the same folders a project server would be given.
+    readiness: async () => {
+      const { probeReadiness } = await import("@kinquiria/workbench-server");
+      const dataDir = dirname(registryPath());
+      return probeReadiness({
+        dataDir,
+        configDir: process.env.WORKBENCH_REGISTRY ? dataDir : appConfigDirectory(),
+      });
+    },
   });
   // Closing the window, or quitting, with unsaved text asks the page first (ADR-0066 settlement 4): the page reports how many
   // files hold unsaved text, a close with some is held, and the window closes when the page answers `window.close`.

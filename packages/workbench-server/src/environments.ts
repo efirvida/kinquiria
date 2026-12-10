@@ -67,6 +67,33 @@ export interface PixiInfo {
   readonly reason?: string;
 }
 
+/**
+ * Where pixi is: `KINQUIRIA_PIXI`, the folder pixi's own installer uses, then the PATH. Read-only: it asks the
+ * program found for its version and nothing else, and downloads nothing.
+ */
+export async function findPixi(where: {
+  readonly env: NodeJS.ProcessEnv;
+  readonly home: string;
+  readonly platform: NodeJS.Platform | string;
+  readonly exec: Exec;
+}): Promise<PixiInfo> {
+  const { env, home, platform, exec } = where;
+  const binary = platform === "win32" ? "pixi.exe" : "pixi";
+  const candidates = [
+    env.KINQUIRIA_PIXI,
+    join(home, ".pixi", "bin", binary),
+    ...(env.PATH ?? "").split(delimiter).map((dir) => (dir === "" ? "" : join(dir, binary))),
+  ].filter((path): path is string => path !== undefined && path !== "" && existsSync(path));
+  for (const path of candidates) {
+    const answer = await exec(path, ["--version"]);
+    if (answer.code === 0) {
+      const version = answer.stdout.trim().replace(/^pixi\s+/, "");
+      return { found: true, path, ...(version === "" ? {} : { version }) };
+    }
+  }
+  return { found: false, reason: "pixi was not found: install it, then check again" };
+}
+
 export interface EnvironmentSummary {
   readonly name: string;
   /** The environment exists and has its interpreter. */
@@ -156,28 +183,10 @@ export function createEnvironments(options: EnvironmentsOptions) {
   const dirOf = (name: string) => join(root, name);
   const prefixOf = (name: string) => join(dirOf(name), ".pixi", "envs", "default");
   const interpreterOf = (name: string) => pythonPath(prefixOf(name), platform);
-  const pixiBinary = platform === "win32" ? "pixi.exe" : "pixi";
 
-  /** Where pixi is: `KINQUIRIA_PIXI`, the folder pixi's own installer uses, then the PATH. */
   async function locatePixi(force = false): Promise<PixiInfo> {
     if (pixiInfo?.found === true && !force) return pixiInfo;
-    const candidates = [
-      env.KINQUIRIA_PIXI,
-      join(home, ".pixi", "bin", pixiBinary),
-      ...(env.PATH ?? "").split(delimiter).map((dir) => (dir === "" ? "" : join(dir, pixiBinary))),
-    ].filter((path): path is string => path !== undefined && path !== "" && existsSync(path));
-    for (const path of candidates) {
-      const answer = await exec(path, ["--version"]);
-      if (answer.code === 0) {
-        const version = answer.stdout.trim().replace(/^pixi\s+/, "");
-        pixiInfo = { found: true, path, ...(version === "" ? {} : { version }) };
-        return pixiInfo;
-      }
-    }
-    pixiInfo = {
-      found: false,
-      reason: "pixi was not found: install it, then check again",
-    };
+    pixiInfo = await findPixi({ env, home, platform, exec });
     return pixiInfo;
   }
 
