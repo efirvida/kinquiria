@@ -1,0 +1,50 @@
+/* PDF pages follow the theme (reader-dark-pages.html, agent draft, ADR-0071 decisions 9 to 14). Loaded after the owner's stylesheets.
+   Tokens only; no colours of its own; nothing of the owner's pages is restyled except what a page draws in a dark theme with the choice "theme". */
+
+/* A state that is not the current one is not drawn, and a chrome that is not the current one is not drawn. */
+[data-a][hidden], [data-app][hidden] { display: none !important; }
+
+/* The page's own colours, kept: a figure resets the page tokens to these, so what is inside a figure is never recoloured (decision 10). */
+:root { --own-paper: var(--pdf-paper); --own-ink: var(--pdf-ink); --own-muted: var(--pdf-muted); --own-rule: var(--pdf-rule); --own-fill: var(--pdf-fill); }
+.pdf-fig, .rd-fig { --pdf-paper: var(--own-paper); --pdf-ink: var(--own-ink); --pdf-muted: var(--own-muted); --pdf-rule: var(--own-rule); --pdf-fill: var(--own-fill); }
+
+/* The control in the head of a PDF: pressed shows the document's colours (the pressed look of #net-max in library.css). */
+.pg-toggle[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }
+
+/* Figures of the reader's page (Figure 5, Figure 3), drawn like .rd-table */
+.rd-fig { margin: 1em 0 0; }
+.rd-fig-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.rd-fig svg { display: block; width: 100%; height: auto; }
+.rd-fig figcaption { margin-top: 0.5em; font-size: 0.94em; }
+.rd-fig-line svg { background: var(--pdf-paper); color: var(--pdf-ink); }
+
+/* #theme: the page is clean; the note card is the state of #highlights. */
+html[data-state="theme"] #note-view, html[data-state="original"] #note-view, html[data-state="inline-drawing"] #note-view { display: none !important; }
+
+/* The preview of settings-appearance.css takes its colours from tokens its script writes on the preview's style attribute. They are named here with the
+   theme's own tokens as defaults, so that the stylesheet resolves in this page before the script runs (the owner's page does not define them in a file). */
+:root {
+  --pv-bg: var(--surface); --pv-fg: var(--ink); --pv-ln: var(--ink-faint); --pv-com: var(--syn-comment); --pv-cmd: var(--syn-cmd);
+  --pv-math: var(--syn-math); --pv-str: var(--ink); --pv-num: var(--ink); --pv-fn: var(--ink); --pv-ty: var(--ink);
+}
+
+/* A dark theme with the choice "theme": the page takes the theme's background and text colours, and the rules that belong to the text
+   (table rules, the fraction bar, the running head). Highlights: the colour at 20 % over the page, with its pastel as the underline. */
+:root[data-pages="theme"][data-theme="dark"] .pdf-page {
+  --pdf-paper: var(--surface); --pdf-ink: var(--ink); --pdf-muted: var(--ink-muted); --pdf-rule: var(--border-strong); --pdf-fill: var(--sunken);
+}
+:root[data-pages="theme"][data-theme="dark"] .rd-page .hl-person, :root[data-pages="theme"][data-theme="dark"] .rd-page .hl-yellow { background: color-mix(in srgb, var(--hl-yellow) 20%, var(--surface)); box-shadow: inset 0 -1.5px 0 var(--hl-yellow); }
+:root[data-pages="theme"][data-theme="dark"] .rd-page .hl-green { background: color-mix(in srgb, var(--hl-green) 20%, var(--surface)); box-shadow: inset 0 -1.5px 0 var(--hl-green); }
+:root[data-pages="theme"][data-theme="dark"] .rd-page .hl-blue { background: color-mix(in srgb, var(--hl-blue) 20%, var(--surface)); box-shadow: inset 0 -1.5px 0 var(--hl-blue); }
+:root[data-pages="theme"][data-theme="dark"] .rd-page .hl-pink { background: color-mix(in srgb, var(--hl-pink) 20%, var(--surface)); box-shadow: inset 0 -1.5px 0 var(--hl-pink); }
+:root[data-pages="theme"][data-theme="dark"] .rd-page .hl-orange { background: color-mix(in srgb, var(--hl-orange) 20%, var(--surface)); box-shadow: inset 0 -1.5px 0 var(--hl-orange); }
+@media (prefers-color-scheme: dark) {
+:root[data-pages="theme"]:not([data-theme]) .pdf-page {
+    --pdf-paper: var(--surface); --pdf-ink: var(--ink); --pdf-muted: var(--ink-muted); --pdf-rule: var(--border-strong); --pdf-fill: var(--sunken);
+  }
+  :root[data-pages="theme"]:not([data-theme]) .rd-page .hl-person, :root[data-pages="theme"]:not([data-theme]) .rd-page .hl-yellow { background: color-mix(in srgb, var(--hl-yellow) 20%, var(--surface)); box-shadow: inset 0 -1.5px 0 var(--hl-yellow); }
+  :root[data-pages="theme"]:not([data-theme]) .rd-page .hl-green { background: color-mix(in srgb, var(--hl-green) 20%, var(--surface)); box-shadow: inset 0 -1.5px 0 var(--hl-green); }
+  :root[data-pages="theme"]:not([data-theme]) .rd-page .hl-blue { background: color-mix(in srgb, var(--hl-blue) 20%, var(--surface)); box-shadow: inset 0 -1.5px 0 var(--hl-blue); }
+  :root[data-pages="theme"]:not([data-theme]) .rd-page .hl-pink { background: color-mix(in srgb, var(--hl-pink) 20%, var(--surface)); box-shadow: inset 0 -1.5px 0 var(--hl-pink); }
+  :root[data-pages="theme"]:not([data-theme]) .rd-page .hl-orange { background: color-mix(in srgb, var(--hl-orange) 20%, var(--surface)); box-shadow: inset 0 -1.5px 0 var(--hl-orange); }
+}

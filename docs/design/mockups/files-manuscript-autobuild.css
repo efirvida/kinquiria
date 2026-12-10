@@ -1,0 +1,13 @@
+/* The manuscript builds by itself (files-manuscript-autobuild.html, agent draft, ADR-0071). Loaded after files-manuscript-build.css.
+   Tokens only; no colours of its own; nothing of the owner's pages is restyled. */
+
+/* A state that is not the current one is not drawn, and a chrome that is not the current one is not drawn. */
+[data-a][hidden], [data-app][hidden] { display: none !important; }
+
+/* The switch "Build automatically" at the right end of the tab bar (.tabbar-end, as manuscript.html puts Build PDF): the app's .switch,
+   a label and the short sentence under it. The viewer head has no room for it. */
+.ab-switch { display: flex; align-items: center; gap: var(--s-2); flex: none; }
+.ab-switch .ab-label { font-size: var(--text-sm); font-weight: 600; line-height: 1.25; color: var(--ink); white-space: nowrap; }
+.ab-switch .ab-note { margin: 0; font-size: var(--text-xs); line-height: 1.25; color: var(--ink); white-space: nowrap; }
+.ab-switch .switch { cursor: pointer; }
+.ab-switch .switch[aria-disabled="true"] { opacity: 0.6; cursor: default; }
