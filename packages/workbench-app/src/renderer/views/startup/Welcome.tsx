@@ -137,7 +137,7 @@ function Checklist() {
   const found = useRequest("startup.readiness", {});
   if (found.data === undefined)
     return (
-      <p className="meta" role={found.error === undefined ? "status" : "alert"}>
+      <p className="meta" role={found.error === undefined ? undefined : "alert"}>
         {found.error === undefined
           ? "Looking at this computer…"
           : `This computer could not be looked at: ${found.error}`}
