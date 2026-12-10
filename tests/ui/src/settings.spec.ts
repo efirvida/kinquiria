@@ -194,6 +194,35 @@ test("Source credentials are global, an environment variable stores only its nam
   }).toBe(false);
 });
 
+test("OpenAlex without a key says in words that it works unsigned, with a key says Key set, and never shows the key", async ({ page, app }) => {
+  const KEY = "oa-never-shown-0123456789abcdef";
+  await openApp(page, app, "#/settings/sources");
+  await expect(page.getByRole("heading", { name: "Literature connectors" })).toBeVisible({ timeout: 5000 });
+  const row = () => page.getByRole("row", { name: /^OpenAlex/ });
+  // ADR-0066 s.6 and settings-sources.html: Key optional, Active, "works without a key".
+  await expect(row()).toContainText("Key optional");
+  await expect(row().locator(".st")).toHaveText("Active");
+  await expect(row().getByText("works without a key", { exact: true })).toBeVisible();
+  await expect(row().getByRole("button", { name: "Set key…", exact: true })).toBeVisible();
+  // A key typed in the box: the state follows the fact, the words about working without one go, the key is not printed.
+  await row().getByRole("button", { name: "Set key…", exact: true }).click();
+  await page.getByRole("row", { name: /^Key for OpenAlex/ }).getByLabel("API key").fill(KEY);
+  await page.getByRole("row", { name: /^Key for OpenAlex/ }).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(row().locator(".st")).toHaveText("Key set");
+  await expect(row().getByText("works without a key")).toHaveCount(0);
+  await expect(row().getByRole("button", { name: "Replace key…", exact: true })).toBeVisible();
+  expect(await page.content()).not.toContain(KEY);
+  await page.evaluate(() => document.fonts.ready);
+  // Removing it says it again.
+  await row().getByRole("button", { name: "Replace key…", exact: true }).click();
+  await page.getByRole("row", { name: /^Key for OpenAlex/ }).getByRole("button", { name: "Remove key", exact: true }).click();
+  await expect(row().locator(".st")).toHaveText("Active");
+  await expect(row().getByText("works without a key", { exact: true })).toBeVisible();
+  const list = (await app.call("sources.credentials.list", {})) as { credentials: { name: string; set: boolean }[] };
+  expect(list.credentials.find((c) => c.name === "OPENALEX_API_KEY")?.set).toBe(false);
+  expect(JSON.stringify(list)).not.toContain(KEY);
+});
+
 test("a project override of a non-secret setting is marked, and removing it restores the default", async ({ page, app }) => {
   await openApp(page, app, "#/settings/tools");
   const toggle = page.getByRole("switch", { name: "Use PyPI", exact: true });
