@@ -1,0 +1,41 @@
+/* The review states of the manuscript viewer (files-manuscript-review.html). Loaded after files-manuscript.css and manuscript-editor.css.
+   Tokens only; no colours of its own. It adds no look of its own: it holds the editor theme rules that manuscript-editor.js keeps in
+   EditorView.theme (copied, with the same values), and the places where a static state puts what the editor places at run time. */
+
+/* A state that is not the current one is not drawn: the display rules of the owner's classes must not win over [hidden]. */
+[data-s][hidden], [data-s-hide][hidden] { display: none !important; }
+
+/* ---------- The "+" and the margin markers, in the line-number cell (the editor has a margin gutter of its own) ---------- */
+.code-line .ln > .add-comment { left: 28px; top: 1px; }
+.code-line .ln > .cm-margin { position: absolute; left: -4px; top: 0; height: 100%; }
+
+/* ---------- A block widget row: the agent's ghost fills the line's cell, like a CodeMirror block widget ---------- */
+.code-line .lc.has-ghost { padding: 0; white-space: normal; }
+
+/* ---------- Editor theme rules of manuscript-editor.js (EditorView.theme), same values ---------- */
+.pane-body.cm-focused { box-shadow: inset 0 0 0 2px var(--primary); }
+.cm-selectionBackground { background-color: color-mix(in srgb, var(--primary) 28%, transparent); }
+.cm-pending { background-color: color-mix(in srgb, var(--primary) 28%, transparent); border-radius: 2px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent); }
+.cm-note-anchor {
+  background-color: color-mix(in srgb, var(--ink-muted) 10%, transparent);
+  text-decoration: underline dashed 1px var(--ink-muted); text-underline-offset: 3px;
+}
+.cm-tooltip {
+  position: fixed; z-index: 500; display: block; padding: 0; margin: 0;
+  background-color: var(--surface); color: var(--ink); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control); box-shadow: var(--shadow-float);
+  font: var(--text-sm) / var(--leading-ui) var(--font-sans);
+}
+.cm-tooltip-lint { max-width: 280px; overflow: hidden; padding: 0; margin: 0; list-style: none; }
+.cm-diagnostic { display: block; padding: 6px var(--s-2); margin-left: 0; line-height: 1.4; white-space: normal; border-left: 3px solid var(--border-strong); }
+.cm-diagnostic-warning { border-left-color: var(--inconclusive); }
+.cm-diagnosticSource { display: block; margin-top: 2px; color: var(--ink-muted); font-size: var(--text-xs); }
+.cm-diagnosticAction {
+  display: inline-block; margin: 6px 6px 0 0; padding: 0 var(--s-2); height: 22px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control); background-color: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
+}
+.cm-diagnosticAction:first-of-type { border-color: var(--primary); background-color: var(--primary-soft); color: var(--primary); font-weight: 500; }
+
+/* ---------- Where the two floating things are in this layout (the editor computes these at run time) ---------- */
+.note-pop { left: 416px; top: 277.5px; }
+.cm-tooltip { left: 440px; top: 569.4px; }
