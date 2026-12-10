@@ -15,6 +15,7 @@ import {
   parseAnnotation,
   quoteOf,
   readAnchor,
+  REANCHOR_MAX_PAGE_SHIFT,
   readTagsField,
   reanchor,
   slugOf,
@@ -195,6 +196,43 @@ test("the same asset stays anchored; a new asset finds the quote on its page, el
 test("whitespace differences between revisions do not hide a quote", () => {
   const text = (p: number) => (p === 3 ? PAGE.replace(/ /g, "  \n") : undefined);
   assert.deepEqual(reanchor(anchor, B, text, 3), { state: "moved", page: 3, samePage: true });
+});
+
+test("a quote found more than once, or far from its old page, needs review and is never moved (ADR-0006, ADR-0056 amendment)", () => {
+  assert.equal(REANCHOR_MAX_PAGE_SHIFT, 3);
+  const at = (pages: Record<number, string>) => (p: number) => pages[p];
+  // twice on its own page: nothing chooses between the two
+  assert.deepEqual(reanchor(anchor, B, at({ 3: `${PAGE} and again ${PAGE}` }), 4), {
+    state: "needs-review",
+    page: 3,
+    reason: "found-more-than-once",
+    matches: 2,
+  });
+  // once on its own page and once on another: still more than once, the nearer is offered
+  assert.deepEqual(reanchor(anchor, B, at({ 3: PAGE, 4: PAGE }), 4), {
+    state: "needs-review",
+    page: 3,
+    reason: "found-more-than-once",
+    matches: 2,
+  });
+  // once, but more than the limit away from page 3
+  assert.deepEqual(reanchor(anchor, B, at({ [3 + REANCHOR_MAX_PAGE_SHIFT + 1]: PAGE }), 10), {
+    state: "needs-review",
+    page: 3 + REANCHOR_MAX_PAGE_SHIFT + 1,
+    reason: "far-from-old-position",
+    matches: 1,
+  });
+  // once, exactly at the limit: moved, as before
+  assert.deepEqual(reanchor(anchor, B, at({ [3 + REANCHOR_MAX_PAGE_SHIFT]: PAGE }), 10), {
+    state: "moved",
+    page: 3 + REANCHOR_MAX_PAGE_SHIFT,
+    samePage: false,
+  });
+  // a count that crosses the same page twice still goes by the quote, whatever the whitespace
+  assert.equal(
+    reanchor(anchor, B, at({ 3: `${PAGE}\n\n${PAGE.replace(/ /g, "  ")}` }), 4).state,
+    "needs-review",
+  );
 });
 
 test("slugs are short file-name stems", () => {

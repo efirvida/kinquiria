@@ -98,4 +98,6 @@ Refines locator validity in ADR-0001 without changing its four dimensions or out
 2. A quote that matches more than one place and has no structural address to choose between them is `inconclusive`, never `pass` and never "moved" (the PDF reader's re-anchoring, ADR-0056, takes the same rule).
 3. `inconclusive` is a visible item for the person to review, never drawn as a pass.
 
+**Built 2026-12-10 (items 1 and 2):** `packages/core/src/locator.ts` names the match `quote-match@1` (`QUOTE_MATCH_VERSION`, `QUOTE_MATCH_THRESHOLD` = 1) and every validity result carries it; a quote found more than once with no address to choose is `inconclusive` (`packages/harness/src/pdf.ts`). The review assumed a fuzzy threshold; there was none: the comparison is exact after normalization, and the constant says so. A fuzzy match would be a later version. Not built: showing a result of an older version as not current (the check record has no field for it), and item 3 in the interface.
+
 Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

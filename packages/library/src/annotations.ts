@@ -8,7 +8,13 @@
  * `AnnotationRecord` the relocation code works on. There is no other format: a file that is not such a note
  * is not an annotation.
  */
-import { formatNote, type Note, parseNote, type Reference } from "@kinquiria/core/notes";
+import {
+  countQuoteMatches,
+  formatNote,
+  type Note,
+  parseNote,
+  type Reference,
+} from "@kinquiria/core/notes";
 
 export const ANNOTATION_KINDS = ["highlight", "note"] as const;
 export type AnnotationKind = (typeof ANNOTATION_KINDS)[number];
@@ -370,22 +376,34 @@ export function slugOf(text: string): string {
 export type Placement =
   | { readonly state: "anchored"; readonly page: number }
   | { readonly state: "moved"; readonly page: number; readonly samePage: boolean }
+  /**
+   * The quote is there but the place is not certain (ADR-0006, ADR-0056 amendment 2026-12-10): it is found
+   * more than once, or far from its old page. `page` is the nearest place it was found, to look at first;
+   * `matches` is how many places it was found in. A person decides; nothing is moved.
+   */
+  | {
+      readonly state: "needs-review";
+      readonly page: number;
+      readonly reason: "found-more-than-once" | "far-from-old-position";
+      readonly matches: number;
+    }
   | { readonly state: "unresolved" };
 
-const norm = (text: string) => text.replace(/\s+/g, " ").trim();
-
-/** Where in `text` the quote is, preferring the place whose prefix and suffix agree. */
-function locate(text: string, quote: TextQuoteSelector): boolean {
-  const haystack = norm(text);
-  const exact = norm(quote.exact);
-  if (exact === "") return false;
-  return haystack.includes(exact);
-}
+/**
+ * How many pages from its old page a quote may be found and still count as moved. A page added before it (a
+ * cover, a table of contents, a longer abstract) shifts a passage by a few pages; further than that the same
+ * words more likely belong to another passage, and a wrong silent move costs more than a review. Three is the
+ * most a front-matter change usually adds; it is a limit on pages, as the annotation keeps no position within
+ * its page.
+ */
+export const REANCHOR_MAX_PAGE_SHIFT = 3;
 
 /**
  * Find an annotation of another revision in this one. An annotation whose asset is the open one is
- * `anchored`. Otherwise its quote is searched on its page, then on every other page; one that is
- * found nowhere is `unresolved`. It is never dropped (ADR-0056 decision 3).
+ * `anchored`. Otherwise its quote is searched on every page, with the quote match of the locator check
+ * (`quote-match@1` of `@kinquiria/core`, see `countQuoteMatches`): found once, within {@link REANCHOR_MAX_PAGE_SHIFT} pages of its old page, it is
+ * `moved`; found more than once, or once but farther, it `needs-review`; found nowhere it is `unresolved`.
+ * It is never dropped (ADR-0056 decision 3).
  */
 export function reanchor(
   anchor: PdfAnchor,
@@ -396,16 +414,23 @@ export function reanchor(
   if (anchor.asset === openAsset) return { state: "anchored", page: anchor.page };
   const quote = quoteOf(anchor);
   if (quote === undefined) return { state: "unresolved" };
-  const own = pageText(anchor.page);
-  if (own !== undefined && locate(own, quote))
-    return { state: "moved", page: anchor.page, samePage: true };
   // Nearest pages first: a page inserted before shifts everything by a few.
-  const order = Array.from({ length: pages }, (_, i) => i + 1)
-    .filter((page) => page !== anchor.page)
-    .sort((a, b) => Math.abs(a - anchor.page) - Math.abs(b - anchor.page) || a - b);
+  const order = Array.from({ length: pages }, (_, i) => i + 1).sort(
+    (a, b) => Math.abs(a - anchor.page) - Math.abs(b - anchor.page) || a - b,
+  );
+  let matches = 0;
+  let nearest: number | undefined;
   for (const page of order) {
     const text = pageText(page);
-    if (text !== undefined && locate(text, quote)) return { state: "moved", page, samePage: false };
+    const here = text === undefined ? 0 : countQuoteMatches(text, quote.exact);
+    if (here === 0) continue;
+    matches += here;
+    nearest ??= page;
   }
-  return { state: "unresolved" };
+  if (nearest === undefined) return { state: "unresolved" };
+  if (matches > 1)
+    return { state: "needs-review", page: nearest, reason: "found-more-than-once", matches };
+  if (Math.abs(nearest - anchor.page) > REANCHOR_MAX_PAGE_SHIFT)
+    return { state: "needs-review", page: nearest, reason: "far-from-old-position", matches };
+  return { state: "moved", page: nearest, samePage: nearest === anchor.page };
 }

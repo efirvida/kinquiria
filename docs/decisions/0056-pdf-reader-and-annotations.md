@@ -127,11 +127,11 @@ A note made in the reader takes tags as ADR-0030 decisions 2 to 5 describe: one 
 
 **Accepted.** Corrections: the notes folder is `.kinquiria/notes/` (ADR-0067), not the project's `notes/`. "The CSP is unchanged" is not exact: the renderer's policy has `style-src 'self' 'unsafe-inline'`. The timing on a 50 MB file is still not measured.
 
-**Decided by the owner (2026-12-10):** the front matter is `reference:`, as ADR-0063 decision 11 says. To build: `packages/library/src/annotations.ts` writes `reference:`, still reads `ref` and `file`, and rewrites an old note to the new form when it next saves it; a test covers a note of each form.
+**Corrected (2026-12-10, the same day):** this review first said that an annotation's front matter (`ref`, `file`) disagreed with ADR-0063 decision 11 (`reference: R-<id>`), and the owner was asked to choose. The question was wrong. ADR-0063's own amendment of 2026-11-04 ("a note and a reference are one model") replaced decision 11: the note's front matter is the reference, and no `reference:` key exists. `packages/library/src/annotations.ts` already writes that form through `formatNote`, with the source and the file inside `anchor.target`. There is nothing to change and nothing to migrate.
 
 **Changes to the decision, to build:**
 1. Deleting an annotation that a manuscript, a map or a claim uses is refused with the list of uses, as ADR-0058 does for a reference.
-2. Re-anchoring by quote: when the quote is found more than once, or far from its old position, the result is "needs review", not "moved" (ADR-0006, amendment of this date).
+2. Re-anchoring by quote: when the quote is found more than once, or far from its old position, the result is "needs review", not "moved" (ADR-0006, amendment of this date). **Built 2026-12-10** in `packages/library/src/annotations.ts` (`reanchor` answers `needs-review` with its reason; far is more than `REANCHOR_MAX_PAGE_SHIFT` = 3 pages, since an annotation keeps no position inside a page). Not built: the reader draws nothing for that state yet (`views/reader/ReaderAnnotations.tsx`); it needs a mockup.
 3. After a PDF is replaced, the reader says how many annotations are not current and offers to re-anchor them together.
 
 Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Locator } from "./locator.js";
 import {
+  countQuoteMatches,
   decideLocatorValidity,
   FRAGMENT_SPEC,
   PDF_FRAGMENT_SPEC,
+  QUOTE_MATCH_THRESHOLD,
+  QUOTE_MATCH_VERSION,
   validateLocator,
 } from "./locator.js";
 
@@ -263,5 +266,50 @@ describe("decideLocatorValidity (ADR-0006)", () => {
     const decision = decideLocatorValidity({ ...resolved, quote: "absent" });
     assert.equal(decision.outcome, "pass");
     assert.deepEqual(decision.limitations, ["structural only: no quote supplied"]);
+  });
+
+  it("is inconclusive, never pass and never fail, when the quote matches more than one place the address cannot choose between", () => {
+    const decision = decideLocatorValidity({ ...resolved, quote: "ambiguous" });
+    assert.equal(decision.outcome, "inconclusive");
+    assert.match(decision.reason, /more than one place/);
+  });
+
+  it("an unresolved address still fails when the quote is ambiguous: the address is wrong whatever the quote says", () => {
+    const decision = decideLocatorValidity({
+      ...resolved,
+      structureResolves: false,
+      quote: "ambiguous",
+    });
+    assert.equal(decision.outcome, "fail");
+  });
+
+  it("every result carries the version of the quote match it was decided with, in every branch", () => {
+    const observations = [
+      { ...resolved, attempted: false, quote: "absent" },
+      { ...resolved, assetAvailable: false, quote: "absent" },
+      { ...resolved, structureResolves: false, quote: "absent" },
+      ...(["absent", "in-region", "elsewhere", "nowhere", "ambiguous"] as const).map((quote) => ({
+        ...resolved,
+        quote,
+      })),
+    ] as const;
+    for (const observation of observations) {
+      assert.equal(decideLocatorValidity(observation).quoteMatch, QUOTE_MATCH_VERSION);
+    }
+  });
+});
+
+describe("the quote match (ADR-0006 amendment 2026-12-10)", () => {
+  it("has a named, versioned threshold; version 1 is the exact comparison after normalization", () => {
+    assert.equal(QUOTE_MATCH_VERSION, "quote-match@1");
+    assert.equal(QUOTE_MATCH_THRESHOLD, 1);
+  });
+
+  it("counts the places a quote is found, ignoring runs of whitespace and the Unicode form", () => {
+    assert.equal(countQuoteMatches("a b c", "x"), 0);
+    assert.equal(countQuoteMatches("the  cat\nsat. The cat", "the cat"), 1);
+    assert.equal(countQuoteMatches("the cat and the cat", "the cat"), 2);
+    assert.equal(countQuoteMatches("ﬁt \u00a0 fit", "fit"), 2);
+    assert.equal(countQuoteMatches("anything", "  "), 0);
   });
 });

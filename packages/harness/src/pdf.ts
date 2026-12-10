@@ -15,10 +15,13 @@ import {
 } from "node:fs";
 import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
+  countQuoteMatches,
   decideLocatorValidity,
   type Locator,
   type LocatorDecision,
   PDF_FRAGMENT_SPEC,
+  QUOTE_MATCH_VERSION,
+  type QuoteObservation,
   validateLocator,
 } from "@kinquiria/core";
 import { type TreeMark, treeMark, unchanged } from "@kinquiria/core/tree-watch";
@@ -369,9 +372,6 @@ export async function readPdf(request: PdfRequest): Promise<PdfText> {
   signal.throwIfAborted();
   return { assetId: pdfHash(bytes), pageCount, pages, selected };
 }
-function normalized(text: string): string {
-  return text.normalize("NFKC").replace(/\s+/gu, " ").trim();
-}
 /** Page text verifies page-only addresses, never region/position/prefix semantics. */
 export function checkPdfLocator(
   locator: Locator,
@@ -380,7 +380,12 @@ export function checkPdfLocator(
 ): LocatorDecision {
   const reader = options.reader ?? pdf.reader ?? "poppler";
   if (validateLocator(locator).length)
-    return { outcome: "fail", reason: "invalid locator structure", limitations: [] };
+    return {
+      outcome: "fail",
+      reason: "invalid locator structure",
+      limitations: [],
+      quoteMatch: QUOTE_MATCH_VERSION,
+    };
   const fragments = locator.selectors.filter((s) => s.type === "FragmentSelector");
   const quotes = locator.selectors.filter((s) => s.type === "TextQuoteSelector");
   const fragment = fragments[0];
@@ -400,18 +405,27 @@ export function checkPdfLocator(
       reason:
         "unsupported selector: only one page-only PDF fragment and optional exact quote can be checked",
       limitations: ["no region, position, prefix or suffix verification"],
+      quoteMatch: QUOTE_MATCH_VERSION,
     };
   const page = Number(fragment.value.slice(5));
   const exact = quotes[0]?.exact;
   const addressed = pdf.pages.find((p) => p.page === page);
-  const quote =
+  const ownMatches =
+    exact === undefined || !addressed ? 0 : countQuoteMatches(addressed.text, exact);
+  const otherPages = exact === undefined ? [] : pdf.pages.filter((p) => p !== addressed);
+  // The page-only address chooses the page, not a place in it: twice on it, or in several other places
+  // with none on it, leaves nothing to choose between (ADR-0006, amendment 2026-12-10).
+  const elsewhere = otherPages.reduce((sum, p) => sum + countQuoteMatches(p.text, exact ?? ""), 0);
+  const quote: QuoteObservation =
     exact === undefined
       ? "absent"
-      : addressed && normalized(addressed.text).includes(normalized(exact))
+      : ownMatches === 1
         ? "in-region"
-        : pdf.pages.some((p) => normalized(p.text).includes(normalized(exact)))
-          ? "elsewhere"
-          : "nowhere";
+        : ownMatches > 1 || elsewhere > 1
+          ? "ambiguous"
+          : elsewhere === 1
+            ? "elsewhere"
+            : "nowhere";
   const decision = decideLocatorValidity({
     attempted: true,
     assetAvailable: true,

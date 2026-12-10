@@ -207,8 +207,38 @@ export function validateLocator(value: unknown): readonly ValidationProblem[] {
   return problems;
 }
 
-/** Where a fuzzy quote search found the payload. `absent` means no quote was supplied. */
-export type QuoteObservation = "absent" | "in-region" | "elsewhere" | "nowhere";
+/**
+ * The quote match (ADR-0006, amendment 2026-12-10). The version names the procedure AND its threshold, so a
+ * validity result made with an older one can be shown as not current, as a check is (ADR-0001). Change the
+ * threshold only together with the version.
+ */
+export const QUOTE_MATCH_VERSION = "quote-match@1";
+/**
+ * Minimum similarity, 0 to 1, for a text to count as the quote. `quote-match@1` has no fuzzy step: the
+ * quote and the text are compared after normalization (see {@link normalizeQuoteText}), so the threshold is 1.
+ */
+export const QUOTE_MATCH_THRESHOLD = 1;
+
+/** The form both sides of a quote comparison take: Unicode compatibility form, runs of whitespace as one space. */
+export function normalizeQuoteText(text: string): string {
+  return text.normalize("NFKC").replace(/\s+/gu, " ").trim();
+}
+
+/** In how many places `exact` is found in `text` under {@link QUOTE_MATCH_VERSION}; an empty quote is found nowhere. */
+export function countQuoteMatches(text: string, exact: string): number {
+  const needle = normalizeQuoteText(exact);
+  if (needle === "") return 0;
+  const haystack = normalizeQuoteText(text);
+  let count = 0;
+  for (let at = haystack.indexOf(needle); at >= 0; at = haystack.indexOf(needle, at + 1)) count++;
+  return count;
+}
+
+/**
+ * Where a quote search found the payload. `absent` means no quote was supplied; `ambiguous` that it matches
+ * more than one place and the structural address cannot choose between them.
+ */
+export type QuoteObservation = "absent" | "in-region" | "elsewhere" | "nowhere" | "ambiguous";
 
 export interface LocatorObservation {
   readonly attempted: boolean;
@@ -222,6 +252,8 @@ export interface LocatorDecision {
   readonly outcome: CheckOutcome;
   readonly reason: string;
   readonly limitations: readonly string[];
+  /** The {@link QUOTE_MATCH_VERSION} this result was decided with. */
+  readonly quoteMatch: string;
 }
 
 /**
@@ -229,9 +261,14 @@ export interface LocatorDecision {
  *
  * Extractor blindness is not evidence of absence, so a quote found nowhere is
  * `inconclusive`. A quote found confidently elsewhere IS evidence: the locator
- * is misplaced.
+ * is misplaced. A quote found in more than one place that the address does not choose
+ * between is `inconclusive` too: never a pass and never a fail.
  */
 export function decideLocatorValidity(observation: LocatorObservation): LocatorDecision {
+  return { ...decide(observation), quoteMatch: QUOTE_MATCH_VERSION };
+}
+
+function decide(observation: LocatorObservation): Omit<LocatorDecision, "quoteMatch"> {
   if (!observation.attempted) {
     return { outcome: "not_run", reason: "locator validity was not attempted", limitations: [] };
   }
@@ -268,6 +305,13 @@ export function decideLocatorValidity(observation: LocatorObservation): LocatorD
         outcome: "inconclusive",
         reason:
           "the address resolves but the extractor found the quote nowhere; extractor blindness is not evidence of absence",
+        limitations: [],
+      };
+    case "ambiguous":
+      return {
+        outcome: "inconclusive",
+        reason:
+          "the quote matches more than one place and the structural address cannot choose between them; it needs a person's review",
         limitations: [],
       };
     case "absent":

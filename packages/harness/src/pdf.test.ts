@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, it } from "node:test";
+import { PDF_FRAGMENT_SPEC } from "@kinquiria/core";
 import * as api from "./index.js";
 
 let root: string;
@@ -145,4 +146,61 @@ it("honors pre-cancellation and a native subprocess deadline", async () => {
   await assert.rejects(
     api.readPdf({ workspace: root, pdfPath: "paper.pdf", pages: [1], limits: { timeoutMs: 1 } }),
   );
+});
+
+it("a quote found twice on the addressed page, or in several other places, is inconclusive; one place decides as before (ADR-0006)", () => {
+  const text = (...pages: string[]) => ({
+    assetId: "sha256:x",
+    pageCount: pages.length,
+    pages: pages.map((p, i) => ({ page: i + 1, text: p })),
+    selected: [],
+  });
+  const locator = (page: number) => ({
+    assetId: "sha256:x",
+    selectors: [
+      { type: "FragmentSelector" as const, conformsTo: PDF_FRAGMENT_SPEC, value: `page=${page}` },
+      { type: "TextQuoteSelector" as const, exact: "the result is 42" },
+    ],
+  });
+  // twice on the addressed page: the page cannot choose
+  const twice = api.checkPdfLocator(
+    locator(1),
+    text("the result is 42. Again: the  result is 42.", "x"),
+  );
+  assert.equal(twice.outcome, "inconclusive");
+  assert.match(twice.reason, /more than one place/);
+  // once on the addressed page, also elsewhere: the page chooses
+  assert.equal(
+    api.checkPdfLocator(locator(1), text("the result is 42", "the result is 42")).outcome,
+    "pass",
+  );
+  // not on the addressed page, in several other places: never a fail
+  assert.equal(
+    api.checkPdfLocator(locator(1), text("x", "the result is 42", "the result is 42")).outcome,
+    "inconclusive",
+  );
+  // not on the addressed page, in exactly one other place: misplaced, as before
+  assert.equal(api.checkPdfLocator(locator(1), text("x", "the result is 42")).outcome, "fail");
+  // every result, whatever it decides, says which quote match it was decided with
+  for (const decision of [
+    twice,
+    api.checkPdfLocator(locator(1), text("the result is 42")),
+    api.checkPdfLocator({ assetId: "bad", selectors: [] }, text("x")),
+    api.checkPdfLocator(
+      {
+        assetId: "sha256:x",
+        selectors: [
+          {
+            type: "FragmentSelector",
+            conformsTo: PDF_FRAGMENT_SPEC,
+            value: "page=1&viewrect=0,0,1,1",
+          },
+          { type: "TextQuoteSelector", exact: "a" },
+        ],
+      },
+      text("a"),
+    ),
+  ]) {
+    assert.equal(decision.quoteMatch, "quote-match@1");
+  }
 });

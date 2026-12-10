@@ -3,7 +3,9 @@
  *
  * The package index also exports `layout` and `project-state`, which use `node:fs` and `node:path`; a
  * browser bundle that imports the index gets those externalized with a warning. This entry re-exports
- * only `reference.ts` (and what it imports: `events`, `locator`, `checks`), which touch nothing of Node.
+ * only `reference.ts` (and what it imports: `events`, `locator`, `checks`) and the locator's quote match,
+ * which touch nothing of Node.
  * The index re-exports the same module, so there is one implementation.
  */
+export { countQuoteMatches, QUOTE_MATCH_VERSION } from "./locator.js";
 export * from "./reference.js";
