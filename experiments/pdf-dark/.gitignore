@@ -1,0 +1,4 @@
+# Renders are made again by run.mjs; the four sheets the report names are kept.
+out/*
+!out/sheet-*.png
+!out/*.json

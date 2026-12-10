@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-10
 **Status:** Accepted (intent; the owner's request of 2026-12-10; decisions 3 to 7 and 10 to 14 were filled in by the orchestrator and can be reversed by the owner)
-**Implementation:** none. No mockup draws either part yet; agent drafts are to be made first.
+**Implementation:** none in the application. The technique for dark pages is measured in `experiments/pdf-dark/`. Agent drafts of the mockups are in hand.
 **Amends:** [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md) (when a build starts), [ADR-0056](0056-pdf-reader-and-annotations.md) (how a page is drawn), [ADR-0065](0065-appearance-editor-colour-schemes-and-text-size.md) (one more appearance setting)
 **Related:** [ADR-0051](0051-a-notebook-is-saved-by-hand-or-by-each-run.md), [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md)
 
@@ -30,8 +30,8 @@ Two facts decide most of what follows. The build reads the files on disk, and th
 ### PDF pages follow the theme
 
 9. **Dark pages in the dark theme.** In a dark theme the page background and the text take the theme's colours. A control in the PDF's head shows the document's own colours; the choice is the person's (`appearance.pdfPages`: `theme` or `original`, default `theme`) and applies to every PDF.
-10. **Figures are never recoloured.** An image keeps every pixel. A figure included from a file (the common case of a plot in a manuscript) keeps its colours. What follows the text is what belongs to it: rules of tables, underlines, the lines of an equation.
-11. **What cannot be told apart is left as it is.** A drawing made of lines inside the page, with no boundary that says it is a figure, may be indistinguishable from rules. For those the application prefers a figure that stays light on a dark page to a figure with wrong colours. Colours carry meaning in a plot; a wrong colour is a wrong reading.
+10. **Figures are never recoloured.** An image keeps every pixel. A figure included from a file (the common case of a plot in a manuscript) keeps its colours, on a white card of its own size. What follows the text is what belongs to it: rules of tables, underlines, the lines of an equation.
+11. **What cannot be told apart is left as it is.** (The measurement of 2026-12-10 found that a drawing made inside the page keeps its hues with the chosen technique; this decision stays for what it does not cover.) A drawing made of lines inside the page, with no boundary that says it is a figure, may be indistinguishable from rules. For those the application prefers a figure that stays light on a dark page to a figure with wrong colours. Colours carry meaning in a plot; a wrong colour is a wrong reading.
 12. **Display only.** The file is not changed. Export, print and "open outside" give the document's own colours. Anchors, quotes and the text layer do not depend on colour.
 13. **Highlights stay readable.** The annotation colours of ADR-0056 are checked for contrast on a dark page; a colour that fails gets a dark variant, kept as the same named colour in the note.
 14. **One component.** The manuscript's pane and the library's reader draw pages with the same component, so both get this, and the high-contrast scheme of ADR-0065 uses the same path with its own colours.
@@ -40,7 +40,8 @@ Two facts decide most of what follows. The build reads the files on disk, and th
 
 - Mockup first: agent drafts for the switch and its states (waiting, saving, building, built, failed with the older PDF, off) and for the control and a dark page, then the owner's review.
 - Auto-build: one small state machine in the manuscript viewer (changed, quiet, saving, building, pending), tested with a fake clock; the server's `manuscript.build` is not changed.
-- Dark pages: a measurement before the choice. pdf.js 6.4.299, which the application ships, has `pageColors` (a map of every painted colour between a foreground and a background by luminance, images untouched). It is the first candidate and is known to recolour line drawings to one tone, which decision 10 forbids for included figures; the measurement says whether included figures can be excluded from it, or whether colours must be mapped per operation. The measurement is made on the owner's manuscript and on the PDFs of the library `test`.
+- Dark pages: measured on 2026-12-10 (`experiments/pdf-dark/report.md`, Chromium, pdf.js 6.4.299, fixtures made with pdflatex). The first text of this record said that pdf.js `pageColors` leaves images untouched. That was wrong: it runs one luminance filter over the finished page, and a photograph and an included plot both came out grey (0% of their pixels the same); nothing can be excluded from it. What is to be built is the second candidate: the colours that the page sets outside an included figure are mapped to the theme one drawing operation at a time, with no patch of pdf.js. Measured: a photograph and an included plot keep 100% of their pixels; a drawing made inside the page (TikZ) keeps its hues, which is better than decision 11 expected; black text is at about 10.5:1 on the dark page; the cost is about 2 to 3.5 ms a page. An included plot is drawn on a white card of its own size, because a plot with a transparent background would otherwise lose its black axes on the dark page.
+- Not measured, to do before it is called done: real papers (the repository tracks one PDF of three pages; a generated document of 24 pages stood in), the owner's manuscript, scans, CMYK and ICC colours, PDFs made by Word or Beamer, a screen of double density, the annotation colours of decision 13. Coloured text keeps its hue and may fall under the contrast the theme promises (pure blue 2.7:1, violet 3.7:1): the colour map for text is still to be tuned. The technique depends on how pdf.js asks for its canvas; the measurement is run again on every upgrade of pdf.js.
 
 ## Acceptance
 
