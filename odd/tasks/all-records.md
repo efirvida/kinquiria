@@ -87,6 +87,7 @@ Much of the rest shows claims, checks and evidence, so this comes before C, D an
 
 ## Phase H — The shell and the files
 
+- [ ] H0 (ADR-0072, the owner's decisions of 2026-12-10; **not to start until the owner has reviewed the proposal**; one delivery) The CSV viewer: agent-draft mockup of the Chart mode, our own grid, rows by range on the server, the chart component on ECharts, the old library removed. Replaces the CSV part of U4.
 - [ ] H1 *(0066 list)* Files units U4, U5, U7, U9, U10 and A1 to A4 (ADR-0060); editor phases 2 to 4 (`editor-vscode-grade.md`).
 - [ ] H2 *(0066 list)* Notifications centre (ADR-0013 d.16), command palette, native context menus, auto-update; ADR-0013 d.22 to d.28, not audited.
 - [ ] H3 *(0066 list)* The editing surface of the project descriptor (ADR-0025). **Needs mockup.**
