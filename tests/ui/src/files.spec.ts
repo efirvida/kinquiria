@@ -500,13 +500,25 @@ test("a folder opens its menu from Shift+F10, the Menu key and a right-click", a
 }) => {
   await seeded(app);
   await openApp(page, app, "#/files");
-  const menu = page.getByRole("menu", { name: "Actions for data/" });
+  const menu = page.getByRole("menu", { name: "File tree, folder" });
 
   await item(page, "data/").focus();
   await page.keyboard.press("Shift+F10");
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole("menuitem")).toHaveText(["Import PDFs into library…", "Copy path", "New file…", "New folder…"]);
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "OpenEnter",
+    "Reveal in file manager",
+    "Copy pathCtrl+Alt+C",
+    "New file…",
+    "New folder…",
+    "Rename…F2",
+    "Import PDFs into library…",
+    "Delete…Del",
+  ]);
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
+  // A row that is not built is still reached by the arrows, so that its reason can be read.
+  await page.keyboard.press("ArrowDown");
+  await expect(menu.getByRole("menuitem", { name: "Reveal in file manager" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "Copy path" })).toBeFocused();
   await page.keyboard.press("Escape");
@@ -522,11 +534,12 @@ test("a folder opens its menu from Shift+F10, the Menu key and a right-click", a
   await page.mouse.click(700, 500); // outside
   await expect(menu).toBeHidden();
 
-  // A file has no folder menu.
+  // A file has its own menu, with no import.
   await item(page, "notes/").click();
   await item(page, "readme.md").focus();
   await page.keyboard.press("Shift+F10");
-  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.getByRole("menu", { name: "File tree, file" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /^Import PDFs/ })).toHaveCount(0);
 });
 
 test("the folder menu copies the path", async ({ page, app }) => {

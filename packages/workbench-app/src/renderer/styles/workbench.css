@@ -124,8 +124,6 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 .ctx-menu .menu.cm-submenu { position: absolute; left: calc(100% + 3px); top: -5px; right: auto; z-index: 2; display: block; width: max-content; min-width: 196px; }
 .ctx-menu .cm-host.is-up > .menu.cm-submenu { top: auto; bottom: -5px; }
 
-/* The folder menu opens where it was asked for, over everything else. */
-.menu.folder-menu { position: fixed; right: auto; }
 
 /* Agent view: what the mockup's static page does not need. Indigo is what the agent wrote or does; teal is the person's. */
 .st.is-agent { color: var(--agent); }

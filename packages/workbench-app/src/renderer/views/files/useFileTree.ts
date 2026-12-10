@@ -80,6 +80,32 @@ export function useFileTree() {
     setExpanded((current) => new Set([...current].filter((path) => path !== dir)));
   }, []);
 
+  /** `from` (a file or a folder) became `to`: the folders that were open under it stay open under the new name. */
+  const rename = useCallback(
+    (from: string, to: string) => {
+      setExpanded(
+        (current) =>
+          new Set(
+            [...current].map((path) =>
+              path === from
+                ? to
+                : path.startsWith(`${from}/`)
+                  ? to + path.slice(from.length)
+                  : path,
+            ),
+          ),
+      );
+      setListings((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(([dir]) => dir !== from && !dir.startsWith(`${from}/`)),
+        ),
+      );
+      void load(dirName(to));
+      void load(dirName(from));
+    },
+    [load],
+  );
+
   /** Re-read the root and every expanded dir that holds a changed path (or is one). */
   const refresh = useCallback(
     (paths: readonly string[]) => {
@@ -112,6 +138,7 @@ export function useFileTree() {
     expand,
     collapse,
     refresh,
+    rename,
     /** Read the root and every folder that is open again (the Refresh button). */
     reload: () => void Promise.all(["", ...open.current].map((dir) => load(dir))),
   };

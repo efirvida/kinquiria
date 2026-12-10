@@ -84,6 +84,25 @@ export class DocumentStore {
     return paths.filter((path) => this.entries.get(path)?.handle.dirty === true);
   }
 
+  /**
+   * `from` (a file, or a folder and every open file in it) was renamed to `to`: the buffers go with it, their unsaved text too.
+   * The server announces the old name gone; that is not a change of the person's file, so a conflict it caused is dropped.
+   */
+  moved(from: string, to: string): void {
+    for (const path of [...this.entries.keys()]) {
+      const next =
+        path === from ? to : path.startsWith(`${from}/`) ? to + path.slice(from.length) : undefined;
+      const entry = this.entries.get(path);
+      if (next === undefined || entry === undefined) continue;
+      this.entries.delete(path);
+      this.errors.delete(path);
+      if (entry.conflict?.revision === "absent") entry.conflict = undefined;
+      this.entries.set(next, entry);
+      this.rebuild(next, entry);
+    }
+    this.emit();
+  }
+
   close(path: string): void {
     this.entries.delete(path);
     this.errors.delete(path);

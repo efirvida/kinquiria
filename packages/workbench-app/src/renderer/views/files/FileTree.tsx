@@ -1,4 +1,11 @@
-import { type CSSProperties, type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Icon, type IconName } from "../../ui/Icon";
 import { NewEntryRow } from "./NewEntryRow";
 import type { NewKind } from "./newEntry";
@@ -42,13 +49,22 @@ export function FileTree({
   onToggle,
   onOpen,
   onMenu,
+  onRename,
+  onDelete,
+  onCopyPath,
   creating,
+  renaming,
+  focusTo,
 }: {
   rows: readonly Row[];
   selected: string | undefined;
   onToggle(entry: Entry): void;
   onOpen(entry: Entry): void;
   onMenu(request: MenuRequest): void;
+  /** F2, Del and Ctrl+Alt+C on the focused row: the keys the menu shows beside Rename…, Delete… and Copy path. */
+  onRename(entry: Entry): void;
+  onDelete(entry: Entry): void;
+  onCopyPath(entry: Entry): void;
   /** A name being typed: the row appears first under `dir` ("" is the root) and answers `submit` or `cancel`. */
   creating?:
     | {
@@ -58,12 +74,33 @@ export function FileTree({
         cancel(): void;
       }
     | undefined;
+  /** The entry whose row is a name being typed over its own (files-tree-actions.html). */
+  renaming?:
+    | {
+        path: string;
+        submit(name: string): Promise<string | undefined>;
+        cancel(): void;
+      }
+    | undefined;
+  /** Give the keyboard focus to this row once it is there (after a rename or a cancelled one); a new object asks again. */
+  focusTo?: { path: string } | undefined;
 }) {
   const items = useRef(new Map<string, HTMLDivElement>());
   const [focused, setFocused] = useState<string>();
   const tabStop = rows.some((row) => row.entry.path === focused) ? focused : rows[0]?.entry.path;
 
   const focusRow = (row: Row | undefined) => row && items.current.get(row.entry.path)?.focus();
+  useEffect(() => {
+    if (focusTo === undefined) return;
+    // The row may not be listed yet (a renamed entry arrives with the server's next listing): look for it a few times.
+    let tries = 0;
+    const timer = setInterval(() => {
+      const element = items.current.get(focusTo.path);
+      element?.focus();
+      if (element !== undefined || ++tries > 40) clearInterval(timer);
+    }, 50);
+    return () => clearInterval(timer);
+  }, [focusTo]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
     if (event.target !== event.currentTarget) return;
@@ -88,10 +125,13 @@ export function FileTree({
           : "";
         focusRow(rows.find((candidate) => candidate.entry.path === parent));
       }
-    } else if (event.key === "Enter" || event.key === " ") {
+    } else if ((event.key === "Enter" && !event.ctrlKey) || event.key === " ") {
       if (isDir) onToggle(entry);
       else onOpen(entry);
-    } else if (isDir && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
+    } else if (event.key === "F2") onRename(entry);
+    else if (event.key === "Delete") onDelete(entry);
+    else if (event.key.toLowerCase() === "c" && event.ctrlKey && event.altKey) onCopyPath(entry);
+    else if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
       const box = event.currentTarget.getBoundingClientRect();
       onMenu({ entry, x: box.left + 24, y: box.bottom, opener: event.currentTarget });
     } else handled = false;
@@ -99,8 +139,8 @@ export function FileTree({
   };
 
   const onContextMenu = (event: MouseEvent<HTMLDivElement>, entry: Entry) => {
-    if (entry.kind !== "dir") return;
     event.preventDefault();
+    event.currentTarget.focus();
     onMenu({ entry, x: event.clientX, y: event.clientY, opener: event.currentTarget });
   };
 
@@ -124,6 +164,18 @@ export function FileTree({
         const { entry } = row;
         const isDir = entry.kind === "dir";
         const marker = entry.status === undefined ? undefined : MARKER[entry.status];
+        if (renaming?.path === entry.path)
+          return (
+            <NewEntryRow
+              key={entry.path}
+              kind={entry.kind === "dir" ? "folder" : "file"}
+              level={row.level}
+              rename={entry.name}
+              icon={iconOf(entry, row.expanded)}
+              onSubmit={renaming.submit}
+              onCancel={renaming.cancel}
+            />
+          );
         return [
           <div
             key={entry.path}

@@ -11,7 +11,7 @@ import { type MapNotesState, openMapNotesParity, seedMapParity } from "./map-par
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
-import { type FilesCloseState, type FilesCsvState, type FilesTextState, openFilesBinaryParity, openFilesCloseParity, seedFilesCloseParity, stubDesktopSession, stubFullDisk, openFilesCsvParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesCsvParity, seedFilesParity, seedFilesTextParity, sortByCycles } from "./files-parity.ts";
+import { type FilesTreeState, openFilesTreeParity, seedFilesTreeParity, type FilesCloseState, type FilesCsvState, type FilesTextState, openFilesBinaryParity, openFilesCloseParity, seedFilesCloseParity, stubDesktopSession, stubFullDisk, openFilesCsvParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesCsvParity, seedFilesParity, seedFilesTextParity, sortByCycles } from "./files-parity.ts";
 import { seedLatexParity, seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
@@ -61,6 +61,8 @@ const screens = [
   { screen: "files new", mockup: "files-new.html", route: "#/files", mockupHash: "#file" },
   { screen: "files new folder", mockup: "files-new.html", route: "#/files", mockupHash: "#folder" },
   { screen: "files new error", mockup: "files-new.html", route: "#/files", mockupHash: "#error" },
+  // Renaming and deleting in the tree (files-tree-actions.html, drafted by the agent for T3.5: not reviewed by the owner): the menu, the name row, a name refused, and the delete question.
+  ...(["menu", "rename", "rename-refused", "delete-file", "delete-unsaved", "delete-folder", "delete-refused"] as const).map((state) => ({ screen: `files tree ${state}`, mockup: "files-tree-actions.html", route: "#/files", mockupHash: `#${state}` })),
   { screen: "files text", mockup: "files-text.html", route: "#/files", mockupHash: "#conflict" },
   { screen: "files text edit", mockup: "files-text.html", route: "#/files", mockupHash: "#edit" },
   { screen: "files text too-large", mockup: "files-text.html", route: "#/files", mockupHash: "#too-large" },
@@ -295,9 +297,10 @@ for (const pair of screens) {
       // ...and, under the toolbar, "N proposals waiting in the review queue": theme proposals wait (fixture.themeProposals).
       await seedThemeProposalsParity(app);
     }
-    if (pair.screen === "files" || pair.screen.startsWith("files new")) {
+    if (pair.screen === "files" || pair.screen.startsWith("files new") || pair.screen.startsWith("files tree ")) {
       await seedFilesParity(app);
       await seedFilesChanges(app.fixture.projectDir);
+      if (pair.screen.startsWith("files tree ")) await seedFilesTreeParity(app);
     }
     // files-text.html: data/batch-notes.txt is not one of the changed files; the same 3 modified and 2 new are other notes.
     const filesText: FilesTextState | undefined = pair.screen === "files text" ? "conflict" : pair.screen === "files text edit" ? "edit" : pair.screen === "files text too-large" ? "too-large" : undefined;
@@ -445,6 +448,8 @@ for (const pair of screens) {
           await input.press("Enter");
           await expect(page.getByRole("alert").filter({ hasText: "already exists" })).toBeVisible();
         }
+      } else if (pair.screen.startsWith("files tree ")) {
+        await openFilesTreeParity(page, pair.screen.slice("files tree ".length) as FilesTreeState);
       } else if (pair.screen === "files binary") {
         await openFilesBinaryParity(page);
       } else if (filesCsv !== undefined) {
@@ -631,7 +636,7 @@ for (const pair of screens) {
         // The app's page is the one in front, as it is for a person: a page behind draws no focus ring.
         await page.bringToFront();
         // A key press tells the page the last input was the keyboard, as it was for the person who pressed Ctrl+W: the focus ring is drawn.
-        if (filesClose !== undefined && filesClose !== "tab") await page.keyboard.press("Shift");
+        if ((filesClose !== undefined && filesClose !== "tab") || pair.screen.startsWith("files tree delete")) await page.keyboard.press("Shift");
         await page.screenshot({ path: join(process.env.PARITY_SHOTS, `${slug}-app-${info.project.name}.png`) });
         await mockup.screenshot({ path: join(process.env.PARITY_SHOTS, `${slug}-mockup-${info.project.name}.png`) });
       }
@@ -645,7 +650,7 @@ for (const pair of screens) {
       // The close question's states share the host chrome of files-text.html#edit (same tree, tabs and status bar): they take that screen's allowances, none of their own.
       // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
       // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files manuscript references ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen;
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files tree ") ? "files new" : pair.screen.startsWith("files manuscript references ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen;
       // The close question's own entries (the dock-rail ordering, ADR-0062) sit beside the host chrome's, which it takes from files text edit.
       const entries = pair.screen.startsWith("files close unsaved ") ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);

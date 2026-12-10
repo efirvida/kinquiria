@@ -300,3 +300,68 @@ export async function stubDesktopSession(page: Page, projectDir: string, name: s
     });
   });
 }
+
+/** files-tree-actions.html deletes notebooks/, which has files in it: the server refuses it, and the dialog says so. */
+export async function seedFilesTreeParity(app: LibraryApp): Promise<void> {
+  const notebooks = join(app.fixture.projectDir, "notebooks");
+  await mkdir(notebooks, { recursive: true });
+  // files-new.html's data/ holds spectrum-blocks.csv beside coupons.csv: the name a rename of coupons.csv cannot take.
+  await writeFile(join(app.fixture.projectDir, "data", "spectrum-blocks.csv"), "block,cycles\nB1,1\n");
+  await writeFile(join(notebooks, "fatigue-sn-fit.ipynb"), "{}\n");
+  await writeFile(join(notebooks, "coupon-cleaning.ipynb"), "{}\n");
+}
+
+export type FilesTreeState = "menu" | "rename" | "rename-refused" | "delete-file" | "delete-unsaved" | "delete-folder" | "delete-refused";
+
+/**
+ * files-tree-actions.html (an agent draft): coupons.csv is open and selected, as in files-new.html, and the tree is asked for what the page
+ * draws: the menu on coupons.csv with Ask the agent open, F2 on it, a name already taken, Del on it, Del on batch-notes.txt (which has text
+ * not saved, and a tab of its own), and Del on notebooks/ (which has files in it, so the server refuses it).
+ */
+export async function openFilesTreeParity(page: Page, state: FilesTreeState): Promise<void> {
+  await openFilesParity(page);
+  const tree = page.getByRole("tree", { name: "Project files" });
+  const row = (name: RegExp) => tree.getByRole("treeitem", { name });
+  if (state === "menu") {
+    await row(/^coupons\.csv/).click({ button: "right" });
+    const menu = page.getByRole("menu", { name: "File tree, data file" });
+    await menu.getByRole("menuitem", { name: "Ask the agent" }).hover();
+    await page.getByRole("menu", { name: "Ask the agent" }).waitFor();
+  } else if (state === "rename" || state === "rename-refused") {
+    await row(/^coupons\.csv/).focus();
+    await page.keyboard.press("F2");
+    const input = page.getByRole("textbox", { name: "Rename coupons.csv" });
+    await input.waitFor();
+    if (state === "rename-refused") {
+      await input.fill("spectrum-blocks.csv");
+      await input.press("Enter");
+      await page.getByRole("alert").filter({ hasText: "already exists" }).waitFor();
+    }
+  } else if (state === "delete-file") {
+    await row(/^coupons\.csv/).focus();
+    await page.keyboard.press("Delete");
+    await page.getByRole("alertdialog", { name: "Delete coupons.csv?" }).waitFor();
+  } else if (state === "delete-unsaved") {
+    await row(/^batch-notes\.txt/).click();
+    const notes = page.getByRole("textbox", { name: "batch-notes.txt", exact: true });
+    await notes.waitFor({ state: "attached" });
+    await notes.focus();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type(" ");
+    await page.getByRole("tab", { name: /^batch-notes\.txt/ }).locator(".mod-dot").waitFor();
+    await page.getByRole("tab", { name: /^coupons\.csv/ }).click();
+    await page.getByRole("heading", { level: 1, name: /coupons\.csv/ }).waitFor();
+    await row(/^batch-notes\.txt/).focus();
+    await page.keyboard.press("Delete");
+    await page.getByRole("alertdialog", { name: "Delete batch-notes.txt?" }).waitFor();
+  } else {
+    await row(/^notebooks\//).focus();
+    await page.keyboard.press("Delete");
+    const dialog = page.getByRole("alertdialog", { name: "Delete notebooks/?" });
+    await dialog.waitFor();
+    if (state === "delete-refused") {
+      await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+      await dialog.getByRole("alert").waitFor();
+    }
+  }
+}

@@ -1,0 +1,477 @@
+<!doctype html>
+<!-- AGENT DRAFT, NOT REVIEWED BY THE OWNER (T3.5, odd/tasks/v1-close.md). No mockup drew renaming or deleting in the Files tree, so this page
+     draws them from what exists: the tree and the name row of files-new.html, the "File tree" menu of context-menus.html, and the
+     confirmation dialog of files-close-unsaved.html (Cancel has the focus; the danger button is the one of remove-dialogs.js).
+     Copy that is new here: "Rename coupons.csv" (the input's name), "Enter to rename · Esc to cancel", "Delete …?", the two sentences of the dialog
+     and "The folder could not be deleted". The owner decides; until then the app follows this page. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Rename and delete — Files — Kinquiria</title>
+<script src="theme.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="files.css">
+<link rel="stylesheet" href="files-text.css">
+<link rel="stylesheet" href="files-new.css">
+<link rel="stylesheet" href="files-close-unsaved.css">
+<link rel="stylesheet" href="files-tree-actions.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
+    </symbol>
+
+    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
+    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    <symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
+    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-orcid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" style="fill:currentColor;stroke:none"/><path d="M8.6 10.8v5.6M12 10.8h1.8a2.8 2.8 0 0 1 0 5.6H12z" style="stroke:var(--surface)"/><circle cx="8.6" cy="8" r=".4" style="fill:var(--surface);stroke:var(--surface)"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5"/></symbol>
+    <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M6 20v-5M12 20V6M18 20v-9"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5l11 7-11 7z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1"/></symbol>
+    <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 7.5V5h14v2.5M12 5v14M9 19h6"/></symbol>
+    <symbol id="i-frame" viewBox="0 0 24 24"><path d="M3.5 8.5V6A2.5 2.5 0 0 1 6 3.5h2.5M15.5 3.5H18A2.5 2.5 0 0 1 20.5 6v2.5M20.5 15.5V18a2.5 2.5 0 0 1-2.5 2.5h-2.5M8.5 20.5H6A2.5 2.5 0 0 1 3.5 18v-2.5"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.5 9.5 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-2.6 3.3M6.6 7.6C4.6 9 3.2 10.9 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-.9M10 10a2.5 2.5 0 0 0 3.4 3.4"/></symbol>
+    <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4.5h6M10 4.5v5L7 13h10l-3-3.5v-5M12 13v6.5"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M6 4l12 6.5-5.2 1.6L11 18z"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v15.5h16M8 15v-3M12 15V8M16 15v-5"/></symbol>
+    <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.3 4.5v15M14.7 4.5v15"/></symbol>
+    <symbol id="i-diff" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v6M9 11h6M9 16.5h6"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end">
+      <div class="theme-select"></div>
+    </div>
+  </header>
+
+  <div class="workbench">
+
+    <nav class="activitybar" aria-label="Activities">
+      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
+      <a class="act" href="files.html" aria-label="Files" title="Files" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
+      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
+      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
+      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
+      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
+      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
+      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
+      <span class="spacer"></span>
+      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
+    </nav>
+
+
+    <aside class="sidepanel" aria-label="Files side panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Files</h2>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="New file" title="New file"><svg class="i" aria-hidden="true"><use href="#i-file-plus"/></svg></button>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="New folder" title="New folder"><svg class="i" aria-hidden="true"><use href="#i-folder-plus"/></svg></button>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Refresh" title="Refresh"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </div>
+      <div class="panel-body">
+        <div class="panel-section">
+          <div class="section-label">Blade fatigue study</div>
+          <ul class="tree" role="tree" aria-label="Project files">
+            <li class="tree-row " role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">data/</span></li>
+            <li class="tree-row" data-show="menu delete-file delete-unsaved delete-folder delete-refused" role="treeitem" aria-level="2" aria-selected="true" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span class="label">coupons.csv</span><span class="trail"><span class="vc vc-mod" role="img" aria-label="modified" title="Modified"></span></span></li>
+            <li class="tree-new" role="none" style="--lvl:1" data-show="rename rename-refused" hidden>
+              <span class="tree-new-row"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>
+                <input class="input" type="text" data-show="rename" value="coupons.csv" aria-label="Rename coupons.csv" spellcheck="false" autocomplete="off">
+                <input class="input" type="text" data-show="rename-refused" hidden value="spectrum-blocks.csv" aria-label="Rename coupons.csv" aria-invalid="true" aria-describedby="rename-error" spellcheck="false" autocomplete="off"></span>
+              <p class="field-error" id="rename-error" role="alert" data-show="rename-refused" hidden><svg class="i i-sm" aria-hidden="true"><use href="#i-alert"/></svg>“spectrum-blocks.csv” already exists in data/.</p>
+              <p class="field-help" data-show="rename">Enter to rename · Esc to cancel</p>
+            </li>
+            <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span class="label">spectrum-blocks.csv</span><span class="trail"><span class="vc vc-new" role="img" aria-label="new" title="New, not yet saved in a snapshot"></span></span></li>
+            <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">batch-notes.txt</span></li>
+            <li class="tree-row " role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">figures/</span></li>
+            <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="label">setup.png</span></li>
+            <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="label">sn-curve.svg</span><span class="trail"><span class="vc vc-new" role="img" aria-label="new" title="New, not yet saved in a snapshot"></span></span></li>
+            <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="label">fractograph-b2-07.png</span></li>
+            <li class="tree-row " role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">sections/</span></li>
+            <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">abstract.tex</span></li>
+            <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">methods.tex</span></li>
+            <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">results.tex</span><span class="trail"><span class="vc vc-mod" role="img" aria-label="modified" title="Modified"></span></span></li>
+            <li class="tree-row " role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">notebooks/</span></li>
+            <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">fatigue-sn-fit.ipynb</span><span class="trail"><span class="vc vc-mod" role="img" aria-label="modified" title="Modified"></span></span></li>
+            <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">coupon-cleaning.ipynb</span></li>
+            <li class="tree-row " role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">main.tex</span></li>
+            <li class="tree-row " role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">refs.bib</span><span class="trail"><span class="tag" title="Generated from the library. Edit the library, not this file.">generated</span></span></li>
+            <li class="tree-row is-hidden" role="treeitem" aria-level="1" aria-expanded="false" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="label">.gentle/</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="tree-legend" aria-label="Legend">
+        <span title="Modified since the last snapshot"><span class="vc vc-mod" aria-hidden="true"></span>Modified 3</span>
+        <span title="New since the last snapshot"><span class="vc vc-new" aria-hidden="true"></span>New 2</span>
+      </div>
+    </aside>
+
+    <main class="main" aria-label="File viewer">
+      <div class="tabbar" role="tablist" aria-label="Open files">
+        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>coupons.csv <span class="tab-close" role="img" aria-label="Close coupons.csv"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
+        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>setup.png <span class="tab-close" role="img" aria-label="Close setup.png"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
+        <button class="tab" role="tab" aria-selected="false" data-show="delete-unsaved" hidden type="button"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>batch-notes.txt <span class="mod-dot" title="Unsaved changes"></span></button>
+      </div>
+
+      <header class="viewer-head">
+        <svg class="i i-lg" aria-hidden="true"><use href="#i-table"/></svg>
+        <div class="grow">
+          <h1 class="viewer-title"><span class="muted">data/</span>coupons.csv</h1>
+          <p class="meta viewer-meta"><span>2.9 kB</span><span class="tnum">48 rows × 7 columns</span><span>UTF-8</span><span>comma</span><span>LF</span></p>
+        </div>
+        <div class="field find"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Find in table" aria-label="Find in table"></div>
+        <button class="btn btn-icon btn-ghost" type="button" aria-label="Copy path" title="Copy path"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button>
+        <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg>Open in notebook</button>
+      </header>
+
+      <div class="grid-scroll">
+        <div class="grid-wrap">
+
+          <table class="table summary" aria-label="Column summary">
+            <colgroup><col style="width:60px"><col style="width:100px"><col style="width:76px"><col style="width:112px"><col style="width:72px"><col style="width:100px"><col style="width:108px"><col style="width:76px"></colgroup>
+            <tbody>
+              <tr class="sum-spark"><th scope="row">spread</th>
+                <td><span class="faint">48 unique</span></td>
+                <td><svg class="spark" viewBox="0 0 92 30" role="img" aria-label="Batch B1, B2 and B3 have 16 coupons each"><rect x="0.0" y="2.0" width="29.3" height="28.0" rx="1.5"/><rect x="31.3" y="2.0" width="29.3" height="28.0" rx="1.5"/><rect x="62.7" y="2.0" width="29.3" height="28.0" rx="1.5"/></svg></td>
+                <td class="r"><svg class="spark" viewBox="0 0 92 30" role="img" aria-label="Stress is spread evenly from 36 to 61.5 MPa"><rect x="0.0" y="6.7" width="7.4" height="23.3" rx="1.5"/><rect x="9.4" y="11.3" width="7.4" height="18.7" rx="1.5"/><rect x="18.8" y="6.7" width="7.4" height="23.3" rx="1.5"/><rect x="28.2" y="2.0" width="7.4" height="28.0" rx="1.5"/><rect x="37.6" y="11.3" width="7.4" height="18.7" rx="1.5"/><rect x="47.0" y="6.7" width="7.4" height="23.3" rx="1.5"/><rect x="56.4" y="2.0" width="7.4" height="28.0" rx="1.5"/><rect x="65.8" y="6.7" width="7.4" height="23.3" rx="1.5"/><rect x="75.2" y="11.3" width="7.4" height="18.7" rx="1.5"/><rect x="84.6" y="11.3" width="7.4" height="18.7" rx="1.5"/></svg></td>
+                <td class="r"><svg class="spark" viewBox="0 0 92 30" role="img" aria-label="Load ratio is 0.1 in every row"><rect x="0.0" y="2.0" width="92.0" height="28.0" rx="1.5"/></svg></td>
+                <td class="r"><svg class="spark" viewBox="0 0 92 30" role="img" aria-label="Cycles to failure are skewed towards low values"><rect x="0.0" y="20.7" width="7.4" height="9.3" rx="1.5"/><rect x="9.4" y="14.4" width="7.4" height="15.6" rx="1.5"/><rect x="18.8" y="8.2" width="7.4" height="21.8" rx="1.5"/><rect x="28.2" y="2.0" width="7.4" height="28.0" rx="1.5"/><rect x="37.6" y="2.0" width="7.4" height="28.0" rx="1.5"/><rect x="47.0" y="5.1" width="7.4" height="24.9" rx="1.5"/><rect x="56.4" y="11.3" width="7.4" height="18.7" rx="1.5"/><rect x="65.8" y="17.6" width="7.4" height="12.4" rx="1.5"/><rect x="75.2" y="23.8" width="7.4" height="6.2" rx="1.5"/><rect x="84.6" y="26.9" width="7.4" height="3.1" rx="1.5"/></svg></td>
+                <td><svg class="spark" viewBox="0 0 92 30" role="img" aria-label="Interface 29, cohesive 11, substrate 7"><rect x="0.0" y="2.0" width="29.3" height="28.0" rx="1.5"/><rect x="31.3" y="19.4" width="29.3" height="10.6" rx="1.5"/><rect x="62.7" y="23.2" width="29.3" height="6.8" rx="1.5"/></svg></td>
+                <td class="r"><svg class="spark" viewBox="0 0 92 30" role="img" aria-label="Temperature is centred near 23.1 degrees"><rect x="0.0" y="27.2" width="9.8" height="2.8" rx="1.5"/><rect x="11.8" y="21.6" width="9.8" height="8.4" rx="1.5"/><rect x="23.5" y="10.4" width="9.8" height="19.6" rx="1.5"/><rect x="35.2" y="2.0" width="9.8" height="28.0" rx="1.5"/><rect x="47.0" y="7.6" width="9.8" height="22.4" rx="1.5"/><rect x="58.8" y="18.8" width="9.8" height="11.2" rx="1.5"/><rect x="70.5" y="24.4" width="9.8" height="5.6" rx="1.5"/><rect x="82.2" y="27.2" width="9.8" height="2.8" rx="1.5"/></svg></td></tr>
+              <tr><th scope="row">type</th>
+                <td><span class="ty">text</span></td>
+                <td><span class="ty">category</span></td>
+                <td class="r"><span class="ty">float</span></td>
+                <td class="r"><span class="ty">float</span></td>
+                <td class="r"><span class="ty">int</span></td>
+                <td><span class="ty">category</span></td>
+                <td class="r"><span class="ty">float</span></td></tr>
+              <tr><th scope="row">missing</th>
+                <td class="faint">0</td><td class="faint">0</td><td class="r faint">0</td><td class="r faint">0</td><td class="r faint">0</td>
+                <td><span class="miss"><svg class="i i-sm" aria-hidden="true"><use href="#i-alert"/></svg>1</span></td>
+                <td class="r"><span class="miss"><svg class="i i-sm" aria-hidden="true"><use href="#i-alert"/></svg>3</span></td></tr>
+              <tr><th scope="row">min</th><td>BJ-B1-01</td><td>B1</td><td class="r">36.0</td><td class="r">0.1</td><td class="r">0</td><td>cohesive</td><td class="r">22.8</td></tr>
+              <tr><th scope="row">max</th><td>BJ-B3-16</td><td>B3</td><td class="r">61.5</td><td class="r">0.1</td><td class="r">1204000</td><td>substrate</td><td class="r">23.5</td></tr>
+            </tbody>
+          </table>
+          <table class="table data-table" aria-label="coupons.csv, rows 1 to 14 of 48">
+            <colgroup><col style="width:60px"><col style="width:100px"><col style="width:76px"><col style="width:112px"><col style="width:72px"><col style="width:100px"><col style="width:108px"><col style="width:76px"></colgroup>
+            <thead>
+              <tr>
+                <th scope="col" class="r">#</th>
+                <th scope="col">coupon_id</th>
+                <th scope="col">batch</th>
+                <th scope="col" class="r">stress_max_mpa</th>
+                <th scope="col" class="r">r_ratio</th>
+                <th scope="col" class="r sorted" aria-sort="ascending">cycles<svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></th>
+                <th scope="col">failure_mode</th>
+                <th scope="col" class="r">temp_c</th>
+              </tr>
+            </thead>
+            <tbody>
+<tr class="is-flagged" title="Referenced in the agent’s proposal"><th scope="row">1</th><td>BJ-B2-07</td><td>B2</td><td class="r">61.5</td><td class="r">0.1</td><td class="r sorted">0</td><td>interface</td><td class="r">23.1</td></tr>
+<tr class="is-flagged" title="Referenced in the agent’s proposal"><th scope="row">2</th><td>BJ-B2-11</td><td>B2</td><td class="r">58.0</td><td class="r">0.1</td><td class="r sorted">0</td><td><span class="na">NA</span></td><td class="r"><span class="na">NA</span></td></tr>
+<tr><th scope="row">3</th><td>BJ-B1-03</td><td>B1</td><td class="r">60.0</td><td class="r">0.1</td><td class="r sorted">4870</td><td>interface</td><td class="r">23.0</td></tr>
+<tr><th scope="row">4</th><td>BJ-B2-02</td><td>B2</td><td class="r">56.0</td><td class="r">0.1</td><td class="r sorted">9320</td><td>interface</td><td class="r">23.2</td></tr>
+<tr><th scope="row">5</th><td>BJ-B3-01</td><td>B3</td><td class="r">54.0</td><td class="r">0.1</td><td class="r sorted">15610</td><td>interface</td><td class="r">22.9</td></tr>
+<tr><th scope="row">6</th><td>BJ-B1-05</td><td>B1</td><td class="r">52.0</td><td class="r">0.1</td><td class="r sorted">22940</td><td>cohesive</td><td class="r">23.0</td></tr>
+<tr><th scope="row">7</th><td>BJ-B2-05</td><td>B2</td><td class="r">50.0</td><td class="r">0.1</td><td class="r sorted">38400</td><td>interface</td><td class="r">23.1</td></tr>
+<tr><th scope="row">8</th><td>BJ-B3-06</td><td>B3</td><td class="r">48.0</td><td class="r">0.1</td><td class="r sorted">61250</td><td>interface</td><td class="r">23.3</td></tr>
+<tr><th scope="row">9</th><td>BJ-B3-04</td><td>B3</td><td class="r">46.0</td><td class="r">0.1</td><td class="r sorted">97800</td><td>cohesive</td><td class="r">23.3</td></tr>
+<tr><th scope="row">10</th><td>BJ-B1-02</td><td>B1</td><td class="r">44.0</td><td class="r">0.1</td><td class="r sorted">154300</td><td>interface</td><td class="r">23.0</td></tr>
+<tr><th scope="row">11</th><td>BJ-B1-04</td><td>B1</td><td class="r">42.0</td><td class="r">0.1</td><td class="r sorted">301900</td><td>interface</td><td class="r">23.1</td></tr>
+<tr><th scope="row">12</th><td>BJ-B3-10</td><td>B3</td><td class="r">40.0</td><td class="r">0.1</td><td class="r sorted">389100</td><td>substrate</td><td class="r">23.4</td></tr>
+<tr><th scope="row">13</th><td>BJ-B1-01</td><td>B1</td><td class="r">38.0</td><td class="r">0.1</td><td class="r sorted">523400</td><td>cohesive</td><td class="r">22.9</td></tr>
+<tr><th scope="row">14</th><td>BJ-B2-09</td><td>B2</td><td class="r">36.0</td><td class="r">0.1</td><td class="r sorted">1204000</td><td>substrate</td><td class="r">23.2</td></tr>
+<tr class="is-pending" aria-hidden="true"><th scope="row"></th><td><span class="skel" style="width:70%"></span></td><td><span class="skel" style="width:40%"></span></td><td><span class="skel" style="width:60%"></span></td><td><span class="skel" style="width:40%"></span></td><td><span class="skel" style="width:55%"></span></td><td><span class="skel" style="width:60%"></span></td><td><span class="skel" style="width:45%"></span></td></tr>
+<tr class="is-pending" aria-hidden="true"><th scope="row"></th><td><span class="skel" style="width:70%"></span></td><td><span class="skel" style="width:40%"></span></td><td><span class="skel" style="width:60%"></span></td><td><span class="skel" style="width:40%"></span></td><td><span class="skel" style="width:55%"></span></td><td><span class="skel" style="width:60%"></span></td><td><span class="skel" style="width:45%"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="vscroll" aria-hidden="true"><span class="thumb"></span></div>
+      </div>
+
+      <div class="viewer-foot">
+        <span class="tnum">Rows 1–14 of 48</span>
+        <span class="sb-sep" aria-hidden="true"></span>
+        <span>Sorted by <b>cycles</b>, ascending</span>
+        <span class="sb-sep" aria-hidden="true"></span>
+        <span class="agent-ref"><svg class="i i-sm" aria-hidden="true"><use href="#i-sparkle"/></svg>2 rows referenced by the agent</span>
+        <span class="grow"></span>
+        <span class="faint">Rendered on demand</span>
+      </div>
+    </main>
+
+    <aside class="dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review</button>
+        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
+      </div>
+      <div class="dock-body" role="tabpanel" aria-label="Agent">
+        <div class="dock-head">
+          <h2>Check coupons.csv</h2>
+          <span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Waiting for you</span>
+          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+        </div>
+
+        <div class="dock-scroll">
+          <div class="msg msg-user">
+            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">09:51</span></div>
+            <div class="msg-body"><p>Check <code>data/coupons.csv</code> before I fit the S–N curve.</p></div>
+          </div>
+
+          <div class="msg msg-agent">
+            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">09:51</span></div>
+            <details class="trace">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-table"/></svg><span class="trunc"><code>data.profile</code> · coupons.csv · <span class="tnum">48 × 7</span></span><span class="end tnum">0.2 s</span></summary>
+              <div class="detail">Read-only. Column types, missing values, ranges and duplicates.</div>
+            </details>
+
+            <details class="trace">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc"><code>library_retrieve</code> · <span class="tnum">9 hits</span> · <span class="tnum">3 sources</span></span><span class="end tnum">0.1 s</span></summary>
+              <div class="detail">Lexical search (SQLite FTS5) over the thesis library and the ledger: <code>cohesive zone AND fatigue</code>. 9 passages from 3 sources, ranked by relevance.</div>
+            </details>
+            <p class="trace-note is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>degraded: 12 of 214 sources are abstract-only</p>
+            <div class="msg-body">
+              <p>The file has 48 rows and 7 columns. Two rows have <code>cycles = 0</code> (BJ-B2-07 and BJ-B2-11), and three <code>temp_c</code> values are missing. I have not changed the file.</p>
+            </div>
+          </div>
+
+          <article class="proposal" aria-label="Agent proposal">
+            <div class="proposal-head">
+              <svg class="i" style="color:var(--agent)" aria-hidden="true"><use href="#i-sparkle"/></svg>
+              <span class="label">Agent proposes</span>
+              <span class="what">new column</span>
+              <span class="when">just now</span>
+            </div>
+            <p class="proposal-text">2 rows have <code>cycles = 0</code>; mark them as excluded in a new column instead of deleting them.</p>
+            <div class="proposal-where"><svg class="i i-sm" aria-hidden="true"><use href="#i-table"/></svg>data/coupons.csv · new column <code>excluded</code></div>
+            <div class="diff"><span class="ctx"><span class="gutter"> </span>coupon_id   cycles   …</span>
+<span class="gutter" style="color:var(--agent)">+</span><ins class="tc by-agent">BJ-B2-07   0   excluded = true</ins>
+<span class="gutter" style="color:var(--agent)">+</span><ins class="tc by-agent">BJ-B2-11   0   excluded = true</ins>
+<span class="ctx"><span class="gutter"> </span>46 other rows      excluded = false</span></div>
+            <div class="evidence">
+              <span><b>Why</b> · aborted tests, no failure recorded. <code>fatigue-sn-fit</code> already filters <code>cycles &gt; 0</code>.</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-sm btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button>
+              <button class="btn btn-sm" type="button">Reject</button>
+              <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Discuss</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="composer">
+          <div class="composer-box">
+            <label class="sr-only" for="prompt">Message the agent</label>
+            <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a file, claim or reference."></textarea>
+            <div class="composer-bar">
+              <label class="sr-only" for="model">Model</label>
+              <select class="select" id="model"><option>Sonnet 5.5</option><option>Opus 5.5</option><option>Fable 5.1</option><option>Haiku 5.5</option></select>
+              <label class="sr-only" for="thinking">Thinking level</label>
+              <select class="select" id="thinking"><option>Thinking: off</option><option>Thinking: low</option><option selected>Thinking: medium</option><option>Thinking: high</option></select>
+              <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+            </div>
+          </div>
+          <p class="composer-hint">Enter to send · Shift+Enter for a new line</p>
+        </div>
+      </div>
+    </aside>
+
+    <div class="menu cm-menu has-icons ftm" data-show="menu" hidden role="menu" aria-label="File tree, data file">
+    <div class="menu-item" role="menuitem">Open<span class="hint">Enter</span></div>
+    <div class="menu-item" role="menuitem">Open to the side<span class="hint">Ctrl+Enter</span></div>
+    <div class="menu-item" role="menuitem">Reveal in file manager</div>
+    <div class="menu-item" role="menuitem">Copy path<span class="hint">Ctrl+Alt+C</span></div>
+    <hr class="menu-sep" role="separator">
+    <div class="menu-item" role="menuitem">New file…</div>
+    <div class="menu-item" role="menuitem">New folder…</div>
+    <hr class="menu-sep" role="separator">
+    <div class="menu-item" role="menuitem">Rename…<span class="hint">F2</span></div>
+    <div class="menu-item" role="menuitem">Duplicate</div>
+    <hr class="menu-sep" role="separator">
+    <div class="menu-item" role="menuitem">Add to notebook</div>
+    <div class="menu-item" role="menuitem">Open in data viewer</div>
+    <hr class="menu-sep" role="separator">
+    <div class="cm-host">
+      <div class="menu-item is-active has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+      <div class="menu cm-submenu" role="menu" aria-label="Ask the agent">
+        <div class="menu-item" role="menuitem">Summarise</div>
+        <div class="menu-item" role="menuitem">Profile data</div>
+      </div>
+    </div>
+    <hr class="menu-sep" role="separator">
+    <div class="menu-item" role="menuitem">Delete…<span class="hint">Del</span></div>
+  </div>
+
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div>
+      <button class="sb-item" type="button" title="Files changed since the last snapshot: 3 modified, 2 new"><svg class="i" aria-hidden="true"><use href="#i-diff"/></svg>5 changed</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
+    </div>
+    <div>
+      <button class="sb-item" type="button" title="Rows × columns">48 × 7</button>
+      <button class="sb-item" type="button" title="Encoding">UTF-8</button>
+      <button class="sb-item" type="button">CSV</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
+    </div>
+  </footer>
+</div>
+
+
+  <div class="scrim" data-show="delete-file" hidden>
+    <div class="dialog modal close-ask" role="alertdialog" aria-modal="true" aria-labelledby="delete-file-title" aria-describedby="delete-file-note">
+      <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-go="menu"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <h2 class="dialog-title" id="delete-file-title">Delete coupons.csv?</h2>
+      <p class="dialog-note" id="delete-file-note"><b>coupons.csv</b> is deleted from the project. This cannot be undone.</p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" autofocus data-go="menu">Cancel</button>
+        <button class="btn btn-danger" type="button" data-go="menu"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button>
+      </div>
+    </div>
+  </div>
+  <div class="scrim" data-show="delete-unsaved" hidden>
+    <div class="dialog modal close-ask" role="alertdialog" aria-modal="true" aria-labelledby="delete-unsaved-title" aria-describedby="delete-unsaved-note">
+      <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-go="menu"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <h2 class="dialog-title" id="delete-unsaved-title">Delete batch-notes.txt?</h2>
+      <p class="dialog-note" id="delete-unsaved-note"><b>batch-notes.txt</b> is deleted from the project, and so are its changes that are not saved. This cannot be undone.</p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" autofocus data-go="menu">Cancel</button>
+        <button class="btn btn-danger" type="button" data-go="menu"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button>
+      </div>
+    </div>
+  </div>
+  <div class="scrim" data-show="delete-folder" hidden>
+    <div class="dialog modal close-ask" role="alertdialog" aria-modal="true" aria-labelledby="delete-folder-title" aria-describedby="delete-folder-note">
+      <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-go="menu"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <h2 class="dialog-title" id="delete-folder-title">Delete notebooks/?</h2>
+      <p class="dialog-note" id="delete-folder-note"><b>notebooks/</b> is deleted from the project. Only a folder with nothing in it can be deleted. This cannot be undone.</p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" autofocus data-go="menu">Cancel</button>
+        <button class="btn btn-danger" type="button" data-go="delete-refused"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button>
+      </div>
+    </div>
+  </div>
+  <div class="scrim" data-show="delete-refused" hidden>
+    <div class="dialog modal close-ask" role="alertdialog" aria-modal="true" aria-labelledby="delete-refused-title" aria-describedby="delete-refused-note">
+      <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-go="menu"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <h2 class="dialog-title" id="delete-refused-title">Delete notebooks/?</h2>
+      <p class="dialog-note" id="delete-refused-note"><b>notebooks/</b> is deleted from the project. Only a folder with nothing in it can be deleted. This cannot be undone.</p>
+      <div class="notice is-error" role="alert"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div class="conflict-body"><h3 class="conflict-title">The folder could not be deleted</h3><p>The folder is not empty.</p></div></div>
+      <div class="dialog-actions">
+        <button class="btn" type="button" autofocus data-go="menu">Cancel</button>
+        <button class="btn btn-danger" type="button" data-go="menu"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button>
+      </div>
+    </div>
+  </div>
+
+<!-- Mockup only: states of this page by address. #menu (default): the right-click menu of a data file, as context-menus.html draws it;
+     #rename: F2 on coupons.csv; #rename-refused: a name that is taken; #delete-file, #delete-unsaved (the file has text that is not saved),
+     #delete-folder, #delete-refused (the folder has files in it). Cancel and the corner Close go to #menu; Rename… and Delete… are not wired to each other. -->
+<script>
+(() => {
+  const states = ["menu", "rename", "rename-refused", "delete-file", "delete-unsaved", "delete-folder", "delete-refused"];
+  const apply = () => {
+    const h = location.hash.slice(1);
+    const s = states.includes(h) ? h : "menu";
+    document.documentElement.dataset.state = s;
+    document.querySelectorAll("[data-show]").forEach((e) => { e.hidden = !e.dataset.show.split(" ").includes(s); });
+    const safe = document.querySelector(`.scrim[data-show="${s}"] [autofocus]`) || document.querySelector(`.tree-new [data-show="${s}"]`);
+    if (safe) { safe.focus(); if (s === "rename") safe.select(); }
+  };
+  document.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) location.hash = go.dataset.go;
+  });
+  addEventListener("hashchange", apply);
+  apply();
+})();
+</script>
+</body>
+</html>

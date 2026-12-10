@@ -169,3 +169,33 @@ describe("the host's document buffer", () => {
     assert.equal(store.state("a.txt").document, undefined);
   });
 });
+
+describe("a rename of an open file", () => {
+  it("moves the buffer to the new path with its unsaved text, and nothing is reported as changed outside", async () => {
+    const server = project({ "a.txt": "one" });
+    const store = new DocumentStore(server.port);
+    await store.open("a.txt");
+    store.state("a.txt").document?.setText("edited");
+    // The server announces the old name gone before the person's host has moved the buffer.
+    await store.changed(["a.txt"], { "a.txt": "absent" });
+    store.moved("a.txt", "b.txt");
+    assert.equal(store.state("a.txt").document, undefined);
+    const moved = store.state("b.txt").document;
+    assert.equal(moved?.path, "b.txt");
+    assert.equal(moved?.text, "edited");
+    assert.equal(moved?.dirty, true);
+    assert.equal(moved?.conflict, undefined);
+    assert.deepEqual(store.dirtyPaths(["a.txt", "b.txt"]), ["b.txt"]);
+  });
+
+  it("moves every buffer under a renamed folder", async () => {
+    const server = project({ "d/a.txt": "one", "d/s/b.txt": "two", "d2/c.txt": "three" });
+    const store = new DocumentStore(server.port);
+    for (const path of ["d/a.txt", "d/s/b.txt", "d2/c.txt"]) await store.open(path);
+    store.moved("d", "e");
+    assert.equal(store.state("e/a.txt").document?.path, "e/a.txt");
+    assert.equal(store.state("e/s/b.txt").document?.text, "two");
+    assert.equal(store.state("d2/c.txt").document?.path, "d2/c.txt");
+    assert.equal(store.state("d/a.txt").document, undefined);
+  });
+});
