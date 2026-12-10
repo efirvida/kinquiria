@@ -1,7 +1,7 @@
 # ADR-0072 — The CSV viewer is our own grid, and it draws a chart from columns chosen in the side panel
 
 **Date:** 2026-12-10
-**Status:** Accepted (intent; the owner's decisions of 2026-12-10: our own grid, and charts with X, Y, Z and a type chosen in the side panel; built together, not yet started; the rest was filled in by the orchestrator and is the proposal the owner reviews)
+**Status:** Accepted (intent; the owner's decisions of 2026-12-10: our own grid, and charts with a type and columns for X, Y, Z, colour and size chosen in the side panel; built together, not yet started; the rest was filled in by the orchestrator and is the proposal the owner reviews)
 **Implementation:** none. The viewer today is Jspreadsheet CE 5.0.4 with jSuites 6.6.1 (`packages/workbench-app/src/renderer/viewers/csv/CsvTable.tsx`). No chart library is installed.
 **Supersedes:** the grid decision of 2026-11-25 in [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md) ("the owner accepted that its grid does not look exactly like the mockup"), and unit U4 of that record as far as the CSV chart goes
 **Related:** [ADR-0013](0013-desktop-workbench.md) decision 15 (ECharts) and decision 9 (caption and *n*); [ADR-0069](0069-licences-of-shipped-dependencies.md)
@@ -37,10 +37,19 @@ A read-only audit of the same day found:
 ### The chart
 
 11. **A third mode.** The switch is Table, Text, Chart. The chart takes the place of the table.
-12. **Four controls in the side panel, and no more:** the column for X, the column for Y, the column for Z (optional), and the type of chart. This is the owner's whole specification.
-13. **Types follow the axes.** With X and Y: line, points, bars. With Z as well: points in three dimensions and a surface. A type that the chosen columns cannot draw is not offered. The list is short on purpose and is the owner's to change.
+12. **A few selectors in the side panel, and no more.** The type of chart is chosen first, and the panel then shows only the selectors that type takes: a column for X, a column for Y, a column for Z, a column for colour, a column for size. A table has more than three columns, so each selector names one role and takes any column that can fill it (owner, 2026-12-10: *"Z puede referirse solamente al eje 3D, mientras que podemos tener otros selectores para color, tamaño, etc."*).
+13. **What each type takes.** Z is only the third axis, and choosing it makes the chart three-dimensional.
+
+    | Type | X | Y | Z (third axis) | Colour | Size |
+    | --- | --- | --- | --- | --- | --- |
+    | Line | needed | needed | no | optional: one line per value | no |
+    | Points | needed | needed | optional | optional | optional |
+    | Bars | needed | needed | no | optional: one group per value | no |
+    | Surface | needed | needed | needed | no | no |
+
+    Colour takes a column of numbers (a scale, with its legend) or of text (one colour per value, up to a stated number of values; above it the panel says so and draws nothing by colour). Size takes a column of numbers only. A selector offers only the columns that can fill it, and an optional selector has "None". The list of types is short on purpose and is the owner's to change.
 14. **ECharts**, as ADR-0013 decision 15 decided (ECharts-GL for a third axis), loaded only when the Chart mode is first opened. One chart component in `ui/`, coloured from the tokens in both themes, so that Bibliometrics can use it later; moving Bibliometrics is not part of this record.
-15. **The chart draws what the table shows.** The view's filters and order apply. A cell that is not a number where one is needed, or is missing, is left out and counted: the chart says in words how many rows are drawn and how many are not, and why. Nothing is filled in or guessed. The caption carries *n* (ADR-0013 decision 9).
+15. **The chart draws what the table shows.** The view's filters and order apply. A row with a cell that is missing, or is not a number where one is needed, in any chosen column is left out and counted: the chart says in words how many rows are drawn and how many are not, and why. Nothing is filled in or guessed. The caption carries *n* (ADR-0013 decision 9).
 16. **Many points are said.** Above a stated number of points the chart draws a sample and says so.
 17. **The choice is remembered per file** with the view's state, never written into the CSV.
 18. **Not in this record:** saving a chart as a file, exporting an image, several series, fitted lines, titles and styles. Each needs the owner's word and a mockup.
@@ -49,7 +58,7 @@ A read-only audit of the same day found:
 
 One delivery, in this order:
 
-1. Mockup: the owner's pages already draw the table and its states. An agent draft `files-csv-chart.html` is made for the Chart mode and the side panel's four controls (states: nothing chosen, X and Y, with Z, rows left out, sample, a column that cannot be drawn), for the owner's review.
+1. Mockup: the owner's pages already draw the table and its states. An agent draft `files-csv-chart.html` is made for the Chart mode and the side panel's selectors (states: nothing chosen, each type with its selectors, points with colour and size, points with Z, a surface, rows left out, sample, too many values for colour), for the owner's review.
 2. The grid, behind the same viewer and the same specs (`tests/ui/src/files-csv.spec.ts`, 11 tests), which must keep passing; then the keyboard tests and the parity gate with no CSV entry.
 3. The server: rows by range for a file too large to edit; the summary removed.
 4. The chart component and the Chart mode.
@@ -77,6 +86,5 @@ Negative: the grid is ours to maintain (selection by ranges, the clipboard, keyb
 
 ## Open, for the owner
 
-- Whether Z is a third axis (decided here: three dimensions) or the colour or the size of the points.
-- The list of chart types (decision 13).
+- The list of chart types and what each takes (decision 13).
 - The seven menu items of decision 7: add to the mockup, or let them go.
