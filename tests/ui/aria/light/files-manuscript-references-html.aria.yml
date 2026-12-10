@@ -86,14 +86,38 @@
   - button "Save Ctrl+S" [disabled]
   - region "LaTeX source":
     - text: main.tex
-    - button "Insert" [expanded]
-    - menu "Insert":
-      - menuitem "Citation from the library… Ctrl+Alt+C"
-      - menuitem "Reference to a label…"
-      - menuitem "Value from the ledger…"
-      - menuitem "Figure from an artifact…"
-      - menuitem "Table from a run…"
-      - menuitem "Passage from a source…"
+    - group "Figure from an artifact":
+      - text: Figure from an artifact Filter the kept figures
+      - combobox "Filter the kept figures" [expanded]
+      - status: 5 kept figures. 3 can be inserted.
+      - listbox "Kept figures of the project":
+        - option /Cycles to failure by batch, B1–B3 fatigue-sn-fit\.ipynb · cell 5 · run \d+ · R-3f9a1c72 Kept/ [selected]:
+          - text: ""
+          - code: R-3f9a1c72
+          - text: ""
+        - option /Stress range against cycles, by failure mode fatigue-sn-fit\.ipynb · cell 6 · run \d+ · R-a41b7d03 Kept/:
+          - text: ""
+          - code: R-a41b7d03
+          - text: ""
+        - 'option /Residuals against fitted life fatigue-sn-fit\.ipynb · cell 3 · run \d+ · R-8b04d6e1 In the PDF: \?\? R-8b04d6e1: changed since kept Changed since kept/ [disabled]':
+          - text: ""
+          - code: R-8b04d6e1
+          - text: ""
+          - code: "?? R-8b04d6e1: changed since kept"
+          - text: ""
+        - 'option /Coupon thickness before and after cleaning coupon-cleaning\.ipynb · cell 6 · run \d+ · R-c52e7a90 In the PDF: \?\? R-c52e7a90: file missing File missing/ [disabled]':
+          - text: ""
+          - code: R-c52e7a90
+          - text: ""
+          - code: "?? R-c52e7a90: file missing"
+          - text: ""
+        - 'option /S–N curve of \d+ coupons, log–log fatigue-sn-fit\.ipynb · cell 2 · run \d+ · R-1d77f0a4 An SVG file: the build converts it to an image at \d+ ppi when it copies it\. Kept, SVG/':
+          - text: ""
+          - code: R-1d77f0a4
+          - text: ""
+      - text: "Inserts, at the cursor:"
+      - code: "\\begin{figure}[t] \\centering \\kqfigure[width=.9\\linewidth]{R-3f9a1c72} \\caption{\\kqcaption{R-3f9a1c72}}\\label{fig:R-3f9a1c72} \\end{figure}"
+      - paragraph: ↑ ↓ move Enter insert Esc close
     - button "Comment on the selection"
     - button "Note on the selection"
     - group "Editing mode":

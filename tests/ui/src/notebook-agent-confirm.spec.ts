@@ -109,6 +109,9 @@ async function checks(page: Page, info: TestInfo, name: string): Promise<void> {
     .toEqual([]);
 }
 
+// The times the transcript draws are local; a fixed zone makes the committed accessible trees the same everywhere.
+test.use({ timezoneId: "UTC" });
+
 const radios = (card: Locator) => card.getByRole("radiogroup").getByRole("radio");
 
 test.describe("the run confirmation", () => {

@@ -137,7 +137,8 @@ function Checklist() {
   const found = useRequest("startup.readiness", {});
   if (found.data === undefined)
     return (
-      <p className="meta" role={found.error === undefined ? undefined : "alert"}>
+      // No role: a refusal is announced once, by the chooser's alert; the checklist only states that it has nothing to show.
+      <p className="meta">
         {found.error === undefined
           ? "Looking at this computer…"
           : `This computer could not be looked at: ${found.error}`}

@@ -1,4 +1,4 @@
 /* Welcome, first-run checklist read from the computer (agent draft, not reviewed by the owner). Loaded after welcome.css. */
 
 .step-where { margin-top: var(--s-1); }
-.step-where a[aria-disabled="true"] { color: var(--ink-muted); text-decoration: underline; cursor: not-allowed; }
+.step-where a[aria-disabled="true"] { color: var(--ink-muted); text-decoration: underline; cursor: default; }

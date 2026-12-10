@@ -210,7 +210,7 @@
     - button "Skip"
     - button "Re-assess with abstract"
 - contentinfo "Status bar":
-  - button "4 providers · 2 need a key"
+  - button "5 providers · 3 need a key"
   - 'button /Relevance: 3 by you · \d+ agent/'
   - button "kernel idle"
   - button "env base a1b2c3d4":

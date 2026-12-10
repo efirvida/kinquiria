@@ -95,14 +95,18 @@ export function useNotebook(enabled = true, asking?: { current: boolean }): Note
     if (started.current || listed === undefined) return;
     started.current = true;
     // The tabs the person had open come back, the shown one last so that it is shown (a reload keeps them).
+    const kept = localStorage.getItem(TABS_KEY);
+    const saved = readTabs(kept);
     const back = restorable(
-      readTabs(localStorage.getItem(TABS_KEY)),
+      saved,
       listed.map((file) => file.path),
     );
     if (back.length > 0) {
       for (const path of back) store.open(path);
       return;
     }
+    // Tabs were kept and the person closed them all: that is how it stays. Only a project never shown opens one.
+    if (kept !== null && saved.tabs.length === 0) return;
     const first = (listed.find((file) => file.problem === undefined) ?? listed[0])?.path;
     if (first !== undefined) store.open(first);
   }, [listed, store]);

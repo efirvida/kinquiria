@@ -1,0 +1,68 @@
+- banner:
+  - text: Kinquiria
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Dark"'
+- main "Welcome":
+  - heading "Kinquiria" [level=1]
+  - paragraph: From first question to scientific work. Human-led. AI-assisted.
+  - link "New project…":
+    - /url: start.html
+  - button "Open project…"
+  - region "Recent projects":
+    - heading "Recent projects" [level=2]
+    - button "Clear list"
+    - list "Recent projects":
+      - listitem:
+        - link /Blade fatigue study ~\/research\/blade-fatigue-study \d+ references · 3 manuscripts Today, \d+:\d+/:
+          - /url: files.html
+      - listitem:
+        - button /Sepsis biomarkers review ~\/research\/sepsis-biomarkers \d+ references · 1 manuscript Yesterday/
+      - listitem:
+        - button /Sulfide electrolytes ~\/research\/sulfide-electrolytes \d+ references · 2 notebooks Oct \d+/
+      - listitem:
+        - button /SST trend analysis ~\/work\/sst-trend \d+ references · 1 notebook Oct \d+/
+      - listitem:
+        - button /Cash transfers meta-analysis ~\/work\/cash-transfers \d+ references · 1 manuscript Sep \d+/
+  - complementary "Getting ready":
+    - heading "Getting ready" [level=2]
+    - paragraph: 2 of 3 required steps done. You can open a project at any time.
+    - list:
+      - listitem:
+        - paragraph: Connect a model provider (done)
+        - paragraph: Anthropic · key kept in an owner-only file
+        - paragraph:
+          - text: Change it in
+          - link "Settings > Providers" [disabled]:
+            - /url: settings-models.html
+      - listitem:
+        - paragraph: "Notebook environments: pixi not found (not done)"
+        - paragraph: Notebooks get their Python from pixi. Install it, then open a notebook. Nothing is downloaded now.
+        - button "Install…" [disabled]
+        - paragraph:
+          - text: Change it in
+          - link "Settings > Tools and packages" [disabled]:
+            - /url: settings-models.html
+      - listitem:
+        - paragraph: "Sandbox: bubblewrap found (done)"
+        - paragraph: Commands and kernels run isolated Linux
+      - listitem:
+        - paragraph: "Documents: no LaTeX or Tectonic found (not found)"
+        - paragraph: Without one, Build says so and nothing is compiled. Tectonic can be fetched after you confirm.
+        - button "Install…" [disabled]
+        - paragraph:
+          - text: Change it in
+          - link "Settings > LaTeX" [disabled]:
+            - /url: settings-models.html
+      - listitem:
+        - paragraph: "Search model: not installed (not found)"
+        - paragraph: Search works by words without it. The model is fetched only after you confirm.
+        - button "Download…" [disabled]
+        - paragraph:
+          - text: Change it in
+          - link "Settings > Tools and packages" [disabled]:
+            - /url: settings-models.html
+- contentinfo "Status bar":
+  - button "Kinquiria 0.4.0"
+  - link "2 running":
+    - /url: notifications.html
+  - button "Up to date · checked just now"

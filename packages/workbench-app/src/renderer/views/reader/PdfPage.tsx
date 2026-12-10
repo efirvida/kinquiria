@@ -124,6 +124,8 @@ export function PdfPage({
         ...(ratio === 1 ? {} : { transform: [ratio, 0, 0, ratio, 0, 0] }),
       });
       task = render;
+      // A cancel that lands before the render is awaited below must not be an unhandled rejection.
+      render.promise.catch(() => undefined);
       const content = await page.getTextContent();
       if (cancelled) return;
       host.replaceChildren();

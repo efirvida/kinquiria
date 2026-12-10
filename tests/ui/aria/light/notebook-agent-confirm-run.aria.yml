@@ -43,7 +43,8 @@
     - text: "Repository: not yet available Branch: not yet available Environment not yet available Needs you"
     - paragraph: The agent writes and tests the code, grounded in the project's sources and notes.
     - log "Conversation":
-      - text: You –
+      - text: You
+      - time: /\d+:\d+/
       - paragraph: Run the bootstrap
       - group "Run the agent’s cell in analysis/fatigue-sn-fit.ipynb?":
         - heading "Run the agent’s cell in analysis/fatigue-sn-fit.ipynb?" [level=3]:
