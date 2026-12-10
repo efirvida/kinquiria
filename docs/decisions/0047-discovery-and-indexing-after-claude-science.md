@@ -7,7 +7,7 @@
 
 ## Context
 
-The owner asked to improve our source-discovery and indexing pipeline by reverse-engineering Claude Science, and then to write the findings down before they are lost. The artifact is the installed build `/home/efirvida/bin/claude-science` (sha256 `8d3e659c…bf716`, ELF, Bun-compiled) and its runtime data under `~/.claude-science/runtime/0.1.60-release/`. Evidence below is **[observed]** in that build: file paths and line numbers, read with REA and with the text of the embedded modules; nothing here is read from private material (`identity/`, tokens, `_license`), which was not opened.
+The owner asked to improve our source-discovery and indexing pipeline by reverse-engineering Claude Science, and then to write the findings down before they are lost. The artifact is the installed build `~/bin/claude-science` (sha256 `8d3e659c…bf716`, ELF, Bun-compiled) and its runtime data under `~/.claude-science/runtime/0.1.60-release/`. Evidence below is **[observed]** in that build: file paths and line numbers, read with REA and with the text of the embedded modules; nothing here is read from private material (`identity/`, tokens, `_license`), which was not opened.
 
 What that build actually does, for literature:
 

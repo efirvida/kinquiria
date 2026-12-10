@@ -8,7 +8,7 @@
  * Needs the built renderer (cd packages/workbench-app && npx vite build) and the built server dist
  * (pnpm --filter @kinquiria/workbench-server typecheck).
  *
- * RULE: p1 (/home/efirvida/Documents/proyectos de prueba/p1) is reached ONLY through the UI. This script never
+ * RULE: p1 (~/Documents/proyectos de prueba/p1) is reached ONLY through the UI. This script never
  * writes in p1: it starts the real http-entry.js over it (the app's own registry and folders, as the owner's
  * sessions do) and clicks. Take a backup tarball of p1 before running (the owner's rule) and compare file listings
  * before/after. The "copy" pass works on `cp -a` of p1 in /tmp/gs-p1-copy (isolated KINQUIRIA_HOME, seeded
@@ -22,6 +22,7 @@
  */
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "../ui/node_modules/@playwright/test/index.mjs";
@@ -31,11 +32,11 @@ const arg = (name, dflt) => {
   const at = process.argv.indexOf(`--${name}`);
   return at >= 0 ? process.argv[at + 1] : dflt;
 };
-const P1 = "/home/efirvida/Documents/proyectos de prueba/p1";
+const P1 = join(homedir(), "Documents/proyectos de prueba/p1");
 const COPY = "/tmp/gs-p1-copy";
 const COPY_HOME = "/tmp/gs-p1-copy-home";
 const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12).replace(/^(\d{8})/, "$1-");
-const OUT = arg("out", `/home/efirvida/Documents/proyectos de prueba/e2e-reports/notebook-p1-${stamp}`);
+const OUT = arg("out", join(homedir(), `Documents/proyectos de prueba/e2e-reports/notebook-p1-${stamp}`));
 const which = arg("pass", "both");
 // --reuse: in the p1 pass do NOT click + again (p1 already got untitled.ipynb and untitled-2.ipynb from an earlier run
 // and the owner authorized exactly those); open the existing ones instead.
