@@ -1,4 +1,8 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { root } from "./fixtures.ts";
+import { startServer } from "./server.ts";
 import { type LibraryApp, openApp, test, watch } from "./library-app.ts";
 
 async function importPapers(page: Page, app: LibraryApp) {
@@ -39,6 +43,38 @@ test("the progress names the file being read, and a reloaded window finds the im
   await expect(finished.getByRole("button", { name: "Cancel" })).toBeDisabled();
   expect(await page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.includes("import.run")))).toEqual([]);
   expect(seen.forbidden).toEqual([]);
+});
+
+test("the Progress card in flight names the file in a code span and is the card folder-import.html draws, in this theme", async ({ page, app, browser }, info) => {
+  await app.bigFolder("big", 200);
+  await openApp(page, app, "#/library/import");
+  await page.getByRole("textbox", { name: "Folder", exact: true }).fill("big");
+  await page.getByRole("button", { name: "Start import" }).click();
+  const card = page.getByRole("region", { name: "Progress" });
+  await expect(card.locator(".current-file code")).toHaveText(/^copy-\d+\.pdf$/);
+  // The picture is taken first: the run is short, and what is looked at is the card in flight.
+  const output = join(root, "tests/ui/test-results/folder-import-progress");
+  mkdirSync(output, { recursive: true });
+  await card.screenshot({ path: join(output, `app-${info.project.name}.png`) });
+  await expect(card.locator(".current-file span")).toHaveText("Reading");
+  await expect(card.getByRole("progressbar", { name: "Importing big/" })).toHaveAttribute("aria-valuetext", /^File \d+ of 200$/);
+  await expect(card.locator("dl.counts")).toBeVisible();
+  const server = await startServer();
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  try {
+    const mockup = await context.newPage();
+    await mockup.goto(`${server.origin}/mockups/folder-import.html`);
+    await mockup.evaluate((theme) => { document.documentElement.dataset.theme = theme; }, info.project.name);
+    await mockup.evaluate(() => document.fonts.ready);
+    const drawn = mockup.getByRole("region", { name: "Progress" });
+    await expect(drawn.locator(".current-file span")).toHaveText("Reading");
+    await expect(drawn.locator(".current-file code")).toBeVisible();
+    await drawn.screenshot({ path: join(output, `mockup-${info.project.name}.png`) });
+  } finally {
+    await context.close();
+    await server.close();
+  }
+  await expect(page.getByRole("table", { name: "One row per file" })).toBeVisible({ timeout: 120_000 });
 });
 
 test("Look up DOIs online is drawn unavailable with its reason and cannot be switched on in this build", async ({ page, app }, info) => {

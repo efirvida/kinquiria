@@ -175,3 +175,5 @@
 
 /* Likewise the mockup's `.note` article (map.css) and the Library import page's `.note` line (folder-import.css, flex and muted): here the article is a block of prose in the text colour. */
 .note-scroll > .note { display: block; color: var(--ink); }
+/* And the other way: the article's padding, measure and serif face (map.css) must not reach the import page's `.note` line, which is small sans text (folder-import.css). */
+.imp .note { padding: 0; max-width: none; font-family: inherit; font-size: var(--text-sm); line-height: 1.45; }
