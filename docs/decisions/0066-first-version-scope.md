@@ -138,4 +138,5 @@ Written by the agent from the owner's message; the substitution of LTeX+ for the
 3. **What exists stays.** Code that this record listed as waiting and that exists (ORCID and ROR lookups, script-rendered full text, backlinks of notes) stays reachable and is part of the first version.
 4. **A later record prevails.** Where two records disagree, the later one is the decision, whether or not it is implemented, since it was written as an update of the earlier one. The settlements of this record stand where no later record says otherwise.
 5. **New scope still needs a record.** Nothing is built that no record decides; a need with no record is asked of the owner first.
-6. On 2026-12-10 every record that was Proposed was reviewed and accepted, each with an amendment of that date that says what is built and what is to build. The order of that work is kept in `odd/tasks/`.
+6. **The freeze of section 3 changes.** New mockup pages and new dependencies are allowed where an accepted record needs them; a defect is no longer sent to `post-v1` because it is outside the journey.
+7. On 2026-12-10 every record that was Proposed was reviewed and accepted, each with an amendment of that date that says what is built and what is to build. The order of that work is kept in `odd/tasks/all-records.md`.

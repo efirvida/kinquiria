@@ -1,0 +1,104 @@
+# Every accepted record implemented, before `0.1.0`
+
+**Why this file exists.** On 2026-12-10 the owner decided that the first version is released only when every
+accepted decision record is implemented (ADR-0066, last amendment). This file orders that work. The journey of
+ADR-0066 and its packaging stay in [v1-close.md](v1-close.md); this file starts where that one ends.
+
+**Where each unit comes from.** Units marked *(review)* come from the acceptance review of 2026-12-10: the record's
+section "Amendment: acceptance review (2026-12-10)" is the specification. Units marked *(0066 list)* come from the
+list "What stays out" of ADR-0066 and from the index; their records were **not** audited against the code in that
+review, so the first step of each is a read-only audit (what is built, what is stale), as was done for the others.
+
+**Rules.** A later record prevails over an earlier one. UI units follow the project rules: the mockup is the
+specification, and a unit marked **needs mockup** stops and asks the owner before any UI code. Nothing is built
+that no record decides.
+
+## Phase A — What is said is true (no mockup needed)
+
+Small, independent units; each can go to one worker.
+
+- [ ] A1 *(review)* Locators: the quote-match threshold is a named, versioned constant recorded with each validity result; a quote found more than once with no structural address is `inconclusive` (ADR-0006). The reader's re-anchoring answers "needs review" in the same case (ADR-0056).
+- [ ] A2 *(review)* An annotation's front matter is `reference:`; `ref` and `file` are still read and rewritten on the next save (ADR-0056, ADR-0063 d.11).
+- [ ] A3 *(review)* The code session's task message carries the grounding brief and the project's brief (ADR-0026), with a test.
+- [ ] A4 *(review)* `liteparse` is an optional member of the `lowfi` reader: a test loads the reader without the addon and gets a `degraded` answer; its licence is named in ADR-0069 (ADR-0032).
+- [ ] A5 *(review)* The agent's workspace index is kept and updated from the change feed, not rebuilt each turn; a test holds the context card under its limit; acceptance check 3 of ADR-0014 is run at 2,000 items.
+- [ ] A6 *(review)* Discovery: the three acceptance examples of ADR-0008 are named tests; a connector with recorded-response tests only says "not verified live" in its coverage entry.
+- [ ] A7 *(review)* `manuscript.html` is retired (owner, 2026-12-10): first list what it draws that `files-manuscript.html` lacks and ask the owner about each; then remove the page, its styles and its tests (ADR-0034).
+- [ ] A8 *(review)* UI tests: a test that no key reaches a trace or a screenshot; the suite tagged as real (compiler, kernel, package) is named and listed in ADR-0015.
+- [ ] A9 *(0066 list)* ADR-0031: structural parity and screenshots of Bibliometrics, which its Implementation line says are pending.
+- [ ] A10 *(review)* Entries say "not enriched" until enrichment has run for them (ADR-0010). **Needs mockup** for where it is said.
+
+## Phase B — The ledger on the screen
+
+Much of the rest shows claims, checks and evidence, so this comes before C, D and E.
+
+- [ ] B1 *(0066 list)* Ledger page; claims, checks and evidence in the interface (ADR-0056 d.9; the reader's Claim, Checks and Evidence tabs; the Review and Claim tabs of the dock). Server methods that read a ledger first.
+- [ ] B2 *(review)* "Use as evidence" and "Extract table" in the reader, drawn unavailable today (ADR-0056 d.9).
+- [ ] B3 *(review)* Links from claims to notes: claim chips in a note, and claims counted in Backlinks (ADR-0033).
+- [ ] B4 *(review)* Deleting an annotation that a manuscript, a map or a claim uses is refused with the list of uses (ADR-0056).
+
+## Phase C — What the agent proposes is a record a person decides
+
+- [ ] C1 *(review)* A proposal item in the agent protocol; the session's card with Accept and Reject; a rejected proposal is kept (ADR-0035, ADR-0014 d.5). Removes four parity entries.
+- [ ] C2 *(review)* The confirmation shows the diff, bound to the revision it was made from; a moved file is asked again; a long diff says what it leaves out (ADR-0046).
+- [ ] C3 *(review)* The agent's proposals on a map, and for an agent cell the session and run that wrote it (ADR-0033).
+- [ ] C4 *(review)* Mentions resolved on the server to `{id, revision}` (ADR-0014 d.2). **Needs mockup** of the composer's picker.
+- [ ] C5 *(review)* The trace tells what was read from what the answer cites (ADR-0014). Conversation links counted in Backlinks (ADR-0033).
+- [ ] C6 *(review)* Grounded answers: "located", never "supports", wherever a citation is shown; the agent's suggested tag drawn as a suggestion (ADR-0029). Then the acceptance spike on `p1`, written into the record.
+- [ ] C7 *(0066 list)* Decision probes; the vocabulary agent; external agents over ACP wired to the interface (ADR-0045). **Needs mockup** for ACP.
+- [ ] C8 *(0066 list)* Agent memory: the person lists, edits and deletes it, and sees when it is unavailable (ADR-0024 d.5, d.6). **Needs mockup.**
+
+## Phase D — Notes
+
+- [ ] D1 *(review)* The Notes page with table and graph (`notes.html`); "All notes" stops being unavailable (ADR-0030 d.11).
+- [ ] D2 *(review)* Tags by id: only an exact match with an accepted term is bound; the rest stay free tags, listed for the person; the proposed state of a tag; promotion through the review queue (ADR-0030 d.2 to d.9, as changed by ADR-0038 and ADR-0040).
+- [ ] D3 *(0066 list)* Reference type renderers and public notes (ADR-0063 steps 3 and 4).
+- [ ] D4 Rename and delete of a note. **Needs mockup** and a decision (a rename rewrites map nodes); listed open in `v1-close.md`, L7.
+
+## Phase E — The manuscript reviewed
+
+- [ ] E1 *(review)* The sidecar that anchors a comment or a proposal to source text: design first, in ADR-0034, before any code.
+- [ ] E2 *(review)* Comments (reply, resolve, re-anchor) and Suggesting as a real mode (ADR-0034), as `files-manuscript.html` draws them. **Needs mockup** if that page lacks them (see A7).
+- [ ] E3 *(review)* Style proposals from the writer with the invariant check (cites, labels, values, math, every `\kq…` macro) before a proposal is shown; the card says what was checked; blocked proposals counted (ADR-0022 layer 2).
+- [ ] E4 *(review)* The language pair (ADR-0022 layer 3).
+- [ ] E5 *(0066 list)* SyncTeX and the PDF preview pane; what ADR-0068 lists as waiting (types `note`, `cell`, `answer`, `file`, `link`; SVG; number formats).
+- [ ] E6 *(review)* Pre-submission readiness (ADR-0023): journal requirements as data, guideline items with quotes, recomputed numbers ("not checked" for what cannot be read), reference integrity with the date of the retraction check, the AI-use statement as a draft the author confirms. After G4. **Needs mockup.**
+
+## Phase F — The notebook
+
+- [ ] F1 *(review)* The files a run read and wrote, recorded with the run (ADR-0043). First of this phase.
+- [ ] F2 *(review)* The Jobs lane; wall, CPU and peak memory of a run (ADR-0043, ADR-0053 d.4).
+- [ ] F3 *(0066 list)* Kernel limits as settings (ADR-0053); the Shift+Tab inspector and the system clipboard (ADR-0064); the agent's confirmation with a remembered choice where it is not built (ADR-0052); the persistent kernel P2 (ADR-0042).
+
+## Phase G — The literature
+
+- [ ] G1 *(review)* Measurement (ADR-0021): three published reviews chosen and frozen; recall with precision; extraction accuracy. First, because G5 and G6 show figures that come from it.
+- [ ] G2 *(review)* Enrichment on every entry, recording database, date and fields, never over a person's edit (ADR-0010 d.2); the live check of Unpaywall and Europe PMC, dated.
+- [ ] G3 *(review)* Precision of model-proposed keyword variants on a labelled sample of the owner's library (ADR-0011); the cited-keyword half of ADR-0038 d.5 and ADR-0039 d.6 *(0066 list)*.
+- [ ] G4 *(review)* Watching the literature and retractions (ADR-0020): "retraction last checked" per source, re-run of saved searches as a diff, proposals with the claims and passages that rest on the source. **Needs mockup.**
+- [ ] G5 *(review)* Systematic review (ADR-0019): Discover's judgment extended to the one screening record; protocol, conflicts, extraction cells, the derived flow. **Needs mockup.**
+- [ ] G6 *(review)* Open problems (ADR-0017): the spike on one real theme first; then the record kinds, the links, the view with confirmed links by default. **Needs mockup.**
+- [ ] G7 *(review)* Document processors as plugins (ADR-0032): manifest, routing as data with its measurement, what is dropped counted; provider plugins (ADR-0013 d.27) *(0066 list)*.
+- [ ] G8 *(0066 list)* Publisher profiles (ADR-0070); what ADR-0047 takes as direction; bibliometric charts; subscription sign-in; access control of named libraries (ADR-0009).
+
+## Phase H — The shell and the files
+
+- [ ] H1 *(0066 list)* Files units U4, U5, U7, U9, U10 and A1 to A4 (ADR-0060); editor phases 2 to 4 (`editor-vscode-grade.md`).
+- [ ] H2 *(0066 list)* Notifications centre (ADR-0013 d.16), command palette, native context menus, auto-update; ADR-0013 d.22 to d.28, not audited.
+- [ ] H3 *(0066 list)* The editing surface of the project descriptor (ADR-0025). **Needs mockup.**
+- [ ] H4 Review while a folder import runs, when the server sends a row per file (ADR-0036).
+
+## Phase I — Platforms and release
+
+- [ ] I1 *(0066 list)* Windows and macOS.
+- [ ] I2 The open items of `v1-close.md`: T2.3 (deb), T2.4, T2.5, T5.2, then T6.4 (README, CHANGELOG, tag).
+
+## Not decided here
+
+- The order between phases C to H after B is a proposal; the owner may change it.
+- The human gates (#58, #60, M0b, M3) stay as ADR-0066 section 4 left them: they do not block the release.
+- Units marked **needs mockup** wait for the owner's pages; ADR-0066's freeze on new mockup pages is lifted for them by its amendment of 2026-12-10.
+
+## Log
+
+- 2026-12-10: file written after the acceptance review (96f5583). Nothing started.
