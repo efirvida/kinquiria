@@ -3,7 +3,7 @@
  *
  * A derived index over what the workspace holds today: notes (Markdown under `notes/`, with
  * optional front matter and `[[wikilinks]]`), proposals (#184), ledger claims and library
- * references. It is rebuilt from the files on every call, so it is never a second truth. Three
+ * references. It is kept between calls and brought up to date from what changed on disk (a full rebuild is the recovery path), so it is never a second truth. Three
  * read-only queries sit on it: search returns one line per hit with no content, read returns one
  * item under a token cap with a pointer to the rest, and neighbors walks one step of links and
  * backlinks. A context card describes what the person is looking at with ids and counts only.
@@ -59,16 +59,6 @@ const sha = (bytes: Buffer | string) =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 const tokensToChars = (tokens: number) => tokens * 4;
 
-function files(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .sort()
-    .flatMap((name) => {
-      const full = join(dir, name);
-      return statSync(full).isDirectory() ? files(full) : name.endsWith(".md") ? [full] : [];
-    });
-}
-
 /**
  * A small, safe subset of YAML front matter: `key: value` and `key: [a, b]`. A value written as a JSON string
  * (`title: "C: a"`, as the note files of ADR-0063 and the notebook's quoted titles are) is read as the text it
@@ -116,101 +106,283 @@ const wikilinks = (text: string) =>
     return /^(ref:|note:|[A-Z][A-Z0-9]*-\d+$)/.test(target) ? target : `note:${target}`;
   });
 
-/** Rebuild the index from the files. Deterministic: the same files give the same index. */
-export function buildWorkspaceIndex(where: WorkspaceWhere): WorkspaceIndex {
-  const root = workspacePath(where.workspace, ".");
-  const items: WorkspaceItem[] = [];
-  const notesDir = workspacePath(where.workspace, where.notesDir ?? layoutRelative("notes"));
-  for (const file of files(notesDir)) {
-    const bytes = readFileSync(file);
-    const text = bytes.toString("utf8");
-    const { fields, body } = frontMatter(text);
-    const heading = /^#\s+(.+)$/m.exec(body)?.[1]?.trim();
-    const rel = relative(notesDir, file);
-    const quote = anchorQuote(fields);
-    items.push({
-      id: `note:${slug(rel)}`,
-      kind: "note",
-      title: fields.title || heading || slug(rel),
-      locator: relative(root, file).split(sep).join("/"),
-      revision: sha(bytes),
-      // The quote is searchable as it was when the file repeated it in the body.
-      text:
-        quote === undefined
-          ? body
-          : `${quote
-              .split(/\r?\n/)
-              .map((l) => `> ${l}`)
-              .join("\n")}\n\n${body}`,
-      links: [...new Set(wikilinks(body))],
+interface Walked {
+  readonly file: string;
+  /** Size and modification time (the pattern of `loadCatalogState`): a change of either re-reads the file. */
+  readonly signature: string;
+}
+
+const signatureOf = (file: string): string => {
+  const stat = statSync(file, { bigint: true });
+  return `${stat.size}:${stat.mtimeNs}`;
+};
+
+/** Every Markdown file under a directory, with its signature; no file is read. */
+function walk(dir: string, ext: string): Walked[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .sort()
+    .flatMap((name) => {
+      const full = join(dir, name);
+      const stat = statSync(full, { bigint: true });
+      if (stat.isDirectory()) return ext === ".md" ? walk(full, ext) : [];
+      return name.endsWith(ext) ? [{ file: full, signature: `${stat.size}:${stat.mtimeNs}` }] : [];
     });
+}
+
+/** What the index did, so a test or a person can tell a reuse from a rebuild. */
+export const workspaceIndexCounters = { filesRead: 0, fullRebuilds: 0, refreshes: 0 };
+
+interface KeptProposals {
+  readonly signature: string;
+  readonly views: ReturnType<typeof listProposals>["proposals"];
+}
+
+interface Kept {
+  readonly notes: Map<string, { signature: string; item: WorkspaceItem }>;
+  readonly claims: Map<string, { signature: string; item: WorkspaceItem | undefined }>;
+  proposals: KeptProposals | undefined;
+  library: { loaded: unknown; items: WorkspaceItem[] } | undefined;
+  /** Returned as it is while nothing moved on disk. */
+  index?: WorkspaceIndex;
+}
+
+const kept = new Map<string, Kept>();
+const keyOf = (where: WorkspaceWhere) =>
+  JSON.stringify([
+    workspacePath(where.workspace, "."),
+    where.notesDir ?? null,
+    where.proposalsRoot ?? null,
+    where.ledgerRoot ?? null,
+    where.libraryRoot ?? null,
+  ]);
+
+function readFile(file: string): Buffer {
+  workspaceIndexCounters.filesRead++;
+  return readFileSync(file);
+}
+
+function noteItem(root: string, notesDir: string, file: string): WorkspaceItem {
+  const bytes = readFile(file);
+  const text = bytes.toString("utf8");
+  const { fields, body } = frontMatter(text);
+  const heading = /^#\s+(.+)$/m.exec(body)?.[1]?.trim();
+  const rel = relative(notesDir, file);
+  const quote = anchorQuote(fields);
+  return {
+    id: `note:${slug(rel)}`,
+    kind: "note",
+    title: fields.title || heading || slug(rel),
+    locator: relative(root, file).split(sep).join("/"),
+    revision: sha(bytes),
+    // The quote is searchable as it was when the file repeated it in the body.
+    text:
+      quote === undefined
+        ? body
+        : `${quote
+            .split(/\r?\n/)
+            .map((l) => `> ${l}`)
+            .join("\n")}\n\n${body}`,
+    links: [...new Set(wikilinks(body))],
+  };
+}
+
+function claimItem(root: string, file: string): WorkspaceItem | undefined {
+  const bytes = readFile(file);
+  const claim = JSON.parse(bytes.toString("utf8")) as { id?: string; kind?: string; text?: string };
+  if (claim.kind !== "claim" || typeof claim.id !== "string") return undefined;
+  return {
+    id: claim.id,
+    kind: "claim",
+    title: String(claim.text ?? claim.id).slice(0, 200),
+    locator: relative(root, file).split(sep).join("/"),
+    revision: sha(bytes),
+    text: String(claim.text ?? ""),
+    links: [],
+  };
+}
+
+function proposalItems(
+  views: KeptProposals["views"],
+  notes: readonly WorkspaceItem[],
+): WorkspaceItem[] {
+  const noteByLocator = new Map(notes.map((n) => [n.locator, n.id]));
+  return views.map((view) => {
+    const p = view.proposal;
+    const change =
+      p.change.type === "replace"
+        ? `replace "${p.change.quote}" with "${p.change.replacement}"`
+        : "create the file";
+    const text = `${change}${p.rationale ? `. ${p.rationale}` : ""}`;
+    const targetNote = noteByLocator.get(p.target.path);
+    return {
+      id: p.id,
+      kind: "proposal",
+      title: `Proposal on ${p.target.path}: ${change}`.slice(0, 200),
+      locator: p.target.path,
+      revision: sha(JSON.stringify(p)),
+      text,
+      links: targetNote ? [targetNote] : [],
+      // A proposal whose read revisions moved is stale (ADR-0014 decision 5): it says so here too.
+      meta: {
+        target: p.target.path,
+        status: view.status,
+        ...(view.inputsChanged ? { inputsChanged: "true" } : {}),
+      },
+    };
+  });
+}
+
+/** Rebuild the index from the files, ignoring what was kept. The recovery path. */
+export function rebuildWorkspaceIndex(where: WorkspaceWhere): WorkspaceIndex {
+  kept.delete(keyOf(where));
+  workspaceIndexCounters.fullRebuilds++;
+  return refresh(where);
+}
+
+/**
+ * The index of the files today. It is kept between calls and brought up to date from what changed
+ * (name, size and modification time of each record file, as the library catalog does): an unchanged
+ * workspace reads no file, a changed file is read again, a removed one is dropped. A proposal is
+ * recomputed whenever a file it read changes, so it goes stale as before. If the kept state cannot be
+ * trusted (a refresh throws) the index is rebuilt from the files.
+ */
+export function buildWorkspaceIndex(where: WorkspaceWhere): WorkspaceIndex {
+  try {
+    return refresh(where);
+  } catch {
+    return rebuildWorkspaceIndex(where);
   }
-  if (where.proposalsRoot && existsSync(workspacePath(where.workspace, where.proposalsRoot))) {
-    for (const view of listProposals({
-      workspace: where.workspace,
-      proposalsRoot: where.proposalsRoot,
-    }).proposals) {
-      const p = view.proposal;
-      const change =
-        p.change.type === "replace"
-          ? `replace "${p.change.quote}" with "${p.change.replacement}"`
-          : "create the file";
-      const text = `${change}${p.rationale ? `. ${p.rationale}` : ""}`;
-      const targetNote = items.find((i) => i.locator === p.target.path)?.id;
-      items.push({
-        id: p.id,
-        kind: "proposal",
-        title: `Proposal on ${p.target.path}: ${change}`.slice(0, 200),
-        locator: p.target.path,
-        revision: sha(JSON.stringify(p)),
-        text,
-        links: targetNote ? [targetNote] : [],
-        meta: { target: p.target.path, status: view.status },
-      });
+}
+
+function refresh(where: WorkspaceWhere): WorkspaceIndex {
+  workspaceIndexCounters.refreshes++;
+  const key = keyOf(where);
+  const state: Kept = kept.get(key) ?? {
+    notes: new Map(),
+    claims: new Map(),
+    proposals: undefined,
+    library: undefined,
+  };
+  const root = workspacePath(where.workspace, ".");
+  const notesDir = workspacePath(where.workspace, where.notesDir ?? layoutRelative("notes"));
+  let changed = state.index === undefined;
+
+  const noteFiles = walk(notesDir, ".md");
+  const noteKeys = new Set(noteFiles.map((f) => f.file));
+  for (const name of [...state.notes.keys()])
+    if (!noteKeys.has(name)) {
+      state.notes.delete(name);
+      changed = true;
+    }
+  for (const { file, signature } of noteFiles) {
+    if (state.notes.get(file)?.signature !== signature) {
+      state.notes.set(file, { signature, item: noteItem(root, notesDir, file) });
+      changed = true;
     }
   }
+  const noteItems = noteFiles.map(({ file }) => state.notes.get(file)?.item as WorkspaceItem);
+
+  let proposals: WorkspaceItem[] = [];
+  if (where.proposalsRoot && existsSync(workspacePath(where.workspace, where.proposalsRoot))) {
+    const base = workspacePath(where.workspace, where.proposalsRoot);
+    const own = [
+      ...walk(join(base, "proposals"), ".json"),
+      ...walk(join(base, "decisions"), ".json"),
+    ];
+    const reads = (state.proposals?.views ?? []).flatMap((v) =>
+      v.proposal.reads.map((r) => r.path),
+    );
+    const readSigs = [...new Set(reads)].sort().map((path) => {
+      try {
+        return `${path}:${signatureOf(workspacePath(where.workspace, path))}`;
+      } catch {
+        return `${path}:-`;
+      }
+    });
+    const signature = [...own.map((f) => `${f.file}:${f.signature}`), ...readSigs].join("|");
+    if (state.proposals?.signature !== signature) {
+      changed = true;
+      const views = listProposals({
+        workspace: where.workspace,
+        proposalsRoot: where.proposalsRoot,
+      }).proposals;
+      // A new proposal can read files this signature did not cover: take it again before keeping it.
+      const newReads = [...new Set(views.flatMap((v) => v.proposal.reads.map((r) => r.path)))]
+        .sort()
+        .map((path) => {
+          try {
+            return `${path}:${signatureOf(workspacePath(where.workspace, path))}`;
+          } catch {
+            return `${path}:-`;
+          }
+        });
+      const taken = [...own.map((f) => `${f.file}:${f.signature}`), ...newReads].join("|");
+      state.proposals = { signature: taken, views };
+    }
+    proposals = proposalItems(state.proposals?.views ?? [], noteItems);
+  } else {
+    changed ||= state.proposals !== undefined;
+    state.proposals = undefined;
+  }
+
+  const claimItems: WorkspaceItem[] = [];
   if (where.ledgerRoot) {
     const claims = join(workspacePath(where.workspace, where.ledgerRoot), "claims");
-    if (existsSync(claims))
-      for (const name of readdirSync(claims)
-        .filter((f) => f.endsWith(".json"))
-        .sort()) {
-        const bytes = readFileSync(join(claims, name));
-        const claim = JSON.parse(bytes.toString("utf8")) as {
-          id?: string;
-          kind?: string;
-          text?: string;
-        };
-        if (claim.kind !== "claim" || typeof claim.id !== "string") continue;
-        items.push({
-          id: claim.id,
-          kind: "claim",
-          title: String(claim.text ?? claim.id).slice(0, 200),
-          locator: relative(root, join(claims, name)).split(sep).join("/"),
-          revision: sha(bytes),
-          text: String(claim.text ?? ""),
-          links: [],
-        });
+    const claimFiles = walk(claims, ".json");
+    const claimKeys = new Set(claimFiles.map((f) => f.file));
+    for (const name of [...state.claims.keys()])
+      if (!claimKeys.has(name)) {
+        state.claims.delete(name);
+        changed = true;
       }
+    for (const { file, signature } of claimFiles) {
+      let entry = state.claims.get(file);
+      if (entry?.signature !== signature) {
+        entry = { signature, item: claimItem(root, file) };
+        state.claims.set(file, entry);
+        changed = true;
+      }
+      if (entry.item) claimItems.push(entry.item);
+    }
+  } else {
+    changed ||= state.claims.size > 0;
+    state.claims.clear();
   }
+
+  let referenceItems: WorkspaceItem[] = [];
   if (where.libraryRoot) {
     const library = workspacePath(where.workspace, where.libraryRoot);
-    const { state } = loadCatalogState(library);
-    for (const source of state.sources) {
-      const abstract =
-        state.versions.find((v) => v.sourceId === source.id && v.abstract)?.abstract ?? "";
-      items.push({
-        id: `ref:${source.id}`,
-        kind: "reference",
-        title: source.title,
-        locator: `${where.libraryRoot}/library/sources/${source.id}.json`,
-        revision: sha(JSON.stringify(source)),
-        text: `${source.title}\n${abstract}`,
-        links: [],
-      });
+    // The catalog keeps its own state and hands back the same object while the library is unchanged.
+    const loaded = loadCatalogState(library);
+    if (state.library?.loaded !== loaded) {
+      const abstracts = new Map<string, string>();
+      for (const v of loaded.state.versions)
+        if (v.abstract && !abstracts.has(v.sourceId)) abstracts.set(v.sourceId, v.abstract);
+      state.library = {
+        loaded,
+        items: loaded.state.sources.map((source) => ({
+          id: `ref:${source.id}`,
+          kind: "reference",
+          title: source.title,
+          locator: `${where.libraryRoot}/library/sources/${source.id}.json`,
+          revision: sha(JSON.stringify(source)),
+          text: `${source.title}\n${abstracts.get(source.id) ?? ""}`,
+          links: [],
+        })),
+      };
+      changed = true;
     }
+    referenceItems = state.library?.items ?? [];
+  } else {
+    changed ||= state.library !== undefined;
+    state.library = undefined;
   }
-  return { items };
+
+  if (changed)
+    state.index = { items: [...noteItems, ...proposals, ...claimItems, ...referenceItems] };
+  kept.set(key, state);
+  return state.index as WorkspaceIndex;
 }
 
 const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
