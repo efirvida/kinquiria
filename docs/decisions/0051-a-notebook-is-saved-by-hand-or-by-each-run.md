@@ -1,8 +1,8 @@
 # ADR-0051 — A notebook is saved by hand or by each run
 
 **Date:** 2026-11-02
-**Status:** Accepted (owner's decision; not built)
-**Implementation:** none yet. Today the view saves only by hand, and a run executes the file on disk, so an unsaved edit runs as the old source (code review of 2026-11-02, finding 1).
+**Status:** Accepted (owner's decision; built in the view). History: Accepted (owner's decision; not built)
+**Implementation (2026-12-10):** built: a run saves first (`views/notebook/useRuns.ts`, `saveForRun` before `notebook.run`) and a run's outputs are saved when it ends (`saveOutputs`). The earlier line said "none yet"; the Context sentence that a cell runs without saving describes the view before this record.
 **Supersedes:** —
 **Related:** [ADR-0013](0013-desktop-workbench.md) (decision 10); [ADR-0044](0044-local-python-kernel-for-the-notebook.md) (a run never writes the file); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (a run is tied to what it ran)
 

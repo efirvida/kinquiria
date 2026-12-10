@@ -1,8 +1,9 @@
 # ADR-0008 — External literature discovery enters only through the ingestion pipeline
 
 **Date:** 2026-10-23
-**Status:** Proposed (amended 2026-10-24: own Node.js connectors instead of a findpapers subprocess; amended 2026-11-24: the connectors are built, see Implementation). Acceptance checks listed below have not been run; Accepted waits for them.
+**Status:** Accepted (2026-12-10, acceptance review; connectors built; no keyed connector verified live). History: Proposed (amended 2026-10-24: own Node.js connectors instead of a findpapers subprocess; amended 2026-11-24: the connectors are built, see Implementation). Acceptance checks listed below have not been run; Accepted waits for them.
 **Implementation (amended 2026-11-24):** `packages/discovery/src`: typed query (`query.ts`); eight providers, OpenAlex and Crossref in `providers.ts`, arXiv, Semantic Scholar, PubMed, IEEE, Scopus and Web of Science in `providers-more.ts`; credentials (`credentials.ts`); per-host spacing (`host-limit.ts`), retries and pagination (`paging.ts`); `discover.ts`, which asks providers one after another and returns a `coverage` entry for each. Tests: `providers.test.ts`, `credentials.test.ts`, `discover.test.ts`, `resilience.test.ts`, `pagination.test.ts`, `live-fixes.test.ts`, among others. (Replaces "nothing implemented" and "no connector has been run".)
+**Implementation (2026-12-10):** decision 2 is built for all eight providers, the keyed ones included (`providers-more.ts`), inactive without a key (`discover.ts`); decision 5 reaches the app (`packages/workbench-server/src/discover-state.ts`); the connector package writes nothing to a library or a ledger, and a person accepts candidates (`packages/harness/src/discover-store.ts`). Decisions 3, 4 and 6 were not checked in this review.
 **Supersedes:** —
 **Narrowed by:** [ADR-0010](0010-acquisition-and-enrichment.md) (discovery is one of two entries to the shared enrichment path)
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §10.7, §22; [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md)
@@ -73,3 +74,13 @@ Revisit Option B for a provider only if maintaining its connector costs more tha
 ## Compliance
 
 Complies with ADR-0005 (single pipeline), ADR-0004 (local-first, explicit grants) and ADR-0001. Suggested milestone: after the CLI/Pi entry point and ADR-0007 retrieval.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted.** Decision 2's word "planned" for Scopus, IEEE and Web of Science is out of date: they exist.
+
+**Changes to the decision, to build:**
+1. The three acceptance examples (an idempotent second run, one provider failing without the others, a DOI and title that disagree staying pending) are each tied to a named test, and the record lists the three names. Until then they count as not run.
+2. A connector that has only recorded-response tests says so: its coverage entry carries "not verified live" until a dated live run is recorded, as ADR-0047 asks of provider manifests. A person must not read a keyed provider's empty answer as "nothing exists".
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

@@ -1,7 +1,7 @@
 # ADR-0023 — Pre-submission readiness: checks that quote their evidence, and an AI-use statement from provenance
 
 **Date:** 2026-10-26
-**Status:** Proposed (no spike run)
+**Status:** Accepted (intent, 2026-12-10, acceptance review; not built; to build before the first version is released). History: Proposed (no spike run)
 **Implementation:** none. `packages/writing` has `checkManuscript` (document schema) and `checkBib`; nothing covers journals, guidelines or numbers.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0006](0006-structural-locators.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md); [ADR-0019](0019-systematic-review-as-ledger-records.md); [ADR-0021](0021-measuring-our-own-recall-and-extraction.md); [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md); [research addendum](../research/2026-10-competitive-landscape.md)
@@ -110,3 +110,14 @@ Constraints:
 - **ADR-0022:** origin of accepted rewrites.
 - **`CLAUDE.md` rule 1:** no UI before a mockup.
 - **Reconsider if:** on the owner's own manuscripts the numeric checks produce more false alarms than findings, or if journals begin to require a machine-readable AI-use format that differs from a prose statement.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted as intent.** ADR-0066 listed it as waiting; it is now built before the release. `checkManuscript` and `checkBib` in `packages/writing` are the only parts that exist.
+
+**Changes to the decision, to build:**
+1. Decision 7: the AI-use statement is a draft made from the provenance. The sentence that a named person reviewed the text is written only after that person confirms it; the application never asserts it.
+2. A number the checks cannot read (a table kept as an image, a figure) is reported as "not checked", never among the ones that pass.
+3. The retraction line of decision 4 gives the date of the last check (ADR-0020) and says "not checked" when there is none.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

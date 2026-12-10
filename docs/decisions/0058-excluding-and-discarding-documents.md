@@ -57,3 +57,10 @@ ADR-0005, 0009, 0010, 0011, 0056 and 0057 agree with each other on all of this. 
 ## Consequences for the UI (phase B)
 
 Wherever a reference with a PDF shows, *Open PDF* opens the reader. In a library: *Exclude* → `library.source.exclude`, then say where it went and offer *Undo* (`imports.promote` of the returned `id` into the same library); *Delete…* asks for the confirmation text and calls `library.source.delete {confirm: true}`. In Documents to review: *Add to library…* → `imports.promote` (a document with `excludedFrom` shows *Excluded from <library>* and restoring it is the same button); *Discard* → `imports.discard`, after a confirmation. Errors to handle: `read_only_library`, `has_dependants` (message names claims and evidence), `duplicate` (a restore blocked by an identifier), `not_found`, `rejected` (a promoted document cannot be discarded), `invalid_params` (`confirm` not true). Events: `library.changed {libraryId}` after every act.
+
+## Corrections (2026-12-10)
+
+Found by the audit of this date against the code and the later records. The text above is kept as history.
+
+- "Discard is drawn disabled because no server method exists": `imports.discard` and its controls are built.
+- `<project>/.workbench/imports/documents.jsonl` is `.kinquiria/imports/`, and annotations are in `.kinquiria/notes/` (ADR-0067).

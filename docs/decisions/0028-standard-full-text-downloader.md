@@ -74,3 +74,9 @@ Load-bearing:
 ## Compliance
 
 Complies with ADR-0010 (accepted by bytes; every attempt recorded) and ADR-0005 (records not rewritten). Reconsider the order of decision 1 after measuring which step finds what on real libraries.
+
+## Corrections (2026-12-10)
+
+Found by the audit of this date against the code and the later records. The text above is kept as history.
+
+- Decision 3 is built (`PageRenderer` in `packages/discovery/src/acquire.ts`, an offscreen window in the app's `main/browser.ts`); the Implementation line omits it. ADR-0066 listed script-rendered full text as waiting although the code exists; by the owner's decision of 2026-12-10 it stays reachable and is part of the first version.

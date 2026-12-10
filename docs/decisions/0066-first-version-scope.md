@@ -1,7 +1,7 @@
 # ADR-0066 — The first version is one journey on Linux, and everything else waits
 
 **Date:** 2026-12-07
-**Status:** Accepted (scope approved by the owner on 2026-12-07; the settlements in "Contradictions settled" were made by the orchestrator under the owner's standing instruction and can be reversed one by one)
+**Status:** Accepted (scope approved by the owner on 2026-12-07; the settlements in "Contradictions settled" were made by the orchestrator under the owner's standing instruction and can be reversed one by one) Amended 2026-12-10: the release waits for every accepted record (see the last section).
 **Supersedes:** — (it settles parts of ADR-0013 d.5, ADR-0062 d.4 and ADR-0047 d.1, named below)
 **Related:** [ADR-0003](0003-incremental-validation-roadmap.md), [ADR-0013](0013-desktop-workbench.md), [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md), [task file](../../odd/tasks/v1-close.md)
 
@@ -128,3 +128,14 @@ Points 1 and 2 of the amendment above are replaced by this flow, which the owner
 3. **Grammar and spelling always by LTeX.** The language server for grammar and spelling of LaTeX is LTeX. The owner named `valentjn/ltex`; its last stable release is 16.0.0 with LanguageTool 6.0 and it is no longer developed, so the application uses its maintained continuation, LTeX+ (`ltex-plus/ltex-ls-plus`, release 19.0.0 in 2026, MPL-2.0), which is what ADR-0013 d.6 already records. It runs offline, as a separate process, and is fetched with confirmation like the other tools. This moves LTeX+ from "after the first version" into it. LTeX checks language; it does not complete `\ref` or `\cite` (that is texlab in ADR-0013, still after the first version).
 
 Written by the agent from the owner's message; the substitution of LTeX+ for the named project and the reading of "xatex" as XeTeX are the agent's and are for the owner to confirm.
+
+## Amendment of 2026-12-10 — the first version is released when every accepted record is implemented
+
+**Owner's decision, 2026-12-10** (*"la v1 no va a salir todavía hasta que no implementemos todos los ADR escritos"*).
+
+1. **The release waits.** `0.1.0` is tagged only when every accepted record of this folder is implemented. The list "What waits" of this record is no longer a list of what is left out: it is what is built after the journey works.
+2. **The journey is still first.** The nine steps of the Decision stay the first acceptance, on the owner's project, because the rest is built on them.
+3. **What exists stays.** Code that this record listed as waiting and that exists (ORCID and ROR lookups, script-rendered full text, backlinks of notes) stays reachable and is part of the first version.
+4. **A later record prevails.** Where two records disagree, the later one is the decision, whether or not it is implemented, since it was written as an update of the earlier one. The settlements of this record stand where no later record says otherwise.
+5. **New scope still needs a record.** Nothing is built that no record decides; a need with no record is asked of the owner first.
+6. On 2026-12-10 every record that was Proposed was reviewed and accepted, each with an amendment of that date that says what is built and what is to build. The order of that work is kept in `odd/tasks/`.

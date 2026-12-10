@@ -1,9 +1,10 @@
 # ADR-0010 — Every entry to the library enriches against external databases, and full texts are acquired in the format they come in
 
 **Date:** 2026-10-24
-**Status:** Proposed (design intent only; nothing implemented or measured)
+**Status:** Accepted (intent, 2026-12-10, acceptance review; decision 2 to build before the first version is released). History: Proposed (design intent only; nothing implemented or measured)
 **Implementation (2026-10-24):** Partial: lawful full-text acquisition (`packages/discovery/src/acquire.ts`), asset store and attach (`packages/library/src/assets.ts`, `fulltext.ts`), tool `discovery_acquire_fulltext`. Not done: enrichment of every entry against databases, recursive expansion over the network. Nothing run live.
 **Implementation (#190):** Folder import backend exists (`packages/library/src/folder-import.ts`, harness tool `library_import_folder`); UI not built. Recursively imports workspace-confined PDFs through CSL ingestion and conservative admission, skips known content hashes, attaches files with version kind `other` (a user-held file, not an asserted publication/preprint), and extracts text for the existing derived retrieval index. Header/filename fallback uses explicit `admitWithoutIdentifier`; possible duplicates still stay pending. Unidentified notes and relative paths are retained in the CSL import payload, and the PDF asset records its relative origin. Crossref lookups have a shared budget (0 is offline); offline results degrade to header/filename. Live GROBID, network identification and the owner's PDFs have not been measured.
+**Implementation (2026-12-10):** bounded expansion over the network is built (`packages/harness/src/discover-expand.ts`), which replaces "Not done: recursive expansion over the network"; enrichment exists only as the explicit tool `library_enrich_references` (`packages/harness/src/enrich-tool.ts`, Crossref); lawful access is built (`packages/discovery/src/acquire-sources.ts`). Decision 7 was not checked.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §10.3, §10.7, §22.2; [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md)
 
@@ -102,3 +103,14 @@ Replace an extractor or provider when it fails the idempotency criterion or its 
 ## Compliance
 
 Complies with ADR-0005 (single pipeline, no bypass), ADR-0004 (local-first, explicit grants), ADR-0006 (locators), ADR-0007 (degraded flag) and ADR-0008, which it narrows to the discovery entry. Changes ARCHITECTURE §10.3 (`doc.fetch` becomes format-aware) and adds `lit.expand` bounds (§10.3).
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted.** Decision 2 (enrichment on every entry) was listed as waiting by ADR-0066 and is now built before the release.
+
+**Changes to the decision, to build with decision 2:**
+1. Until enrichment has run for an entry, the entry says "not enriched". A missing DOI, abstract or affiliation on such an entry is unknown, not absent.
+2. Each enrichment records the database, the date and the fields it filled. It never replaces a person's edit (ADR-0057): the person's assertion stays on top.
+3. The idempotency and budget-stop checks of this record become named tests. The Unpaywall and Europe PMC response shapes are verified once against the live services and the date is recorded.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

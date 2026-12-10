@@ -1,8 +1,9 @@
 # ADR-0032 — Document processors are plugins behind one interface; each purpose picks the best of them
 
 **Date:** 2026-10-27
-**Status:** Proposed (design only; the owner's description, 2026-10-27)
+**Status:** Accepted (intent, 2026-12-10, acceptance review; to build before the first version is released). History: Proposed (design only; the owner's description, 2026-10-27)
 **Implementation:** partial groundwork only. `PdfStructureProvider` in `packages/library/src/pdf-structure.ts` (whole-document structure, GROBID as its first provider in `packages/harness/src/grobid-provider.ts`); `BlockRegion` and `TextBlock.regions` in `packages/library/src/text.ts` (the coordinate contract, `docs/research/pdf-block-regions.md`); `TextExtractor` by media type in `text.ts`. No manifest, no capability routing, no plugin loader.
+**Implementation (2026-12-10):** adds to the groundwork above a per-purpose router with a caption filter (`packages/harness/src/lowfi-provider.ts`) and GROBID offered on demand in Settings (`views/settings/Tools.tsx`). No manifest, no loader, no conformance suite in code; the measurement is `experiments/pdf-eval/report.md`.
 **Supersedes:** — (generalises the `PdfStructureProvider` port; narrows the GROBID dependency of ADR-0010 and ADR-0006's "for example GROBID TEI")
 **Related:** [ADR-0004](0004-local-first-scientific-extraction.md) (local-first escalation, provenance, no implicit network or plugins); [ADR-0006](0006-structural-locators.md) (geometry is required); [ADR-0007](0007-grounded-retrieval.md) and [ADR-0018](0018-semantic-retrieval-accelerator.md) (what retrieval needs); [ADR-0013](0013-desktop-workbench.md) decisions 11 (viewer plugins by manifest), 27 and 28 (plugins in the app's own folder, no ambient config); [ADR-0021](0021-measuring-our-own-recall-and-extraction.md) (measure before choosing); research: `docs/research/pdf-parser-migration.md`
 
@@ -89,3 +90,15 @@ Which engines become bundled or recommended follows measurement and licence read
 ## Compliance
 
 Keeps ADR-0004 (local first, provenance on every derivation, no implicit network or plugins), ADR-0006 (geometry on every block), ADR-0007 (one derived index, truth stays in the records) and ADR-0013 (plugins in the app's own folder, manifest-registered).
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted as intent.** Provider plugins were listed as waiting by ADR-0066 and are now built before the release.
+
+**Changes to the decision, to build:**
+1. The routing table is data, as decision 6 says, and each route names the measurement that justifies it (processor, version, set, date). Today it is written in code.
+2. What a processor drops is counted and shown: a figure with no caption nearby is reported as "N regions not classified", never lost in silence.
+3. Decision 6's fusion of several processors is replaced by what was measured and built: one processor per purpose.
+4. Checked (2026-12-10): `@llamaindex/liteparse` 2.17.0 is a dependency of `packages/harness`, with a prebuilt native addon per platform, and is a member of the `lowfi` reader. ADR-0066 settlement 9 forbids system tools (no Poppler), which a bundled addon is not, so there is no conflict. **Decided (orchestrator, 2026-12-10):** it stays, as an optional member: the reader must give its answer, marked `degraded`, on a platform where the addon does not load (the measurement already has that column, `docs/research/pdf-parser-migration.md`), and a test loads the reader with the addon missing. Its licence is named in ADR-0069 before the release.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

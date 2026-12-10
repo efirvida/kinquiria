@@ -1,7 +1,8 @@
 # ADR-0015 — Deterministic UI tests with Playwright: a scripted agent, fixed inputs, four layers
 
 **Date:** 2026-10-25
-**Status:** Proposed (the app specs run; the acceptance spike below has not been run as written)
+**Status:** Accepted, partly implemented (2026-12-10, acceptance review; the acceptance spike is not run as written). History: Proposed (the app specs run; the acceptance spike below has not been run as written)
+**Implementation (2026-12-10):** built: Electron specs (`tests/ui/src/electron.spec.ts`), the packaged app (`packaged.spec.ts`), `ScriptedDriver` (`packages/driver/src/drivers.ts`), contract specs, axe, aria snapshots, the network guard (`tests/ui/src/network.ts`) and the structural parity gate. Not built: component tests, and screenshot comparison (no `toHaveScreenshot`). The counts of 2026-10-26 are history; the last full run is in `odd/tasks/v1-close.md`.
 **Implementation (2026-10-26):** the app exists, so decisions 1–6 are partly built, all in `tests/ui` and offline.
 - **Decision 1, Playwright only.** Built for the app specs and the mockup suite. Logic below the UI stays on `node:test`. Not built: component tests, and end-to-end tests of a packaged app. The Electron specs launch the unpackaged build with `_electron.launch()`, in the light theme only.
 - **Decision 2, scripted agent.** Built. `ScriptedDriver` (`packages/driver`, #185) replays a versioned JSON agent script and fails on any unexpected prompt or dialog answer. The server runs it through `--agent-script` (`WORKBENCH_AGENT_SCRIPT` in Electron). Specs use `packages/workbench-server/src/fixtures/agent-demo.json`, and their own scripts for stop and wrong-answer cases. A wrong answer shows the script's message in the session. Not built: recording a script from a real run, and a contract test of the scripted driver against real Pi in a tagged suite.
@@ -131,3 +132,15 @@ The forces:
 - Complies with ADR-0008: the connectors' injectable HTTP is what makes discovery testable.
 - Complies with P11: Playwright and axe-core are dependencies, not forks.
 - Leaves model-quality evaluation to the existing spike and evaluation records.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted.**
+
+**Changes to the decision:**
+1. Decision 4's screenshot layer is not an automatic gate. The gate is the structural parity test, and the look is compared by a person from side-by-side screenshots in both themes (the project rules). If a pixel gate is added later it starts with screens that have no editor and no canvas.
+2. Component tests are dropped from decision 1 until a case needs one; the views are tested through the app.
+3. A small suite tagged as real (a real compiler, a real kernel, the packaged app) runs before a release, because fakes cannot show an integration failure. Parts of it exist; the record lists them when the suite is named.
+4. Spike step 4 (a key never reaches a trace or a screenshot) becomes a test.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

@@ -103,3 +103,10 @@ Complies with ADR-0009 (libraries by registry), ADR-0014 (pull, bounded context)
 
 With the Claude bridge (`pi-claude-bridge`) none of the system prompt the harness assembles reaches the model, so the rendered brief of this ADR did not either: asked to quote it, the model answered that it was not present. The brief therefore also joins the session as a hidden message (`customType: 'project-brief'`) once per session (the session branch is read for the last copy; a changed brief is resent once; a resumed session is not doubled), in addition to the system prompt copy that providers which forward it still use (`extensions/project.js`, issue #245). The 2,000-character cap applies to the brief as before; a short grounding rule (`GROUNDING_RULE`) is sent first, outside the cap. A brief derived from the folder when there is no `project.yaml` is sent the same way. Evidence: `tests/live/retrieval-agent.mjs --reach`.
 
+## Corrections (2026-12-10)
+
+Found by the audit of this date against the code and the later records. The text above is kept as history.
+
+- Decision 1's "at the project root" and the unnamed default library `library/`: `.kinquiria/project.yaml` and `.kinquiria/library` (ADR-0067, which supersedes decisions 1 and 3).
+- Decision 3: `locations` says only where new things are made (ADR-0067 decision 5).
+- Decision 4: the brief is also sent once per session as a hidden message (update of 2026-10-28).

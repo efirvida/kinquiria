@@ -131,3 +131,10 @@ Superseded by this: the traceback is ipykernel's (ANSI-coloured, `Cell In[n], li
 no machine paths"; `input()` no longer ends in `EOFError` (a caller with no way to ask a person gets an empty answer); the
 `resource`/`/proc/self` measurement and the file-descriptor capture of the worker are removed (ipykernel captures fd 1/2
 itself).
+
+## Corrections (2026-12-10)
+
+Found by the audit of this date against the code and the later records. The text above is kept as history.
+
+- Decision 1's `python3 -I -B -u kernel_worker.py`: the kernel is the environment's interpreter running a bridge to an ipykernel (ADR-0061 decision 2, ADR-0064 decision 3).
+- ADR-0064 amends this record and is missing from its header.

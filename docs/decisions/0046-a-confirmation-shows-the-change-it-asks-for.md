@@ -1,8 +1,8 @@
 # ADR-0046 — A confirmation shows the change it asks for
 
 **Date:** 2026-11-01
-**Status:** Proposed (mockup only; the card in the app still carries plain text)
-**Implementation:** `docs/design/mockups/agent.html` (the confirmation card with a diff). Parity rows in `tests/ui/parity-allowlist.json` are **pending**: the app build fails on this branch for unrelated work in progress, so the parity gate cannot run and this is not "done" under `AGENTS.md` §2.
+**Status:** Accepted (intent, 2026-12-10, acceptance review; to build before the first version is released, ADR-0066 settlement 2). History: Proposed (mockup only; the card in the app still carries plain text)
+**Implementation (2026-12-10):** the mockup draws the card (`docs/design/mockups/agent.html`). The app's confirmation carries a title and a message only (`packages/driver/src/types.ts`, `views/agent/DialogCard.tsx`). `tests/ui/parity-allowlist.json` has no entry that cites this record: the "pending" rows were never written.
 **Supersedes:** —
 **Related:** [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md); [ADR-0013](0013-desktop-workbench.md); [`docs/design/identity.md`](../design/identity.md) (the cell context menu's "Ask the agent ▸ …" and the proposal path); [`odd/tasks/agent-notebook-tools.md`](../../odd/tasks/agent-notebook-tools.md) (S5)
 
@@ -60,3 +60,14 @@ discovery made later in the source.
 - The diff is drawn for a Python file because that is the case the notebook produces today; a diff for a
   generated artifact is out of scope here.
 - Sample content (`1e7` → `5e6`) is illustrative and must not be read as a measurement or a recommendation.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted as intent.** ADR-0066 settlement 2 left the card as plain text for the journey; the diff is built before the release.
+
+**Changes to the decision, to build:**
+1. The confirmation carries the diff and the revision of the file it was made from. Confirming a change to a file that has moved since is refused and asked again (ADR-0014 decision 5), so a person never approves a diff that is not the one applied.
+2. A diff too long to show says how many lines it leaves out. It is never cut without saying so.
+3. The parity entries are written when the work starts, each citing this record.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

@@ -87,3 +87,12 @@ Add embeddings or a graph index when a recorded case shows lexical retrieval mis
 ## Compliance
 
 Extends §11.5, §14.1 and §22.5 with a retrieval contract; complies with P2 (index is not truth), ADR-0001 (no global verified, retrieval is not a check) and ADR-0006. Suggested milestone: alongside the CLI/Pi entry point, before external discovery connectors.
+
+## Corrections (2026-12-10)
+
+Found by the audit of this date against the code and the later records. The text above is kept as history.
+
+- "The engine behind that interface is not decided here": decided by ADR-0018 decision 8 (one SQLite file, FTS5 and BLOB vectors, `sqlite-vec` as accelerator; `packages/library/src/retrieval-vectors.ts`).
+- The language note ("may need a Python component"): embeddings run in Node; there is no Python part.
+- Option C's "no recorded case of lexical failure": one is recorded in ADR-0018 (cross-language queries, 2026-10-28).
+- "Revisit when a library of thousands": measured in ADR-0018's update.

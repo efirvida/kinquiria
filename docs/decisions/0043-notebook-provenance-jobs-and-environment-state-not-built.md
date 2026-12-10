@@ -1,8 +1,8 @@
 # ADR-0043 — Notebook provenance, run outputs, jobs and environment state are drawn and not built
 
 **Date:** 2026-11-01
-**Status:** Proposed (mockup only; nothing in the app builds these elements yet)
-**Implementation:** `docs/design/mockups/notebook.html` and `docs/design/mockups/notebook.css`. The notebook view (`packages/workbench-app/src/renderer/views/notebook`) draws these elements; the rows the parity gate lists are in the amendment of 2026-11-03.
+**Status:** Accepted (2026-12-10, acceptance review; the rule is in force; several rows are built). History: Proposed (mockup only; nothing in the app builds these elements yet)
+**Implementation (2026-12-10):** built since this record: `Go to line` (`views/notebook/Outputs.tsx`), Keep as artifact per output (ADR-0062), the environment chip with `unpinned` and `host toolchain only` (`KernelCard.tsx`), Make a reference (ADR-0063). Drawn unavailable: the Jobs card (`JobsCard.tsx`). Not checked: files a run touched, and wall, CPU and peak memory.
 **Supersedes:** —
 **Related:** [ADR-0013](0013-desktop-workbench.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0044](0044-local-python-kernel-for-the-notebook.md); [`docs/design/identity.md`](../design/identity.md) (run badge, notebook cell context menu); [notebook mockup spec](../../odd/tasks/notebook-cell-provenance-mockup.md); [research note](../research/2026-11-claude-science-reverse-engineering.md)
 
@@ -96,3 +96,14 @@ data is listed in `tests/ui/parity-allowlist.json` with this amendment as its re
 
 The two accessible names of a table output (the mockup's caption and the app's cell name) are listed under
 ADR-0033 decision 3.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted.** The paragraph that says the parity gate cannot run, and "Keep as artifact is disabled", are out of date. Jobs and run provenance were listed as waiting by ADR-0066 and are now built before the release.
+
+**To build, in this order:**
+1. The files a run read and wrote, recorded with the run. Without them a result cannot be traced to its inputs, which is the reason the notebook is in this application.
+2. The Jobs lane (ADR-0053 decision 4), so that a run of hours has a state outside its cell.
+3. Sample values in a drawn, unavailable element must not look like measurements; the unavailable state says in words that nothing was measured.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

@@ -73,3 +73,9 @@ undecided, tool call mapping, cancel, wrong version, unknown session, silence.
 - Permission handling is only as good as the person's reading: the card shows text, not a diff (ADR-0043's
   consequence, unchanged here).
 - Nothing is wired: no setting, no picker, no UI. Wiring it is a separate change with its own review.
+
+## Corrections (2026-12-10)
+
+Found by the audit of this date against the code and the later records. The text above is kept as history.
+
+- ADR-0066 listed external agents over ACP as waiting; since its amendment of 2026-12-10 the wiring to the interface is built before the release. Today the driver is in `packages/driver`, opt-in and wired to no interface.

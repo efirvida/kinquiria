@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-25
 **Status:** Accepted by the orchestrator under the owner's standing "proceed without asking" instruction, 2026-11-25. Drafted for the owner's requests of the same day; the owner reviews the mockup [`settings-appearance.html`](../design/mockups/settings-appearance.html) and may change any value below. No app code exists yet.
-**Amends:** [ADR-0013](0013-a-desktop-workbench-electron-shell-pi-sdk-in-a-utility-process-latex-manuscripts-with-a-sidecar-review-layer-managed-toolchains-in-a-sandbox.md) decision 14 (a third kind of setting that has no project level) and the Settings section list (Appearance gets a page). Builds on [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md) (Monaco is the text editor).
+**Amends:** [ADR-0013](0013-desktop-workbench.md) decision 14 (a third kind of setting that has no project level) and the Settings section list (Appearance gets a page). Builds on [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md) (Monaco is the text editor).
 
 ## Context
 
@@ -251,3 +251,9 @@ HC_EXTRAS = {
 - The shapes of the diff gutter (bar, dot, triangle) of decision 4: Monaco's gutter colours are set, but there is no diff editor in the app to draw the shapes.
 - Narrow-window layout at 130–150 % (open item 2) and below 1000 CSS px: only the page's warning exists.
 - Electron: `setZoomFactor` is unit-tested only through the preload test (channel and payload); no Electron window was driven (the e2e journeys run in the browser build with CSS zoom).
+
+## Corrections (2026-12-10)
+
+- "No app code exists yet" is out of date: the settings (`packages/workbench-server/src/settings.ts`) and the schemes (`packages/workbench-app/src/renderer/appearance/schemes.ts`, `appearance.ts`) are built.
+- The link to ADR-0013 pointed at a file that does not exist; corrected.
+- The record was missing from the index; added.

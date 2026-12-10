@@ -1,8 +1,9 @@
 # ADR-0056 — The PDF reader, and annotations as anchored notes in the project
 
 **Date:** 2026-11-02
-**Status:** Proposed (the owner's request L127: the reader is the next big piece after the library, and annotation is required from the first version)
+**Status:** Accepted, partly implemented (2026-12-10, acceptance review). History: Proposed (the owner's request L127: the reader is the next big piece after the library, and annotation is required from the first version)
 **Implementation:** phase A (server) and phase B (the Reader view at `#/reader`) of `odd/tasks/library-source-types-keyword-groups.md` T80. Phase C (Open PDF from the reference detail and from each Documents-to-review row) waits for the library files to be free.
+**Implementation (2026-12-10):** phase C is partly built: Open PDF from a row of Documents to review (`views/library/ImportsInbox.tsx`); from the reference detail it was not checked. Annotations are written to `.kinquiria/notes/` (`packages/library/src/annotations.ts`).
 **Supersedes:** — (it fills in what ADR-0013 decisions 8 and 11 leave open for the PDF viewer)
 **Related:** [ADR-0006](0006-structural-locators.md) (locators are W3C selectors); [ADR-0013](0013-desktop-workbench.md) decision 8 (anchored notes) and decision 11 (viewers); [ADR-0030](0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md) (one notes space); [ADR-0033](0033-map-and-notebook-agent-proposals-claims-and-backlinks-not-built.md) (claims and evidence links not built); [ADR-0034](0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md) (draw what has no method as unavailable)
 
@@ -121,3 +122,16 @@ A note made in the reader takes tags as ADR-0030 decisions 2 to 5 describe: one 
 - A PDF of more than 100 MB or a slow disk makes a page late: add a cache of chunks or a streaming channel.
 - Many annotations per source (several hundred) make listing slow: add a derived index (ADR-0013 decision 8 already allows one).
 - The owner draws the reading-file-per-source flow as a requirement: change decision 1 to append blocks to one file with an anchor per block.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted.** Corrections: the notes folder is `.kinquiria/notes/` (ADR-0067), not the project's `notes/`. "The CSP is unchanged" is not exact: the renderer's policy has `style-src 'self' 'unsafe-inline'`. The timing on a 50 MB file is still not measured.
+
+**Decided by the owner (2026-12-10):** the front matter is `reference:`, as ADR-0063 decision 11 says. To build: `packages/library/src/annotations.ts` writes `reference:`, still reads `ref` and `file`, and rewrites an old note to the new form when it next saves it; a test covers a note of each form.
+
+**Changes to the decision, to build:**
+1. Deleting an annotation that a manuscript, a map or a claim uses is refused with the list of uses, as ADR-0058 does for a reference.
+2. Re-anchoring by quote: when the quote is found more than once, or far from its old position, the result is "needs review", not "moved" (ADR-0006, amendment of this date).
+3. After a PDF is replaced, the reader says how many annotations are not current and offers to re-anchor them together.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

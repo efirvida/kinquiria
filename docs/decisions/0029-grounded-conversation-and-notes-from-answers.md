@@ -1,8 +1,8 @@
 # ADR-0029 — Grounded conversation: retrieve, then cite passages the server can resolve; a person turns selected text into a note
 
 **Date:** 2026-10-27
-**Status:** Proposed (design only; owner request, 2026-10-27)
-**Implementation:** none. The mockup is `docs/design/mockups/agent.html#grounded` (a Research session in grounded mode: scope chip, numbered citations with a passage card, "Cited in this answer", the gap line, "Make a note" on selected text, on a citation and on a cited source, and the dialog with title, text, tags and where the note lives). Nothing was run.
+**Status:** Accepted, partly implemented (2026-12-10, acceptance review; the acceptance spike on the owner's library is not run). History: Proposed (design only; owner request, 2026-10-27)
+**Implementation (2026-12-10):** built in part. The scope and the retrieval port (`packages/harness/src/grounded.ts`), the turn's state `grounded` or `ungrounded` (`packages/workbench-server/src/grounded.ts`), citation handles resolved by the server with an "Unresolved citation" state (`renderer/ui/Citation.tsx`), and "Make a note" (`views/agent/NoteFromAnswer.tsx`). Not built: the dashed suggested tag of amendment 8. Not checked in this review: decisions 5, 7, 9 and 11.
 **Supersedes:** —
 **Related:** [ADR-0030](0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md) (tags and the one notes space); [ADR-0011](0011-authors-institutions-and-keywords.md) (keywords and concepts); [ADR-0007](0007-grounded-retrieval.md) (retrieval contract, derived index); [ADR-0018](0018-semantic-retrieval-accelerator.md) (embeddings gate); [ADR-0013](0013-desktop-workbench.md) decisions 4 and 8 (agent writes are proposals; one notes system, anchored notes); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0001](0001-scoped-versioned-checks.md) (retrieval is not support); [ADR-0006](0006-structural-locators.md); [ADR-0026](0026-knowledge-access-for-code-agents.md); [ADR-0027](0027-library-query-port.md)
 
@@ -143,3 +143,16 @@ On the owner's real library, with their questions:
 ## Compliance
 
 Complies with ADR-0007 (every hit addressable, `no_evidence` visible, index derived, retrieval is not support), ADR-0001 (no verified badge), ADR-0006 (anchors), ADR-0013 decisions 4 and 8 (the agent writes nothing; one notes system), and P2 (the index is not truth).
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted.** This replaces "Implementation: none. Nothing was run."
+
+Decision 2 is met by a label and not by a block (ADR-0066 settlement 7): a grounded turn that answered without searching is shown as "Not from the selected sources". The note's origin follows [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md), and its tags are text (ADR-0066 settlement 8).
+
+**Changes to the decision, to build:**
+1. A citation says "located", never "supports": the passage exists where the handle points, and nothing has checked that it says what the sentence says. The wording stays visible wherever a citation is shown, and a note made from an answer carries the same state until a person or a check of the ledger changes it.
+2. A tag the agent suggests for a note is drawn as a suggestion until the person takes it (amendment 8).
+3. The acceptance spike is run on the owner's project `p1` and its result is written here.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

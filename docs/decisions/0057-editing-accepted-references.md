@@ -60,3 +60,10 @@ ADR-0005, 0009, 0010, 0011, 0027 and 0038 agree with each other on all of this. 
 ## Consequences for the UI (phase B)
 
 The reference detail's *Edit metadata* button and the double-click modal open `ReferenceEditor` on `library.source` (values in `metadata`, marks in `metadata.typed`) and save with `library.source.edit`; the editor needs no other method. Fields the server has no value for are drawn *Not read*. The mockup has no history view yet; `library.source.history` waits for one.
+
+## Corrections (2026-12-10)
+
+Found by the audit of this date against the code and the later records. The text above is kept as history.
+
+- "The metadata editor exists only for Documents to review": accepted references are edited in `views/library/ReferenceEditor.tsx`.
+- Project paths in the Context are under `.kinquiria/` since ADR-0067; paths inside a library are unchanged.

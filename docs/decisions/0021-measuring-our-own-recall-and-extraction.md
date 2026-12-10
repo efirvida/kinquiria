@@ -1,7 +1,7 @@
 # ADR-0021 — Measuring our own recall and extraction, with cost, on frozen sets
 
 **Date:** 2026-10-26
-**Status:** Proposed (no spike run)
+**Status:** Accepted (intent, 2026-12-10, acceptance review; not built). History: Proposed (no spike run)
 **Implementation:** none. #164/#165 cover classification only.
 **Supersedes:** —
 **Related:** [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md); [ADR-0018](0018-semantic-retrieval-accelerator.md); [ADR-0019](0019-systematic-review-as-ledger-records.md); [research note](../research/2026-10-competitive-landscape.md); epic #162
@@ -81,3 +81,15 @@ Constraints:
 - **ADR-0019:** gates the model-as-reviewer setting.
 - **Epic #162:** shares frozen-case tooling with #164/#165.
 - **Reconsider if:** the owner cannot find three published reviews with recoverable search strategies in their field, or provider records change so fast that date restriction cannot be reproduced.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted as intent.** Only classification cases exist (`experiments/classification-cases/`).
+
+**Changes to the decision, to build:**
+1. Decision 1 reports precision beside recall, with the number of candidates screened as denominator. Recall alone rewards a broad query.
+2. Each figure says that date restriction uses the providers' present records, which change after publication.
+3. Decision 6 and [ADR-0018](0018-semantic-retrieval-accelerator.md): ADR-0018 was accepted on its own measurement (`experiments/rag-eval/report.md`) for cross-language queries only. The gate of decision 6 stands for any wider use of vectors and for a model as reviewer. The owner confirmed this reading on 2026-12-10, with the general rule that a later record prevails over an earlier one.
+4. First unit: choose the three published reviews and freeze the sets.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

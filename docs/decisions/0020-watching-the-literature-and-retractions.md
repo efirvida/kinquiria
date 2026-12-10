@@ -1,7 +1,7 @@
 # ADR-0020 — Watching the literature and retractions: scheduled re-runs that only propose
 
 **Date:** 2026-10-26
-**Status:** Proposed (no spike run)
+**Status:** Accepted (intent, 2026-12-10, acceptance review; not built; to build before the first version is released). History: Proposed (no spike run)
 **Implementation:** none. Saved searches exist in Discover; nothing re-runs them, and the `retracted` descriptor is read once.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0008](0008-external-discovery-connector.md); [ADR-0010](0010-acquisition-and-enrichment.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [research note](../research/2026-10-competitive-landscape.md)
@@ -90,3 +90,14 @@ So a retraction published next month changes nothing until a person happens to l
 - **ADR-0008/0010:** the same providers, the same candidate path.
 - **ADR-0014:** proposals, bound to revisions.
 - **Reconsider if:** a trial on the owner's real library shows retraction signals are mostly missing from the providers used, or that catch-up on opening produces more noise than a person will review.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted as intent.** ADR-0066 listed it as waiting; it is now built before the release. `retractSource` exists in the ledger; nothing proposes a retraction.
+
+**Changes to the decision, to build:**
+1. Each source keeps "retraction last checked: date, provider". A source that was never checked, or that a provider no longer returns, reads "not checked", never "not retracted".
+2. What arrives when a project opens after a long time is grouped by saved search with a count, and is admitted only by the person. Nothing enters the library by itself.
+3. A retraction proposal lists the claims and the manuscript passages that rest on the source before the person decides.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

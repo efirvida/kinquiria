@@ -1,8 +1,8 @@
 # ADR-0022 — Writing assistance in the manuscript editor: three layers, edits that cannot break the science
 
 **Date:** 2026-10-26
-**Status:** Proposed (no spike run)
-**Implementation:** none. ADR-0013 plans LTeX+ and the agent's rewrite items; the mockups draw them; nothing is built.
+**Status:** Accepted, layer 1 built (2026-12-10, acceptance review; layers 2 and 3 to build before the first version is released). History: Proposed (no spike run)
+**Implementation (2026-12-10):** layer 1 is built (phase M8, commits 1466f5e and 1b0476b): LTeX+ fetched after a confirmation, run offline as one process per project server, findings, the menu, quick fixes, the status item and the project's dictionary (`packages/workbench-server/src/managed-tool.ts`, `grammar-store.ts`); licences in ADR-0069. Layers 2 and 3 and the invariant check of decision 2 are not built; the editor says "Suggesting mode is not built".
 **Supersedes:** —
 **Related:** [ADR-0006](0006-structural-locators.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md) decision 5; [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0021](0021-measuring-our-own-recall-and-extraction.md); [research addendum](../research/2026-10-competitive-landscape.md)
 
@@ -114,3 +114,14 @@ Constraints:
 - **ADR-0021:** measurement before claims.
 - **`CLAUDE.md` rule 1:** no UI before a mockup page.
 - **Reconsider if:** a spike on the owner's own drafts shows that most blocked proposals are false alarms, or that acceptance of layer 2 proposals is low enough that rules plus the existing "Ask the agent" item are enough.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted.** Layers 2 and 3 were listed as waiting by ADR-0066 and are now built before the release. The macro `\gsval{}` of decision 2 is `\kqvalue{}` since [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md).
+
+**Changes to the decision, to build with layer 2:**
+1. The invariants checked before a proposal is shown include every `\kq…` macro of ADR-0068 with its argument, besides cites, labels, values and math.
+2. The check compares keys and numbers; it cannot see a change of modality ("may" to "does"). The proposal card says what was checked, so the person knows the rest is theirs to read.
+3. The sidecar that anchors a proposal to source text is designed before any layer 2 code (it is the open part of ADR-0034 as well).
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

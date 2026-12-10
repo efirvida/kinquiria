@@ -1,8 +1,9 @@
 # ADR-0019 — Systematic review as ledger records: protocol, screening, extraction, flow
 
 **Date:** 2026-10-26
-**Status:** Proposed (no spike run)
+**Status:** Accepted (intent, 2026-12-10, acceptance review; not built; to build before the first version is released). History: Proposed (no spike run)
 **Implementation:** none. No protocol, screening or extraction record kind exists.
+**Implementation (2026-12-10):** no protocol, conflict or extraction record exists. Discover already screens: per-work judgments in `packages/harness/src/discover-screen.ts` and a prompt-version hash in `discover-store.ts`, without criterion, stage or quote locator.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0006](0006-structural-locators.md); [ADR-0008](0008-external-discovery-connector.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0016](0016-ledger-and-code-harness.md); [research note](../research/2026-10-competitive-landscape.md); ARCHITECTURE.md (PRISMA as a method skill, line 232)
 
@@ -93,3 +94,14 @@ Constraints that carry the weight:
 - **ADR-0014:** model decisions are proposals bound to revisions.
 - **ADR-0016:** records live in the ledger.
 - **Reconsider if:** a spike on one published systematic review shows that reviewers will not record criteria ids or quotes in practice, or that the derived flow disagrees with the published one for reasons the records cannot explain.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted as intent.** ADR-0066 listed it as waiting; it is now built before the release.
+
+**Changes to the decision, to build:**
+1. One screening record, not two. Discover's judgment is extended to this record's form (criterion id, stage, outcome, quote with its locator); a second store beside it is not made.
+2. Until there are several people (collaboration), "reviewer: a person" is the one local person, and the record says so. Two-reviewer agreement is not claimed.
+3. Decision 8: an accuracy figure for a model's screening is shown only with the set, the date and the model it was measured on (ADR-0021). With no measurement the interface says "not measured".
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

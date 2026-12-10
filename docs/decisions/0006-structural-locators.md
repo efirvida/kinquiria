@@ -1,8 +1,9 @@
 # ADR-0006 — Locators are structural addresses expressed as W3C selectors
 
 **Date:** 2026-10-15
-**Status:** Proposed (pending M0-lite evidence)
+**Status:** Accepted, partly implemented (2026-12-10, acceptance review). History: Proposed (pending M0-lite evidence)
 **Implementation (2026-10-24):** `packages/core/src/locator.ts`; used by the PDF reader and by retrieval hits (`char=` ranges over stored text). Status is the owner's to change.
+**Implementation (2026-12-10):** decisions 1 and 2 are built in `packages/core/src/locator.ts` (tests in `locator.test.ts`); decision 3 was not checked in this review.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §12.2, §12.3, §24.4; [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0004](0004-local-first-scientific-extraction.md); [M0 protocol](../../odd/tasks/srh-m0-spike.md)
 
@@ -87,3 +88,14 @@ M0-lite on Jeon et al. (2015), one paper ([report](../../experiments/m0-lite/res
 ## Compliance
 
 Refines locator validity in ADR-0001 without changing its four dimensions or outcomes. Changes ARCHITECTURE.md §12.2 (the locator shape) and §24.4 (the locator check). Implements tracker `odd/tasks/m0-dogfood.md` S1–S2. The spike observation stays preliminary until M0-lite reproduces it with retained materials.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted.** The sentence "Status stays Proposed until a rerun exercises them" is met: `experiments/m0-r2/report.md` records 0 of 9 valid locators rejected and all 3 constructed misplacements detected. The same report records one paper where the quote search called valid locators `elsewhere`; the human gates M0b and M3 (ADR-0066 settlement 4) stay open.
+
+**Changes to the decision, to build:**
+1. The similarity threshold of the quote match is a named, versioned constant, and each validity result records the version it was decided with. A result made with an older version is shown as not current, as a check is (ADR-0001).
+2. A quote that matches more than one place and has no structural address to choose between them is `inconclusive`, never `pass` and never "moved" (the PDF reader's re-anchoring, ADR-0056, takes the same rule).
+3. `inconclusive` is a visible item for the person to review, never drawn as a pass.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

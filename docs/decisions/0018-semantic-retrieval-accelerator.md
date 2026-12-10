@@ -12,7 +12,7 @@ ADR-0007 fixed the retrieval contract and made lexical search (SQLite FTS5) the 
 
 Checked on 2026-10-25: `@lancedb/lancedb` 0.40.0 and `apache-arrow` are Apache-2.0. Not checked or known to be limiting: there are no macOS Intel binaries; the licence and size of the embedding model are the real open question; behaviour with a library of thousands of sources is unmeasured.
 
-## Decision (proposed)
+## Decision
 
 1. **The gate stays.** Embeddings are built only after a spike records at least one set of real queries on which lexical retrieval misses evidence present in the corpus. If the spike finds no such case, this ADR is closed as "not needed yet" and nothing is built.
 2. **The spike comes first and is disposable.** It lives in `experiments/`, uses the owner's real library (not synthetic fixtures), and measures, on the same labelled queries, FTS5 alone against FTS5 plus vectors fused by RRF: recall at k, the misses each one has alone, indexing time, index size, and a full rebuild from the records.
@@ -79,3 +79,12 @@ Decisions (they refine decisions 3, 4, 6 and 7):
 ## Compliance
 
 Complies with ADR-0007 (contract, trigger, derived index, degraded flag), P2 (the index is not truth) and ADR-0001 (retrieval is not support).
+
+## Corrections (2026-12-10)
+
+Found by the audit of this date against the code and the later records. The text above is kept as history.
+
+- The heading "Decision (proposed)" is renamed "Decision": the record is accepted.
+- "The owner now wants LanceDB" and decision 7's "LanceDB is a candidate": LanceDB was rejected in decision 8; `sqlite-vec` is used.
+- The spike's "met only weakly" is superseded by decision 11 (met for cross-language queries).
+- ADR-0021 decision 6 still gates any wider use of vectors (see that record's amendment of this date).

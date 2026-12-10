@@ -1,7 +1,7 @@
 # ADR-0017 — Open problems and their resolutions: gaps per theme, mapped over time
 
 **Date:** 2026-10-25
-**Status:** Proposed (no spike run)
+**Status:** Accepted (intent, 2026-12-10, acceptance review; not built; to build before the first version is released). History: Proposed (no spike run)
 **Implementation:** none. No record kind, tool or case family exists yet.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0010](0010-acquisition-and-enrichment.md) decision 8; [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0016](0016-ledger-and-code-harness.md); classification epic #162, cases #164, spike #165, taxonomy #174, assignments #175
@@ -167,3 +167,15 @@ Four constraints carry the weight:
 - **ADR-0016:** problems are epistemic and live in the ledger.
 - **Epic #162:** adds the `problem-relation` family and the `problem-analysis` packet, behind the existing #164/#165 gate.
 - **Reconsider if:** the Option D spike on a real theme yields problems a person would not record, or yields resolution links that a person rejects most of the time; or per-project maps keep duplicating the same problems (then revisit Option C).
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted as intent.** Nothing is built. ADR-0066 does not name this record; it is built before the release like the rest.
+
+**Changes to the decision, to build:**
+1. Decision 4: the view shows confirmed links by default. Proposed links are a separate layer the person turns on, drawn differently, so a map made by a model never looks settled.
+2. The wording of an open problem counts what was read: "no resolution recorded in this library (N sources)". Never "unsolved" and never "a gap in the field": absence in a library is not evidence (ADR-0005).
+3. The model that writes the analysis and the model that classifies are of one kind. Before either is used, their agreement with a person's labels is measured on a frozen set (ADR-0021), and the figure is shown with its set and date.
+4. The Option D spike on one real theme of the owner's library comes first and its result is written here.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

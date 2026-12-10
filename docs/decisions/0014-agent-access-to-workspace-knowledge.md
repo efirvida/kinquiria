@@ -1,8 +1,9 @@
 # ADR-0014 — The agent pulls workspace knowledge on demand: a context card, explicit mentions, bounded search and read, delegated sweeps
 
 **Date:** 2026-10-25
-**Status:** Proposed (architecture only; no spike run)
+**Status:** Accepted, partly implemented (2026-12-10, acceptance review; the six acceptance checks are not run). History: Proposed (architecture only; no spike run)
 **Implementation (2026-10-25):** Decisions 1, 3, 5 and 6 are built in `packages/harness` (#183, #184): `workspace_search`, `workspace_read` and `workspace_neighbors` over an index rebuilt from the files; the context card (ids and counts, about 300 tokens) added when the workbench writes `GS_UI_STATE`; proposals bound to the revisions read, stale when they change; read results carrying `{id, revision}` for the trace. Decision 2 (explicit mentions) needs the UI; decision 4 (delegated sweeps) uses the existing postures. The index covers notes, proposals, claims and references; the ADR-0013 notes system joins it when it exists.
+**Implementation (2026-12-10):** decision 2 is not built at any level: there is no mention resolver, and the composer's hint is text only. Decision 1's limit of about 300 tokens has no test. `packages/harness/extensions/workspace.js` rebuilds the index on every turn.
 **Supersedes:** —
 **Related:** [ADR-0013](0013-desktop-workbench.md) decisions 3, 4, 7, 8 and 14; [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0001](0001-scoped-versioned-checks.md); ARCHITECTURE.md §3.1 ("Contexto como presupuesto", "Handoff por archivo", "Exposición dinámica de tools"), §14
 
@@ -113,3 +114,15 @@ The agent **pulls** what it needs. Nothing pushes workspace content to it except
 - Complies with ADR-0013 decisions 4 and 8: proposals, and the derived notes index.
 - Applies ARCHITECTURE.md §3.1 (context as a budget, file handoff, lazy tool exposure) to workspace state.
 - Adds nothing to §10.5: the workspace tools are our own, not MCP.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted.**
+
+**Changes to the decision, to build, in this order:**
+1. Acceptance check 3 first (tokens per turn stay flat at 2,000 items and more). The index is kept and updated from the change feed, not rebuilt on every turn; rebuilding stays as the recovery path.
+2. A test holds the context card under its limit.
+3. Decision 2: mentions resolve on the server to `{id, revision}`, so that a person can hand the agent an item. It needs a mockup of the composer's picker.
+4. The trace tells apart what the agent read from what its answer cites. An answer that names an item it never read is marked.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

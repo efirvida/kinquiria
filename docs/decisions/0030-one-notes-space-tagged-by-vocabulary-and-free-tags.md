@@ -1,8 +1,9 @@
 # ADR-0030 — One notes space, tagged with the project's vocabulary and with free tags; association views are derived
 
 **Date:** 2026-10-27
-**Status:** Proposed (design only; the owner's description and answers, 2026-10-27)
+**Status:** Accepted (intent, 2026-12-10, acceptance review; decision 10 superseded; decisions 2, 4 to 9, 11 and 12 to build before the first version is released). History: Proposed (design only; the owner's description and answers, 2026-10-27)
 **Implementation:** partial: decision 10's project-local vocabulary files are built (see *Implementation (2026-10-28)* at the end); the notes tags and the rest are not. `map.html` already shows tags on a note (`.tag` chips) and the origin legend (Free, Source, Claim, Cell). The Notes view is drawn in `docs/design/mockups/notes.html` (table and graph); the tag model and the vocabulary scope are not built.
+**Implementation (2026-12-10):** notes live in `.kinquiria/notes/` (`packages/core/src/layout.ts`); tags are built as text (`views/notes/NoteTags.tsx`, `packages/workbench-server/src/notes-tags.ts`), not by reference; notes are listed, read and edited in Maps and notes (phase L7). Not built: the Notes page with table and graph, the proposed state of a tag, promotion.
 **Supersedes:** — (amends where ADR-0011 puts concepts; see decision 10)
 **Related:** [ADR-0013](0013-desktop-workbench.md) decision 8 (one notes system, links, derived index, maps) and decision 9 (vocabulary, taxonomy); [ADR-0011](0011-authors-institutions-and-keywords.md) (normal forms, concepts, review queue); [ADR-0009](0009-named-libraries-with-resolution-path.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0029](0029-grounded-conversation-and-notes-from-answers.md)
 
@@ -129,3 +130,13 @@ Decision 10's part "judgements live in the project, not in a library" is built f
 - **Taxonomy**: `vocabulary/taxonomy.jsonl` (`vocabulary-taxonomy.ts`; `taxonomy.*` methods and the Taxonomy view at `#/library/taxonomy`). A version is a full snapshot of the theme tree; editing a theme writes a new version and never edits an old one (superseded by [ADR-0040](0040-taxonomy-has-no-versions-only-a-change-log.md): no versions, only a change log); the reserved routes `none`, `other` and `unclear` are in every version and cannot be defined or changed; assignments are `proposed` by a deterministic rule (a keyword normal form or a concept in a theme's includes, none in its excludes), `confirmed` or `overridden` only by a person, and an assignment made under an older version counts as `unstable` (needs reassessment) until a person confirms it again under the current one (`unstable` removed by ADR-0040).
 
 Not built: shared vocabularies and their scope setting (the second bullet of decision 10); the migration of existing `library/concepts` and `library/taxonomies` records (the library package still holds the older taxonomy records and code, and nothing reads them for the project); vocabulary tags and free tags on notes (decisions 1 to 9). The Taxonomy view can create and edit a theme through `taxonomy.theme.save`, and reorder or delete one through `taxonomy.theme.move` and `taxonomy.theme.delete` (with `taxonomy.theme.delete.preview` for the counts the dialog shows): each writes a new approved version, with no review step, and never edits an older one. Status stays *Proposed*: the decision as a whole is not implemented.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted as intent**, with these points settled by later records: decision 1's `notes/` is `.kinquiria/notes/` ([ADR-0067](0067-the-application-keeps-its-files-in-one-hidden-folder.md)); decision 10 is superseded by ADR-0038 and ADR-0040; a note's anchor is a reference (ADR-0063); tags stay text until the Notes page is built (ADR-0066 settlement 8).
+
+**Changes to the decision, to build with the Notes page:**
+1. Moving from text tags to tags by id binds only an exact match with an accepted term. Anything else stays a free tag and is listed for the person; a rename or a merge in the vocabulary must never change what a note says without an act of the person.
+2. Clusters of the association graph are derived on each view and are never stored or named by the application; the view says they can change between two openings.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

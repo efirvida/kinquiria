@@ -1,8 +1,9 @@
 # ADR-0011 — Authors, institutions and keywords: deterministic normalization, proposals for the ambiguous, decisions by people
 
 **Date:** 2026-10-24
-**Status:** Proposed (design intent only; nothing implemented or measured)
+**Status:** Accepted, partly implemented (2026-12-10, acceptance review). History: Proposed (design intent only; nothing implemented or measured)
 **Implementation (2026-10-24):** Partial: keyword normal forms (`packages/library/src/keywords.ts`), author merge proposals (`authors.ts`), reference tree (`reference-tree.ts`), read-only tools. Not done: ORCID or ROR lookups, affiliations, approving proposals, bibliometrics.
+**Implementation (2026-12-10):** this replaces the "Not done" list of 2026-10-24. Built: affiliation on the authorship and the `approvedBy` rule (`packages/library/src/records.ts`), keyword variants as proposals (`packages/harness/src/keyword-variants.ts`), ORCID and ROR lookups (`packages/discovery/src/orcid.ts`, `ror.ts`), the reference tree (`reference-tree.ts`) and bibliometrics with denominators (`packages/library/src/bibliometrics.ts`). ADR-0066 listed ORCID and ROR lookups and the vocabulary agent as waiting although code exists; by the owner's decision of 2026-12-10 they stay and are part of the first version. Decisions 3 and 9 were not checked.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §22.2; [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0009](0009-named-libraries-with-resolution-path.md); [ADR-0010](0010-acquisition-and-enrichment.md)
 
@@ -135,3 +136,13 @@ Revisit layer (b) if a vocabulary's proposals are wrong often enough to cost mor
 ## Compliance
 
 Complies with ADR-0005 (no name-only merges, explicit keyword equivalence), ADR-0009 (scoped per library), ADR-0010 (enrichment, provenance, coverage) and P2 (derived views are not truth). Extends ARCHITECTURE §22.2 and adds the bibliometric queries mentioned in #11.
+
+## Amendment: acceptance review (2026-12-10)
+
+**Accepted.** Keyword assertions live in the library (`vocabulary/assertions.jsonl`, `packages/harness/src/keyword-assertions.ts`), as [ADR-0038](0038-vocabulary-belongs-to-the-library-projects-select.md) decided, not in the project's `keywords/` as section 4 of this record says.
+
+**Changes to the decision, to build:**
+1. Variants proposed by a model are measured on a labelled sample of the owner's library (precision, with the sample size) before they count in the Keywords view. The two-order stability check shows that the answer is stable, not that it is right.
+2. A merge of two authors by name alone stays a proposal for ever; only a shared ORCID or a person's approval binds them.
+
+Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

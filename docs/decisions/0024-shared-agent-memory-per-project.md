@@ -66,3 +66,11 @@ Load-bearing constraints:
 ## Compliance
 
 Complies with D7 (notes outlive tools) and ADR-0012 (blind panels). Amends ADR-0013 decision 8. Acceptance needs a spike: two projects with one Engram, a search from each that returns nothing of the other; a blind verifier whose tool list has no `memory_*`; Engram stopped, with the unavailable state shown.
+
+## Corrections (2026-12-10)
+
+Found by the audit of this date against the code and the later records. The text above is kept as history.
+
+- "notes stay files in `notes/`" and the root `project.yaml`: both are under `.kinquiria/` since ADR-0067.
+- Decision 2 ("every agent gets the same tools") is narrowed by decision 4 and by the code: `scout` reads only, and `verifier`, `critic` and `judge` get no memory tools.
+- ADR-0066 does not mention agent memory; it is neither in the first version's journey nor in its list of what waits.
