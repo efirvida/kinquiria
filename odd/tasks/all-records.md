@@ -65,6 +65,9 @@ Much of the rest shows claims, checks and evidence, so this comes before C, D an
 - [ ] E5 *(0066 list)* SyncTeX and the PDF preview pane; what ADR-0068 lists as waiting (types `note`, `cell`, `answer`, `file`, `link`; SVG; number formats).
 - [ ] E6 *(review)* Pre-submission readiness (ADR-0023): journal requirements as data, guideline items with quotes, recomputed numbers ("not checked" for what cannot be read), reference integrity with the date of the retraction check, the AI-use statement as a draft the author confirms. After G4. **Needs mockup.**
 
+- [ ] E7 (ADR-0071, the owner's request of 2026-12-10) The manuscript builds by itself: agent-draft mockup of the switch and its states first, then the state machine in the viewer with a fake-clock test.
+- [ ] E8 (ADR-0071) PDF pages follow the theme: the measurement of `pageColors` against included figures first, then the mockup draft of the control and a dark page, then the one page component.
+
 ## Phase F — The notebook
 
 - [ ] F1 *(review)* The files a run read and wrote, recorded with the run (ADR-0043). First of this phase.
