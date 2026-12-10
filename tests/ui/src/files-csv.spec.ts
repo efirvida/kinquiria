@@ -274,3 +274,18 @@ test("the head keeps one line for its title and facts, and everything in it, at 
     await expect(page.getByRole("searchbox", { name: "Find in table" })).toBeVisible();
   }
 });
+
+test("the grid writes no inline event handler, and the corner still refuses a selection start", async ({ page, app }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __violations: string[] };
+    w.__violations = [];
+    document.addEventListener("securitypolicyviolation", (e) => w.__violations.push(`${e.violatedDirective} ${e.sourceFile}:${e.lineNumber}`), true);
+  });
+  await openSheet(page, app);
+  const corner = grid(page).locator(".jss_corner");
+  await expect(corner).toHaveCount(1);
+  expect(await grid(page).locator("[onselectstart]").count(), "no on* attribute in the grid").toBe(0);
+  const cancelled = await corner.evaluate((el) => !el.dispatchEvent(new Event("selectstart", { cancelable: true })));
+  expect(cancelled, "selectstart on the corner is cancelled by our listener").toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { __violations: string[] }).__violations)).toEqual([]);
+});

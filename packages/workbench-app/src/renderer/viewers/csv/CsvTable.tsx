@@ -22,6 +22,7 @@ import {
   withDelimiter,
 } from "./edit";
 import { FindBar, type FindState } from "./FindBar";
+import { keepCornerUnselectable, withoutInlineHandlers } from "./noInlineHandlers";
 import {
   compileFind,
   findCells,
@@ -663,61 +664,64 @@ export function CsvTable({
     if (element === null) return;
     const now = latest.current;
     const fixed = (index: number) => Math.max(MIN_WIDTH, now.view.widths[index] ?? DEFAULT_WIDTH);
-    const sheets = jspreadsheet(element, {
-      toolbar: false,
-      tabs: false,
-      about: false,
-      parseFormulas: false,
-      autoCasting: false,
-      parseHTML: false,
-      contextMenu: (
-        ...args: Parameters<NonNullable<jspreadsheet.SpreadsheetOptions["contextMenu"]>>
-      ) => handlers.current.menu(args[0], args[1], args[2], args[3], args[4], args[5]),
-      onafterchanges: (...a) => handlers.current.events.onafterchanges(...a),
-      onbeforepaste: (...a) => handlers.current.events.onbeforepaste(a[0], a[1] as never),
-      onchangeheader: (a, b, c) => handlers.current.events.onchangeheader(a, b, c as string),
-      onresizecolumn: (a, b, c) => handlers.current.events.onresizecolumn(a, b, c),
-      onselection: (a, b, c, d, e) => handlers.current.events.onselection(a, b, c, d, e),
-      onbeforeinsertrow: () => false,
-      onbeforeinsertcolumn: () => false,
-      onbeforedeleterow: () => false,
-      onbeforedeletecolumn: () => false,
-      worksheets: [
-        {
-          data: now.order.map((row) => (now.rows[row] ?? []).slice()),
-          rows: now.order.map((row) => ({ title: String(row + 1), height: ROW_HEIGHT })),
-          columns: now.columns.map((title, index) => ({
-            title,
-            type: "text" as const,
-            width: fixed(index),
-            align: numeric(index) ? ("right" as const) : ("left" as const),
-          })),
-          editable: now.edit !== undefined,
-          selectionCopy: now.edit !== undefined,
-          // Values are text as the file has them: "007" stays "007", and nothing is parsed as a formula or as HTML.
-          allowRenameColumn: false,
-          allowInsertRow: false,
-          allowInsertColumn: false,
-          allowDeleteRow: false,
-          allowDeleteColumn: false,
-          allowComments: false,
-          columnSorting: false,
-          columnDrag: false,
-          rowDrag: false,
-          columnResize: true,
-          filters: true,
-          search: false,
-          lazyLoading: true,
-          freezeColumns: now.view.frozen,
-          defaultRowHeight: ROW_HEIGHT,
-          tableOverflow: true,
-          tableWidth: element.clientWidth,
-          tableHeight: Math.max(element.clientHeight, 200),
-          minSpareRows: 0,
-          minSpareCols: 0,
-        },
-      ],
-    } as jspreadsheet.SpreadsheetOptions);
+    const sheets = withoutInlineHandlers(() =>
+      jspreadsheet(element, {
+        toolbar: false,
+        tabs: false,
+        about: false,
+        parseFormulas: false,
+        autoCasting: false,
+        parseHTML: false,
+        contextMenu: (
+          ...args: Parameters<NonNullable<jspreadsheet.SpreadsheetOptions["contextMenu"]>>
+        ) => handlers.current.menu(args[0], args[1], args[2], args[3], args[4], args[5]),
+        onafterchanges: (...a) => handlers.current.events.onafterchanges(...a),
+        onbeforepaste: (...a) => handlers.current.events.onbeforepaste(a[0], a[1] as never),
+        onchangeheader: (a, b, c) => handlers.current.events.onchangeheader(a, b, c as string),
+        onresizecolumn: (a, b, c) => handlers.current.events.onresizecolumn(a, b, c),
+        onselection: (a, b, c, d, e) => handlers.current.events.onselection(a, b, c, d, e),
+        onbeforeinsertrow: () => false,
+        onbeforeinsertcolumn: () => false,
+        onbeforedeleterow: () => false,
+        onbeforedeletecolumn: () => false,
+        worksheets: [
+          {
+            data: now.order.map((row) => (now.rows[row] ?? []).slice()),
+            rows: now.order.map((row) => ({ title: String(row + 1), height: ROW_HEIGHT })),
+            columns: now.columns.map((title, index) => ({
+              title,
+              type: "text" as const,
+              width: fixed(index),
+              align: numeric(index) ? ("right" as const) : ("left" as const),
+            })),
+            editable: now.edit !== undefined,
+            selectionCopy: now.edit !== undefined,
+            // Values are text as the file has them: "007" stays "007", and nothing is parsed as a formula or as HTML.
+            allowRenameColumn: false,
+            allowInsertRow: false,
+            allowInsertColumn: false,
+            allowDeleteRow: false,
+            allowDeleteColumn: false,
+            allowComments: false,
+            columnSorting: false,
+            columnDrag: false,
+            rowDrag: false,
+            columnResize: true,
+            filters: true,
+            search: false,
+            lazyLoading: true,
+            freezeColumns: now.view.frozen,
+            defaultRowHeight: ROW_HEIGHT,
+            tableOverflow: true,
+            tableWidth: element.clientWidth,
+            tableHeight: Math.max(element.clientHeight, 200),
+            minSpareRows: 0,
+            minSpareCols: 0,
+          },
+        ],
+      } as jspreadsheet.SpreadsheetOptions),
+    );
+    keepCornerUnselectable(element);
     const current = sheets[0] as Worksheet;
     sheet.current = current;
     for (const col of now.view.hidden) current.hideColumn(col);
