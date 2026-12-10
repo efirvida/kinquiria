@@ -17,15 +17,16 @@ that no record decides.
 
 Small, independent units; each can go to one worker.
 
-- [ ] A1 *(review)* Locators: the quote-match threshold is a named, versioned constant recorded with each validity result; a quote found more than once with no structural address is `inconclusive` (ADR-0006). The reader's re-anchoring answers "needs review" in the same case (ADR-0056).
-- [ ] A2 *(review)* An annotation's front matter is `reference:`; `ref` and `file` are still read and rewritten on the next save (ADR-0056, ADR-0063 d.11).
-- [ ] A3 *(review)* The code session's task message carries the grounding brief and the project's brief (ADR-0026), with a test.
-- [ ] A4 *(review)* `liteparse` is an optional member of the `lowfi` reader: a test loads the reader without the addon and gets a `degraded` answer; its licence is named in ADR-0069 (ADR-0032).
-- [ ] A5 *(review)* The agent's workspace index is kept and updated from the change feed, not rebuilt each turn; a test holds the context card under its limit; acceptance check 3 of ADR-0014 is run at 2,000 items.
+- [x] (2026-12-10; the reader does not draw `needs-review` yet, and "not current" for an older match version needs a field in the check record: both left, the first needs a mockup) A1 *(review)* Locators: the quote-match threshold is a named, versioned constant recorded with each validity result; a quote found more than once with no structural address is `inconclusive` (ADR-0006). The reader's re-anchoring answers "needs review" in the same case (ADR-0056).
+- [x] (void, 2026-12-10: the unit rested on a wrong reading by the review. ADR-0063's amendment of 2026-11-04 replaced decision 11; the note's front matter is the reference and the code already writes it. Corrected in ADR-0056.) A2 An annotation's front matter is `reference:`.
+- [x] (2026-12-10; the 16000-character limit is on the person's task text only; not observed live) A3 *(review)* The code session's task message carries the grounding brief and the project's brief (ADR-0026), with a test.
+- [x] (2026-12-10; the reader already degraded, a test now injects the failure; the missing member is named in `members.liteparse: null`, not in `degraded`) A4 *(review)* `liteparse` is an optional member of the `lowfi` reader: a test loads the reader without the addon and gets a `degraded` answer; its licence is named in ADR-0069 (ADR-0032).
+- [x] (2026-12-10; at 2,000 notes and 500 claims a turn with no change reads no file: 104–115 ms before, 15–19 ms after; a change that keeps size and time is seen only by `rebuildWorkspaceIndex`) A5 *(review)* The agent's workspace index is kept and updated from the change feed, not rebuilt each turn; a test holds the context card under its limit; acceptance check 3 of ADR-0014 is run at 2,000 items.
 - [ ] A6 *(review)* Discovery: the three acceptance examples of ADR-0008 are named tests; a connector with recorded-response tests only says "not verified live" in its coverage entry.
-- [ ] A7 *(review)* `manuscript.html` is retired (owner, 2026-12-10): first list what it draws that `files-manuscript.html` lacks and ask the owner about each; then remove the page, its styles and its tests (ADR-0034).
-- [ ] A8 *(review)* UI tests: a test that no key reaches a trace or a screenshot; the suite tagged as real (compiler, kernel, package) is named and listed in ADR-0015.
+- [~] (2026-12-10: the list is made. Thirteen things are drawn only in `manuscript.html`: the comment composer with its kinds, @-mentions, the per-line "+", the note popover and margin markers, the Review filter, count and meta, the dock's Claim tab, the LTeX tooltip, the agent's ghost widget, the hint under the source, the live status line, and the behaviour of Suggesting and of Accept and Reject. 53 mockup pages link to it and 110 aria baselines name it. Not compared with `manuscript-comment.html`, which stays. Waiting for the owner: where those thirteen go before the page is removed.) A7 *(review)* `manuscript.html` is retired (owner, 2026-12-10): first list what it draws that `files-manuscript.html` lacks and ask the owner about each; then remove the page, its styles and its tests (ADR-0034).
+- [x] (2026-12-10: `secrets.spec.ts`, 4 of 4 in both themes; 31 specs tagged `@real`, listed and not run in this unit. No spec runs a real kernel: see A11.) A8 *(review)* UI tests: a test that no key reaches a trace or a screenshot; the suite tagged as real (compiler, kernel, package) is named and listed in ADR-0015.
 - [ ] A9 *(0066 list)* ADR-0031: structural parity and screenshots of Bibliometrics, which its Implementation line says are pending.
+- [ ] A11 A spec with a real Python kernel in the suite tagged `@real`: every notebook spec uses a fake kernel today (found by A8; ADR-0015).
 - [ ] A10 *(review)* Entries say "not enriched" until enrichment has run for them (ADR-0010). **Needs mockup** for where it is said.
 
 ## Phase B — The ledger on the screen
@@ -101,4 +102,5 @@ Much of the rest shows claims, checks and evidence, so this comes before C, D an
 
 ## Log
 
-- 2026-12-10: file written after the acceptance review (96f5583). Nothing started.
+- 2026-12-10: file written after the acceptance review (96f5583).
+- 2026-12-10: phase A started with workers. A1, A3, A4, A5, A8 done; A2 void (a wrong reading by the review, corrected in ADR-0056); A7 listed and waiting for the owner; A6 in hand. After them: core 178, library 672, ledger 184, harness 864, server 989 (10 skipped), app 730, no failure. The harness test command did not run `dist/delegation/*.test.js`; it does now.
