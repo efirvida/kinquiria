@@ -66,6 +66,17 @@ a.recent-row { text-decoration: none; }
   .hero-actions { margin-top: var(--s-4); }
 }
 
+/* A lower one still: five projects, or three things missing, fit in view. */
+@media (max-height: 760px) {
+  .welcome-inner { padding-block: var(--s-3); gap: var(--s-4); }
+  .hero .mark { width: 48px; height: 48px; }
+  .hero .lockup-lg { margin-top: var(--s-1); }
+  .hero-actions { margin-top: var(--s-3); }
+  .recent-row { min-height: 52px; }
+  .setup { padding-block: var(--s-3); }
+  .step-row { padding-block: var(--s-2); }
+}
+
 /* Getting ready: one row for each thing (setup-items.js). What is missing is in view; what is ready is folded. */
 .welcome-grid [hidden] { display: none; }
 .is-first .welcome-grid { grid-template-columns: minmax(0, 560px); justify-content: center; }
