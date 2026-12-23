@@ -743,6 +743,8 @@ const MOVE_LABELS: Record<MigrationEntry, string> = {
   build: "Settings, searches and indexes",
   settings: "Settings, searches and indexes",
   notebookPermissions: "Settings, searches and indexes",
+  scriptRuns: "Settings, searches and indexes",
+  scriptSettings: "Settings, searches and indexes",
   environment: "Settings, searches and indexes",
   citationKeys: "Settings, searches and indexes",
   projectIndex: "Settings, searches and indexes",

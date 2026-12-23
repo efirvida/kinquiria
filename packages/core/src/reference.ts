@@ -46,6 +46,8 @@ export interface ArtifactAnchor {
   readonly hash: string;
   readonly notebook?: string;
   readonly cell?: string;
+  /** The script whose run made it (ADR-0073); `run` is then the number of that run in the project's record. */
+  readonly script?: string;
   readonly run?: number;
   /** 0-based index of the output in its cell. */
   readonly output?: number;
@@ -194,6 +196,12 @@ const checkArtifact: Check = (a, at, problems) => {
     optional(a.cell, isNonEmptyString),
     `${at}.cell`,
     "must be a cell id when present",
+    problems,
+  );
+  need(
+    optional(a.script, isProjectPath),
+    `${at}.script`,
+    "must be a project path when present",
     problems,
   );
   need(

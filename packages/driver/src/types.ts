@@ -9,7 +9,10 @@ export type RememberScope = "notebook" | "project" | "everywhere";
  */
 export interface RememberOffer {
   kind: "run" | "edit";
+  /** The notebook, or the script when `script` is there (ADR-0073). */
   notebook: string;
+  /** How many lines the script has, and which of them this is about; the whole file without them. */
+  script?: { lines: number; from?: number; to?: number };
   /** How the cell is named for a person, for example "cell 4". */
   cell: string;
   before?: string;

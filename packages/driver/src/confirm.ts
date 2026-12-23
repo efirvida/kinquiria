@@ -11,16 +11,31 @@ const SCOPES: readonly string[] = ["notebook", "project", "everywhere"];
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+function scriptLines(value: unknown): RememberOffer["script"] {
+  if (!isRecord(value) || typeof value.lines !== "number") return undefined;
+  const { lines, from, to } = value;
+  return typeof from === "number" && typeof to === "number" ? { lines, from, to } : { lines };
+}
+
 /** The offer a tool put in the confirm options, or `undefined` when there is none or it is malformed. */
 export function rememberOffer(options: unknown): RememberOffer | undefined {
   const offer = isRecord(options) ? options.remember : undefined;
   if (!isRecord(offer)) return undefined;
-  const { kind, notebook, cell, before, after } = offer;
+  const { kind, notebook, cell, before, after, script } = offer;
   if (kind !== "run" && kind !== "edit") return undefined;
   if (typeof notebook !== "string" || typeof cell !== "string" || typeof after !== "string")
     return undefined;
   if (before !== undefined && typeof before !== "string") return undefined;
-  return { kind, notebook, cell, ...(before === undefined ? {} : { before }), after };
+  const lines = scriptLines(script);
+  if (script !== undefined && lines === undefined) return undefined;
+  return {
+    kind,
+    notebook,
+    ...(lines === undefined ? {} : { script: lines }),
+    cell,
+    ...(before === undefined ? {} : { before }),
+    after,
+  };
 }
 
 /** What the person decided. Anything but an explicit approval is a refusal; an unknown scope is dropped. */
