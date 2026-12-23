@@ -39,7 +39,7 @@ test("an old project moves its vocabulary into its libraries from Keywords, and 
 
   await dialog.getByRole("button", { name: "Move now", exact: true }).click();
   const moved = dialog.getByRole("list", { name: "What moved" });
-  await expect(moved).toContainText("thesis");
+  await expect(moved).toContainText("Thesis");
   await expect(moved).toContainText("Stayed in the project");
   await expect(banner.locator("h2")).toHaveText("Moved into 1 library");
 

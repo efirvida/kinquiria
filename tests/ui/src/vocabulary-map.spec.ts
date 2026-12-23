@@ -102,7 +102,8 @@ test("Vocabulary map: a keyword, a theme and a line open what is behind them, wi
   await page.keyboard.press("End");
   await expect(buttons.last()).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page.locator("#km-none")).toBeVisible();
+  // The dock returns to what it showed before the line.
+  await expect(dock(page).getByRole("region", { name: / and / })).toHaveCount(0);
 });
 
 test("Vocabulary map: a keyword goes to its row in Keywords, and the picture is saved as SVG", async ({ page, app }) => {

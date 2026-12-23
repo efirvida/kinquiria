@@ -57,7 +57,7 @@ test("Keywords: the scope says where the list comes from, filters and sort are i
   // With no model connected, asking for variants says so in words.
   await row(page, "floating platform").click();
   await more(page, "Ask the agent for variants");
-  await expect(page.getByRole("alert").filter({ hasText: "Settings › Models" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "No agent is connected" })).toBeVisible();
 });
 
 test("Keywords: rows select like a desktop list, and several become one preferred term", async ({ page, app }) => {

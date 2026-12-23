@@ -16,11 +16,11 @@ const dialog = (page: Page, name: string) => page.getByRole("dialog", { name, ex
 const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
 const theme = async (page: Page, item: string) => {
   await dock(page).getByRole("button", { name: "More about this theme" }).click();
-  await page.getByRole("menuitem", { name: item }).click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
 };
 const more = async (page: Page, item: string) => {
   await main(page).getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("menuitem", { name: item }).click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
 };
 const filter = async (page: Page, item: string) => {
   await main(page).getByRole("button", { name: /^Filters/ }).click();
@@ -145,7 +145,7 @@ test("Taxonomy: a reference is confirmed, moved and added by hand, and the histo
   await row(page, "Variable amplitude").click();
   const waiting = dock(page).locator("#as-proposed > li");
   await dock(page).locator("summary", { hasText: "To confirm" }).click();
-  await expect(waiting).toHaveCount(5);
+  await expect(waiting).toHaveCount(3);
   await dock(page).getByRole("button", { name: "Show all 6" }).click();
   await expect(waiting).toHaveCount(6);
   // A title opens the reference.

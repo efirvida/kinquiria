@@ -60,7 +60,7 @@ test("Review queue: one count, groups that fold, filters in a menu, and Review e
   await expect(main(page).getByRole("heading", { level: 2 })).toHaveText(["Words that mean the same", "New keywords", "New themes"]);
   await expect(rows(page)).toHaveCount(14);
   await main(page).locator("details[data-kind=same] > summary").click();
-  await expect(rows(page).first()).toBeHidden();
+  await expect(main(page).locator("details[data-kind=same] article").first()).toBeHidden();
   await main(page).locator("details[data-kind=same] > summary").click();
 
   // One of the two words belongs to another term: it cannot be accepted, and the sentence says why.
