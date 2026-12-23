@@ -26,7 +26,8 @@ Rules: `CLAUDE.md`, ADR-0075 (nothing drawn that is not built), ADR-0076 (every 
 
 Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.
 
-## Waiting for a decision
+## Roles and reviews
 
-- **ADR-0077 to ADR-0080 (Proposed, 2026-12-23)** change *Agent* (U6) and *Settings* (U8): no code sessions, seven kinds of work. Do not draw or build the code group, the code settings or the reviewer lists before the owner decides.
-- **Defect, whatever is decided:** the model chosen in Settings for writing, checking claims, method review and comparing reviews never reaches the delegated work (`packages/harness/extensions/delegation.js` uses the conversation's model). It must be applied.
+- **Decided on 2026-12-23:** ADR-0078 (seven roles), ADR-0079 (the panel) and the end of code sessions (ADR-0077). U6 and U8 follow the mockups changed for them.
+- **Open:** how the analyst works (ADR-0077), when to delegate (ADR-0078 decision 7), the voice of the writer (ADR-0080, proposed).
+- **Defect:** the model chosen in Settings for writing, checking claims, method review and comparing reviews never reaches the delegated work (`packages/harness/extensions/delegation.js` uses the conversation's model). It must be applied.

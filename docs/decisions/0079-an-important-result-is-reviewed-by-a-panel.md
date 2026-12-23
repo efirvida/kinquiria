@@ -1,9 +1,9 @@
 # ADR-0079 — Important results go before a panel of scientific reviewers, never before one
 
 **Date:** 2026-12-23
-**Status:** Proposed. The owner asked for several judges and reviewers for results, findings and important data, "something like Judgment Day", because one reviewer cannot judge the results of an investigation. They then made it precise: the judges are not judges of code; think of them as the panel of reviewers of a scientific article, who evaluate it technically (2026-12-23).
+**Status:** Accepted as a starting point, to be adjusted by results (owner, 2026-12-23). The owner asked for several judges and reviewers for results, findings and important data, "something like Judgment Day", because one reviewer cannot judge the results of an investigation. They then made it precise: the judges are not judges of code; think of them as the panel of reviewers of a scientific article, who evaluate it technically (2026-12-23).
 **Implementation:** partly, for its first step: `review_panel` runs 2 to 4 blind reviewers of one kind and one `judge` that compares them (`packages/harness/src/delegation/service.ts`).
-**Would supersede:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 3
+**Supersedes:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 3
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0016](0016-ledger-and-code-harness.md) decision 3, [ADR-0021](0021-measuring-our-own-recall-and-extraction.md), [ADR-0023](0023-pre-submission-readiness.md) decision 5, [ADR-0078](0078-seven-roles-and-one-setting-for-each.md)
 
 ## Context
@@ -20,7 +20,7 @@ Judgment Day, in gentle-pi, was read as a model (`jd-judge-a`, `jd-judge-b`, `jd
 
 So the strength must come from **different questions, evidence that is not a model's opinion, an attempt to refute, and people**; not from the number of votes.
 
-## Decision (proposed)
+## Decision
 
 1. **The model is the peer review of a journal.** The subject is a result, a finding, a set of data, or a whole manuscript (this takes in ADR-0023 decision 5).
 2. **Three levels, named by what they are worth:**

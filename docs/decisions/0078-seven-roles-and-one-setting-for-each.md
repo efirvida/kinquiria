@@ -1,9 +1,9 @@
 # ADR-0078 — Seven roles, and one setting for each
 
 **Date:** 2026-12-23
-**Status:** Proposed. The owner asked for a review of every role because the screens of *Agent* and *Settings* depend on it (2026-12-23). Changed the same day: a first draft removed the judge, and the owner asked for the opposite, several reviewers and several judges ([ADR-0079](0079-an-important-result-is-reviewed-by-a-panel.md)).
+**Status:** Accepted as a starting point, to be adjusted by results (owner, 2026-12-23), except decision 7, which waits for its measurement. The owner asked for a review of every role because the screens of *Agent* and *Settings* depend on it (2026-12-23). Changed the same day: a first draft removed the judge, and the owner asked for the opposite, several reviewers and several judges ([ADR-0079](0079-an-important-result-is-reviewed-by-a-panel.md)).
 **Implementation:** none.
-**Would supersede:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 2 (the list of postures); [ADR-0013](0013-desktop-workbench.md) decision 21, the kinds of work
+**Supersedes:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 2 (the list of postures); [ADR-0013](0013-desktop-workbench.md) decision 21, the kinds of work
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0019](0019-systematic-review-as-ledger-records.md), [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md), [ADR-0023](0023-pre-submission-readiness.md), [ADR-0077](0077-an-analysis-role-instead-of-a-programming-agent.md)
 
 ## Context
@@ -20,7 +20,7 @@ There is one agent that talks and six helpers: `scout`, `worker`, `writer`, `ver
 
 A role exists only when its **permissions** or its **context** must differ. A way of working is an instruction (a skill or a lens), not a role. So a new field of science adds lenses and skills, never helpers.
 
-## Decision (proposed)
+## Decision
 
 | Role | Does | May not | From |
 | --- | --- | --- | --- |
