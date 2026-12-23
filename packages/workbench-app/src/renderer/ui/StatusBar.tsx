@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Icon, type IconName } from "./Icon";
+import { MenuButton, type MenuRow } from "./Menu";
 import { usePublishedStatus } from "./viewStatus";
 
 export interface StatusItem {
@@ -10,6 +11,12 @@ export interface StatusItem {
   text: string;
   title: string;
   disabled?: boolean;
+  /** The item opens a menu of this name (the kind of the open file: "This file"). */
+  menu?: { label: string; rows(): readonly MenuRow[] };
+  /** Only says something: nothing happens when it is pressed. */
+  plain?: boolean;
+  /** What was just done ("Undone"): said to a screen reader, and gone after a moment. */
+  said?: boolean;
   /** The item takes the person to another page (the mockup's `a.sb-item`): LTeX+ not installed leads to Settings. */
   href?: string;
 }
@@ -35,6 +42,31 @@ function Item({ item }: { item: StatusItem }) {
         {icon}
         {item.text}
       </a>
+    );
+  if (item.said)
+    return (
+      <span className="sb-msg" role="status">
+        {item.text}
+      </span>
+    );
+  if (item.menu !== undefined)
+    return (
+      <MenuButton
+        className="sb-item"
+        label={item.menu.label}
+        rows={item.menu.rows}
+        title={item.title}
+      >
+        {icon}
+        {item.text}
+      </MenuButton>
+    );
+  if (item.plain)
+    return (
+      <span className="sb-item" title={item.title || undefined}>
+        {icon}
+        {item.text}
+      </span>
     );
   return (
     <button
@@ -111,7 +143,7 @@ export function StatusBar({
           </button>
         )}
         {end.map((item, at) => (
-          <span key={item.text} className="sb-group">
+          <span key={item.menu?.label ?? item.text} className="sb-group">
             {(at > 0 || running > 0) && <Sep />}
             <Item item={item} />
           </span>

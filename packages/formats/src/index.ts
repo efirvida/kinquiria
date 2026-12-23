@@ -10,12 +10,8 @@ export {
 export {
   type ColumnKind,
   type ColumnProfile,
-  type ColumnSummary,
   describeColumns,
-  type NumberSummary,
   parseCsv,
-  summarizeColumns,
-  type TextSummary,
 } from "./csv.js";
 export {
   applyCellEdits,
