@@ -305,6 +305,12 @@ export const CellView = memo(function CellView({
     onFocused();
   }, [focus, row.key, onFocused, edit]);
 
+  /**
+   * A control of the cell is being pressed. Selecting a cell shows its actions and hides those of another, which
+   * moves the page: it waits for the click, or the control would leave from under the pointer and the click be lost.
+   */
+  const pressing = useRef(false);
+
   /** The line under what a note or a reference was made from. */
   const madeLine = (output: number | undefined) =>
     made === undefined || made.output !== output ? null : (
@@ -337,7 +343,14 @@ export const CellView = memo(function CellView({
       tabIndex={active ? 0 : -1}
       className={`cell cell-${isCode ? "code" : "md"}${active ? " is-selected" : selected ? " is-also" : ""}${waiting ? " is-agent" : ""}${running && run?.waiting !== true ? " is-running" : ""}`}
       aria-label={label}
-      onFocus={() => onSelect(row.key)}
+      onFocus={() => {
+        if (!pressing.current) onSelect(row.key);
+      }}
+      onClickCapture={() => {
+        if (!pressing.current) return;
+        pressing.current = false;
+        onSelect(row.key);
+      }}
       onContextMenu={(event) => {
         // The text being written has the editor's own menu; everything else has the cell's.
         if ((event.target as HTMLElement).closest(".src-host, textarea, input")) return;
@@ -365,6 +378,16 @@ export const CellView = memo(function CellView({
         }
       }}
       onMouseDown={(event) => {
+        if (event.button === 0 && (event.target as HTMLElement).closest("button, a, summary")) {
+          pressing.current = true;
+          // Let go outside the button: there is no click, and the cell holds the focus all the same.
+          const release = () =>
+            setTimeout(() => {
+              if (pressing.current) onSelect(row.key);
+              pressing.current = false;
+            });
+          window.addEventListener("pointerup", release, { once: true });
+        }
         // Shift+click on the cell (not on a control or in the editor) extends the selection to it.
         if (!event.shiftKey || event.button !== 0) return;
         if ((event.target as HTMLElement).closest("button, a, input, textarea, select, .src-host"))

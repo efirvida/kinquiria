@@ -264,8 +264,7 @@ export function EnvironmentForm({
             <Trans>
               Environments are made with pixi. Install it and come back to this window: it is looked
               for again.
-            </Trans>{" "}
-            {pixi.reason}
+            </Trans>
           </FormNotice>
         )
       )}

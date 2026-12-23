@@ -288,8 +288,8 @@ export function TextEditor(props: TextEditorProps) {
         lineNumbers: latest.current.numbers === false ? "off" : "on",
         // The empty last line of a file that ends in a newline is a line like the others (the dimmed number fails the contrast rule).
         renderFinalNewline: "on",
-        lineNumbersMinChars: cell ? 2 : 6,
-        lineDecorationsWidth: cell ? 6 : 24,
+        lineNumbersMinChars: cell ? 3 : 6,
+        lineDecorationsWidth: cell ? 4 : 24,
         glyphMargin: false,
         folding: true,
         foldingStrategy: "auto",

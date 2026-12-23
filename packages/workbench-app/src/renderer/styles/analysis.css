@@ -71,5 +71,7 @@ pre.src { display: block; }
 .found-table col:nth-child(2) { width: 90px; }
 .found-table col:nth-child(4) { width: 110px; }
 .found-table col:nth-child(5) { width: 80px; }
+/* "Añadir…" is wider than "Add…". */
+:lang(es) .found-table col:nth-child(5) { width: 100px; }
 
 .ask-card .diff .ctx { display: block; color: var(--ink); }
