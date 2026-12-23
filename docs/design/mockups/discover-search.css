@@ -89,3 +89,5 @@ button.qb-join { border: 1px solid var(--border-strong); border-radius: var(--ra
 .vd-tw { flex: none; width: 18px; padding: 0; border: 0; background: none; color: var(--ink-muted); }
 .vd-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-top: 1px solid var(--border); }
 .vd-foot .meta { flex: 1 0 100%; }
+.qb-text .ref-fold { border-top: 0; }
+.qb-text #qb-say { margin-top: var(--s-2); }

@@ -107,10 +107,12 @@ const LitBuild = (() => {
   $('#qb-add').onclick = () => { const at = rows.findIndex((r) => r.not), n = at < 0 ? rows.length : at; rows.splice(n, 0, { join: rows[1] && !rows[1].not ? rows[1].join : 'AND', terms: [] }); draw(); $(`[data-new="${n}"]`).focus(); };
   $('#qb-not').onclick = () => { rows.push({ not: true, terms: [] }); draw(); $(`[data-new="${rows.length - 1}"]`).focus(); };
   $('#qb-syn').onchange = () => draw();
+  /* A search that rows cannot show stays open: closed, nothing would say what runs. */
+  $('#qb-fold').addEventListener('toggle', () => { if (!$('#qb-fold').open && ($('#qb').classList.contains('is-off') || $('#qb-say').classList.contains('is-bad'))) $('#qb-fold').open = true; });
   $('#qb-q').oninput = (e) => {
     const r = read(e.target.value);
     if (r) { rows = r; $('#qb-syn').checked = false; draw(true); }
-    else { $('#qb').classList.toggle('is-off', r === false); say(r === null ? 'This cannot be read yet: look for a missing quote, bracket or word.' : 'This search runs as written. It is too nested to show as rows.', r === null); }
+    else { $('#qb').classList.toggle('is-off', r === false); $('#qb-fold').open = true; say(r === null ? 'This cannot be read yet: look for a missing quote, bracket or word.' : 'This search runs as written. It is too nested to show as rows.', r === null); }
   };
   /* Your vocabulary beside the search: themes as a tree, with what they hold, and the rest below. */
   const ticked = new Set(), openT = new Set(['Fatigue models', 'Loading and spectra', 'Variable-amplitude loading']); let scope = 'project';

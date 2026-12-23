@@ -17,7 +17,7 @@ Discover has four modes with a page each, and the form stays above the results. 
    **An expert builds the search by hand, with no agent** (owner, 2026-12-23: the first version had lost this). *Build a search* has:
    - rows of alternatives joined by *and* or *or*, and a row to leave out;
    - for each term, where it is searched (title and abstract, title, abstract, author);
-   - the same search as text, which can be edited or pasted; when it is too nested for rows it runs as written;
+   - the same search as text, folded under *Write it as text*, where it can be written, edited or pasted; when it is too nested for rows it runs as written;
    - the person's vocabulary beside it: themes as a tree, preferred terms with their variants, and keywords, of this project or of all libraries. What is ticked enters as one concept (*or*), as one concept each (*and*), or is left out. A theme searches its keywords and those of the themes below it, and any word of a theme or term can be unticked;
    - before searching, which sources cannot run this search, and why.
 
