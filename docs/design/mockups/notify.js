@@ -29,7 +29,7 @@
       { origin: 'agent', icon: 'i-sparkle', title: 'May the agent download from data.mendeley.com?', time: '4 min', meta: 'Fatigue limit, GFRP laminate', answers: ['Allow', 'Deny'], href: 'agent.html#permission' }
     ] },
     { id: 'decide', label: 'For you to decide', count: 4, live: 'polite', items: [
-      { origin: 'agent', icon: 'i-sparkle', title: '2 suggestions in results.tex', time: '14 min', href: 'files-manuscript-review.html' },
+      { origin: 'agent', icon: 'i-sparkle', title: '2 suggestions in results.tex', time: '14 min', href: 'files-manuscript.html#review' },
       { origin: 'app', icon: 'i-library', title: '14 documents to review', time: '1 h', href: 'imports-inbox.html' },
       { origin: 'agent', icon: 'i-tag', title: '16 keywords to review', time: 'yesterday', href: 'keyword-review.html' },
       { origin: 'app', icon: 'i-alert', title: 'A reference may be retracted', time: '3 d', meta: 'Haverkamp 2018: 2 claims rest on it', href: 'library.html#retraction' }

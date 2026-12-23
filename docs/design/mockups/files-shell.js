@@ -1,0 +1,405 @@
+/* Files: ONE source for what every page of Files shares (files.html, files-text.html, files-media.html,
+   files-manuscript.html, submission-check.html). Loaded in <head> after theme.js, shared-ui.js and menu.js.
+
+     Files.chrome()                 the icons. Called at the start of <body>.
+     Files.side(aside)              the side panel: files in folded folders, "+", "…", search in files, the outline.
+                                    data-open: path of the open file. data-outline: the open text has an outline.
+     Files.dock(aside)              Agent, Details and Review. The page gives the panels; the Agent panel is written here.
+     Files.menu(rows, label)        one menu for "…", for a button and for a right-click. At most 8 rows, one level of submenu.
+     Files.popup(button, rows, label)      opens it under a button.   Files.context(target, rows, label)   on a right-click.
+     Files.ask({...})               the application's question: one corner Close, and the answers.
+     Files.leave(place, href)       before going to another place, with "Remember my choice" (ADR-0060 4b).
+     Files.say(text)                what an action of the mockup would have done, in the status bar.
+     Files.states({ name: fn })     states of a page by #address; the first one is the default. */
+(() => {
+  const ICONS = {
+    'monitor': '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',
+    'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    'moon': '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+    'alert': '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/>',
+    'arrow-down': '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    'arrow-up': '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    'arrow-left': '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    'arrow-right': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    'bar-chart': '<path d="M6 20v-5M12 20V6M18 20v-9"/>',
+    'book-open': '<path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/>',
+    'box': '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+    'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    'check-circle': '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/>',
+    'check-square': '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.3l2.5 2.5 4.5-5"/>',
+    'chevron-down': '<path d="M6 9l6 6 6-6"/>',
+    'chevron-right': '<path d="M9 6l6 6-6 6"/>',
+    'circle-dashed': '<circle cx="12" cy="12" r="9" stroke-dasharray="3.2 3.4"/>',
+    'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    'columns': '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.3 4.5v15M14.7 4.5v15"/>',
+    'comment': '<path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/>',
+    'copy': '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>',
+    'corner-down': '<path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/>',
+    'cpu': '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/>',
+    'cursor': '<path d="M5.5 3.5l13 7.2-5.6 1.7 3.4 6.1-2.4 1.4-3.4-6.1-4 4z"/>',
+    'diff': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v6M9 11h6M9 16.5h6"/>',
+    'download': '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+    'external': '<path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+    'eye-off': '<path d="M3 3l18 18M10.6 6.2A9.5 9.5 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-2.6 3.3M6.6 7.6C4.6 9 3.2 10.9 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-.9M10 10a2.5 2.5 0 0 0 3.4 3.4"/>',
+    'file': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+    'file-code': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/>',
+    'file-down': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/>',
+    'file-plus': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>',
+    'file-text': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/>',
+    'filter': '<path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/>',
+    'flag': '<path d="M6 21V4M6 4.5h11l-2 4 2 4H6"/>',
+    'folder': '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    'folder-open': '<path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/>',
+    'folder-plus': '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/>',
+    'hammer': '<path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/>',
+    'help': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17v.1"/>',
+    'history': '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4.5v4h4M12 8v4.5l3 1.8"/>',
+    'image': '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/>',
+    'info': '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/>',
+    'library': '<path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/>',
+    'link': '<path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1"/>',
+    'link-off': '<path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/>',
+    'list-checks': '<path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
+    'list-tree': '<path d="M4 5h4M4 5v10a2 2 0 0 0 2 2h2M4 10h4M11 5h9M11 10h9M11 17h9"/>',
+    'lock': '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    'minus-circle': '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+    'more': '<circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/>',
+    'network': '<circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/>',
+    'note': '<path d="M5 4.5h14a1 1 0 0 1 1 1V14l-6 6H5a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1z"/><path d="M14 20v-5a1 1 0 0 1 1-1h5M8 9h8M8 12.5h4"/>',
+    'notebook': '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/>',
+    'paperclip': '<path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/>',
+    'pencil': '<path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/>',
+    'pin': '<path d="M9 4.5h6M10 4.5v5L7 13h10l-3-3.5v-5M12 13v6.5"/>',
+    'play': '<path d="M7.5 5l11 7-11 7z"/>',
+    'plus': '<path d="M12 5v14M5 12h14"/>',
+    'quote': '<path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/>',
+    'refresh': '<path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/>',
+    'scatter': '<circle cx="6" cy="7" r="2"/><circle cx="17.5" cy="6" r="1.5"/><circle cx="14" cy="16" r="3"/><circle cx="5.5" cy="18" r="1.3"/><path d="M7.8 7.6l4.4 6.4M15.6 7.3l-1 5.6M6.7 17.5l4.3-.9"/>',
+    'search': '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+    'sort': '<path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/>',
+    'sparkle': '<path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/>',
+    'split': '<path d="M12 21v-8M12 13L6.5 7M12 13l5.5-6M6.5 7H10M6.5 7v3.5M17.5 7H14M17.5 7v3.5"/>',
+    'square': '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
+    'table': '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5"/>',
+    'target': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+    'terminal': '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/>',
+    'trash': '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6"/>',
+    'type': '<path d="M5 7.5V5h14v2.5M12 5v14M9 19h6"/>',
+    'undo': '<path d="M4 9h10a6 6 0 0 1 0 12H8M4 9l4-4M4 9l4 4"/>',
+    'upload': '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+    'user': '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+    'users': '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.4-3.2 2.8-5 6-5s5.6 1.8 6 5M16 5.6a3.2 3.2 0 0 1 0 5.8M18 14.8c1.7.6 2.8 2.1 3 4.7"/>',
+    'x': '<path d="M6 6l12 12M18 6L6 18"/>',
+    'x-circle': '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+    'sigma': '<path d="M18 5H6.500l5.500 7-5.500 7H18"/>',
+    'git-branch': '<path d="M6 3.5v12"/><circle cx="18" cy="6.5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M18 9a8.5 8.5 0 0 1-8.5 8.5"/>',
+    'layers': '<path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
+    'map': '<path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5zM9 4.5v13M15 6.5v13"/>'
+  };
+  const icon = (id, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+  const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  function chrome() {
+    document.body.insertAdjacentHTML('afterbegin', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">'
+      + '<symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k"><image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/><image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/></symbol>'
+      + Object.keys(ICONS).map((id) => `<symbol id="i-${id}" viewBox="0 0 24 24">${ICONS[id]}</symbol>`).join('') + '</svg>');
+  }
+
+  /* ---------- Status line ---------- */
+  let sayTimer;
+  function say(text) {
+    let msg = $('#sb-msg');
+    if (!msg) { msg = el('<span class="sb-msg" id="sb-msg" role="status" hidden></span>'); $('.statusbar > div').append(msg); }
+    msg.textContent = text; msg.hidden = false;
+    clearTimeout(sayTimer); sayTimer = setTimeout(() => { msg.hidden = true; }, 4000);
+  }
+
+  /* ---------- Menus ----------
+     A row: { label, icon, key, run, href, sub: [rows], checked, radio, agent, danger, hint }. '-' is a separator. */
+  let session = null, opener = null;
+  function build(rows, label) {
+    const menu = el(`<div class="menu fx-menu" role="menu" aria-label="${esc(label)}"></div>`);
+    rows.filter(Boolean).forEach((row) => {
+      if (row === '-') { menu.append(el('<div class="menu-sep" role="separator"></div>')); return; }
+      const role = row.radio ? 'menuitemradio' : row.checked !== undefined ? 'menuitemcheckbox' : 'menuitem';
+      const state = row.checked !== undefined ? ` aria-checked="${row.checked}"` : '';
+      const mark = row.checked === undefined ? '' : `<span class="fx-tick">${row.checked ? icon('check') : ''}</span>`;
+      const item = el(`<button class="menu-item" type="button" role="${role}"${state}${row.sub ? ' aria-haspopup="menu" aria-expanded="false"' : ''}>`
+        + `${mark}${row.icon ? icon(row.icon, row.agent ? 'ico-agent' : '') : ''}<span class="grow">${row.html || esc(row.label)}</span>`
+        + `${row.hint ? `<span class="hint">${esc(row.hint)}</span>` : ''}${row.key ? `<span class="hint">${esc(row.key)}</span>` : ''}${row.sub ? icon('chevron-right', 'i-sm fx-sub') : ''}</button>`);
+      if (row.danger) item.classList.add('is-danger');
+      if (row.sub) {
+        const host = el('<div class="fx-host" role="none"></div>');
+        const sub = build(row.sub, row.label); sub.hidden = true; sub.classList.add('is-sub');
+        host.append(item, sub); menu.append(host);
+        const open = (on) => { $$(':scope > .fx-host > .menu', menu).forEach((m) => { m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', 'false'); });
+          if (on) { sub.hidden = false; sub.classList.remove('is-left', 'is-high'); item.setAttribute('aria-expanded', 'true');
+            const r = sub.getBoundingClientRect(); if (r.right > innerWidth - 6) sub.classList.add('is-left'); if (r.bottom > innerHeight - 6) sub.classList.add('is-high'); } };
+        item.openSub = open;
+        item.addEventListener('mouseenter', () => open(true));
+        item.addEventListener('click', () => { open(true); $('.menu-item', sub).focus(); });
+      } else {
+        item.addEventListener('mouseenter', () => $$(':scope > .fx-host > .menu', menu).forEach((m) => { m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', 'false'); }));
+        item.addEventListener('click', () => { closeMenu(true); if (row.run) row.run(); else if (row.href) location.href = row.href; else say(row.say || row.label.replace(/…$/, '')); });
+        menu.append(item);
+      }
+    });
+    return menu;
+  }
+  function closeMenu(refocus) { if (session) session.close(refocus); }
+  function show(menu, back, x, y, anchor) {
+    if (!session) session = Menu.session({ onClose: () => { if (opener) opener.setAttribute('aria-expanded', 'false'); opener = null; } });
+    session.open(menu, back, { keys: { on: 'menu', handler: (event) => {
+      const list = event.target.closest('.menu'), depth = list && list.classList.contains('is-sub') ? 1 : 0;
+      const rows = $$(':scope > .menu-item, :scope > .fx-host > .menu-item', list || menu);
+      Menu.key(event, { rows, active: document.activeElement, depth, hasSub: (r) => !!r.openSub, openSub: (r) => { r.openSub(true); $('.menu-item', r.nextElementSibling).focus(); },
+        closeSub: () => { list.hidden = true; list.previousElementSibling.setAttribute('aria-expanded', 'false'); list.previousElementSibling.focus(); }, closeAll: closeMenu, activate: (r) => r.click(), escape: 'sub' });
+    } } });
+    Menu.place(menu, x, y, { anchor });
+    const first = $('.menu-item', menu); if (first) first.focus({ preventScroll: true });
+  }
+  function popup(button, rows, label) {
+    button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false');
+    const open = () => {
+      if (opener === button) { closeMenu(true); return; }
+      const r = button.getBoundingClientRect(), menu = build(typeof rows === 'function' ? rows() : rows, label || button.getAttribute('aria-label') || button.textContent.trim());
+      const up = r.top > innerHeight / 2;
+      show(menu, button, r.left, r.bottom + 4);
+      if (r.left + menu.offsetWidth > innerWidth - 6) menu.style.left = `${r.right - menu.offsetWidth}px`;
+      if (up) menu.style.top = `${r.top - menu.offsetHeight - 4}px`;
+      opener = button; button.setAttribute('aria-expanded', 'true');
+    };
+    button.addEventListener('pointerdown', (event) => { if (opener === button) { event.stopPropagation(); } });
+    button.addEventListener('click', open);
+    return open;
+  }
+  function contextAt(target, rows, label, x, y) {
+    const r = target.getBoundingClientRect();
+    show(build(rows, label), document.activeElement === document.body ? null : document.activeElement, x || r.left + 24, y || r.bottom - 4);
+  }
+  /* rows(event) returns { rows, label } or null. The Menu key and Shift+F10 open the same menu as the right button. */
+  function context(root, rows) {
+    const at = (event, target, x, y) => { const m = rows(target); if (!m) return; event.preventDefault(); contextAt(target, m.rows, m.label, x, y); };
+    root.addEventListener('contextmenu', (event) => at(event, event.target, event.clientX, event.clientY));
+    root.addEventListener('keydown', (event) => { if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) at(event, event.target); });
+  }
+
+  /* ---------- Questions ---------- */
+  function ask({ title, note, body = '', error, actions, wide }) {
+    $$('.fx-ask').forEach((d) => d.remove());
+    const scrim = el(`<div class="scrim fx-ask" hidden><div class="dialog modal is-modal close-ask${wide ? ' is-wide' : ''}" role="${wide ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="fx-ask-title"${note ? ' aria-describedby="fx-ask-note"' : ''}>`
+      + `<button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close">${icon('x')}</button>`
+      + `<h2 class="dialog-title" id="fx-ask-title">${title}</h2>${note ? `<p class="dialog-note" id="fx-ask-note">${note}</p>` : ''}${body}`
+      + `${error ? `<div class="notice is-error" role="alert">${icon('alert')}<div><h3 class="conflict-title">${error[0]}</h3><p>${error[1]}</p></div></div>` : ''}`
+      + '<div class="dialog-actions"></div></div></div>');
+    document.body.append(scrim);
+    const modal = SharedUI.modal({ root: scrim, layers: [scrim], onClose: () => scrim.remove() });
+    const bar = $('.dialog-actions', scrim); let first = null;
+    actions.forEach((a) => {
+      const b = el(`<button class="btn ${a.kind || ''}" type="button">${a.icon ? icon(a.icon) : ''}${esc(a.label)}</button>`);
+      if (a.apart) b.classList.add('ask-discard');
+      b.addEventListener('click', () => { const root = scrim; const run = a.run; modal.close(); if (run) run(root); });
+      bar.append(b); if (a.focus) first = b;
+    });
+    $('.dialog-close', scrim).addEventListener('click', modal.close);
+    modal.open(first || $('.dialog-actions .btn', scrim));
+    return scrim;
+  }
+  function leave(place, href) {
+    ask({ title: `Open in ${place}?`, note: 'You leave Files. It stays as it is, with its tabs and your place in the text.',
+      body: '<label class="fx-remember"><input type="checkbox"> Remember my choice</label><p class="field-help">You can undo this in Settings, Permissions.</p>',
+      actions: [{ label: 'Cancel' }, { label: `Open in ${place}`, kind: 'btn-primary', focus: true, run: () => { location.href = href; } }] });
+  }
+
+  /* ---------- Side panel ---------- */
+  const TREE = [
+    ['data', [['coupons.csv', 'table', 'files.html', 'mod'], ['spectrum-blocks.csv', 'table', 'files.html', 'new'], ['batch-notes.txt', 'file-text', 'files-text.html'], ['raw-log.txt', 'file-text', 'files-text.html#too-large'], ['bench-run-01.mp4', 'play', 'files-media.html#video'], ['specimen.vtu', 'box', 'files-media.html#mesh']]],
+    ['docs', [['protocol.md', 'file-text', 'files-text.html#markdown'], ['iso-9664.pdf', 'book-open', 'files-media.html#pdf'], ['fatigue-models.canvas', 'network', 'files-media.html#map']]],
+    ['figures', [['setup.png', 'image', 'files-media.html#image'], ['sn-curve.svg', 'image', 'files-media.html#image', 'new'], ['fractograph-b2-07.png', 'image', 'files-media.html#image']]],
+    ['notebooks', [['fatigue-sn-fit.ipynb', 'notebook', 'files-media.html#notebook', 'mod'], ['coupon-cleaning.ipynb', 'notebook', 'files-media.html#notebook']]],
+    ['sections', [['abstract.tex', 'file-code', 'files-manuscript.html'], ['methods.tex', 'file-code', 'files-manuscript.html'], ['results.tex', 'file-code', 'files-manuscript.html', 'mod']]],
+    ['', [['main.tex', 'file-code', 'files-manuscript.html']]],
+  ];
+  const EXTRA = [['refs.bib', 'library', 'files-text.html', '', 'made from the library'], ['kq-generated', 'folder', '', '', 'made by the build']];
+  const MARK = { mod: '<span class="trail"><span class="vc vc-mod" role="img" aria-label="changed" title="Changed since the last snapshot"></span></span>', new: '<span class="trail"><span class="vc vc-new" role="img" aria-label="new" title="New, not yet in a snapshot"></span></span>' };
+  let extra = false, onlyChanged = false;
+
+  const fileRow = ([name, ico, href, mark, why], folder, open) => {
+    const path = (folder ? folder + '/' : '') + name;
+    return `<li class="tree-row" role="treeitem" aria-level="${folder ? 2 : 1}" aria-selected="${path === open}" tabindex="-1" data-path="${path}" data-href="${href}" style="--lvl:${folder ? 1 : 0}"${why ? ` title="${why === 'made from the library' ? 'Made from the library. Change the library, not this file.' : 'Made by the build. Your changes here would be lost.'}"` : ''}><span class="twisty-gap"></span>${icon(ico)}<span class="label">${name}</span>${why ? `<span class="trail"><span class="tag">${why}</span></span>` : MARK[mark] || ''}</li>`;
+  };
+  function side(aside) {
+    let open = aside.dataset.open || '';
+    aside.innerHTML = `<div class="panel-head"><h2 class="panel-title">Files</h2>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" id="fx-new" aria-label="New" title="New">${icon('plus')}</button>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" id="fx-side-more" aria-label="More for files" title="More">${icon('more')}</button></div>
+      <div class="fx-search" id="fx-search" hidden></div>
+      <div class="panel-body"><div class="fx-name" id="fx-name" hidden></div><ul class="tree" role="tree" aria-label="Project files" id="fx-tree"></ul></div>
+      ${aside.dataset.outline ? '<section class="fx-outline" aria-labelledby="fx-outline-h"><div class="section-label"><span id="fx-outline-h">Outline</span><span class="count" title="Words in the whole manuscript">4,812 words</span></div><ul class="tree" id="fx-outline" aria-labelledby="fx-outline-h">'
+        + [['1&ensp;Introduction', '611'], ['2&ensp;Methods', '1,420'], ['3&ensp;Results', '1,268']].map(([t, n], i) => `<li><button class="tree-row" type="button"${i === 0 ? ' aria-current="true"' : ''} title="${n} words"><span class="label">${t}</span></button></li>`).join('') + '</ul></section>' : ''}`;
+    const tree = $('#fx-tree', aside), name = $('#fx-name', aside);
+    const unfolded = new Set([open.includes('/') ? open.split('/')[0] : '']);
+
+    function draw() {
+      tree.innerHTML = TREE.map(([folder, files]) => {
+        const rows = files.filter((f) => !onlyChanged || f[3]);
+        if (onlyChanged && !rows.length) return '';
+        if (!folder) return rows.map((f) => fileRow(f, '', open)).join('');
+        const on = unfolded.has(folder) || onlyChanged, dirty = files.some((f) => f[3]);
+        return `<li class="tree-row" role="treeitem" aria-level="1" aria-expanded="${on}" aria-selected="false" tabindex="-1" data-folder="${folder}" data-path="${folder}/" style="--lvl:0">${icon(on ? 'chevron-down' : 'chevron-right', 'twisty')}${icon(on ? 'folder-open' : 'folder')}<span class="label">${folder}</span>${!on && dirty ? MARK.mod.replace('aria-label="changed" title="Changed since the last snapshot"', 'aria-label="has changed files" title="Has changed files"') : ''}</li>` + (on ? rows.map((f) => fileRow(f, folder, open)).join('') : '');
+      }).join('') + (extra ? EXTRA.map((f) => fileRow(f, '', open)).join('') : '');
+      const cur = $('[aria-selected="true"]', tree) || $('[role=treeitem]', tree); if (cur) cur.tabIndex = 0;
+    }
+    draw();
+    /* Another file is open in the same page: its folder unfolds, the others fold. A file the sample tree lacks is added. */
+    Files.reveal = (path, ico) => { open = path; const [folder, name] = path.split('/'), at = TREE.find(([f]) => f === folder); if (at && !at[1].some(([n]) => n === name)) at[1].push([name, ico, '']); unfolded.clear(); unfolded.add(folder); draw(); };
+    const rowOf = (path) => $$('[role=treeitem]', tree).find((r) => r.dataset.path === path);
+    const fold = (folder, on) => { if (on) unfolded.add(folder); else unfolded.delete(folder); draw(); const r = rowOf(folder + '/'); r.tabIndex = 0; r.focus(); };
+    const act = (row) => { if (row.dataset.folder) fold(row.dataset.folder, row.getAttribute('aria-expanded') !== 'true'); else if (row.dataset.href) location.href = row.dataset.href; else say(`${row.dataset.path} opens here`); };
+    tree.addEventListener('click', (event) => { const row = event.target.closest('[role=treeitem]'); if (row) act(row); });
+    tree.addEventListener('keydown', (event) => {
+      const rows = $$('[role=treeitem]', tree), i = rows.indexOf(event.target), row = rows[i]; if (!row) return;
+      const go = (n) => { if (rows[n]) { rows.forEach((r) => { r.tabIndex = -1; }); rows[n].tabIndex = 0; rows[n].focus(); } };
+      const k = event.key;
+      if (k === 'ArrowDown') go(i + 1); else if (k === 'ArrowUp') go(i - 1); else if (k === 'Home') go(0); else if (k === 'End') go(rows.length - 1);
+      else if (k === 'Enter' || k === ' ') act(row);
+      else if (k === 'ArrowRight' && row.getAttribute('aria-expanded') === 'false') fold(row.dataset.folder, true);
+      else if (k === 'ArrowLeft') { if (row.getAttribute('aria-expanded') === 'true') fold(row.dataset.folder, false); else { let n = i; while (n > 0 && rows[n].getAttribute('aria-level') !== '1') n -= 1; go(n); } }
+      else if (k === 'F2') rename(row.dataset.path); else if (k === 'Delete') remove(row.dataset.path); else return;
+      event.preventDefault();
+    });
+
+    /* A new name is typed in one field over the tree, not inside it: a tree holds only its rows. */
+    function field({ label, value, where, help, bad, done }) {
+      name.hidden = false;
+      name.innerHTML = `<label class="field-label" for="fx-name-in">${label}</label><input class="input" id="fx-name-in" type="text" value="${esc(value)}" spellcheck="false" autocomplete="off" aria-describedby="fx-name-help"><p class="field-help" id="fx-name-help">${help}</p>`;
+      const input = $('input', name), msg = $('#fx-name-help');
+      const fail = (text) => { input.setAttribute('aria-invalid', 'true'); msg.className = 'field-error'; msg.setAttribute('role', 'alert'); msg.innerHTML = `${icon('alert', 'i-sm')}<span>${text}</span>`; };
+      const taken = (v) => TREE.some(([f, files]) => (f === where) && files.some((x) => x[0] === v)) && v !== value;
+      input.focus(); input.setSelectionRange(0, value.lastIndexOf('.') > 0 ? value.lastIndexOf('.') : value.length);
+      input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); msg.className = 'field-help'; msg.removeAttribute('role'); msg.textContent = help; });
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') { name.hidden = true; tree.querySelector('[tabindex="0"]').focus(); }
+        if (event.key !== 'Enter') return;
+        const v = input.value.trim();
+        if (!v) fail('Write a name.'); else if (taken(v)) fail(`“${esc(v)}” already exists in ${where ? where + '/' : 'the project'}.`);
+        else { name.hidden = true; done(v); }
+      });
+      if (bad) { input.value = bad; fail(`“${esc(bad)}” already exists in ${where ? where + '/' : 'the project'}.`); }
+    }
+    const here = () => { const r = $('[tabindex="0"]', tree), p = r ? r.dataset.path : ''; return p.includes('/') ? p.split('/')[0] : ''; };
+    const create = (kind, value, bad) => { const where = here(); field({ label: `${kind === 'folder' ? 'New folder' : 'New file'} in ${where ? where + '/' : 'the project'}`, value: value || '', where, bad, help: 'Enter to create, Esc to cancel', done: (v) => say(`${where ? where + '/' : ''}${v} was made`) }); };
+    const rename = (path, bad) => { const p = path.replace(/\/$/, ''), at = p.lastIndexOf('/'); field({ label: `Rename ${p.slice(at + 1)}`, value: p.slice(at + 1), where: at > 0 ? p.slice(0, at) : '', bad, help: 'Enter to rename, Esc to cancel', done: (v) => say(`Renamed to ${v}`) }); };
+    const remove = (path, opt = {}) => {
+      const folder = path.endsWith('/'), n = path.replace(/\/$/, '').split('/').pop();
+      ask({ title: `Delete ${n}${folder ? '/' : ''}?`, note: folder ? `<b>${n}/</b> is deleted from the project. Only an empty folder can be deleted. This cannot be undone.` : opt.unsaved ? `<b>${n}</b> is deleted from the project, and so are its changes that are not saved. This cannot be undone.` : `<b>${n}</b> is deleted from the project. This cannot be undone.`,
+        error: opt.refused ? ['The folder could not be deleted', 'The folder is not empty.'] : null,
+        actions: [{ label: 'Cancel', focus: true }, { label: 'Delete', kind: 'btn-danger', icon: 'trash', run: () => { if (folder && !opt.refused) remove(path, { refused: true }); else say(`${n} was deleted`); } }] });
+    };
+    /* 8 rows at most: what applies to this kind of file, then the common ones. */
+    const rowsFor = (path) => {
+      const folder = path.endsWith('/'), ext = path.split('.').pop();
+      if (folder) return [{ label: 'New file…', run: () => create('file') }, { label: 'New folder…', run: () => create('folder') }, '-', { label: 'Rename…', key: 'F2', run: () => rename(path) }, { label: 'Copy path', key: 'Ctrl+Alt+C' }, { label: 'Show in the file manager' }, '-', { label: 'Delete…', key: 'Del', danger: true, run: () => remove(path) }];
+      return [{ label: 'Open to the side', key: 'Ctrl+Enter' }, openIn(ext), openAs(ext), '-',
+        { label: 'Rename…', key: 'F2', run: () => rename(path) }, { label: 'Duplicate' }, { label: 'Copy or show', sub: [{ label: 'Copy path', key: 'Ctrl+Alt+C' }, { label: 'Show in the file manager' }] }, askAgent(ext === 'csv' ? ['Summarise', 'Check the data'] : ext === 'tex' ? ['Summarise', 'Check against its sources'] : ['Summarise', 'Explain']), '-',
+        { label: 'Delete…', key: 'Del', danger: true, run: () => remove(path) }];
+    };
+    context(tree, (target) => { const row = target.closest('[role=treeitem]'); return row && { rows: rowsFor(row.dataset.path), label: `${row.dataset.path}` }; });
+
+    popup($('#fx-new'), () => [{ label: 'New file…', icon: 'file-plus', run: () => create('file') }, { label: 'New folder…', icon: 'folder-plus', run: () => create('folder') }, '-', { label: 'New manuscript…', icon: 'file-text', say: 'Choose a template: article, report or thesis' }, { label: 'New notebook', icon: 'notebook', run: () => leave('Analysis', 'notebook.html') }, { label: 'Copy files into the project…', icon: 'upload' }], 'New');
+    popup($('#fx-side-more'), () => [{ label: 'Search in files…', icon: 'search', key: 'Ctrl+Shift+F', run: () => search() }, '-', { label: 'Only changed files', hint: '5', checked: onlyChanged, run: () => { onlyChanged = !onlyChanged; draw(); } }, { label: 'Hidden and generated files', checked: extra, run: () => { extra = !extra; draw(); } }, '-', { label: 'Fold all folders', run: () => { unfolded.clear(); draw(); } }, { label: 'Read the folder again', icon: 'refresh' }, { label: 'Check before submitting…', icon: 'list-checks', href: 'submission-check.html' }], 'More for files');
+
+    /* Search in every text file of the project; its answers take the place of the tree. */
+    const box = $('#fx-search', aside);
+    function search(value = 'interface') {
+      box.hidden = false; $('.panel-body', aside).hidden = true; const o = $('.fx-outline', aside); if (o) o.hidden = true;
+      box.innerHTML = `<div class="fx-search-row"><input class="input" type="search" aria-label="Search in files" value="${esc(value)}" placeholder="Search in files"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Search options" title="Options">${icon('filter')}</button><button class="btn btn-ghost btn-icon btn-sm" type="button" id="fx-search-x" aria-label="Back to the files" title="Back to the files (Esc)">${icon('x')}</button></div>
+        <p class="meta" role="status">7 matches in 3 files</p>
+        ${[['main.tex', [['17', 'Failure initiated at the adhesive <mark>interface</mark> in 41 of…']]], ['sections/results.tex', [['8', 'the crack followed the <mark>interface</mark> in batch B2'], ['23', 'cohesive, not <mark>interface</mark>, failure']]], ['data/coupons.csv', [['2', 'BJ-B2-07,B2,61.5,0.1,0,<mark>interface</mark>']]]].map(([f, hits]) => `<h3 class="fx-hit-file">${icon(f.endsWith('csv') ? 'table' : 'file-code')}${f}</h3><ul>${hits.map(([n, t]) => `<li><button class="fx-hit" type="button"><span class="ln">${n}</span><span class="trunc">${t}</span></button></li>`).join('')}</ul>`).join('')}`;
+      const back = () => { box.hidden = true; $('.panel-body', aside).hidden = false; if (o) o.hidden = false; $('#fx-side-more').focus(); };
+      $('#fx-search-x').addEventListener('click', back);
+      box.onkeydown = (event) => { if (event.key === 'Escape') back(); };
+      popup($('[aria-label="Search options"]', box), [{ label: 'Match case', checked: false }, { label: 'Whole words', checked: false }, { label: 'Regular expression', checked: false }, '-', { label: 'Replace in files…' }, { label: 'Only some files…' }], 'Search options');
+      $('input', box).focus();
+    }
+    document.addEventListener('keydown', (event) => { if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'f') { event.preventDefault(); search(); } });
+    $$('#fx-outline .tree-row', aside).forEach((b) => b.addEventListener('click', () => { $$('#fx-outline .tree-row', aside).forEach((o) => o.toggleAttribute('aria-current', false)); b.setAttribute('aria-current', 'true'); say(`The text and the PDF go to ${b.textContent.trim()}`); }));
+    /* By address, on every page of Files. */
+    SHARED['new-file'] = () => create('file', 'notes-b2.txt'); SHARED['new-folder'] = () => create('folder', 'photos'); SHARED['new-error'] = () => create('file', '', open.split('/').pop());
+    SHARED.rename = () => rename(open); SHARED['rename-refused'] = () => rename('data/coupons.csv', 'spectrum-blocks.csv');
+    SHARED['tree-menu'] = () => { const r = rowOf(open); contextAt(r, rowsFor(open), open); };
+    SHARED.delete = () => remove(open); SHARED['delete-unsaved'] = () => remove(open, { unsaved: true }); SHARED['delete-folder'] = () => remove('notebooks/'); SHARED['delete-refused'] = () => remove('notebooks/', { refused: true });
+    SHARED['search-files'] = () => search(); SHARED.leave = () => leave('Analysis', 'notebook.html');
+  }
+  const SHARED = {};
+
+  /* The places and the ways a file can open; the same rows in the tree, in a tab and in "…". */
+  function openIn(ext) {
+    const go = (label, place, href) => ({ label, run: () => leave(place, href) });
+    const system = { label: 'The application of your system' };
+    const sub = { csv: [go('A notebook', 'Analysis', 'notebook.html'), go('A new script', 'Analysis', 'analysis.html'), system], ipynb: [go('Analysis', 'Analysis', 'notebook.html'), { label: 'JupyterLab' }, system], py: [go('Analysis', 'Analysis', 'analysis.html'), system], canvas: [go('Notes', 'Notes', 'map.html'), system], pdf: [go('The reader', 'Library', 'reader.html'), system] }[ext] || [system];
+    return { label: 'Open in', sub };
+  }
+  function openAs(ext) {
+    const kinds = { csv: ['Table', 'Text'], tex: ['Manuscript', 'Text'], md: ['Text', 'Manuscript'], ipynb: ['Notebook', 'Text'], canvas: ['Map', 'Text'], svg: ['Image', 'Text'] }[ext] || ['Text', 'Facts about the file'];
+    return { label: 'Open as', sub: [...kinds.map((k, i) => ({ label: k, radio: true, checked: i === 0 })), '-', { label: `Always open .${ext} files as…`, run: () => always(ext, kinds) }] };
+  }
+  function always(ext, kinds) {
+    ask({ title: `Always open .${ext} files as`, note: 'For every file of this kind in this project.', wide: true,
+      body: `<div class="choices">${kinds.map((k, i) => `<label class="choice"><input type="radio" name="fx-as"${i === 0 ? ' checked' : ''}><span><b>${k}</b>${i === 0 ? '<span class="meta">as now</span>' : ''}</span></label>`).join('')}</div>`,
+      actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'btn-primary', focus: true }] });
+  }
+  const askAgent = (list) => ({ label: 'Ask the agent', icon: 'sparkle', agent: true, sub: [...list, 'Something else…'].map((l) => ({ label: l, run: () => { if (window.FilesDock) window.FilesDock('agent'); say(`The agent works on it: ${l}`); } })) });
+
+  /* ---------- Tabs of open files ---------- */
+  function tabs(list) {
+    const close = (tab) => {
+      const name = tab.dataset.name;
+      if (!tab.querySelector('.mod-dot')) { tab.remove(); return; }
+      ask({ title: `Save changes to ${name}?`, note: `<b>${name}</b> has changes that are not saved. If you close it without saving, they are lost.`,
+        actions: [{ label: 'Don’t save', apart: true, run: () => tab.remove() }, { label: 'Cancel', focus: true }, { label: 'Save', kind: 'btn-primary', run: () => tab.remove() }] });
+    };
+    $$('.tab', list).forEach((tab) => { tab.addEventListener('click', (event) => { if (event.target.closest('.tab-close')) { event.stopPropagation(); close(tab); } else if (tab.dataset.href) location.href = tab.dataset.href; }); });
+    SharedUI.rovingTabs(list);
+    context(list, (target) => { const tab = target.closest('.tab'); if (!tab) return null; const ext = tab.dataset.name.split('.').pop();
+      return { label: tab.dataset.name, rows: [{ label: 'Close', key: 'Ctrl+W', run: () => close(tab) }, { label: 'Close the others' }, { label: 'Close to the right' }, '-', { label: 'Split', sub: [{ label: 'To the right', key: 'Ctrl+\\' }, { label: 'Down' }] }, openIn(ext), openAs(ext), '-', { label: 'Show in the tree' }, { label: 'Copy path', key: 'Ctrl+Alt+C' }] }; });
+    SHARED['tab-menu'] = () => { const tab = $('.tab[aria-selected="true"]', list); const r = tab.getBoundingClientRect(); tab.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.bottom - 6 })); };
+    SHARED.close = () => { const t = $('.tab .mod-dot', list); close(t ? t.closest('.tab') : $('.tab', list)); };
+    SHARED['close-many'] = () => ask({ title: '2 files have changes that are not saved', note: 'Closing now loses the changes in these files.',
+      body: `<ul class="dialog-list" aria-label="Files with unsaved changes"><li>${icon('file-text')}<span>data/batch-notes.txt</span></li><li>${icon('table')}<span>data/coupons.csv</span></li></ul>`,
+      actions: [{ label: 'Don’t save', apart: true }, { label: 'Cancel', focus: true }, { label: 'Save all', kind: 'btn-primary' }] });
+    SHARED['save-failed'] = () => ask({ title: 'batch-notes.txt was not saved', note: 'The tab stays open and your changes are still in it. Nothing was lost.', error: ['The file could not be written', 'The disk is full. Free some space, then save again.'],
+      actions: [{ label: 'Don’t save', apart: true }, { label: 'Cancel', focus: true }, { label: 'Save', kind: 'btn-primary' }] });
+  }
+
+  /* ---------- Dock ---------- */
+  function dock(aside, first) {
+    const body = $('[data-panel="agent"]', aside);
+    if (body) body.innerHTML = `<div class="dock-scroll">${body.innerHTML}</div><div class="composer"><p class="fx-about"><span class="chip">${icon('target')}<span class="trunc">${esc(body.dataset.about)}</span></span></p><div class="composer-box"><label class="sr-only" for="prompt">Message the agent</label>
+      <textarea class="textarea" id="prompt" rows="2" placeholder="Ask about this. Type @ to mention a file, a claim or a reference."></textarea><div class="composer-bar">
+      <label class="sr-only" for="model">Model</label><select class="select" id="model"><option>Sonnet 5.5</option><option>Opus 5.5</option><option>Fable 5.1</option><option>Haiku 5.5</option></select>
+      <label class="sr-only" for="thinking">Thinking level</label><select class="select" id="thinking"><option>Thinking: off</option><option>Thinking: low</option><option selected>Thinking: medium</option><option>Thinking: high</option></select>
+      <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)">${icon('arrow-up')}</button></div></div></div>`;
+    const all = $$('[role=tab]', aside), bar = $('[role=tablist]', aside);
+    const select = (name) => all.forEach((t) => { const on = t.dataset.tab === name; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $(`[data-panel="${t.dataset.tab}"]`, aside).hidden = !on; });
+    all.forEach((t) => t.addEventListener('click', () => select(t.dataset.tab)));
+    SharedUI.rovingTabs(bar);
+    window.FilesDock = select; select(first);
+    all.forEach((t) => { if (!SHARED[t.dataset.tab]) SHARED[t.dataset.tab] = () => select(t.dataset.tab); });
+  }
+
+  function states(own, before) {
+    const run = () => {
+      const key = location.hash.slice(1), fn = own[key] || SHARED[key];
+      if (before) before(key);
+      document.documentElement.dataset.state = fn ? key : Object.keys(own)[0] || '';
+      if (fn) fn(); else if (Object.values(own)[0]) Object.values(own)[0]();
+    };
+    addEventListener('hashchange', run);
+    if (document.readyState === 'complete') run(); else addEventListener('load', run);
+  }
+
+  window.Files = { icon, el, esc, chrome, side, tabs, dock, popup, context, contextAt, ask, leave, say, states, openIn, openAs, askAgent, closeMenu };
+})();

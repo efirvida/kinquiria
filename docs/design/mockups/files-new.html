@@ -133,16 +133,17 @@
       <div class="panel-body">
         <div class="panel-section">
           <div class="section-label">Blade fatigue study</div>
-          <ul class="tree" role="tree" aria-label="Project files">
-            <li class="tree-row " role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">data/</span></li>
-            <li class="tree-new" role="none" style="--lvl:1">
+          <!-- The name is typed above the tree, not inside it: a tree holds only tree items -->
+            <div class="tree-new" style="--lvl:1">
               <span class="tree-new-row"><span class="twisty-gap"></span><svg class="i" aria-hidden="true" data-show="file error"><use href="#i-file"/></svg><svg class="i" aria-hidden="true" data-show="folder" hidden><use href="#i-folder"/></svg>
                 <input class="input" type="text" data-show="file" value="notes.md" aria-label="New file name" spellcheck="false" autocomplete="off">
                 <input class="input" type="text" data-show="folder" hidden value="analysis" aria-label="New folder name" spellcheck="false" autocomplete="off">
                 <input class="input" type="text" data-show="error" hidden value="coupons.csv" aria-label="New file name" aria-invalid="true" aria-describedby="new-error" spellcheck="false" autocomplete="off"></span>
               <p class="field-error" id="new-error" role="alert" data-show="error" hidden><svg class="i i-sm" aria-hidden="true"><use href="#i-alert"/></svg>“coupons.csv” already exists in data/.</p>
               <p class="field-help" data-show="file folder">Enter to create · Esc to cancel</p>
-            </li>
+            </div>
+          <ul class="tree" role="tree" aria-label="Project files">
+            <li class="tree-row " role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">data/</span></li>
                         <li class="tree-row " role="treeitem" aria-level="2" aria-selected="true" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span class="label">coupons.csv</span><span class="trail"><span class="vc vc-mod" role="img" aria-label="modified" title="Modified"></span></span></li>
             <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span class="label">spectrum-blocks.csv</span><span class="trail"><span class="vc vc-new" role="img" aria-label="new" title="New, not yet saved in a snapshot"></span></span></li>
             <li class="tree-row " role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">batch-notes.txt</span></li>

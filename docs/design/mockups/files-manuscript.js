@@ -1,0 +1,288 @@
+/* files-manuscript.html: the build state and its problems, the review, what is selected, the menus of the text, insert and export.
+   Sample data. The states and their addresses are listed at the top of the page. */
+(() => {
+  const { icon, el, esc, popup, context, contextAt, ask, say, askAgent } = Files;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const code = $('#code'), panel = $('#panel');
+  Files.side($('.sidepanel')); Files.tabs($('.fx-tabs'));
+
+  /* ---------- Build: one state in the header, its menu, and the panel under the text ---------- */
+  const auto = { on: true }, view = { pdf: true, original: false };
+  const LOG = `(./sections/methods.tex [1] [2])\n(./sections/results.tex\n! Undefined control sequence.\nl.24 ...ults the mean life was \\meanlife\n                                         {} cycles.\nNo pages of output.\nLatexmk: Errors, so I did not complete making targets`;
+  const BUILD = {
+    built: { ico: 'check-circle', cls: 'is-ok', text: 'PDF up to date', said: 'Built 2 minutes ago with latexmk in 2.1 s. 9 pages.' },
+    waiting: { ico: 'clock', cls: '', text: 'Builds when you pause', said: 'Your last changes are saved and built 3 s after you stop typing.', old: true, unsaved: true },
+    building: { ico: 'refresh', cls: '', text: 'Building…', said: 'Your files were saved first. The PDF changes only if the build ends well.', old: 'A new PDF is being built. This is the last one.' },
+    failed: { ico: 'x-circle', cls: 'is-bad', text: 'Build failed, 3 problems', said: 'latexmk stopped after 4.7 s. No new PDF was made.', old: 'The last build failed. This PDF does not show your latest changes.',
+      rows: [['x-circle', 'is-bad', 'main.tex:24', 'Unknown command <code>\\meanlife</code>'], ['x-circle', 'is-bad', 'sections/methods.tex:17', 'File <code>coupon-setup.pdf</code> not found'], ['x-circle', 'is-bad', 'sections/results.tex:8', 'A <code>$</code> is missing']], log: LOG },
+    timeout: { ico: 'x-circle', cls: 'is-bad', text: 'Build stopped', said: 'It was stopped after 60 s and made no PDF. Look at the end of the log for a step that repeats.', none: ['No PDF yet', 'The build took too long and was stopped before it made a PDF.'], rows: [], log: `[8] [9] [10] [11] [12] [13] [14] [15] [16] [17] [18]\nRun number 3 of rule 'pdflatex'\nLatexmk: stopped before the build ended.` },
+    unresolved: { ico: 'alert', cls: 'is-warn', text: 'Built, 4 not found', said: 'Built just now with Tectonic in 4.1 s. 9 pages.', old: '4 things were not found. Each one is marked ?? in this PDF.',
+      rows: [['alert', 'is-warn', 'main.tex:20', 'Citation <code>haverkamp2019</code> is not in the library'], ['alert', 'is-warn', 'main.tex:28', 'Figure <code>R-8b04d6e1</code> changed since it was kept'], ['alert', 'is-warn', 'sections/results.tex:8', 'Value <code>C-009/mean</code>: there is no accepted claim C-009'], ['alert', 'is-warn', 'sections/results.tex:23', 'Table <code>R-c52e7a90</code>: its file is missing'], ['info', 'is-quiet', '', 'Tectonic builds with XeTeX only, so pdflatex was not used.']], log: 'Tectonic: 9 pages written to main.pdf' },
+    notes: { ico: 'check-circle', cls: 'is-ok', text: 'PDF up to date', said: 'Built 2 minutes ago with latexmk in 2.1 s. 9 pages.', rows: [['info', 'is-quiet', 'refs.bib', 'This file was not made by the application, so it was left as it is and the bibliography was not written. Rename it, or point <code>\\bibliography</code> at another name.']], log: 'main.pdf: 9 pages' },
+    off: { ico: 'clock', cls: '', text: 'PDF out of date', said: 'Automatic builds are off. The PDF shows the text of 10:12.', old: 'This PDF is older than the text.', unsaved: true, manual: true },
+    conflict: { ico: 'alert', cls: 'is-warn', text: 'Build paused', said: 'main.tex changed outside the application. Choose a version first.', old: 'Nothing is built until you choose a version.', unsaved: true },
+    unavailable: { ico: 'alert', cls: 'is-warn', text: 'No LaTeX', said: 'Building a PDF needs LaTeX, and none was found on this computer.', none: ['No PDF yet', 'A PDF needs LaTeX, and none is set up on this computer.', 'Set up LaTeX…'] },
+  };
+  let state = 'built', shown = '';
+  const button = $('#build-state');
+  function setBuild(name) {
+    state = name; const b = BUILD[name]; auto.on = !b.manual;
+    button.className = `btn btn-sm btn-ghost fx-state ${b.cls}`;
+    button.innerHTML = `${icon(b.ico)}<span class="trunc">${b.text}</span>${icon('chevron-down', 'i-sm')}`; button.title = b.said;
+    $('.ms-err', code).hidden = name !== 'failed';
+    $('#unsaved').hidden = !b.unsaved; $('#save').hidden = !b.manual;
+    const note = $('#pdf-note'); note.hidden = !(typeof b.old === 'string'); if (typeof b.old === 'string') note.innerHTML = `${icon(b.cls === '' ? 'clock' : b.ico)}<p>${b.old}</p>`;
+    $('#pdf-pages').hidden = !!b.none; $('.ms-page').hidden = !!b.none; const none = $('#pdf-none'); none.hidden = !b.none;
+    if (b.none) none.innerHTML = `${icon(b.ico)}<h2>${b.none[0]}</h2><p>${b.none[1]}</p>${b.none[2] ? `<a class="btn btn-primary" href="settings-latex.html#none">${b.none[2]}</a>` : ''}`;
+    if (name === 'conflict') $('#notices').innerHTML = `<section class="notice is-warn conflict" role="alert" aria-labelledby="conflict-title">${icon('alert')}<div class="conflict-body"><h2 class="conflict-title" id="conflict-title">The file changed outside the application</h2><p>Your text is still here and has not been saved.</p><div class="card-actions"><button class="btn btn-sm" type="button" data-settle>Use the other version</button><button class="btn btn-sm" type="button" data-settle>Keep mine</button><button class="btn btn-sm btn-ghost" type="button">Compare</button></div></div></section>`;
+  }
+  $('#notices').addEventListener('click', (event) => { if (event.target.closest('[data-settle], [data-close]')) { $('#notices').innerHTML = ''; if (state === 'conflict') setBuild('built'); } });
+  const buildNow = () => { setBuild('building'); say('Building main.pdf'); setTimeout(() => setBuild('built'), 1500); };
+  popup(button, () => state === 'unavailable'
+    ? [{ label: 'Set up LaTeX…', icon: 'hammer', href: 'settings-latex.html#none' }, { label: 'Show the PDF', checked: view.pdf, run: togglePdf }]
+    : [{ label: 'Build now', icon: 'hammer', key: 'Ctrl+Alt+B', run: buildNow }, { label: 'Build automatically', checked: auto.on, run: () => setBuild(auto.on ? 'off' : 'built') }, { label: 'Problems and log', icon: 'list-checks', run: () => openPanel('build') }, '-',
+      { label: 'Show the PDF', checked: view.pdf, run: togglePdf }, { label: 'Original page colours', checked: view.original, run: () => { view.original = !view.original; pages(); } }, { label: 'Save the PDF as…', icon: 'download' }, '-', { label: 'LaTeX settings…', icon: 'arrow-right', href: 'settings-latex.html' }], 'PDF');
+  function togglePdf() { view.pdf = !view.pdf; $('#split').classList.toggle('is-single', !view.pdf); }
+  function pages() { $('#pdf-pages').toggleAttribute('data-theme-pages', !view.original); }
+  pages();
+
+  const WRITING = [['alert', 'is-warn', 'main.tex:16', '“results shows”: write <mark>results show</mark>'], ['alert', 'is-warn', 'sections/methods.tex:12', '“amplitud”: write <mark>amplitude</mark>'], ['alert', 'is-warn', 'sections/results.tex:31', 'The word “the” is written twice']];
+  function openPanel(which) {
+    shown = which; const b = BUILD[state], rows = b.rows || [];
+    const tab = (id, label, n) => `<button class="tab" role="tab" type="button" data-p="${id}" aria-selected="${which === id}">${label}${n ? ` <span class="tab-count">${n}</span>` : ''}</button>`;
+    const list = (all) => `<ul>${all.map(([i, c, w, t]) => `<li><button class="fx-row" type="button">${icon(i, c)}<span class="where">${w}</span><span>${t}</span></button></li>`).join('')}</ul>`;
+    panel.innerHTML = `<div class="tabbar"><div class="tablist-flat" role="tablist" aria-label="Problems">${tab('build', 'Build', rows.filter((r) => r[0] !== 'info').length)}${tab('writing', 'Writing', 3)}${tab('log', 'Log')}</div><div class="tabbar-end">${which === 'writing' ? '' : `<button class="btn btn-sm btn-ghost" type="button" data-again>${icon('hammer')}Build again</button>`}<button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Close the panel" title="Close" data-x>${icon('x')}</button></div></div>
+      <div class="fx-panel-body" role="tabpanel" aria-label="${which === 'writing' ? 'Writing' : which === 'log' ? 'Log' : 'Build'}" tabindex="0">${which === 'log' ? `<p class="meta">The end of the log. <button class="btn btn-ghost btn-sm" type="button">Open the whole log</button></p><pre>${esc(b.log || 'main.pdf: 9 pages, 2.1 s')}</pre>` : which === 'writing' ? list(WRITING) : `<p class="meta">${b.said}</p>${rows.length ? list(rows) : `<p>${b.none ? 'No line of the text was named. The end of the log says where it stopped.' : 'No problems found.'}</p>`}`}</div>`;
+    panel.hidden = false;
+    $$('[data-p]', panel).forEach((t) => t.addEventListener('click', () => { openPanel(t.dataset.p); $(`[data-p="${t.dataset.p}"]`).focus(); }));
+    SharedUI.rovingTabs($('[role=tablist]', panel));
+    $('[data-x]', panel).addEventListener('click', () => { panel.hidden = true; button.focus(); });
+    const again = $('[data-again]', panel); if (again) again.addEventListener('click', buildNow);
+    $$('.fx-row', panel).forEach((r) => r.addEventListener('click', () => say(`The text goes to ${$('.where', r).textContent}`)));
+  }
+  panel.addEventListener('keydown', (event) => { if (event.key === 'Escape') { panel.hidden = true; button.focus(); } });
+  document.addEventListener('keydown', (event) => { if (event.ctrlKey && event.altKey && event.key.toLowerCase() === 'b') { event.preventDefault(); buildNow(); } });
+
+  /* ---------- Status bar: what is wrong, and where the caret is ---------- */
+  const LANG = {
+    found: `<button class="sb-item" type="button" id="sb-writing" title="Spelling and grammar">${icon('alert')}3 in spelling and grammar</button>`, clean: '', checking: `<span class="sb-item">${icon('refresh')}Checking the spelling…</span>`,
+    missing: `<a class="sb-item" href="settings-latex.html#found&amp;g=none" title="The checker is not installed. Set it up in Settings, Writing.">${icon('alert')}No spelling check</a>`, stopped: `<button class="sb-item" type="button" title="The checker ended 4 times in a row. Press to start it again.">${icon('alert')}Spelling check stopped</button>`,
+  };
+  function lang(name) { $('#sb-left').innerHTML = LANG[name]; $$('.squiggle').forEach((s) => { s.style.textDecoration = name === 'found' ? '' : 'none'; }); const b = $('#sb-writing'); if (b) b.addEventListener('click', () => openPanel('writing')); }
+  popup($('#sb-pos'), [{ label: 'Go to line…', key: 'Ctrl+G' }, '-', { label: 'Language', sub: ['LaTeX', 'Markdown', 'Plain text'].map((l, i) => ({ label: l, radio: true, checked: i === 0 })) }, { label: 'Indentation', sub: ['2 spaces', '4 spaces', 'Tabs'].map((l, i) => ({ label: l, radio: true, checked: i === 0 })) }, { label: 'Encoding', sub: ['UTF-8', 'Latin 1'].map((l, i) => ({ label: l, radio: true, checked: i === 0 })) }, { label: 'Line endings', sub: ['LF', 'CRLF'].map((l, i) => ({ label: l, radio: true, checked: i === 0 })) }], 'This file');
+
+  /* ---------- Review: suggestions and comments, one list ---------- */
+  const actions = (list) => `<div class="card-actions">${list.join('')}</div>`;
+  const B = (label, act, kind = '') => `<button class="btn btn-sm ${kind}" type="button" data-act="${act}">${label}</button>`;
+  const accept = [B('Accept', 'accept', 'btn-primary'), B('Reject', 'reject'), B('Discuss', 'discuss', 'btn-ghost')];
+  const who = (n) => ({ TH: ['Tomás Herrera', 'by-1'], PN: ['Priya Nair', 'by-2'], IK: ['Ines Karlsson', 'by-5'], EF: ['Eduardo Firvida', 'by-3'] }[n]);
+  const comment = (id, by, when, quote, items, extra = {}) => `<article class="comment rv ${who(by)[1]}${extra.lost ? ' is-orphaned' : ''}" tabindex="0" data-id="${id}" data-kind="comment" aria-label="Comment by ${who(by)[0]}${extra.lost ? ', its place was lost' : ''}">
+      <header class="comment-head"><span class="avatar avatar-sm" aria-hidden="true">${by}</span><span class="who">${who(by)[0]}</span>${extra.lost ? `<span class="orphan-flag">${icon('link-off')}Lost its place</span>` : ''}${extra.me ? `<span class="chip">${icon('lock')}Only you</span>` : ''}<span class="when">${when}</span></header>
+      ${quote ? `<blockquote class="quote">${quote}</blockquote>` : ''}<div class="thread">${items.map((t) => `<div class="thread-item"><p>${t}</p></div>`).join('')}</div>${extra.note ? `<p class="rv-check">${extra.note}</p>` : ''}
+      ${actions(extra.lost ? [B('Choose its place…', 'place'), B('Resolve', 'resolve', 'btn-ghost')] : [B('Reply', 'reply'), B('Resolve', 'resolve', 'btn-ghost')])}</article>`;
+  let stale = false;
+  const CARDS = {
+    'agent-1': () => stale ? `<article class="proposal rv" tabindex="0" data-id="agent-1" data-kind="suggestion" aria-label="A suggestion of the agent for an older text">
+      <div class="proposal-head">${icon('sparkle', 'ico-agent')}<span class="label">The agent suggests</span><span class="when">line 15</span></div>
+      <div class="diff"><ins class="tc by-agent">Failure initiated at the adhesive interface in 41 of 48 coupons.</ins></div>
+      <p class="rv-check is-warn">${icon('alert')}<span><b>Out of date:</b> line 15 changed after this suggestion, so it cannot be accepted as it is.</span></p>${actions([B('Suggest again', 'again'), B('Reject', 'reject')])}</article>` : `<article class="proposal rv" tabindex="0" data-id="agent-1" data-kind="suggestion" aria-label="The agent suggests a sentence">
+      <div class="proposal-head">${icon('sparkle', 'ico-agent')}<span class="label">The agent suggests</span><span class="when">line 15</span></div>
+      <div class="diff"><ins class="tc by-agent">Failure initiated at the adhesive interface in 41 of 48 coupons.</ins></div>
+      <p class="rv-check">${icon('list-checks')}<span>Rests on claim C-007. 3 of 4 checks done, the method is not settled.</span></p>${actions(accept)}</article>`,
+    'tc-1': () => `<article class="proposal rv is-person by-1" tabindex="0" data-id="tc-1" data-kind="suggestion" aria-label="Tomás Herrera suggests a change">
+      <div class="proposal-head"><span class="avatar avatar-sm" aria-hidden="true">TH</span><span class="label">Tomás Herrera suggests</span><span class="when">line 15</span></div>
+      <div class="diff"><del class="tc by-1">markedly</del> <ins class="tc by-1">substantially</ins></div>${actions(accept)}</article>`,
+    nair: () => comment('nair', 'PN', 'line 14', 'constant-amplitude tests', ['Can we cite the spectrum standard here? Reviewers will ask which one.', '<span class="who by-1" style="color:var(--author-1)">Tomás Herrera</span> Fair. I will add the reference to the library.']),
+    karlsson: () => comment('karlsson', 'IK', 'line 15', '48 coupons', ['Table 2 lists 46 valid specimens. Is this count before or after exclusions?']),
+    style: () => `<article class="proposal rv" tabindex="0" data-id="style" data-kind="suggestion" aria-label="The agent suggests clearer wording">
+      <div class="proposal-head">${icon('sparkle', 'ico-agent')}<span class="label">The agent suggests</span><span class="when">line 20</span></div>
+      <div class="diff"><del class="tc by-agent">is commonly modelled as a linear sum over</del> <ins class="tc by-agent">is usually modelled as the linear sum of</ins> load blocks</div>
+      <p class="rv-check">${icon('check')}<span>Checked: citations, numbers and formulas did not change.</span></p>${actions(accept)}</article>`,
+    blocked: () => `<article class="proposal rv" tabindex="0" data-id="blocked" data-kind="suggestion" aria-label="A blocked suggestion of the agent">
+      <div class="proposal-head">${icon('sparkle', 'ico-agent')}<span class="label">The agent suggests</span><span class="when">results.tex, line 8</span></div>
+      <div class="diff">Life rose by <del class="tc by-agent">12 %</del> <ins class="tc by-agent">about a tenth</ins></div>
+      <p class="rv-check is-warn">${icon('alert')}<span><b>Blocked:</b> it changes the number 12 %. Copy the words you want by hand.</span></p>${actions([B('Copy the text', 'copy'), B('Reject', 'reject')])}</article>`,
+    lost: () => comment('lost', 'TH', '3 days ago', 'the baseline layup shows a wide scatter band', ['Show the scatter as a range, not just the mean.'], { lost: true, note: `${icon('info')}<span>The text was changed outside the application and these words are no longer in it.</span>` }),
+  };
+  const review = $('#review'); let filter = 'All', order = ['agent-1', 'tc-1', 'nair', 'karlsson', 'lost'];
+  function drawReview(current = 'agent-1') {
+    review.innerHTML = `${order.map((id) => CARDS[id] ? CARDS[id]() : '').join('')}
+      <details class="rv-fold" id="rv-blocked"><summary>${icon('chevron-right', 'i-sm twisty')}<span class="grow">1 blocked suggestion</span></summary><div class="stack">${CARDS.blocked()}</div></details>
+      <div class="rv-head"><button class="btn btn-sm btn-ghost" type="button" id="rv-filter">${filter === 'All' ? 'Show all' : filter}${icon('chevron-down', 'i-sm')}</button><span class="meta">12 resolved</span></div>`;
+    popup($('#rv-filter'), () => ['All', 'Suggestions', 'Comments', 'Only mine', 'Resolved'].map((l) => ({ label: l, radio: true, checked: filter === l, run: () => { filter = l; drawReview(null); } })).concat('-', { label: 'By person', sub: ['Priya Nair', 'Tomás Herrera', 'Ines Karlsson', 'The agent'].map((l) => ({ label: l, checked: true })) }), 'Show');
+    $$('.rv', review).forEach((c) => { if ((filter === 'Suggestions' && c.dataset.kind !== 'suggestion') || (filter === 'Comments' && c.dataset.kind !== 'comment') || filter === 'Only mine' && !c.dataset.id.startsWith('mine') || filter === 'Resolved') c.hidden = true; });
+    if (['Only mine', 'Resolved'].includes(filter) && !$$('.rv:not([hidden])', review).some((c) => !c.closest('details'))) $('#rv-blocked').insertAdjacentHTML('beforebegin', '<p class="fx-empty">Nothing here.</p>');
+    count(); select(current);
+  }
+  const count = () => { const n = order.length + 1; $('#rv-count').textContent = n; };
+  function select(id) {
+    $$('.rv', review).forEach((c) => { const on = c.dataset.id === id; c.classList.toggle('is-current', on); if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
+    $$('.is-anchor').forEach((a) => a.classList.remove('is-anchor'));
+    const mark = id && $(`#code [data-card="${id}"]`); if (mark && !mark.classList.contains('ms-ghost')) mark.classList.add('is-anchor');
+  }
+  function decide(id, yes) {
+    const card = $(`.rv[data-id="${id}"]`, review); order = order.filter((x) => x !== id);
+    if (id === 'agent-1') { const g = $('#ghost'); if (yes) { const l = el('<div class="code-line" data-ln="16" id="added"><span class="ln">16</span><span class="lc">Failure initiated at the adhesive interface in 41 of 48 coupons.</span></div>'); g.after(l); number(); } g.hidden = true; }
+    if (id === 'tc-1') { const s = $('#code [data-card="tc-1"]'); s.dataset.was = s.innerHTML; s.textContent = yes ? 'substantially' : 'markedly'; }
+    if (id === 'translate') { const t = $('#translated'); if (t) t.remove(); }
+    if (card) { const done = el(`<p class="rv-done" role="status">${icon(yes ? 'check' : 'x')}<span>${yes ? 'Accepted. It is in the text now.' : 'Rejected. The text did not change.'}</span><button class="btn btn-ghost btn-sm" type="button">Undo</button></p>`); card.replaceWith(done);
+      $('button', done).addEventListener('click', () => { order.unshift(id); if (id === 'agent-1') { $('#ghost').hidden = false; const a = $('#added'); if (a) a.remove(); number(); } if (id === 'tc-1') { const s = $('#code [data-card="tc-1"]'); s.innerHTML = s.dataset.was; } drawReview(id); }); }
+    count();
+  }
+  function number() { let n = 6; $$('.code-line', code).forEach((l) => { if (l.hidden) return; if (l.dataset.only) { l.querySelector('.ln').lastChild.textContent = 5; return; } n += 1; l.dataset.ln = n; l.querySelector('.ln').lastChild.textContent = n; }); }
+  review.addEventListener('click', (event) => {
+    const card = event.target.closest('.rv'), act = event.target.closest('[data-act]'); if (!card) return;
+    if (!act) { select(card.dataset.id); return; }
+    const id = card.dataset.id, a = act.dataset.act;
+    if (a === 'accept' || a === 'reject') decide(id, a === 'accept');
+    else if (a === 'resolve') { order = order.filter((x) => x !== id); card.remove(); count(); say('Resolved. It is still in Show, Resolved.'); }
+    else if (a === 'reply' || a === 'discuss') { select(id); if (!$('.ms-reply', card)) { $('.card-actions', card).insertAdjacentHTML('beforebegin', `<textarea class="textarea ms-reply" rows="2" style="width:100%;margin-top:var(--s-2)" aria-label="Your answer" placeholder="${a === 'reply' ? 'Write an answer. @ mentions a person or the agent.' : 'Say what to change. The agent answers with a new suggestion.'}"></textarea>`); } $('.ms-reply', card).focus(); }
+    else if (a === 'again') { stale = false; $('#ghost').hidden = false; drawReview('agent-1'); }
+    else if (a === 'place') say('Select the words in the text, then press Enter'); else say(act.textContent);
+  });
+  review.addEventListener('keydown', (event) => { const card = event.target; if (!card.classList.contains('rv')) return; const all = $$('.rv', review).filter((c) => c.checkVisibility()); const i = all.indexOf(card);
+    if (event.key === 'Enter') select(card.dataset.id); else if (event.key === 'ArrowDown' && all[i + 1]) all[i + 1].focus(); else if (event.key === 'ArrowUp' && i > 0) all[i - 1].focus(); else return; event.preventDefault(); });
+  context(review, (t) => { const c = t.closest('.rv'); if (!c) return null; const sug = c.dataset.kind === 'suggestion';
+    return { label: 'Review', rows: sug ? [{ label: 'Accept', run: () => decide(c.dataset.id, true) }, { label: 'Reject', run: () => decide(c.dataset.id, false) }, { label: 'Go to its place' }, { label: 'Copy the text' }] : [{ label: 'Reply', key: 'R' }, { label: 'Resolve', key: 'Ctrl+Enter' }, { label: 'Go to its place' }, { label: 'Copy the text' }, '-', { label: 'Delete comment…', danger: true }] }; });
+
+  /* ---------- A comment: for everyone, or only for me (a note) ---------- */
+  function compose(me, empty) {
+    FilesDock('review'); $('#sentence').classList.add('sel');
+    const old = $('.ms-compose', review); if (old) old.remove();
+    const card = el(`<article class="comment ms-compose by-3" aria-label="New comment on line 16"><header class="comment-head"><span class="avatar avatar-sm" aria-hidden="true">EF</span><span class="who">New comment</span><span class="when">line 16</span></header>
+      <blockquote class="quote">These results shows that the layup is robust</blockquote>
+      <textarea class="textarea" id="ms-text" rows="3" aria-label="Comment" placeholder="Write a comment. @ mentions a person or the agent."></textarea><div class="ms-mention" role="listbox" aria-label="Mention" hidden></div>
+      <div class="ms-who"><div class="seg" role="group" aria-label="Who sees it"><button type="button" aria-pressed="true" data-me="no">${icon('users', 'i-sm')}Everyone</button><button type="button" aria-pressed="false" data-me="yes">${icon('lock', 'i-sm')}Only me</button></div>
+      <label class="sr-only" for="ms-kind">Kind</label><select class="select" id="ms-kind"><option>Comment</option><option>Question</option><option>Suggestion</option><option>To do</option></select></div>
+      <p class="note" id="ms-where"></p><div class="card-actions" style="display:flex"><button class="btn btn-sm btn-primary" type="button" id="ms-post"></button><button class="btn btn-sm" type="button" id="ms-cancel">Cancel</button><span class="meta">Ctrl+Enter</span></div></article>`);
+    review.prepend(card); review.scrollTop = 0;
+    const text = $('#ms-text'), list = $('.ms-mention', card);
+    const audience = (only) => { $$('[data-me]', card).forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.me === 'yes') === only))); $('#ms-kind').hidden = only;
+      $('#ms-where').textContent = only ? 'Kept with your notes. You can use it in a map, and the agent can read it.' : 'Kept with the project, not in the .tex. It does not go along if you send only the folder of the paper.'; $('#ms-post').textContent = only ? 'Keep note' : 'Comment'; card.dataset.me = only; };
+    $$('[data-me]', card).forEach((b) => b.addEventListener('click', () => audience(b.dataset.me === 'yes')));
+    const done = () => { card.remove(); $('#sentence').classList.remove('sel'); };
+    const post = () => {
+      if (!text.value.trim()) { text.setAttribute('aria-invalid', 'true'); if (!$('.field-error', card)) text.insertAdjacentHTML('afterend', `<p class="field-error" role="alert">${icon('alert', 'i-sm')}Write something first.</p>`); text.focus(); return; }
+      const only = card.dataset.me === 'true', agent = /@agent/.test(text.value), body = esc(text.value); done();
+      CARDS['mine-1'] = () => comment('mine-1', 'EF', 'line 16', 'These results shows that the layup is robust', [body], { me: only, note: agent ? `${icon('sparkle', 'ico-agent')}<span>The agent was asked. Its answer comes here as a suggestion.</span>` : '' });
+      order = ['mine-1', ...order.filter((x) => x !== 'mine-1')]; drawReview('mine-1'); say(only ? 'Note kept' : 'Comment added');
+    };
+    $('#ms-post').addEventListener('click', post); $('#ms-cancel').addEventListener('click', done);
+    text.addEventListener('input', () => { const m = /@(\w*)$/.exec(text.value); list.hidden = !m; if (m) { list.innerHTML = ['agent', 'Priya Nair', 'Tomás Herrera', 'Ines Karlsson'].filter((n) => n.toLowerCase().includes(m[1].toLowerCase())).map((n, i) => `<button class="menu-item" type="button" role="option" aria-selected="${i === 0}">${icon(n === 'agent' ? 'sparkle' : 'user', n === 'agent' ? 'ico-agent' : '')}${n}</button>`).join(''); $$('button', list).forEach((b) => b.addEventListener('click', () => { text.value = text.value.replace(/@\w*$/, `@${b.textContent.trim()} `); list.hidden = true; text.focus(); })); } });
+    text.addEventListener('keydown', (event) => { if (event.key === 'Enter' && event.ctrlKey) { event.preventDefault(); post(); } if (event.key === 'Escape') { if (!list.hidden) list.hidden = true; else done(); } });
+    audience(!!me); text.focus(); if (empty) post(); return { text, post };
+  }
+
+  /* ---------- Details: what is selected ---------- */
+  const CHECKS = [['check-circle', 'is-supported', 'The passage is in its source', 'yes'], ['check-circle', 'is-supported', 'The passage supports it', 'yes'], ['circle-dashed', 'is-inconclusive', 'The result can be repeated', 'not settled'], ['minus-circle', '', 'The method was reviewed', 'not checked']];
+  const FACTS = '<details class="ref-fold"><summary>' + icon('chevron-right', 'i-sm twisty') + '<span class="label">This file</span><span class="meta">14 kB</span></summary><dl class="fx-facts"><dt>Place</dt><dd>main.tex</dd><dt>Words</dt><dd>4,812 in the manuscript, 184 in the abstract</dd><dt>Text</dt><dd>UTF-8, LF</dd><dt>Changed</dt><dd>today, 10:14</dd></dl></details>';
+  const DET = {
+    '': `<div class="fx-empty">${icon('target')}<p>Select a claim, a value, a citation or a figure in the text to see it here.</p></div>${FACTS}`,
+    claim: `<p class="meta">Claim C-004</p><p class="claim-statement">The substantially longer mean life of the bonded coupons holds under variable-amplitude loading.</p><p class="meta">3 passages for it, 1 against. 3 of 4 checks done.</p><ul class="fx-checks" aria-label="Checks">${CHECKS.map(([i, c, t, s]) => `<li>${icon(i, c)}${t}<span class="meta">${s}</span></li>`).join('')}</ul><div class="det-actions"><button class="btn btn-sm" type="button" data-leave="Claims|ledger.html">Open in Claims</button></div>
+      <details class="ref-fold"><summary>${icon('chevron-right', 'i-sm twisty')}<span class="label">Where is this used?</span><span class="meta">3 places</span></summary><ul class="fx-checks"><li>${icon('file-code')}main.tex, line 15</li><li>${icon('file-code')}results.tex, line 8</li><li>${icon('network')}Map: Fatigue models</li></ul></details>`,
+    value: `<p class="meta">Value C-004/mean</p><p class="fx-title tnum">231&#8239;400 cycles</p><p class="meta">Mean life to failure, <i>n</i> = 48 coupons</p><dl class="fx-facts"><dt>Claim</dt><dd>C-004, 3 of 4 checks done</dd><dt>From</dt><dd>fatigue-sn-fit.ipynb, cell 5, run 0411</dd><dt>In the text</dt><dd>the same number as in the run</dd></dl><div class="det-actions"><button class="btn btn-sm" type="button" data-show="claim">Show the claim</button><button class="btn btn-sm btn-ghost" type="button" data-leave="Analysis|notebook.html">Open the notebook</button></div>`,
+    cite: `<p class="meta">Reference okonkwo2019</p><p class="fx-title">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</p><p class="meta">Okonkwo et al., 2019 · Composite Structures</p><div class="det-actions"><button class="btn btn-sm" type="button" data-leave="Library|reader.html">Open the PDF</button><button class="btn btn-sm btn-ghost" type="button" data-leave="Library|library.html">Show in Library</button></div><dl class="fx-facts"><dt>Cited here</dt><dd>2 times: lines 20 and 24</dd><dt>Claims</dt><dd>C-004, C-011</dd></dl>`,
+  };
+  function details(kind = '') { FilesDock('details'); const d = $('#details'); d.innerHTML = DET[kind]; $$('[data-leave]', d).forEach((b) => b.addEventListener('click', () => Files.leave(...b.dataset.leave.split('|')))); $$('[data-show]', d).forEach((b) => b.addEventListener('click', () => details(b.dataset.show))); }
+
+  /* ---------- Insert: one window, one list per kind ---------- */
+  const PICK = {
+    citation: { title: 'Insert a citation', from: 'your library', ico: 'quote', rows: [['A stiffness-degradation model for glass-fibre adhesive joints', 'Okonkwo et al., 2019', '\\cite{okonkwo2019}'], ['Rainflow counting versus cycle-block approaches', 'Haverkamp et al., 2018', '\\cite{haverkamp2018}'], ['Mesh sensitivity of cohesive elements', 'Nakamura et al., 2020', '\\cite{nakamura2020}'], ['Group “spectrum loading”', '12 sources of the library, cited together', '\\cite{[[kw:spectrum loading]]}']] },
+    passage: { title: 'Insert a passage from a source', from: 'the passages you noted', ico: 'quote', rows: [['“Stiffness loss is fitted per load block, not per cycle”', 'Okonkwo 2019, p. 3', '\\kqcite{P-51c0}'], ['“Glass/epoxy coupons only, R = 0.1 throughout”', 'Okonkwo 2019, p. 7', '\\kqcite{P-51d2}']] },
+    label: { title: 'Insert a reference to a label', from: 'the labels of this manuscript', ico: 'hash', rows: [['eq:miner', 'Equation, line 21', '\\eqref{eq:miner}'], ['fig:life', 'Figure, line 29', '\\ref{fig:life}'], ['tab:batches', 'Table, results.tex line 23', '\\ref{tab:batches}']] },
+    value: { title: 'Insert a value', from: 'your accepted claims', ico: 'list-checks', rows: [['Mean life to failure, 48 coupons', 'C-004/mean · cycles', '\\kqvalue{C-004/mean}', '231 400'], ['Coupons in the fit', 'C-004/n', '\\kqvalue{C-004/n}', '48'], ['Standard deviation of life', 'C-004/sd · cycles', '\\kqvalue{C-004/sd}', '58 900'], ['Coupons that failed at the interface', 'C-007 was changed by hand and is no longer the accepted one', '', '', true]] },
+    figure: { title: 'Insert a figure', from: 'the figures you kept', ico: 'image', rows: [['Cycles to failure by batch', 'fatigue-sn-fit.ipynb, cell 5', '\\begin{figure}[t]\n  \\centering\n  \\kqfigure[width=.9\\linewidth]{R-3f9a1c72}\n  \\caption{\\kqcaption{R-3f9a1c72}}\\label{fig:R-3f9a1c72}\n\\end{figure}'], ['S–N curve of 46 coupons', 'fatigue-sn-fit.ipynb, cell 2. An SVG file: the build makes an image of it at 300 ppi', '\\kqfigure{R-1d77f0a4}'], ['Residuals against fitted life', 'It changed since it was kept. Keep it again in the notebook', '', '', true], ['Coupon thickness before and after cleaning', 'Its file is missing', '', '', true]] },
+    table: { title: 'Insert a table', from: 'the tables you kept', ico: 'table', rows: [['Fit parameters by batch', 'fatigue-sn-fit.ipynb, cell 2. 3 rows, 4 columns', '\\begin{table}[t]\n  \\centering\n  \\caption{\\kqcaption{R-6a2fd1b8}}\\label{tab:R-6a2fd1b8}\n  \\kqtable{R-6a2fd1b8}\n\\end{table}'], ['Failure modes by batch', 'fatigue-sn-fit.ipynb, cell 4. 3 rows, 3 columns', '\\kqtable{R-0e9c43d5}'], ['Residuals of the fit', '46 rows, and 40 is the most a page takes. It is not cut, so it cannot go in', '', '', true]] },
+    note: { title: 'Insert a note, a cell or a link', from: 'the project', ico: 'note', rows: [['Crack initiation sites', 'Note of 21 December', '\\kqcite{N-0231}'], ['Cell 5 of fatigue-sn-fit.ipynb', 'Code and its result', '\\kqcite{R-3f9a1c72}'], ['The answer about load blocks', 'Conversation with the agent', '\\kqcite{A-0077}'], ['data/coupons.csv', 'File of the project', '\\kqcite{F-coupons}'], ['data.mendeley.com/datasets/4k2', 'Link', '\\kqcite{L-0012}']] },
+    claim: { title: 'Link the text to a claim', from: 'your claims', ico: 'list-checks', rows: [['Failure starts at the adhesive interface', 'C-007 · 3 of 4 checks done', '% the words you selected are linked to C-007'], ['Mean life is longer under spectrum loading', 'C-004 · 3 of 4 checks done', '% the words you selected are linked to C-004']] },
+  };
+  function insert(kind) {
+    const p = PICK[kind]; let at = 0;
+    const root = ask({ title: p.title, wide: true, body: `<input class="input" type="search" style="width:100%;margin-top:var(--s-3)" role="combobox" aria-expanded="true" aria-controls="pick-list" aria-autocomplete="list" aria-activedescendant="pick-0" aria-label="Search in ${p.from}" placeholder="Search in ${p.from}">
+      <div class="pick-list" id="pick-list" role="listbox" aria-label="${p.title}">${p.rows.map(([b, m, , v, off], i) => `<div class="pick" id="pick-${i}" role="option" aria-selected="${i === 0}"${off ? ' aria-disabled="true"' : ''}>${icon(off ? 'alert' : p.ico)}<span><b>${esc(b)}</b><span class="meta">${esc(m)}</span></span>${v ? `<span class="val">${v}</span>` : ''}</div>`).join('')}</div>
+      <details class="pick-out"><summary>What goes into the text</summary><pre></pre></details>`, actions: [{ label: 'Cancel' }, { label: 'Insert', kind: 'btn-primary', run: () => say('Inserted at the cursor') }] });
+    const input = $('input', root), rows = $$('.pick', root);
+    const pick = (i) => { if (rows[i].hidden || p.rows[i][4]) return; at = i; rows.forEach((r, n) => r.setAttribute('aria-selected', String(n === i))); input.setAttribute('aria-activedescendant', `pick-${i}`); $('pre', root).textContent = p.rows[i][2]; rows[i].scrollIntoView({ block: 'nearest' }); };
+    pick(0); input.focus();
+    rows.forEach((r, i) => r.addEventListener('click', () => pick(i)));
+    input.addEventListener('input', () => rows.forEach((r) => { r.hidden = !r.textContent.toLowerCase().includes(input.value.toLowerCase()); }));
+    input.addEventListener('keydown', (event) => { const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0; if (step) { event.preventDefault(); let i = at + step; while (rows[i] && (rows[i].hidden || p.rows[i][4])) i += step; if (rows[i]) pick(i); } if (event.key === 'Enter') $('.btn-primary', root).click(); });
+  }
+
+  /* ---------- Menus of the text: 8 rows at most ---------- */
+  const cut = [{ label: 'Cut', key: 'Ctrl+X' }, { label: 'Copy', key: 'Ctrl+C' }, { label: 'Paste', key: 'Ctrl+V' }];
+  const INSERT = { label: 'Insert', sub: [{ label: 'Citation…', key: 'Ctrl+Alt+C', run: () => insert('citation') }, { label: 'Passage from a source…', run: () => insert('passage') }, { label: 'Reference to a label…', run: () => insert('label') }, { label: 'Value…', run: () => insert('value') }, { label: 'Figure…', run: () => insert('figure') }, { label: 'Table…', run: () => insert('table') }, { label: 'Note, cell or link…', run: () => insert('note') }, { label: 'Link to a claim…', run: () => insert('claim') }] };
+  const FORMAT = { label: 'Format', sub: [{ label: 'Bold', key: 'Ctrl+B' }, { label: 'Emphasis', key: 'Ctrl+I' }, { label: 'Monospace' }, { label: 'Formula in the line' }, { label: 'Formula on its own line' }, '-', { label: 'Comment out with %', key: 'Ctrl+/' }, { label: 'Tidy the LaTeX', key: 'Shift+Alt+F' }, { label: 'Paste without format', key: 'Ctrl+Shift+V' }] };
+  const COMMENT = { label: 'Comment…', key: 'Ctrl+Alt+M', run: () => compose(false) };
+  const PDF = { label: 'Show in the PDF', key: 'Ctrl+Alt+J', run: () => say('The PDF goes to this line') };
+  const translate = () => {
+    const old = $('#translated'); if (old) old.remove();
+    const g = el(`<div class="ms-ghost is-open" id="translated" role="group" aria-label="The agent suggests this paragraph in English" tabindex="0"><p class="ms-ghost-head">${icon('sparkle', 'ico-agent')}<span>The agent suggests, in English</span><span class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-t="1">Accept</button><button class="btn btn-sm" type="button" data-t="0">Reject</button></span></p>
+      <div class="ms-pair"><div><h4>Your text</h4><p>El daño acumulado se modela como una suma lineal de los bloques de carga <code>\\cite{okonkwo2019}</code>.</p></div><div><h4>English</h4><p>Cumulative damage is modelled as a linear sum of the load blocks <code>\\cite{okonkwo2019}</code>.</p></div></div>
+      <p class="rv-check">${icon('check')}<span>Checked: citations, numbers and formulas did not change. Your Spanish text is kept beside it.</span></p></div>`);
+    $('.code-line[data-ln="20"]').after(g); g.scrollIntoView({ block: 'center' });
+    $$('[data-t]', g).forEach((b) => b.addEventListener('click', () => { g.remove(); say(b.dataset.t === '1' ? 'Accepted. It is in the text now.' : 'Rejected. The text did not change.'); }));
+  };
+  const rewrite = () => { if (!order.includes('style')) order.unshift('style'); FilesDock('review'); drawReview('style'); };
+  const ASK = { label: 'Ask the agent', icon: 'sparkle', agent: true, sub: [{ label: 'Make it clearer', run: rewrite }, { label: 'Put it in English', run: translate }, { label: 'Check it against its sources', say: 'The agent reads the sources of this sentence' }, { label: 'Find evidence in the library', say: 'The agent searches your library' }, { label: 'Explain it' }, { label: 'Something else…', run: () => { FilesDock('agent'); $('#prompt').focus(); } }] };
+  const MENUS = {
+    finding: () => ({ label: 'Agreement: “results shows”', rows: [{ html: '<b>results show</b>', label: 'results show', run: () => { const s = $('.squiggle'); s.textContent = 'results show'; s.classList.remove('squiggle'); } }, { label: 'Ignore it here' }, { label: 'Ignore this rule in the project' }, { label: 'Add to the dictionary' }, '-', cut[1], COMMENT, ASK] }),
+    value: () => ({ label: 'Value C-004/mean', rows: [{ label: 'Show claim C-004', run: () => details('claim') }, { label: 'Where this value comes from', run: () => details('value') }, { label: 'Take the newest value', say: 'It is already the newest: 231 400' }, { label: 'Choose another value…', run: () => insert('value') }, '-', cut[1], COMMENT, PDF, ASK] }),
+    cite: () => ({ label: 'okonkwo2019', rows: [{ label: 'Show the reference', run: () => details('cite') }, { label: 'Open its PDF', run: () => Files.leave('Library', 'reader.html') }, { label: 'Claims that rest on it' }, { label: 'Add another citation…', run: () => insert('citation') }, '-', cut[1], COMMENT, ASK] }),
+    ref: () => ({ label: 'fig:life', rows: [{ label: 'Go to where it is defined', key: 'F12' }, { label: 'Look at it here', key: 'Alt+F12' }, { label: 'Find where it is used', key: 'Shift+F12' }, { label: 'Rename the label…', key: 'F2' }, '-', cut[1], COMMENT, PDF, ASK] }),
+    text: () => ({ label: 'Text', rows: [...cut, '-', INSERT, FORMAT, '-', COMMENT, PDF, ASK] }),
+  };
+  MENUS.label = MENUS.ref; MENUS.figure = () => ({ label: 'Figure R-3f9a1c72', rows: [{ label: 'Look at the figure', run: () => hover() }, { label: 'Open the notebook that made it', run: () => Files.leave('Analysis', 'notebook.html') }, { label: 'Choose another figure…', run: () => insert('figure') }, '-', cut[1], COMMENT, PDF, ASK] });
+  MENUS.claim = () => ({ label: 'Claim C-004', rows: [{ label: 'Show claim C-004', run: () => details('claim') }, { label: 'Open in Claims', run: () => Files.leave('Claims', 'ledger.html') }, { label: 'Remove the link' }, '-', COMMENT, ASK] });
+  const kindOf = (t) => { const o = t.closest('[data-obj]'); return o ? o.dataset.obj : 'text'; };
+  context(code, (t) => MENUS[kindOf(t)]());
+  const openMenu = (kind) => { const t = kind === 'text' ? $('#sentence') : $(`#code [data-obj="${kind}"]`); if (kind === 'text') t.classList.add('sel'); t.scrollIntoView({ block: 'center' }); const m = MENUS[kind](); contextAt(t, m.rows, m.label); };
+
+  /* A press on a mark in the text shows it; a press on a comment's number selects its card. */
+  code.addEventListener('click', (event) => {
+    const act = event.target.closest('#ghost [data-act]'); if (act) { decide('agent-1', act.dataset.act === 'accept'); return; }
+    const gm = event.target.closest('.gm'); if (gm) { FilesDock('review'); select(gm.dataset.to); $(`.rv[data-id="${gm.dataset.to}"]`).focus(); return; }
+    const o = event.target.closest('[data-obj]'); if (o && DET[o.dataset.obj]) { details(o.dataset.obj); return; }
+    const c = event.target.closest('[data-card]'); if (c) { FilesDock('review'); select(c.dataset.card); }
+  });
+  document.addEventListener('keydown', (event) => { if (!(event.ctrlKey && event.altKey)) return; const k = event.key.toLowerCase(); const run = { m: () => compose(false), n: () => compose(true), c: () => insert('citation'), j: () => say('The PDF goes to this line') }[k]; if (run) { event.preventDefault(); run(); } });
+
+  const FIG = '<svg class="fig" viewBox="0 0 200 70" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M18 4v56h176"/><rect x="40" y="26" width="28" height="24"/><rect x="92" y="14" width="28" height="30"/><rect x="144" y="32" width="28" height="18"/><path d="M54 14v12M54 50v6M106 6v8M106 44v10M158 24v8M158 50v6M40 38h28M92 28h28M144 42h28"/></svg>';
+  function hover(lost) { const h = $('#ms-hover'); h.hidden = false; h.innerHTML = lost ? '<b>Residuals against fitted life</b><span class="is-inconclusive">It changed since it was kept, so the PDF shows ?? in its place.</span> Keep it again in the notebook.' : `${FIG}<b>Cycles to failure by batch</b><span class="meta">fatigue-sn-fit.ipynb, cell 5. <i>n</i> = 48</span>`; h.closest('.code-line').scrollIntoView({ block: 'center' }); }
+  const fig = $('#code [data-obj="figure"]'); fig.addEventListener('mouseenter', () => hover()); fig.addEventListener('mouseleave', () => { $('#ms-hover').hidden = true; });
+
+  /* ---------- "…" ---------- */
+  const mode = { suggest: false, visual: false };
+  function suggest(on) { mode.suggest = on; $('#suggesting').hidden = !on; say(on ? 'Your changes become suggestions' : 'Your changes go straight into the text'); }
+  $('#suggesting').addEventListener('click', () => suggest(false));
+  function visual(on) { mode.visual = on; code.hidden = on; const v = $('#visual'); v.hidden = !on;
+    if (on) v.innerHTML = `<h2>Fatigue life of bonded composite joints under variable-amplitude loading</h2><p class="meta">M. Alvarez, J. Okafor, L. Brandt</p><h3>Abstract</h3><p>Bonded glass-fibre joints see variable-amplitude loading in service, yet design rules rely on constant-amplitude tests. Across 48 coupons the mean life to failure rose to <b>231&#8239;400</b> cycles, markedly longer than the baseline layup. These results shows that the layup is robust.</p><h3>1&ensp;Introduction</h3><p>Cumulative fatigue damage is commonly modelled as a linear sum over load blocks (Okonkwo et al., 2019).</p><div class="eq"><i>D</i>&ensp;=&ensp;∑ <span class="frac"><span><i>n<sub>i</sub></i></span><span><i>N<sub>i</sub></i></span></span>&ensp;≤&ensp;1</div><p>where <i>n<sub>i</sub></i> is the number of cycles at stress range Δ<i>σ<sub>i</sub></i> (Figure 1).</p>`; }
+  const exportTex = () => ask({ title: 'One .tex for the journal', wide: true, note: 'Makes a folder with one .tex, its bibliography and its figures. It builds without this application.', body: '<div class="choices"><label class="choice"><input type="checkbox" checked><span><b>Leave out the % comments</b><span class="meta">Reviewers could read them</span></span></label><label class="choice"><input type="checkbox" checked><span><b>Include the PDF</b></span></label></div><p class="dialog-note">2 suggestions and 4 comments are open. They do not go into the folder.</p>', actions: [{ label: 'Cancel' }, { label: 'Choose the folder…', kind: 'btn-primary', focus: true }] });
+  const exportWord = () => ask({ title: 'Export to Word', wide: true, note: 'For a coauthor who writes in Word. The manuscript stays in LaTeX: changes made in Word do not come back.', body: '<div class="choices"><label class="choice"><input type="radio" name="w" checked><span><b>The style of the journal</b><span class="meta">Composite Structures</span></span></label><label class="choice"><input type="radio" name="w"><span><b>A Word file as the model…</b></span></label></div>', actions: [{ label: 'Cancel' }, { label: 'Export…', kind: 'btn-primary', focus: true }] });
+  const moreRows = () => [{ label: 'Save', key: 'Ctrl+S', say: 'Saved' }, { label: 'Find and replace', key: 'Ctrl+F' }, '-', { label: 'Suggest instead of editing', checked: mode.suggest, run: () => suggest(!mode.suggest) }, { label: 'Visual editor', checked: mode.visual, run: () => visual(!mode.visual) }, '-', { label: 'Check before submitting…', icon: 'list-checks', href: 'submission-check.html' }, { label: 'Export', sub: [{ label: 'One .tex for the journal…', run: exportTex }, { label: 'Word document…', run: exportWord }, { label: 'The PDF…' }] }, Files.openAs('tex'), '-', { label: 'All commands of the editor', key: 'F1' }];
+  popup($('#ms-more'), moreRows, 'More for this manuscript');
+
+  $('#panel-agent').innerHTML = `<p class="fx-empty">${icon('sparkle')}<br>Ask about the text you selected, or ask for a change. Changes come back as suggestions.</p>`;
+  Files.dock($('.dock'), 'review'); 
+
+  /* ---------- States by address ---------- */
+  const at = (n) => { $$('.code-line', code).forEach((l) => l.classList.toggle('is-cur', l.dataset.ln === String(n))); $('#sb-pos').textContent = `Ln ${n}, Col 38 · LaTeX`; };
+  const own = { review: () => FilesDock('review'), agent: () => FilesDock('agent'), details: () => details(), claim: () => details('claim'), value: () => details('value'), citation: () => details('cite') };
+  Object.keys(BUILD).forEach((n) => { own[n] = () => { setBuild(n); if (['failed', 'timeout', 'unresolved', 'notes'].includes(n)) openPanel('build'); }; });
+  Object.keys(PICK).forEach((n) => { own[`insert-${n}`] = () => insert(n); });
+  Object.assign(own, {
+    log: () => { setBuild('failed'); openPanel('log'); }, writing: () => openPanel('writing'),
+    'writing-clean': () => lang('clean'), 'writing-checking': () => lang('checking'), 'writing-missing': () => lang('missing'), 'writing-stopped': () => lang('stopped'),
+    complete: () => { at(20); $('.code-line[data-ln="20"]').scrollIntoView({ block: 'center' }); }, hover: () => hover(), 'hover-lost': () => hover(true), visual: () => visual(true), suggesting: () => suggest(true), translate, 'agent-writes': rewrite,
+    'first-use': () => { $('[data-only]').hidden = false; $('#notices').innerHTML = `<div class="notice is-slim" role="status">${icon('info')}<p>Line 5 was added to the preamble. Figures, tables and values need it.</p><button class="btn btn-ghost btn-sm" type="button" data-close>OK</button></div>`; at(5); },
+    'line-missing': () => { $('#notices').innerHTML = `<div class="notice is-slim is-warn" role="status">${icon('alert')}<p>The line that defines figures, tables and values is missing. Without it the build stops.</p><button class="btn btn-sm" type="button" data-close>Add the line</button></div>`; },
+    'menu-text': () => openMenu('text'), 'menu-value': () => openMenu('value'), 'menu-cite': () => openMenu('cite'), 'menu-ref': () => openMenu('ref'), 'menu-grammar': () => openMenu('finding'), 'menu-more': () => $('#ms-more').click(), 'menu-build': () => button.click(),
+    comment: () => compose(false), 'comment-me': () => compose(true), 'comment-empty': () => compose(false, true), commented: () => { const c = compose(false); c.text.value = 'Robust to what? Name the loading. @agent'; c.post(); },
+    stale: () => { stale = true; $('#ghost').hidden = true; drawReview('agent-1'); }, accepted: () => decide('agent-1', true), rejected: () => decide('agent-1', false), blocked: () => { $('#rv-blocked').open = true; select('blocked'); $('#rv-blocked').scrollIntoView(); }, lost: () => { select('lost'); $('.rv[data-id="lost"]').scrollIntoView({ block: 'center' }); },
+    'export-tex': exportTex, 'export-word': exportWord,
+  });
+  Files.states(own, () => {
+    $$('.fx-ask').forEach((d) => d.remove()); Files.closeMenu(false); panel.hidden = true; $('#notices').innerHTML = ''; $('[data-only]').hidden = true; $('#ms-hover').hidden = true; $$('.sel').forEach((s) => s.classList.remove('sel'));
+    stale = false; order = ['agent-1', 'tc-1', 'nair', 'karlsson', 'lost']; filter = 'All'; $('#ghost').hidden = false; const a = $('#added'); if (a) a.remove(); const t = $('#translated'); if (t) t.remove(); number(); mode.suggest = false; $('#suggesting').hidden = true; visual(false); setBuild('built'); lang('found'); at(15); FilesDock('review'); drawReview(); details(); FilesDock('review'); $('#source-body').scrollTop = 0;
+  });
+})();

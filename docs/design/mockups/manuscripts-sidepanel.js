@@ -23,7 +23,7 @@
             <li class="tree-row" role="treeitem" aria-level="3" style="--lvl:2"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">conclusions.tex</span></li>
             <li class="tree-row" role="treeitem" aria-level="2" aria-expanded="false" style="--lvl:1"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">figures</span><span class="trail"><span class="badge-count">6</span></span></li>
             <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">refs.bib</span><span class="trail"><span class="tag" title="Written by the build from the Library">generated</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">gs-values.tex</span><span class="trail"><span class="tag" title="Written by the build from the Ledger">generated</span></span></li>
+            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">kq-generated/</span><span class="trail"><span class="tag" title="Written by the build from the Ledger">generated</span></span></li>
           </ul>
         </div>
         <div class="panel-section">

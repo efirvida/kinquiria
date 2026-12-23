@@ -92,3 +92,7 @@ Negative: the grid is ours to maintain (selection by ranges, the clipboard, keyb
 
 - What each chart type takes (decision 13); the histogram and the heat map were added by the owner on 2026-12-10. For the heat map: whether the mean is the right value for a cell with several rows.
 - The seven menu items of decision 7: add to the mockup, or let them go.
+
+## Amendment 2026-12-23: the simplified page
+
+`files.html` now draws the table, its text and its chart on one page, and replaces `files-csv-sheet.html` and `files-csv-edit.html` as the drawing of decisions 7 and 8. The four actions of the edit bar are in the right-click menus of the row, the column and the cell, with their keys; the bar is gone. The rest of decision 8 stands. Agent's choice under ADR-0075, reversible.
