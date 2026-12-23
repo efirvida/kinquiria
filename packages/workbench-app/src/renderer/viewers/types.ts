@@ -1,6 +1,5 @@
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
 import type { ComponentType, ReactNode } from "react";
-import type { IconName } from "../ui/Icon";
 import type { MenuRow } from "../ui/Menu";
 import type { StatusItem } from "../ui/StatusBar";
 
@@ -39,15 +38,6 @@ export interface DocumentHandle {
   reload(): Promise<void>;
 }
 
-/** One tab of the dock that a viewer adds, with the panel the host shows when it is selected. */
-export interface DockTabContribution {
-  readonly id: string;
-  readonly label: string;
-  readonly icon: IconName;
-  /** The panel's content: the `.dock-head` and `.dock-scroll` the viewer draws; the host draws the tabpanel around it. */
-  readonly panel: ReactNode;
-}
-
 /** A section the viewer adds to the side panel, under the tree (ADR-0060 Open item 2: the Outline of files-manuscript.html). */
 export interface SectionContribution {
   readonly id: string;
@@ -83,7 +73,7 @@ export interface LiveContributions {
         select(id: string): void;
       }
     | undefined;
-  /** Buttons in the row of the tabs, before the host's own (the manuscript's mode switch and Build). */
+  /** Buttons in the row of the tabs, before the "…" (the state of the manuscript's PDF). */
   readonly toolbar?: ReactNode;
   /** The "…" of the open file; without it the host draws its own rows. */
   readonly menu?: { readonly name: string; rows(host: HostRows): readonly MenuRow[] };
@@ -93,13 +83,31 @@ export interface LiveContributions {
   readonly size?: string;
   readonly text?: string;
   readonly facts?: readonly (readonly [string, string])[];
-  readonly dock?: {
-    readonly tabs: readonly DockTabContribution[];
-    /** The tab shown until the person chooses another. */
-    readonly initial: string;
-  };
+  /** What is selected in the file, in the Details above what is said of the file itself. */
+  readonly details?: ReactNode;
+  /** What waits for a decision of the person in this file: the Review tab, there only while this is. */
+  readonly review?: { readonly count: number; readonly panel: ReactNode } | undefined;
+  /** The viewer saves the file after a pause: no Save button. */
+  readonly savesItself?: boolean;
   /** At the left of the status bar, after the host's own items. */
   readonly status?: readonly StatusItem[];
+}
+
+export interface NotSaved {
+  readonly path: string;
+  /** It changed outside: the person has a version to choose. */
+  readonly conflict: boolean;
+  readonly reason: string;
+}
+
+/** The open files of the project, for work that is about more than the one on screen (the build of a manuscript). */
+export interface OpenDocuments {
+  /** Saves every one of `paths` that has text not saved; what it says is the first that could not be, and why. */
+  saveAll(paths: readonly string[]): Promise<NotSaved | undefined>;
+  request<M extends MethodName>(
+    method: M,
+    params: Methods[M]["params"],
+  ): Promise<Methods[M]["result"]>;
 }
 
 /** What a viewer may ask of the host. Data in, data out, so a viewer can later run behind a frame. */
@@ -114,6 +122,18 @@ export interface HostApi {
   publishSelection(selection: { readonly line: number; readonly column: number } | undefined): void;
   /** Asks the agent in the dock about the open file, or about `selection` of it; without a task the person writes it. */
   ask(task: string | undefined, selection?: string): void;
+  /** Shows a tab of the dock, also when the dock is hidden. */
+  showDock(tab: "agent" | "details" | "review"): void;
+  /** Opens a file of the project at a line. */
+  openAt(path: string, line: number): void;
+  /** Takes the person to the place where a file is worked on, with the question the host asks for it. */
+  leaveTo(place: Workspace, path: string): void;
+  /** The same question, for a place that opens something else than a file of the project (a claim, a source). */
+  leaveFor(place: string, go: () => void): void;
+  /** Looks for these words in the files of the project. */
+  search(words: string): void;
+  /** The files that are open, whichever is on screen. */
+  readonly files: OpenDocuments;
   /** Hands the file to the application of the system; `undefined` where there is none to ask (the browser build). */
   readonly openInSystem: (() => void) | undefined;
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
+import { takePendingClaim } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
 import { panelId, type TabSpec, Tabs } from "../../ui/Tabs";
@@ -43,7 +44,8 @@ export function LedgerShell() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<SortId>("id");
   const [page, setPage] = useState(0);
-  const [picked, setPicked] = useState<string>();
+  // The claim another view asked for (the manuscript: "Open in Claims").
+  const [picked, setPicked] = useState<string | undefined>(takePendingClaim);
   const [dock, setDock] = useState<DockTab>("claim");
   const { data, error } = claims;
 

@@ -7,9 +7,14 @@ import { SessionTranscript } from "../agent/SessionTranscript";
 import { baseName } from "./types";
 
 /** The words of the message: what it is about, then what the person asked. */
-const promptFor = (path: string, selection: string | undefined, text: string): string =>
+const promptFor = (
+  path: string,
+  selection: string | undefined,
+  text: string,
+  line?: number,
+): string =>
   selection === undefined || selection.trim() === ""
-    ? `About the file ${path}: ${text}`
+    ? `About the file ${path}${line === undefined ? "" : `, line ${line}`}: ${text}`
     : `About this part of the file ${path}:\n\n${selection}\n\n${text}`;
 
 /**
@@ -27,7 +32,7 @@ export function useFileAgent() {
   known.current = sessions;
 
   const send = useCallback(
-    async (path: string, text: string, selection?: string): Promise<boolean> => {
+    async (path: string, text: string, selection?: string, line?: number): Promise<boolean> => {
       try {
         let sessionId = known.current[path];
         if (sessionId === undefined) {
@@ -38,7 +43,7 @@ export function useFileAgent() {
         }
         await bridge.request("agent.prompt", {
           sessionId,
-          text: promptFor(path, selection, text),
+          text: promptFor(path, selection, text, line),
         });
         setFailure(undefined);
         setPart(undefined);
@@ -64,16 +69,22 @@ export function useFileAgent() {
 /** The Agent tab of the dock of Files. */
 export function FileAgent({
   path,
+  line,
   agent,
 }: {
   path: string | undefined;
+  /** The line the person is on, in a file that is asked about by its text (a manuscript). */
+  line: number | undefined;
   agent: ReturnType<typeof useFileAgent>;
 }) {
   const { t } = useLingui();
   const part = agent.part?.path === path ? agent.part?.text : undefined;
   const name = path === undefined ? undefined : baseName(path);
+  const whole = line === undefined ? name : t`${name}, line ${line}`;
   const about =
-    name === undefined ? {} : { about: part === undefined ? name : t`${name}, the selected text` };
+    whole === undefined
+      ? {}
+      : { about: part === undefined ? whole : t`${name}, the selected text` };
   const placeholder = t`Ask about this. Type @ to mention a file, a claim or a reference.`;
   const sessionId = path === undefined ? undefined : agent.sessions[path];
   const failure = agent.failure !== undefined && (
@@ -90,7 +101,7 @@ export function FileAgent({
         {...about}
         placeholder={placeholder}
         focus={agent.focus}
-        prompt={(text) => promptFor(path, part, text)}
+        prompt={(text) => promptFor(path, part, text, line)}
       >
         {failure}
       </SessionTranscript>
@@ -102,7 +113,16 @@ export function FileAgent({
         <p className="fx-empty">
           <Icon name="sparkle" />
           <br />
-          <Trans>Ask about this file, or ask for a change. Changes come back as suggestions.</Trans>
+          {line === undefined ? (
+            <Trans>
+              Ask about this file, or ask for a change. Changes come back as suggestions.
+            </Trans>
+          ) : (
+            <Trans>
+              Ask about the text you selected, or ask for a change. Changes come back as
+              suggestions.
+            </Trans>
+          )}
         </p>
       </div>
       <Composer
@@ -113,7 +133,7 @@ export function FileAgent({
         disabled={path === undefined}
         working={false}
         onSend={(text) =>
-          path === undefined ? Promise.resolve(false) : agent.send(path, text, part)
+          path === undefined ? Promise.resolve(false) : agent.send(path, text, part, line)
         }
         onStop={() => undefined}
       />

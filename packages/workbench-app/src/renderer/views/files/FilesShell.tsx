@@ -43,7 +43,7 @@ import { useFile } from "./useFile";
 import type { FilesSession } from "./useFilesSession";
 import { useFileTree } from "./useFileTree";
 
-type DockTab = string;
+type DockTab = "agent" | "details" | "review";
 
 /** Only the desktop application can hand a file to another program or to the file manager. */
 const native = window.workbench as unknown as
@@ -76,7 +76,7 @@ export function FilesShell({
   useDockDefault(380);
   const tree = useFileTree();
   const { documents, tabs, setTabs, active, setActive } = session;
-  // `undefined`: the person has not chosen, so the viewer's own first tab (or the Details) is shown.
+  // `undefined`: the person has not chosen, so the Review is shown when there is something to review, else the Details.
   const [chosenDock, setDockTab] = useState<DockTab>();
   const [menu, setMenu] = useState<{
     label: string;
@@ -96,6 +96,7 @@ export function FilesShell({
     busy: boolean;
   }>();
   const [leaving, setLeaving] = useState<Leaving>();
+  const [away, setAway] = useState<{ readonly name: string; go(): void }>();
   const [always, setAlways] = useState<string>();
   const [search, setSearch] = useState<SearchState>(NO_SEARCH);
   const [searching, setSearching] = useState(false);
@@ -123,8 +124,19 @@ export function FilesShell({
     },
     [askAgent],
   );
+  /** What a viewer asks of the page around it, as the page is when it asks. */
+  const page = useRef<Pick<HostApi, "openAt" | "leaveTo" | "leaveFor" | "search">>(undefined);
   const host = useMemo<HostApi>(
     () => ({
+      files: documents,
+      showDock: (tab) => {
+        setDockTab(tab);
+        togglePanel("dock", false);
+      },
+      openAt: (path, line) => page.current?.openAt(path, line),
+      leaveTo: (place, path) => page.current?.leaveTo(place, path),
+      leaveFor: (place, go) => page.current?.leaveFor(place, go),
+      search: (words) => page.current?.search(words),
       ask: (task, selection) =>
         activeRef.current !== undefined && askAbout(activeRef.current, task, selection),
       openInSystem:
@@ -145,7 +157,7 @@ export function FilesShell({
             : { path: activeRef.current, ...selection },
         ),
     }),
-    [bridge, askAbout],
+    [bridge, documents, askAbout],
   );
 
   const { refresh } = tree;
@@ -462,15 +474,34 @@ export function FilesShell({
   const viewer = doc === undefined ? undefined : viewerFor(doc.format, doc.viewer);
   const described = viewer && doc ? viewer.describe(doc) : undefined;
 
-  // The viewer's own tabs of the dock (Build, Proposals, Comments) come first; Details and Review are drawn when they have something to say.
-  const agentTab: TabSpec<DockTab> = { id: "agent", label: t`Agent`, icon: "sparkle" };
-  const detailsTab: TabSpec<DockTab> = { id: "details", label: t`Details`, icon: "info" };
-  const dockTabs: readonly TabSpec<DockTab>[] =
-    live?.dock === undefined ? [agentTab, detailsTab] : [...live.dock.tabs, agentTab];
+  page.current = {
+    openAt: (path, line) => {
+      openPath(path);
+      setGoTo({ path, at: { line } });
+    },
+    leaveTo: actions.leaveTo,
+    leaveFor: (name, go) => setAway({ name, go }),
+    search: (words) => {
+      togglePanel("side", false);
+      setSearch({ ...NO_SEARCH, query: words });
+      setSearching(true);
+    },
+  };
+
+  const review = live?.review;
+  const dockTabs: readonly TabSpec<DockTab>[] = [
+    { id: "agent", label: t`Agent`, icon: "sparkle" },
+    { id: "details", label: t`Details`, icon: "info" },
+    ...(review === undefined
+      ? []
+      : [{ id: "review", label: t`Review`, icon: "comment", count: review.count } as const]),
+  ];
   const dockTab =
     chosenDock !== undefined && dockTabs.some((tab) => tab.id === chosenDock)
       ? chosenDock
-      : (live?.dock?.initial ?? "details");
+      : review === undefined
+        ? "details"
+        : "review";
 
   // "Ln 13, Col 38 · Plain text": where the caret is, when the text has one, and the kind of file.
   const kind = live?.kind?.text ?? described?.kind;
@@ -550,7 +581,7 @@ export function FilesShell({
   };
   const failure = tree.error ?? treeFailure;
   const alwaysChoices = always === undefined ? [] : viewersOf(always, actions.readOf(always));
-  const canSave = doc?.dirty === true;
+  const canSave = doc?.dirty === true && live?.savesItself !== true;
   return (
     <>
       <aside className="sidepanel" aria-label={t`Files side panel`}>
@@ -581,10 +612,7 @@ export function FilesShell({
           <SearchFiles
             state={search}
             onState={setSearch}
-            onOpen={(path, line) => {
-              openPath(path);
-              setGoTo({ path, at: { line } });
-            }}
+            onOpen={(path, line) => page.current?.openAt(path, line)}
             onBack={() => {
               setSearching(false);
               backToTree();
@@ -723,7 +751,6 @@ export function FilesShell({
                     ))}
                   </div>
                 )}
-                {live?.toolbar}
                 {workspace !== undefined && placeOf(active) === workspace && (
                   <button
                     className="btn btn-sm"
@@ -744,6 +771,7 @@ export function FilesShell({
                     <Trans>Save</Trans>
                   </button>
                 )}
+                {live?.toolbar}
                 <MenuButton
                   className="btn btn-sm btn-ghost btn-icon"
                   name={live?.menu?.name ?? t`More for this file`}
@@ -786,11 +814,17 @@ export function FilesShell({
           aria-labelledby={tabId("dock", dockTab)}
         >
           {dockTab === "agent" ? (
-            <FileAgent path={active} agent={agent} />
+            <FileAgent
+              path={active}
+              line={
+                doc?.read?.format === "latex" && caret?.path === active ? caret?.line : undefined
+              }
+              agent={agent}
+            />
           ) : dockTab === "details" ? (
             <FileDetails document={doc} viewer={viewer} live={live} />
           ) : (
-            live?.dock?.tabs.find((tab) => tab.id === dockTab)?.panel
+            <div className="dock-scroll">{review?.panel}</div>
           )}
         </div>
       </aside>
@@ -808,11 +842,21 @@ export function FilesShell({
       )}
       {leaving && (
         <LeaveAsk
-          place={leaving.place}
+          name={placeName(leaving.place)}
           onCancel={() => setLeaving(undefined)}
           onLeave={() => {
             setLeaving(undefined);
             onLeave(leaving);
+          }}
+        />
+      )}
+      {away && (
+        <LeaveAsk
+          name={away.name}
+          onCancel={() => setAway(undefined)}
+          onLeave={() => {
+            setAway(undefined);
+            away.go();
           }}
         />
       )}

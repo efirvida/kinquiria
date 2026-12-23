@@ -1,0 +1,241 @@
+import { msg } from "@lingui/core/macro";
+import { i18n } from "../../i18n/language";
+import type { MenuRow } from "../../ui/Menu";
+import type { TextEditorHandle } from "../../ui/TextEditor";
+import { askRow } from "../shared/askRow";
+import type { HostRows } from "../types";
+import type { InsertKind } from "./InsertDialog";
+import type { TextObject } from "./objects";
+
+/** What the pointer or the caret is on when the menu of the text opens: a mistake the checker found, an object, or the text. */
+export type Target =
+  | {
+      readonly kind: "finding";
+      readonly about: "spelling" | "grammar";
+      readonly words: string;
+      readonly fixes: readonly string[];
+      /** What the dictionary would take; absent when the mistake is more than one word. */
+      readonly word?: string | undefined;
+    }
+  | { readonly kind: "object"; readonly object: TextObject; readonly claim?: string | undefined }
+  | { readonly kind: "text" };
+
+export interface TextActions {
+  readonly editor: TextEditorHandle | null;
+  insert(kind: InsertKind): void;
+  /** Chooses another one for the object the menu is about. */
+  replace(kind: InsertKind): void;
+  ask(task: string | undefined): void;
+  fix(text: string): void;
+  ignoreRule(): void;
+  addWord(): void;
+  /** Shows the claim or the object in the Details. */
+  show(kind: "claim" | "value" | "cite", name: string): void;
+  openPdf(key: string): void;
+  /** Absent when no file of the manuscript has the label. */
+  toDefinition?: (() => void) | undefined;
+  toUses(label: string): void;
+  look(): void;
+  /** Absent when the project does not say what notebook made it. */
+  openNotebook?: (() => void) | undefined;
+}
+
+/** The marks of LaTeX, for the menu; the ones with a key also answer to it. */
+const MARKS = [
+  { label: msg`Bold`, key: "b", before: "\\textbf{", after: "}" },
+  { label: msg`Emphasis`, key: "i", before: "\\emph{", after: "}" },
+  { label: msg`Monospace`, before: "\\texttt{", after: "}" },
+  { label: msg`Formula in the line`, before: "$", after: "$" },
+  { label: msg`Formula on its own line`, before: "\\[ ", after: " \\]" },
+] as const;
+
+/** Ctrl+B and Ctrl+I. */
+export function runMarkKey(event: KeyboardEvent, editor: TextEditorHandle | null): boolean {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return false;
+  const mark = MARKS.find((one) => "key" in one && one.key === event.key.toLowerCase());
+  if (mark !== undefined) editor?.wrap(mark.before, mark.after);
+  return mark !== undefined;
+}
+
+const formatRow = (editor: TextEditorHandle | null): MenuRow => ({
+  label: i18n._(msg`Format`),
+  sub: [
+    ...MARKS.map((mark) => ({
+      label: i18n._(mark.label),
+      ...("key" in mark ? { keys: `Ctrl+${mark.key.toUpperCase()}` } : {}),
+      run: () => editor?.wrap(mark.before, mark.after),
+    })),
+    "-",
+    {
+      label: i18n._(msg`Comment out with %`),
+      keys: "Ctrl+/",
+      run: () => editor?.run("toggleComment"),
+    },
+    {
+      label: i18n._(msg`Paste without format`),
+      keys: "Ctrl+Shift+V",
+      run: () => editor?.run("paste"),
+    },
+  ],
+});
+
+const insertRow = (insert: (kind: InsertKind) => void): MenuRow => ({
+  label: i18n._(msg`Insert`),
+  sub: [
+    { label: i18n._(msg`Citation…`), keys: "Ctrl+Alt+C", run: () => insert("citation") },
+    { label: i18n._(msg`Passage from a source…`), run: () => insert("passage") },
+    { label: i18n._(msg`Reference to a label…`), run: () => insert("label") },
+    { label: i18n._(msg`Value…`), run: () => insert("value") },
+    { label: i18n._(msg`Figure…`), run: () => insert("figure") },
+    { label: i18n._(msg`Table…`), run: () => insert("table") },
+  ],
+});
+
+const asks = (ask: (task: string | undefined) => void): MenuRow =>
+  askRow(
+    [
+      i18n._(msg`Make it clearer`),
+      i18n._(msg`Put it in English`),
+      i18n._(msg`Check it against its sources`),
+      i18n._(msg`Find evidence in the library`),
+      i18n._(msg`Explain it`),
+    ],
+    ask,
+  );
+
+/** The right-click menu of the text, by what is under the pointer (files-manuscript.html #menu-text and the others). */
+export function textMenu(
+  target: Target,
+  act: TextActions,
+): { readonly label: string; readonly rows: readonly MenuRow[] } {
+  const { editor } = act;
+  const copy: MenuRow = {
+    label: i18n._(msg`Copy`),
+    keys: "Ctrl+C",
+    run: () => editor?.run("copy"),
+  };
+  const rest: readonly MenuRow[] = ["-", copy, asks(act.ask)];
+  if (target.kind === "finding") {
+    const { words } = target;
+    return {
+      label:
+        target.about === "spelling"
+          ? i18n._(msg`Spelling: “${words}”`)
+          : i18n._(msg`Grammar: “${words}”`),
+      rows: [
+        ...target.fixes.map((text) => ({ label: text, strong: true, run: () => act.fix(text) })),
+        { label: i18n._(msg`Ignore this rule in the project`), run: act.ignoreRule },
+        {
+          label: i18n._(msg`Add to the dictionary`),
+          ...(target.word === undefined
+            ? { reason: i18n._(msg`The dictionary takes one word, and this is more than one.`) }
+            : { run: act.addWord }),
+        },
+        ...rest,
+      ],
+    };
+  }
+  if (target.kind === "object") {
+    const { object, claim } = target;
+    const { name } = object;
+    if (object.kind === "value")
+      return {
+        label: i18n._(msg`Value ${name}`),
+        rows: [
+          ...(claim === undefined
+            ? []
+            : [{ label: i18n._(msg`Show claim ${claim}`), run: () => act.show("claim", claim) }]),
+          { label: i18n._(msg`Where this value comes from`), run: () => act.show("value", name) },
+          { label: i18n._(msg`Choose another value…`), run: () => act.replace("value") },
+          ...rest,
+        ],
+      };
+    if (object.kind === "cite")
+      return {
+        label: name,
+        rows: [
+          { label: i18n._(msg`Show the reference`), run: () => act.show("cite", name) },
+          { label: i18n._(msg`Open its PDF`), run: () => act.openPdf(name) },
+          { label: i18n._(msg`Add another citation…`), run: () => act.replace("citation") },
+          ...rest,
+        ],
+      };
+    if (object.kind === "ref" || object.kind === "label")
+      return {
+        label: name,
+        rows: [
+          {
+            label: i18n._(msg`Go to where it is defined`),
+            keys: "F12",
+            ...(act.toDefinition === undefined
+              ? { reason: i18n._(msg`No label of this manuscript has this name.`) }
+              : { run: act.toDefinition }),
+          },
+          {
+            label: i18n._(msg`Find where it is used`),
+            keys: "Shift+F12",
+            run: () => act.toUses(name),
+          },
+          ...rest,
+        ],
+      };
+    if (object.kind === "figure")
+      return {
+        label: i18n._(msg`Figure ${name}`),
+        rows: [
+          { label: i18n._(msg`Look at the figure`), run: act.look },
+          {
+            label: i18n._(msg`Open the notebook that made it`),
+            ...(act.openNotebook === undefined
+              ? { reason: i18n._(msg`The project does not say which notebook made it.`) }
+              : { run: act.openNotebook }),
+          },
+          { label: i18n._(msg`Choose another figure…`), run: () => act.replace("figure") },
+          ...rest,
+        ],
+      };
+  }
+  return {
+    label: i18n._(msg`Text`),
+    rows: [
+      { label: i18n._(msg`Cut`), keys: "Ctrl+X", run: () => editor?.run("cut") },
+      copy,
+      { label: i18n._(msg`Paste`), keys: "Ctrl+V", run: () => editor?.run("paste") },
+      "-",
+      insertRow(act.insert),
+      formatRow(editor),
+      "-",
+      asks(act.ask),
+    ],
+  };
+}
+
+/** The "…" of a manuscript (files-manuscript.html #menu-more). */
+export const moreRows = (
+  host: HostRows,
+  act: { save(): void; editor: TextEditorHandle | null; exportPdf?: (() => void) | undefined },
+): readonly MenuRow[] => [
+  { label: i18n._(msg`Save`), keys: "Ctrl+S", run: act.save },
+  {
+    label: i18n._(msg`Find and replace`),
+    keys: "Ctrl+F",
+    run: () => act.editor?.run("findReplace"),
+  },
+  "-",
+  {
+    label: i18n._(msg`Export`),
+    sub: [
+      {
+        label: i18n._(msg`The PDF…`),
+        ...(act.exportPdf ? { run: act.exportPdf } : { reason: i18n._(msg`There is no PDF yet.`) }),
+      },
+    ],
+  },
+  ...host.openAs,
+  "-",
+  {
+    label: i18n._(msg`All commands of the editor`),
+    keys: "F1",
+    run: () => act.editor?.run("commands"),
+  },
+];

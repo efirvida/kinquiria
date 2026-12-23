@@ -1,4 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
+import { Icon } from "../../ui/Icon";
+import { formatBytes } from "../../ui/paths";
 import type { DocumentHandle, LiveContributions, ViewerDefinition } from "../../viewers/types";
 import { baseName } from "./types";
 import { changedAt } from "./when";
@@ -25,17 +27,36 @@ export function FileDetails({
     [t`Changed`, changedAt(document.read.modified)],
     ...(live?.facts ?? []),
   ];
+  const list = (
+    <dl className="fx-facts">
+      {facts.map(([name, value]) => (
+        <div key={name} style={{ display: "contents" }}>
+          <dt>{name}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
   return (
     <div className="dock-scroll">
-      <p className="fx-title">{baseName(document.path)}</p>
-      <dl className="fx-facts">
-        {facts.map(([name, value]) => (
-          <div key={name} style={{ display: "contents" }}>
-            <dt>{name}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      {live?.details === undefined ? (
+        <>
+          <p className="fx-title">{baseName(document.path)}</p>
+          {list}
+        </>
+      ) : (
+        <>
+          {live.details}
+          <details className="ref-fold">
+            <summary>
+              <Icon name="chevron-right" size="sm" className="twisty" />
+              <span className="label">{t`This file`}</span>
+              <span className="meta">{formatBytes(document.read.bytes)}</span>
+            </summary>
+            {list}
+          </details>
+        </>
+      )}
     </div>
   );
 }

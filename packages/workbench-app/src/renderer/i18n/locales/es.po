@@ -22,6 +22,15 @@ msgstr "«{name}» ya existe en {dir}/."
 msgid "“{name}” already exists in the project."
 msgstr "«{name}» ya existe en el proyecto."
 
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "“{words}”: write <0>{fix}</0>"
+msgstr "“{words}”: escribe <0>{fix}</0>"
+
+#. placeholder {0}: uses.length
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "{0, plural, one {# place} other {# places}}"
+msgstr "{0, plural, one {# lugar} other {# lugares}}"
+
 #. placeholder {0}: made.length
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "{0, plural, one {# replaced} other {# replaced}}"
@@ -64,6 +73,11 @@ msgstr "{0} filas"
 msgid "{0} rows are still being read."
 msgstr "Aún se están leyendo {0} filas."
 
+#. placeholder {0}: baseName(file)
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "{0}, line {line}"
+msgstr "{0}, línea {line}"
+
 #. placeholder {0}: layout.names[c]
 #: src/renderer/viewers/csv/Grid.tsx
 msgid "{0}, row {number}"
@@ -98,6 +112,7 @@ msgid "{colour}, mean"
 msgstr "{colour}, media"
 
 #: src/renderer/viewers/index.ts
+#: src/renderer/viewers/manuscript/references.ts
 msgid "{columns, plural, one {# column} other {# columns}}"
 msgstr "{columns, plural, one {# columna} other {# columnas}}"
 
@@ -112,6 +127,30 @@ msgstr "{count, plural, one {# línea} other {# líneas}}"
 #: src/renderer/shell/useForYou.ts
 msgid "{count, plural, one {# suggestion} other {# suggestions}} in {file}"
 msgstr "{count, plural, one {# sugerencia} other {# sugerencias}} en {file}"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "{count, plural, one {# thing was not found. It is marked ?? in this PDF.} other {# things were not found. Each one is marked ?? in this PDF.}}"
+msgstr "{count, plural, one {No se encontró # cosa. Aparece como ?? en este PDF.} other {No se encontraron # cosas. Cada una aparece como ?? en este PDF.}}"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "{count, plural, one {# time} other {# times}}"
+msgstr "{count, plural, one {# vez} other {# veces}}"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "{count, plural, one {line {list}} other {lines {list}}}"
+msgstr "{count, plural, one {línea {list}} other {líneas {list}}}"
+
+#: src/renderer/viewers/manuscript/grammar.ts
+msgid "{count} in spelling and grammar"
+msgstr "{count} de ortografía y gramática"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "{entity}, {done} of 4 checks done"
+msgstr "{entity}, {done} de 4 comprobaciones hechas"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "{file} changed outside the application. Choose a version first."
+msgstr "{file} cambió fuera de la aplicación. Elige primero una versión."
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{hiddenCols, plural, one {# column hidden} other {# columns hidden}}"
@@ -139,6 +178,10 @@ msgstr "{links, plural, one {# enlace} other {# enlaces}}"
 msgid "{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}"
 msgstr "{matches, plural, one {# resultado} other {# resultados}} en {files, plural, one {# archivo} other {# archivos}}"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "{minutes, plural, one {Built # minute ago} other {Built # minutes ago}} with {tool} in {time} s."
+msgstr "{minutes, plural, one {Compilado hace # minuto} other {Compilado hace # minutos}} con {tool} en {time} s."
+
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
 msgid "{name} as a page"
 msgstr "{name} como página"
@@ -147,6 +190,10 @@ msgstr "{name} como página"
 msgid "{name} as text"
 msgstr "{name} como texto"
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "{name} source"
+msgstr "Fuente de {name}"
+
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "{name} was not saved"
 msgstr "{name} no se ha guardado"
@@ -154,6 +201,10 @@ msgstr "{name} no se ha guardado"
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "{name}, {size}. The application of your system may open it."
 msgstr "{name}, {size}. Quizá la aplicación de tu sistema pueda abrirlo."
+
+#: src/renderer/views/files/FileAgent.tsx
+msgid "{name}, line {line}"
+msgstr "{name}, línea {line}"
 
 #. placeholder {0}: Math.min(page, pages)
 #: src/renderer/viewers/pdf/PdfViewer.tsx
@@ -170,6 +221,14 @@ msgstr "{name}, solo lectura"
 msgid "{name}, the selected text"
 msgstr "{name}, el texto seleccionado"
 
+#: src/renderer/viewers/manuscript/PdfPane.tsx
+msgid "{page} of {pages}"
+msgstr "{page} de {pages}"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "{pages, plural, one {# page.} other {# pages.}}"
+msgstr "{pages, plural, one {# página.} other {# páginas.}}"
+
 #: src/renderer/viewers/pdf/PdfViewer.tsx
 msgid "{pages, plural, one {# page} other {# pages}}"
 msgstr "{pages, plural, one {# página} other {# páginas}}"
@@ -178,13 +237,26 @@ msgstr "{pages, plural, one {# página} other {# páginas}}"
 msgid "{pending, plural, one {# keyword to review} other {# keywords to review}}"
 msgstr "{pending, plural, one {# palabra clave por revisar} other {# palabras clave por revisar}}"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "{problems, plural, one {Build failed, # problem} other {Build failed, # problems}}"
+msgstr "{problems, plural, one {Compilación fallida, # problema} other {Compilación fallida, # problemas}}"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "{refuting} against. {done} of 4 checks done."
+msgstr "{refuting} en contra. {done} de 4 comprobaciones hechas."
+
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
 msgstr "{removed, plural, one {# fila repetida quitada} other {# filas repetidas quitadas}}"
 
 #: src/renderer/viewers/index.ts
+#: src/renderer/viewers/manuscript/references.ts
 msgid "{rows, plural, one {# row} other {# rows}}"
 msgstr "{rows, plural, one {# fila} other {# filas}}"
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "{rows} rows, and 40 is the most a page takes. It is not cut, so it cannot go in"
+msgstr "{rows} filas, y en una página caben 40 como máximo. No se recorta, así que no puede entrar"
 
 #: src/renderer/ui/StatusBar.tsx
 msgid "{running} running"
@@ -198,9 +270,17 @@ msgstr "{running} en curso. Mostrar la lista"
 msgid "{shown} rows of {total}"
 msgstr "{shown} filas de {total}"
 
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "{supporting, plural, one {# passage for it} other {# passages for it}}"
+msgstr "{supporting, plural, one {# pasaje a favor} other {# pasajes a favor}}"
+
 #: src/renderer/ui/TitleBar.tsx
 msgid "{title}: only in the desktop application"
 msgstr "{title}: solo en la aplicación de escritorio"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "{tool} stopped after {time} s. No new PDF was made."
+msgstr "{tool} se detuvo a los {time} s. No se hizo un PDF nuevo."
 
 #: src/renderer/shell/useForYou.ts
 msgid "{toReview, plural, one {# document to review} other {# documents to review}}"
@@ -257,6 +337,10 @@ msgstr "<0>{shown}</0> se elimina del proyecto. Solo se puede eliminar una carpe
 msgid "<0>{shown}</0> is deleted from the project. This cannot be undone."
 msgstr "<0>{shown}</0> se elimina del proyecto. No se puede deshacer."
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "<0>Out of date:</0> the file changed after this suggestion, so it cannot be accepted as it is."
+msgstr "<0>Desactualizada:</0> el archivo cambió después de esta sugerencia, así que no se puede aceptar tal cual."
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid "<0>Read only.</0> Files over 2 MB open for reading. All rows are here; you can order, filter, search and copy."
 msgstr "<0>Solo lectura.</0> Los archivos de más de 2 MB se abren para leer. Están todas las filas; puedes ordenar, filtrar, buscar y copiar."
@@ -281,9 +365,17 @@ msgstr "2 espacios"
 msgid "4 spaces"
 msgstr "4 espacios"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "A {sign} is missing"
+msgstr "Falta un {sign}"
+
 #: src/renderer/views/files/newEntry.ts
 msgid "A file name cannot contain /. Create the folder first."
 msgstr "El nombre de un archivo no puede llevar /. Crea antes la carpeta."
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "A file of the project"
+msgstr "Un archivo del proyecto"
 
 #: src/renderer/views/files/newEntry.ts
 msgid "A name cannot contain “.” or “..”."
@@ -301,18 +393,62 @@ msgstr "Un nombre no puede llevar un carácter NUL."
 msgid "A name cannot have an empty part."
 msgstr "Un nombre no puede tener una parte vacía."
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "A new PDF is being built. This is the last one."
+msgstr "Se está compilando un PDF nuevo. Este es el último."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "A PDF needs LaTeX, and none is set up on this computer."
+msgstr "Un PDF necesita LaTeX, y no hay ninguno configurado en este equipo."
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "A suggestion of the agent for an older text"
+msgstr "Una sugerencia del agente para un texto anterior"
+
 #. placeholder {0}: i18n.number(drawn.data.length)
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "A surface needs one row for each pair of {x} and {y}. This table has {across} × {down} pairs and only {0} rows. Nothing is filled in."
 msgstr "Una superficie necesita una fila por cada par de {x} y {y}. Esta tabla tiene {across} × {down} pares y solo {0} filas. No se rellena nada."
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Accept"
+msgstr "Aceptar"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Accepted. It is in the text now."
+msgstr "Aceptada. Ya está en el texto."
+
+#: src/renderer/viewers/manuscript/GrammarTooltip.tsx
+msgid "Action: {fix}."
+msgstr "Acción: {fix}."
+
+#: src/renderer/viewers/manuscript/GrammarTooltip.tsx
+msgid "Action: Ignore this rule in the project."
+msgstr "Acción: Ignorar esta regla en el proyecto."
+
 #: src/renderer/ui/ActivityBar.tsx
 msgid "Activities"
 msgstr "Actividades"
 
+#: src/renderer/viewers/manuscript/grammar.ts
+msgid "Add “{word}” to the dictionary"
+msgstr "Añadir «{word}» al diccionario"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Add a column…"
 msgstr "Añadir una columna…"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Add another citation…"
+msgstr "Añadir otra cita…"
+
+#: src/renderer/viewers/manuscript/definitions.tsx
+msgid "Add the line"
+msgstr "Añadir la línea"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Add to the dictionary"
+msgstr "Añadir al diccionario"
 
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -323,6 +459,7 @@ msgstr "Agente"
 msgid "All {shown} rows are drawn."
 msgstr "Se dibujan las {shown} filas."
 
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "All commands of the editor"
 msgstr "Todos los comandos del editor"
@@ -344,6 +481,10 @@ msgstr "Abrir siempre los archivos .{ext} como…"
 msgid "An even sample of {0} rows is drawn: there are too many to draw them all."
 msgstr "Se dibuja una muestra uniforme de {0} filas: son demasiadas para dibujarlas todas."
 
+#: src/renderer/viewers/manuscript/references.ts
+msgid "An SVG file: the build makes an image of it at 300 ppi"
+msgstr "Un archivo SVG: al compilar se convierte en una imagen de 300 ppp"
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/files/menus.ts
@@ -357,6 +498,10 @@ msgstr "y {more} valores más"
 #: src/renderer/views/files/questions.tsx
 msgid "as now"
 msgstr "como ahora"
+
+#: src/renderer/views/files/FileAgent.tsx
+msgid "Ask about the text you selected, or ask for a change. Changes come back as suggestions."
+msgstr "Pregunta por el texto que seleccionaste o pide un cambio. Los cambios vuelven como sugerencias."
 
 #: src/renderer/views/files/FileAgent.tsx
 msgid "Ask about this file, or ask for a change. Changes come back as suggestions."
@@ -374,6 +519,14 @@ msgstr "Preguntar al agente"
 msgid "Audio"
 msgstr "Audio"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Automatic builds are off."
+msgstr "La compilación automática está desactivada."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Automatic builds are off. The PDF shows the text of {at}."
+msgstr "La compilación automática está desactivada. El PDF muestra el texto de las {at}."
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Back to the files"
 msgstr "Volver a los archivos"
@@ -386,6 +539,7 @@ msgstr "Volver a los archivos (Esc)"
 msgid "Bars"
 msgstr "Barras"
 
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Bold"
 msgstr "Negrita"
@@ -394,7 +548,60 @@ msgstr "Negrita"
 msgid "Both"
 msgstr "Ambos"
 
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "Build"
+msgstr "Compilación"
+
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "Build again"
+msgstr "Compilar de nuevo"
+
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+msgid "Build automatically"
+msgstr "Compilar automáticamente"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Build failed"
+msgstr "Compilación fallida"
+
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+msgid "Build now"
+msgstr "Compilar ahora"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Build paused"
+msgstr "Compilación en pausa"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Build stopped"
+msgstr "Compilación detenida"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Building a PDF needs LaTeX, and none was found on this computer."
+msgstr "Para hacer un PDF hace falta LaTeX, y no se encontró en este equipo."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Building…"
+msgstr "Compilando…"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Builds when you pause"
+msgstr "Compila cuando paras"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Built at {at} with {tool} in {time} s."
+msgstr "Compilado a las {at} con {tool} en {time} s."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Built just now with {tool} in {time} s."
+msgstr "Compilado ahora mismo con {tool} en {time} s."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Built, {count} not found"
+msgstr "Compilado, {count} sin encontrar"
+
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/questions.tsx
 msgid "Cancel"
@@ -409,9 +616,17 @@ msgstr "Cancelar {0}"
 msgid "Cancelled"
 msgstr "Cancelado"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Caption"
+msgstr "Pie"
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "Cell"
 msgstr "Celda"
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "cell {cell}"
+msgstr "celda {cell}"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Change every one like this"
@@ -433,6 +648,10 @@ msgstr "modificado"
 msgid "Changed"
 msgstr "Modificado"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "changed since it was kept"
+msgstr "cambió desde que se guardó"
+
 #: src/renderer/views/files/FileTree.tsx
 msgid "Changed since the last snapshot"
 msgstr "Modificado desde la última instantánea"
@@ -446,6 +665,7 @@ msgstr "Gráfico"
 msgid "Check against its sources"
 msgstr "Comprobar con sus fuentes"
 
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Check it against its sources"
 msgstr "Comprobarlo con sus fuentes"
@@ -453,6 +673,14 @@ msgstr "Comprobarlo con sus fuentes"
 #: src/renderer/views/files/menus.ts
 msgid "Check the data"
 msgstr "Comprobar los datos"
+
+#: src/renderer/viewers/manuscript/grammar.ts
+msgid "Checking the spelling…"
+msgstr "Revisando la ortografía…"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Checks"
+msgstr "Comprobaciones"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Choose a column"
@@ -462,11 +690,48 @@ msgstr "Elige una columna"
 msgid "Choose a column for {what}"
 msgstr "Elige una columna para {what}"
 
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Choose another figure…"
+msgstr "Elegir otra figura…"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Choose another value…"
+msgstr "Elegir otro valor…"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Choose the models"
 msgstr "Elegir los modelos"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Citation {key} is not in the library"
+msgstr "La cita {key} no está en la biblioteca"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Citation…"
+msgstr "Cita…"
+
+#: src/renderer/viewers/manuscript/CitePopup.tsx
+msgid "Citations from the library"
+msgstr "Citas de la biblioteca"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Cited here"
+msgstr "Citada aquí"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Claim"
+msgstr "Afirmación"
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "claim {claim}"
+msgstr "afirmación {claim}"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Claim {id}"
+msgstr "Afirmación {id}"
+
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/viewers/manuscript/Details.tsx
 msgid "Claims"
 msgstr "Afirmaciones"
 
@@ -483,6 +748,7 @@ msgstr "Borrar contenido"
 msgid "Clear filters and order"
 msgstr "Quitar filtros y orden"
 
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 #: src/renderer/views/files/menus.ts
 msgid "Close"
 msgstr "Cerrar"
@@ -502,6 +768,10 @@ msgstr "Cerrar la búsqueda"
 #: src/renderer/views/files/menus.ts
 msgid "Close the others"
 msgstr "Cerrar las demás"
+
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "Close the panel"
+msgstr "Cerrar el panel"
 
 #: src/renderer/views/files/menus.ts
 msgid "Close to the right"
@@ -544,6 +814,10 @@ msgstr "Coma"
 msgid "Commands"
 msgstr "Acciones"
 
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Comment out with %"
+msgstr "Comentar con %"
+
 #: src/renderer/shell/useForYou.ts
 msgid "Completing the references"
 msgstr "Completando las referencias"
@@ -553,6 +827,7 @@ msgid "contains"
 msgstr "contiene"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Copy"
 msgstr "Copiar"
@@ -565,7 +840,12 @@ msgstr "Copiar o mostrar"
 msgid "Copy path"
 msgstr "Copiar la ruta"
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Copy the text"
+msgstr "Copiar el texto"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Cut"
 msgstr "Cortar"
@@ -648,6 +928,7 @@ msgstr "Antes"
 msgid "Edit cell"
 msgstr "Editar la celda"
 
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Emphasis"
 msgstr "Cursiva"
@@ -664,10 +945,15 @@ msgstr "Intro para crear, Esc para cancelar"
 msgid "Enter to rename, Esc to cancel"
 msgstr "Intro para cambiar el nombre, Esc para cancelar"
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Equation, {place}line {line}"
+msgstr "Ecuación, {place}línea {line}"
+
 #: src/renderer/views/files/menus.ts
 msgid "Explain"
 msgstr "Explicar"
 
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Explain it"
 msgstr "Explicarlo"
@@ -675,6 +961,10 @@ msgstr "Explicarlo"
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Explain these values"
 msgstr "Explicar estos valores"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Export"
+msgstr "Exportar"
 
 #: src/renderer/viewers/index.ts
 msgid "Facts about the file"
@@ -684,10 +974,38 @@ msgstr "Datos del archivo"
 msgid "Failed"
 msgstr "Ha fallado"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Figure"
+msgstr "Figura"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Figure {name}"
+msgstr "Figura {name}"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Figure, {place}line {line}"
+msgstr "Figura, {place}línea {line}"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Figure…"
+msgstr "Figura…"
+
+#: src/renderer/viewers/manuscript/CitePopup.tsx
+msgid "Figures and tables you kept"
+msgstr "Figuras y tablas que guardaste"
+
+#: src/renderer/viewers/manuscript/CitePopup.tsx
+msgid "Figures you kept"
+msgstr "Figuras que guardaste"
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 msgid "File"
 msgstr "Archivo"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "File {missing} not found"
+msgstr "No se encontró el archivo {missing}"
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "File viewer"
@@ -724,6 +1042,7 @@ msgid "Find"
 msgstr "Buscar"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Find and replace"
 msgstr "Buscar y reemplazar"
@@ -732,10 +1051,15 @@ msgstr "Buscar y reemplazar"
 msgid "Find and replace in the table"
 msgstr "Buscar y reemplazar en la tabla"
 
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Find evidence in the library"
+msgstr "Buscar evidencia en la biblioteca"
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Find in cells"
 msgstr "Buscar en las celdas"
 
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/fileMenu.ts
 msgid "Find where it is used"
 msgstr "Buscar dónde se usa"
@@ -768,13 +1092,26 @@ msgstr "Para que decidas"
 msgid "For you: {waiting} waiting"
 msgstr "Para ti: {waiting} en espera"
 
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Format"
 msgstr "Formato"
 
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Formula in the line"
+msgstr "Fórmula en la línea"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Formula on its own line"
+msgstr "Fórmula en su propia línea"
+
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "From"
 msgstr "Desde"
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "from claim {claim}"
+msgstr "de la afirmación {claim}"
 
 #: src/renderer/shell/useForYou.ts
 msgid "Getting the full texts"
@@ -796,6 +1133,10 @@ msgstr "Ir a Afirmaciones"
 msgid "Go to Files"
 msgstr "Ir a Archivos"
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Go to its place"
+msgstr "Ir a su lugar"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Go to Library"
 msgstr "Ir a Biblioteca"
@@ -807,6 +1148,14 @@ msgstr "Ir a la línea…"
 #: src/renderer/shell/Palette.tsx
 msgid "Go to Notes"
 msgstr "Ir a Notas"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Go to where it is defined"
+msgstr "Ir a donde se define"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Grammar: “{words}”"
+msgstr "Gramática: “{words}”"
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 msgid "Group"
@@ -852,6 +1201,12 @@ msgstr "Iconos"
 msgid "Icons and names"
 msgstr "Iconos y nombres"
 
+#: src/renderer/viewers/manuscript/grammar.ts
+#: src/renderer/viewers/manuscript/GrammarTooltip.tsx
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Ignore this rule in the project"
+msgstr "Ignorar esta regla en el proyecto"
+
 #: src/renderer/viewers/index.ts
 msgid "Image"
 msgstr "Imagen"
@@ -873,8 +1228,34 @@ msgid "Indentation"
 msgstr "Sangría"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+#: src/renderer/viewers/manuscript/menus.ts
 msgid "Insert"
 msgstr "Insertar"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Insert a citation"
+msgstr "Insertar una cita"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Insert a figure"
+msgstr "Insertar una figura"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Insert a passage from a source"
+msgstr "Insertar un pasaje de una fuente"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Insert a reference to a label"
+msgstr "Insertar una referencia a una etiqueta"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Insert a table"
+msgstr "Insertar una tabla"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Insert a value"
+msgstr "Insertar un valor"
 
 #: src/renderer/shell/useForYou.ts
 msgid "Installing environment {creating}"
@@ -908,9 +1289,54 @@ msgstr "no está vacío"
 msgid "is one of"
 msgstr "es uno de"
 
+#: src/renderer/viewers/manuscript/references.ts
+msgid "It cannot go into a PDF"
+msgstr "No puede entrar en un PDF"
+
+#: src/renderer/viewers/manuscript/FigureCard.tsx
+msgid "It changed since it was kept, so the PDF shows ?? in its place."
+msgstr "Cambió desde que se guardó, así que el PDF muestra ?? en su lugar."
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "It changed since it was kept. Keep it again in the notebook"
+msgstr "Cambió desde que se guardó. Guárdala otra vez en el cuaderno"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "It is built when you change the text, or with Build now."
+msgstr "Se compila cuando cambias el texto, o con Compilar ahora."
+
+#: src/renderer/viewers/manuscript/build.ts
+#: src/renderer/viewers/manuscript/PdfPane.tsx
+msgid "It is made the first time the manuscript is built."
+msgstr "Se crea la primera vez que se compila el manuscrito."
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "It is not in the library."
+msgstr "No está en la biblioteca."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
+msgstr "Se detuvo a los {limit} s y no hizo un PDF. Mira al final del registro si hay un paso que se repite."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "its file is missing"
+msgstr "falta su archivo"
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "Its file is missing"
+msgstr "Falta su archivo"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Its words are not in the text any more."
+msgstr "Sus palabras ya no están en el texto."
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Keep columns up to the selected one in view"
 msgstr "Mantener a la vista hasta la columna seleccionada"
+
+#: src/renderer/viewers/manuscript/FigureCard.tsx
+msgid "Keep it again in the notebook."
+msgstr "Guárdala otra vez en el cuaderno."
 
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Keep mine"
@@ -942,8 +1368,18 @@ msgstr "Idioma de la interfaz"
 msgid "Largest first"
 msgstr "De mayor a menor"
 
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+msgid "LaTeX settings…"
+msgstr "Ajustes de LaTeX…"
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "LaTeX source"
+msgstr "Fuente LaTeX"
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "Library"
 msgstr "Biblioteca"
 
@@ -954,6 +1390,19 @@ msgstr "Claro"
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Line"
 msgstr "Línea"
+
+#. placeholder {0}: problem.place?.line ?? 1
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "line {0}"
+msgstr "línea {0}"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "line {line}"
+msgstr "línea {line}"
+
+#: src/renderer/viewers/manuscript/definitions.tsx
+msgid "Line {line} was added to the preamble. Figures, tables and values need it."
+msgstr "Se añadió la línea {line} al preámbulo. Las figuras, las tablas y los valores la necesitan."
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
@@ -978,6 +1427,14 @@ msgstr "Lista"
 msgid "Ln {0}, Col {1} · {kind}"
 msgstr "Lín. {0}, col. {1} · {kind}"
 
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "Log"
+msgstr "Registro"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Look at the figure"
+msgstr "Ver la figura"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Look for errors in these cells"
 msgstr "Buscar errores en estas celdas"
@@ -998,6 +1455,7 @@ msgstr "generado desde la biblioteca"
 msgid "Made from the library. Change the library, not this file."
 msgstr "Se genera desde la biblioteca. Cambia la biblioteca, no este archivo."
 
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Make it clearer"
 msgstr "Hacerlo más claro"
@@ -1039,6 +1497,10 @@ msgstr "Media de {colour} por cada {x} y {y}"
 msgid "Mean {y} for each {x}"
 msgstr "Media de {y} por cada {x}"
 
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Monospace"
+msgstr "Monoespaciada"
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "More"
 msgstr "Más"
@@ -1052,6 +1514,10 @@ msgstr "Más para los archivos"
 #: src/renderer/views/files/FilesShell.tsx
 msgid "More for this file"
 msgstr "Más para este archivo"
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "More for this manuscript"
+msgstr "Más para este manuscrito"
 
 #: src/renderer/viewers/csv/CsvViewer.tsx
 #: src/renderer/viewers/csv/tableLive.ts
@@ -1124,9 +1590,33 @@ msgstr "Siguiente"
 msgid "Next (Enter)"
 msgstr "Siguiente (Intro)"
 
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "no"
+msgstr "no"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "No accepted claim of this project has this value."
+msgstr "Ninguna afirmación aceptada de este proyecto tiene este valor."
+
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "No build has run in this session, so there is no log."
+msgstr "No se ha compilado en esta sesión, así que no hay registro."
+
 #: src/renderer/views/files/menus.ts
 msgid "No file is open to its right."
 msgstr "No hay ningún archivo abierto a su derecha."
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "No label of this manuscript has this name."
+msgstr "Ninguna etiqueta de este manuscrito tiene este nombre."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "No LaTeX"
+msgstr "Sin LaTeX"
+
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "No line of the text was named. The end of the log says where it stopped."
+msgstr "No se nombró ninguna línea del texto. El final del registro dice dónde se detuvo."
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "No match"
@@ -1135,6 +1625,15 @@ msgstr "Sin resultados"
 #: src/renderer/views/files/menus.ts
 msgid "No other file is open."
 msgstr "No hay ningún otro archivo abierto."
+
+#: src/renderer/viewers/manuscript/build.ts
+#: src/renderer/viewers/manuscript/PdfPane.tsx
+msgid "No PDF yet"
+msgstr "Aún no hay PDF"
+
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "No problems found."
+msgstr "No se encontraron problemas."
 
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "No repeated rows"
@@ -1148,9 +1647,17 @@ msgstr "No se puede dibujar ninguna fila"
 msgid "no rows"
 msgstr "sin filas"
 
+#: src/renderer/viewers/manuscript/Outline.tsx
+msgid "No sections in this file."
+msgstr "Este archivo no tiene secciones."
+
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "No spaces to remove"
 msgstr "No hay espacios que quitar"
+
+#: src/renderer/viewers/manuscript/grammar.ts
+msgid "No spelling check"
+msgstr "Sin corrector"
 
 #: src/renderer/viewers/index.ts
 msgid "No viewer"
@@ -1160,9 +1667,21 @@ msgstr "Sin visor"
 msgid "None"
 msgstr "Ninguna"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Not built yet"
+msgstr "Sin compilar"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "not checked"
+msgstr "sin comprobar"
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Not found"
 msgstr "No encontrado"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "not settled"
+msgstr "sin decidir"
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 msgid "Note"
@@ -1189,9 +1708,17 @@ msgstr "Nada ha cambiado desde la última instantánea."
 msgid "Nothing found"
 msgstr "No se ha encontrado nada"
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Nothing found."
+msgstr "No se encontró nada."
+
 #: src/renderer/shell/Palette.tsx
 msgid "Nothing in this project matches “{text}”."
 msgstr "Nada en este proyecto coincide con «{text}»."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Nothing is built until you choose a version."
+msgstr "No se compila nada hasta que elijas una versión."
 
 #: src/renderer/shell/ForYou.tsx
 msgid "Nothing waits for you and nothing is running."
@@ -1201,6 +1728,7 @@ msgstr "No hay nada pendiente ni nada en curso."
 msgid "Notification settings"
 msgstr "Ajustes de las notificaciones"
 
+#: src/renderer/viewers/manuscript/definitions.tsx
 #: src/renderer/views/files/FileViewer.tsx
 msgid "OK"
 msgstr "Aceptar"
@@ -1246,6 +1774,10 @@ msgstr "¿Abrir en {name}?"
 msgid "Open in {place}"
 msgstr "Abrir en {place}"
 
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Open in Claims"
+msgstr "Abrir en Afirmaciones"
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Open in the reader"
 msgstr "Abrir en el lector"
@@ -1254,10 +1786,27 @@ msgstr "Abrir en el lector"
 msgid "Open it there"
 msgstr "Abrirlo allí"
 
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Open its PDF"
+msgstr "Abrir su PDF"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Open the notebook that made it"
+msgstr "Abrir el cuaderno que la hizo"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Open the PDF"
+msgstr "Abrir el PDF"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Open the vocabulary"
 msgstr "Abrir el vocabulario"
 
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "Open the whole log"
+msgstr "Abrir el registro completo"
+
+#: src/renderer/viewers/manuscript/PdfPane.tsx
 #: src/renderer/viewers/pdf/PdfViewer.tsx
 msgid "Opening the PDF…"
 msgstr "Abriendo el PDF…"
@@ -1275,14 +1824,40 @@ msgstr "Ordenar"
 msgid "ordered by {column}"
 msgstr "ordenadas por {column}"
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+#: src/renderer/viewers/manuscript/Outline.tsx
+msgid "Outline"
+msgstr "Esquema"
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "p. {page}"
+msgstr "p. {page}"
+
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
 msgid "Page"
 msgstr "Página"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Passage"
+msgstr "Pasaje"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Passage from a source…"
+msgstr "Pasaje de una fuente…"
+
+#: src/renderer/viewers/manuscript/CitePopup.tsx
+msgid "Passages you noted"
+msgstr "Pasajes que anotaste"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Paste"
 msgstr "Pegar"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Paste without format"
+msgstr "Pegar sin formato"
 
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "Pause (Space)"
@@ -1291,6 +1866,27 @@ msgstr "Pausar (Espacio)"
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "Pause {name}"
 msgstr "Pausar {name}"
+
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+#: src/renderer/viewers/manuscript/PdfPane.tsx
+msgid "PDF"
+msgstr "PDF"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "PDF out of date"
+msgstr "PDF desactualizado"
+
+#: src/renderer/viewers/manuscript/PdfPane.tsx
+msgid "PDF page {shown} of {pages}"
+msgstr "Página {shown} de {pages} del PDF"
+
+#: src/renderer/viewers/manuscript/PdfPane.tsx
+msgid "PDF preview"
+msgstr "Vista del PDF"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "PDF up to date"
+msgstr "PDF al día"
 
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/views/files/FileDetails.tsx
@@ -1337,6 +1933,10 @@ msgstr "Los puntos la necesitan."
 msgid "Preparing the library for search"
 msgstr "Preparando la biblioteca para la búsqueda"
 
+#: src/renderer/viewers/manuscript/grammar.ts
+msgid "Press to start it again."
+msgstr "Pulsa para iniciarlo de nuevo."
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Previous"
 msgstr "Anterior"
@@ -1345,9 +1945,25 @@ msgstr "Anterior"
 msgid "Previous (Shift+Enter)"
 msgstr "Anterior (Mayús+Intro)"
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Problem in {where}"
+msgstr "Problema en {where}"
+
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "Problems"
+msgstr "Problemas"
+
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+msgid "Problems and log"
+msgstr "Problemas y registro"
+
 #: src/renderer/views/files/FileTree.tsx
 msgid "Project files"
 msgstr "Archivos del proyecto"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Put it in English"
+msgstr "Ponerlo en inglés"
 
 #: src/renderer/viewers/index.ts
 msgid "Read only · {language}"
@@ -1370,10 +1986,26 @@ msgstr "Reciente"
 msgid "Reference"
 msgstr "Referencia"
 
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Reference {name}"
+msgstr "Referencia {name}"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Reference to a label…"
+msgstr "Referencia a una etiqueta…"
+
 #: src/renderer/viewers/csv/FindBar.tsx
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Regular expression"
 msgstr "Expresión regular"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Reject"
+msgstr "Rechazar"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Rejected. The text did not change."
+msgstr "Rechazada. El texto no cambió."
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Remove repeated rows"
@@ -1408,9 +2040,18 @@ msgstr "Reemplazar todo"
 msgid "Replace with"
 msgstr "Reemplazar por"
 
+#: src/renderer/viewers/manuscript/grammar.ts
+msgid "Replace with “{word}”"
+msgstr "Cambiar por «{word}»"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Results"
 msgstr "Resultados"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Review"
+msgstr "Revisión"
 
 #: src/renderer/shell/Palette.tsx
 msgid "Review imported documents"
@@ -1441,6 +2082,7 @@ msgstr "filas"
 msgid "Same capitals"
 msgstr "Mismas mayúsculas"
 
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/questions.tsx
@@ -1459,6 +2101,10 @@ msgstr "Guardar todo"
 msgid "Save changes to {name}?"
 msgstr "¿Guardar los cambios de {name}?"
 
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+msgid "Save the PDF as…"
+msgstr "Guardar el PDF como…"
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/TitleBar.tsx
 msgid "Search and commands"
@@ -1476,6 +2122,30 @@ msgstr "Buscar en los archivos"
 msgid "Search in files…"
 msgstr "Buscar en los archivos…"
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Search in the figures you kept"
+msgstr "Buscar en las figuras que guardaste"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Search in the labels of this manuscript"
+msgstr "Buscar en las etiquetas de este manuscrito"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Search in the passages you noted"
+msgstr "Buscar en los pasajes que anotaste"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Search in the tables you kept"
+msgstr "Buscar en las tablas que guardaste"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Search in your accepted claims"
+msgstr "Buscar en tus afirmaciones aceptadas"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Search in your library"
+msgstr "Buscar en tu biblioteca"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Search literature…"
 msgstr "Buscar bibliografía…"
@@ -1487,6 +2157,14 @@ msgstr "Opciones de búsqueda"
 #: src/renderer/shell/Palette.tsx
 msgid "Search the project, or type > for commands"
 msgstr "Busca en el proyecto, o escribe > para ver las acciones"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Section, {place}line {line}"
+msgstr "Sección, {place}línea {line}"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Select a claim, a value, a citation or a figure in the text to see it here."
+msgstr "Selecciona una afirmación, un valor, una cita o una figura en el texto para verla aquí."
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Select all"
@@ -1508,6 +2186,11 @@ msgstr "Separador"
 msgid "Session"
 msgstr "Sesión"
 
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+#: src/renderer/viewers/manuscript/PdfPane.tsx
+msgid "Set up LaTeX…"
+msgstr "Configurar LaTeX…"
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 msgid "Settings"
@@ -1517,6 +2200,10 @@ msgstr "Ajustes"
 msgid "Show as"
 msgstr "Mostrar como"
 
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Show claim {claim}"
+msgstr "Mostrar la afirmación {claim}"
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "Show everything"
 msgstr "Mostrar todo"
@@ -1524,6 +2211,10 @@ msgstr "Mostrar todo"
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Show hidden columns"
 msgstr "Mostrar las columnas ocultas"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Show in Library"
+msgstr "Mostrar en Biblioteca"
 
 #: src/renderer/views/files/menus.ts
 msgid "Show in the file manager"
@@ -1544,6 +2235,18 @@ msgstr "Mostrar u ocultar el panel lateral"
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "Show rows where {name}"
 msgstr "Mostrar las filas donde {name}"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Show the claim"
+msgstr "Mostrar la afirmación"
+
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+msgid "Show the PDF"
+msgstr "Mostrar el PDF"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Show the reference"
+msgstr "Mostrar la referencia"
 
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "Show the rows as points in 3D"
@@ -1573,6 +2276,18 @@ msgstr "Fuente"
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "Spaces removed"
 msgstr "Espacios quitados"
+
+#: src/renderer/viewers/manuscript/grammar.ts
+msgid "Spelling and grammar"
+msgstr "Ortografía y gramática"
+
+#: src/renderer/viewers/manuscript/grammar.ts
+msgid "Spelling check stopped"
+msgstr "Corrector detenido"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Spelling: “{words}”"
+msgstr "Ortografía: “{words}”"
 
 #: src/renderer/ui/StatusBar.tsx
 msgid "Status bar"
@@ -1609,9 +2324,22 @@ msgstr "Tabulador"
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/CsvViewer.tsx
 #: src/renderer/viewers/index.ts
+#: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Table"
 msgstr "Tabla"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Table, {place}line {line}"
+msgstr "Tabla, {place}línea {line}"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Table…"
+msgstr "Tabla…"
+
+#: src/renderer/viewers/manuscript/CitePopup.tsx
+msgid "Tables you kept"
+msgstr "Tablas que guardaste"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Tabs"
@@ -1619,6 +2347,7 @@ msgstr "Tabuladores"
 
 #: src/renderer/viewers/csv/CsvViewer.tsx
 #: src/renderer/viewers/index.ts
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/files/FileDetails.tsx
 msgid "Text"
@@ -1636,9 +2365,41 @@ msgstr "El agente tiene una pregunta"
 msgid "The agent is waiting"
 msgstr "El agente está esperando"
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "The agent suggests"
+msgstr "El agente sugiere"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "The agent suggests a change"
+msgstr "El agente sugiere un cambio"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "The agent suggests a sentence"
+msgstr "El agente sugiere una frase"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "The agent suggests a sentence after line {line}"
+msgstr "El agente sugiere una frase después de la línea {line}"
+
 #: src/renderer/views/files/menus.ts
 msgid "The application of your system"
 msgstr "La aplicación de tu sistema"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "The build failed before it made a PDF."
+msgstr "La compilación falló antes de hacer un PDF."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "The build took too long and was stopped before it made a PDF."
+msgstr "La compilación tardó demasiado y se detuvo antes de hacer un PDF."
+
+#: src/renderer/viewers/manuscript/grammar.ts
+msgid "The checker ended {times} times in a row. Press to start it again."
+msgstr "El corrector se cerró {times} veces seguidas. Pulsa para iniciarlo de nuevo."
+
+#: src/renderer/viewers/manuscript/grammar.ts
+msgid "The checker is not installed. Set it up in Settings, Writing."
+msgstr "El corrector no está instalado. Configúralo en Ajustes, Escritura."
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "The column for the colour has more than {MOST_GROUPS} values, so nothing is drawn by colour."
@@ -1647,6 +2408,14 @@ msgstr "La columna del color tiene más de {MOST_GROUPS} valores, así que no se
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "The columns are under the files, on the left."
 msgstr "Las columnas están debajo de los archivos, a la izquierda."
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "The dictionary takes one word, and this is more than one."
+msgstr "El diccionario acepta una sola palabra, y esto es más de una."
+
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "The end of the log."
+msgstr "El final del registro."
 
 #: src/renderer/views/files/FileViewer.tsx
 msgid "The file changed outside the application"
@@ -1673,9 +2442,49 @@ msgstr "Los primeros {matches} resultados, en {files} archivos"
 msgid "The folder could not be deleted"
 msgstr "No se ha podido eliminar la carpeta"
 
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "The last 256 KiB of the log. What came before was not kept."
+msgstr "Los últimos 256 KiB del registro. Lo anterior no se guardó."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "The last build failed. This PDF does not show your latest changes."
+msgstr "La última compilación falló. Este PDF no muestra tus últimos cambios."
+
+#: src/renderer/viewers/manuscript/definitions.tsx
+msgid "The line that defines figures, tables and values is missing. Without it the build stops."
+msgstr "Falta la línea que define las figuras, las tablas y los valores. Sin ella la compilación se detiene."
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "The method was reviewed"
+msgstr "El método se revisó"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "The passage is in its source"
+msgstr "El pasaje está en su fuente"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "The passage supports it"
+msgstr "El pasaje la respalda"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "The PDF…"
+msgstr "El PDF…"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "The project does not say which notebook made it."
+msgstr "El proyecto no dice qué cuaderno la hizo."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "the project has no reference with this name"
+msgstr "el proyecto no tiene ninguna referencia con este nombre"
+
 #: src/renderer/views/files/menus.ts
 msgid "The reader"
 msgstr "El lector"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "The result can be repeated"
+msgstr "El resultado se puede repetir"
 
 #: src/renderer/views/files/questions.tsx
 msgid "The rule was not saved"
@@ -1688,6 +2497,10 @@ msgstr "La pestaña sigue abierta con tus cambios. No se ha perdido nada."
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "The whole cell"
 msgstr "La celda entera"
+
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "The whole log."
+msgstr "El registro completo."
 
 #: src/renderer/ui/ThemeMenu.tsx
 msgid "Theme"
@@ -1710,10 +2523,24 @@ msgstr "Después por esta, de mayor a menor"
 msgid "Then by this, smallest first"
 msgstr "Después por esta, de menor a mayor"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "there is no accepted claim {claim}"
+msgstr "no hay ninguna afirmación aceptada {claim}"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "There is no accepted claim {id} in this project."
+msgstr "No hay una afirmación aceptada {id} en este proyecto."
+
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "There is no PDF yet."
+msgstr "Aún no hay un PDF."
+
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "These columns do not make a surface"
 msgstr "Estas columnas no forman una superficie"
 
+#: src/renderer/views/files/FileDetails.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "This file"
 msgstr "Este archivo"
@@ -1721,6 +2548,18 @@ msgstr "Este archivo"
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "This file has no viewer"
 msgstr "Este archivo no tiene visor"
+
+#: src/renderer/viewers/manuscript/definitions.tsx
+msgid "This file is a part and has no preamble. The line goes into the main file."
+msgstr "Este archivo es una parte y no tiene preámbulo. La línea va en el archivo principal."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "This file was not made by the application, so it was left as it is and the bibliography was not written. Rename it, or point {command} at another name."
+msgstr "Este archivo no lo hizo la aplicación, así que se dejó como está y la bibliografía no se escribió. Cámbiale el nombre o apunta {command} a otro."
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "This manuscript has no label yet."
+msgstr "Este manuscrito aún no tiene etiquetas."
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 msgid "This map cannot be shown"
@@ -1730,6 +2569,10 @@ msgstr "Este mapa no se puede mostrar"
 msgid "This notebook cannot be shown"
 msgstr "Este cuaderno no se puede mostrar"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "This PDF is older than the text."
+msgstr "Este PDF es anterior al texto."
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "This project has no files yet."
 msgstr "Este proyecto aún no tiene archivos."
@@ -1737,6 +2580,10 @@ msgstr "Este proyecto aún no tiene archivos."
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "This recording cannot be played here."
 msgstr "Esta grabación no se puede reproducir aquí."
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "This source has no PDF."
+msgstr "Esta fuente no tiene PDF."
 
 #: src/renderer/viewers/csv/FindBar.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -1752,12 +2599,17 @@ msgid "today, {time}"
 msgstr "hoy, {time}"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Undo"
 msgstr "Deshacer"
 
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "Undone"
 msgstr "Deshecho"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Unknown command {command}"
+msgstr "Comando {command} desconocido"
 
 #: src/renderer/viewers/index.ts
 msgid "Unknown kind"
@@ -1776,8 +2628,22 @@ msgid "Use the other version"
 msgstr "Usar la otra versión"
 
 #: src/renderer/viewers/csv/FilterBox.tsx
+#: src/renderer/viewers/manuscript/build.ts
 msgid "Value"
 msgstr "Valor"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Value {name}"
+msgstr "Valor {name}"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Value…"
+msgstr "Valor…"
+
+#: src/renderer/viewers/manuscript/CitePopup.tsx
+msgid "Values of your accepted claims"
+msgstr "Valores de tus afirmaciones aceptadas"
 
 #: src/renderer/viewers/index.ts
 msgid "Video"
@@ -1792,9 +2658,21 @@ msgstr "Vista"
 msgid "Welcome screen"
 msgstr "Pantalla de bienvenida"
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "What goes into the text"
+msgstr "Lo que entra en el texto"
+
 #: src/renderer/shell/ForYou.tsx
 msgid "What waits, what runs and what happened"
 msgstr "Lo que espera, lo que está en curso y lo que ha pasado"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Where is this used?"
+msgstr "¿Dónde se usa?"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Where this value comes from"
+msgstr "De dónde viene este valor"
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Whole words"
@@ -1817,21 +2695,57 @@ msgstr "Ajustar las líneas largas"
 msgid "Write a name."
 msgstr "Escribe un nombre."
 
+#: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+msgid "Writing"
+msgstr "Escritura"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "yes"
+msgstr "sí"
+
 #: src/renderer/views/files/when.ts
 msgid "yesterday, {time}"
 msgstr "ayer, {time}"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "You have not kept a figure yet. Keep one in a notebook."
+msgstr "Aún no has guardado una figura. Guarda una en un cuaderno."
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "You have not kept a table yet. Keep one in a notebook."
+msgstr "Aún no has guardado una tabla. Guarda una en un cuaderno."
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "You have not noted a passage yet. Select one in the reader."
+msgstr "Aún no has anotado un pasaje. Selecciona uno en el lector."
 
 #: src/renderer/views/files/questions.tsx
 msgid "You leave Files. It stays as it is, with its tabs and your place in the text."
 msgstr "Sales de Archivos. Todo queda como está, con sus pestañas y tu lugar en el texto."
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Your accepted claims have no value yet."
+msgstr "Tus afirmaciones aceptadas aún no tienen valores."
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Your changes are still here and have not been saved."
 msgstr "Tus cambios siguen aquí y no se han guardado."
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Your files were saved first. The PDF changes only if the build ends well."
+msgstr "Tus archivos se guardaron primero. El PDF cambia solo si la compilación termina bien."
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Your files, your sources and the agent's answers are not translated."
 msgstr "Tus archivos, tus fuentes y las respuestas del agente no se traducen."
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Your last changes are saved and built {quiet} s after you stop typing."
+msgstr "Tus últimos cambios se guardan y se compilan {quiet} s después de que dejas de escribir."
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Your library has no source yet."
+msgstr "Tu biblioteca aún no tiene fuentes."
 
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Your text is still here and has not been saved."
