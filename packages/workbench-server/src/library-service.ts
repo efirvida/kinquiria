@@ -5,7 +5,7 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { basename, delimiter, dirname, extname, join, resolve } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
@@ -108,7 +108,7 @@ import {
   sourcePdf,
 } from "./library-exclude.js";
 import { attachExistingKeyword, withLibraryManualKeywords } from "./library-keywords.js";
-import { narrow, ordered, rowFacts, themeRefs } from "./library-rows.js";
+import { narrow, ordered, retractionOf, rowFacts, themeRefs } from "./library-rows.js";
 import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./methods.js";
 import { personActorId } from "./person.js";
@@ -650,6 +650,21 @@ export function createLibraryService(options: LibraryServiceOptions) {
     return undefined;
   }
 
+  /** Every DOI and ISBN of the project's libraries, with the reference that has it (the first library in order wins). */
+  function identifiersHeld(): Map<string, string> {
+    const held = new Map<string, string>();
+    for (const location of pathState().path) {
+      if (!usable(location)) continue;
+      for (const { source } of loadLibraryState(location.root).sources)
+        for (const { scheme, value } of source.externalIds) {
+          if (!(IDENTIFIER_SCHEMES as readonly string[]).includes(scheme)) continue;
+          const key = `${scheme} ${identifierKey(scheme as IdentifierScheme, value)}`;
+          if (!held.has(key)) held.set(key, qualifyRef(location.id, source.id));
+        }
+    }
+    return held;
+  }
+
   /** The source a qualified reference names, in a library that can be opened. */
   function editable(qualifiedRef: string) {
     let ref: ReturnType<typeof parseQualifiedRef>;
@@ -1170,7 +1185,12 @@ export function createLibraryService(options: LibraryServiceOptions) {
       const manualByLibrary = new Map(
         libraries.map((l) => [l.location.id, manualKeywordsOf(l.location.root)]),
       );
-      const facts = new Map(libraries.map((l) => [l.location.id, rowFacts(l.catalog)]));
+      const facts = new Map(
+        libraries.map((l) => [
+          l.location.id,
+          rowFacts(l.catalog, (id) => filesOf(l.catalog, id).length),
+        ]),
+      );
       const themed = params.theme;
       const theme =
         themed === undefined
@@ -1215,6 +1235,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
             }),
             params.sort,
             facts,
+            { claims, libraryName: (id) => names.get(id) ?? id },
           ),
         ),
         { maxLimit: MAX_PAGE },
@@ -1257,6 +1278,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           return {
             ...row,
             ...(added === undefined ? {} : { added }),
+            ...(shown.authors.length === 0 ? {} : { authorCount: shown.authors.length }),
             ...(fact?.retracted.has(shown.sourceId) === true ? { retracted: true } : {}),
             ...(resting === undefined ? {} : { claims: resting }),
             citeKey: named[row.qualifiedRef]?.key ?? row.sourceId,
@@ -1285,9 +1307,11 @@ export function createLibraryService(options: LibraryServiceOptions) {
       const pages = versions.find((v) => v.pages !== undefined)?.pages;
       const publisher = versions.find((v) => v.publisher !== undefined)?.publisher;
       const entryType = versions.find((v) => v.entryType !== undefined)?.entryType;
-      const added = opened.catalog.state.imports.find(
+      const entered = opened.catalog.state.imports.find(
         (record) => record.id === source.provenance.importId,
-      )?.admittedAt;
+      );
+      const added = entered?.admittedAt;
+      const retraction = retractionOf(opened.catalog, source.id);
       const citedBy = citedByOf(opened.catalog, source.id);
       const { pageCount } = describeSource(opened.catalog.state.descriptors, source.id);
       return {
@@ -1316,6 +1340,8 @@ export function createLibraryService(options: LibraryServiceOptions) {
           ...descriptorFields(opened.catalog, source.id),
           workKind: source.workKind ?? "unknown",
           ...(added === undefined ? {} : { added }),
+          ...(entered === undefined ? {} : { importedFrom: entered.inputName }),
+          ...(retraction === undefined ? {} : { retraction }),
           ...(volume === undefined ? {} : { volume }),
           ...(pages === undefined ? {} : { pages }),
           ...(publisher === undefined ? {} : { publisher }),
@@ -1521,6 +1547,22 @@ export function createLibraryService(options: LibraryServiceOptions) {
         shareRoots();
         options.changed(manifest.id);
         return { id: manifest.id, name: manifest.name };
+      }),
+
+    inspect: (params: Methods["library.inspect"]["params"]) =>
+      domain((): Methods["library.inspect"]["result"] => {
+        const root = resolve(workspace, params.root);
+        const pdfs = readdirSync(root).some((name) => name.toLowerCase().endsWith(".pdf"));
+        const manifest = readLibraryManifest(root);
+        return manifest === undefined
+          ? { library: false, pdfs }
+          : {
+              library: true,
+              pdfs,
+              id: manifest.id,
+              name: manifest.name,
+              sourceCount: LibraryCatalog.open(root).state.sources.length,
+            };
       }),
 
     unregister: (params: Methods["library.unregister"]["params"]) =>
@@ -1756,7 +1798,24 @@ export function createLibraryService(options: LibraryServiceOptions) {
 
     /** The documents to review, one row each, waiting or promoted (S14). */
     importsList(): Methods["imports.list"]["result"] {
-      return { documents: inboxRecords(workspace).map(inboxRow) };
+      const records = inboxRecords(workspace);
+      const holders = records.some((record) => record.promotion === undefined)
+        ? identifiersHeld()
+        : new Map<string, string>();
+      return {
+        documents: records.map((record) => {
+          const row = inboxRow(record);
+          if (row.state !== "waiting") return row;
+          for (const scheme of IDENTIFIER_SCHEMES) {
+            const value = row.fields[scheme];
+            if (value === undefined || value.trim() === "") continue;
+            const qualifiedRef = holders.get(`${scheme} ${identifierKey(scheme, value)}`);
+            if (qualifiedRef !== undefined && qualifiedRef !== row.excludedFrom?.qualifiedRef)
+              return { ...row, heldBy: { scheme, qualifiedRef } };
+          }
+          return row;
+        }),
+      };
     },
 
     /** A person's edit of a waiting document. Validated here; nothing is written to a library. */

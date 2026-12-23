@@ -4,6 +4,7 @@
  */
 import { lstatSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
+import type { HttpClient } from "@kinquiria/discovery";
 import { importFolder, listImportFolder } from "@kinquiria/harness";
 import { loadCatalogState, MAX_ASSET_BYTES, sha256Bytes } from "@kinquiria/library";
 import { domain, MethodError, safeMessage } from "./errors.js";
@@ -12,6 +13,9 @@ import type { Methods, FolderImportTask as Task } from "./methods.js";
 
 type Preview = Methods["import.folder.preview"]["result"];
 type Counts = NonNullable<Task["progress"]>["counts"];
+
+/** The names of files that are not PDFs a result carries; `nonPdf` counts them all. */
+const MAX_LEFT_OUT = 200;
 
 const zero = (): Counts => ({
   identified: 0,
@@ -27,9 +31,16 @@ export interface ImportTasksOptions {
   readonly now: () => Date;
   readonly changed: (libraryId: string) => void;
   readonly emit: (task: Task) => void;
+  /** The client a DOI is looked up with; absent when the project has no network, and nothing is looked up. */
+  readonly http?: HttpClient;
   /** Resolves a library to its root and write policy; throws `not_found` itself. */
   readonly target: (libraryId: string) => { root: string; readOnly: boolean };
 }
+
+type Start = Methods["import.folder.start"]["params"];
+
+/** One lookup for each file the largest folder may hold (`listImportFolder` refuses more). */
+const MAX_LOOKUPS = 10_000;
 
 interface Entry {
   task: Task;
@@ -47,7 +58,11 @@ export function createImportTasks(options: ImportTasksOptions) {
     options.emit(entry.task);
   };
 
-  async function execute(entry: Entry, libraryId: string, root: string, folder: string) {
+  async function execute(
+    entry: Entry,
+    { libraryId, folder, lookupOnline }: Start,
+    root: string,
+  ): Promise<void> {
     if (entry.controller.signal.aborted) {
       publish(entry, { state: "cancelled" });
       return;
@@ -61,26 +76,28 @@ export function createImportTasks(options: ImportTasksOptions) {
         source: (path) => join(folder, path),
         now: options.now,
       });
+      /** The document each file waits as, by its path in the folder. */
+      const documentOf = new Map<string, string>();
       const report = await importFolder(
         {
           workspace: options.projectDir,
           libraryRoot: root,
           folder,
-          requestBudget: 0,
+          requestBudget: lookupOnline ? MAX_LOOKUPS : 0,
           personChosen: true,
         },
         {
           now: options.now,
           signal: entry.controller.signal,
-          // No network grant: GROBID is declared unavailable (so extraction degrades to the local
-          // PDF reader) and the HTTP client refuses, so neither can reach a host.
+          // GROBID is declared unavailable, so extraction degrades to the local PDF reader. Only the lookup of
+          // the DOIs the files say reaches a host, and only when it was asked for.
           // It also gives the event loop one turn per file: the reading is otherwise all microtasks,
           // so the progress events would only leave the server when the whole folder is done.
           post: async () => {
             await new Promise<void>((resolve) => setImmediate(resolve));
             return { status: 503, body: "" };
           },
-          http: {
+          http: (lookupOnline ? options.http : undefined) ?? {
             get: async () => {
               throw new Error("network not granted");
             },
@@ -92,7 +109,11 @@ export function createImportTasks(options: ImportTasksOptions) {
             const { done = 0, nonPdf = 0, counts = zero() } = entry.task.progress ?? {};
             publish(entry, { progress: { done, total, nonPdf, counts, current: { index, path } } });
           },
-          intake: review.intake,
+          intake: (file) => {
+            review.intake(file);
+            const kept = review.review.documents.at(-1);
+            if (kept !== undefined) documentOf.set(file.path, kept.id);
+          },
           onFile: ({ index, total, file, counts }) => {
             const nonPdf = entry.task.progress?.nonPdf ?? 0;
             publish(entry, { progress: { done: index, total, nonPdf, counts } });
@@ -106,11 +127,13 @@ export function createImportTasks(options: ImportTasksOptions) {
         result: {
           counts: report.counts,
           nonPdf: report.nonPdf,
+          leftOut: report.leftOut.slice(0, MAX_LEFT_OUT),
           cancelled: report.cancelled,
           files: report.files.map((f) => ({
             path: f.path,
             status: f.status,
             reason: f.reason,
+            ...(documentOf.has(f.path) ? { documentId: documentOf.get(f.path) ?? "" } : {}),
             ...(f.sourceId === undefined ? {} : { sourceId: f.sourceId }),
             ...(f.pendingId === undefined ? {} : { pendingId: f.pendingId }),
           })),
@@ -134,17 +157,20 @@ export function createImportTasks(options: ImportTasksOptions) {
           if (lstatSync(path).size > MAX_ASSET_BYTES) continue;
           if (known.has(sha256Bytes(readFileSync(path)))) alreadyKnown++;
         }
-        return { pdfs: pdfs.length, nonPdf: files.length - pdfs.length, alreadyKnown };
+        return {
+          pdfs: pdfs.length,
+          nonPdf: files.length - pdfs.length,
+          alreadyKnown,
+          online: options.http !== undefined,
+        };
       });
     },
 
-    start(params: { folder: string; libraryId: string; lookupOnline: boolean }): {
-      taskId: string;
-    } {
-      if (params.lookupOnline)
+    start(params: Start): { taskId: string } {
+      if (params.lookupOnline && options.http === undefined)
         throw new MethodError(
           "network_not_granted",
-          "this build has no network grant; online lookup is unavailable",
+          "the network is off for this project; online lookup is unavailable",
         );
       const { root, readOnly } = options.target(params.libraryId);
       if (readOnly)
@@ -162,9 +188,7 @@ export function createImportTasks(options: ImportTasksOptions) {
         controller: new AbortController(),
       } as { task: Task; controller: AbortController; done: Promise<void> };
       // One import at a time per library root; a second one waits and shows as queued.
-      const run = (chains.get(root) ?? Promise.resolve()).then(() =>
-        execute(entry, params.libraryId, root, params.folder),
-      );
+      const run = (chains.get(root) ?? Promise.resolve()).then(() => execute(entry, params, root));
       (entry as { done: Promise<void> }).done = run;
       chains.set(root, run);
       entries.set(id, entry);

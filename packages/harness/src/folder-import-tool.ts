@@ -91,7 +91,9 @@ export async function importFolder(
   if (
     !Number.isInteger(request.requestBudget) ||
     request.requestBudget < 0 ||
-    request.requestBudget > 300
+    request.requestBudget > 10_000 ||
+    // An agent spends at most 300 requests; a person who chose the folder may look up every file of it.
+    (request.requestBudget > 300 && request.personChosen !== true)
   ) {
     throw new Error("requestBudget must be an integer from 0 to 300");
   }

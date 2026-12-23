@@ -32,18 +32,20 @@ export async function mapsNaming(
   return found;
 }
 
-/** The files with a `\cite` of the reference, under its key or an alias of it. */
+/** The files with a `\cite` of a reference `cited` accepts, under its key or an alias of it. */
 export async function manuscriptsCiting(
   projectDir: string,
   scanner: ProjectScanner,
   keys: KeyMap,
-  qualifiedRef: string,
+  cited: (qualifiedRef: string) => boolean,
 ): Promise<string[]> {
   const found = new Set<string>();
   for (const path of (await scanner.scan()).files.manuscript) {
     const { places } = await collectCitations(projectDir, join(projectDir, ...path.split("/")));
-    for (const place of places)
-      if (resolveKey(keys, place.key) === qualifiedRef) found.add(place.file);
+    for (const place of places) {
+      const ref = resolveKey(keys, place.key);
+      if (ref !== undefined && cited(ref)) found.add(place.file);
+    }
   }
   return [...found].sort();
 }

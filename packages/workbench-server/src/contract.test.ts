@@ -841,6 +841,8 @@ test("every method's real response and every emitted event pass the protocol val
         });
         await exercise("library.create", { id: "scratch", name: "Scratch", root: "libs/scratch" });
         await exercise("library.register", { root: "libs/scratch" });
+        await exercise("library.inspect", { root: "libs/scratch" });
+        await exercise("library.uses", { libraryId: "thesis" });
         await exercise("library.copy", {
           qualifiedRef: "thesis:S-0001",
           targetLibraryId: "scratch",

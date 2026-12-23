@@ -268,6 +268,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
     target: library.importTarget,
+    ...(options.http === undefined ? {} : { http: options.http }),
   });
 
   const folderImport = createFolderImportActions({
@@ -915,7 +916,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.sources": async (params) =>
       library.sources(
         params,
-        params.includeClaims === true || params.usedInClaim === true
+        params.includeClaims === true || params.usedInClaim === true || params.sort?.by === "claims"
           ? new Map(
               [...(await ledger.claimsByReference(library.ledgers()))].map(([ref, claims]) => [
                 ref,
@@ -931,7 +932,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const [claims, maps, manuscripts] = await Promise.all([
         ledger.claimsOn(library.ledgers(), qualifiedRef),
         mapsNaming(options.projectDir, scanner, qualifiedRef),
-        manuscriptsCiting(options.projectDir, scanner, library.citable().keys, qualifiedRef),
+        manuscriptsCiting(
+          options.projectDir,
+          scanner,
+          library.citable().keys,
+          (ref) => ref === qualifiedRef,
+        ),
       ]);
       return { claims, maps, manuscripts };
     },
@@ -956,6 +962,19 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.path.save": (params) => library.savePath(params),
     "library.create": (params) => library.create(params),
     "library.register": (params) => library.register(params),
+    "library.inspect": (params) => library.inspect(params),
+    "library.uses": async ({ libraryId }) => {
+      const claims = await ledger.claimsByReference(
+        library.ledgers().filter(({ id }) => id === libraryId),
+      );
+      const citing = await manuscriptsCiting(
+        options.projectDir,
+        scanner,
+        library.citable().keys,
+        (ref) => ref.startsWith(`${libraryId}:`),
+      );
+      return { claims: new Set([...claims.values()].flat()).size, manuscripts: citing.length };
+    },
     "library.unregister": (params) => library.unregister(params),
     "library.rename": (params) => library.rename(params),
     "library.copy": (params) => library.copy(params),

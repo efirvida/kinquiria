@@ -3,7 +3,9 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { HttpClient } from "@kinquiria/discovery";
+import { LibraryCatalog } from "@kinquiria/library";
 import { seedLedger } from "./ledger-test-fixture.js";
+import { retractionOf } from "./library-rows.js";
 import { readSought } from "./reference-find.js";
 import { errorOf, withHarness } from "./test-support.js";
 
@@ -51,8 +53,18 @@ test("library.sources orders by a column both ways, and a row without the value 
     }
     const titles = (await call("library.sources", { sort: { by: "title", order: "asc" } })).rows;
     assert.match(titles[0]?.title ?? "", /^A/);
+    const files = (
+      await call("library.sources", { sort: { by: "files", order: "desc" } })
+    ).rows.map((row) => row.attachments.length);
+    assert.deepEqual(
+      files,
+      [...files].sort((a, b) => b - a),
+    );
+    const texts = (await call("library.sources", { sort: { by: "text", order: "desc" } })).rows;
+    const last = texts.findLastIndex((row) => row.searchable === "full_text");
+    assert.ok(texts.slice(0, last + 1).every((row) => row.searchable === "full_text"));
     assert.equal(
-      errorOf(await raw("library.sources", { sort: { by: "venue", order: "asc" } })).code,
+      errorOf(await raw("library.sources", { sort: { by: "publisher", order: "asc" } })).code,
       "invalid_params",
     );
   }));
@@ -221,4 +233,67 @@ test("library.reference.add makes the reference, refuses a second one and leaves
     );
     const { documents } = await call("imports.list", {});
     assert.equal(documents.filter((document) => document.state === "waiting").length, 0);
+  }));
+
+test("library.source says which file a reference came from, and what the sources state about a retraction", () =>
+  withHarness(async ({ call, fixture }) => {
+    const { metadata } = await call("library.source", { qualifiedRef: "thesis:S-0001" });
+    assert.ok((metadata.importedFrom ?? "").length > 0);
+    assert.equal(metadata.retraction, undefined, "no source was asked");
+    const catalog = LibraryCatalog.open(fixture.thesisRoot);
+    const stated = (provider: string, retracted: boolean, asOf: string) =>
+      ({ sourceId: "S-0001", provider, asOf, fields: { retracted } }) as never;
+    const withStatements = (...descriptors: never[]) =>
+      retractionOf({ state: { ...catalog.state, descriptors } } as never, "S-0001");
+    assert.deepEqual(withStatements(stated("crossref", false, "2026-12-20")), {
+      reported: false,
+      by: ["crossref"],
+      asOf: "2026-12-20",
+    });
+    // One source that reports it is enough, and only that one is named.
+    assert.deepEqual(
+      withStatements(
+        stated("openalex", false, "2026-12-21"),
+        stated("crossref", true, "2026-12-20"),
+      ),
+      { reported: true, by: ["crossref"], asOf: "2026-12-20" },
+    );
+  }));
+
+test("imports.list names the reference that already has the identifier of a waiting document", () =>
+  withHarness(async ({ call, fixture }) => {
+    const { metadata, qualifiedRef } = await call("library.source", {
+      qualifiedRef: "thesis:S-0001",
+    });
+    const doi = metadata.identifiers.find(({ scheme }) => scheme === "doi")?.value;
+    assert.ok(doi);
+    writeFileSync(
+      join(fixture.projectDir, "held.bib"),
+      `@article{held, title={The same work}, doi={${doi}}, year={2020}}
+@article{other, title={Another work}, doi={10.5555/another.1}, year={2020}}`,
+    );
+    await call("library.importFile", { path: "held.bib", libraryId: "thesis" });
+    const { documents } = await call("imports.list", {});
+    const of = (title: string) => documents.find((row) => row.fields.title === title);
+    assert.deepEqual(of("The same work")?.heldBy, { scheme: "doi", qualifiedRef });
+    assert.equal(of("Another work")?.heldBy, undefined);
+  }));
+
+test("library.inspect says what a folder holds, and library.uses what rests on a library", () =>
+  withHarness(async ({ call, raw, fixture }) => {
+    const found = await call("library.inspect", { root: fixture.thesisRoot });
+    assert.deepEqual([found.library, found.id, found.sourceCount], [true, "thesis", 12]);
+    assert.deepEqual(await call("library.inspect", { root: "papers" }), {
+      library: false,
+      pdfs: true,
+    });
+    assert.ok(errorOf(await raw("library.inspect", { root: "nowhere" })).code);
+    assert.deepEqual(await call("library.uses", { libraryId: "thesis" }), {
+      claims: 0,
+      // The project's own paper cites one of its references.
+      manuscripts: 1,
+    });
+    await seedLedger(fixture.thesisRoot);
+    assert.ok((await call("library.uses", { libraryId: "thesis" })).claims > 1);
+    assert.equal((await call("library.uses", { libraryId: "lab-shared" })).claims, 0);
   }));

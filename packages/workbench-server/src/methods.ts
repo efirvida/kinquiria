@@ -177,6 +177,8 @@ const inboxDocument = object(
     /** The entry's key in its .bib file; a PDF has none. */
     entryKey: nonEmpty(),
     identifiedBy: object({ scheme: nonEmpty(), value: nonEmpty() }),
+    /** A reference of the project's libraries that already has the DOI or ISBN of this waiting document. */
+    heldBy: object({ scheme: oneOf(["doi", "isbn"]), qualifiedRef: nonEmpty() }),
     /** Set when the document is a library reference a person excluded: promoting it into that library restores it. */
     excludedFrom: object(
       {
@@ -238,6 +240,8 @@ const sourceRow = object(
     /** How many claims rest on the reference; present when it was asked for (`includeClaims`) and there are some. */
     claims: int(),
     firstAuthor: str(),
+    /** How many authors the reference states. */
+    authorCount: int(),
     year: int(),
     venue: str(),
     importedFrom: str(),
@@ -332,6 +336,10 @@ const sourceDetail = object({
       /** The kind of work (`unknown` when none is recorded) and the day the source entered the library. */
       workKind: nonEmpty(),
       added: str(),
+      /** The file or the source it came from when it entered the library. */
+      importedFrom: str(),
+      /** What the sources state about a retraction; absent when none stated anything. */
+      retraction: object({ reported: bool(), by: array(nonEmpty()), asOf: str() }),
       volume: str(),
       pages: str(),
       publisher: str(),
@@ -386,11 +394,14 @@ const folderImportTask = object(
     result: object({
       counts,
       nonPdf: int(),
+      /** The first of them, by path inside the folder. */
+      leftOut: array(nonEmpty()),
       cancelled: bool(),
       files: array(
         object(
           { path: str(), status: importStatus, reason: str() },
-          { sourceId: str(), pendingId: str() },
+          /** `documentId`: the document to review the file waits as. */
+          { sourceId: str(), pendingId: str(), documentId: nonEmpty() },
         ),
       ),
     }),
@@ -1605,7 +1616,18 @@ export const METHODS = {
         notEnriched: bool(),
         /** Without it, the rows keep the order of the path and of each library. A row without the value is last. */
         sort: object({
-          by: oneOf(["title", "author", "year", "citedBy", "added"]),
+          by: oneOf([
+            "title",
+            "author",
+            "year",
+            "venue",
+            "text",
+            "library",
+            "citedBy",
+            "claims",
+            "files",
+            "added",
+          ]),
           order: oneOf(["asc", "desc"]),
         }),
       },
@@ -1733,6 +1755,19 @@ export const METHODS = {
     params: object({ root: nonEmpty() }),
     result: object({ id: nonEmpty(), name: str() }),
   },
+  /** What a folder a person chose holds: a library that can be added, or PDFs without one. Nothing is written. */
+  "library.inspect": {
+    params: object({ root: nonEmpty() }),
+    result: object(
+      { library: bool(), pdfs: bool() },
+      { id: nonEmpty(), name: str(), sourceCount: int() },
+    ),
+  },
+  /** How much of the project rests on a library: the claims and the manuscripts that cite its references. */
+  "library.uses": {
+    params: object({ libraryId }),
+    result: object({ claims: int(), manuscripts: int() }),
+  },
   "library.unregister": {
     params: object({ id: nonEmpty() }),
     result: object({ id: nonEmpty() }),
@@ -1758,7 +1793,8 @@ export const METHODS = {
   },
   "import.folder.preview": {
     params: object({ folder: nonEmpty(), libraryId }),
-    result: object({ pdfs: int(), nonPdf: int(), alreadyKnown: int() }),
+    /** `online`: whether the DOIs the files say can be looked up. */
+    result: object({ pdfs: int(), nonPdf: int(), alreadyKnown: int(), online: bool() }),
   },
   "import.folder.start": {
     params: object({ folder: nonEmpty(), libraryId, lookupOnline: bool() }),

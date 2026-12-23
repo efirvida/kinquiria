@@ -12,9 +12,14 @@ export interface RowFacts {
   readonly added: ReadonlyMap<string, string>;
   readonly retracted: ReadonlySet<string>;
   readonly enriched: ReadonlySet<string>;
+  /** How many files each source has. */
+  files(sourceId: string): number;
 }
 
-export function rowFacts(catalog: LibraryCatalog): RowFacts {
+export function rowFacts(
+  catalog: LibraryCatalog,
+  files: (sourceId: string) => number = () => 0,
+): RowFacts {
   const { state } = catalog;
   const admitted = new Map(state.imports.map((record) => [record.id, record.admittedAt]));
   return {
@@ -32,6 +37,29 @@ export function rowFacts(catalog: LibraryCatalog): RowFacts {
         .filter((record) => record.status === "enriched")
         .map((record) => record.sourceId),
     ),
+    files,
+  };
+}
+
+/** What the sources state about a retraction: reported when one says so; absent when none was asked about it. */
+export function retractionOf(
+  catalog: LibraryCatalog,
+  sourceId: string,
+): { reported: boolean; by: string[]; asOf: string } | undefined {
+  const stated = catalog.state.descriptors.filter(
+    (record) => record.sourceId === sourceId && record.fields.retracted !== undefined,
+  );
+  if (stated.length === 0) return undefined;
+  const reported = stated.some((record) => record.fields.retracted === true);
+  const saying = stated.filter((record) => record.fields.retracted === reported);
+  return {
+    reported,
+    by: [...new Set(saying.map((record) => record.provider))].sort(),
+    asOf:
+      saying
+        .map((record) => record.asOf)
+        .sort()
+        .at(-1) ?? "",
   };
 }
 
@@ -77,11 +105,19 @@ export function narrow(
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
+const TEXT_ORDER = { not_indexed: 0, abstract_only: 1, full_text: 2 } as const;
+
+interface OrderFacts {
+  readonly claims: ReadonlyMap<string, number>;
+  libraryName(libraryId: string): string;
+}
+
 /** Ordered by one column. A row that does not state the value is last, whichever the direction. */
 export function ordered(
   views: readonly SourceView[],
   sort: Params["sort"],
   facts: ReadonlyMap<string, RowFacts>,
+  { claims, libraryName }: OrderFacts,
 ): readonly SourceView[] {
   if (sort === undefined) return views;
   const valueIn = (view: SourceView): string | number | undefined => {
@@ -94,6 +130,16 @@ export function ordered(
         return view.year;
       case "citedBy":
         return view.citations;
+      case "venue":
+        return view.venue;
+      case "text":
+        return TEXT_ORDER[view.searchable];
+      case "library":
+        return libraryName(view.libraryId);
+      case "claims":
+        return claims.get(view.qualifiedRef);
+      case "files":
+        return facts.get(view.libraryId)?.files(view.sourceId) || undefined;
       case "added":
         return facts.get(view.libraryId)?.added.get(view.sourceId);
     }
