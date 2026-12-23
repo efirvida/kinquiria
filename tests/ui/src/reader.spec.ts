@@ -101,16 +101,16 @@ test("reader: open, text layer, zoom, go to page, search", async ({ page, app })
   await expect(page.getByRole("status").filter({ hasText: "No matches" })).toBeVisible();
 });
 
-test("reader: a PDF is a tab of the Library, after Import: side panel, close returns, two PDFs, reload", async ({ page, app }) => {
+test("reader: a PDF is a tab of the Library, after its pages: side panel, close returns, two PDFs, reload", async ({ page, app }) => {
   await start(page, app);
   const second = join(app.fixture.projectDir, "papers", "second.pdf");
   copyFileSync(TINY, second);
   const views = page.getByRole("tablist", { name: "Library views" });
   const href = (name: string) => `#/reader?path=${encodeURIComponent(`papers/${name}`)}`;
 
-  // The Library stays around the PDF: its side panel, its views strip with the PDF's tab after Import, and the reader's dock.
+  // The Library stays around the PDF: its side panel, its views strip with the PDF's tab after its pages, and the reader's dock.
   await expect(page.getByRole("complementary", { name: "Library side panel" })).toBeVisible();
-  await expect(views.getByRole("tab")).toHaveText(["References", "Bibliometrics", "Libraries", "Import", /^okonkwo-2019/]);
+  await expect(views.getByRole("tab")).toHaveText(["References", "Bibliometrics", /^okonkwo-2019/]);
   const tab = views.getByRole("tab", { name: /^okonkwo-2019/ });
   await expect(tab).toHaveAttribute("aria-selected", "true");
   await expect(tab.getByRole("img", { name: "Close okonkwo-2019" })).toBeVisible();
@@ -128,11 +128,11 @@ test("reader: a PDF is a tab of the Library, after Import: side panel, close ret
   // A second PDF is a second tab; the first one stays, and both survive a reload.
   await page.evaluate((hash) => { window.location.hash = hash; }, href("second.pdf"));
   await expect(page.getByRole("article", { name: "Page 1 of second" })).toBeVisible();
-  await expect(views.getByRole("tab")).toHaveText(["References", "Bibliometrics", "Libraries", "Import", /^okonkwo-2019/, /^second/]);
+  await expect(views.getByRole("tab")).toHaveText(["References", "Bibliometrics", /^okonkwo-2019/, /^second/]);
   await expect(views.getByRole("tab", { name: /^second/ })).toHaveAttribute("aria-selected", "true");
   await page.reload();
   await expect(page.getByRole("article", { name: "Page 1 of second" })).toBeVisible();
-  await expect(views.getByRole("tab")).toHaveText(["References", "Bibliometrics", "Libraries", "Import", /^okonkwo-2019/, /^second/]);
+  await expect(views.getByRole("tab")).toHaveText(["References", "Bibliometrics", /^okonkwo-2019/, /^second/]);
 
   // The other tab is a link back to its PDF.
   await views.getByRole("tab", { name: /^okonkwo-2019/ }).click();
@@ -145,7 +145,7 @@ test("reader: a PDF is a tab of the Library, after Import: side panel, close ret
   await expect(page.getByRole("article", { name: "Page 1 of second" })).toBeVisible();
   await views.getByRole("img", { name: "Close second" }).click();
   await expect(page).toHaveURL(/#\/library\/bibliometrics$/);
-  await expect(views.getByRole("tab")).toHaveText(["References", "Bibliometrics", "Libraries", "Import", /^okonkwo-2019/]);
+  await expect(views.getByRole("tab")).toHaveText(["References", "Bibliometrics", /^okonkwo-2019/]);
   await expect(views.getByRole("tab", { name: "Bibliometrics" })).toHaveAttribute("aria-selected", "true");
 });
 
@@ -409,8 +409,7 @@ test("reader: a library reference opens from Open PDF and from a double click, a
 
   // The button: the dock's Open PDF is a link to the reader on that reference.
   await line.click();
-  const block = page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("region", { name: "Full text" });
-  const open = block.getByRole("link", { name: "Open PDF" });
+  const open = page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("link", { name: "Open PDF" });
   await expect(open).not.toHaveAttribute("aria-disabled", "true");
   await expect(open).toHaveAttribute("href", new RegExp(`^#/reader\\?ref=${encodeURIComponent(row.qualifiedRef).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
   await open.click();

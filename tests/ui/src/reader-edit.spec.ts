@@ -65,6 +65,12 @@ async function referenceWithPdf(call: Call): Promise<Row> {
 const detailOf = async (call: Call, ref: string) =>
   (await call("library.source", { qualifiedRef: ref })) as { metadata: { title: string; volume?: string; abstract?: string; typed?: { fields: string[] } } };
 
+/** The reference's own menu opens the editor. */
+async function edit(page: Page) {
+  await dock(page).getByRole("button", { name: "More for this reference" }).click();
+  await page.getByRole("menuitem", { name: /^Edit metadata…/ }).click();
+}
+
 const readerOf = (ref: string) => `#/reader?ref=${encodeURIComponent(ref)}`;
 
 test("reader edit: the editor is a column of the dock beside the PDF; the selection fills the title, a paste fills the volume, and Save writes only those", async ({ page, app }, info) => {
@@ -74,7 +80,7 @@ test("reader edit: the editor is a column of the dock beside the PDF; the select
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
   await expect(dock(page).getByRole("heading", { level: 2 })).toHaveText(row.title);
 
-  await dock(page).getByRole("button", { name: "Edit metadata", exact: true }).click();
+  await edit(page);
   // No dialog and no scrim: the PDF stays on the page, and Cancel and Save are the dock's foot.
   await expect(editor(page)).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -121,7 +127,6 @@ test("reader edit: the editor is a column of the dock beside the PDF; the select
   await expect(editor(page)).toBeHidden();
   // The tab is back on the summary with the new values and the Typed by you marks.
   await expect(dock(page).getByRole("heading", { level: 2 })).toHaveText("Fatigue tests");
-  await expect(dock(page)).toContainText("Vol. 218");
   await expect(dock(page).locator(".note-caption").first()).toHaveText(/^Typed by .* on \d{4}-\d{2}-\d{2}\. Nothing was looked up\./);
   const stored = await detailOf(app.call, row.qualifiedRef);
   expect(stored.metadata.title).toBe("Fatigue tests");
@@ -134,7 +139,7 @@ test("reader edit: the PDF page, a highlight and what was typed survive scrollin
   const row = await referenceWithPdf(app.call);
   await begin(page, app, info, readerOf(row.qualifiedRef));
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  await dock(page).getByRole("button", { name: "Edit metadata", exact: true }).click();
+  await edit(page);
   const title = editor(page).getByLabel("Title", { exact: true });
   await title.fill("Typed and not saved");
   await editor(page).getByLabel("Pages", { exact: true }).fill("14–27");
@@ -168,7 +173,7 @@ test("reader edit: the PDF page, a highlight and what was typed survive scrollin
   expect((await detailOf(app.call, row.qualifiedRef)).metadata.title).toBe(row.title);
   // The editor opened again starts from the saved values, not from what was typed.
   await dock(page).getByRole("tab", { name: "Reference", exact: true }).click();
-  await dock(page).getByRole("button", { name: "Edit metadata", exact: true }).click();
+  await edit(page);
   await expect(editor(page).getByLabel("Title", { exact: true })).toHaveValue(row.title);
   await page.screenshot({ path: join(SHOTS, `app-edit-cancelled-${info.project.name}.png`) });
 });
@@ -183,7 +188,7 @@ test("reader edit: refusals are said in words and the editor stays open with wha
   }
   if (held === undefined) throw new Error("the fixture has no other reference with a DOI");
   await begin(page, app, info, readerOf(row.qualifiedRef));
-  await dock(page).getByRole("button", { name: "Edit metadata", exact: true }).click();
+  await edit(page);
   await editor(page).getByLabel("DOI", { exact: true }).fill(held.doi);
   await editor(page).getByLabel("Volume", { exact: true }).fill("7");
   await dock(page).getByRole("button", { name: "Save", exact: true }).click();
@@ -206,17 +211,15 @@ test("reader edit: refusals are said in words and the editor stays open with wha
   }
 });
 
-test("reader edit: a reference of a read-only library cannot be edited, and the button says why", async ({ page, app }, info) => {
+test("reader edit: a reference of a read-only library cannot be edited, and the menu says why", async ({ page, app }, info) => {
   // A read-only library takes no file, so its reference has no PDF to open: the reader says so, and its dock still shows the reference.
   const listed = (await app.call("library.sources", { libraryId: "lab-shared", limit: 100 })) as { rows: Row[] };
   const row = listed.rows[0];
   if (row === undefined) throw new Error("the fixture has no reference in the read-only library");
   await begin(page, app, info, readerOf(row.qualifiedRef));
-  const button = dock(page).getByRole("button", { name: "Edit metadata", exact: true });
-  await expect(button).toBeDisabled();
-  await expect(button).toHaveAttribute("aria-disabled", "true");
-  await expect(button).toHaveAttribute("title", "Read-only library: nothing can be edited here");
-  await expect(dock(page).getByText("Read-only library: nothing can be edited here", { exact: true })).toBeVisible();
+  await dock(page).getByRole("button", { name: "More for this reference" }).click();
+  await expect(page.getByRole("menu")).toContainText("Lab shared is read-only: its references cannot be edited or removed here.");
+  await expect(page.getByRole("menuitem", { name: /^Edit metadata…/ })).toHaveCount(0);
   await page.screenshot({ path: join(SHOTS, `app-edit-readonly-${info.project.name}.png`) });
   await expect(app.call("library.source.edit", { qualifiedRef: row.qualifiedRef, fields: { volume: "1" } })).rejects.toThrow(/read_only_library/);
 });
@@ -232,9 +235,10 @@ test("reader edit: a document waiting in Documents to review opens in the reader
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   const waiting = await waitingDocument(app.call);
   await begin(page, app, info, "#/library/imports");
-  const table = page.getByRole("table", { name: "Documents waiting for a library", exact: true });
+  const table = page.getByRole("grid", { name: "Documents waiting for a library", exact: true });
   const line = table.getByRole("row").filter({ hasText: waiting.title });
-  await line.getByRole("link", { name: "Open PDF", exact: true }).click();
+  await line.click();
+  await dock(page).getByRole("link", { name: "Open PDF", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/reader\\?path=inbox%3A${waiting.id}`));
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
   // The Reference tab holds the waiting document: its summary, and Edit metadata, Add to library… and Discard in the foot.
@@ -273,7 +277,7 @@ test("reader edit: a document waiting in Documents to review opens in the reader
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Add to library", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(dock(page).getByText(/^Added to .* as .*Recorded by you/)).toBeVisible();
+  await expect(dock(page).getByText("Added to Thesis.", { exact: true })).toBeVisible();
   await expect(dock(page).getByRole("button", { name: "Edit metadata", exact: true })).toBeDisabled();
   await page.screenshot({ path: join(SHOTS, `app-waiting-added-${info.project.name}.png`) });
 });

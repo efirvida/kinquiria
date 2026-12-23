@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { writeSessionConstraints } from "../../../packages/harness/dist/index.js";
-import { openApp, startLibraryApp, test } from "./library-app.ts";
+import { openApp, startLibraryApp, test, openSavedSearches } from "./library-app.ts";
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
 
@@ -164,6 +164,7 @@ test("a saved search re-run shows its own strip and can be cancelled", async ({ 
   try {
     await app.call("discover.saved.save", { name: "bonded joints · fatigue", query: '"mesh"', providers: ["openalex", "crossref"] });
     await openApp(page, app, "#/discover");
+    await openSavedSearches(page);
     await page.getByRole("list", { name: "Saved searches", exact: true }).getByRole("button", { name: /^bonded joints/ }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Re-running “bonded joints · fatigue”" })).toBeVisible();
     // The strip sits under the builder, which is shown while the saved search runs (discover.html #progress-saved).

@@ -2,7 +2,7 @@ import { copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
-import { openApp, seedDiscover, startLibraryApp, test, token, watch } from "./library-app.ts";
+import { openApp, seedDiscover, startLibraryApp, test, token, watch, openSavedSearches } from "./library-app.ts";
 
 const mode = (page: Page, name: string) => page.getByRole("tablist", { name: "How to search" }).getByRole("tab", { name: new RegExp(`^${name}`) });
 const rows = (page: Page, sources = false) => page.getByRole("table", { name: sources ? "Expansion candidates" : "Search results", exact: true }).getByRole("row");
@@ -203,6 +203,7 @@ test("J5 Saved searches: activate, rerun changed canned results and see only dis
     // Known owner question: the UI has no save affordance. Only creation uses the protocol.
     await app.call("discover.saved.save", { name: "Journey saved", query: '"mesh"', providers: ["openalex"] });
     await openApp(page, app, "#/discover");
+    await openSavedSearches(page);
     const saved = page.getByRole("list", { name: "Saved searches", exact: true }).getByRole("button", { name: /^Journey saved/ });
     await saved.click();
     await expect(mode(page, "Build the query")).toHaveAttribute("aria-selected", "true");
@@ -214,6 +215,7 @@ test("J5 Saved searches: activate, rerun changed canned results and see only dis
     await expect(page.getByRole("table", { name: "Search results", exact: true })).toContainText("Journey paper 102");
     await expect(saved).toContainText("1 new");
     await page.reload();
+    await openSavedSearches(page);
     await expect(saved).toContainText("1 new");
   } finally { await app.close(); }
 });
@@ -275,6 +277,7 @@ test("J7 rate limit and missing key appear in coverage instead of masquerading a
   try {
     await app.call("discover.saved.save", { name: "Coverage journey", query: '"mesh"', providers: ["openalex", "scopus"] });
     await openApp(page, app, "#/discover");
+    await openSavedSearches(page);
     await page.getByRole("button", { name: /^Coverage journey/ }).click();
     await expect(mode(page, "Build the query")).toHaveAttribute("aria-selected", "true", { timeout: 20_000 });
     const coverage = page.getByRole("list", { name: "Provider status", exact: true });
