@@ -12,7 +12,7 @@ Discover has four modes with a page each, and the form stays above the results. 
 
 ## Decision
 
-1. **One question, "What do you want to find?", and three ways to start:** *A question*, *Build a search*, *Works I have*. *Citations* and *From sources* become one: works that cite them, works they cite, or both.
+1. **One question, "What do you want to find?", and three ways to start:** *A question*, *Works I have*, *Build a search*, in this order: the agent first, then from references, and last the most advanced, by hand (owner, 2026-12-23). *Citations* and *From sources* become one: works that cite them, works they cite, or both.
 2. **Years, sources and limits are one line** that opens; in *Build a search* it is open from the start.
    **An expert builds the search by hand, with no agent** (owner, 2026-12-23: the first version had lost this). *Build a search* has:
    - rows of alternatives joined by *and* or *or*, and a row to leave out;

@@ -71,10 +71,15 @@
     <main class="main lit-main" aria-label="Discover">
       <section class="lit-start" id="start" aria-label="New search" hidden>
         <h1>What do you want to find?</h1>
-        <div class="seg" role="group" aria-label="Start from"><button type="button" aria-pressed="true" data-k="question">A question</button><button type="button" aria-pressed="false" data-k="words">Build a search</button><button type="button" aria-pressed="false" data-k="works">Works I have</button></div>
+        <div class="seg" role="group" aria-label="Start from"><button type="button" aria-pressed="true" data-k="question">A question</button><button type="button" aria-pressed="false" data-k="works">Works I have</button><button type="button" aria-pressed="false" data-k="words">Build a search</button></div>
         <div class="lit-mode" data-mode="question">
           <textarea class="textarea" aria-label="Your question" rows="3">Which fatigue models are validated for bonded composite joints under variable-amplitude loading?</textarea>
           <p class="meta">The agent writes the searches, runs them and suggests which works are relevant. You decide.</p>
+        </div>
+        <div class="lit-mode" data-mode="works" hidden>
+          <div class="lit-works"><button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis · 214 works <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><button class="btn btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Use a .bib or PDFs…</button></div>
+          <div class="seg" role="group" aria-label="Direction"><button type="button" aria-pressed="true" data-k="citing">Works that cite them</button><button type="button" aria-pressed="false" data-k="cited">Works they cite</button><button type="button" aria-pressed="false" data-k="both">Both</button></div>
+          <p class="meta">10 of the 214 works have no DOI and cannot be asked about.</p>
         </div>
         <div class="lit-mode" data-mode="words" hidden>
           <p class="meta">You write the search and it runs as you write it. No agent takes part.</p>
@@ -82,11 +87,6 @@
           <div class="qb-foot"><button class="btn btn-sm" type="button" id="qb-add"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a concept</button><button class="btn btn-sm" type="button" id="qb-not"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg>Leave out…</button><span class="grow"></span><label class="save-watch"><input type="checkbox" id="qb-syn" checked> Add the synonyms of my vocabulary</label></div>
           <div class="qb-text"><label class="field-label" for="qb-q">The search as text</label><textarea class="textarea" id="qb-q" rows="4" spellcheck="false" aria-describedby="qb-say"></textarea>
           <p class="meta" id="qb-say" role="status"></p></div>
-        </div>
-        <div class="lit-mode" data-mode="works" hidden>
-          <div class="lit-works"><button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis · 214 works <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><button class="btn btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Use a .bib or PDFs…</button></div>
-          <div class="seg" role="group" aria-label="Direction"><button type="button" aria-pressed="true" data-k="citing">Works that cite them</button><button type="button" aria-pressed="false" data-k="cited">Works they cite</button><button type="button" aria-pressed="false" data-k="both">Both</button></div>
-          <p class="meta">10 of the 214 works have no DOI and cannot be asked about.</p>
         </div>
         <div class="lit-opts" id="opts" role="group" aria-label="Years, sources and limits" hidden>
           <div class="lo-row"><span class="field-label" id="lo-y">Years</span><div class="lo-in"><select class="select" aria-label="From year"><option>2026</option><option>2025</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option><option>2019</option><option>2018</option><option>2017</option><option>2016</option><option selected>2015</option><option>2014</option><option>2013</option><option>2012</option><option>2011</option><option>2010</option><option>2009</option><option>2008</option><option>2007</option><option>2006</option><option>2005</option><option>2004</option><option>2003</option><option>2002</option><option>2001</option><option>2000</option><option>1999</option><option>1998</option><option>1997</option><option>1996</option><option>1995</option><option>1994</option><option>1993</option><option>1992</option><option>1991</option><option>1990</option></select><span>to</span><select class="select" aria-label="To year"><option selected>2026</option><option>2025</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option><option>2019</option><option>2018</option><option>2017</option><option>2016</option><option>2015</option><option>2014</option><option>2013</option><option>2012</option><option>2011</option><option>2010</option><option>2009</option><option>2008</option><option>2007</option><option>2006</option><option>2005</option><option>2004</option><option>2003</option><option>2002</option><option>2001</option><option>2000</option><option>1999</option><option>1998</option><option>1997</option><option>1996</option><option>1995</option><option>1994</option><option>1993</option><option>1992</option><option>1991</option><option>1990</option></select></div></div>
