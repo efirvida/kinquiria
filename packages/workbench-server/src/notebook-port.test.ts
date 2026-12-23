@@ -11,6 +11,11 @@ import { createNotebookPort, textOfOutputs } from "./notebook-port.js";
 
 const PATH = "analysis/coupons.ipynb";
 
+const files = {
+  via: "python-audit-hook" as const,
+  entries: [{ path: "data/coupons.csv", role: "read" as const, bytes: 1200 }],
+};
+
 /** Two code cells (only the first carries an id) and a markdown cell, so both addresses are exercised. */
 const notebookFile = () => ({
   nbformat: 4,
@@ -52,6 +57,7 @@ before(() => {
     async *run(): AsyncIterable<NbOutput> {
       yield { output_type: "stream", name: "stdout", text: "ok\n" };
     },
+    lastRun: () => ({ wallSeconds: 0.2, cpuSeconds: 0.1, peakRssKb: 4096, files }),
   };
   port = createNotebookPort(
     createNotebookService({
@@ -100,6 +106,14 @@ describe("the notebook port", () => {
       cells: { outputs?: { text?: string }[] }[];
     };
     assert.equal(file.cells[1]?.outputs?.[0]?.text, "ok\n");
+  });
+
+  it("keeps the files the run read and wrote with the run's record in the cell", async () => {
+    await port.run({ path: PATH, cellIndex: 1 });
+    const file = JSON.parse(readFileSync(join(dir, PATH), "utf8")) as {
+      cells: { metadata: { kinquiria?: { run?: { files?: unknown } } } }[];
+    };
+    assert.deepEqual(file.cells[1]?.metadata.kinquiria?.run?.files, files);
   });
 
   it("names what a run printed, returned and raised as text, and a figure as a figure", () => {

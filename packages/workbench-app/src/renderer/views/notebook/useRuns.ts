@@ -106,11 +106,12 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
     if (inputAsked(table.current, runId, cellId, { prompt, password })) render();
   });
 
-  useEvent("notebook.run.done", ({ runId, status, executionCount, usage }) => {
+  useEvent("notebook.run.done", ({ runId, status, executionCount, usage, files }) => {
     if (usage !== undefined)
       reports.current.set(runId, {
         ...(executionCount === undefined ? {} : { executionCount }),
         usage,
+        ...(files === undefined ? {} : { files }),
       });
     const entry = runDone(table.current, runId, status);
     if (entry) finish(entry, status);

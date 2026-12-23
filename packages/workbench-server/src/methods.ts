@@ -2557,6 +2557,19 @@ export const EVENTS = {
     {
       executionCount: int(),
       usage: object({ wallSeconds: num(), cpuSeconds: num(), peakRssKb: num() }),
+      // The project files the run opened, when its kernel can say (ADR-0043); `via` says how they were seen.
+      files: object(
+        {
+          via: lit("python-audit-hook"),
+          entries: array(
+            object(
+              { path: nonEmpty(), role: oneOf(["read", "written"]) },
+              { bytes: int(), mtime: str() },
+            ),
+          ),
+        },
+        { dropped: int() },
+      ),
     },
   ),
   "agent.item": object({ ...sessionRef, item: agentItem }),

@@ -196,19 +196,119 @@ def inspect_value(name, namespace):
     except Exception as exc:
         out["text"] = "could not be shown: " + type(exc).__name__
     return Payload(out)
+
+
+# --- the files a run opens (ADR-0043) -----------------------------------------------------------------------
+# Python's own `open` events (PEP 578) in this process. Files a subprocess or native code opens are not seen;
+# the record says so (`via`). Only paths inside the project are kept, and never the interpreter's own folders.
+
+import os
+import site
+import sysconfig
+from datetime import datetime, timezone
+
+MAX_FILES = 100
+WRITES = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
+ROOT = ""
+SKIPPED = ()
+RECORD = {"on": False, "busy": False, "seen": {}, "dropped": 0}
+
+
+def inside(path, folder):
+    return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
+
+
+def note(role, raw):
+    """Keep `raw` if it is a project file; the same file is listed once per role."""
+    if isinstance(raw, int):
+        return
+    try:
+        path = os.path.realpath(os.fsdecode(raw))
+    except (TypeError, ValueError):
+        return
+    if not inside(path, ROOT) or "__pycache__" in path.split(os.sep) or any(inside(path, folder) for folder in SKIPPED):
+        return
+    key = (role, os.path.relpath(path, ROOT).replace(os.sep, "/"))
+    seen = RECORD["seen"]
+    if key in seen:
+        return
+    if len(seen) >= MAX_FILES:
+        RECORD["dropped"] += 1
+        return
+    seen[key] = None
+
+
+def audit(event, args):
+    if not RECORD["on"] or RECORD["busy"]:
+        return
+    RECORD["busy"] = True
+    try:
+        if event == "open":
+            path, mode, flags = args[0], args[1], args[2]
+            if isinstance(flags, int):
+                written = bool(flags & WRITES)
+            else:
+                written = any(letter in (mode or "") for letter in "wax+")
+            note("written" if written else "read", path)
+        elif event == "os.rename":
+            note("written", args[1])
+    except Exception:
+        pass
+    finally:
+        RECORD["busy"] = False
+
+
+def files_setup(root):
+    global ROOT, SKIPPED
+    ROOT = os.path.realpath(root)
+    folders = [sys.prefix, sys.base_prefix, sys.exec_prefix, sys.base_exec_prefix]
+    folders += list(site.getsitepackages()) + [site.getusersitepackages()]
+    folders += list(sysconfig.get_paths().values())
+    SKIPPED = tuple({os.path.realpath(folder) for folder in folders if folder})
+    sys.addaudithook(audit)
+
+
+def files_begin():
+    """Called before each cell: what the last one touched is forgotten."""
+    RECORD["seen"] = {}
+    RECORD["dropped"] = 0
+    RECORD["on"] = True
+
+
+def files_take():
+    """Called after the cell: the files it opened, with size and time as they stand now."""
+    RECORD["on"] = False
+    entries = []
+    for role, path in RECORD["seen"]:
+        entry = {"path": path, "role": role}
+        try:
+            info = os.stat(os.path.join(ROOT, path))
+            entry["bytes"] = info.st_size
+            entry["mtime"] = datetime.fromtimestamp(info.st_mtime, timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        except OSError:
+            pass
+        entries.append(entry)
+    out = {"via": "python-audit-hook", "entries": entries}
+    if RECORD["dropped"]:
+        out["dropped"] = RECORD["dropped"]
+    return Payload(out)
 '''
 
 # Installed once per kernel with a silent request. The helper lives in sys.modules under a private name and
-# leaves nothing in the person's namespace.
-INSTALL_CODE = (
-    "def __kinquiria_install():\n"
-    "    import sys, types\n"
-    "    module = types.ModuleType('_kinquiria_inspect')\n"
-    "    exec(compile(" + repr(HELPER_SOURCE) + ", '<kinquiria>', 'exec'), module.__dict__)\n"
-    "    sys.modules['_kinquiria_inspect'] = module\n"
-    "__kinquiria_install()\n"
-    "del __kinquiria_install\n"
-)
+# leaves nothing in the person's namespace. `root` is the project folder the files of a run are kept inside.
+def install_code(root):
+    return (
+        "def __kinquiria_install():\n"
+        "    import sys, types\n"
+        "    if '_kinquiria_inspect' in sys.modules:\n"
+        "        return\n"
+        "    module = types.ModuleType('_kinquiria_inspect')\n"
+        "    exec(compile(" + repr(HELPER_SOURCE) + ", '<kinquiria>', 'exec'), module.__dict__)\n"
+        "    module.files_setup(" + repr(root) + ")\n"
+        "    sys.modules['_kinquiria_inspect'] = module\n"
+        "__kinquiria_install()\n"
+        "del __kinquiria_install\n"
+    )
 
 
 # --- measuring the kernel process -----------------------------------------------------------------------------
@@ -356,7 +456,7 @@ class Bridge:
     def install_helper(self):
         if self.helper:
             return True
-        content = self.request(lambda: self.kc.execute(INSTALL_CODE, silent=True, store_history=False))
+        content = self.request(lambda: self.kc.execute(install_code(os.getcwd()), silent=True, store_history=False))
         self.helper = bool(content and content.get("status") == "ok")
         return self.helper
 
@@ -371,6 +471,23 @@ class Bridge:
         if not content:
             return None
         value = (content.get("user_expressions") or {}).get("v") or {}
+        if value.get("status") != "ok":
+            return None
+        return (value.get("data") or {}).get("application/json")
+
+    def begin_files(self):
+        """Start watching the files the next cell opens; a kernel that cannot say so is simply not watched."""
+        if self.install_helper():
+            self.request(lambda: self.kc.execute("__import__('_kinquiria_inspect').files_begin()", silent=True, store_history=False))
+
+    def take_files(self):
+        """What the cell that just ended opened, or None when the kernel cannot say (it died, or the helper is not there)."""
+        if not self.alive() or not self.helper:
+            return None
+        content = self.request(
+            lambda: self.kc.execute("", silent=True, store_history=False, user_expressions={"v": "__import__('_kinquiria_inspect').files_take()"})
+        )
+        value = ((content or {}).get("user_expressions") or {}).get("v") or {}
         if value.get("status") != "ok":
             return None
         return (value.get("data") or {}).get("application/json")
@@ -482,6 +599,7 @@ class Bridge:
         INTERRUPT.clear()
         cell = Cell(None)
         self.current = cell
+        self.begin_files()
         pid = self.pid()
         cpu_before = cpu_seconds(pid)
         start = time.perf_counter()
@@ -540,6 +658,7 @@ class Bridge:
             "dropped": {"stdout": cell.dropped["stdout"], "stderr": cell.dropped["stderr"]},
             "cap_bytes": CAP_BYTES,
             "usage": self.usage(wall, cpu_before),
+            "files": self.take_files(),
             "kernel_pid": self.pid(),
         }
 

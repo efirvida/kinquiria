@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { runOf, usageText, withRun } from "../src/renderer/views/notebook/runrecord.ts";
+import { FILES_SEEN, runOf, usageText, withRun } from "../src/renderer/views/notebook/runrecord.ts";
 
 const code = (metadata: Record<string, unknown> = {}) =>
   ({
@@ -45,6 +45,41 @@ describe("what a run leaves in its cell", () => {
     assert.deepEqual(runOf(cell), { ...usage, environment: "host toolchain only" });
     assert.equal(runOf(code()), undefined);
     assert.equal(runOf(code({ kinquiria: { run: { wallSeconds: "x" } } })), undefined);
+  });
+});
+
+describe("the files a run opened (ADR-0043)", () => {
+  const files = {
+    via: "python-audit-hook" as const,
+    entries: [
+      {
+        path: "data/coupons.csv",
+        role: "read" as const,
+        bytes: 3174,
+        mtime: "2026-12-18T09:14:02Z",
+      },
+      { path: "fit-params.json", role: "written" as const },
+    ],
+    dropped: 2,
+  };
+
+  it("stores them with the run and reads them back", () => {
+    const cell = withRun(code(), { executionCount: 1, usage, files }, undefined);
+    assert.deepEqual(runOf(cell)?.files, files);
+  });
+
+  it("has none for a run stored before they were recorded, and none for a record it does not understand", () => {
+    assert.equal(runOf(withRun(code(), { usage }, undefined))?.files, undefined);
+    const odd = code({ kinquiria: { run: { ...usage, files: { via: "strace", entries: [] } } } });
+    assert.equal(runOf(odd)?.files, undefined);
+    const broken = code({
+      kinquiria: { run: { ...usage, files: { via: "python-audit-hook", entries: [{ path: 3 }] } } },
+    });
+    assert.equal(runOf(broken)?.files, undefined);
+  });
+
+  it("says what the way of seeing them cannot see", () => {
+    assert.match(FILES_SEEN[files.via], /subprocess or native code/);
   });
 });
 

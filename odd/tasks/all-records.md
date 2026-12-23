@@ -70,7 +70,7 @@ Much of the rest shows claims, checks and evidence, so this comes before C, D an
 
 ## Phase F — The notebook
 
-- [ ] F1 *(review)* The files a run read and wrote, recorded with the run (ADR-0043). First of this phase.
+- [x] F1 *(review)* The files a run read and wrote, recorded with the run (ADR-0043). First of this phase. Done 2026-12-18: an audit hook in the kernel records Python `open`s inside the project (path, role, size, time), stored in `metadata.kinquiria.run.files`; limits: files opened by subprocesses or native code are not seen (the record and the group's title say so), the list is cut at 100, a cancelled run keeps none; `notebook-run-files.html` is an agent draft, not reviewed by the owner.
 - [ ] F2 *(review)* The Jobs lane; wall, CPU and peak memory of a run (ADR-0043, ADR-0053 d.4).
 - [ ] F3 *(0066 list)* Kernel limits as settings (ADR-0053); the Shift+Tab inspector and the system clipboard (ADR-0064); the agent's confirmation with a remembered choice where it is not built (ADR-0052); the persistent kernel P2 (ADR-0042).
 

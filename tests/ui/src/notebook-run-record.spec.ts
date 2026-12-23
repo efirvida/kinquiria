@@ -56,6 +56,55 @@ test.describe("a run's count and use", () => {
   });
 });
 
+const touching = {
+  ...fakeKernel,
+  lastRun: () => ({
+    executionCount: 3,
+    wallSeconds: 0.2,
+    cpuSeconds: 0.1,
+    peakRssKb: 4096,
+    files: {
+      via: "python-audit-hook" as const,
+      entries: [
+        { path: "data/coupons.csv", role: "read" as const, bytes: 3174, mtime: "2026-12-18T09:14:02Z" },
+        { path: "fit-params.json", role: "written" as const, bytes: 412, mtime: "2026-12-18T09:31:40Z" },
+        { path: "data/missing.csv", role: "read" as const },
+      ],
+      dropped: 4,
+    },
+  }),
+};
+
+test.describe("the files a run read and wrote (ADR-0043)", () => {
+  test.use({ kernel: touching });
+
+  test("are listed under the cell with their role, say what they cannot see, are saved with the file and come back after a reload", async ({
+    page,
+    app,
+  }) => {
+    await openApp(page, app, "#/notebook");
+    await cell(page, 2).getByRole("button", { name: "Run cell" }).first().click();
+    const files = cell(page, 2).getByRole("group", { name: "Files this run touched" });
+    await expect(files.locator(".touch")).toHaveCount(4);
+    await expect(files.locator(".touch").nth(0)).toHaveText("data/coupons.csvread");
+    await expect(files.locator(".touch").nth(0)).toHaveAttribute("title", "3.1 KiB, modified 2026-12-18T09:14:02Z");
+    await expect(files.locator(".touch").nth(1)).toHaveText("fit-params.jsonwritten");
+    await expect(files.locator(".touch").nth(2)).toHaveAttribute("title", "The file was not there when the run ended");
+    await expect(files.locator(".touch").nth(3)).toHaveText("and 4 more not listed");
+    await expect(files).toHaveAttribute("title", /subprocess or native code/);
+
+    await expect
+      .poll(() => disk(app).cells.find((c) => c.id === "load")?.metadata)
+      .toMatchObject({ kinquiria: { run: { files: { via: "python-audit-hook", dropped: 4 } } } });
+
+    await page.reload();
+    await openApp(page, app, "#/notebook");
+    await expect(
+      cell(page, 2).getByRole("group", { name: "Files this run touched" }).locator(".touch"),
+    ).toHaveCount(4);
+  });
+});
+
 test("the open notebooks come back after a reload, the shown one still shown", async ({
   page,
   app,

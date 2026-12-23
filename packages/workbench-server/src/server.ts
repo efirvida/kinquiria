@@ -635,6 +635,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
                   cpuSeconds: report.cpuSeconds,
                   peakRssKb: report.peakRssKb,
                 },
+                ...(report.files === undefined ? {} : { files: report.files }),
               }),
         },
       }),

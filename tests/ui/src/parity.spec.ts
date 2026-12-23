@@ -9,7 +9,7 @@ import { seedInferredParity, seedKeywordMapParity, seedKeywordParity, seedPanelC
 import { seedLiteratureParity } from "./literature-parity.ts";
 import { type MapNotesState, openMapNotesParity, seedMapParity } from "./map-parity.ts";
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
-import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity } from "./notebook-parity.ts";
+import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity, seedNotebookRunFilesParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { type FilesTreeState, openFilesTreeParity, seedFilesTreeParity, type FilesCloseState, type FilesCsvState, type FilesTextState, openFilesBinaryParity, openFilesCloseParity, seedFilesCloseParity, stubDesktopSession, stubFullDisk, openFilesCsvParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesCsvParity, seedFilesParity, seedFilesTextParity, sortByCycles } from "./files-parity.ts";
 import { seedGrammarParity, seedLatexParity, seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
@@ -115,6 +115,8 @@ const screens = [
   { screen: "map notes empty", mockup: "map-notes.html", route: "#/map", mockupHash: "#empty" },
   { screen: "notebook", mockup: "notebook.html", route: "#/notebook" },
   // A notebook with no environment: the create-environment screen (ADR-0050).
+  // What "Files this run touched" says for a run that opened files, none, a file that was not there and a cut list (notebook-run-files.html, an agent draft; ADR-0043).
+  { screen: "notebook-run-files", mockup: "notebook-run-files.html", route: "#/notebook" },
   { screen: "notebook-first-use", mockup: "notebook-first-use.html", route: "#/notebook" },
   // The notebook's command-mode keys (ADR-0064): a collapsed heading, hidden output, a Markdown cell beside its source and the restart question.
   { screen: "notebook-keys", mockup: "notebook-keys.html", route: "#/notebook" },
@@ -297,6 +299,7 @@ for (const pair of screens) {
     if (pair.screen === "notebook" || pair.screen === "notebook-first-use") await seedNotebookParity(app);
     if (pair.screen === "notebook-dock" || pair.screen === "agent-dock-grounded") await seedNotebookDockParity(app);
     if (pair.screen === "notebook-keys") await seedNotebookKeysParity(app);
+    if (pair.screen === "notebook-run-files") await seedNotebookRunFilesParity(app);
     // The mockup's environment, made through the server by a pixi that needs no network.
     if (pair.screen === "environments" || pair.screen === "environments-new" || pair.screen === "environments-add") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
     if (pair.screen === "taxonomy") {
@@ -385,7 +388,7 @@ for (const pair of screens) {
       const seen = await watch(page, app.origin);
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
       // notebook.html and notebook-first-use.html draw the dock collapsed to its rail.
-      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys" || filesText !== undefined || filesClose !== undefined || filesCsv !== undefined || pair.screen === "files binary") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
+      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys" || pair.screen === "notebook-run-files" || filesText !== undefined || filesClose !== undefined || filesCsv !== undefined || pair.screen === "files binary") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
       // PARITY_HEIGHT makes both pages tall, so a long page is photographed whole.
       if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: 1440, height: Number(process.env.PARITY_HEIGHT) });
@@ -558,7 +561,7 @@ for (const pair of screens) {
         await page.getByRole("button", { name: "New environment" }).click();
         await page.getByLabel("Environment name").fill("fatigue-fe-py313");
         await expect(page.getByRole("main", { name: "New environment" })).toBeVisible();
-      } else if (pair.screen === "notebook") {
+      } else if (pair.screen === "notebook" || pair.screen === "notebook-run-files") {
         // The mockup has one notebook open, fatigue-sn-fit, selected, with its second code cell selected.
         const notebooks = page.getByRole("tree", { name: "Notebooks", exact: true });
         // The first notebook opens by itself; the mockup has only fatigue-sn-fit open, so that one is closed and fatigue-sn-fit opened.

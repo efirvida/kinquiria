@@ -470,8 +470,16 @@ test("an error output comes through and the run ends with status error", () =>
     assert.deepEqual(eventsOf(h, "notebook.run.done")[0]?.data, { runId, status: "error" });
   }));
 
+const files = {
+  via: "python-audit-hook" as const,
+  entries: [
+    { path: "data/coupons.csv", role: "read" as const, bytes: 1200, mtime: "2026-12-18T09:00:00Z" },
+    { path: "fit-params.json", role: "written" as const },
+  ],
+};
+
 test("a run that ends carries the count and the use its kernel measured, and a cancelled one does not", () => {
-  const report = { executionCount: 7, wallSeconds: 1.5, cpuSeconds: 1, peakRssKb: 2048 };
+  const report = { executionCount: 7, wallSeconds: 1.5, cpuSeconds: 1, peakRssKb: 2048, files };
   const kernel: Kernel = {
     language: "python",
     async *run(source, signal) {
@@ -493,8 +501,40 @@ test("a run that ends carries the count and the use its kernel measured, and a c
       status: "ok",
       executionCount: 7,
       usage: { wallSeconds: 1.5, cpuSeconds: 1, peakRssKb: 2048 },
+      files,
     });
   });
+});
+
+test("a failed run carries the files its kernel saw, and a kernel that does not observe files carries none", () => {
+  const failing: Kernel = {
+    language: "python",
+    async *run() {
+      yield { output_type: "error", ename: "FileNotFoundError", evalue: "x", traceback: [] };
+    },
+    lastRun: () => ({ wallSeconds: 0.4, cpuSeconds: 0.2, peakRssKb: 84_000, files }),
+  };
+  const blind: Kernel = {
+    language: "python",
+    async *run() {
+      yield stdout("x\n");
+    },
+    lastRun: () => ({ wallSeconds: 0.1, cpuSeconds: 0.1, peakRssKb: 1 }),
+  };
+  return withKernel(failing, async (h) => {
+    await h.call("notebook.run", { path: NB, cellId: "fit" });
+    await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+    const done = eventsOf(h, "notebook.run.done")[0];
+    assert.deepEqual(validateEvent(done as never), []);
+    assert.equal(done?.data.status, "error");
+    assert.deepEqual(done?.data.files, files);
+  }).then(() =>
+    withKernel(blind, async (h) => {
+      await h.call("notebook.run", { path: NB, cellId: "fit" });
+      await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+      assert.equal("files" in (eventsOf(h, "notebook.run.done")[0]?.data ?? {}), false);
+    }),
+  );
 });
 
 test("cancel stops a run that is waiting on the kernel and ends it as cancelled", () => {
