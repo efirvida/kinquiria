@@ -11,6 +11,7 @@ import {
   proposeFromKeywordGroups,
   proposeSameConcept,
   rejectProposal,
+  reopenProposal,
   splitProposal,
   withdrawProposal,
 } from "@kinquiria/harness";
@@ -51,7 +52,15 @@ export function createVocabularyProposalsService(options: {
       state === undefined ? all : all.filter((proposal) => proposal.state === state)
     ).map((proposal): Listed["proposals"][number] => {
       const blocked = proposal.state === "pending" ? blockedBy(proposal, concepts) : undefined;
-      const { kind, forms, labels, sourceCounts, examples, ...rest } = proposal as Proposal & {
+      const {
+        kind,
+        forms,
+        labels,
+        sourceCounts,
+        examples,
+        added: _,
+        ...rest
+      } = proposal as Proposal & {
         labels?: readonly string[];
         sourceCounts?: readonly number[];
         examples?: readonly ProposalExample[];
@@ -234,6 +243,15 @@ export function createVocabularyProposalsService(options: {
           approvedBy,
           ts: ts(),
         });
+        options.proposalsChanged();
+        return { pending: view(scope).counts.pending };
+      }),
+
+    reopen: (params: { libraryId?: string; proposalId: string }) =>
+      domainAsync(async () => {
+        const scope = options.scopes.write(params.libraryId);
+        await reopenProposal(scope.root, { proposalId: params.proposalId, approvedBy, ts: ts() });
+        options.vocabularyChanged();
         options.proposalsChanged();
         return { pending: view(scope).counts.pending };
       }),

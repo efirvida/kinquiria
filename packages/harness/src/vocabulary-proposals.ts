@@ -20,7 +20,7 @@ import {
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { workspacePath } from "./pdf.js";
-import { bindForms, type VocabularyConcept } from "./vocabulary.js";
+import { bindForms, listConcepts, unbindForm, type VocabularyConcept } from "./vocabulary.js";
 
 export const PROPOSALS_FILE = "vocabulary/proposals.jsonl";
 
@@ -101,6 +101,15 @@ type ProposalEvent =
       readonly proposalId: string;
       readonly conceptId: string;
       readonly preferredLabel: string;
+      /** The forms accepting put in the concept; the others were there already. */
+      readonly added?: readonly string[];
+      readonly approvedBy: string;
+      readonly ts: string;
+    }
+  /** The person undid the decision: the proposal waits again. */
+  | {
+      readonly type: "proposal.reopened";
+      readonly proposalId: string;
       readonly approvedBy: string;
       readonly ts: string;
     }
@@ -132,6 +141,8 @@ export interface Proposal extends Facts {
   readonly reason?: string;
   /** The concept an accepted proposal produced or joined. */
   readonly conceptId?: string;
+  /** The forms accepting put in that concept. */
+  readonly added?: readonly string[];
 }
 
 const pathOf = (workspace: string) => workspacePath(workspace, PROPOSALS_FILE);
@@ -171,8 +182,19 @@ function fold(events: readonly ProposalEvent[]): Proposal[] {
         decidedBy: event.approvedBy,
         conceptId: event.conceptId,
         preferredLabel: event.preferredLabel,
+        ...(event.added === undefined ? {} : { added: event.added }),
       });
-    else if (event.type === "proposal.withdrawn")
+    else if (event.type === "proposal.reopened") {
+      const {
+        decidedBy: _by,
+        decidedTs: _ts,
+        reason: _reason,
+        conceptId: _concept,
+        added: _added,
+        ...waiting
+      } = target;
+      proposals.set(target.id, { ...waiting, state: "pending" });
+    } else if (event.type === "proposal.withdrawn")
       proposals.set(target.id, {
         ...target,
         ...decided,
@@ -335,6 +357,7 @@ export async function acceptProposal(
   return await locked(workspace, async () => {
     const proposal = pending(workspace, input.proposalId, "accepted");
     const preferredLabel = (input.preferredLabel ?? "").trim() || proposal.preferredLabel;
+    const held = new Set(listConcepts(workspace).flatMap((concept) => concept.forms));
     const outcome = await bindForms(workspace, {
       preferredLabel,
       forms: proposal.forms,
@@ -346,10 +369,38 @@ export async function acceptProposal(
       proposalId: proposal.id,
       conceptId: outcome.conceptId,
       preferredLabel,
+      added: proposal.forms.filter((form) => !held.has(form)),
       approvedBy: input.approvedBy,
       ts: input.ts,
     });
     return { conceptId: outcome.conceptId, created: outcome.created };
+  });
+}
+
+/** A person undoes a decision: the proposal waits again, and the forms that accepting bound leave the concept. */
+export async function reopenProposal(
+  workspace: string,
+  input: { proposalId: string; approvedBy: string; ts: string },
+): Promise<void> {
+  requireApproval(input.approvedBy);
+  await locked(workspace, async () => {
+    const proposal = listVocabularyProposals(workspace).find((p) => p.id === input.proposalId);
+    if (proposal === undefined) throw new Error(`proposal ${input.proposalId} does not exist`);
+    if (proposal.state === "pending" || proposal.state === "withdrawn")
+      throw new Error(`proposal ${input.proposalId} has no decision to undo`);
+    if (proposal.state === "accepted")
+      for (const form of proposal.added ?? proposal.forms) {
+        // The person may have edited the term since: only what is still in it leaves it.
+        const concept = listConcepts(workspace).find((c) => c.id === proposal.conceptId);
+        if (concept?.forms.includes(form))
+          await unbindForm(workspace, {
+            conceptId: concept.id,
+            form,
+            approvedBy: input.approvedBy,
+            ts: input.ts,
+          });
+      }
+    append(workspace, { type: "proposal.reopened", ...input });
   });
 }
 

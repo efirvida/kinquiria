@@ -105,6 +105,24 @@ test("inference: a scripted model's grounded keyword is a pending proposal route
         ).code,
         "not_found",
       );
+      // Undo: the keyword is not written any more and its proposal waits again; it can be decided again.
+      const undone = await h.call("keywords.infer.reopen", { normalForm: "crack growth" });
+      assert.deepEqual(undone.reopened, [proposals[0]?.id]);
+      assert.deepEqual(listKeywordAssertions(h.fixture.thesisRoot), []);
+      const [again] = (await h.call("keywords.infer.list", { state: "pending" })).proposals;
+      assert.equal(again?.id, proposals[0]?.id);
+      assert.equal(again?.decidedBy, undefined);
+      assert.equal(
+        errorOf(await h.raw("keywords.infer.reopen", { normalForm: "crack growth" })).code,
+        "not_found",
+      );
+      await h.call("keywords.infer.decide", { normalForm: "crack growth", decision: "accept" });
+      const [written] = listKeywordAssertions(h.fixture.thesisRoot);
+      assert.equal(written?.id, "KA-0002", "the id of a withdrawn keyword is not used again");
+      await h.call("keywords.infer.reopen", { normalForm: "crack growth" });
+      await h.call("keywords.infer.decide", { normalForm: "crack growth", decision: "reject" });
+      await h.call("keywords.infer.reopen", { normalForm: "crack growth" });
+      assert.equal((await h.call("keywords.infer.list", { state: "pending" })).proposals.length, 1);
     },
     {
       agent: fakeAgent(seen, async (text, root, workspace) => {

@@ -56,6 +56,14 @@ export const KEYWORD_INFERENCE_METHODS = {
     result: object({ decided: array(nonEmpty()) }),
   },
   /**
+   * A person undoes their last decision on one keyword: its proposals are pending again and a keyword that accepting
+   * wrote is withdrawn. `not_found` (nothing decided), `read_only_library`.
+   */
+  "keywords.infer.reopen": {
+    params: object({ normalForm: nonEmpty() }, { libraryId }),
+    result: object({ reopened: array(nonEmpty()) }),
+  },
+  /**
    * Starts a background agent task that groups the library's keywords into preferred terms (which
    * keywords are variants of which), judging each group in two orders. Proposals go to the review
    * queue (`vocabulary.proposals.list`, origin agent, an order-dependent answer labelled `unstable`, an

@@ -12,6 +12,7 @@ import {
   MAX_INFERENCE_BATCH,
   MAX_THEME_PROPOSALS,
   readInferenceSources,
+  reopenThemeProposal,
 } from "@kinquiria/harness";
 import { domain, MethodError } from "./errors.js";
 import { type GroupKeyword, INFERENCE_WORK } from "./keyword-inference.js";
@@ -139,6 +140,7 @@ export function createThemeProposalsService(options: {
               state: p.state,
               ...(p.decidedBy === undefined ? {} : { decidedBy: p.decidedBy }),
               ...(p.decidedTs === undefined ? {} : { decidedTs: p.decidedTs }),
+              ...(p.themeId === undefined ? {} : { themeId: p.themeId }),
             })),
         ),
       };
@@ -154,6 +156,22 @@ export function createThemeProposalsService(options: {
         decideThemeProposal(scope.root, {
           id: params.id,
           decision: "rejected",
+          by: person,
+          ts: options.now().toISOString(),
+        });
+        options.changed();
+        return {};
+      }),
+
+    reopen: (params: Methods["taxonomy.themes.reopen"]["params"]) =>
+      domain(() => {
+        const scope = options.scopes.write(params.libraryId);
+        if (
+          !listThemeProposals(scope.root).some((p) => p.id === params.id && p.state !== "pending")
+        )
+          throw new MethodError("not_found", `No decided theme proposal ${params.id}.`);
+        reopenThemeProposal(scope.root, {
+          id: params.id,
           by: person,
           ts: options.now().toISOString(),
         });

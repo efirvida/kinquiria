@@ -176,6 +176,15 @@ test("reject is logged with actor and time, and the same proposal is not propose
       await askWith(h, seen, 1);
       assert.match(second, /exists already/);
       assert.equal((await h.call("taxonomy.themes.list", {})).proposals.length, 1);
+      // Undo: it waits again, with nobody's decision on it.
+      await h.call("taxonomy.themes.reopen", { id: first.id });
+      const [waiting] = (await h.call("taxonomy.themes.list", { state: "pending" })).proposals;
+      assert.equal(waiting?.id, first.id);
+      assert.equal(waiting?.decidedBy, undefined);
+      assert.equal(
+        errorOf(await h.raw("taxonomy.themes.reopen", { id: first.id })).code,
+        "not_found",
+      );
     },
     {
       agent: fakeAgent(seen, async (text, root, workspace) => {
@@ -224,6 +233,7 @@ test("saving a theme from a proposal marks it accepted in the same call; a faile
       assert.equal(saved.created, true);
       const [accepted] = (await h.call("taxonomy.themes.list", {})).proposals;
       assert.equal(accepted?.state, "accepted");
+      assert.equal(accepted?.themeId, saved.themeId);
       assert.match(accepted?.decidedBy ?? "", /^human:/);
       assert.equal(readTaxonomy(h.fixture.thesisRoot).themes.filter((t) => !t.reserved).length, 1);
       assert.equal(h.events.filter((e) => e.event === "taxonomy.changed").length, before + 1);

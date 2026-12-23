@@ -56,6 +56,8 @@ export const THEME_PROPOSALS_METHODS = {
             excludes: array(nonEmpty()),
             decidedBy: nonEmpty(),
             decidedTs: nonEmpty(),
+            /** The theme a person saved from it. */
+            themeId: nonEmpty(),
           },
         ),
       ),
@@ -67,6 +69,14 @@ export const THEME_PROPOSALS_METHODS = {
    * id), `read_only_library`.
    */
   "taxonomy.themes.reject": {
+    params: object({ id: nonEmpty() }, { libraryId }),
+    result: object({}),
+  },
+  /**
+   * A person undoes their decision: the proposal is pending again, and the change is logged. A theme saved from it
+   * stays; `taxonomy.theme.delete` takes it out. Errors: `not_found` (no decided proposal with that id), `read_only_library`.
+   */
+  "taxonomy.themes.reopen": {
     params: object({ id: nonEmpty() }, { libraryId }),
     result: object({}),
   },

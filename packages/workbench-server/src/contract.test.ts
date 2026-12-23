@@ -236,6 +236,11 @@ test("every method's real response and every emitted event pass the protocol val
           normalForm: "contract inferred",
           decision: "reject",
         });
+        await exercise("keywords.infer.reopen", { normalForm: "contract inferred" });
+        await exercise("keywords.infer.decide", {
+          normalForm: "contract inferred",
+          decision: "reject",
+        });
         await exercise("vocabulary.concepts.list", {});
         const bound = (await exercise("vocabulary.concept.bind", {
           preferredLabel: "Contract concept",
@@ -288,6 +293,7 @@ test("every method's real response and every emitted event pass the protocol val
           proposalId: third.proposalId,
           preferredLabel: "T concept",
         });
+        await exercise("vocabulary.proposal.reopen", { proposalId: third.proposalId });
         await exercise("vocabulary.migration.plan", {});
         await exercise("vocabulary.migration.run", {});
         await exercise("vocabulary.migration.cleanup", {});
@@ -318,6 +324,8 @@ test("every method's real response and every emitted event pass the protocol val
           themeSources,
           () => NOW,
         );
+        await exercise("taxonomy.themes.reject", { id: "TP-0001" });
+        await exercise("taxonomy.themes.reopen", { id: "TP-0001" });
         await exercise("taxonomy.themes.reject", { id: "TP-0001" });
         await exercise("taxonomy.themes.list", {});
         await exercise("taxonomy.assign.run", {});

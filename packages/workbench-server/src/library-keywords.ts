@@ -6,6 +6,7 @@ import {
   KEYWORD_ASSERTIONS_FILE,
   type KeywordAssertion,
   listKeywordAssertions,
+  nextKeywordAssertionId,
   workspacePath,
 } from "@kinquiria/harness";
 import { normalizeKeyword, withManualKeywords } from "@kinquiria/library/keywords";
@@ -80,10 +81,8 @@ export async function attachExistingKeyword(
     }
   }
   try {
-    const known = listKeywordAssertions(root);
-    const highest = known.reduce((top, entry) => Math.max(top, Number(entry.id.slice(3))), 0);
     const assertion: KeywordAssertion = {
-      id: `KA-${String(highest + 1).padStart(4, "0")}`,
+      id: nextKeywordAssertionId(root),
       origin: "manual",
       by: input.by.trim(),
       ts: input.ts,

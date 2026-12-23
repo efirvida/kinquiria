@@ -12,7 +12,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LibraryCatalog, readLibraryManifest, sourceViews } from "@kinquiria/library";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
-import { recordInferredKeyword } from "./keyword-assertions.js";
+import { recordInferredKeyword, withdrawInferredKeyword } from "./keyword-assertions.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { assertLibraryWritable } from "./project-libraries.js";
 
@@ -71,7 +71,9 @@ type Event =
       readonly state: "accepted" | "rejected";
       readonly by: string;
       readonly ts: string;
-    };
+    }
+  /** The person undid the decision: the proposal waits again. */
+  | { readonly type: "reopened"; readonly id: string; readonly by: string; readonly ts: string };
 
 const pathOf = (root: string) => workspacePath(root, INFERRED_FILE);
 
@@ -93,7 +95,10 @@ function fold(all: readonly Event[]): InferredProposal[] {
       continue;
     }
     const target = proposals.get(event.id);
-    if (target?.state === "pending")
+    if (target !== undefined && event.type === "reopened") {
+      const { decidedBy: _by, decidedTs: _ts, ...waiting } = target;
+      proposals.set(event.id, { ...waiting, state: "pending" });
+    } else if (target?.state === "pending" && event.type === "decided")
       proposals.set(event.id, {
         ...target,
         state: event.state,
@@ -231,6 +236,34 @@ export async function decideInferredKeyword(
       { mode: 0o600 },
     );
   return { decided: pending.map((p) => p.id) };
+}
+
+/** A person undoes their last decision on one keyword: its proposals wait again, and a keyword it wrote is withdrawn. */
+export async function reopenInferredKeyword(
+  root: string,
+  input: { readonly normalForm: string; readonly by: string; readonly ts: string },
+): Promise<{ readonly reopened: readonly string[] }> {
+  if (input.by.trim() === "")
+    throw new Error("by: a decision needs the name of the person who makes it");
+  const decided = listInferredProposals(root).filter(
+    (p) => p.state !== "pending" && p.form === input.normalForm,
+  );
+  // One decision takes every pending proposal of the keyword, with one time.
+  const last = decided.reduce(
+    (top, p) => ((p.decidedTs ?? "") > top ? (p.decidedTs ?? "") : top),
+    "",
+  );
+  const undone = decided.filter((p) => p.decidedTs === last);
+  if (undone.length === 0) throw new Error(`no decided proposal for "${input.normalForm}"`);
+  if (undone.some((p) => p.state === "accepted"))
+    await withdrawInferredKeyword(root, { form: input.normalForm, by: input.by, ts: input.ts });
+  for (const { id } of undone)
+    appendFileSync(
+      pathOf(root),
+      `${JSON.stringify({ type: "reopened", id, by: input.by.trim(), ts: input.ts })}\n`,
+      { mode: 0o600 },
+    );
+  return { reopened: undone.map((p) => p.id) };
 }
 
 /** The metadata of the sources of one library of this workspace. */

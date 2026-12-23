@@ -273,6 +273,7 @@ export function createVocabularyTaxonomyService(options: {
           decideThemeProposal(scope.root, {
             id: proposalId,
             decision: "accepted",
+            themeId: id,
             by: approvedBy,
             ts: ts(),
           });
