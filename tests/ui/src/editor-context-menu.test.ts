@@ -38,7 +38,7 @@ test("on a selection: the items are the card's, in order", () => {
   assert.deepEqual(flat(editorRows({ kind: "selection" }, act)), drawn("Editor, selection"));
 });
 
-test("on a \\gsval value: the items are the card's, in order", () => {
+test("on a \\kqvalue value: the items are the card's, in order", () => {
   assert.deepEqual(flat(editorRows({ kind: "value" }, act)), drawn("Editor, ledger value"));
 });
 
@@ -65,9 +65,9 @@ test("Format wraps with the marks the card names", () => {
   assert.deepEqual(calls, ["\\textbf{…}", "\\emph{…}", "\\texttt{…}", "$…$", "\\[ … \\]"]);
 });
 
-test("valueAt finds the \\gsval that holds an offset and nothing else", () => {
-  const text = "was \\gsval{C-004/mean}\\, cycles";
-  assert.deepEqual(valueAt(text, 10), { from: 4, to: 22 });
+test("valueAt finds the \\kqvalue that holds an offset and nothing else", () => {
+  const text = "was \\kqvalue{C-004/mean}\\, cycles";
+  assert.deepEqual(valueAt(text, 10), { from: 4, to: 24 });
   assert.equal(valueAt(text, 2), undefined);
-  assert.equal(valueAt(text, 26), undefined);
+  assert.equal(valueAt(text, 28), undefined);
 });

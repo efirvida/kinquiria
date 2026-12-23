@@ -153,10 +153,7 @@ function RunMeta({
                 environment not recorded
               </span>
             ) : (
-              <span
-                className="chip env-chip"
-                title="No scientific environment: the run used the host toolchain only"
-              >
+              <span className="chip env-chip" title="The environment this run used">
                 <Icon name="box" />
                 {stored.environment}
               </span>

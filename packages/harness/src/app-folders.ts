@@ -27,6 +27,17 @@ export function appConfigHome(
   return join(xdg !== undefined && isAbsolute(xdg) ? xdg : join(home, ".config"), "kinquiria");
 }
 
+/**
+ * The file of provider keys: `KINQUIRIA_CREDENTIALS`, or `secrets/credentials.json` in the configuration folder. One
+ * place, because the app writes it and the agent's tools read it.
+ */
+export function credentialsFile(
+  env: NodeJS.ProcessEnv = process.env,
+  configDir = appConfigHome(env),
+): string {
+  return env.KINQUIRIA_CREDENTIALS || join(configDir, "secrets", "credentials.json");
+}
+
 export function appDataHome(env: NodeJS.ProcessEnv = process.env, home = homedir()): string {
   return env.KINQUIRIA_DATA_HOME || env.KINQUIRIA_HOME || join(home, ".kinquiria");
 }

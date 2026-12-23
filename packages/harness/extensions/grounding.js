@@ -1,8 +1,6 @@
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import { memoryTools } from "./memory.js";
-import { proposeChange, queryLedger, retrieveFromLibraryIndexed, searchProviders, workspaceRead, workspaceSearch, WORKSPACE_KINDS } from "../dist/index.js";
+import { credentialsFile, proposeChange, queryLedger, retrieveFromLibraryIndexed, searchProviders, workspaceRead, workspaceSearch, WORKSPACE_KINDS } from "../dist/index.js";
 
 /**
  * The read-only grounding pack of a delegated code process (ADR-0013 decision 17, #186).
@@ -13,7 +11,6 @@ import { proposeChange, queryLedger, retrieveFromLibraryIndexed, searchProviders
 const string = { type: "string", minLength: 1 };
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
-const credentialsPath = (env) => env.KINQUIRIA_CREDENTIALS || join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "kinquiria", "credentials.json");
 
 export default function grounding(pi) {
   const workspace = process.env.GS_GROUNDING_WORKSPACE;
@@ -46,7 +43,7 @@ export default function grounding(pi) {
     { id: string, kind: string, dimension: string }, ["id"], (p) => queryLedger("findings", { workspace, ledgerRoot: need(ledgerRoot, "ledger"), ...p }));
   tool("discovery_search", "Search literature providers with one boolean query; nothing is admitted to the library. requestBudget caps HTTP requests.",
     { query: string, limit: { type: "integer", minimum: 1, maximum: 100 }, requestBudget: { type: "integer", minimum: 1, maximum: 20 } }, ["query", "requestBudget"],
-    (p) => searchProviders(p, { credentialsPath: credentialsPath(process.env), env: process.env }), { ...readOnly, openWorldHint: true });
+    (p) => searchProviders(p, { credentialsPath: credentialsFile(process.env), env: process.env }), { ...readOnly, openWorldHint: true });
   tool("propose_change", `Propose a change to a research-project file (for example a finding as a new note under ${layoutRelative("notes")}/). It changes nothing; a person decides.`,
     { target: string, change: { type: "object" }, rationale: { type: "string", maxLength: 2000 } }, ["target", "change"],
     (p) => proposeChange({ workspace, proposalsRoot, ...p }, { author: "agent:code-session" }),
