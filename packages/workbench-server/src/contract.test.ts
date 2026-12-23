@@ -353,6 +353,7 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("taxonomy.theme.move", { themeId: savedTheme.themeId, direction: "down" });
         await exercise("taxonomy.theme.delete.preview", { themeId: "contract-second" });
         await exercise("taxonomy.theme.delete", { themeId: "contract-second" });
+        await exercise("taxonomy.undo", { changes: 1 });
         await exercise("taxonomy.assign.confirm", {
           sourceRef: "thesis#S-0001",
           themeId: savedTheme.themeId,

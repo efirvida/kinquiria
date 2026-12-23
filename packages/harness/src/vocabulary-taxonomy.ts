@@ -39,7 +39,7 @@ const RESERVED_IDS: readonly string[] = RESERVED_THEMES.map((theme) => theme.id)
 /** A refusal with a code a client can act on: the theme is reserved, missing, has children, or cannot move further. */
 export class TaxonomyError extends Error {
   constructor(
-    readonly code: "reserved_theme" | "theme_not_found" | "has_children" | "at_edge",
+    readonly code: "reserved_theme" | "theme_not_found" | "at_edge",
     message: string,
   ) {
     super(message);
@@ -164,6 +164,13 @@ type TaxonomyEvent =
       readonly ts: string;
     }
   | {
+      /** The person took back their last `count` changes: they stop counting, for the themes and for their references. */
+      readonly type: "taxonomy.undone";
+      readonly count: number;
+      readonly by: string;
+      readonly ts: string;
+    }
+  | {
       readonly type: "taxonomy.run";
       readonly examined: readonly string[];
       readonly by: string;
@@ -279,7 +286,35 @@ function changesBetween(
   return out;
 }
 
-function fold(events: readonly TaxonomyEvent[]): TaxonomyState {
+const PERSON_CHANGES: ReadonlySet<TaxonomyEvent["type"]> = new Set([
+  "taxonomy.theme.saved",
+  "taxonomy.theme.moved",
+  "taxonomy.theme.deleted",
+  "taxonomy.confirmed",
+  "taxonomy.moved",
+  "taxonomy.overridden",
+  "taxonomy.added",
+]);
+
+/** The lines that still count: what the person took back is left out. The file keeps every line. */
+function standing(all: readonly TaxonomyEvent[]): TaxonomyEvent[] {
+  const events: TaxonomyEvent[] = [];
+  for (const event of all) {
+    if (event.type !== "taxonomy.undone") {
+      events.push(event);
+      continue;
+    }
+    for (let left = event.count, at = events.length - 1; left > 0 && at >= 0; at--)
+      if (PERSON_CHANGES.has((events[at] as TaxonomyEvent).type)) {
+        events.splice(at, 1);
+        left--;
+      }
+  }
+  return events;
+}
+
+function fold(all: readonly TaxonomyEvent[]): TaxonomyState {
+  const events = standing(all);
   let tree: ThemeSnapshot[] = [];
   let started = false;
   const snapshots = new Map<number, ThemeSnapshot[]>();
@@ -330,7 +365,14 @@ function fold(events: readonly TaxonomyEvent[]): TaxonomyState {
       });
     } else if (event.type === "taxonomy.theme.deleted") {
       const before = tree.find((theme) => theme.id === event.themeId);
-      tree = tree.filter((theme) => theme.id !== event.themeId);
+      // The themes below it move to the top level.
+      tree = tree
+        .filter((theme) => theme.id !== event.themeId)
+        .map((theme) => {
+          if (theme.parentId !== event.themeId || event.version !== undefined) return theme;
+          const { parentId: _parent, ...top } = theme;
+          return top;
+        });
       // Older files omitted the theme in the approved snapshot just before; the log has it already.
       if (event.version === undefined)
         changes.push({
@@ -349,6 +391,8 @@ function fold(events: readonly TaxonomyEvent[]): TaxonomyState {
         if (other.themeId === event.themeId) assignments.delete(key);
       for (const [key, other] of declined)
         if (other.themeId === event.themeId) declined.delete(key);
+    } else if (event.type === "taxonomy.undone") {
+      // `standing` has applied it.
     } else if (event.type === "taxonomy.run") {
       for (const ref of event.examined) examined.add(ref);
     } else if (event.type === "taxonomy.assigned") {
@@ -640,6 +684,8 @@ export interface DeleteThemeCounts {
   readonly confirmed: number;
   /** Proposed assignments that are withdrawn. */
   readonly proposed: number;
+  /** Themes below it, which move to the top level. */
+  readonly children: number;
 }
 
 function deletionCounts(
@@ -648,16 +694,12 @@ function deletionCounts(
 ): DeleteThemeCounts & { theme: ThemeSnapshot } {
   const tree = currentTree(workspace);
   const theme = requireEditable(tree, themeId);
-  if (tree.some((t) => t.parentId === theme.id))
-    throw new TaxonomyError(
-      "has_children",
-      `theme ${theme.id} has child themes; move or delete them first`,
-    );
   const own = readTaxonomy(workspace).assignments.filter((a) => a.themeId === themeId);
   return {
     theme,
     confirmed: own.filter((a) => a.state === "confirmed").length,
     proposed: own.filter((a) => a.state === "proposed").length,
+    children: tree.filter((t) => t.parentId === theme.id).length,
   };
 }
 
@@ -666,14 +708,14 @@ export function previewDeleteTheme(
   workspace: string,
   input: { themeId: string },
 ): DeleteThemeCounts {
-  const { confirmed, proposed } = deletionCounts(workspace, input.themeId);
-  return { confirmed, proposed };
+  const { theme: _theme, ...counts } = deletionCounts(workspace, input.themeId);
+  return counts;
 }
 
 /**
  * A person deletes a theme. Its confirmed assignments no longer count (the sources are "not
- * classified") and its proposals are withdrawn; the log keeps the theme as it was. A theme with
- * children is refused.
+ * classified") and its proposals are withdrawn; the themes below it move to the top level; the log
+ * keeps the theme as it was.
  */
 export async function deleteTheme(
   workspace: string,
@@ -681,7 +723,7 @@ export async function deleteTheme(
 ): Promise<DeleteThemeCounts> {
   requirePerson(input.approvedBy);
   return await locked(workspace, () => {
-    const { theme, confirmed, proposed } = deletionCounts(workspace, input.themeId);
+    const { theme, ...counts } = deletionCounts(workspace, input.themeId);
     append(workspace, {
       type: "taxonomy.theme.deleted",
       themeId: input.themeId,
@@ -689,7 +731,23 @@ export async function deleteTheme(
       by: input.approvedBy,
       ts: input.ts,
     });
-    return { confirmed, proposed };
+    return counts;
+  });
+}
+
+/**
+ * A person takes back their last `count` changes to the taxonomy, whatever they were: a theme saved, moved or deleted, a
+ * reference confirmed, moved or added. One more line; nothing is erased.
+ */
+export async function undoTaxonomyChanges(
+  workspace: string,
+  input: { count: number; by: string; ts: string },
+): Promise<void> {
+  requirePerson(input.by);
+  await locked(workspace, () => {
+    const held = standing(readEvents(workspace)).filter((e) => PERSON_CHANGES.has(e.type)).length;
+    if (input.count < 1 || input.count > held) throw new Error("there is no such change to undo");
+    append(workspace, { type: "taxonomy.undone", ...input });
   });
 }
 

@@ -21,6 +21,7 @@ import {
   TaxonomyError,
   type ThemeSnapshot,
   taxonomyHistory,
+  undoTaxonomyChanges,
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { domain, domainAsync, MethodError } from "./errors.js";
@@ -170,6 +171,7 @@ export function createVocabularyTaxonomyService(options: {
         by: change.by,
         ts: change.ts,
         count: n,
+        ...(n === 1 ? { title } : {}),
         sourceRefs: members.flatMap((m) => (m.ref === undefined ? [] : [m.ref])),
         ...(change.fromThemeId === undefined ? {} : { fromThemeId: change.fromThemeId }),
       };
@@ -308,6 +310,14 @@ export function createVocabularyTaxonomyService(options: {
         return { themeId: params.themeId, ...counts };
       }),
 
+    undo: (params: Methods["taxonomy.undo"]["params"]) =>
+      typed(async () => {
+        const scope = options.scopes.write(params.libraryId);
+        await undoTaxonomyChanges(scope.root, { count: params.changes, by: approvedBy, ts: ts() });
+        options.changed();
+        return {};
+      }),
+
     run: (params: { libraryId?: string }) =>
       domainAsync(async () => {
         const scope = options.scopes.write(params.libraryId);
@@ -392,16 +402,30 @@ export function createVocabularyTaxonomyService(options: {
         const own = state.assignments.filter(
           (a) => a.themeId === params.themeId && rows.has(a.ref),
         );
+        const concepts = listConcepts(scope.root);
+        const theme = state.themes.find((t) => t.id === params.themeId);
+        const included = (theme?.includes ?? []).map((entry) => {
+          const concept =
+            concepts.find((c) => c.id === entry) ?? concepts.find((c) => c.forms.includes(entry));
+          return {
+            label: concept?.preferredLabel ?? entry,
+            forms: new Set(concept?.forms ?? [entry]),
+          };
+        });
         const count = (name: string) => own.filter((a) => a.state === name).length;
         return {
           themeId: params.themeId,
           assignments: own.map((a) => {
             const row = rows.get(a.ref);
+            const matches = included.find((item) =>
+              row?.forms.some((f) => item.forms.has(f)),
+            )?.label;
             return {
               sourceRef: a.ref,
               title: row?.title ?? a.ref,
               ...(row?.year === undefined ? {} : { year: row.year }),
               ...(row?.firstAuthor === undefined ? {} : { firstAuthor: row.firstAuthor }),
+              ...(matches === undefined ? {} : { matches }),
               state: a.state,
               origin: a.origin,
               by: a.by,

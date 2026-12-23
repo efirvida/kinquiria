@@ -875,6 +875,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "taxonomy.theme.move": (params) => taxonomy.moveTheme(params),
     "taxonomy.theme.delete.preview": (params) => taxonomy.previewDelete(params),
     "taxonomy.theme.delete": (params) => taxonomy.deleteTheme(params),
+    "taxonomy.undo": (params) => taxonomy.undo(params),
     "taxonomy.assign.run": (params) => taxonomy.run(params),
     "taxonomy.assign.confirm": (params) => taxonomy.confirm(params),
     "taxonomy.assign.add": (params) => taxonomy.add(params),
