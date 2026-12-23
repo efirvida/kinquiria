@@ -5,8 +5,6 @@ import {
   isAgentCell,
   kernelLine,
   kernelState,
-  languageOf,
-  notebookStatus,
   plural,
   runCount,
 } from "../src/renderer/views/notebook/chrome.ts";
@@ -81,71 +79,8 @@ describe("the kernel in words", () => {
   });
 });
 
-describe("the notebook's language", () => {
-  const notebook = (metadata: Record<string, unknown>) => ({ metadata }) as unknown as Notebook;
-  it("is the kernel's, else the file's kernelspec, else its language_info; none is not guessed", () => {
-    assert.equal(languageOf(notebook({}), { available: true, language: "python" }), "Python");
-    assert.equal(
-      languageOf(notebook({ kernelspec: { language: "r" } }), { available: false }),
-      "R",
-    );
-    assert.equal(languageOf(notebook({ language_info: { name: "julia" } }), undefined), "Julia");
-    assert.equal(languageOf(notebook({}), undefined), undefined);
-    assert.equal(languageOf(undefined, undefined), undefined);
-  });
-});
-
-describe("the status bar of a notebook", () => {
-  const base = {
-    state: "idle" as const,
-    line: "Kernel: python · idle",
-    open: true,
-    cells: 5,
-    position: 3 as number | undefined,
-    agentNotRun: 1,
-    language: "Python" as string | undefined,
-  };
-
-  it("says the kernel, the agent's cells not run, the selected cell and the language", () => {
-    const status = notebookStatus(base);
-    assert.deepEqual(
-      status.items.map((item) => [item.icon, item.text, item.title]),
-      [["cpu", "kernel idle", "Kernel: python · idle"]],
-    );
-    assert.deepEqual(
-      status.afterEnvironment?.map((item) => item.text),
-      ["1 agent cell not run"],
-    );
-    assert.deepEqual(
-      status.end.map((item) => [item.text, item.disabled]),
-      [
-        ["Cell 3 of 5", true],
-        ["Python", undefined],
-      ],
-    );
-  });
-
-  it("draws only what is known: no agent cells, no selection, no language, no kernel read", () => {
-    const quiet = notebookStatus({
-      ...base,
-      agentNotRun: 0,
-      position: undefined,
-      language: undefined,
-    });
-    assert.deepEqual(quiet.afterEnvironment, []);
-    assert.deepEqual(quiet.end, []);
-    const none = notebookStatus({ ...base, state: "none", line: "No kernel: why" });
-    assert.equal(none.items[0]?.text, "no kernel");
-    assert.equal(none.items[0]?.title, "No kernel: why");
-    const unread = notebookStatus({ ...base, state: undefined, line: undefined, open: false });
-    assert.deepEqual(unread, { items: [], afterEnvironment: [], end: [] });
-  });
-
-  it("pluralises the agent's cells", () => {
-    assert.equal(
-      notebookStatus({ ...base, agentNotRun: 2 }).afterEnvironment?.[0]?.text,
-      "2 agent cells not run",
-    );
+describe("counts in words", () => {
+  it("say one and many", () => {
     assert.equal(plural(0, "cell"), "0 cells");
     assert.equal(plural(1, "cell"), "1 cell");
   });

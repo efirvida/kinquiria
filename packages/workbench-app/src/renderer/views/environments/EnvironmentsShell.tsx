@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
-import type { ViewStatus } from "../../ui/StatusBar";
 import { Unavailable, unavailable, unavailableBecause } from "../../ui/Unavailable";
 import { EnvironmentForm } from "./EnvironmentForm";
 import { type Found, FoundPackages } from "./FoundPackages";
@@ -28,7 +27,7 @@ const day = (iso: string | undefined): string | undefined =>
  * header and its packages as pixi lists them. What no method serves yet (updates, the lockfile text, the runs
  * that used it, the agent's proposals) is drawn present and unavailable, with its reason in words.
  */
-export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): void }) {
+export function EnvironmentsShell() {
   const bridge = useBridge();
   const status = useRequest("environments.status", {});
   // A new environment being drafted (environments-new.html): its form takes the main area, its name the list's first row.
@@ -81,43 +80,6 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
       clearTimeout(timer);
     };
   }, [bridge, query, chosenName, searched]);
-
-  useEffect(
-    () =>
-      onStatus({
-        items: [
-          {
-            icon: "box",
-            text: status.data?.creating === undefined ? "env install idle" : "env installing",
-            title:
-              status.data?.creating === undefined
-                ? "No environment is being installed"
-                : `Installing ${status.data.creating.name}`,
-          },
-        ],
-        end: [],
-        ...(chosen === undefined
-          ? {}
-          : {
-              environment: {
-                icon: "lock" as const,
-                text:
-                  chosen.lockDigest === undefined
-                    ? chosen.name
-                    : `${chosen.name} ${chosen.lockDigest}`,
-                title:
-                  chosen.lockDigest === undefined
-                    ? `Environment ${chosen.name}`
-                    : `Environment ${chosen.name}, lockfile digest ${chosen.lockDigest}`,
-              },
-            }),
-        sandbox: {
-          text: "Environment only",
-          title: "Environment only: commands run in their conda environment with no OS sandbox",
-        },
-      }),
-    [onStatus, status.data, chosen],
-  );
 
   const rows = useMemo(() => {
     const list = packages.data?.packages ?? [];

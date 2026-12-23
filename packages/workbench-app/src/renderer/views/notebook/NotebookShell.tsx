@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
-import type { ViewStatus } from "../../ui/StatusBar";
 import "./chrome.css";
 import { ConflictCard } from "../../ui/ConflictCard";
 import { CellView, type FocusRequest } from "./CellView";
@@ -32,15 +31,7 @@ import {
   valid,
 } from "./cellops";
 import { outputsOf } from "./cells";
-import {
-  agentCount,
-  isAgentCell,
-  kernelLine,
-  kernelState,
-  languageOf,
-  notebookStatus,
-  runCount,
-} from "./chrome";
+import { agentCount, isAgentCell, kernelLine, kernelState, runCount } from "./chrome";
 import { clipboard } from "./clipboard";
 import {
   blockEnd,
@@ -72,11 +63,9 @@ import type { NotebookSession } from "./useNotebookSession";
 /** The Notebooks activity: the project's notebooks beside the open one, cells full width. */
 export function NotebookShell({
   session,
-  onStatus,
 }: {
   /** The open notebooks and their runs, kept above this view (`useNotebookSession`): leaving the view does not drop them. */
   session: NotebookSession;
-  onStatus(status: ViewStatus): void;
 }) {
   const { doc, runs, asking } = session;
   const artifacts = useArtifacts(doc.path, doc.dirty);
@@ -111,7 +100,6 @@ export function NotebookShell({
     return phase === "ok" || phase === "error";
   });
   const agent = agentCount(doc.rows);
-  const cells = doc.rows.length;
   const live =
     selection !== undefined && valid(doc.rows, selection) === selection ? selection : undefined;
   const selected = live?.active;
@@ -122,25 +110,8 @@ export function NotebookShell({
   // Cells under a collapsed heading are not drawn (ADR-0064); they stay in the notebook, and Run all still runs them.
   const hidden = useMemo(() => hiding(doc.rows), [doc.rows]);
   const hiddenCount = useMemo(() => hiddenCounts(doc.rows), [doc.rows]);
-  const open = doc.notebook !== undefined;
   const position = doc.rows.findIndex((row) => row.key === selected);
   const place = position < 0 ? undefined : position + 1;
-  const language = languageOf(doc.notebook, doc.kernel);
-  const status = useMemo(
-    () =>
-      notebookStatus({
-        state,
-        line: kernel,
-        open,
-        cells,
-        position: place,
-        agentNotRun: agent.notRun,
-        language,
-        info: doc.kernel,
-      }),
-    [state, kernel, open, cells, place, agent.notRun, language, doc.kernel],
-  );
-  useEffect(() => onStatus(status), [status, onStatus]);
 
   const rowsRef = useRef(doc.rows);
   rowsRef.current = doc.rows;

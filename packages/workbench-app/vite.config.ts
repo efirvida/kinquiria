@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { lingui } from "@lingui/vite-plugin";
 import { defineConfig, type Plugin } from "vite";
 
 /**
@@ -46,7 +47,8 @@ function pdfjsData(): Plugin {
 export default defineConfig({
   root: "src/renderer",
   base: "./",
-  plugins: [pdfjsData()],
+  // The sentences of the interface: the macros become catalog lookups and the .po files become modules (ADR-0076).
+  plugins: [pdfjsData(), lingui({ macroTransform: true })],
   build: {
     outDir: "../../dist/renderer",
     emptyOutDir: true,

@@ -1,5 +1,6 @@
 /* One source of truth for the look: the design tokens and the mockups' own stylesheets, by relative import. */
 @import url("../../../../docs/design/mockups/mockup.css");
+@import url("../../../../docs/design/mockups/notifications.css");
 @import url("../../../../docs/design/mockups/library.css");
 @import url("../../../../docs/design/mockups/library-manager.css");
 @import url("../../../../docs/design/mockups/folder-import.css");

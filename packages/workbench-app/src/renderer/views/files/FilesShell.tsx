@@ -101,6 +101,13 @@ export function FilesShell({
   useEffect(() => {
     const pending = takePendingFile();
     if (pending !== undefined) openPath(pending);
+    // Asked for while Files is the page on screen: the search box, the "For you" list.
+    const onFile = () => {
+      const path = takePendingFile();
+      if (path !== undefined) openPath(path);
+    };
+    window.addEventListener("kinquiria-file", onFile);
+    return () => window.removeEventListener("kinquiria-file", onFile);
   }, [openPath]);
 
   // The latest tabs, for a close that finishes after a save.
@@ -309,20 +316,8 @@ export function FilesShell({
       : (live?.dock?.initial ?? "agent");
   const viewer = doc === undefined ? undefined : viewerFor(doc.format, doc.read.viewer);
   const contributions = viewer && doc ? viewer.contributions(doc) : undefined;
-  const changed = tree.changes.modified + tree.changes.new;
   const status = {
-    items: [
-      ...(tree.vcs === "git"
-        ? [
-            {
-              icon: "diff" as const,
-              text: `${changed} changed`,
-              title: `Files changed since the last snapshot: ${tree.changes.modified} modified, ${tree.changes.new} new`,
-            },
-          ]
-        : []),
-      ...(live?.status ?? []),
-    ],
+    items: live?.status ?? [],
     // The caret leads the viewer's own items (files-text.html: "Ln 13, Col 38", then the encoding, the language, the line ending).
     end: [
       ...(caret !== undefined && caret.path === active

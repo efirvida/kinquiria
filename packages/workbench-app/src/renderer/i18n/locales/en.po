@@ -1,0 +1,349 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/renderer/shell/useForYou.ts
+msgid "{count, plural, one {# suggestion} other {# suggestions}} in {file}"
+msgstr "{count, plural, one {# suggestion} other {# suggestions}} in {file}"
+
+#: src/renderer/shell/useForYou.ts
+msgid "{pending, plural, one {# keyword to review} other {# keywords to review}}"
+msgstr "{pending, plural, one {# keyword to review} other {# keywords to review}}"
+
+#: src/renderer/ui/StatusBar.tsx
+msgid "{running} running"
+msgstr "{running} running"
+
+#: src/renderer/ui/StatusBar.tsx
+msgid "{running} running. Show the list"
+msgstr "{running} running. Show the list"
+
+#: src/renderer/ui/TitleBar.tsx
+msgid "{title}: only in the desktop application"
+msgstr "{title}: only in the desktop application"
+
+#: src/renderer/shell/useForYou.ts
+msgid "{toReview, plural, one {# document to review} other {# documents to review}}"
+msgstr "{toReview, plural, one {# document to review} other {# documents to review}}"
+
+#: src/renderer/shell/ForYou.tsx
+msgid "{waiting, plural, one {# thing waits for you.} other {# things wait for you.}} {running, plural, one {# is running.} other {# are running.}}"
+msgstr "{waiting, plural, one {# thing waits for you.} other {# things wait for you.}} {running, plural, one {# is running.} other {# are running.}}"
+
+#: src/renderer/ui/ActivityBar.tsx
+msgid "Activities"
+msgstr "Activities"
+
+#: src/renderer/ui/ActivityBar.tsx
+msgid "Agent"
+msgstr "Agent"
+
+#: src/renderer/shell/ForYou.tsx
+msgid "Allow"
+msgstr "Allow"
+
+#: src/renderer/shell/Palette.tsx
+#: src/renderer/ui/ActivityBar.tsx
+msgid "Analysis"
+msgstr "Analysis"
+
+#: src/renderer/shell/ForYou.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#. placeholder {0}: item.title
+#: src/renderer/shell/ForYou.tsx
+msgid "Cancel {0}"
+msgstr "Cancel {0}"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Cancelled"
+msgstr "Cancelled"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Change the language…"
+msgstr "Change the language…"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Choose the models"
+msgstr "Choose the models"
+
+#: src/renderer/ui/ActivityBar.tsx
+msgid "Claims"
+msgstr "Claims"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Commands"
+msgstr "Commands"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Completing the references"
+msgstr "Completing the references"
+
+#: src/renderer/ui/ThemeMenu.tsx
+msgid "Dark"
+msgstr "Dark"
+
+#: src/renderer/shell/ForYou.tsx
+msgid "Deny"
+msgstr "Deny"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Done"
+msgstr "Done"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Downloading the search model"
+msgstr "Downloading the search model"
+
+#: src/renderer/shell/ForYou.tsx
+msgid "Earlier"
+msgstr "Earlier"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Failed"
+msgstr "Failed"
+
+#: src/renderer/shell/Palette.tsx
+msgid "File"
+msgstr "File"
+
+#: src/renderer/ui/ActivityBar.tsx
+msgid "Files"
+msgstr "Files"
+
+#: src/renderer/shell/ForYou.tsx
+msgid "For you"
+msgstr "For you"
+
+#: src/renderer/shell/ForYou.tsx
+msgid "For you to decide"
+msgstr "For you to decide"
+
+#: src/renderer/shell/ForYou.tsx
+msgid "For you: {waiting} waiting"
+msgstr "For you: {waiting} waiting"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Getting the full texts"
+msgstr "Getting the full texts"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Go to Agent"
+msgstr "Go to Agent"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Go to Analysis"
+msgstr "Go to Analysis"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Go to Claims"
+msgstr "Go to Claims"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Go to Files"
+msgstr "Go to Files"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Go to Library"
+msgstr "Go to Library"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Go to Notes"
+msgstr "Go to Notes"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Icons"
+msgstr "Icons"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Icons and names"
+msgstr "Icons and names"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Importing a folder of PDFs"
+msgstr "Importing a folder of PDFs"
+
+#: src/renderer/shell/Palette.tsx
+msgid "In this project"
+msgstr "In this project"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Installing environment {creating}"
+msgstr "Installing environment {creating}"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Installing LTeX+"
+msgstr "Installing LTeX+"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Installing Tectonic"
+msgstr "Installing Tectonic"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Language"
+msgstr "Language"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Language of the interface"
+msgstr "Language of the interface"
+
+#: src/renderer/shell/Palette.tsx
+#: src/renderer/ui/ActivityBar.tsx
+msgid "Library"
+msgstr "Library"
+
+#: src/renderer/ui/ThemeMenu.tsx
+msgid "Light"
+msgstr "Light"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Manage environments"
+msgstr "Manage environments"
+
+#: src/renderer/ui/ActivityBar.tsx
+msgid "Notes"
+msgstr "Notes"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Nothing in this project matches “{text}”."
+msgstr "Nothing in this project matches “{text}”."
+
+#: src/renderer/shell/ForYou.tsx
+msgid "Nothing waits for you and nothing is running."
+msgstr "Nothing waits for you and nothing is running."
+
+#: src/renderer/shell/ForYou.tsx
+msgid "Notification settings"
+msgstr "Notification settings"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Open the vocabulary"
+msgstr "Open the vocabulary"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Place"
+msgstr "Place"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Places in the side bar"
+msgstr "Places in the side bar"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Preparing the library for search"
+msgstr "Preparing the library for search"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Recent"
+msgstr "Recent"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Reference"
+msgstr "Reference"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Results"
+msgstr "Results"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Review imported documents"
+msgstr "Review imported documents"
+
+#: src/renderer/shell/Palette.tsx
+#: src/renderer/ui/TitleBar.tsx
+msgid "Search and commands"
+msgstr "Search and commands"
+
+#: src/renderer/ui/TitleBar.tsx
+msgid "Search everything"
+msgstr "Search everything"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Search literature…"
+msgstr "Search literature…"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Search the project, or type > for commands"
+msgstr "Search the project, or type > for commands"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Session"
+msgstr "Session"
+
+#: src/renderer/shell/Palette.tsx
+#: src/renderer/ui/ActivityBar.tsx
+msgid "Settings"
+msgstr "Settings"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Show or hide the dock"
+msgstr "Show or hide the dock"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Show or hide the side panel"
+msgstr "Show or hide the side panel"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Side bar"
+msgstr "Side bar"
+
+#: src/renderer/ui/StatusBar.tsx
+msgid "Status bar"
+msgstr "Status bar"
+
+#: src/renderer/ui/TitleBar.tsx
+msgid "Switch project"
+msgstr "Switch project"
+
+#: src/renderer/ui/ThemeMenu.tsx
+msgid "System"
+msgstr "System"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "System ({system})"
+msgstr "System ({system})"
+
+#: src/renderer/shell/useForYou.ts
+msgid "The agent has a question"
+msgstr "The agent has a question"
+
+#: src/renderer/shell/ForYou.tsx
+msgid "The agent is waiting"
+msgstr "The agent is waiting"
+
+#: src/renderer/ui/ThemeMenu.tsx
+msgid "Theme"
+msgstr "Theme"
+
+#. placeholder {0}: i18n._(LABEL[mode])
+#: src/renderer/ui/ThemeMenu.tsx
+msgid "Theme: {0}"
+msgstr "Theme: {0}"
+
+#: src/renderer/shell/Palette.tsx
+msgid "View"
+msgstr "View"
+
+#: src/renderer/ui/TitleBar.tsx
+msgid "Welcome screen"
+msgstr "Welcome screen"
+
+#: src/renderer/shell/ForYou.tsx
+msgid "What waits, what runs and what happened"
+msgstr "What waits, what runs and what happened"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "With icons only, the name shows when you point at one."
+msgstr "With icons only, the name shows when you point at one."
+
+#: src/renderer/shell/ForYou.tsx
+msgid "Working"
+msgstr "Working"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Your files, your sources and the agent's answers are not translated."
+msgstr "Your files, your sources and the agent's answers are not translated."

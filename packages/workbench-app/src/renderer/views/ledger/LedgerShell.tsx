@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
-import type { StatusItem } from "../../ui/StatusBar";
 import { panelId, type TabSpec, Tabs } from "../../ui/Tabs";
 import { Unavailable } from "../../ui/Unavailable";
 import { ClaimPanel } from "./ClaimPanel";
@@ -36,7 +35,7 @@ const DOCK_TABS: readonly TabSpec<DockTab>[] = [
  * The Ledger page (ledger.html): the claims of the project's ledgers with one state per check dimension and never one
  * score (ADR-0001), their filters, and the chosen claim in the dock. It reads and never writes (ADR-0056 decision 9).
  */
-export function LedgerShell({ onStatus }: { onStatus(items: readonly StatusItem[]): void }) {
+export function LedgerShell() {
   // ledger.html draws its dock 380 px wide.
   useDockDefault(380);
   const claims = useRequest("ledger.claims", {});
@@ -47,25 +46,6 @@ export function LedgerShell({ onStatus }: { onStatus(items: readonly StatusItem[
   const [picked, setPicked] = useState<string>();
   const [dock, setDock] = useState<DockTab>("claim");
   const { data, error } = claims;
-
-  useEffect(() => {
-    onStatus(
-      data === undefined
-        ? []
-        : [
-            {
-              icon: "list-checks",
-              text: `${data.counts.claims} claims · ${data.counts.byStatus.draft} drafts`,
-              title: "Claims in this project",
-            },
-            {
-              icon: "flag",
-              text: `${data.counts.openFindings} open ${data.counts.openFindings === 1 ? "finding" : "findings"}`,
-              title: "Findings that no newer revision has addressed",
-            },
-          ],
-    );
-  }, [data, onStatus]);
 
   const rows = sorted(filtered(data?.claims ?? [], filters), sort);
   // A reload or a filter can leave fewer pages than the one shown.

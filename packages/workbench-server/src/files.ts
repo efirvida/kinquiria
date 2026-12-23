@@ -213,6 +213,41 @@ export function createFilesService(options: FilesServiceOptions) {
     );
   }
 
+  /** The most entries one search looks at: a project folder can hold a whole data set. */
+  const FIND_BUDGET = 50_000;
+  const FIND_SKIPS = new Set(["node_modules", "__pycache__"]);
+
+  async function find(
+    params: Methods["files.find"]["params"],
+  ): Promise<Methods["files.find"]["result"]> {
+    return domainAsync(async () => {
+      const { root } = confine(".");
+      const limit = Math.max(1, Math.min(params.limit ?? 20, 100));
+      const words = params.query.toLowerCase().split(/\s+/).filter(Boolean);
+      const found: { path: string; name: string }[] = [];
+      const folders = ["."];
+      let seen = 0;
+      // Nearest folders first, so a file at the top comes before its namesake in a deep one.
+      for (let at = 0; at < folders.length; at++) {
+        const folder = join(root, folders[at] ?? ".");
+        const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
+        entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+        for (const entry of entries) {
+          if (++seen > FIND_BUDGET) return { files: found, truncated: true };
+          if (hiddenName(entry.name) || FIND_SKIPS.has(entry.name)) continue;
+          const path = posix(relative(root, join(folder, entry.name)));
+          if (isInsideApplicationFolder(path)) continue;
+          if (entry.isDirectory()) folders.push(path);
+          else if (entry.isFile() && words.every((word) => path.toLowerCase().includes(word))) {
+            if (found.length === limit) return { files: found, truncated: true };
+            found.push({ path, name: entry.name });
+          }
+        }
+      }
+      return { files: found, truncated: false };
+    });
+  }
+
   async function readHead(target: string, limit: number): Promise<Buffer> {
     const handle = await open(target, "r");
     try {
@@ -346,6 +381,7 @@ export function createFilesService(options: FilesServiceOptions) {
 
   return {
     tree,
+    find,
     read,
     get watch(): WatchState {
       return state;

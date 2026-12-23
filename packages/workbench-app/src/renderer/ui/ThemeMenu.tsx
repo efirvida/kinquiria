@@ -1,16 +1,25 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { changeAppearance, getAppearance, subscribeAppearance } from "../appearance/appearance";
 import { THEME_MODES, type ThemeMode } from "../theme";
 import { Icon, type IconName } from "./Icon";
 
-const LABEL: Record<ThemeMode, string> = { system: "System", light: "Light", dark: "Dark" };
+const LABEL: Record<ThemeMode, MessageDescriptor> = {
+  system: msg`System`,
+  light: msg`Light`,
+  dark: msg`Dark`,
+};
 const ICON: Record<ThemeMode, IconName> = { system: "monitor", light: "sun", dark: "moon" };
 
 /** The title bar's theme menu: three radio items, remembered across loads. */
 export function ThemeMenu() {
+  const { t, i18n } = useLingui();
   // The same choice as Settings > Appearance: one setting, kept by the appearance store (ADR-0065).
   const mode = useSyncExternalStore(subscribeAppearance, () => getAppearance().theme);
   const [open, setOpen] = useState(false);
+  const label = t`Theme: ${i18n._(LABEL[mode])}`;
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -54,14 +63,14 @@ export function ThemeMenu() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Theme: ${LABEL[mode]}`}
-        title={`Theme: ${LABEL[mode]}`}
+        aria-label={label}
+        title={label}
         onClick={() => setOpen(!open)}
       >
         <Icon name={ICON[mode]} />
       </button>
       {open && (
-        <div className="menu" role="menu" aria-label="Theme" onKeyDown={onKeyDown}>
+        <div className="menu" role="menu" aria-label={t`Theme`} onKeyDown={onKeyDown}>
           {THEME_MODES.map((item) => (
             <button
               key={item}
@@ -73,7 +82,7 @@ export function ThemeMenu() {
               onClick={() => choose(item)}
             >
               <Icon name={ICON[item]} />
-              {LABEL[item]}
+              {i18n._(LABEL[item])}
               <Icon name="check" className="check" />
             </button>
           ))}

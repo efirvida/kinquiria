@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import type { StatusItem } from "../../ui/StatusBar";
 import { panelId, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
 import { Unavailable, unavailable, unavailableBecause } from "../../ui/Unavailable";
 import { useExpanded } from "./Bibliometrics";
@@ -31,7 +30,6 @@ import { ConnectionPanel, ThemePanel } from "./VocabularyMapPanels";
 import {
   cooccurrence,
   exportSvg,
-  isHub,
   itemName,
   itemsOf,
   layout,
@@ -388,26 +386,6 @@ export function useVocabularyMap(
     selectItem,
     clearEdge: () => setEdgeKey(undefined),
   };
-}
-
-/** The two status bar items of vocabulary-map.html. */
-export function vocabularyMapStatus(model: VocabularyMapModel): StatusItem[] {
-  const vocabulary = "Vocabulary";
-  return [
-    {
-      icon: "scatter",
-      text:
-        model.loading || model.error !== undefined
-          ? vocabulary
-          : `${vocabulary} · ${model.rows.length} keywords`,
-      title: "The map is generated from the vocabulary",
-    },
-    {
-      icon: "tag",
-      text: `${model.graph.nodes.length} shown · min. ${model.min} sources`,
-      title: "Keywords shown and the minimum co-occurrence",
-    },
-  ];
 }
 
 const cssVar = (name: string) =>

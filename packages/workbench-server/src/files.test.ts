@@ -487,3 +487,28 @@ test("app.info carries watch only when the watcher is unavailable", async () => 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("files.find looks in every folder, nearest first, and never in hidden or application folders", () =>
+  withProject(async ({ dir, outside, files }) => {
+    await mkdir(join(dir, "data/raw"), { recursive: true });
+    await mkdir(join(dir, ".git"));
+    await mkdir(join(dir, "node_modules"));
+    await mkdir(layoutPath(dir, "applicationFolder"), { recursive: true });
+    await writeFile(join(dir, "data/raw/Coupons.csv"), "a");
+    await writeFile(join(dir, "coupons.md"), "a");
+    await writeFile(join(dir, ".git/coupons"), "a");
+    await writeFile(join(dir, "node_modules/coupons.js"), "a");
+    await writeFile(join(layoutPath(dir, "applicationFolder"), "coupons.json"), "a");
+    await writeFile(join(outside, "coupons.txt"), "a");
+    await symlink(outside, join(dir, "link"));
+    assert.deepEqual(await files.find({ query: "coupons" }), {
+      files: [
+        { path: "coupons.md", name: "coupons.md" },
+        { path: "data/raw/Coupons.csv", name: "Coupons.csv" },
+      ],
+      truncated: false,
+    });
+    // Every word must be in the path; a limit that cuts the list says so.
+    assert.equal((await files.find({ query: "raw csv" })).files.length, 1);
+    assert.equal((await files.find({ query: "coupons", limit: 1 })).truncated, true);
+  }));

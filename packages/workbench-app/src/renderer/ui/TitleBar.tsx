@@ -1,83 +1,74 @@
-// biome-ignore-all lint/a11y/useValidAnchor: an unbuilt destination keeps the mockup's link role, with no address to follow
+// biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: the address and the role are in the spread attributes
+// biome-ignore-all lint/a11y/useValidAnchor: a link that has no address in the browser mode keeps its role
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { ReactNode } from "react";
 import { PRODUCT_NAME } from "../product";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { ThemeMenu } from "./ThemeMenu";
-import { unavailable } from "./Unavailable";
 
-/**
- * The mockups' title bar. What the server cannot do yet (the welcome screen, switching project,
- * the command palette, notifications) is drawn as the mockup draws it and disabled with its
- * reason, never left out. The two links keep their link role, with no address to follow.
- */
+const MAC = typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
+
+/** The title bar: the project, the search box and what waits for the person. */
 export function TitleBar({
   projectName,
   onSwitch,
+  onSearch,
+  bell,
 }: {
   projectName?: string | undefined;
+  /** Leaves for the welcome screen; the browser mode has one project and no such screen. */
   onSwitch?: (() => void) | undefined;
+  onSearch(opener: HTMLElement): void;
+  bell: ReactNode;
 }) {
+  const { t } = useLingui();
+  // In the browser there is one project and no welcome screen: the links stay, without an address, and say why.
+  const to = (title: string) =>
+    onSwitch === undefined
+      ? {
+          role: "link",
+          tabIndex: 0,
+          "aria-disabled": true,
+          title: t`${title}: only in the desktop application`,
+        }
+      : {
+          href: "#/welcome",
+          title,
+          onClick: (event: React.MouseEvent) => {
+            event.preventDefault();
+            onSwitch();
+          },
+        };
   return (
     <header className="titlebar">
       <div className="titlebar-start">
-        <a
-          className="mark-link"
-          role="link"
-          tabIndex={0}
-          aria-label="Welcome screen"
-          {...(onSwitch
-            ? {
-                href: "#/welcome",
-                title: "Welcome screen",
-                onClick: (event: React.MouseEvent) => {
-                  event.preventDefault();
-                  onSwitch();
-                },
-              }
-            : unavailable("Welcome screen"))}
-        >
+        <a className="mark-link" aria-label={t`Welcome screen`} {...to(t`Welcome screen`)}>
           <Mark />
         </a>
         <span className="lockup">
           <span className="b">{PRODUCT_NAME}</span>
         </span>
         {projectName !== undefined && (
-          <a
-            className="project-switch"
-            role="link"
-            tabIndex={0}
-            {...(onSwitch
-              ? {
-                  href: "#/welcome",
-                  title: "Switch project",
-                  onClick: (event: React.MouseEvent) => {
-                    event.preventDefault();
-                    onSwitch();
-                  },
-                }
-              : unavailable("Switching project"))}
-          >
+          <a className="project-switch" {...to(t`Switch project`)}>
             {projectName} <Icon name="chevron-down" size="sm" />
           </a>
         )}
       </div>
-      <button className="palette-trigger" type="button" {...unavailable("Search everything")}>
+      <button
+        className="palette-trigger"
+        type="button"
+        title={t`Search and commands`}
+        onClick={(event) => onSearch(event.currentTarget)}
+      >
         <Icon name="search" />
-        <span className="grow">Search everything</span>
-        <kbd>⌘K</kbd>
+        <span className="grow">
+          <Trans>Search everything</Trans>
+        </span>
+        <kbd>{MAC ? "⌘K" : "Ctrl K"}</kbd>
       </button>
       <div className="titlebar-end">
-        <button
-          className="btn btn-ghost btn-icon"
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded="false"
-          aria-label="Notifications: 0 need you"
-          aria-disabled="true"
-          title="Notifications: not yet available"
-        >
-          <Icon name="bell" />
-        </button>
+        {bell}
         <ThemeMenu />
       </div>
     </header>

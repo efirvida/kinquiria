@@ -122,7 +122,9 @@ export const mainManuscript = (list: {
 let pendingFile: string | undefined;
 export const goFile = (path: string | undefined): void => {
   pendingFile = path;
-  go("files");
+  if (parseRoute(window.location.hash) === "files")
+    window.dispatchEvent(new Event("kinquiria-file"));
+  else go("files");
 };
 export const takePendingFile = (): string | undefined => {
   const path = pendingFile;
@@ -144,7 +146,9 @@ export const resetProjectNavigation = (): void => {
 let pendingReference: string | undefined;
 export const goReference = (qualifiedRef: string): void => {
   pendingReference = qualifiedRef;
-  go("library");
+  if (parseRoute(window.location.hash) === "library")
+    window.dispatchEvent(new Event("kinquiria-reference"));
+  else go("library");
 };
 export const takePendingReference = (): string | undefined => {
   const ref = pendingReference;

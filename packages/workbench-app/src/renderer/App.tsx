@@ -10,14 +10,17 @@ import {
   useSyncExternalStore,
 } from "react";
 import { AppearanceSync } from "./appearance/sync";
-import { BridgeProvider, type Request, useEvent, useRequest } from "./bridge/bridge";
+import { BridgeProvider, type Request, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
 import { go, goFile, mainManuscript, resetProjectNavigation, useRoute } from "./route";
+import { Bell, ForYouList } from "./shell/ForYou";
+import { Palette, usePaletteKey } from "./shell/Palette";
+import { useForYou } from "./shell/useForYou";
 import { ActivityBar } from "./ui/ActivityBar";
 import { PanelToggles } from "./ui/PanelToggles";
 import { usePanels } from "./ui/panels";
 import { Splitter, usePanelShortcuts } from "./ui/Splitter";
-import { StatusBar, type StatusItem, type ViewStatus } from "./ui/StatusBar";
+import { StatusBar } from "./ui/StatusBar";
 import { TitleBar } from "./ui/TitleBar";
 import { unsavedGuard } from "./unsaved";
 import { AgentShell } from "./views/agent/AgentShell";
@@ -117,15 +120,20 @@ function Workbench({
   const mapSession = useMapSession(seen.current.map);
   const noteSession = useNotes(seen.current.map);
   const notebookSession = useNotebookSession(seen.current.notebook);
-  const [libraries, setLibraries] = useState<StatusItem[]>([]);
-  const [ledgerStatus, setLedgerStatus] = useState<readonly StatusItem[]>([]);
-  const [sessions, setSessions] = useState<string>();
-  const [notebookStatus, setNotebookStatus] = useState<ViewStatus>({ items: [], end: [] });
-  const [mapStatus, setMapStatus] = useState<ViewStatus>({ items: [], end: [] });
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
-  const tasks = useRequest("tasks.list", {});
-  useEvent("task.updated", tasks.reload);
-  const running = tasks.data?.tasks.filter((task) => task.state === "running").length ?? 0;
+  const forYou = useForYou();
+  // What opened the list or the search box gets the focus back.
+  const opener = useRef<HTMLElement>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const toggleList = (from: HTMLElement) => {
+    opener.current = from;
+    setListOpen((open) => !open);
+  };
+  usePaletteKey(() => {
+    if (!searching) opener.current = document.activeElement as HTMLElement | null;
+    setSearching(!searching);
+  });
   const panels = usePanels();
   usePanelShortcuts();
   const noDock =
@@ -134,10 +142,17 @@ function Workbench({
     view === "agent" ||
     view === "environments" ||
     view === "map";
-  const extra = view === "agent" ? sessions : undefined;
   return (
     <div className="app">
-      <TitleBar projectName={info.data?.projectName ?? project?.name} onSwitch={onSwitch} />
+      <TitleBar
+        projectName={info.data?.projectName ?? project?.name}
+        onSwitch={onSwitch}
+        onSearch={(from) => {
+          opener.current = from;
+          setSearching(true);
+        }}
+        bell={<Bell waiting={forYou.waiting} open={listOpen} onToggle={toggleList} />}
+      />
       <div
         className={`workbench${noDock ? " no-dock" : ""}${panels.side.hidden ? " side-hidden" : ""}${panels.dock.hidden ? " dock-hidden" : ""}`}
       >
@@ -149,7 +164,7 @@ function Workbench({
         {view === "settings" && (
           <SettingsShell route={route} projectName={info.data?.projectName} />
         )}
-        {view === "agent" && <AgentShell onStatus={setSessions} />}
+        {view === "agent" && <AgentShell />}
         {view === "files" && (
           <FilesShell projectName={info.data?.projectName} session={filesSession} />
         )}
@@ -162,7 +177,7 @@ function Workbench({
               </main>
             }
           >
-            <MapShell session={mapSession} notes={noteSession} onStatus={setMapStatus} />
+            <MapShell session={mapSession} notes={noteSession} />
           </Suspense>
         )}
         {view === "notebook" && (
@@ -173,47 +188,36 @@ function Workbench({
               </main>
             }
           >
-            <NotebookShell session={notebookSession} onStatus={setNotebookStatus} />
+            <NotebookShell session={notebookSession} />
           </Suspense>
         )}
-        {view === "environments" && <EnvironmentsShell onStatus={setNotebookStatus} />}
-        {view === "ledger" && <LedgerShell onStatus={setLedgerStatus} />}
-        {view === "library" && <LibraryShell onStatus={setLibraries} />}
+        {view === "environments" && <EnvironmentsShell />}
+        {view === "ledger" && <LedgerShell />}
+        {view === "library" && <LibraryShell />}
       </div>
       <StatusBar
-        running={running}
-        environmentFirst={view === "settings" || view === "start"}
         connection={{ state, text: connection(info) }}
-        items={
-          view === "library"
-            ? libraries
-            : view === "ledger"
-              ? ledgerStatus
-              : view === "map"
-                ? mapStatus.items
-                : view === "notebook" || view === "environments"
-                  ? notebookStatus.items
-                  : extra === undefined
-                    ? []
-                    : [
-                        {
-                          icon: view === "agent" ? "sparkle" : "library",
-                          text: extra,
-                          title: extra,
-                        },
-                      ]
-        }
-        afterEnvironment={view === "notebook" ? notebookStatus.afterEnvironment : undefined}
-        endItems={
-          view === "notebook" ? notebookStatus.end : view === "map" ? mapStatus.end : undefined
-        }
-        environmentItem={
-          view === "notebook" || view === "environments" ? notebookStatus.environment : undefined
-        }
-        sandboxItem={
-          view === "notebook" || view === "environments" ? notebookStatus.sandbox : undefined
-        }
+        running={forYou.running}
+        listOpen={listOpen}
+        onList={toggleList}
       />
+      {listOpen && (
+        <ForYouList
+          list={forYou}
+          onClose={(focus) => {
+            setListOpen(false);
+            if (focus) opener.current?.focus();
+          }}
+        />
+      )}
+      {searching && (
+        <Palette
+          onClose={() => {
+            setSearching(false);
+            opener.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 }

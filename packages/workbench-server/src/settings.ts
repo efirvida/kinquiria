@@ -6,6 +6,7 @@ import {
   APPEARANCE_KEYS,
   BUILT_IN_SCHEMES,
   CLASSIC_SCHEMES,
+  INTERFACE_LANGUAGES,
   INTERFACE_SCALES,
   METHODS,
   type Methods,
@@ -27,6 +28,8 @@ const defaults: Record<string, Value> = {
   "appearance.editorScheme": "default",
   // The classic schemes the person has installed (ADR-0065 decision 4), comma-separated ids.
   "appearance.installedSchemes": "",
+  "appearance.language": "system",
+  "appearance.sideNames": false,
   thinkingCeiling: "high",
   "packages.condaForge": true,
   "packages.juliaForge": true,
@@ -108,6 +111,7 @@ export function validateSetting(key: string, value: unknown): void {
   else if (key === "appearance.interfaceScale") valid = INTERFACE_SCALES.includes(value as never);
   else if (key === "appearance.editorFontSize")
     valid = Number.isSafeInteger(value) && (value as number) >= 10 && (value as number) <= 32;
+  else if (key === "appearance.language") valid = INTERFACE_LANGUAGES.includes(value as never);
   else if (key === "appearance.editorScheme")
     valid =
       value === "default" || [...BUILT_IN_SCHEMES, ...CLASSIC_SCHEMES].includes(value as never);

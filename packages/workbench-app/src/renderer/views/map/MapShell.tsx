@@ -3,7 +3,6 @@ import { messageOf } from "../../bridge/bridge";
 import { goReference } from "../../route";
 import { ConflictCard } from "../../ui/ConflictCard";
 import { Icon } from "../../ui/Icon";
-import type { ViewStatus } from "../../ui/StatusBar";
 import { LeaveDialog } from "./LeaveDialog";
 import { CanvasTools, MapCanvas, type Tool } from "./MapCanvas";
 import { NewDialog } from "./NewDialog";
@@ -19,13 +18,11 @@ import type { NoteSession } from "./useNotes";
 export function MapShell({
   session,
   notes,
-  onStatus,
 }: {
   /** The open map, kept above this view (`useMapSession`): leaving the view does not drop it. */
   session: MapSession;
   /** The notes and the open one, kept above this view for the same reason (`useNotes`). */
   notes: NoteSession;
-  onStatus(status: ViewStatus): void;
 }) {
   const map = useMap(session);
   const [creating, setCreating] = useState(false);
@@ -52,31 +49,6 @@ export function MapShell({
   const [tool, setTool] = useState<Tool>("select");
   const [zoom, setZoom] = useState(100);
   const [editing, setEditing] = useState<string>();
-  const links = map.nodes.flatMap((node) => node.data.links ?? []);
-  const linkCount = links.length;
-  const unresolved = links.filter((link) => !link.resolved && !link.unchecked).length;
-  const count = map.maps.data?.length ?? 0;
-  const noteCount = notes.notes.length;
-  useEffect(() => {
-    onStatus({
-      items: [
-        {
-          icon: "network",
-          text: `${count} maps · ${noteCount} notes`,
-          title: "Maps and notes in this project",
-        },
-        {
-          icon: "link",
-          text: `${linkCount} links · ${unresolved} unresolved`,
-          title: "Links reported by map.read; unchecked links are not counted as unresolved",
-        },
-      ],
-      end: [
-        { text: `JSON Canvas · ${zoom}%`, title: "Canvas zoom" },
-        { text: "Markdown", title: "The notes are Markdown" },
-      ],
-    });
-  }, [count, noteCount, linkCount, unresolved, zoom, onStatus]);
   const { save, dirty } = map;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

@@ -1,3 +1,4 @@
+import { isLanguage, type Language } from "../i18n/language";
 import { setTheme, storedTheme, THEME_MODES, type ThemeMode } from "../theme";
 import { chosenScheme, schemeProperties } from "./schemes";
 
@@ -19,6 +20,10 @@ export interface AppearanceState {
   scheme: string;
   /** The classic schemes the person installed. */
   installed: string[];
+  /** The language of the interface (ADR-0076). */
+  language: Language;
+  /** Names under the side bar's icons (ADR-0075). */
+  sideNames: boolean;
 }
 export const DEFAULTS: AppearanceState = {
   theme: "system",
@@ -26,6 +31,8 @@ export const DEFAULTS: AppearanceState = {
   size: 14,
   scheme: "default",
   installed: [],
+  language: "system",
+  sideNames: false,
 };
 /** The settings keys of the four values and the installed list (`settings.set`, user scope). */
 export const KEYS = {
@@ -34,6 +41,8 @@ export const KEYS = {
   size: "appearance.editorFontSize",
   scheme: "appearance.editorScheme",
   installed: "appearance.installedSchemes",
+  language: "appearance.language",
+  sideNames: "appearance.sideNames",
 } as const;
 const MIRROR = {
   theme: "gs-theme",
@@ -41,6 +50,8 @@ const MIRROR = {
   size: "gs-editor-font-size",
   scheme: "gs-editor-scheme",
   installed: "gs-installed-schemes",
+  language: "gs-language",
+  sideNames: "gs-rail-names",
 } as const;
 
 export const isScale = (value: unknown): value is Scale => SCALES.includes(value as Scale);
@@ -67,23 +78,28 @@ function mirrorAll(value: AppearanceState): void {
   mirror(MIRROR.size, String(value.size));
   mirror(MIRROR.scheme, value.scheme);
   mirror(MIRROR.installed, value.installed.join(","));
+  mirror(MIRROR.language, value.language);
+  mirror(MIRROR.sideNames, value.sideNames ? "on" : "off");
 }
 
 export function readMirror(): AppearanceState {
   const scale = Number(mirrored(MIRROR.scale));
   const size = Number(mirrored(MIRROR.size));
+  const language = mirrored(MIRROR.language);
   return {
     theme: storedTheme(),
     scale: isScale(scale) ? scale : DEFAULTS.scale,
     size: Number.isInteger(size) && size >= FONT_MIN && size <= FONT_MAX ? size : DEFAULTS.size,
     scheme: mirrored(MIRROR.scheme) || DEFAULTS.scheme,
     installed: (mirrored(MIRROR.installed) ?? "").split(",").filter(Boolean),
+    language: isLanguage(language) ? language : DEFAULTS.language,
+    sideNames: mirrored(MIRROR.sideNames) === "on",
   };
 }
 
 let state: AppearanceState = readMirror();
 const listeners = new Set<() => void>();
-type Persist = (key: string, value: string | number) => void;
+type Persist = (key: string, value: string | number | boolean) => void;
 let persist: Persist | undefined;
 
 export const getAppearance = (): AppearanceState => state;
@@ -188,7 +204,10 @@ export function changeAppearance(patch: Partial<AppearanceState>): void {
   for (const key of Object.keys(patch) as (keyof AppearanceState)[]) {
     if (JSON.stringify(before[key]) === JSON.stringify(next[key])) continue;
     const value = next[key];
-    persist?.(KEYS[key], Array.isArray(value) ? value.join(",") : (value as string | number));
+    persist?.(
+      KEYS[key],
+      Array.isArray(value) ? value.join(",") : (value as string | number | boolean),
+    );
   }
 }
 
@@ -200,6 +219,8 @@ export function reconcileAppearance(values: Record<string, { value: unknown } | 
   const size = get(KEYS.size);
   const scheme = get(KEYS.scheme);
   const installed = get(KEYS.installed);
+  const language = get(KEYS.language);
+  const sideNames = get(KEYS.sideNames);
   // `?theme=` overrides the stored choice for this load only (theme.ts), so the server's does not replace it. A server
   // that still holds the default (`system`) while this browser holds a choice (made before the setting existed) keeps the
   // choice and learns it.
@@ -217,6 +238,8 @@ export function reconcileAppearance(values: Record<string, { value: unknown } | 
     scheme: typeof scheme === "string" ? scheme : state.scheme,
     installed:
       typeof installed === "string" ? installed.split(",").filter(Boolean) : state.installed,
+    language: isLanguage(language) ? language : state.language,
+    sideNames: typeof sideNames === "boolean" ? sideNames : state.sideNames,
   };
   if (JSON.stringify(next) === JSON.stringify(state)) return;
   state = next;

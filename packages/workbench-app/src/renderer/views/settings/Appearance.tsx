@@ -1,4 +1,5 @@
 // biome-ignore-all lint/a11y: the mockup draws these controls with ARIA roles on generic elements, and the parity gate pins that markup
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import {
   type AppearanceState,
@@ -21,6 +22,7 @@ import {
   type Scheme,
   schemeOf,
 } from "../../appearance/schemes";
+import { isLanguage, systemLocale } from "../../i18n/language";
 import type { ThemeMode } from "../../theme";
 import { Icon } from "../../ui/Icon";
 import { Head, Section } from "./shared";
@@ -304,6 +306,81 @@ function Lines({ lines }: { lines: ReactNode[] }) {
   );
 }
 
+/** The language of the interface (ADR-0076) and the names in the side bar (ADR-0075 decision 4). */
+function LanguageSection({ state }: { state: AppearanceState }) {
+  const { t } = useLingui();
+  // A language is written in its own language, whichever one the interface is in.
+  const names = { en: "English", es: "Español", pseudo: "Pseudo" };
+  const system = names[systemLocale(navigator.languages)];
+  return (
+    <Section title={t`Language`} id="language">
+      <div className="card rows">
+        <div className="set-row">
+          <div>
+            <p className="row-title">
+              <Trans>Language of the interface</Trans>
+            </p>
+            <p className="meta row-sub">
+              <Trans>Your files, your sources and the agent's answers are not translated.</Trans>
+            </p>
+          </div>
+          <div className="ctl">
+            <select
+              className="select"
+              aria-label={t`Language of the interface`}
+              value={state.language}
+              onChange={({ target }) => {
+                if (isLanguage(target.value)) changeAppearance({ language: target.value });
+              }}
+            >
+              <option value="system">{t`System (${system})`}</option>
+              <option value="en" lang="en">
+                {names.en}
+              </option>
+              <option value="es" lang="es">
+                {names.es}
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </Section>
+  );
+}
+function SideBarSection({ state }: { state: AppearanceState }) {
+  const { t } = useLingui();
+  return (
+    <Section title={t`Side bar`} id="side-bar">
+      <div className="card rows">
+        <div className="set-row">
+          <div>
+            <p className="row-title">
+              <Trans>Places in the side bar</Trans>
+            </p>
+            <p className="meta row-sub">
+              <Trans>With icons only, the name shows when you point at one.</Trans>
+            </p>
+          </div>
+          <div className="ctl">
+            <div className="seg" id="rail-seg" role="group" aria-label={t`Places in the side bar`}>
+              {[false, true].map((names) => (
+                <button
+                  key={String(names)}
+                  type="button"
+                  aria-pressed={state.sideNames === names}
+                  onClick={() => changeAppearance({ sideNames: names })}
+                >
+                  {names ? t`Icons and names` : t`Icons`}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
 export function Appearance() {
   const state = useAppearance();
   const { mode, scale, size } = state;
@@ -328,6 +405,7 @@ export function Appearance() {
         never changes them.
       </Head>
 
+      <LanguageSection state={state} />
       <Section
         title="Theme"
         description="System follows the operating system. The title bar's theme menu sets the same choice."
@@ -357,6 +435,7 @@ export function Appearance() {
         </div>
       </Section>
 
+      <SideBarSection state={state} />
       <Section
         title="Interface size"
         description="Scales the whole window: text, icons, spacing and controls. The system's own menus and notifications keep the system's size."

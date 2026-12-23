@@ -16,12 +16,11 @@ import {
 } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { togglePanel } from "../../ui/panels";
-import { usePublishStatus } from "../../ui/viewStatus";
 import "../../../../../../docs/design/mockups/reader.css";
 import "./chrome.css";
 import { ContextMenu, type MenuItem } from "../../ui/ContextMenu";
 import { NO_SUGGESTIONS, type TagSuggestions } from "../notes/note-tags";
-import { excerpt, findMatches, findPassage, locatorText, type Match, shortName } from "./anchor";
+import { findMatches, findPassage, locatorText, type Match, shortName } from "./anchor";
 import { NoteCard } from "./NoteCard";
 import { usePassageHighlight } from "./passage-highlight";
 import { ReaderAnnotations } from "./ReaderAnnotations";
@@ -41,7 +40,6 @@ import {
 } from "./useReader";
 
 const POPOVER_WIDTH = 340;
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 interface Editing {
   readonly id: string;
@@ -99,7 +97,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       findOpen ||
       asked.quote !== undefined ||
       items.some((item) => !item.current));
-  const { texts, scanned, withText } = usePageTexts(pdf?.doc, scanning);
+  const { texts, scanned } = usePageTexts(pdf?.doc, scanning);
   const placements = usePlacements(items, pdf, texts, scanned);
   const source = useRequest(
     "library.source",
@@ -295,7 +293,6 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     return map;
   }, [items]);
   const annotationsOf = useCallback((number: number) => byPage.get(number) ?? [], [byPage]);
-  const onThisPage = useMemo(() => byPage.get(page) ?? [], [byPage, page]);
   const closePopover = useCallback(() => {
     setPending(undefined);
     setEditing(undefined);
@@ -629,55 +626,6 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     title: pdf?.title,
     name: pdf?.name ?? (target !== undefined && "path" in target ? target.path : undefined),
   });
-  const agentCount = onThisPage.filter((item) => item.author === "agent").length;
-  const status = useMemo(() => {
-    const done = pdf !== undefined && scanned >= pdf.pages;
-    const lazy = pdf !== undefined && !scanning;
-    return {
-      items: [
-        {
-          icon: "file-text" as const,
-          text: pdf === undefined ? title : `${excerpt(title, 28)} · page ${shown} of ${pdf.pages}`,
-          title: "Open reference",
-        },
-        pdf === undefined
-          ? undefined
-          : lazy
-            ? {
-                icon: "check" as const,
-                text: "text layer · read by page",
-                title: "A long PDF is read page by page as it is shown; a search reads all of it",
-              }
-            : done
-              ? withText > 0
-                ? {
-                    icon: "check" as const,
-                    text: `text layer · ${plural(withText, "page", "pages")}`,
-                    title: "Text layer extracted with block geometry, used to resolve locators",
-                  }
-                : {
-                    icon: "alert" as const,
-                    text: "no text layer",
-                    title:
-                      "This PDF has no text to select or search; draw a region to annotate a page",
-                  }
-              : {
-                  icon: "clock" as const,
-                  text: `reading text · ${scanned} of ${pdf.pages}`,
-                  title: "Reading the text of every page, for search and for re-anchoring",
-                },
-        pdf === undefined
-          ? undefined
-          : {
-              icon: "highlighter" as const,
-              text: `${plural(onThisPage.length - agentCount, "highlight", "highlights")} · ${plural(agentCount, "suggestion", "suggestions")} · ${plural(0, "table", "tables")}`,
-              title: "On this page",
-            },
-      ].filter((item): item is NonNullable<typeof item> => item !== undefined),
-      end: [],
-    };
-  }, [pdf, scanning, scanned, withText, shown, title, onThisPage, agentCount]);
-  usePublishStatus(status, JSON.stringify(status));
 
   const body = (() => {
     if (opening.state === "loading")

@@ -8,5 +8,5 @@
     "declarationMap": false,
     "sourceMap": false
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "lingui.config.ts"]
 }

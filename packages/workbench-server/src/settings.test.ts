@@ -749,7 +749,7 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       value: "",
       overridden: false,
     });
-    const good: [string, string | number][] = [
+    const good: [string, string | number | boolean][] = [
       ["appearance.theme", "dark"],
       ["appearance.interfaceScale", 150],
       ["appearance.editorFontSize", 32],
@@ -758,6 +758,8 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       ["appearance.editorScheme", "dracula"],
       ["appearance.editorScheme", "default"],
       ["appearance.installedSchemes", "dracula,monokai"],
+      ["appearance.language", "es"],
+      ["appearance.sideNames", true],
     ];
     for (const [key, value] of good) {
       const set = await call("settings.set", { scope: "user", key, value });
@@ -779,6 +781,8 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       ["appearance.installedSchemes", "dracula,dracula"],
       ["appearance.installedSchemes", "nope"],
       ["appearance.installedSchemes", 3],
+      ["appearance.language", "xx"],
+      ["appearance.sideNames", "yes"],
     ];
     for (const [key, value] of bad) {
       const refused = await raw("settings.set", { scope: "user", key, value });
@@ -806,6 +810,8 @@ test("appearance settings: a project can neither set nor reset one, and a projec
       ["appearance.editorFontSize", 20],
       ["appearance.editorScheme", "hc-light"],
       ["appearance.installedSchemes", "dracula"],
+      ["appearance.language", "es"],
+      ["appearance.sideNames", true],
     ] as const;
     for (const [key, value] of keys) {
       const set = await raw("settings.set", { scope: "project", key, value });

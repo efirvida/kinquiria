@@ -63,14 +63,17 @@ export function Section({
   description,
   children,
   action,
+  id,
 }: {
   title: string;
+  /** The address of the section inside its page. */
+  id?: string;
   description?: string;
   children: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <section className="set-section" aria-label={title}>
+    <section className="set-section" id={id} aria-label={title}>
       <div className="sec-head">
         <div className="grow">
           <h2 className="sec-title">{title}</h2>

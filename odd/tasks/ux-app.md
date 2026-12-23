@@ -1,0 +1,27 @@
+# The simplified interface, in the application
+
+Started 2026-12-23 on `work/ux-simplify`. The mockups are done; each page of the application follows its mockup.
+Rules: `CLAUDE.md`, ADR-0075 (nothing drawn that is not built), ADR-0076 (every sentence through Lingui, Spanish with it).
+
+## A page is done when
+
+1. It has the regions, controls, names and states of its mockup, except what no server method serves: that is left out and listed in `tests/ui/parity-allowlist.json` with the record that decides it.
+2. Its sentences go through Lingui and `i18n:check` passes, with Spanish.
+3. Its parity test, its own specs and its accessibility baselines pass in light and dark.
+4. The orchestrator has looked at the page beside its mockup, in both themes.
+
+## Units
+
+- [x] U0. Shell: side bar, status bar, *For you*, Ctrl+K, language, names in the side bar.
+- [ ] U1. Files: tree, text, table and chart, media, leaving dialog.
+- [ ] U2. The manuscript inside Files.
+- [ ] U3. Library: table, reference, libraries, imports, bibliometrics.
+- [ ] U4. Vocabulary: keywords, review, taxonomy, map, old projects.
+- [ ] U5. Analysis: notebooks and environments, one place. Scripts (ADR-0073) after it.
+- [ ] U6. Agent and its dock; Claims.
+- [ ] U7. Reader; Notes and maps.
+- [ ] U8. Settings and Welcome; pixi downloaded after a confirmation.
+- [ ] U9. Discover as one page (ADR-0074).
+- [ ] U10. The mockups replaced are deleted; full UI suite; merge into `main`.
+
+Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.

@@ -1264,7 +1264,12 @@ export const APPEARANCE_KEYS = [
   "appearance.editorFontSize",
   "appearance.editorScheme",
   "appearance.installedSchemes",
+  // The language of the interface (ADR-0076) and the names under the side bar's icons (ADR-0075).
+  "appearance.language",
+  "appearance.sideNames",
 ] as const;
+/** The languages of the interface; `system` follows the computer. */
+export const INTERFACE_LANGUAGES = ["system", "en", "es"] as const;
 export const INTERFACE_SCALES = [85, 100, 115, 130, 150] as const;
 export const SETTING_KEYS = [
   ...APPEARANCE_KEYS,
@@ -2020,6 +2025,15 @@ export const METHODS = {
   "files.tree": {
     params: object({}, { dir: str(), includeHidden: bool() }),
     result: object({ entries: array(fileEntry), vcs: oneOf(["git", "none"]) }),
+  },
+  /** Files whose path contains the words, for the search box: names only, folders the tree hides left out. */
+  "files.find": {
+    params: object({ query: nonEmpty() }, { limit: int() }),
+    /** `truncated`: more files match, or the project has more files than the search looks at. */
+    result: object({
+      files: array(object({ path: nonEmpty(), name: nonEmpty() })),
+      truncated: bool(),
+    }),
   },
   "files.read": {
     params: object({ path: nonEmpty() }, { maxBytes: int() }),

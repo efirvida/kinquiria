@@ -521,6 +521,7 @@ test("every method's real response and every emitted event pass the protocol val
         await writeFile(join(root, "plot.png"), Buffer.from("89504e470d0a1a0a", "hex"));
         await writeFile(join(root, "blob.bin"), Buffer.from([0, 255]));
         await exercise("files.tree", {});
+        await exercise("files.find", { query: "table" });
         await exercise("files.read", { path: "table.csv" });
         await exercise("files.read", { path: "plot.png" });
         await exercise("files.read", { path: "blob.bin" });

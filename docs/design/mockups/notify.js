@@ -3,7 +3,8 @@
  * Loaded with defer after mockup.css and notifications.css. Injects the bell with its number and the list into the title bar,
  * and "2 running" into the status bar, which opens the same list. There is no separate list of tasks.
  * A row leads to the place; it answers here only when the question is small. A queue is one row with its number.
- * `<body data-foryou="open">` shows the list open (notifications.html).
+ * `<body data-foryou="open">` shows the list open (notifications.html). With nothing in it the list says
+ * "Nothing waits for you and nothing is running." and the bell has no number.
  */
 (function () {
   'use strict';

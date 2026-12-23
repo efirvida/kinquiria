@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23
 **Status:** Accepted (owner, 2026-12-23: the rules of the interface review, and icons without names in the side bar unless the person asks for them)
-**Implementation:** mockups only, on `work/ux-simplify`; the application has not changed.
+**Implementation:** the shell (side bar, status bar, *For you*, search with Ctrl+K) is in the application on `work/ux-simplify` since 2026-12-23, with `shell-foryou.spec.ts`. The pages follow one by one: `odd/tasks/ux-app.md`.
 **Supersedes:** "drawn in the unavailable state" for what is not built, in [ADR-0033](0033-map-and-notebook-agent-proposals-claims-and-backlinks-not-built.md), [ADR-0034](0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md), [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) and [ADR-0066](0066-first-version-scope.md) section 2; the Agent, Review and Claim tabs of every dock
 **Related:** [the review](../design/ux-review-2026-12-23.md), which gives each decided feature its place; [ADR-0013](0013-desktop-workbench.md); [ADR-0073](0073-analysis-scripts-beside-notebooks.md)
 

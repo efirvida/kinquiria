@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { go, HREF, type Route, takePendingReference, useRoute } from "../../route";
 import { Icon } from "../../ui/Icon";
-import type { StatusItem } from "../../ui/StatusBar";
 import { TabPanel, type TabSpec, Tabs } from "../../ui/Tabs";
 import { Unavailable } from "../../ui/Unavailable";
 import { AgentPanel } from "../discover/AgentPanel";
@@ -24,21 +23,13 @@ import { LibraryContainer } from "./LibraryContainer";
 import { LibrarySwitcher } from "./LibrarySwitcher";
 import { inboxCounts } from "./library-import";
 import { ManagerContainer } from "./ManagerContainer";
-import { importingLine } from "./outcomes";
 import { ReferenceDock } from "./ReferenceDock";
 import { ReferenceSummary } from "./ReferenceSummary";
 import { ReviewQueueDock, ReviewQueueMain, useReviewQueue } from "./ReviewQueue";
-import { queueStatus } from "./review-queue";
 import { EMPTY_SELECTION, type Selection } from "./selection";
 import { TaxonomyDock, TaxonomyMain, useTaxonomy } from "./Taxonomy";
-import { statusItems } from "./taxonomy";
-import { ALL_LIBRARIES, isWritable, type Location, nameOf, type Task } from "./types";
-import {
-  useVocabularyMap,
-  VocabularyMapDock,
-  VocabularyMapMain,
-  vocabularyMapStatus,
-} from "./VocabularyMap";
+import { ALL_LIBRARIES, isWritable, type Location, nameOf } from "./types";
+import { useVocabularyMap, VocabularyMapDock, VocabularyMapMain } from "./VocabularyMap";
 import {
   migrationPending,
   migrationUnknown,
@@ -75,7 +66,7 @@ const DOCK_TABS: readonly TabSpec<LibraryDockTab>[] = [
 ];
 
 /** The Library activity: side panel, tabs, dock. It owns what the screens share. */
-export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void }) {
+export function LibraryShell() {
   const route = useRoute();
   const pdfs = useOpenPdfs();
   const libraries = useRequest("library.libraries", {});
@@ -88,6 +79,17 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
   const [discoverBusy, setDiscoverBusy] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | undefined>(asked);
   const [opened, setOpened] = useState<string | undefined>(asked);
+  // Asked for while the Library is the page on screen: the search box.
+  useEffect(() => {
+    const onReference = () => {
+      const ref = takePendingReference();
+      if (ref === undefined) return;
+      setSelected(ref);
+      setOpened(ref);
+    };
+    window.addEventListener("kinquiria-reference", onReference);
+    return () => window.removeEventListener("kinquiria-reference", onReference);
+  }, []);
   const [discoverSelected, setDiscoverSelected] = useState<string>();
   const [discoverWorks, setDiscoverWorks] = useState<readonly Found[]>([]);
   const discoverRef = useRef<DiscoverHandle>(null);
@@ -98,20 +100,6 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
   const [keywordSelection, setKeywordSelection] = useState<Selection>(EMPTY_SELECTION);
   const queue = useReviewQueue();
   const inbox = useImportsInbox();
-  // The latest folder import, for the status bar line of the Import view (the task row says its folder and library).
-  const importList = useRequest("tasks.list", {});
-  const [importTasks, setImportTasks] = useState<Record<string, Task>>({});
-  useEffect(() => {
-    const fromServer = Object.fromEntries(
-      (importList.data?.tasks ?? [])
-        .filter((task): task is Task => task.kind === "folder_import")
-        .map((task) => [task.id, task]),
-    );
-    setImportTasks((known) => ({ ...fromServer, ...known }));
-  }, [importList.data]);
-  useEvent("task.updated", ({ task }) => {
-    if (task.kind === "folder_import") setImportTasks((known) => ({ ...known, [task.id]: task }));
-  });
   const taxonomy = useTaxonomy(route === "taxonomy");
   const concepts = useRequest("vocabulary.concepts.list", {});
   useEvent("vocabulary.changed", concepts.reload);
@@ -168,46 +156,8 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
   const migration = useVocabularyMigration(true);
   const migrating = migrationPending(migration);
   const migrationWaiting = migrationUnknown(migration);
-  const problems = path.filter((location) => location.status !== "ok");
-  // library-manager.html: "N libraries in this path", then one item for each library that cannot be read.
-  const summary: { icon: string; text: string; title: string }[] | undefined =
-    libraries.data === undefined
-      ? undefined
-      : [
-          {
-            icon: "library",
-            text: `${path.length} ${path.length === 1 ? "library" : "libraries"} in this path`,
-            title: "Libraries in this project's path",
-          },
-          ...problems.map((location) => {
-            const text = `${nameOf(location)} is ${location.status.replace("_", " ")}`;
-            return {
-              icon: "link-off",
-              text,
-              title:
-                location.status === "missing"
-                  ? `The folder of the library ${nameOf(location)} is missing`
-                  : text,
-            };
-          }),
-        ];
-  const queueItem = {
-    icon: "inbox",
-    text: queue.counts === undefined ? "Loading proposals" : queueStatus(queue.counts),
-    title: "Proposals waiting for a person",
-  };
   const waitingDocuments =
     inbox.error === undefined && inbox.loaded ? inboxCounts(inbox.documents).waiting : undefined;
-  const inboxItem = {
-    icon: "file-text",
-    text:
-      inbox.error !== undefined
-        ? "Documents to review unavailable"
-        : waitingDocuments === undefined
-          ? "Loading documents to review"
-          : `${waitingDocuments} documents to review`,
-    title: "Documents waiting for a library",
-  };
   // library.html and library-bibliometrics.html draw "<library> · N records" and "N without year".
   const yearsShown = route === "library" || route === "bibliometrics";
   const scopedYears = useRequest(
@@ -220,138 +170,6 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
   );
   useEvent("library.changed", scopedYears.reload);
   useEvent("library.changed", projectYears.reload);
-  const recordCount =
-    scopeLocation === undefined
-      ? path.every((location) => location.sourceCount !== undefined)
-        ? path.reduce((total, location) => total + (location.sourceCount ?? 0), 0)
-        : undefined
-      : scopeLocation.sourceCount;
-  const withoutYear =
-    scopeLocation === undefined
-      ? projectYears.data?.byYear.missing
-      : scopedYears.data?.libraryId === scopeLocation.id
-        ? scopedYears.data.byYear.missing
-        : undefined;
-  const importTask = Object.values(importTasks)
-    .sort((x, y) => x.id.localeCompare(y.id))
-    .at(-1);
-  const importLibrary =
-    path.find(
-      (location) =>
-        location.id === (importTask?.libraryId ?? scopeLocation?.id) && location.status === "ok",
-    ) ?? path.find((location) => location.status === "ok" && isWritable(location));
-  const importLine =
-    importTask === undefined
-      ? undefined
-      : importingLine(importTask.folder, importTask.state, importTask.progress);
-  const importStatus = [
-    ...(importLibrary === undefined
-      ? []
-      : [
-          {
-            icon: "library",
-            text: `${nameOf(importLibrary)} · ${importLibrary.sourceCount ?? "—"} records`,
-            title: `Library ${nameOf(importLibrary)}`,
-          },
-        ]),
-    ...(importLine === undefined
-      ? (summary ?? [])
-      : [
-          {
-            icon: "folder-open",
-            text: importLine,
-            title: `Importing ${importTask?.folder ?? ""}`,
-          },
-        ]),
-  ];
-  const referencesStatus = [
-    {
-      icon: "library",
-      text: `${keywordScopeName} · ${recordCount ?? "—"} records`,
-      title: `Library ${keywordScopeName}`,
-    },
-    {
-      icon: "alert",
-      text: `${withoutYear ?? "—"} without year`,
-      title: "Records without a publication year are left out of the year chart",
-    },
-  ];
-  const statusKey = JSON.stringify(
-    route === "vocabulary-map"
-      ? vocabularyMapStatus(vocabularyMap)
-      : route === "taxonomy"
-        ? taxonomy.view === undefined
-          ? [
-              {
-                icon: "list-tree",
-                text: taxonomy.error ?? "Loading the taxonomy",
-                title: taxonomy.error ?? "The project taxonomy is loading.",
-              },
-            ]
-          : statusItems(taxonomy.view)
-        : route === "review-queue"
-          ? [
-              queueItem,
-              {
-                icon: "tag",
-                text:
-                  queue.groups === undefined
-                    ? "Loading keyword groups"
-                    : `${queue.groups} groups · ${concepts.data?.concepts.length ?? "—"} concepts`,
-                title: "Keyword groups and concepts in the project",
-              },
-            ]
-          : route === "keywords"
-            ? [
-                {
-                  icon: "tag",
-                  text:
-                    migrating || migrationWaiting
-                      ? "Keywords"
-                      : keywordState.loading
-                        ? "Loading keywords"
-                        : keywordState.error !== undefined
-                          ? "Keywords unavailable"
-                          : `${keywordState.rows?.length ?? 0} keywords`,
-                  title: keywordState.loading
-                    ? "Keywords are loading."
-                    : (keywordState.error ??
-                      "Keyword groups are deterministic normal forms of source labels; concepts are the bindings a person approved."),
-                },
-                queueItem,
-              ]
-            : route === "discover"
-              ? [
-                  {
-                    icon: "compass",
-                    text: `${providers.data?.providers.filter((p) => p.keyState !== "missing").length ?? 0} providers · ${providers.data?.providers.filter((p) => p.keyState === "missing").length ?? 0} need a key`,
-                    title: `${
-                      providers.data?.providers
-                        .filter((p) => p.keyState !== "missing")
-                        .map((p) => p.name)
-                        .join(", ") ?? ""
-                    } are active. ${
-                      providers.data?.providers
-                        .filter((p) => p.keyState === "missing")
-                        .map((p) => p.name)
-                        .join(", ") ?? ""
-                    } need a key.`,
-                  },
-                  {
-                    icon: "target",
-                    text: `Relevance: ${runs.data?.counts.byPerson ?? 0} by you · ${runs.data?.counts.byAgent ?? 0} agent`,
-                    title: "Relevant results by who judged them",
-                  },
-                ]
-              : route === "import"
-                ? importStatus
-                : route === "imports"
-                  ? [inboxItem, ...(summary ?? [])]
-                  : route === "library" || route === "bibliometrics"
-                    ? referencesStatus
-                    : (summary ?? []),
-  );
-  useEffect(() => onStatus(JSON.parse(statusKey)), [onStatus, statusKey]);
 
   // library-manager.html and folder-import.html draw a dock with Agent and Reference only, and a shorter reference.
   const shorterDock = route === "manage" || route === "import";

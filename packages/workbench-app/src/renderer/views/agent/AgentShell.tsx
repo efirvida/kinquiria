@@ -1,17 +1,16 @@
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { CHOSEN_SESSION, chooseSession } from "../../shell/useForYou";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "./Composer";
 import { NewSessionMenu } from "./NewSessionMenu";
 import { SessionList } from "./SessionList";
 import { SessionView } from "./SessionView";
-import { isBusy, type StartableKind } from "./types";
+import type { StartableKind } from "./types";
 import { Unavailable } from "./Unavailable";
 
-const CHOSEN = "workbench.agent.session";
-
 /** The Agent activity: sessions in the side panel, the conversation across the main area. */
-export function AgentShell({ onStatus }: { onStatus(text: string | undefined): void }) {
+export function AgentShell() {
   const bridge = useBridge();
   const status = useRequest("agent.status", {});
   const available = status.data?.available === true;
@@ -20,25 +19,19 @@ export function AgentShell({ onStatus }: { onStatus(text: string | undefined): v
   // The scope or the counts of a grounded session changed: the header and the list row say so.
   useEvent("agent.scope", sessions.reload);
   useEvent("discover.changed", sessions.reload);
-  const [chosen, setChosen] = useState(() => sessionStorage.getItem(CHOSEN) ?? undefined);
+  const [chosen, setChosen] = useState(() => sessionStorage.getItem(CHOSEN_SESSION) ?? undefined);
   const [problem, setProblem] = useState<string>();
 
   const list = sessions.data?.sessions ?? [];
   const current = list.find((session) => session.id === chosen) ?? list[0];
 
-  const summary = !available
-    ? status.data === undefined
-      ? undefined
-      : "Agent unavailable"
-    : `${list.length} ${list.length === 1 ? "session" : "sessions"} · ${
-        list.filter((session) => isBusy(session.state)).length
-      } running`;
-  useEffect(() => onStatus(summary), [onStatus, summary]);
-
-  const choose = (id: string) => {
-    sessionStorage.setItem(CHOSEN, id);
-    setChosen(id);
-  };
+  // Another place can choose the session too: the search box and the "For you" list.
+  useEffect(() => {
+    const onChosen = (event: Event) => setChosen((event as CustomEvent<string>).detail);
+    window.addEventListener("kinquiria-session", onChosen);
+    return () => window.removeEventListener("kinquiria-session", onChosen);
+  }, []);
+  const choose = chooseSession;
   const create = async (kind: StartableKind, grounded = false) => {
     try {
       const { sessionId } = await bridge.request("agent.session.create", {
