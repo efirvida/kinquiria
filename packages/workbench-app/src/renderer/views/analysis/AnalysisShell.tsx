@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useBridge, useRequest } from "../../bridge/bridge";
 import { useDockDefault } from "../../ui/panels";
 import { unsavedGuard } from "../../unsaved";
@@ -10,7 +10,6 @@ import { createNotebook } from "../notebook/create";
 import { NotebookShell } from "../notebook/NotebookShell";
 import type { NotebookFile } from "../notebook/types";
 import { notebookUnsaved } from "../notebook/unsaved";
-import { ScriptShell } from "../scripts/ScriptShell";
 import { Dock, type DockTab } from "./Dock";
 import { FirstEnvironment } from "./FirstEnvironment";
 import { kindOf } from "./kinds";
@@ -18,6 +17,11 @@ import { OpenTabs } from "./OpenTabs";
 import { SidePanel } from "./SidePanel";
 import type { AnalysisSession } from "./useAnalysis";
 import { Results, Variables } from "./Variables";
+
+/** The editor comes with the first script: a person with only notebooks does not wait for it. */
+const ScriptShell = lazy(() =>
+  import("../scripts/ScriptShell").then((module) => ({ default: module.ScriptShell })),
+);
 
 /**
  * The place called Analysis (ADR-0073; analysis.html, notebook.html): the side panel lists the scripts and the notebooks of the project,
@@ -165,16 +169,18 @@ export function AnalysisShell({
           </Dock>
         </>
       ) : kindOf(active) === "script" ? (
-        <ScriptShell
-          key={active}
-          path={active}
-          session={scripts}
-          tabs={bar}
-          fresh={fresh}
-          goTo={goTo?.path === active ? goTo : undefined}
-          onOpen={open}
-          onCreateEnvironment={() => notebooks.propose(true)}
-        />
+        <Suspense fallback={<main className="main">{bar}</main>}>
+          <ScriptShell
+            key={active}
+            path={active}
+            session={scripts}
+            tabs={bar}
+            fresh={fresh}
+            goTo={goTo?.path === active ? goTo : undefined}
+            onOpen={open}
+            onCreateEnvironment={() => notebooks.propose(true)}
+          />
+        </Suspense>
       ) : (
         <NotebookShell session={notebooks} tabs={bar} fresh={fresh} />
       )}
