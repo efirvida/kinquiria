@@ -15,7 +15,7 @@ import { layoutRelative } from "@kinquiria/core";
 import { hasDocument, outlineOf, titleOf } from "@kinquiria/formats";
 import { decideProposal, listProposals, undoDecision, workspacePath } from "@kinquiria/harness";
 import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
-import { collectCitations } from "./citations-scan.js";
+import { type Collected, collectCitations } from "./citations-scan.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { citeResolvers, passageNames } from "./kq-cite.js";
@@ -597,7 +597,13 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     });
   }
 
-  /** The manuscript a file belongs to, its files and its labels. */
+  const partsOf = ({ files, labels, macros }: Collected) => ({
+    files,
+    labels,
+    uses: macros.map(({ macro, argument, file, line }) => ({ macro, argument, file, line })),
+  });
+
+  /** The manuscript a file belongs to, its files, its labels and where it uses what the project keeps. */
   async function structure(
     params: Methods["manuscript.structure"]["params"],
   ): Promise<Methods["manuscript.structure"]["result"]> {
@@ -610,11 +616,9 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       if (main !== undefined && isTex(main) && main !== own.rel) {
         const root = confine(main);
         const whole = await collectCitations(options.projectDir, root.target);
-        if (whole.files.includes(own.rel))
-          return { root: root.rel, files: whole.files, labels: whole.labels };
+        if (whole.files.includes(own.rel)) return { root: root.rel, ...partsOf(whole) };
       }
-      const { files, labels } = await collectCitations(options.projectDir, own.target);
-      return { root: own.rel, files, labels };
+      return { root: own.rel, ...partsOf(await collectCitations(options.projectDir, own.target)) };
     });
   }
 

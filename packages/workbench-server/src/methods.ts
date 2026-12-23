@@ -2253,6 +2253,8 @@ export const METHODS = {
     result: object({
       root: nonEmpty(),
       files: array(nonEmpty()),
+      // Where a reference or a value of the project is written: `argument` is what is between the braces of the macro.
+      uses: array(object({ macro: nonEmpty(), argument: str(), file: nonEmpty(), line: int() })),
       labels: array(
         object({
           name: nonEmpty(),
