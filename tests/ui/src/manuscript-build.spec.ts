@@ -273,3 +273,15 @@ test("with the LaTeX of this computer a reference nobody kept is a line of the p
   await expect(panel(page).locator(".fx-row")).toHaveText([/^main\.tex:7Figure R-00000000: the project has no reference with this name$/]);
   await expect(pane(page).getByRole("status").first()).toHaveText("1 thing was not found. It is marked ?? in this PDF.");
 });
+
+test("the outline is of the whole manuscript: a heading of a part opens that file at its line", async ({ page, app }) => {
+  await openState(page, app, "built");
+  const outline = page.getByRole("list", { name: "Outline" });
+  await outline.getByRole("button", { name: /Results/ }).click();
+  await expect(fileTab(page, "results.tex")).toHaveAttribute("aria-selected", "true");
+  await expect(statusBar(page).getByTitle("Place in the text and kind of file")).toHaveText(/^Ln 1,/);
+  // From the part, the outline still leads back to the main file.
+  await outline.getByRole("button", { name: /Introduction/ }).click();
+  await expect(fileTab(page, "main.tex")).toHaveAttribute("aria-selected", "true");
+  await expect(statusBar(page).getByTitle("Place in the text and kind of file")).toHaveText(/^Ln 19,/);
+});
