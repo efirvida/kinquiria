@@ -3374,6 +3374,41 @@
     "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
   },
   {
+    "screen": "files",
+    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
+    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
+  },
+  {
+    "screen": "files",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
     "screen": "files table edit",
     "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
     "kind": "missing",
