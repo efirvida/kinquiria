@@ -17,7 +17,7 @@ Rules: `CLAUDE.md`, ADR-0075 (nothing drawn that is not built), ADR-0076 (every 
 - [ ] U2. The manuscript inside Files.
 - [ ] U3. Library: table, reference, libraries, imports, bibliometrics.
 - [ ] U4. Vocabulary: keywords, review, taxonomy, map, old projects.
-- [ ] U5. Analysis: notebooks and environments, one place. Scripts (ADR-0073) after it.
+- [x] U5. Analysis: notebooks and environments, one place. Scripts (ADR-0073) after it.
 - [ ] U6. Agent and its dock; Claims.
 - [ ] U7. Reader; Notes and maps.
 - [ ] U8. Settings and Welcome; pixi downloaded after a confirmation.
