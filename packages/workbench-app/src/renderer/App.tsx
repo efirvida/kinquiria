@@ -25,6 +25,7 @@ import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
 import { FilesShell } from "./views/files/FilesShell";
 import { useCloseAsk } from "./views/files/useCloseAsk";
 import { useFilesSession } from "./views/files/useFilesSession";
+import { LedgerShell } from "./views/ledger/LedgerShell";
 import { LibraryShell } from "./views/library/LibraryShell";
 import { useMapSession } from "./views/map/useMapSession";
 import { useNotes } from "./views/map/useNotes";
@@ -104,7 +105,9 @@ function Workbench({
                   ? "notebook"
                   : route === "environments"
                     ? "environments"
-                    : "library";
+                    : route === "ledger"
+                      ? "ledger"
+                      : "library";
   // The open files outlive the Files view: leaving it for another activity keeps them.
   const filesSession = useFilesSession();
   // So does the open map: leaving Maps keeps it, and the guards see its unsaved edits.
@@ -115,6 +118,7 @@ function Workbench({
   const noteSession = useNotes(seen.current.map);
   const notebookSession = useNotebookSession(seen.current.notebook);
   const [libraries, setLibraries] = useState<StatusItem[]>([]);
+  const [ledgerStatus, setLedgerStatus] = useState<readonly StatusItem[]>([]);
   const [sessions, setSessions] = useState<string>();
   const [notebookStatus, setNotebookStatus] = useState<ViewStatus>({ items: [], end: [] });
   const [mapStatus, setMapStatus] = useState<ViewStatus>({ items: [], end: [] });
@@ -173,6 +177,7 @@ function Workbench({
           </Suspense>
         )}
         {view === "environments" && <EnvironmentsShell onStatus={setNotebookStatus} />}
+        {view === "ledger" && <LedgerShell onStatus={setLedgerStatus} />}
         {view === "library" && <LibraryShell onStatus={setLibraries} />}
       </div>
       <StatusBar
@@ -182,13 +187,21 @@ function Workbench({
         items={
           view === "library"
             ? libraries
-            : view === "map"
-              ? mapStatus.items
-              : view === "notebook" || view === "environments"
-                ? notebookStatus.items
-                : extra === undefined
-                  ? []
-                  : [{ icon: view === "agent" ? "sparkle" : "library", text: extra, title: extra }]
+            : view === "ledger"
+              ? ledgerStatus
+              : view === "map"
+                ? mapStatus.items
+                : view === "notebook" || view === "environments"
+                  ? notebookStatus.items
+                  : extra === undefined
+                    ? []
+                    : [
+                        {
+                          icon: view === "agent" ? "sparkle" : "library",
+                          text: extra,
+                          title: extra,
+                        },
+                      ]
         }
         afterEnvironment={view === "notebook" ? notebookStatus.afterEnvironment : undefined}
         endItems={

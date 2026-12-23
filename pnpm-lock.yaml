@@ -202,6 +202,9 @@ importers:
       '@kinquiria/harness':
         specifier: workspace:*
         version: link:../harness
+      '@kinquiria/ledger':
+        specifier: workspace:*
+        version: link:../ledger
       '@kinquiria/library':
         specifier: workspace:*
         version: link:../library

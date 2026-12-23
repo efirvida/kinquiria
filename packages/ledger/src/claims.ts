@@ -1,0 +1,567 @@
+/**
+ * Reading the ledger's claims for a person (ADR-0056 decision 9, B1): what each claim is, what has been checked on it
+ * and how the evidence stands. Read-only: nothing here writes, and a ledger that is not there reads as no claims.
+ *
+ * No overall score exists (ADR-0001). A claim shows one state per check dimension, and a dimension's state is the least
+ * certain outcome among the subjects that were checked on it (the claim and each of its evidence links), counting a
+ * check that no longer applies to its subject's current revision as `not_run`.
+ */
+
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import {
+  ALL_CHECK_DIMENSIONS,
+  type CheckDimension,
+  type CheckOutcome,
+  type CheckRecord,
+  type EntityRef,
+} from "@kinquiria/core";
+import { type AdmittedHistory, FileLedger, type IndexedEntity, sha256Hex } from "./engine.js";
+
+export type ClaimStatus = "promoted" | "draft";
+
+/** What a claim stands for on one dimension, or `not_run` when nothing applicable was checked. */
+export type DimensionStates = Readonly<Record<CheckDimension, CheckOutcome>>;
+
+export interface ClaimRow {
+  readonly id: string;
+  readonly text: string;
+  /** The declared reading of the claim, absent when it declares none. */
+  readonly scope?: string;
+  readonly status: ClaimStatus;
+  /** Who staged a draft, from the check it carries; absent for a draft that names nobody and for a promoted claim. */
+  readonly drafter?: string;
+  /** The claim file's revision number: `r1` is the first admitted version. A draft is `1`. */
+  readonly revision: number;
+  readonly states: DimensionStates;
+  /** Evidence links by relation; links that only mention the claim are in neither count. */
+  readonly supporting: number;
+  readonly refuting: number;
+  /** The newest check on the claim or its evidence, with when it was admitted. */
+  readonly last?: { readonly dimension: CheckDimension; readonly by: string; readonly at: string };
+  readonly findings: { readonly open: number; readonly total: number };
+}
+
+export interface EvidenceLine {
+  readonly id: string;
+  readonly relation: string;
+  readonly target: EntityRef & { readonly title?: string };
+  /** The page of a PDF locator, when the locator has one. */
+  readonly page?: string;
+  /** The quoted passage, evidence of misplacement when it is not where the locator says (ADR-0006). */
+  readonly quote?: string;
+  /** The locator-validity result for this link at its current revision. */
+  readonly validity: { readonly outcome: CheckOutcome; readonly reason?: string };
+}
+
+export interface CheckLine {
+  readonly id: string;
+  readonly dimension: CheckDimension;
+  readonly subject: EntityRef;
+  readonly outcome: CheckOutcome;
+  readonly reason: string;
+  readonly limitations: readonly string[];
+  readonly procedure: string;
+  readonly by: string;
+  /** The check was made by a model (the record names one), not by a person or a deterministic tool. */
+  readonly byAgent: boolean;
+  readonly exposure: string;
+  /** Whether it examined the subject's current revision with unchanged inputs. A stale result is history. */
+  readonly current: boolean;
+  readonly at?: string;
+}
+
+export interface FindingLine {
+  readonly id: string;
+  readonly dimension: CheckDimension;
+  readonly by: string;
+  readonly byAgent: boolean;
+  readonly reason: string;
+  readonly status: "open" | "addressed" | "confirmed";
+  /** The revision numbers the lifecycle is known at; absent when revision order cannot be established. */
+  readonly raisedOn?: number;
+  readonly confirmedOn?: number;
+}
+
+export interface ClaimDetail extends ClaimRow {
+  readonly questionIds: readonly string[];
+  readonly evidence: readonly EvidenceLine[];
+  readonly checks: readonly CheckLine[];
+  readonly findingList: readonly FindingLine[];
+  /** A draft: when its file was staged. */
+  readonly stagedAt?: string;
+}
+
+export interface ClaimCounts {
+  readonly claims: number;
+  readonly byStatus: Readonly<Record<ClaimStatus, number>>;
+  /** Per dimension, how many claims are in each state. */
+  readonly byDimension: Readonly<Record<CheckDimension, Readonly<Record<CheckOutcome, number>>>>;
+  readonly withOpenFindings: number;
+  readonly openFindings: number;
+  /** Claims with a `fail` or an `inconclusive` on any dimension. */
+  readonly refutedOrInconclusive: number;
+  /** Every entity of the ledger by kind: the Kind filter of the Ledger page. */
+  readonly byKind: Readonly<Record<string, number>>;
+}
+
+const OUTCOMES: readonly CheckOutcome[] = ["pass", "fail", "inconclusive", "not_run"];
+/** A ledger larger than this is read as far as this and no further; the reading says so. */
+export const MAX_CLAIMS = 500;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The least certain of the outcomes: a failure, then an inconclusive result, then a pass; a mix of pass and not run is inconclusive. */
+function combine(outcomes: readonly CheckOutcome[]): CheckOutcome {
+  if (outcomes.length === 0) return "not_run";
+  if (outcomes.includes("fail")) return "fail";
+  if (outcomes.includes("inconclusive")) return "inconclusive";
+  const passes = outcomes.filter((outcome) => outcome === "pass").length;
+  if (passes === outcomes.length) return "pass";
+  return passes === 0 ? "not_run" : "inconclusive";
+}
+
+/** A read of one ledger: its claims and drafts, checks, evidence links and findings, built once. */
+export class ClaimBook {
+  private readonly contents = new Map<
+    string,
+    { record: Record<string, unknown>; path: string } | undefined
+  >();
+  private linksByClaim:
+    | ReadonlyMap<string, { id: string; record: Record<string, unknown> }[]>
+    | undefined;
+
+  private constructor(
+    private readonly ledger: FileLedger,
+    private readonly checks: readonly CheckRecord[],
+    private readonly stamps: ReadonlyMap<string, string>,
+    private readonly history: AdmittedHistory,
+    private readonly entities: ReadonlyMap<string, IndexedEntity>,
+  ) {}
+
+  /** Opens the ledger at `root` to read only. A folder with no ledger has no claims. */
+  static async open(root: string): Promise<ClaimBook | undefined> {
+    if (!existsSync(join(root, "ledger", "journal"))) return undefined;
+    // Read-only: the ledger belongs to whoever commits to it, and a read must not write in it.
+    const ledger = new FileLedger(root, { readOnly: true });
+    await ledger.reindex();
+    const stamps = new Map<string, string>();
+    for (const event of ledger.indexedEvents())
+      for (const ref of event.generated) stamps.set(`${ref.kind}:${ref.id}`, event.ts);
+    // The first entity of an id, as the ledger itself resolves a reference.
+    const entities = new Map<string, IndexedEntity>();
+    for (const entity of ledger.indexedEntities())
+      if (!entities.has(`${entity.kind}:${entity.id}`))
+        entities.set(`${entity.kind}:${entity.id}`, entity);
+    return new ClaimBook(
+      ledger,
+      await ledger.allChecks(),
+      stamps,
+      ledger.admittedHistory(),
+      entities,
+    );
+  }
+
+  /** The text of an admitted entity as the ledger admitted it; a file that drifted is not read. */
+  private content(
+    kind: string,
+    id: string,
+  ): { record: Record<string, unknown>; path: string } | undefined {
+    const key = `${kind}:${id}`;
+    if (!this.contents.has(key)) this.contents.set(key, this.readContent(this.entities.get(key)));
+    return this.contents.get(key);
+  }
+
+  private readContent(
+    entity: IndexedEntity | undefined,
+  ): { record: Record<string, unknown>; path: string } | undefined {
+    if (entity === undefined) return undefined;
+    try {
+      const text = readFileSync(join(this.ledger.root, entity.path), "utf8");
+      if (sha256Hex(text) !== entity.byteHash) return undefined;
+      const record = JSON.parse(text) as unknown;
+      return isRecord(record) ? { record, path: entity.path } : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private links(claimId: string): readonly { id: string; record: Record<string, unknown> }[] {
+    if (this.linksByClaim === undefined) {
+      const byClaim = new Map<string, { id: string; record: Record<string, unknown> }[]>();
+      for (const entity of this.ledger.indexedEntities()) {
+        if (entity.kind !== "evidence-link") continue;
+        const link = this.content("evidence-link", entity.id);
+        if (typeof link?.record.claimId !== "string") continue;
+        const found = byClaim.get(link.record.claimId) ?? [];
+        found.push({ id: entity.id, record: link.record });
+        byClaim.set(link.record.claimId, found);
+      }
+      for (const found of byClaim.values())
+        found.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      this.linksByClaim = byClaim;
+    }
+    return this.linksByClaim.get(claimId) ?? [];
+  }
+
+  /** The newest applicable check of a dimension on one subject. */
+  private latest(subject: EntityRef, dimension: CheckDimension): CheckRecord | undefined {
+    const onSubject = this.checks.filter(
+      (check) =>
+        check.dimension === dimension &&
+        check.subject.kind === subject.kind &&
+        check.subject.id === subject.id,
+    );
+    const applicable = onSubject.filter((check) => this.ledger.isApplicable(check));
+    return applicable.at(-1);
+  }
+
+  private states(subjects: readonly EntityRef[]): DimensionStates {
+    const result = {} as Record<CheckDimension, CheckOutcome>;
+    for (const dimension of ALL_CHECK_DIMENSIONS) {
+      const checked = subjects.filter((subject) =>
+        this.checks.some(
+          (check) =>
+            check.dimension === dimension &&
+            check.subject.kind === subject.kind &&
+            check.subject.id === subject.id,
+        ),
+      );
+      result[dimension] = combine(
+        checked.map((subject) => this.latest(subject, dimension)?.outcome ?? "not_run"),
+      );
+    }
+    return result;
+  }
+
+  private stamp(check: CheckRecord): string | undefined {
+    return this.stamps.get(`check:${check.id}`);
+  }
+
+  private async findings(claimId: string, revisions: readonly string[]): Promise<FindingLine[]> {
+    // A finding is a failing check: a claim with none has no lifecycle to derive.
+    const failing = this.checks.some(
+      (check) =>
+        check.outcome === "fail" && check.subject.kind === "claim" && check.subject.id === claimId,
+    );
+    if (!failing) return [];
+    const statuses = await this.ledger.findings(
+      { kind: "claim", id: claimId },
+      undefined,
+      this.history,
+    );
+    return statuses.flatMap((status) => {
+      const check = this.checks.find((candidate) => candidate.id === status.findingCheckId);
+      if (check === undefined) return [];
+      const confirming = this.checks.find((candidate) => candidate.id === status.confirmingCheckId);
+      const number = (hash: string | undefined): number | undefined => {
+        const index = hash === undefined ? -1 : revisions.indexOf(hash);
+        return index < 0 ? undefined : index + 1;
+      };
+      const raisedOn = number(status.failingRevision);
+      const confirmedOn = number(confirming?.subject.revision);
+      return [
+        {
+          id: status.findingCheckId,
+          dimension: status.dimension,
+          by: check.performedBy.id,
+          byAgent: check.performedBy.model !== undefined,
+          reason: check.reason,
+          status: status.status,
+          ...(raisedOn === undefined ? {} : { raisedOn }),
+          ...(confirmedOn === undefined ? {} : { confirmedOn }),
+        },
+      ];
+    });
+  }
+
+  private drafts(): { id: string; draft: Record<string, unknown>; file: string }[] {
+    const dir = join(this.ledger.root, "claims", "draft");
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir)
+      .filter((name) => name.endsWith(".json"))
+      .sort()
+      .flatMap((name) => {
+        try {
+          const draft = JSON.parse(readFileSync(join(dir, name), "utf8")) as unknown;
+          const claim = isRecord(draft) && isRecord(draft.claim) ? draft.claim : undefined;
+          return draft !== null &&
+            isRecord(draft) &&
+            typeof claim?.id === "string" &&
+            typeof claim.text === "string"
+            ? [{ id: claim.id, draft, file: join(dir, name) }]
+            : [];
+        } catch {
+          return [];
+        }
+      });
+  }
+
+  private async row(id: string): Promise<ClaimRow | undefined> {
+    const claim = this.content("claim", id);
+    if (claim === undefined) return undefined;
+    const links = this.links(id);
+    const subjects: EntityRef[] = [
+      { kind: "claim", id },
+      ...links.map((link) => ({ kind: "evidence-link" as const, id: link.id })),
+    ];
+    const subjectKeys = new Set(subjects.map((subject) => `${subject.kind}:${subject.id}`));
+    const onClaim = this.checks.filter((check) =>
+      subjectKeys.has(`${check.subject.kind}:${check.subject.id}`),
+    );
+    const newest = [...onClaim]
+      .filter((check) => this.stamp(check) !== undefined)
+      .sort((a, b) => (this.stamp(a) as string).localeCompare(this.stamp(b) as string))
+      .at(-1);
+    const revisions = this.ledger.revisionsOf(claim.path, this.history);
+    const findings = await this.findings(id, revisions);
+    const scope = typeof claim.record.scope === "string" ? claim.record.scope : undefined;
+    return {
+      id,
+      text: String(claim.record.text ?? ""),
+      ...(scope === undefined ? {} : { scope }),
+      status: "promoted",
+      revision: Math.max(1, revisions.length),
+      states: this.states(subjects),
+      supporting: links.filter((link) => link.record.relation === "supports").length,
+      refuting: links.filter((link) => link.record.relation === "refutes").length,
+      ...(newest === undefined
+        ? {}
+        : {
+            last: {
+              dimension: newest.dimension,
+              by: newest.performedBy.id,
+              at: this.stamp(newest) as string,
+            },
+          }),
+      findings: {
+        open: findings.filter((f) => f.status === "open").length,
+        total: findings.length,
+      },
+    };
+  }
+
+  private draftRow(entry: { id: string; draft: Record<string, unknown>; file: string }): ClaimRow {
+    const claim = entry.draft.claim as Record<string, unknown>;
+    const evidence = isRecord(entry.draft.evidence) ? entry.draft.evidence : {};
+    const check = isRecord(entry.draft.locatorCheck) ? entry.draft.locatorCheck : undefined;
+    const outcome = OUTCOMES.find((candidate) => candidate === check?.outcome) ?? "not_run";
+    const drafter =
+      isRecord(check?.performedBy) && typeof check.performedBy.id === "string"
+        ? check.performedBy.id
+        : undefined;
+    const states = Object.fromEntries(
+      ALL_CHECK_DIMENSIONS.map((dimension) => [
+        dimension,
+        dimension === "locator-validity" ? outcome : "not_run",
+      ]),
+    ) as DimensionStates;
+    return {
+      id: entry.id,
+      text: String(claim.text),
+      ...(typeof claim.scope === "string" ? { scope: claim.scope } : {}),
+      status: "draft",
+      ...(drafter === undefined ? {} : { drafter }),
+      revision: 1,
+      states,
+      supporting: evidence.relation === "supports" ? 1 : 0,
+      refuting: evidence.relation === "refutes" ? 1 : 0,
+      // The check was staged with the draft, in the same file: that is when it was made.
+      ...(drafter === undefined
+        ? {}
+        : {
+            last: {
+              dimension: "locator-validity" as const,
+              by: drafter,
+              at: statSync(entry.file).mtime.toISOString(),
+            },
+          }),
+      findings: { open: 0, total: 0 },
+    };
+  }
+
+  /** Every claim, promoted ones first by id and then the drafts by id; at most MAX_CLAIMS, and `truncated` says when more were left out. */
+  async claims(): Promise<{ rows: ClaimRow[]; truncated: boolean }> {
+    const rows: ClaimRow[] = [];
+    const ids = this.ledger
+      .indexedEntities()
+      .filter((entity) => entity.kind === "claim")
+      .map((entity) => entity.id)
+      .sort();
+    const drafts = this.drafts();
+    let truncated = false;
+    for (const id of ids) {
+      if (rows.length >= MAX_CLAIMS) {
+        truncated = true;
+        break;
+      }
+      const row = await this.row(id);
+      if (row !== undefined) rows.push(row);
+    }
+    for (const entry of drafts) {
+      if (rows.some((row) => row.id === entry.id)) continue;
+      if (rows.length >= MAX_CLAIMS) {
+        truncated = true;
+        break;
+      }
+      rows.push(this.draftRow(entry));
+    }
+    return { rows, truncated };
+  }
+
+  /** Every entity of the ledger by kind. */
+  kinds(): Record<string, number> {
+    const counts: Record<string, number> = {};
+    for (const entity of this.ledger.indexedEntities())
+      counts[entity.kind] = (counts[entity.kind] ?? 0) + 1;
+    return counts;
+  }
+
+  /** One claim with its evidence, its checks (current and stale) and its findings. */
+  async claim(id: string): Promise<ClaimDetail | undefined> {
+    const row = (await this.row(id)) ?? (await this.draft(id));
+    if (row === undefined) return undefined;
+    if (row.status === "draft") {
+      const entry = this.drafts().find((candidate) => candidate.id === id) as {
+        draft: Record<string, unknown>;
+        file: string;
+      };
+      const evidence = isRecord(entry.draft.evidence) ? entry.draft.evidence : {};
+      const check = isRecord(entry.draft.locatorCheck)
+        ? (entry.draft.locatorCheck as unknown as CheckRecord)
+        : undefined;
+      const claim = entry.draft.claim as Record<string, unknown>;
+      return {
+        ...row,
+        questionIds: Array.isArray(claim.questionIds)
+          ? claim.questionIds.filter((q): q is string => typeof q === "string")
+          : [],
+        evidence: [this.evidenceLine(String(evidence.id ?? ""), evidence, check)],
+        checks: check === undefined ? [] : [this.checkLine(check, true)],
+        findingList: [],
+        stagedAt: statSync(entry.file).mtime.toISOString(),
+      };
+    }
+    const claim = this.content("claim", id) as { record: Record<string, unknown>; path: string };
+    const links = this.links(id);
+    const subjectKeys = new Set([
+      `claim:${id}`,
+      ...links.map((link) => `evidence-link:${link.id}`),
+    ]);
+    const lines = this.checks
+      .filter((check) => subjectKeys.has(`${check.subject.kind}:${check.subject.id}`))
+      .map((check) => this.checkLine(check, this.ledger.isApplicable(check)))
+      .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+    return {
+      ...row,
+      questionIds: Array.isArray(claim.record.questionIds)
+        ? claim.record.questionIds.filter((q): q is string => typeof q === "string")
+        : [],
+      evidence: links.map((link) =>
+        this.evidenceLine(
+          link.id,
+          link.record,
+          this.latest({ kind: "evidence-link", id: link.id }, "locator-validity"),
+        ),
+      ),
+      checks: lines,
+      findingList: await this.findings(id, this.ledger.revisionsOf(claim.path, this.history)),
+    };
+  }
+
+  private async draft(id: string): Promise<ClaimRow | undefined> {
+    const entry = this.drafts().find((candidate) => candidate.id === id);
+    return entry === undefined ? undefined : this.draftRow(entry);
+  }
+
+  private checkLine(check: CheckRecord, current: boolean): CheckLine {
+    const at = this.stamp(check);
+    return {
+      id: check.id,
+      dimension: check.dimension,
+      subject: { kind: check.subject.kind, id: check.subject.id },
+      outcome: check.outcome,
+      reason: check.reason,
+      limitations: check.limitations,
+      procedure: `${check.procedure.id} ${check.procedure.version}`,
+      by: check.performedBy.id,
+      byAgent: check.performedBy.model !== undefined,
+      exposure: check.performedBy.exposure,
+      current,
+      ...(at === undefined ? {} : { at }),
+    };
+  }
+
+  private evidenceLine(
+    id: string,
+    link: Record<string, unknown>,
+    validity: CheckRecord | undefined,
+  ): EvidenceLine {
+    const target = isRecord(link.target) ? link.target : {};
+    const kind = String(target.kind ?? "");
+    const targetId = String(target.id ?? "");
+    const title = this.content(kind, targetId)?.record.title;
+    const locator = isRecord(link.locator) ? link.locator : {};
+    const selectors = Array.isArray(locator.selectors) ? locator.selectors.filter(isRecord) : [];
+    const fragment = selectors.find(
+      (s) => s.type === "FragmentSelector" && typeof s.value === "string",
+    );
+    const page =
+      typeof fragment?.value === "string"
+        ? /(?:^|&)page=(\d+)/.exec(fragment.value)?.[1]
+        : undefined;
+    const quote = selectors.find(
+      (s) => s.type === "TextQuoteSelector" && typeof s.exact === "string",
+    );
+    return {
+      id,
+      relation: String(link.relation ?? ""),
+      target: {
+        kind: kind as EntityRef["kind"],
+        id: targetId,
+        ...(typeof title === "string" ? { title } : {}),
+      },
+      ...(page === undefined ? {} : { page }),
+      ...(typeof quote?.exact === "string" ? { quote: quote.exact } : {}),
+      validity: {
+        outcome: validity?.outcome ?? "not_run",
+        ...(validity === undefined ? {} : { reason: validity.reason }),
+      },
+    };
+  }
+}
+
+/** The counts a Ledger page draws beside its table, from the claims it lists and the ledger's entities. */
+export function countClaims(
+  rows: readonly ClaimRow[],
+  kinds: Readonly<Record<string, number>>,
+): ClaimCounts {
+  const byDimension = Object.fromEntries(
+    ALL_CHECK_DIMENSIONS.map((dimension) => [
+      dimension,
+      Object.fromEntries(
+        OUTCOMES.map((outcome) => [
+          outcome,
+          rows.filter((row) => row.states[dimension] === outcome).length,
+        ]),
+      ),
+    ]),
+  ) as unknown as ClaimCounts["byDimension"];
+  return {
+    claims: rows.length,
+    byStatus: {
+      promoted: rows.filter((row) => row.status === "promoted").length,
+      draft: rows.filter((row) => row.status === "draft").length,
+    },
+    byDimension,
+    withOpenFindings: rows.filter((row) => row.findings.open > 0).length,
+    openFindings: rows.reduce((sum, row) => sum + row.findings.open, 0),
+    refutedOrInconclusive: rows.filter((row) =>
+      ALL_CHECK_DIMENSIONS.some(
+        (d) => row.states[d] === "fail" || row.states[d] === "inconclusive",
+      ),
+    ).length,
+    byKind: kinds,
+  };
+}

@@ -1,0 +1,6 @@
+/* The tab's panel takes no box of its own: the summary, toolbar, table and pager stay the main area's rows, as ledger.html draws them. */
+.lg-panel { display: contents; }
+/* workbench.css widens every toolbar's field; the mockup draws this one at mockup.css's own width. */
+.lg-panel .toolbar .field { width: 190px; }
+/* A dock the person widened leaves less room than the mockup's: the counts wrap instead of being cut. */
+.lg-summary .lg-sum-counts { flex-wrap: wrap; }

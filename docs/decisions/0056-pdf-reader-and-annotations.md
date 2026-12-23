@@ -135,3 +135,12 @@ A note made in the reader takes tags as ADR-0030 decisions 2 to 5 describe: one 
 3. After a PDF is replaced, the reader says how many annotations are not current and offers to re-anchor them together.
 
 Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## Note 2026-12-23: the Ledger page
+
+The first half of decision 9 is built (all-records B1): `ledger.html` is a page of the application, read only. `packages/ledger/src/claims.ts` reads the claims, `ledger.claims` and `ledger.claim` serve them from the ledger of every library on the project's path, and `ledger.changed` says when one changed, also when a library gets its first ledger. The reader's Claim, Checks and Evidence tabs and the Review and Claim tabs of the other docks are not built. Decisions, each reversible:
+
+- **What the ledger's model does not have.** A draft is a staged file with one evidence link and one locator check, so it has no revisions beyond the first and no findings: the findings the mockup draws on draft C-019 are drawn on admitted claims. A claim is never "retracted" (only a source is) and is not bound to a chapter, so those two saved views are drawn unavailable.
+- **What is drawn unavailable, with its reason:** promoting a draft (Cancel and Confirm), the options of a claim, saving the filters as a view, listing sources, runs and artifacts, and the Agent and Review tabs of the dock.
+- **Sort** goes from id to last check to revision with each press, as the Files table does.
+- **The mockup changed in one place:** the accessible name of the kind chip is now "Kind: claims, remove this filter". The old one did not hold the words the chip shows (axe `label-content-name-mismatch`).

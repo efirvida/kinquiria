@@ -13,6 +13,7 @@ import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity, see
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { type FilesTreeState, openFilesTreeParity, seedFilesTreeParity, type FilesCloseState, type FilesCsvState, type FilesTextState, openFilesBinaryParity, openFilesCloseParity, seedFilesCloseParity, stubDesktopSession, stubFullDisk, openFilesCsvParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesCsvParity, seedFilesParity, seedFilesTextParity, sortByCycles } from "./files-parity.ts";
 import { seedGrammarParity, seedLatexParity, seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
+import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
@@ -127,6 +128,7 @@ const screens = [
   { screen: "notebook-dock", mockup: "notebook-dock.html", route: "#/notebook" },
   // The same notebook with its dock on the Agent tab, holding one grounded turn (ADR-0029 amendment 13).
   { screen: "agent-dock-grounded", mockup: "agent-dock-grounded.html", route: "#/notebook" },
+  { screen: "ledger", mockup: "ledger.html", route: "#/ledger" },
   { screen: "environments", mockup: "environments.html", route: "#/environments" },
   { screen: "environments-new", mockup: "environments-new.html", route: "#/environments" },
   { screen: "environments-add", mockup: "environments-add.html", route: "#/environments" },
@@ -310,6 +312,7 @@ for (const pair of screens) {
     if (pair.screen === "notebook-dock" || pair.screen === "agent-dock-grounded") await seedNotebookDockParity(app);
     if (pair.screen === "notebook-keys") await seedNotebookKeysParity(app);
     if (pair.screen === "notebook-run-files") await seedNotebookRunFilesParity(app);
+    if (pair.screen === "ledger") await seedLedger(app.fixture.thesisRoot);
     // The mockup's environment, made through the server by a pixi that needs no network.
     if (pair.screen === "environments" || pair.screen === "environments-new" || pair.screen === "environments-add") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
     if (pair.screen === "taxonomy") {
@@ -571,6 +574,11 @@ for (const pair of screens) {
         await expect(second.locator(".suggest-widget .monaco-list-row").first()).toBeVisible();
       } else if (pair.screen === "notebook-first-use") {
         await expect(page.getByRole("main", { name: "Create an environment" })).toBeVisible();
+      } else if (pair.screen === "ledger") {
+        // The mockup's dock shows draft C-019: a person selects its row.
+        const claims = page.getByRole("table", { name: "Claims", exact: true });
+        await claims.getByRole("button", { name: /^Claim C-019\./ }).click();
+        await expect(page.getByRole("heading", { level: 3, name: "Promote draft C-019?" })).toBeVisible();
       } else if (pair.screen === "environments") {
         await expect(page.getByRole("main", { name: "Environment fatigue-fe" })).toBeVisible();
       } else if (pair.screen === "environments-add") {

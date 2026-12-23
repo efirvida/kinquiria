@@ -33,7 +33,7 @@ Small, independent units; each can go to one worker.
 
 Much of the rest shows claims, checks and evidence, so this comes before C, D and E.
 
-- [ ] B1 *(0066 list)* Ledger page; claims, checks and evidence in the interface (ADR-0056 d.9; the reader's Claim, Checks and Evidence tabs; the Review and Claim tabs of the dock). Server methods that read a ledger first.
+- [~] (2026-12-23: the Ledger page and the server methods that read the ledgers are built, read only; the reader's tabs and the other docks' Review and Claim tabs are not) B1 *(0066 list)* Ledger page; claims, checks and evidence in the interface (ADR-0056 d.9; the reader's Claim, Checks and Evidence tabs; the Review and Claim tabs of the dock). Server methods that read a ledger first.
 - [ ] B2 *(review)* "Use as evidence" and "Extract table" in the reader, drawn unavailable today (ADR-0056 d.9).
 - [ ] B3 *(review)* Links from claims to notes: claim chips in a note, and claims counted in Backlinks (ADR-0033).
 - [ ] B4 *(review)* Deleting an annotation that a manuscript, a map or a claim uses is refused with the list of uses (ADR-0056).

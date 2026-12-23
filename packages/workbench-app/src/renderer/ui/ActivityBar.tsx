@@ -5,8 +5,7 @@ import { togglePanel, usePanels } from "./panels";
 interface Entry {
   label: string;
   icon: IconName;
-  /** Absent: the view is not built, so the entry is drawn but is not a link. */
-  route?: Route;
+  route: Route;
   active?: readonly Route[];
 }
 
@@ -33,7 +32,7 @@ const ENTRIES: readonly Entry[] = [
   },
   { label: "Maps and notes", icon: "network", route: "map" },
   { label: "Notebooks", icon: "notebook", route: "notebook" },
-  { label: "Ledger", icon: "list-checks" },
+  { label: "Ledger", icon: "list-checks", route: "ledger" },
   { label: "Environments", icon: "box", route: "environments" },
 ];
 const SETTINGS: Entry = {
@@ -54,22 +53,6 @@ const SETTINGS: Entry = {
 
 function Item({ entry, route }: { entry: Entry; route: Route }) {
   const panels = usePanels();
-  if (entry.route === undefined) {
-    return (
-      // The mockups draw every entry as a link; one that is not built keeps that role, unreachable by href.
-      // biome-ignore lint/a11y/useValidAnchor: an unbuilt destination keeps the mockup's link role
-      <a
-        className="act"
-        role="link"
-        tabIndex={0}
-        aria-disabled="true"
-        aria-label={entry.label}
-        title={`${entry.label}: not yet available`}
-      >
-        <Icon name={entry.icon} size="lg" />
-      </a>
-    );
-  }
   const current = (entry.active ?? [entry.route]).includes(route);
   return (
     <a
