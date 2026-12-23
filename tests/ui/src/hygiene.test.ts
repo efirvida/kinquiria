@@ -58,7 +58,9 @@ test("every theme block of the tokens switches the mark image", () => {
 test("every mockup defines the same mark and the images it names exist", () => {
   const symbol = /<symbol id="mark".*?<\/symbol>/s;
   const pages = tracked.filter((file) => /^docs\/design\/mockups\/[^/]+\.html$/.test(file) && !file.endsWith("mark-options.html") && existsSync(join(root, file)));
-  const marks = new Set(pages.map((file) => readFileSync(join(root, file), "utf8").match(symbol)?.[0]));
+  // A preview of one dialog draws no title bar, so it has no mark to define.
+  const drawn = pages.map((file) => readFileSync(join(root, file), "utf8")).filter((page) => page.includes('href="#mark"'));
+  const marks = new Set(drawn.map((page) => page.match(symbol)?.[0]));
   assert.equal(marks.size, 1);
   const [mark] = [...marks];
   assert.ok(mark, "a mark symbol");
