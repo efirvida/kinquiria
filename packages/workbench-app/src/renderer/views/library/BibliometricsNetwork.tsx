@@ -59,7 +59,13 @@ const REST = { zoom: 1, x: 0, y: 0 };
 const within = (zoom: number) => Math.max(0.4, Math.min(3, zoom));
 
 /** The networks of the selection (library-bibliometrics.html `#view-network`). */
-export function BibliometricsNetwork({ state }: { state: BibliometricsState }) {
+export function BibliometricsNetwork({
+  state,
+  slot,
+}: {
+  state: BibliometricsState;
+  slot: HTMLElement | null;
+}) {
   const { t } = useLingui();
   const bridge = useBridge();
   const [kind, setKind] = useState<ProjectNetworkQuery["kind"]>("cocitation");
@@ -214,7 +220,13 @@ export function BibliometricsNetwork({ state }: { state: BibliometricsState }) {
             <option value="cocitation">{t`Co-citation`}</option>
             <option value="bibliographic-coupling">{t`Bibliographic coupling`}</option>
           </select>
-          <FilterPanel id="net-options" icon="sliders" text={t`Options`} label={t`Network options`}>
+          <FilterPanel
+            slot={slot}
+            id="net-options"
+            icon="sliders"
+            text={t`Options`}
+            label={t`Network options`}
+          >
             <FilterField label={t`Between`} htmlFor="network-entity">
               <select
                 className="select"

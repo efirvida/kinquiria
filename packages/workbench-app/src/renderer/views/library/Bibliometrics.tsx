@@ -1,5 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useState } from "react";
+import { HREF } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/MenuButton";
@@ -18,7 +20,15 @@ import { FilterField, FilterPanel } from "./FilterPanel";
 import { nameOf } from "./types";
 import type { BibliometricsState, BibliometricsView } from "./useBibliometrics";
 
-function Toolbar({ state, onComplete }: { state: BibliometricsState; onComplete(): void }) {
+function Toolbar({
+  state,
+  slot,
+  onComplete,
+}: {
+  state: BibliometricsState;
+  slot: HTMLElement | null;
+  onComplete(): void;
+}) {
   const { t, i18n } = useLingui();
   const { data, filters, path } = state;
   const views: readonly (readonly [BibliometricsView, string])[] = [
@@ -99,6 +109,7 @@ function Toolbar({ state, onComplete }: { state: BibliometricsState; onComplete(
         icon="filter"
         text={on === 0 ? t`Filters` : t`Filters · ${on}`}
         label={t`Filters`}
+        slot={slot}
       >
         <FilterField label={t`Collection`} htmlFor="scope-collection">
           <select
@@ -196,10 +207,10 @@ function WhatIsMissing({ data, onComplete }: { data: ProjectSummary; onComplete(
         <h2 className="lb-h" id="coverage-title">
           <Trans>What is known of these works</Trans>
         </h2>
-        <button className="btn btn-sm" type="button" onClick={onComplete}>
+        <a className="btn btn-sm" href={HREF.library} onClick={onComplete}>
           <Icon name="download" />
           <Trans>Complete this library…</Trans>
-        </button>
+        </a>
       </header>
       <table className="analysis-table" id="coverage">
         <thead>
@@ -264,9 +275,11 @@ export function Bibliometrics({
 }) {
   const { t } = useLingui();
   const { data, view } = state;
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <FullChart value={state}>
-      <Toolbar state={state} onComplete={onComplete} />
+      <Toolbar state={state} slot={slot} onComplete={onComplete} />
+      <div className="lb-slot" ref={setSlot} />
       {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it */}
       <div
         className="dashboard-scroll"
@@ -301,7 +314,7 @@ export function Bibliometrics({
         )}
         {view === "network" && (
           <section id="view-network" aria-label={t`Networks`}>
-            <BibliometricsNetwork state={state} />
+            <BibliometricsNetwork state={state} slot={slot} />
           </section>
         )}
         {data !== undefined && view === "missing" && (

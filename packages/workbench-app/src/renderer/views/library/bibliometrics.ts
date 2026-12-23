@@ -88,7 +88,7 @@ function cancellable<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const abort = () => {
       signal.removeEventListener("abort", abort);
-      reject(new Error("Export cancelled."));
+      reject(new Error(i18n._(msg`Export cancelled.`)));
     };
     signal.addEventListener("abort", abort, { once: true });
     pending.then(
@@ -122,9 +122,11 @@ export async function collectProjectSelection(
       changed = true;
   });
   const check = () => {
-    if (signal.aborted) throw new Error("Export cancelled.");
+    if (signal.aborted) throw new Error(i18n._(msg`Export cancelled.`));
     if (changed)
-      throw new Error("Project libraries changed during export. Export refused; try again.");
+      throw new Error(
+        i18n._(msg`The libraries of the project changed during the export. Try again.`),
+      );
   };
   const rows: ProjectWorkPage["rows"][number][] = [];
   const refs = new Set<string>();
@@ -154,22 +156,22 @@ export async function collectProjectSelection(
           (page.nextOffset !== offset + page.rows.length || page.nextOffset <= offset)) ||
         page.rows.some((row) => refs.has(row.qualifiedRef))
       )
-        throw new Error("Export refused: inconsistent project work pages.");
+        throw new Error(i18n._(msg`The export could not be made. Try again.`));
       total = page.total;
       selectionStatus = page.selectionStatus;
       libraries = page.libraries;
       omittedLibraries = page.omittedLibraries;
       for (const row of page.rows) {
         if (refs.has(row.qualifiedRef))
-          throw new Error("Export refused: inconsistent project work pages.");
+          throw new Error(i18n._(msg`The export could not be made. Try again.`));
         refs.add(row.qualifiedRef);
         rows.push(row);
       }
       if (rows.length > total || rows.length > 50_000)
-        throw new Error("Export refused: inconsistent project work pages.");
+        throw new Error(i18n._(msg`The export could not be made. Try again.`));
       if (page.nextOffset === null) {
         if (rows.length !== total)
-          throw new Error("Export refused: inconsistent project work pages.");
+          throw new Error(i18n._(msg`The export could not be made. Try again.`));
         check();
         return { rows, total, selectionStatus, libraries, omittedLibraries };
       }

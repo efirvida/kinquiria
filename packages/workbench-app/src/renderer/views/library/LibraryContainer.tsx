@@ -52,6 +52,7 @@ export function LibraryContainer({
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [columns, setColumns] = useState<readonly Column[]>(readColumns);
   const search = useRef<HTMLInputElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const deferred = useDeferredValue(text).trim();
   const chosenKeywords = useChosenKeywords();
   const chosen = path.find((location) => location.id === libraryId);
@@ -135,6 +136,7 @@ export function LibraryContainer({
           value={filters}
           chosenKeywords={chosenKeywords}
           onChange={setFilters}
+          slot={slot}
         />
         <span className="grow" />
         <span className="meta tnum">
@@ -176,6 +178,7 @@ export function LibraryContainer({
           ]}
         />
       </div>
+      <div className="lb-slot" ref={setSlot} />
       <LibraryTable
         title={title}
         rows={rows.rows}

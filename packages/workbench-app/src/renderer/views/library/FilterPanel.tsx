@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon, type IconName } from "../../ui/Icon";
 import { useDismiss } from "../../ui/useDismiss";
 
@@ -25,6 +26,7 @@ export function FilterPanel({
   text,
   label,
   onOpen,
+  slot,
   children,
 }: {
   /** The button's; the panel's is `<id>-panel`. */
@@ -35,6 +37,8 @@ export function FilterPanel({
   /** The panel's name. */
   label: string;
   onOpen?(): void;
+  /** Where the panel is drawn: beside the toolbar, not inside it, as the mockups have it. */
+  slot: HTMLElement | null;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -42,7 +46,7 @@ export function FilterPanel({
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLFormElement>(null);
   const close = useCallback(() => setOpen(false), []);
-  useDismiss(open, anchor, close);
+  useDismiss(open, anchor, close, panel);
   useLayoutEffect(() => {
     if (!open || !button.current || !panel.current) return;
     const at = button.current.getBoundingClientRect();
@@ -50,6 +54,23 @@ export function FilterPanel({
     panel.current.style.top = `${at.bottom + 4}px`;
     panel.current.querySelector<HTMLElement>("input, select:not(:disabled)")?.focus();
   }, [open]);
+  const form = (
+    <form
+      ref={panel}
+      className="menu lb-filters"
+      id={`${id}-panel`}
+      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup's panel is a form with role dialog
+      role="dialog"
+      aria-label={label}
+      hidden={!open}
+      onSubmit={(event) => event.preventDefault()}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") button.current?.focus();
+      }}
+    >
+      {children}
+    </form>
+  );
   return (
     <div className="menu-anchor" ref={anchor}>
       <button
@@ -68,21 +89,7 @@ export function FilterPanel({
         <Icon name={icon} />
         <span>{text}</span>
       </button>
-      <form
-        ref={panel}
-        className="menu lb-filters"
-        id={`${id}-panel`}
-        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup's panel is a form with role dialog
-        role="dialog"
-        aria-label={label}
-        hidden={!open}
-        onSubmit={(event) => event.preventDefault()}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") button.current?.focus();
-        }}
-      >
-        {children}
-      </form>
+      {slot !== null && createPortal(form, slot)}
     </div>
   );
 }

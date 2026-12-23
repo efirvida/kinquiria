@@ -52,6 +52,7 @@ export function LibraryFilters({
   value,
   chosenKeywords,
   onChange,
+  slot,
 }: {
   /** The libraries the table shows. */
   libraries: readonly Location[];
@@ -59,6 +60,7 @@ export function LibraryFilters({
   /** The keywords chosen for the project. */
   chosenKeywords: readonly string[];
   onChange(filters: ReferenceFilters): void;
+  slot: HTMLElement | null;
 }) {
   const { t } = useLingui();
   const [asked, setAsked] = useState(false);
@@ -75,6 +77,7 @@ export function LibraryFilters({
       text={count === 0 ? t`Filters` : t`Filters · ${count}`}
       label={t`Filters`}
       onOpen={() => setAsked(true)}
+      slot={slot}
     >
       <div className="lb-field">
         <span>{t`Year`}</span>

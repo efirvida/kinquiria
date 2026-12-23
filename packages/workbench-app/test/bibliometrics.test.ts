@@ -16,30 +16,37 @@ test("Bibliometrics has a distinct route; existing routes and unknown fallback a
   assert.equal(parseRoute("#/discover/build-2"), "discover");
 });
 
-test("Selection uses actual IDs and enum kinds, never emits empty optional filters", async () => {
-  const { selectionParams, kindLabel, activeLibrary } = await helpers();
-  assert.deepEqual(
-    selectionParams("thesis", {
-      collection: "COL-0001",
-      since: "2020",
-      kind: "preprint",
-      provider: "openalex",
-    }),
-    {
-      libraryId: "thesis",
-      collectionId: "COL-0001",
-      yearFrom: 2020,
-      workKind: "preprint",
-      provider: "openalex",
-    },
-  );
-  assert.deepEqual(
-    selectionParams("thesis", { collection: "", since: "", kind: "", provider: "" }),
-    { libraryId: "thesis" },
-  );
+test("Filters are sent only when they are set, a period with both its years", async () => {
+  const { projectSelectionParams, filtersOn, EMPTY_FILTERS } = await helpers();
+  assert.deepEqual(projectSelectionParams(EMPTY_FILTERS), {});
+  assert.equal(filtersOn(EMPTY_FILTERS), 0);
+  const filters = { ...EMPTY_FILTERS, since: "2017", until: "2021", kind: "preprint" };
+  assert.deepEqual(projectSelectionParams(filters), {
+    yearFrom: 2017,
+    yearTo: 2021,
+    workKind: "preprint",
+  });
+  assert.equal(filtersOn(filters), 2);
+  // The provider is the source of the counts, not a filter.
+  assert.equal(filtersOn({ ...EMPTY_FILTERS, provider: "crossref" }), 0);
+});
+
+test("Kinds, countries, providers and dates are written for a person", async () => {
+  const { kindLabel, countryName, providerName, countedOn, activeLibrary } = await helpers();
   assert.equal(kindLabel("article"), "Journal article");
-  assert.equal(kindLabel("preprint"), "Preprint");
   assert.equal(kindLabel("unknown"), "Unknown");
+  assert.equal(kindLabel("poster"), "poster");
+  assert.equal(countryName({ key: "ES", label: "Spain" }), "Spain");
+  assert.equal(
+    countryName({ key: "ZZ", label: "Country name unavailable" }),
+    "Country name unavailable",
+  );
+  assert.equal(countryName({ key: "Ruritania" }), "Ruritania");
+  assert.equal(providerName("openalex"), "OpenAlex");
+  assert.equal(providerName("other"), "other");
+  assert.equal(countedOn(null), "");
+  assert.equal(countedOn({ from: "2026-10-24T10:00:00Z", to: "2026-10-24" }), "2026-10-24");
+  assert.equal(countedOn({ from: "2026-10-01", to: "2026-10-24" }), "2026-10-01 – 2026-10-24");
   const path = [
     { id: "missing", status: "missing" },
     { id: "first", status: "ok" },
@@ -67,216 +74,6 @@ test("Five-year periods are consecutive inclusive windows anchored to the latest
   ]);
   assert.deepEqual(fiveYearPeriods([2024]), [{ from: 2020, to: 2024 }]);
   assert.deepEqual(fiveYearPeriods([]), []);
-});
-
-test("Inclusive period bounds are additive; old lower-only and library scope stay unchanged", async () => {
-  const { selectionParams, EMPTY_FILTERS } = await helpers();
-  assert.deepEqual(
-    selectionParams("thesis", {
-      ...EMPTY_FILTERS,
-      since: "2017",
-      until: "2021",
-      collection: "COL-0001",
-      provider: "openalex",
-    }),
-    {
-      libraryId: "thesis",
-      yearFrom: 2017,
-      yearTo: 2021,
-      collectionId: "COL-0001",
-      provider: "openalex",
-    },
-  );
-  assert.deepEqual(selectionParams("thesis", { ...EMPTY_FILTERS, since: "2020" }), {
-    libraryId: "thesis",
-    yearFrom: 2020,
-  });
-  assert.deepEqual(selectionParams("lab-shared", EMPTY_FILTERS), { libraryId: "lab-shared" });
-});
-
-test("Coverage explanation uses work coverage, including missing and empty selections without inventing zeros", async () => {
-  const { coverageExplanation } = await helpers();
-  assert.equal(
-    coverageExplanation({ rows: [], counted: 3, missing: 2, note: "" }, 5),
-    "In this selection, 3 of 5 works have a publication year. The year chart plots those 3; the other 2 cannot be placed on the timeline. They still count in the selection total. A gap in the chart is not proof that no work was published then.",
-  );
-  assert.equal(
-    coverageExplanation({ rows: [], counted: 0, missing: 0, note: "" }, 0),
-    "No works match these filters, so there is no metadata to count or year-chart pattern to interpret.",
-  );
-});
-
-function transport(pages: object[], onPage?: (n: number, emit: (event: object) => void) => void) {
-  let listener: ((event: unknown) => void) | undefined;
-  let calls = 0,
-    disposed = false;
-  const params: object[] = [];
-  return {
-    get disposed() {
-      return disposed;
-    },
-    params,
-    bridge: {
-      subscribe(fn: (event: unknown) => void) {
-        listener = fn;
-        return () => {
-          disposed = true;
-          listener = undefined;
-        };
-      },
-      async request(method: string, p: object) {
-        assert.equal(method, "library.bibliometrics.works");
-        params.push(p);
-        onPage?.(calls, (event) => listener?.(event));
-        const page = pages[calls++];
-        if (page instanceof Error) throw page;
-        return page;
-      },
-    },
-  };
-}
-const page = (offset: number, nextOffset: number | null, rows: object[], total = 2) => ({
-  libraryId: "thesis",
-  invalidRecords: 0,
-  offset,
-  limit: 500,
-  total,
-  nextOffset,
-  rows,
-});
-
-test("Selection export fetches every bounded page and preserves provenance, without mutating input", async () => {
-  const { collectSelection } = await helpers();
-  const t = transport([
-    page(0, 1, [{ sourceId: "S-0001" }]),
-    page(1, null, [{ sourceId: "S-0002" }]),
-  ]);
-  const params = { libraryId: "thesis", provider: "openalex" };
-  const result = await collectSelection(asBridge(t.bridge), params, new AbortController().signal);
-  assert.deepEqual(result.rows, [{ sourceId: "S-0001" }, { sourceId: "S-0002" }]);
-  assert.deepEqual(t.params, [
-    { ...params, offset: 0, limit: 500 },
-    { ...params, offset: 1, limit: 500 },
-  ]);
-  assert.equal(result.total, 2);
-  assert.equal(result.invalidRecords, 0);
-  assert.deepEqual(params, { libraryId: "thesis", provider: "openalex" });
-  assert.equal(t.disposed, true);
-});
-
-test("Bounded period export forwards both bounds to every page without changing library or provider", async () => {
-  const { collectSelection } = await helpers();
-  const t = transport([
-    page(0, 1, [{ sourceId: "S-0001" }]),
-    page(1, null, [{ sourceId: "S-0002" }]),
-  ]);
-  const params = { libraryId: "thesis", yearFrom: 2017, yearTo: 2021, provider: "openalex" };
-  assert.equal(
-    (await collectSelection(asBridge(t.bridge), params, new AbortController().signal)).rows.length,
-    2,
-  );
-  assert.deepEqual(t.params, [
-    { ...params, offset: 0, limit: 500 },
-    { ...params, offset: 1, limit: 500 },
-  ]);
-  assert.equal(t.disposed, true);
-});
-
-test("Export handles empty selections, errors and cancellation, always unsubscribing", async () => {
-  const { collectSelection } = await helpers();
-  const empty = transport([page(0, null, [], 0)]);
-  assert.deepEqual(
-    (
-      await collectSelection(
-        asBridge(empty.bridge),
-        { libraryId: "thesis" },
-        new AbortController().signal,
-      )
-    ).rows,
-    [],
-  );
-  assert.equal(empty.disposed, true);
-  const failed = transport([new Error("read failed")]);
-  await assert.rejects(
-    collectSelection(
-      asBridge(failed.bridge),
-      { libraryId: "thesis" },
-      new AbortController().signal,
-    ),
-    /read failed/,
-  );
-  assert.equal(failed.disposed, true);
-  const controller = new AbortController();
-  const cancelled = transport([page(0, 1, [{}])], () => controller.abort());
-  await assert.rejects(
-    collectSelection(asBridge(cancelled.bridge), { libraryId: "thesis" }, controller.signal),
-    /cancelled/,
-  );
-  assert.equal(cancelled.params.length, 1);
-  assert.equal(cancelled.disposed, true);
-});
-
-test("Cancelling export stops an unresolved transport read and immediately releases its event subscription", {
-  timeout: 1000,
-}, async () => {
-  const { collectSelection } = await helpers();
-  let disposed = false;
-  const controller = new AbortController();
-  const bridge = {
-    subscribe() {
-      return () => {
-        disposed = true;
-      };
-    },
-    request() {
-      return new Promise(() => {});
-    },
-  };
-  const pending = collectSelection(asBridge(bridge), { libraryId: "thesis" }, controller.signal);
-  controller.abort();
-  await assert.rejects(pending, /cancelled/);
-  assert.equal(disposed, true);
-});
-
-test("Export refuses changed libraries and inconsistent pages rather than claiming a snapshot", async () => {
-  const { collectSelection } = await helpers();
-  for (const event of [
-    { event: "library.changed", data: { libraryId: "thesis" } },
-    { event: "project.changed", data: {} },
-  ]) {
-    const t = transport([page(0, 1, [{}])], (_, emit) => emit(event));
-    await assert.rejects(
-      collectSelection(asBridge(t.bridge), { libraryId: "thesis" }, new AbortController().signal),
-      /changed during export/,
-    );
-    assert.equal(t.params.length, 1);
-    assert.equal(t.disposed, true);
-  }
-  const other = transport([page(0, null, [{}], 1)], (_, emit) =>
-    emit({ event: "library.changed", data: { libraryId: "other" } }),
-  );
-  assert.equal(
-    (
-      await collectSelection(
-        asBridge(other.bridge),
-        { libraryId: "thesis" },
-        new AbortController().signal,
-      )
-    ).rows.length,
-    1,
-  );
-  for (const pages of [
-    [page(0, 0, [{}])],
-    [page(0, 1, [{ sourceId: "S-0001" }]), page(1, null, [{ sourceId: "S-0001" }])],
-    [page(0, 1, [{}]), page(1, null, [{}], 3)],
-  ]) {
-    const t = transport(pages);
-    await assert.rejects(
-      collectSelection(asBridge(t.bridge), { libraryId: "thesis" }, new AbortController().signal),
-      /inconsistent/,
-    );
-    assert.equal(t.disposed, true);
-  }
 });
 
 function projectTransport(
@@ -396,7 +193,7 @@ test("Project export ignores unselected-library changes and refuses selected or 
         ["thesis", "lab-shared"],
         new AbortController().signal,
       ),
-      /changed during export/,
+      /changed during the export/,
     );
     assert.equal(t.params.length, 1);
     assert.equal(t.disposed, true);

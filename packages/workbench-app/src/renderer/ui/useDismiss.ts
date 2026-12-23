@@ -8,11 +8,15 @@ export function useDismiss(
   open: boolean,
   anchor: RefObject<HTMLElement | null>,
   close: () => void,
+  /** The popover, when it is not inside the anchor. */
+  popover?: RefObject<HTMLElement | null>,
 ): void {
   useEffect(() => {
     if (!open) return;
     const away = (event: MouseEvent) => {
-      if (!(event.target instanceof Node) || !anchor.current?.contains(event.target)) close();
+      const inside = (part: RefObject<HTMLElement | null> | undefined) =>
+        event.target instanceof Node && part?.current?.contains(event.target) === true;
+      if (!inside(anchor) && !inside(popover)) close();
     };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
@@ -23,5 +27,5 @@ export function useDismiss(
       document.removeEventListener("click", away);
       document.removeEventListener("keydown", onEscape);
     };
-  }, [open, anchor, close]);
+  }, [open, anchor, close, popover]);
 }

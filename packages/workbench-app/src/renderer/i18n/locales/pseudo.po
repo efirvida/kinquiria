@@ -131,6 +131,11 @@ msgstr ""
 msgid "{0, plural, one {# work} other {# works}}"
 msgstr ""
 
+#. placeholder {0}: chosen.length
+#: src/renderer/views/library/KeywordPicker.tsx
+msgid "{0, plural, one {Add # to project keywords} other {Add # to project keywords}}"
+msgstr ""
+
 #. placeholder {0}: ready.length
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{0, plural, one {Add the # ready to a library…} other {Add the # ready to a library…}}"
@@ -502,6 +507,11 @@ msgstr ""
 msgid "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
 msgstr ""
 
+#. placeholder {0}: match.concept
+#: src/renderer/views/library/KeywordPicker.tsx
+msgid "A concept of the vocabulary: {0}"
+msgstr ""
+
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "A source reports a retraction."
 msgstr ""
@@ -616,6 +626,10 @@ msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Add to library…"
+msgstr ""
+
+#: src/renderer/views/library/KeywordPicker.tsx
+msgid "Add to project keywords"
 msgstr ""
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
@@ -885,12 +899,20 @@ msgstr ""
 msgid "Choose folder…"
 msgstr ""
 
+#: src/renderer/views/library/KeywordPicker.tsx
+msgid "Choose for the project’s keywords"
+msgstr ""
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Choose the folder that holds the library."
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
 msgid "Choose the models"
+msgstr ""
+
+#: src/renderer/views/library/KeywordPicker.tsx
+msgid "Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary."
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -1188,10 +1210,12 @@ msgid "Dismiss"
 msgstr ""
 
 #: src/renderer/views/library/LibraryDock.tsx
+#: src/renderer/views/library/LibraryShell.tsx
 msgid "Dock"
 msgstr ""
 
 #: src/renderer/views/library/LibraryDock.tsx
+#: src/renderer/views/library/LibraryShell.tsx
 msgid "Dock panels"
 msgstr ""
 
@@ -1323,6 +1347,10 @@ msgstr ""
 
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "Export"
+msgstr ""
+
+#: src/renderer/views/library/bibliometrics.ts
+msgid "Export cancelled."
 msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -1627,6 +1655,10 @@ msgstr ""
 msgid "Import a folder of PDFs…"
 msgstr ""
 
+#: src/renderer/views/library/KeywordPicker.tsx
+msgid "Import the work to choose its keywords for the project."
+msgstr ""
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Imported"
 msgstr ""
@@ -1649,6 +1681,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "in {works, plural, one {# work} other {# works}}"
+msgstr ""
+
+#: src/renderer/views/library/KeywordPicker.tsx
+msgid "In the project’s keywords"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -1753,6 +1789,7 @@ msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
+#: src/renderer/views/library/KeywordPicker.tsx
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -1762,6 +1799,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Keywords can be added here, including ones other references already have; the ones the source declares stay. Separate new ones with commas or semicolons."
+msgstr ""
+
+#: src/renderer/views/library/KeywordPicker.tsx
+msgid "Keywords of this work"
 msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -1833,6 +1874,14 @@ msgstr ""
 msgid "Library filters"
 msgstr ""
 
+#: src/renderer/views/library/LibraryShell.tsx
+msgid "Library side panel"
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+msgid "Library views"
+msgstr ""
+
 #: src/renderer/ui/ThemeMenu.tsx
 msgid "Light"
 msgstr ""
@@ -1862,6 +1911,14 @@ msgstr ""
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Loading document types…"
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+msgid "Loading keywords…"
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+msgid "Loading…"
 msgstr ""
 
 #: src/renderer/views/library/AddReference.tsx
@@ -2331,6 +2388,10 @@ msgstr ""
 msgid "Open these yourself"
 msgstr ""
 
+#: src/renderer/views/library/LibraryShell.tsx
+msgid "Open views"
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Options"
 msgstr ""
@@ -2414,6 +2475,10 @@ msgstr ""
 
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Read-only: nothing can be added to it."
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+msgid "Reader"
 msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
@@ -2852,6 +2917,10 @@ msgstr ""
 msgid "The documents wait in Documents to review, where you choose a library for each. The PDFs in your folder are not moved or changed."
 msgstr ""
 
+#: src/renderer/views/library/bibliometrics.ts
+msgid "The export could not be made. Try again."
+msgstr ""
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The file is attached."
 msgstr ""
@@ -2875,6 +2944,10 @@ msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The full text is here. No text could be read from it: it may be a scan."
+msgstr ""
+
+#: src/renderer/views/library/bibliometrics.ts
+msgid "The libraries of the project changed during the export. Try again."
 msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
@@ -2905,6 +2978,10 @@ msgstr ""
 
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "The picture could not be made."
+msgstr ""
+
+#: src/renderer/views/library/KeywordPicker.tsx
+msgid "The providers gave no keywords for this work."
 msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx

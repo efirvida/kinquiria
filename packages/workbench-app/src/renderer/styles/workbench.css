@@ -10,6 +10,8 @@ a.btn { text-decoration: none; }
 /* The main area's panel fills what the tab bar leaves. */
 .tab-fill { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .tab-fill > .mgr, .tab-fill > .imp { flex: 1; }
+/* Where a toolbar draws the panel its button opens: it takes no place of its own. */
+.lb-slot { display: contents; }
 
 /* The selected row of the grid is marked by tint and by a ring while it has focus. */
 .table tbody tr[aria-selected="true"] { background: var(--primary-soft); }

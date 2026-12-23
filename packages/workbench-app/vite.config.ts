@@ -83,6 +83,11 @@ export default defineConfig({
               name: "vocabulary",
               test: /src[\\/]renderer[\\/]views[\\/]library[\\/](?:[Vv]ocabulary|[Tt]axonomy|[Kk]eyword|[Rr]eview|[Tt]heme|[Gg]rouping)/,
             },
+            // Bibliometrics, with its charts and their export, is another.
+            {
+              name: "bibliometrics",
+              test: /src[\\/]renderer[\\/]views[\\/]library[\\/](?:[Bb]ibliometrics|ChartBlock|chart-export|Ranking)/,
+            },
             { name: "library", test: /src[\\/]renderer[\\/]views[\\/]library[\\/]/ },
           ],
         },

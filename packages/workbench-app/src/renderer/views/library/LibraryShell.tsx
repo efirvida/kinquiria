@@ -1,8 +1,9 @@
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { go, HREF, type Route, takePendingReference, useRoute } from "../../route";
 import { Icon } from "../../ui/Icon";
+import { useDockDefault } from "../../ui/panels";
 import { TabPanel, type TabSpec, Tabs } from "../../ui/Tabs";
 import { Unavailable } from "../../ui/Unavailable";
 import { AgentPanel } from "../discover/AgentPanel";
@@ -77,6 +78,8 @@ export function LibraryShell() {
   const { t } = useLingui();
   const route = useRoute();
   const pdfs = useOpenPdfs();
+  // The width of the dock in the Library mockups.
+  useDockDefault(380);
   const libraries = useRequest("library.libraries", {});
   useEvent("library.changed", libraries.reload);
   const [libraryId, setLibraryId] = useState<string | null>(null);
@@ -227,12 +230,23 @@ export function LibraryShell() {
         );
         break;
       case "bibliometrics":
-        screen = <Bibliometrics state={bibliometrics} onComplete={() => setDialog("complete")} />;
+        screen = (
+          <Bibliometrics
+            state={bibliometrics}
+            onComplete={() => {
+              // The answers show in References, where the dialog belongs.
+              go("library");
+              setDialog("complete");
+            }}
+          />
+        );
         break;
       case "keywords":
         screen = migrationWaiting ? (
           <section className="keywords-view">
-            <p role="status">Loading keywords…</p>
+            <p role="status">
+              <Trans>Loading keywords…</Trans>
+            </p>
           </section>
         ) : migrating ? (
           <VocabularyMigrationMain model={migration} libraries={path} />
@@ -299,7 +313,9 @@ export function LibraryShell() {
       className="tabbar library-views"
       // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws this nav as role=tablist (docs/design/mockups/library.html)
       role="tablist"
-      aria-label={route === "review-queue" || route === "taxonomy" ? "Open views" : "Library views"}
+      aria-label={
+        route === "review-queue" || route === "taxonomy" ? t`Open views` : t`Library views`
+      }
       onKeyDown={(event) => {
         if (route === "review-queue" || route === "taxonomy") return;
         const links = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'));
@@ -402,7 +418,7 @@ export function LibraryShell() {
         onSelect: setDiscoverSelected,
       }}
     >
-      <aside className="sidepanel" aria-label="Library side panel">
+      <aside className="sidepanel" aria-label={t`Library side panel`}>
         <LibrarySwitcher
           path={path}
           selected={scopeLocation?.id ?? null}
@@ -432,9 +448,11 @@ export function LibraryShell() {
       {route === "reader" && (
         <Suspense
           fallback={
-            <main className="main literature-main" aria-label="Reader">
+            <main className="main literature-main" aria-label={t`Reader`}>
               {viewsNav}
-              <p className="empty">Loading…</p>
+              <p className="empty">
+                <Trans>Loading…</Trans>
+              </p>
             </main>
           }
         >
@@ -484,10 +502,10 @@ export function LibraryShell() {
         </main>
       )}
       {discover && (
-        <aside className="dock discover-dock" aria-label="Dock">
+        <aside className="dock discover-dock" aria-label={t`Dock`}>
           <Tabs<DiscoverTab>
             prefix=""
-            label="Dock panels"
+            label={t`Dock panels`}
             tabs={DISCOVER_DOCK}
             selected={dockTab}
             onSelect={setDockTab}
@@ -542,7 +560,7 @@ export function LibraryShell() {
           migrating ? (
             <VocabularyMigrationDock />
           ) : (
-            <aside className="dock keyword-dock" aria-label="Dock" />
+            <aside className="dock keyword-dock" aria-label={t`Dock`} />
           )
         ) : route === "keywords" ? (
           <KeywordDock

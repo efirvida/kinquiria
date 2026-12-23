@@ -64,7 +64,7 @@ export function MenuButton({
         className={className}
         type="button"
         id={id}
-        aria-label={children === undefined ? label : undefined}
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         title={title ?? (children === undefined ? label : undefined)}

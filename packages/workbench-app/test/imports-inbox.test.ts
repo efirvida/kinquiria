@@ -6,14 +6,16 @@ import {
   documentTitle,
   duplicateOf,
   editsFrom,
+  fileName,
   formValues,
+  fromOf,
   inboxCounts,
   kindOf,
-  outcomeOf,
   promotedRef,
   provenanceOf,
-  sourceCell,
-  TYPE_OPTIONS,
+  readyAtOnce,
+  stateOf,
+  typeOptions,
   whenOf,
 } from "../src/renderer/views/library/library-import.ts";
 
@@ -41,14 +43,29 @@ const row = (overrides: Record<string, unknown> = {}) =>
     ...overrides,
   }) as never;
 
-test("the counts follow the waiting rows: identified and not identified add up to waiting", () => {
+test("the counts follow the waiting rows: ready, to confirm and incomplete add up to waiting", () => {
   const rows = [
     row(),
     row({ id: "D-0002", outcome: "from_header", identifiedBy: undefined }),
-    row({ id: "D-0003", state: "promoted", outcome: "identified" }),
+    row({ id: "D-0003", state: "promoted" }),
     row({ id: "D-0004", outcome: "nothing", fields: {} }),
+    row({ id: "D-0005", heldBy: { scheme: "doi", qualifiedRef: "thesis:S-0001" } }),
+    row({ id: "D-0006", outcome: "nothing", typed: ["title"] }),
   ];
-  assert.deepEqual(inboxCounts(rows), { waiting: 3, identified: 1, unidentified: 2 });
+  assert.deepEqual(inboxCounts(rows), { waiting: 5, ready: 2, confirm: 1, incomplete: 2 });
+});
+
+test("all the ready ones go at once, except the ones a person took out of a library before", () => {
+  const rows = [
+    row(),
+    row({ id: "D-0002", outcome: "nothing", fields: {} }),
+    row({ id: "D-0003", excludedFrom: { libraryId: "thesis", sourceId: "S-0002" } }),
+    row({ id: "D-0004", state: "promoted" }),
+  ];
+  assert.deepEqual(
+    readyAtOnce(rows).map((document) => document.id),
+    ["D-0001"],
+  );
 });
 
 test("authors read as the mockup writes them: one, two, or the first with et al.", () => {
@@ -88,55 +105,38 @@ test("a file with nothing read keeps its name and says that no title or DOI coul
   assert.equal(documentMeta(scan), "No title or DOI could be read from the file.");
 });
 
-test("the source cell names the file, or the .bib file and entry, and when it was imported", () => {
-  assert.deepEqual(sourceCell(row()), {
-    title: "papers/fatigue/ruiz2020-cohesive.pdf",
-    meta: "Imported 2026-10-25 10:12",
-  });
-  assert.deepEqual(
-    sourceCell(
-      row({
-        format: "bibtex",
-        source: "referencias.bib",
-        entryKey: "brandt2016bond",
-        importedAt: "2026-10-26T09:02:00.000Z",
-      }),
-    ),
-    { title: "referencias.bib", meta: "Entry brandt2016bond · imported 2026-10-26 09:02" },
+test("where a document is from is its file, and for a .bib entry its key too", () => {
+  assert.equal(fromOf(row()), "papers/fatigue/ruiz2020-cohesive.pdf");
+  assert.equal(
+    fromOf(row({ format: "bibtex", source: "referencias.bib", entryKey: "brandt2016bond" })),
+    "referencias.bib · brandt2016bond",
   );
+  assert.equal(fileName("papers/fatigue/ruiz2020-cohesive.pdf"), "ruiz2020-cohesive.pdf");
 });
 
-test("the outcome is said in the mockup's words, with what was found and by which identifier", () => {
-  assert.deepEqual(outcomeOf(row()), {
-    label: "Identified",
-    icon: "check-circle",
-    on: true,
-    detail: { lead: "Found by DOI", code: "10.5555/ijf.2020.014" },
-  });
-  assert.deepEqual(
-    outcomeOf(
-      row({
-        outcome: "from_header",
-        identifiedBy: { scheme: "doi", value: "10.5555/misc.2019.501" },
-      }),
-    ),
-    {
-      label: "From PDF header",
-      icon: "file-text",
-      on: true,
-      detail: { lead: "DOI", code: "10.5555/misc.2019.501", tail: "in the text, not resolved" },
-    },
+test("the state of a document is a word and the reason for it", () => {
+  const name = (id: string) => `library ${id}`;
+  const said = (overrides?: Record<string, unknown>) => {
+    const { label, why } = stateOf(row(overrides), name);
+    return `${label}: ${why}`;
+  };
+  assert.equal(said(), "Ready: Found by DOI");
+  assert.equal(said({ identifiedBy: undefined }), "Ready: Found in the sources");
+  assert.equal(said({ outcome: "nothing", typed: ["title"] }), "Ready: Typed by you");
+  assert.equal(
+    said({ excludedFrom: { libraryId: "lab", sourceId: "S-0002" } }),
+    "Ready: Excluded from library lab before",
   );
   assert.equal(
-    outcomeOf(row({ outcome: "from_bib", identifiedBy: undefined })).label,
-    "From the .bib entry",
+    said({ heldBy: { scheme: "doi", qualifiedRef: "lab:S-0001" } }),
+    "Already in a library?: Same DOI in library lab",
   );
-  assert.deepEqual(outcomeOf(row({ outcome: "nothing", identifiedBy: undefined })), {
-    label: "Nothing could be read",
-    icon: "file",
-    on: false,
-    detail: { lead: "The source keeps the file and its name." },
-  });
+  assert.equal(said({ outcome: "from_header" }), "Incomplete: DOI not found in the sources");
+  assert.equal(
+    said({ outcome: "from_bib", fields: { title: "A" } }),
+    "Incomplete: Not found in the sources",
+  );
+  assert.equal(said({ outcome: "nothing", fields: {} }), "Incomplete: Nothing could be read");
 });
 
 test("a document's kind comes from its entry type, in the Bibliometrics labels; a missing type is Unknown", () => {
@@ -144,7 +144,9 @@ test("a document's kind comes from its entry type, in the Bibliometrics labels; 
   assert.equal(kindOf("incollection"), "Book chapter");
   assert.equal(kindOf(undefined), "Unknown");
   assert.equal(
-    TYPE_OPTIONS.map((option) => option.label).join("|"),
+    typeOptions()
+      .map((option) => option.label)
+      .join("|"),
     "Journal article|Book|Book chapter|Preprint|Conference paper|Report|Unknown",
   );
 });
