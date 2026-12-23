@@ -1,11 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 import { GROUNDED_TITLE, mainScript } from "./agent-grounded.ts";
-import { askGroundedInTheDock, dock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
+import { askInDock, dock, openNotebook } from "./analysis-parity.ts";
+import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { openApp, test } from "./library-app.ts";
-import { seedNotebookDockParity } from "./notebook-parity.ts";
+import { seedNotebookParity } from "./notebook-parity.ts";
 
-async function askInTheDock(page: Page, app: Parameters<typeof seedNotebookDockParity>[0]): Promise<void> {
-  await seedNotebookDockParity(app);
+async function askInTheDock(page: Page, app: Parameters<typeof seedNotebookParity>[0]): Promise<void> {
+  await seedNotebookParity(app);
   await startGroundedFromTheDock(page);
   await openApp(page, app, "#/notebook");
   await askGroundedInTheDock(page);
@@ -68,13 +69,10 @@ test.describe("the Agent dock draws a grounded turn", () => {
   });
 
   test("a session that is not grounded keeps its rows as before", async ({ page, app }) => {
-    await seedNotebookDockParity(app);
+    await seedNotebookParity(app);
     await openApp(page, app, "#/notebook");
-    await page.getByRole("tree", { name: "Notebooks", exact: true }).getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
-    await dock(page).getByRole("tab", { name: /^Agent/ }).click();
-    const composer = dock(page).getByRole("textbox", { name: "Message the agent" });
-    await composer.fill("What is cell 2 doing?");
-    await composer.press("Enter");
+    await openNotebook(page);
+    await askInDock(page, "What is cell 2 doing?");
     await expect(dock(page).locator(".msg-user")).toContainText("What is cell 2 doing?");
     await expect(dock(page).locator(".trace-label")).toHaveCount(0);
     await expect(dock(page).locator("a.cite-n")).toHaveCount(0);

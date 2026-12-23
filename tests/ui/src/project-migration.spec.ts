@@ -105,7 +105,7 @@ test("an earlier project is shown what migrating it does; cancelling changes not
     await expect(page.getByText("Missing:")).toHaveCount(0);
     await captureWindow(app, join(shots, `map-${theme}.png`));
     await hash(page, "#/notebook");
-    await expect(page.getByRole("tree", { name: "Notebooks", exact: true }).getByRole("treeitem", { name: /coupons/ })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Notebooks", exact: true }).getByRole("link", { name: /coupons/ })).toBeVisible();
     await captureWindow(app, join(shots, `notebook-${theme}.png`));
     await hash(page, "#/library");
     await expect(page.getByText("Thesis", { exact: false }).first()).toBeVisible();

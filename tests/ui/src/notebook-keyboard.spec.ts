@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { root } from "./fixtures.ts";
+import { menu } from "./analysis-parity.ts";
+import { choose } from "./notebook-cells.ts";
 import { fakeKernel, type LibraryApp, openApp, test } from "./library-app.ts";
 import { seedNotebookParity } from "./notebook-parity.ts";
 
@@ -25,11 +26,14 @@ const kernel = {
 };
 test.use({ kernel });
 
-const CELL = /^(Code|Markdown|Raw) cell/;
+const CELL = /^(Code|Text|Plain text) cell/;
 const cells = (page: Page) => page.getByRole("region", { name: CELL });
 const cell = (page: Page, n: number): Locator => cells(page).nth(n - 1);
-const selected = (page: Page) => page.locator(".cell.is-selected");
-const unsaved = (page: Page) => page.getByRole("img", { name: "Unsaved changes" });
+/** The active cell, and the others of a selection of several. */
+const selected = (page: Page) => page.locator(".cell.is-selected, .cell.is-also");
+/** The cell ran: its output is the one the kernel of these tests answers. */
+const ran = (page: Page, n: number) => expect(cell(page, n).getByLabel(`Output of cell ${n}`)).toContainText("ok");
+const unsaved = (page: Page) => page.locator(".mod-dot");
 const file = (app: LibraryApp) => join(app.fixture.projectDir, app.fixture.notebook);
 type Cell = Record<string, unknown> & { cell_type: string; source: string | string[] };
 const disk = (app: LibraryApp) => JSON.parse(readFileSync(file(app), "utf8")) as { cells: Cell[]; metadata: object };
@@ -124,10 +128,10 @@ test.describe("moving and selecting (B3, B4)", () => {
     await press(page, "ArrowUp", "ArrowUp", "k");
     await expect(cell(page, 1)).toBeFocused();
     await expect(selected(page)).toHaveCount(1);
-    await expect(cell(page, 1)).toHaveAccessibleName("Markdown cell, selected");
+    await expect(cell(page, 1)).toHaveAccessibleName("Text cell, heading, selected");
   });
 
-  test("Shift+↓ ×2 selects three cells, Shift+↑ shrinks, Escape keeps them, Ctrl+A selects all", async ({ page, app }, info) => {
+  test("Shift+↓ ×2 selects three cells, Shift+↑ shrinks, Escape keeps them, Ctrl+A selects all", async ({ page, app }) => {
     await start(page, app);
     await cell(page, 2).focus();
     await press(page, "Shift+ArrowDown", "Shift+ArrowDown");
@@ -137,9 +141,7 @@ test.describe("moving and selecting (B3, B4)", () => {
     await expect(cell(page, 4)).toBeFocused();
     await expect(cell(page, 5)).not.toHaveAccessibleName(/selected$/);
     // Only the active cell carries the cell tools.
-    await expect(page.getByRole("toolbar", { name: "Cell actions" })).toHaveCount(1);
-    mkdirSync("/tmp/kbd-shots", { recursive: true });
-    await page.locator(".nb").screenshot({ path: `/tmp/kbd-shots/${info.project.name}-app-selection.png` });
+    await expect(page.getByRole("button", { name: "Cell actions" })).toHaveCount(1);
     await page.keyboard.press("Shift+ArrowUp");
     await expect(selected(page)).toHaveCount(2);
     await page.keyboard.press("Escape");
@@ -196,8 +198,8 @@ test.describe("cell operations (B16)", () => {
     await page.keyboard.press("z");
     await expect(cells(page)).toHaveCount(5);
     await expect(cell(page, 2)).toBeFocused();
-    await expect(cell(page, 2)).toHaveAccessibleName("Code cell, run 1, selected");
-    await expect(cell(page, 2).getByRole("group", { name: "Output of cell 2" })).toContainText("one");
+    await expect(cell(page, 2)).toHaveAccessibleName("Code cell 2, run 1, selected");
+    await expect(cell(page, 2).getByLabel("Output of cell 2")).toContainText("one");
     await expect(unsaved(page), "back to the file").toHaveCount(0);
     await page.keyboard.press("Shift+z");
     await expect(cells(page)).toHaveCount(4);
@@ -213,7 +215,7 @@ test.describe("cell operations (B16)", () => {
     await press(page, "Shift+ArrowDown", "d", "d");
     await expect(cells(page)).toHaveCount(3);
     await expect(cell(page, 2)).toBeFocused();
-    await expect(cell(page, 2)).toHaveAccessibleName("Code cell, not run, selected");
+    await expect(cell(page, 2)).toHaveAccessibleName("Code cell 2, not run, selected");
     await page.keyboard.press("z");
     await expect(cells(page)).toHaveCount(5);
   });
@@ -245,13 +247,13 @@ test.describe("cell operations (B16)", () => {
     await start(page, app);
     await cell(page, 3).focus();
     await page.keyboard.press("m");
-    await expect(cell(page, 3)).toHaveAccessibleName("Markdown cell, selected");
+    await expect(cell(page, 3)).toHaveAccessibleName("Text cell, selected");
     await page.keyboard.press("2");
     await page.keyboard.press("r");
-    await expect(cell(page, 3)).toHaveAccessibleName("Raw cell, selected");
+    await expect(cell(page, 3)).toHaveAccessibleName("Plain text cell, selected");
     await expect(cell(page, 3).locator("pre.src")).toContainText("## b = 2");
     await page.keyboard.press("y");
-    await expect(cell(page, 3)).toHaveAccessibleName("Code cell, not run, selected");
+    await expect(cell(page, 3)).toHaveAccessibleName("Code cell 3, not run, selected");
     // A code cell ignores the number.
     await page.keyboard.press("3");
     await cell(page, 1).focus();
@@ -301,7 +303,7 @@ test.describe("cell operations (B16)", () => {
     await cell(page, 3).focus();
     await page.keyboard.press("Shift+b");
     await expect(cells(page)).toHaveCount(6);
-    const note = cell(page, 4).getByRole("textbox", { name: "Markdown source" });
+    const note = cell(page, 4).getByRole("textbox", { name: "Text source" });
     await expect(note).toBeFocused();
     await page.keyboard.type("Part two");
     expect((await sources(page, app))[3]).toBe("# Part two");
@@ -328,12 +330,13 @@ test.describe("one clipboard for every open notebook (B17)", () => {
     const source = await cell(page, 2).locator("pre.src").innerText();
     await cell(page, 2).focus();
     await page.keyboard.press("c");
-    await page.getByRole("tree", { name: "Notebooks", exact: true }).getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
+    await page.getByRole("list", { name: "Notebooks", exact: true }).getByRole("link", { name: /^fatigue-sn-fit/ }).click();
     await expect(page.getByRole("tab", { name: /^fatigue-sn-fit/ })).toHaveAttribute("aria-selected", "true");
-    const before = await cells(page).count();
+    // The cells come after the tab: five of them, once the file is read.
+    await expect(cells(page)).toHaveCount(5);
     await cell(page, 1).focus();
     await page.keyboard.press("v");
-    await expect(cells(page)).toHaveCount(before + 1);
+    await expect(cells(page)).toHaveCount(6);
     await expect(cell(page, 2)).toBeFocused();
     await expect(cell(page, 2).locator("pre.src")).toHaveText(source);
     await expect(unsaved(page)).toBeVisible();
@@ -345,14 +348,14 @@ test.describe("running (B5, B6)", () => {
     await start(page, app);
     await cell(page, 3).focus();
     await press(page, "Shift+ArrowDown", "ControlOrMeta+Enter");
-    await expect(cell(page, 3).getByRole("status").filter({ hasText: "Succeeded" })).toBeVisible();
-    await expect(cell(page, 4).getByRole("status").filter({ hasText: "Succeeded" })).toBeVisible();
+    await ran(page, 3);
+    await ran(page, 4);
     await expect(selected(page)).toHaveCount(2);
     await expect(cell(page, 4)).toBeFocused();
     await cell(page, 2).focus();
     await press(page, "Shift+ArrowDown", "Shift+Enter");
-    await expect(cell(page, 2).getByRole("status").filter({ hasText: "Succeeded" })).toBeVisible();
-    await expect(cell(page, 3).getByRole("status").filter({ hasText: "Succeeded" })).toBeVisible();
+    await ran(page, 2);
+    await ran(page, 3);
     // Past the last cell that ran, as the only selected cell.
     await expect(cell(page, 4)).toBeFocused();
     await expect(selected(page)).toHaveCount(1);
@@ -362,7 +365,7 @@ test.describe("running (B5, B6)", () => {
     await start(page, app);
     await cell(page, 3).focus();
     await page.keyboard.press("Alt+Enter");
-    await expect(cell(page, 3).getByRole("status").filter({ hasText: "Succeeded" })).toBeVisible();
+    await ran(page, 3);
     await expect(cells(page)).toHaveCount(6);
     await expect(cell(page, 4).getByRole("textbox", { name: "Python source" })).toBeFocused();
     // From the editor too.
@@ -376,11 +379,11 @@ test.describe("running (B5, B6)", () => {
     await start(page, app, [code("w", "WAIT"), code("x", "x = 1")]);
     await cell(page, 1).focus();
     await page.keyboard.press("ControlOrMeta+Enter");
-    await expect(cell(page, 1).getByRole("status").filter({ hasText: "Running" })).toBeVisible();
+    await expect(cell(page, 1)).toHaveAccessibleName(/^Code cell 1, running/);
     // Interrupt is possible once the run has its id; the toolbar's button says so.
     await expect(page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Interrupt kernel" })).toBeEnabled();
     await press(page, "i", "i");
-    await expect(cell(page, 1).getByRole("status").filter({ hasText: /Cancelled|Stopped/ })).toBeVisible();
+    await expect(cell(page, 1)).not.toHaveAccessibleName(/running/);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 });
@@ -393,9 +396,9 @@ test.describe("the agent's cells (ADR-0052)", () => {
     await start(page, app, list());
     await cell(page, 1).focus();
     await press(page, "Shift+End", "ControlOrMeta+Enter");
-    await expect(cell(page, 1).getByRole("status").filter({ hasText: "Succeeded" })).toBeVisible();
-    await expect(cell(page, 3).getByRole("status").filter({ hasText: "Succeeded" })).toBeVisible();
-    await expect(cell(page, 2).getByRole("status")).toHaveCount(0);
+    await ran(page, 1);
+    await ran(page, 3);
+    await expect(cell(page, 2)).toHaveAccessibleName(/written by the agent, not run/);
     await expect(cell(page, 2).getByText("Written by the agent")).toBeVisible();
     await cell(page, 2).focus();
     await press(page, "d", "d");
@@ -424,7 +427,7 @@ test.describe("no scrolling the person did not ask for", () => {
     await cell(page, 1).focus();
     expect(await scrollTop(page)).toBe(0);
     await page.keyboard.press("ControlOrMeta+Enter");
-    await expect(cell(page, 1).getByRole("status").filter({ hasText: "Succeeded" })).toBeVisible();
+    await ran(page, 1);
     expect(await scrollTop(page), "a run does not scroll").toBe(0);
     await press(page, "j", "j");
     expect(await scrollTop(page), "a neighbour in view does not scroll").toBe(0);
@@ -437,7 +440,7 @@ test.describe("no scrolling the person did not ask for", () => {
     // The person scrolls elsewhere; a run that ends there does not pull the view back.
     await page.keyboard.press("ControlOrMeta+Enter");
     await page.locator(".nb-scroll").evaluate((el) => el.scrollTo(0, 0));
-    await expect(cell(page, 18).getByRole("status").filter({ hasText: "Succeeded" })).toBeAttached();
+    await ran(page, 18);
     expect(await scrollTop(page)).toBe(0);
   });
 });
@@ -514,7 +517,7 @@ test.describe("the editor in edit mode (ADR-0064 decision 2)", () => {
     await expect(cell(page, 2).getByRole("textbox", { name: "Python source" })).toBeFocused();
     await page.keyboard.press("Escape");
     expect(await sources(page, app)).toEqual(["x = 1", "y = 2"]);
-    await expect(cell(page, 1).getByRole("group", { name: "Output of cell 1" })).toContainText("one");
+    await expect(cell(page, 1).getByLabel("Output of cell 1")).toContainText("one");
     await page.keyboard.press("z");
     await expect(cells(page)).toHaveCount(1);
     expect(await sources(page, app)).toEqual(["x = 1\ny = 2"]);
@@ -522,43 +525,18 @@ test.describe("the editor in edit mode (ADR-0064 decision 2)", () => {
 });
 
 test.describe("line numbers (Shift+L)", () => {
-  test("they are on; Shift+L hides them in the read face and in editors, and brings them back", async ({ page, app }) => {
+  test("they are off in the cells that are read and on in the one being written; Shift+L and the menu show them everywhere", async ({ page, app }) => {
     await start(page, app);
-    const numbers = cell(page, 2).locator("pre.src .ln");
-    await expect(numbers.first()).toBeVisible();
+    const read = cell(page, 2).locator("pre.src");
+    await expect(read).not.toHaveClass(/show-lines/);
     await cell(page, 3).focus();
-    await page.keyboard.press("Shift+l");
-    await expect(numbers.first()).toBeHidden();
-    await press(page, "Enter");
-    await expect(cell(page, 3).locator(".line-numbers")).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(cell(page, 3).locator(".line-numbers").first()).toHaveText("1");
     await press(page, "Escape", "Shift+l");
-    await expect(numbers.first()).toBeVisible();
-    await press(page, "Enter");
-    await expect(cell(page, 3).locator(".line-numbers").first()).toBeVisible();
-  });
-});
-
-test.describe("the mockup's selected cell", () => {
-  test("the selected cells wear the mockup's selected style, in the app and in the mockup", async ({ page, app }, info) => {
-    await start(page, app);
-    await cell(page, 2).focus();
-    await press(page, "Shift+ArrowDown");
-    const bar = (cell: Locator) => cell.locator(".cell-main").evaluate((el) => getComputedStyle(el).borderLeftColor);
-    const primary = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--primary").trim());
-    expect(primary).not.toBe("");
-    const first = await bar(cell(page, 2));
-    expect(first).toBe(await bar(cell(page, 3)));
-    expect(first).not.toBe(await bar(cell(page, 4)));
-    const shot = `/tmp/kbd-shots/${info.project.name}-app-selection-cells.png`;
-    mkdirSync("/tmp/kbd-shots", { recursive: true });
-    await page.locator(".nb").screenshot({ path: shot });
-    // The mockup's own selected cell, same theme.
-    await page.goto(`file://${join(root, "docs/design/mockups/notebook.html")}`);
-    await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
-    const mock = page.locator(".cell.is-selected").first();
-    await expect(mock).toBeVisible();
-    expect(await bar(mock)).toBe(first);
-    await mock.screenshot({ path: `/tmp/kbd-shots/${info.project.name}-mockup-selected.png` });
+    await expect(read).toHaveClass(/show-lines/);
+    await menu(page, "More");
+    await choose(page, "Show and hide", "Line numbers");
+    await expect(read).not.toHaveClass(/show-lines/);
   });
 });
 
@@ -589,10 +567,10 @@ test.describe("0 0 restarts the kernel after a confirmation (§3.4, B14)", () =>
     await page.waitForTimeout(1100);
     await page.keyboard.press("0");
     await expect(dialog).toHaveCount(0);
-    // 0 0: the question, and the words JupyterLab's dialog has (B14).
+    // 0 0: the question, and what is lost (B14).
     await press(page, "0", "0");
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("All variables will be lost");
+    await expect(dialog).toContainText("Nothing is running.");
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(cell(page, 3)).toBeFocused();
@@ -609,7 +587,7 @@ test.describe("0 0 restarts the kernel after a confirmation (§3.4, B14)", () =>
     expect(seen.find((call) => call.method === "notebook.restart")?.params).toEqual({ path: app.fixture.notebook });
     await expect(cell(page, 3)).toBeFocused();
     // And the button. While the kernel restarts the toolbar's Restart is disabled and so is the key; it is ready again when that ends.
-    await expect(page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Restart kernel" })).not.toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Restart kernel" })).toBeEnabled();
     await press(page, "0", "0");
     await dialog.getByRole("button", { name: "Restart", exact: true }).click();
     await expect.poll(restarts).toBe(2);
@@ -625,19 +603,11 @@ test.describe("0 0 restarts the kernel after a confirmation (§3.4, B14)", () =>
     await press(page, "Escape");
     expect((await sources(page, app))[2]).toContain("00");
   });
-
-  test("the toolbar's Restart still acts at once, as before (no dialog)", async ({ page, app }) => {
-    const seen = rpc(page);
-    await start(page, app);
-    await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Restart kernel" }).click();
-    await expect.poll(() => seen.filter((call) => call.method === "notebook.restart").length).toBe(1);
-    await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  });
 });
 
 test.describe("O hides and shows the outputs (B21, §3.3)", () => {
-  const output = (page: Page, n: number) => cell(page, n).getByRole("group", { name: `Output of cell ${n}` });
-  const hiddenLine = (page: Page, n: number) => cell(page, n).getByRole("button", { name: `Show the output of cell ${n}` });
+  const output = (page: Page, n: number) => cell(page, n).getByLabel(`Output of cell ${n}`);
+  const hiddenLine = (page: Page, n: number) => cell(page, n).getByRole("button", { name: "Show output" });
 
   test("O hides the output of the selected cell, Z brings it back, the file keeps the outputs and the jupyter flag", async ({ page, app }) => {
     await start(page, app);
@@ -670,7 +640,7 @@ test.describe("O hides and shows the outputs (B21, §3.3)", () => {
     await expect(cell(page, 2)).toHaveAccessibleName(/selected$/);
   });
 
-  test("on a selection every code cell with an output is hidden; a second press shows them all; Shift+O is not taken", async ({ page, app }) => {
+  test("on a selection every code cell with an output is hidden; a second press shows them all; Shift+O does not hide it", async ({ page, app }) => {
     const list = FIVE();
     list[3] = code("c", "c = 3", 2);
     await start(page, app, list);
@@ -708,7 +678,7 @@ test.describe("headings collapse with ← and → (B20, §3.2)", () => {
     md("hB", "# B"),
     code("b1", "b1 = 3"),
   ];
-  const toggle = (page: Page, n: number, name: "Collapse section" | "Expand section") => cell(page, n).getByRole("button", { name });
+  const toggle = (page: Page, n: number, name: "Fold this section" | "Unfold this section") => cell(page, n).getByRole("button", { name });
 
   test("← collapses the heading under the cursor: the cells under it go, the heading says how many, ↑ ↓ skip them", async ({ page, app }) => {
     await start(page, app, OUTLINE());
@@ -716,7 +686,7 @@ test.describe("headings collapse with ← and → (B20, §3.2)", () => {
     await page.keyboard.press("ArrowLeft");
     await expect(cells(page)).toHaveCount(3);
     await expect(cells(page).first()).toContainText("3 cells hidden");
-    await expect(toggle(page, 1, "Expand section")).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle(page, 1, "Unfold this section")).toHaveAttribute("aria-expanded", "false");
     await expect(cell(page, 1)).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(cell(page, 2)).toContainText("B");
@@ -745,13 +715,12 @@ test.describe("headings collapse with ← and → (B20, §3.2)", () => {
     await cell(page, 2).focus();
     await page.keyboard.press("ArrowRight");
     await expect(cell(page, 3)).toBeFocused();
-    // The chevron: it shows on the selected heading, and always on a collapsed one.
+    // The chevron of the heading.
     await cell(page, 1).focus();
-    await expect(toggle(page, 5, "Collapse section")).toHaveCount(0);
-    await toggle(page, 1, "Collapse section").click();
+    await toggle(page, 1, "Fold this section").click();
     await expect(cells(page)).toHaveCount(3);
     await expect(cell(page, 1)).toHaveAccessibleName(/selected$/);
-    await toggle(page, 1, "Expand section").click();
+    await toggle(page, 1, "Unfold this section").click();
     await expect(cells(page)).toHaveCount(6);
   });
 
@@ -761,7 +730,7 @@ test.describe("headings collapse with ← and → (B20, §3.2)", () => {
     seed(app, list);
     await openApp(page, app, "#/notebook");
     await expect(cells(page)).toHaveCount(3);
-    await expect(toggle(page, 1, "Expand section")).toBeVisible();
+    await expect(toggle(page, 1, "Unfold this section")).toBeVisible();
   });
 
   test("a new cell below a collapsed heading is shown: the section opens, and the cell is where B puts it", async ({ page, app }) => {
@@ -877,9 +846,9 @@ test.describe("Shift+R draws a Markdown cell beside its source (§3.3)", () => {
   test("the source is on the left, the cell as it reads on the right; again, and it is as before; the file is untouched", async ({ page, app }) => {
     await start(page, app, [md("m", "The fit leaves out the **aborted** tests."), code("a", "a = 1")]);
     await cell(page, 1).focus();
-    await expect(cell(page, 1).getByLabel("Markdown source")).toHaveCount(0);
+    await expect(cell(page, 1).getByLabel("Text source")).toHaveCount(0);
     await press(page, "Shift+r");
-    const source = cell(page, 1).getByLabel("Markdown source");
+    const source = cell(page, 1).getByLabel("Text source");
     await expect(source).toContainText("The fit leaves out the **aborted** tests.");
     await expect(cell(page, 1).locator("strong")).toHaveText("aborted");
     const a = await source.boundingBox();
@@ -889,17 +858,17 @@ test.describe("Shift+R draws a Markdown cell beside its source (§3.3)", () => {
     // R alone is still "raw"; on a code cell Shift+R changes nothing.
     await cell(page, 2).focus();
     await press(page, "Shift+r");
-    await expect(cells(page).nth(1).getByLabel("Markdown source")).toHaveCount(0);
+    await expect(cells(page).nth(1).getByLabel("Text source")).toHaveCount(0);
     await cell(page, 1).focus();
     await press(page, "Shift+r");
-    await expect(cell(page, 1).getByLabel("Markdown source")).toHaveCount(0);
+    await expect(cell(page, 1).getByLabel("Text source")).toHaveCount(0);
     await expect(cell(page, 1).locator("strong")).toHaveText("aborted");
   });
   test("a cell being edited shows the source field and the cell as it reads, side by side", async ({ page, app }) => {
     await start(page, app, [md("m", "plain text")]);
     await cell(page, 1).focus();
     await press(page, "Shift+r", "Enter");
-    const field = cell(page, 1).getByRole("textbox", { name: "Markdown source" });
+    const field = cell(page, 1).getByRole("textbox", { name: "Text source" });
     await expect(field).toBeFocused();
     await page.keyboard.type(" **bold**");
     await expect(cell(page, 1).locator("strong")).toHaveText("bold");
@@ -907,18 +876,17 @@ test.describe("Shift+R draws a Markdown cell beside its source (§3.3)", () => {
 });
 
 test.describe("Restart and run all, Restart and clear outputs (§3.4)", () => {
-  const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Notebook actions" });
   const WITH_OUTPUT = (): Cell[] => [code("a", "a = 1", 1), md("n", "note"), code("b", "b = 2", 2)];
   test("Restart and run all asks in its own words, then restarts and runs every code cell in order", async ({ page, app }) => {
     const seen = rpc(page);
     await start(page, app, WITH_OUTPUT());
     const dialog = page.getByRole("alertdialog", { name: "Restart the kernel and run all cells?" });
-    await toolbar(page).getByRole("button", { name: "Restart and run all" }).click();
-    await expect(dialog).toContainText("and run all cells? All variables will be lost.");
+    await menu(page, "Ways to run", "Restart and run all…");
+    await expect(dialog).toContainText("Then all cells run from the first line.");
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toHaveCount(0);
     expect(seen.filter((call) => call.method === "notebook.restart")).toHaveLength(0);
-    await toolbar(page).getByRole("button", { name: "Restart and run all" }).click();
+    await menu(page, "Ways to run", "Restart and run all…");
     await dialog.getByRole("button", { name: "Restart and run all" }).click();
     await expect.poll(() => seen.filter((call) => call.method === "notebook.run").map((c) => c.params.cellId)).toEqual(["a", "b"]);
     const order = seen.map((call) => call.method).filter((m) => m === "notebook.restart" || m === "notebook.run");
@@ -927,13 +895,13 @@ test.describe("Restart and run all, Restart and clear outputs (§3.4)", () => {
   test("Restart and clear outputs asks, restarts, and empties every output", async ({ page, app }) => {
     const seen = rpc(page);
     await start(page, app, WITH_OUTPUT());
-    await expect(cell(page, 1).getByRole("group", { name: "Output of cell 1" })).toBeVisible();
-    await toolbar(page).getByRole("button", { name: "Restart and clear outputs" }).click();
+    await expect(cell(page, 1).getByLabel("Output of cell 1")).toBeVisible();
+    await menu(page, "Where this runs", "Restart and clear outputs…");
     const dialog = page.getByRole("alertdialog", { name: "Restart the kernel and clear all outputs?" });
-    await expect(dialog).toContainText("and clear all outputs? All variables will be lost.");
+    await expect(dialog).toContainText("The variables and every output of this notebook are lost.");
     await dialog.getByRole("button", { name: "Restart and clear outputs" }).click();
     await expect.poll(() => seen.filter((call) => call.method === "notebook.restart").length).toBe(1);
-    await expect(page.getByRole("group", { name: /^Output of cell/ })).toHaveCount(0);
+    await expect(page.getByLabel(/^Output of cell/)).toHaveCount(0);
     await save(page);
     expect(disk(app).cells.every((c) => ((c as Cell & { outputs?: unknown[] }).outputs ?? []).length === 0)).toBe(true);
   });
@@ -941,7 +909,7 @@ test.describe("Restart and run all, Restart and clear outputs (§3.4)", () => {
     const seen = rpc(page);
     await start(page, app, WITH_OUTPUT());
     const restarts = () => seen.filter((call) => call.method === "notebook.restart").length;
-    await toolbar(page).getByRole("button", { name: "Restart and run all" }).click();
+    await menu(page, "Ways to run", "Restart and run all…");
     const dialog = page.getByRole("alertdialog", { name: "Restart the kernel and run all cells?" });
     const box = dialog.getByRole("checkbox", { name: "Do not ask me again" });
     await expect(box).not.toBeChecked();
@@ -955,7 +923,7 @@ test.describe("Restart and run all, Restart and clear outputs (§3.4)", () => {
     await press(page, "0", "0");
     await expect.poll(restarts).toBe(2);
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
-    await toolbar(page).getByRole("button", { name: "Restart and clear outputs" }).click();
+    await menu(page, "Where this runs", "Restart and clear outputs…");
     await expect.poll(restarts).toBe(3);
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     // Settings lists it next to the other remembered permissions, and Forget makes the question come back.

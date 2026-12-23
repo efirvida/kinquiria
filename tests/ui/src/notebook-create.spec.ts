@@ -2,47 +2,47 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
-import { openEditor, sourceOf } from "./notebook-cells.ts";
+import { menu } from "./analysis-parity.ts";
+import { sourceOf } from "./notebook-cells.ts";
 
 /**
- * The Notebooks screen's "New notebook" button (ADR-0050): it makes `untitled.ipynb` (then `untitled-2.ipynb`...) in the folder new notebooks go in (`analysis/`, ADR-0067 d.5)
+ * The Notebooks "New notebook" in the menu of the side panel's + (ADR-0050): it makes `Untitled.ipynb` (then `Untitled-2.ipynb`...) in the folder new notebooks go in (`analysis/`, ADR-0067 d.5)
  * with one empty code cell, lists it and opens it in a tab. The mockup draws no name
  * dialog, so the person renames later (not built).
  */
-const cells = (page: Page) => page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ });
+const cells = (page: Page) => page.getByRole("region", { name: /^(Code|Text|Plain text) cell/ });
 const tab = (page: Page, name: string) =>
-  page.getByRole("tablist", { name: "Open notebooks" }).getByRole("tab", { name: new RegExp(`^${name.replace(".", "\\.")}`) });
-const tree = (page: Page) => page.getByRole("tree", { name: "Notebooks", exact: true });
+  page.getByRole("tablist", { name: "Open files" }).getByRole("tab", { name: new RegExp(`^${name.replace(".", "\\.")}`) });
+const tree = (page: Page) => page.getByRole("list", { name: "Notebooks", exact: true });
 const disk = (app: LibraryApp, name: string) => join(app.fixture.projectDir, name);
 
-test("New notebook makes an untitled notebook and opens it; again makes untitled-2; both survive a reload", async ({ page, app }, info) => {
+test("New notebook makes an untitled notebook and opens it; again makes Untitled-2; both survive a reload", async ({ page, app }, info) => {
   await openApp(page, app, "#/notebook");
-  const button = page.getByRole("complementary", { name: "Notebooks side panel" }).getByRole("button", { name: "New notebook" });
-  await expect(button).toBeVisible();
-  await expect(button).not.toHaveAttribute("aria-disabled", "true");
+  const create = () => menu(page, "New", "New notebook");
 
-  await button.click();
-  await expect(tab(page, "untitled.ipynb")).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("main", { name: "Notebook untitled" })).toBeVisible();
+  await create();
+  await expect(tab(page, "Untitled.ipynb")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("main", { name: "Notebook Untitled" })).toBeVisible();
   await expect(cells(page)).toHaveCount(1);
   await expect(sourceOf(cells(page).first())).toBeVisible();
   if (process.env.NC_OUT) await page.screenshot({ path: join(process.env.NC_OUT, `${info.project.name}.png`) });
-  const first = JSON.parse(readFileSync(disk(app, "analysis/untitled.ipynb"), "utf8"));
+  const first = JSON.parse(readFileSync(disk(app, "analysis/Untitled.ipynb"), "utf8"));
   expect(first.cells).toHaveLength(1);
   expect(first.cells[0]).toMatchObject({ cell_type: "code", source: "", execution_count: null, outputs: [] });
 
-  await button.click();
-  await expect(tab(page, "untitled-2.ipynb")).toHaveAttribute("aria-selected", "true");
-  await expect(tab(page, "untitled.ipynb")).toHaveAttribute("aria-selected", "false");
-  expect(existsSync(disk(app, "analysis/untitled-2.ipynb"))).toBe(true);
+  await create();
+  await expect(tab(page, "Untitled-2.ipynb")).toHaveAttribute("aria-selected", "true");
+  await expect(tab(page, "Untitled.ipynb")).toHaveAttribute("aria-selected", "false");
+  expect(existsSync(disk(app, "analysis/Untitled-2.ipynb"))).toBe(true);
 
-  await openEditor(cells(page).first());
+  // The person is writing in the new cell already.
+  await expect(cells(page).first().getByRole("textbox", { name: "Python source" })).toBeFocused();
   await page.keyboard.type("answer = 42");
   await page.keyboard.press("Control+S");
-  await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
-  expect(readFileSync(disk(app, "analysis/untitled-2.ipynb"), "utf8")).toContain("answer = 42");
+  await expect(page.locator(".mod-dot")).toHaveCount(0);
+  expect(readFileSync(disk(app, "analysis/Untitled-2.ipynb"), "utf8")).toContain("answer = 42");
 
   await page.reload();
-  await expect(tree(page).getByRole("treeitem", { name: /^untitled\b/ })).toHaveCount(2);
-  await expect(tree(page).getByRole("treeitem", { name: /^untitled-2/ })).toBeVisible();
+  await expect(tree(page).getByRole("link", { name: /^Untitled/ })).toHaveCount(2);
+  await expect(tree(page).getByRole("link", { name: /^Untitled-2/ })).toBeVisible();
 });
