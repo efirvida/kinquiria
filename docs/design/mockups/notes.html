@@ -6,11 +6,16 @@
 <title>Notes — Blade fatigue study — Kinquiria</title>
 <script src="theme.js"></script>
 <script src="shared-ui.js"></script>
+<script src="menu.js"></script>
+<script src="row-menu.js"></script>
+<script src="note-tags.js"></script>
+<script src="note-parts.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
 <link rel="stylesheet" href="map.css">
 <link rel="stylesheet" href="vocabulary.css">
+<link rel="stylesheet" href="note-parts.css">
 <link rel="stylesheet" href="notes.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
@@ -108,6 +113,10 @@
     <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v.5M9 4.5h6"/></symbol>
     <symbol id="i-diff" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v6M9 11h6M9 16.5h6"/></symbol>
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 4.5a1 1 0 0 1 1-1h6.6a1 1 0 0 1 .7.3l8.4 8.4a1 1 0 0 1 0 1.4l-6.6 6.6a1 1 0 0 1-1.4 0L3.8 11.8a1 1 0 0 1-.3-.7z"/><circle cx="8" cy="8" r="1.3"/></symbol>
+    <symbol id="i-circle-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.2-7a1.5 1.5 0 0 1 1.4-1h8.8a1.5 1.5 0 0 1 1.4 1L20 13v4.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 13h4.5l1 2.5h5l1-2.5H20"/></symbol>
   </defs>
 </svg>
 <div class="app">
@@ -124,241 +133,133 @@
     </div>
   </header>
 
-  <div class="workbench no-dock">
+  <div class="workbench">
 
     <nav class="activitybar" aria-label="Activities" data-current="notes"></nav>
     <script src="activitybar.js"></script>
 
-
-    <aside class="sidepanel" aria-label="Maps and notes side panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Notes</h2>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="New map or note" title="New map or note"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-      </div>
-      <div class="panel-body">
-        <ul class="tree" role="tree" aria-label="All project notes">
-          <li role="none"><a class="tree-row" role="treeitem" aria-level="1" aria-selected="true" href="notes.html"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">All notes</span><span class="trail"><span class="badge-count">6</span></span></a></li>
-        </ul>
-        <div class="panel-section">
-          <div class="section-label">Maps<span class="count">2</span></div>
-          <ul class="tree" role="tree" aria-label="Maps">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg><span class="label">bonded-joints-early-failure</span></li>
-            <li class="tree-row" role="treeitem" aria-level="1"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg><span class="label">test-programme-b3</span></li>
-          </ul>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Notes<span class="count">6</span></div>
-          <ul class="tree" role="tree" aria-label="Notes">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-selected="false" title="Free note"><svg class="i origin" aria-label="Free note" role="img"><use href="#i-file-text"/></svg><span class="label">spectrum-loading-hypotheses</span><span class="trail" title="Used in 3 places"><svg class="i i-sm" aria-hidden="true"><use href="#i-link"/></svg><span class="badge-count">3</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" title="Free note"><svg class="i origin" aria-label="Free note" role="img"><use href="#i-file-text"/></svg><span class="label">rainflow-counting-vs-blocks</span><span class="trail" title="Used in 2 places"><svg class="i i-sm" aria-hidden="true"><use href="#i-link"/></svg><span class="badge-count">2</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" title="Free note"><svg class="i origin" aria-label="Free note" role="img"><use href="#i-file-text"/></svg><span class="label">interface-failure-modes</span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" title="On a source: Okonkwo 2019, p. 3"><svg class="i origin" aria-label="On a source" role="img"><use href="#i-book-open"/></svg><span class="label">okonkwo-2019-p3-load-ratio</span><span class="trail" title="Used in 1 places"><svg class="i i-sm" aria-hidden="true"><use href="#i-link"/></svg><span class="badge-count">1</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" title="On a claim: Mean life to failure"><svg class="i origin" aria-label="On a claim" role="img"><use href="#i-target"/></svg><span class="label">c-004-execution-check</span><span class="trail" title="Used in 1 places"><svg class="i i-sm" aria-hidden="true"><use href="#i-link"/></svg><span class="badge-count">1</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" title="On a notebook cell: fatigue-sn-fit, cell 2"><svg class="i origin" aria-label="On a notebook cell" role="img"><use href="#i-notebook"/></svg><span class="label">b2-residuals</span></li>
-          </ul>
-        </div>
-      </div>
-      <div class="tree-legend" aria-label="Where a note lives">
-        <span title="Free note"><svg class="i i-sm" aria-hidden="true"><use href="#i-file-text"/></svg>Free</span>
-        <span title="Note on a source or PDF passage"><svg class="i i-sm" aria-hidden="true"><use href="#i-book-open"/></svg>Source</span>
-        <span title="Note on a claim"><svg class="i i-sm" aria-hidden="true"><use href="#i-target"/></svg>Claim</span>
-        <span title="Note on a notebook cell"><svg class="i i-sm" aria-hidden="true"><use href="#i-notebook"/></svg>Cell</span>
-      </div>
-    </aside>
+    <aside class="sidepanel" aria-label="Notes side panel" data-current="all"></aside>
+    <script src="notes-sidepanel.js"></script>
 
     <main class="main" aria-label="Notes">
-      <header class="notes-head">
-        <h1>Notes</h1><span class="muted tnum">6 notes</span><span class="grow"></span>
-        <div class="seg" role="group" aria-label="Notes view">
-          <button type="button" id="view-table" aria-pressed="true" aria-controls="notes-table"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Table</button>
-          <button type="button" id="view-graph" aria-pressed="false" aria-controls="notes-graph"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg>Graph</button>
-        </div>
-        <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New note</button>
-      </header>
+      <h1 class="sr-only">Notes</h1>
 
-      <div class="toolbar is-chips notes-filters" role="toolbar" aria-label="Note filters">
-        <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search title and text" aria-label="Search title and text"></div>
-        <div class="notes-filter-anchor">
-          <button class="chip" id="tags-filter" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tags-popover">Tags<svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-          <section class="menu notes-tag-popover" id="tags-popover" role="dialog" aria-label="Filter by tags" hidden>
-            <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search tags" aria-label="Search tags"></div>
-            <h2 class="section-label">Vocabulary</h2>
-            <label class="notes-tag-option"><input type="checkbox"><span>fatigue</span><span class="tnum muted">4</span></label>
-            <label class="notes-tag-option"><input type="checkbox"><span>S–N curve</span><span class="tnum muted">2</span></label>
-            <label class="notes-tag-option"><input type="checkbox"><span>spectrum loading</span><span class="tnum muted">2</span></label>
-            <label class="notes-tag-option"><input type="checkbox"><span>interface failure</span><span class="tnum muted">1</span></label>
-            <h2 class="section-label">Free</h2>
-            <label class="notes-tag-option"><input type="checkbox"><span>#block-order</span><span class="tnum muted">2</span></label>
-            <label class="notes-tag-option"><input type="checkbox"><span>#check-later</span><span class="tnum muted">2</span></label>
-          </section>
-        </div>
-        <label class="sr-only" for="filter-home">Where it lives</label><select class="select" id="filter-home"><option selected>Where it lives</option><option>Free</option><option>Source</option><option>Claim</option><option>Cell</option></select>
-        <label class="sr-only" for="filter-author">Written by</label><select class="select" id="filter-author"><option selected>Written by</option><option>Person</option><option>Agent</option></select>
-        <label class="sr-only" for="filter-anchor">Anchored to</label><select class="select" id="filter-anchor"><option selected>Anchored to</option><option>Okonkwo 2019 · p. 3</option><option>Mean life to failure</option><option>fatigue-sn-fit · cell 2</option></select>
-        <label class="sr-only" for="filter-updated">Updated</label><select class="select" id="filter-updated"><option selected>Updated</option><option>Today</option><option>This week</option><option>This month</option></select>
-        <span class="grow"></span><span class="meta tnum">6 of 6 notes</span>
-      </div>
-
-      <section class="notes-view" id="notes-table" aria-label="Notes table">
-        <div class="table-scroll">
-          <table class="table is-two-line notes-table" aria-label="All notes in Blade fatigue study">
-            <colgroup><col style="width:10%"><col style="width:26%"><col style="width:25%"><col style="width:10%"><col style="width:7%"><col style="width:10%"><col style="width:12%"></colgroup>
-            <thead><tr>
-              <th scope="col"><button type="button">Where it lives<svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-              <th scope="col"><button type="button">Title<svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-              <th scope="col"><button type="button">Tags<svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-              <th scope="col"><button type="button">Links<svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-              <th scope="col"><button type="button">In maps<svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-              <th scope="col"><button type="button">Written by<svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-              <th scope="col" aria-sort="descending"><button type="button">Updated<svg class="i" aria-hidden="true"><use href="#i-arrow-down"/></svg></button></th>
-            </tr></thead>
-            <tbody>
-              <tr>
-                <td><span class="notes-origin"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Free</span></td>
-                <td><a class="cell-title" href="map.html">spectrum-loading-hypotheses</a></td>
-                <td><div class="notes-tags"><span class="tag tag-solid" title="Vocabulary: concept 'fatigue'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>fatigue</span><span class="tag tag-solid" title="Vocabulary: concept 'spectrum loading'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>spectrum loading</span><span class="tag" title="Free tag">#block-order</span><span class="tag tag-proposed" title="Suggested by the agent; confirm to keep"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>interface failure</span></div></td>
-                <td class="tnum">3 in · 2 out</td><td class="tnum">3</td><td>Person</td><td><time datetime="2026-10-14">14 Oct · 11:08</time></td>
-              </tr>
-              <tr>
-                <td><span class="notes-origin"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Free</span></td>
-                <td><a class="cell-title" href="map.html">rainflow-counting-vs-blocks</a></td>
-                <td><div class="notes-tags"><span class="tag tag-solid" title="Vocabulary: concept 'fatigue'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>fatigue</span><span class="tag tag-solid" title="Vocabulary: concept 'spectrum loading'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>spectrum loading</span><span class="tag" title="Free tag">#block-order</span></div></td>
-                <td class="tnum">2 in · 1 out</td><td class="tnum">2</td><td>Person</td><td><time datetime="2026-10-14">14 Oct · 09:42</time></td>
-              </tr>
-              <tr>
-                <td><span class="notes-origin"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Free</span></td>
-                <td><a class="cell-title" href="map.html">interface-failure-modes</a></td>
-                <td><div class="notes-tags"><span class="tag tag-solid" title="Vocabulary: concept 'interface failure'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>interface failure</span><span class="tag tag-solid tag-unresolved" title="No longer in the vocabulary"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>bond-line damage</span></div></td>
-                <td class="tnum">0 in · 0 out</td><td class="tnum">0</td><td>Person</td><td><time datetime="2026-10-13">13 Oct · 16:30</time></td>
-              </tr>
-              <tr>
-                <td><span class="notes-origin"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Source</span></td>
-                <td><span class="cell-lead"><a class="cell-title" href="map.html">okonkwo-2019-p3-load-ratio</a></span><span class="cell-meta" title="Okonkwo 2019 · p. 3 · From an agent answer · session ‘What do my sources say about the Basquin exponent?’">Okonkwo 2019 · p. 3 · From an agent answer · session ‘What do my sources say about the Basquin exponent?’</span></td>
-                <td><div class="notes-tags"><span class="tag tag-solid" title="Vocabulary: concept 'fatigue'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>fatigue</span><span class="tag tag-solid" title="Vocabulary: concept 'S–N curve'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>S–N curve</span><span class="tag" title="Free tag">#check-later</span></div></td>
-                <td class="tnum">1 in · 2 out</td><td class="tnum">1</td><td><span class="tag tag-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</span></td><td><time datetime="2026-10-13">13 Oct · 09:20</time></td>
-              </tr>
-              <tr>
-                <td><span class="notes-origin"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</span></td>
-                <td><span class="cell-lead"><a class="cell-title" href="map.html">c-004-execution-check</a></span><span class="cell-meta">Mean life to failure</span></td>
-                <td><div class="notes-tags"><span class="tag tag-solid" title="Vocabulary: concept 'fatigue'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>fatigue</span><span class="tag" title="Free tag">#check-later</span></div></td>
-                <td class="tnum">0 in · 0 out</td><td class="tnum">1</td><td>Person</td><td><time datetime="2026-10-12">12 Oct · 14:05</time></td>
-              </tr>
-              <tr>
-                <td><span class="notes-origin"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg>Cell</span></td>
-                <td><span class="cell-lead"><a class="cell-title" href="map.html">b2-residuals</a></span><span class="cell-meta">fatigue-sn-fit · cell 2</span></td>
-                <td><div class="notes-tags"><span class="tag tag-solid" title="Vocabulary: concept 'S–N curve'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>S–N curve</span></div></td>
-                <td class="tnum">1 in · 1 out</td><td class="tnum">0</td><td>Person</td><td><time datetime="2026-10-12">12 Oct · 10:18</time></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <footer class="foot-denom">6 notes · 2 with no links · 1 written by the agent</footer>
-      </section>
-
-      <section class="notes-view" id="notes-graph" aria-label="Notes graph" hidden>
-        <div class="map-controls" role="toolbar" aria-label="Graph controls">
-          <label class="ctl" for="cluster-by">Group by<select class="select" id="cluster-by"><option selected>Connections (automatic)</option><option>Concept</option><option>Theme</option><option>Tag</option><option>Where it lives</option></select></label>
-          <span class="vsep" aria-hidden="true"></span>
-          <fieldset class="notes-edge-options"><legend>Show edges</legend><label><input type="checkbox" data-edge-kind="link" checked>Links</label><label><input type="checkbox" data-edge-kind="vocabulary" checked>Shared vocabulary</label><label><input type="checkbox" data-edge-kind="free" checked>Shared free tag</label><label><input type="checkbox" data-edge-kind="anchor" checked>Same source or claim</label></fieldset>
-          <span class="ctl"><span id="ng-look-l">Nodes</span><div class="seg" role="group" aria-labelledby="ng-look-l"><button type="button" data-look="points" aria-pressed="true">Points</button><button type="button" data-look="cards" aria-pressed="false">Cards</button></div></span>
-          <button class="btn btn-icon btn-sm km-export" type="button" id="ng-export" aria-label="Export as SVG, with caption and denominators" title="Export as SVG, with caption and denominators"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
-        </div>
-        <div class="map-denom">
-          <span class="ctl"><label for="group-detail">Detail</label><input id="group-detail" type="range" min="1" max="5" value="3"><b class="tnum" id="ng-detail-val">3</b></span>
+      <!-- The list: a table, and a graph as its second view. One search and one Filters serve both. -->
+      <div class="notes-list" id="notes-list">
+        <div class="toolbar notes-bar" role="toolbar" aria-label="Notes">
+          <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="notes-search" type="search" placeholder="Search your notes" aria-label="Search your notes"></div>
+          <div class="menu-anchor">
+            <button class="btn btn-sm" type="button" id="notes-filter" aria-haspopup="dialog" aria-expanded="false" aria-controls="notes-filter-panel"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span>Filters</span></button>
+            <section class="menu notes-filter-panel" id="notes-filter-panel" role="dialog" aria-label="Filters" hidden>
+              <h2 class="section-label" id="nf-tags">Tags</h2>
+              <div class="notes-tag-options" role="group" aria-labelledby="nf-tags"></div>
+              <label class="field-label" for="nf-kind">Belongs to</label><select class="select" id="nf-kind"><option value="">Anything</option><option value="source">A source</option><option value="claim">A claim</option><option value="cell">A notebook cell</option><option value="free">Nothing in particular</option></select>
+              <label class="field-label" for="nf-by">Written by</label><select class="select" id="nf-by"><option value="">Anyone</option><option value="you">You</option><option value="agent">The agent</option></select>
+              <label class="field-label" for="nf-when">Updated</label><select class="select" id="nf-when"><option>Any time</option><option>Today</option><option>This week</option><option>This month</option></select>
+              <button class="btn btn-ghost btn-sm" type="button" id="nf-clear">Clear filters</button>
+            </section>
+          </div>
           <span class="grow"></span>
-          <span class="tnum" id="ng-denom" role="status" aria-live="polite"><b>6</b> notes shown of <b>6</b> · <b>3</b> groups · <b>1</b> with no connection</span>
+          <span class="meta tnum" id="notes-count" role="status">6 notes</span>
+          <div class="seg" role="group" aria-label="Notes view">
+            <button type="button" id="view-table" aria-pressed="true">List</button>
+            <button type="button" id="view-graph" aria-pressed="false">Graph</button>
+          </div>
+          <button class="btn btn-sm btn-primary" type="button" id="notes-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New note</button>
+          <button class="btn btn-sm btn-ghost btn-icon" type="button" id="notes-more" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
         </div>
-        <div class="notes-graph-split">
+
+        <section class="notes-view" id="notes-table" aria-label="Notes list">
+          <div class="table-scroll">
+            <table class="table is-two-line notes-table" role="grid" aria-label="Notes" aria-multiselectable="true"><colgroup></colgroup><thead></thead><tbody></tbody></table>
+            <p class="notes-none" id="notes-none" hidden>No note matches. <button class="btn btn-ghost btn-sm" type="button" id="notes-none-clear">Clear search and filters</button></p>
+          </div>
+        </section>
+
+        <section class="notes-view" id="notes-graph" aria-label="Notes graph" hidden>
+          <div class="map-controls" role="toolbar" aria-label="Graph controls">
+            <label class="ctl" for="cluster-by">Group by<select class="select" id="cluster-by"><option selected>Connections</option><option>Keyword</option><option>Theme</option><option>Tag</option><option>Belongs to</option></select></label>
+            <div class="menu-anchor">
+              <button class="btn btn-sm" type="button" id="ng-show" aria-haspopup="dialog" aria-expanded="false" aria-controls="ng-show-panel">Show<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+              <section class="menu notes-show-panel" id="ng-show-panel" role="dialog" aria-label="What the graph shows" hidden>
+                <h2 class="section-label" id="ng-edge-l">Lines between notes that</h2>
+                <div role="group" aria-labelledby="ng-edge-l"><label class="notes-tag-option"><input type="checkbox" data-edge-kind="link" checked>Link to each other</label><label class="notes-tag-option"><input type="checkbox" data-edge-kind="vocabulary" checked>Share a keyword</label><label class="notes-tag-option"><input type="checkbox" data-edge-kind="free" checked>Share a tag of yours</label><label class="notes-tag-option"><input type="checkbox" data-edge-kind="anchor" checked>Are on the same source or claim</label></div>
+                <h2 class="section-label" id="ng-look-l">Draw notes as</h2>
+                <div class="seg" role="group" aria-labelledby="ng-look-l"><button type="button" data-look="points" aria-pressed="true">Points</button><button type="button" data-look="cards" aria-pressed="false">Cards</button></div>
+                <label class="notes-detail-l" for="group-detail">Smaller groups <b class="tnum sr-only" id="ng-detail-val">3</b><input id="group-detail" type="range" min="1" max="5" value="3"></label>
+              </section>
+            </div>
+            <span class="grow"></span>
+            <span class="meta tnum" id="ng-denom" role="status" aria-live="polite"></span>
+          </div>
           <section class="pane notes-canvas-pane" aria-label="Note connections">
             <div class="cv km-chart" role="figure" aria-label="Notes graph: notes linked by their connections. Scroll to zoom, drag to pan, click a note to select it.">
               <div class="km-canvas" id="ng-chart"></div>
-              <div class="cv-zoom cv-top" role="group" aria-label="Zoom">
+              <div class="cv-zoom" role="group" aria-label="Zoom">
                 <button class="btn btn-ghost btn-icon btn-sm" type="button" id="ng-zoom-out" aria-label="Zoom out" title="Zoom out"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button>
                 <span class="tnum" id="ng-zoom-pct">100%</span>
                 <button class="btn btn-ghost btn-icon btn-sm" type="button" id="ng-zoom-in" aria-label="Zoom in" title="Zoom in"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
                 <span class="cv-zoom-sep" aria-hidden="true"></span>
                 <button class="btn btn-ghost btn-icon btn-sm" type="button" id="ng-fit" aria-label="Fit to view" title="Fit to view"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg></button>
-                <button class="btn btn-ghost btn-icon btn-sm" type="button" id="ng-max" aria-pressed="false" aria-label="Expand the map (Esc to return)" title="Expand the map (Esc to return)"><svg class="i" aria-hidden="true"><use href="#i-maximize"/></svg></button>
+                <button class="btn btn-ghost btn-icon btn-sm" type="button" id="ng-max" aria-pressed="false" aria-label="Expand the graph" title="Expand the graph (Esc to return)"><svg class="i" aria-hidden="true"><use href="#i-maximize"/></svg></button>
               </div>
             </div>
             <div class="foot-denom map-legend-bar" aria-label="Legend">
-              <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><circle class="nd-s" cx="8" cy="7" r="3.5"/><circle class="nd-s" cx="24" cy="7" r="6"/></svg>Size: connections</span>
-              <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln" x1="2" y1="7" x2="32" y2="7" stroke-width="1.5"/></svg>Link or backlink</span>
-              <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln is-inferred" x1="2" y1="7" x2="32" y2="7" stroke-width="1.5"/></svg>Shared vocabulary</span>
-              <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln ng-free" x1="2" y1="7" x2="32" y2="7" stroke-width="1.5"/></svg>Shared free tag</span>
-              <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln" x1="2" y1="7" x2="32" y2="7" stroke-width="4"/></svg>Same source or claim</span>
-              <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><circle class="nd-s is-sel" cx="17" cy="7" r="5.5"/></svg>Selected note</span>
+              <span class="lg">Bigger: more connections</span>
+              <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln" x1="2" y1="7" x2="32" y2="7" stroke-width="1.5"/></svg>Link</span>
+              <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln is-inferred" x1="2" y1="7" x2="32" y2="7" stroke-width="1.5"/></svg>Shared keyword</span>
+              <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln ng-free" x1="2" y1="7" x2="32" y2="7" stroke-width="1.5"/></svg>Shared tag</span>
               <span class="lg-themes" id="ng-groups" role="group" aria-label="Groups: press to hide or show"></span>
             </div>
           </section>
-          <aside class="dock notes-detail" aria-label="Selected note">
-            <div class="dock-head"><h2>spectrum-loading-hypotheses</h2></div>
-            <div class="dock-scroll">
-              <p class="notes-origin muted"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Free</p>
-              <p class="notes-group muted">Group: fatigue, spectrum loading · 3 notes</p>
-              <div class="notes-tags"><span class="tag tag-solid" title="Vocabulary: concept 'fatigue'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>fatigue</span><span class="tag tag-solid" title="Vocabulary: concept 'spectrum loading'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>spectrum loading</span><span class="tag" title="Free tag">#block-order</span><span class="tag tag-proposed" title="Suggested by the agent; confirm to keep"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>interface failure</span></div>
-              <section aria-labelledby="connected-because">
-                <h3 class="section-label" id="connected-because">Connected because</h3>
-                <ul class="notes-reasons">
-                  <li>Links to ‘rainflow-counting-vs-blocks’</li>
-                  <li>Links to ‘okonkwo-2019-p3-load-ratio’</li>
-                  <li>Shares vocabulary tags ‘fatigue’ and ‘spectrum loading’ with ‘rainflow-counting-vs-blocks’</li>
-                  <li>Shares free tag ‘block-order’ with ‘rainflow-counting-vs-blocks’</li>
-                  <li>Shares vocabulary tag ‘fatigue’ with ‘okonkwo-2019-p3-load-ratio’</li>
-                  <li>Shares vocabulary tag ‘fatigue’ with ‘c-004-execution-check’</li>
-                </ul>
-              </section>
-            </div>
-            <div class="dock-foot notes-detail-actions"><a class="btn btn-primary" href="map.html">Open note</a><a class="btn" href="map.html">Open in map</a><button class="btn" type="button">Add to a new map</button></div>
-          </aside>
+        </section>
+      </div>
+
+      <!-- One note, open: #note, #edit, #conflict -->
+      <section class="note-page" id="note-page" aria-label="Note" hidden>
+        <div class="toolbar notes-bar" role="toolbar" aria-label="Note">
+          <a class="btn btn-ghost btn-sm" href="notes.html#" id="note-back"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg>All notes</a>
+          <span class="grow"></span>
+          <span class="st st-sm is-off" id="note-unsaved" hidden><span class="mod-dot" aria-hidden="true"></span>Not saved · Ctrl+S</span>
+          <div class="seg" role="group" aria-label="Note mode">
+            <button type="button" id="note-read" aria-pressed="true">Reading</button>
+            <button type="button" id="note-edit" aria-pressed="false">Editing</button>
+          </div>
         </div>
+        <section class="np-notice is-warn" id="note-conflict" aria-labelledby="conflict-title" role="alert" hidden>
+          <svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>
+          <div><h2 id="conflict-title">This note changed outside the app</h2>
+            <p>Your text is still here and is not saved.</p>
+            <div class="ref-actions"><button class="btn btn-sm btn-primary" type="button" data-settle>Keep mine</button><button class="btn btn-sm" type="button" data-settle>Use the other one</button></div></div>
+        </section>
+        <div class="pane-body note-scroll" id="note-reading" tabindex="0" role="region" aria-label="Note text"><article class="note"><h1></h1><div data-body></div></article></div>
+        <div class="pane-body note-editor" id="note-editing" hidden><div class="code ed" id="note-source" role="textbox" aria-multiline="true" aria-label="Note text, Markdown" tabindex="0" contenteditable="true" spellcheck="false"></div></div>
+      </section>
+
+      <!-- #empty: a project with no notes -->
+      <section class="notes-empty" id="notes-empty" aria-labelledby="empty-title" hidden>
+        <h2 id="empty-title">No notes yet</h2>
+        <p>A note can stand alone, or belong to a passage of a PDF, a claim or a notebook cell. Write one here, or select text in a PDF and choose <b>Note</b>.</p>
+        <button class="btn btn-primary" type="button" id="empty-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New note</button>
       </section>
     </main>
 
+    <aside class="dock np-dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-details" aria-controls="panel-details"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Details</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden></div>
+      <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details"><div class="dock-scroll" id="details" tabindex="0" role="region" aria-label="Details"></div></div>
+    </aside>
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Maps and notes in this project"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg>2 maps · 6 notes</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Links between notes, 1 unresolved"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>11 links · 1 unresolved</button>
-    </div>
-    <div>
-      <button class="sb-item" type="button" title="Current notes view" id="notes-status-view">Table</button>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div>
+    </div><div>
+    </div></footer>
 </div>
 
-<script>
-/* Mockup only: one shared filter bar survives both view changes.
-   #graph opens the graph; #filter opens the Tags popover over the table. */
-(function () {
-  var table = document.getElementById('notes-table');
-  var graph = document.getElementById('notes-graph');
-  var tableButton = document.getElementById('view-table');
-  var graphButton = document.getElementById('view-graph');
-  var tags = document.getElementById('tags-filter');
-  var popover = document.getElementById('tags-popover');
-  var tagsPopover = SharedUI.popover({ button: tags, panel: popover });
-  function fromHash() {
-    var isGraph = location.hash === '#graph';
-    table.hidden = isGraph;
-    graph.hidden = !isGraph;
-    tableButton.setAttribute('aria-pressed', isGraph ? 'false' : 'true');
-    graphButton.setAttribute('aria-pressed', isGraph ? 'true' : 'false');
-    document.getElementById('notes-status-view').textContent = isGraph ? 'Graph' : 'Table';
-    tagsPopover.set(location.hash === '#filter');
-  }
-  function navigate(hash) {
-    history.replaceState(null, '', location.pathname + location.search + hash);
-    fromHash();
-  }
-  tableButton.addEventListener('click', function () { navigate(''); });
-  graphButton.addEventListener('click', function () { navigate('#graph'); });
-  window.addEventListener('hashchange', fromHash);
-  fromHash();
-})();
-</script>
+<script src="notes-page.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.34.4/dist/cytoscape.min.js" integrity="sha384-lyd1lDWZ623YSUJ/wMQH50y+T81dWKJk7ZoFdYWXQS83b0+QpW0pgdfXEnQnXL/X" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/layout-base@2.0.1/layout-base.js" integrity="sha384-5E2lB9AIGE6LRCnOOSTnZRlYZFZ01iMeN2fw97Z1r4Z/kXALxKw2AC+ZzQqoeDsG" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/cose-base@2.2.0/cose-base.js" integrity="sha384-RswRBkrMsPUYpJLbZ1CVA08zbNzAkykE2oGJTujBwfjWNdfxv2WVjLJNqv1LhAOp" crossorigin="anonymous"></script>

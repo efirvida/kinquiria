@@ -10,7 +10,7 @@
     ['agent', 'agent.html', 'Agent', 'sparkle'],
     ['files', 'files.html', 'Files', 'folder'],
     ['library', 'library.html', 'Library', 'library'],
-    ['notes', 'map.html', 'Notes', 'network'],
+    ['notes', 'notes.html', 'Notes', 'network'],
     ['analysis', 'analysis.html', 'Analysis', 'bar-chart'],
     ['claims', 'ledger.html', 'Claims', 'list-checks'],
     null,

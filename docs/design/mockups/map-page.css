@@ -1,0 +1,17 @@
+/* map.html only: the canvas between the side panel and the dock. The cards and lines are map.css. */
+body { overflow: hidden; }
+.map-title { flex: 1; min-width: 0; font-size: var(--text-lg); font-weight: 600; }
+#cv-tools { display: inline-flex; }
+#cv-tools .btn[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+/* What a card opens is offered on the selected card; Details has it for every card. */
+.nd:not(.is-selected) :is(.nd-link, .anchored-open) { display: none; }
+.np-links button { min-width: 0; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; }
+.np-links button:hover { text-decoration: underline; }
+.map-pick { max-height: 240px; overflow: auto; margin-top: var(--s-2); }
+.map-pick [hidden] { display: none; }
+.np-dock .proposal .ref-actions { margin-top: var(--s-3); }
+.np-dock .proposal p { margin-top: var(--s-2); }
+/* The answer to a suggested card is on the card when it is pointed at, focused or selected; Details has it too. */
+.nd.is-proposed:not(.is-selected, :hover, :focus-within) .nd-actions { visibility: hidden; }
+.cv-minimap.is-collapsed .mm-toggle svg { display: block; width: 16px; height: 16px; }
+#panel-agent .dock-scroll { gap: var(--s-4); }
