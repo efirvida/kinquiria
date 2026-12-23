@@ -1,0 +1,98 @@
+import { plural, t } from "@lingui/core/macro";
+import type { Outcome } from "./cellchrome";
+import { duration } from "./runrecord";
+import type { KernelInfo } from "./types";
+
+/** The words of a notebook, in one place: the names of cells for a screen reader, how a run ended, where the code runs. */
+
+/** The accessible name of a cell: what it is, its place, how it ran, and whether it is selected (notebook.html). */
+export function cellName(cell: {
+  kind: "code" | "markdown" | "raw";
+  /** Its place, counted from one. */
+  number: number;
+  heading: boolean;
+  side: boolean;
+  agent: boolean;
+  empty: boolean;
+  count: number | null;
+  outcome: Outcome;
+  waiting: boolean;
+  asking: boolean;
+  selected: boolean;
+}): string {
+  const parts: string[] = [];
+  if (cell.kind === "markdown") {
+    parts.push(t`Text cell`);
+    if (cell.side) parts.push(t`beside its source`);
+    else if (cell.heading) parts.push(t`heading`);
+  } else if (cell.kind === "raw") parts.push(t`Plain text cell`);
+  else {
+    const { number, count } = cell;
+    parts.push(t`Code cell ${number}`);
+    if (cell.agent && cell.outcome === "none") parts.push(t`written by the agent`);
+    if (cell.outcome === "running") {
+      parts.push(cell.waiting ? t`waiting` : t`running`);
+      if (cell.asking) parts.push(t`asking for input`);
+    } else if (count !== null) parts.push(t`run ${count}`);
+    else if (cell.outcome === "none") parts.push(cell.empty ? t`empty` : t`not run`);
+    if (cell.outcome === "fail") parts.push(t`failed`);
+  }
+  if (cell.selected) parts.push(t`selected`);
+  return parts.join(", ");
+}
+
+/** How a run ended and how long it took: `Finished in 1.2 s`. */
+export function endedIn(outcome: Outcome, seconds: number): string {
+  const time = duration(seconds);
+  return outcome === "fail"
+    ? t`Failed after ${time}`
+    : outcome === "stopped"
+      ? t`Stopped after ${time}`
+      : t`Finished in ${time}`;
+}
+
+export type Whereabouts = "idle" | "running" | "stopped" | "none";
+
+/** What the kernel does now: it runs, it waits, it is stopped, or there is none. A kernel that does not say whether it runs waits. */
+export const whereabouts = (kernel: KernelInfo | undefined, running: boolean): Whereabouts =>
+  kernel?.available !== true
+    ? "none"
+    : running
+      ? "running"
+      : kernel.running === false
+        ? "stopped"
+        : "idle";
+
+/** Where the code runs and what it does now, in one line: `fatigue-fe · idle`. */
+export function whereText(kernel: KernelInfo | undefined, running: boolean): string {
+  const state = whereabouts(kernel, running);
+  if (kernel === undefined || state === "none")
+    return kernel?.available === false && kernel.needsEnvironment !== true
+      ? t`no kernel`
+      : t`no environment`;
+  const name = kernel.environment ?? kernel.language ?? "Python";
+  return `${name} · ${state === "running" ? t`running` : state === "stopped" ? t`stopped` : t`idle`}`;
+}
+
+/** The first two numbers of a version: `3.12.4` is `3.12`. */
+export const shortVersion = (version: string): string => version.split(".").slice(0, 2).join(".");
+
+/** What a restart takes away. */
+export const variablesLost = (count: number): string =>
+  plural(count, {
+    0: "This notebook has no variables. The text and the outputs stay.",
+    one: "The # variable of this notebook is lost. The text and the outputs stay.",
+    other: "The # variables of this notebook are lost. The text and the outputs stay.",
+  });
+
+/** A length of time in words, for the time without use: `30 minutes`. */
+export function idleTime(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  if (minutes >= 60 && minutes % 60 === 0) {
+    const hours = minutes / 60;
+    return plural(hours, { one: "# hour", other: "# hours" });
+  }
+  return minutes < 1
+    ? plural(Math.round(seconds), { one: "# second", other: "# seconds" })
+    : plural(minutes, { one: "# minute", other: "# minutes" });
+}

@@ -122,6 +122,8 @@ export function useNotebook(enabled = true, asking?: { current: boolean }): Note
 
   // An environment was created or chosen: every open notebook learns what its kernel is now.
   useEvent("environments.changed", () => store.refreshKernels());
+  // So does one whose process started or stopped.
+  useEvent("notebook.kernel", () => store.refreshKernels());
 
   const { reload: reloadFiles } = files;
   useEvent("notebook.changed", ({ path, revision }) => {

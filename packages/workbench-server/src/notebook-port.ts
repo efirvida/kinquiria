@@ -90,6 +90,12 @@ export function createNotebookPort(service: Service): NotebookPort {
                 ...(current.kernel.environment === undefined
                   ? {}
                   : { environment: current.kernel.environment }),
+                ...(current.kernel.python === undefined ? {} : { python: current.kernel.python }),
+                ...(current.kernel.lockfile === undefined
+                  ? {}
+                  : { lockfile: current.kernel.lockfile }),
+                at: new Date().toISOString(),
+                by: "agent",
               };
         return {
           ...cell,
@@ -156,7 +162,7 @@ export function createNotebookPort(service: Service): NotebookPort {
         const taken = new Set(cells.map((cell) => cell.id).filter((id) => id !== undefined));
         // nbformat 4.5 gave every cell an id; an older file's cells have none and a new one must not either.
         const id = (current.notebook.nbformat_minor ?? 0) >= 5 ? newCellId(taken) : undefined;
-        const mark = { kinquiria: { origin: "agent" } };
+        const mark = { kinquiria: { origin: "agent", at: new Date().toISOString() } };
         const fresh: NbCell =
           input.type === "code"
             ? {

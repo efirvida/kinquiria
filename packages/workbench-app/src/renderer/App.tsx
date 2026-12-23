@@ -140,8 +140,9 @@ function Workbench({
     view === "start" ||
     view === "settings" ||
     view === "agent" ||
-    view === "environments" ||
-    view === "map";
+    view === "map" ||
+    // The form that makes the first environment has the place to itself (notebook-first-use.html).
+    (view === "notebook" && notebookSession.proposing);
   return (
     <div className="app">
       <TitleBar

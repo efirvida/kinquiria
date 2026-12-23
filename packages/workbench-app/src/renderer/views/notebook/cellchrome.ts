@@ -34,32 +34,6 @@ export function outcomeOf(
   return hasErrorOutput(outputs) ? "fail" : "ok";
 }
 
-/** The region's accessible name: the mockup's (`Code cell, run 2, selected`). */
-export function cellLabel(input: {
-  kind: "code" | "markdown" | "raw";
-  agent: boolean;
-  count: number | null;
-  ran: boolean;
-  outcome: Outcome;
-  selected: boolean;
-}): string {
-  const { kind, count, ran, outcome } = input;
-  let label: string;
-  if (kind === "markdown") label = "Markdown cell";
-  else if (kind === "raw") label = "Raw cell";
-  else {
-    const run =
-      count !== null
-        ? `run ${count}`
-        : ran || outcome !== "none"
-          ? "run, number not recorded"
-          : "not run";
-    label = input.agent ? `Code cell written by the agent, ${run}` : `Code cell, ${run}`;
-    if (outcome === "fail") label += ", failed";
-  }
-  return input.selected ? `${label}, selected` : label;
-}
-
 /** A cell the agent wrote and nobody has run: it shows the agent's bar. */
 export const agentWaiting = (agent: boolean, cell: NbCell, ran: boolean): boolean =>
   agent && cell.cell_type === "code" && !hasRun(cell, ran);
@@ -83,11 +57,15 @@ export function cellLine(traceback: readonly string[]): number | undefined {
   return line;
 }
 
-/** Why the control cannot act, or undefined when it can: the line must exist in the cell as it is now. */
-export function gotoBlocked(line: number | undefined, lineCount: number): string | undefined {
-  if (line === undefined) return "the error does not name a line";
-  return line > lineCount ? "the cell was edited since this run" : undefined;
-}
+/** Whether the line an error names is not in the cell any more: it was edited since the run. */
+export const gotoBlocked = (line: number | undefined, lineCount: number): boolean =>
+  line === undefined || line > lineCount;
+
+/** The package an `import` did not find: the first part of the module's name. */
+export const missingModule = (ename: string, evalue: string): string | undefined =>
+  ename === "ModuleNotFoundError"
+    ? /No module named '([A-Za-z0-9_]+)/.exec(evalue)?.[1]
+    : undefined;
 
 /** The line of the cell that raised, when the traceback names one of the cell's own frames. */
 export function failingLine(outputs: readonly NbOutput[]): number | undefined {

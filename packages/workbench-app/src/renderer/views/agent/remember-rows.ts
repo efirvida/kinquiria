@@ -103,34 +103,15 @@ export function changeRows(before: string, after: string): DiffRow[] {
 export const codeRows = (code: string): DiffRow[] =>
   code.split("\n").map((line) => ({ sign: " ", parts: [{ text: line }] }));
 
-const NUMBERS = [
-  "no",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-];
-const count = (n: number, noun: string): string =>
-  `${NUMBERS[n] ?? String(n)} ${noun}${n === 1 ? "" : "s"}`;
+/** The place of the cell a request names ("cell 4"), when it names one that way. */
+export const cellNumber = (offer: Pick<Offer, "cell">): number | undefined => {
+  const found = /^cell (\d+)$/i.exec(offer.cell.trim());
+  return found === null ? undefined : Number(found[1]);
+};
 
-/** What the diff is, in words, for a person who does not see it. */
-export function diffLabel(offer: Offer, rows: readonly DiffRow[]): string {
-  if (offer.kind === "run")
-    return `The code this confirmation asks to run: ${offer.cell}, ${count(rows.length, "line")}`;
-  const removed = rows.filter((row) => row.sign === "-").length;
-  const added = rows.filter((row) => row.sign === "+").length;
-  const what =
-    removed === added
-      ? `${count(removed, "line")} replaced`
-      : `${count(removed, "line")} removed, ${count(added, "line")} added`;
-  return `The change this confirmation asks for: ${what} in ${offer.cell}`;
-}
+/** The notebook's name, without its folder and its extension. */
+export const notebookOf = (offer: Pick<Offer, "notebook">): string =>
+  offer.notebook.replace(/^.*\//, "").replace(/\.ipynb$/i, "");
 
 /** What the answer is: the scope only when the box is ticked, and never on a refusal. */
 export function decision(approved: boolean, remember: boolean, scope: Scope): Answer {

@@ -10,6 +10,8 @@ export interface TabSpec<Id extends string> {
   closeLabel?: string;
   /** A count after the label (the Agent tab's cells waiting), left out when it is zero. */
   count?: number;
+  /** What the count counts, in words. */
+  countTitle?: string;
 }
 
 export const tabId = (prefix: string, id: string) => `tab-${prefix ? `${prefix}-` : ""}${id}`;
@@ -92,7 +94,9 @@ export function Tabs<Id extends string>({
             tab.label
           )}
           {tab.count !== undefined && tab.count > 0 && (
-            <span className="tab-count">{tab.count}</span>
+            <span className="tab-count" title={tab.countTitle}>
+              {tab.count}
+            </span>
           )}
           {tab.closeLabel && (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the mockup draws the close icon as an image (role img) inside the tab, so it has no key handler

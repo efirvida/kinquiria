@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  cellNumber,
   changeRows,
   codeRows,
   decision,
-  diffLabel,
-  type Offer,
+  notebookOf,
 } from "../src/renderer/views/agent/remember-rows.ts";
 
 const text = (rows: ReturnType<typeof changeRows>) =>
@@ -57,22 +57,11 @@ describe("the rows of the change an edit asks for", () => {
   });
 });
 
-describe("the description of the diff for a person who does not see it", () => {
-  const run: Offer = { kind: "run", notebook: "a.ipynb", cell: "cell 4", after: "x" };
-  it("names the cell and counts the lines", () => {
-    assert.equal(
-      diffLabel(run, codeRows("a\nb\nc\nd\ne")),
-      "The code this confirmation asks to run: cell 4, five lines",
-    );
-    const edit: Offer = { ...run, kind: "edit", before: "a\nb", after: "c\nd" };
-    assert.equal(
-      diffLabel(edit, changeRows("a\nb", "c\nd")),
-      "The change this confirmation asks for: two lines replaced in cell 4",
-    );
-    assert.equal(
-      diffLabel(edit, changeRows("a", "a\nb")),
-      "The change this confirmation asks for: no lines removed, one line added in cell 4",
-    );
+describe("what a request is about", () => {
+  it("names the cell by its place, and the notebook without its folder and extension", () => {
+    assert.equal(cellNumber({ cell: "cell 4" }), 4);
+    assert.equal(cellNumber({ cell: "a new cell" }), undefined);
+    assert.equal(notebookOf({ notebook: "notebooks/fatigue-sn-fit.ipynb" }), "fatigue-sn-fit");
   });
 });
 

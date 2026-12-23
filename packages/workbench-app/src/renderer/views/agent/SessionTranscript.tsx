@@ -1,9 +1,11 @@
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "./Composer";
 import { DockTurns } from "./Conversation";
 import { DialogCard } from "./DialogCard";
+import { answeredWords } from "./DialogRemember";
+import type { Offer } from "./remember-rows";
 import { isBusy } from "./types";
 import { useConversation } from "./useConversation";
 import { useFollowEnd } from "./useFollowEnd";
@@ -12,9 +14,17 @@ import { useFollowEnd } from "./useFollowEnd";
 export function SessionTranscript({
   sessionId,
   children,
+  label = "Agent conversation",
+  box,
+  onAsked,
 }: {
   sessionId: string;
   children: ReactNode;
+  label?: string;
+  /** The message box of the place that shows the session, instead of the dock's own. */
+  box?(busy: boolean, send: (text: string) => Promise<boolean>): ReactNode;
+  /** The agent asks to run or change a notebook cell; `undefined` when it no longer does. */
+  onAsked?(offer: Offer | undefined): void;
 }) {
   const bridge = useBridge();
   const conversation = useConversation(sessionId);
@@ -22,6 +32,17 @@ export function SessionTranscript({
   useEvent("agent.state", sessions.reload);
   const session = sessions.data?.sessions.find((item) => item.id === sessionId);
   const [error, setError] = useState<string>();
+  // What the last answer did, until the agent asks again.
+  const [answered, setAnswered] = useState<string>();
+  const first = conversation.dialogs[0]?.request;
+  const offer = first?.kind === "confirm" ? first.remember : undefined;
+  const offerKey = offer === undefined ? undefined : conversation.dialogs[0]?.dialogId;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `offerKey` stands for the offer
+  useEffect(() => {
+    onAsked?.(offer);
+    if (offerKey !== undefined) setAnswered(undefined);
+    return () => onAsked?.(undefined);
+  }, [offerKey, onAsked]);
   const scroller = useRef<HTMLElement>(null);
   useFollowEnd(scroller, [conversation.items, conversation.dialogs]);
   const attempt = async (request: () => Promise<unknown>) => {
@@ -34,6 +55,7 @@ export function SessionTranscript({
       return false;
     }
   };
+  const send = (text: string) => attempt(() => bridge.request("agent.prompt", { sessionId, text }));
   return (
     <>
       <section
@@ -42,7 +64,7 @@ export function SessionTranscript({
         // The mockup names the dock's scrolling conversation (agent-dock-grounded.html): a region a keyboard can scroll.
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
         tabIndex={0}
-        aria-label="Agent conversation"
+        aria-label={label}
       >
         {children}
         <DockTurns items={conversation.items} grounded={session?.grounded !== undefined} />
@@ -58,11 +80,26 @@ export function SessionTranscript({
                   dialogId: dialog.dialogId,
                   answer,
                 });
+                const request = dialog.request;
+                if (request.kind === "confirm" && request.remember !== undefined)
+                  setAnswered(
+                    answeredWords(
+                      request.remember,
+                      typeof answer === "object" && answer !== null
+                        ? answer.approved
+                        : answer === true,
+                    ),
+                  );
                 conversation.reload();
               })
             }
           />
         ))}
+        {answered !== undefined && (
+          <p className="saved-line" role="status">
+            {answered}
+          </p>
+        )}
         {(error ?? conversation.error ?? sessions.error) !== undefined && (
           <p className="notice is-error" role="alert">
             <Icon name="alert" />
@@ -70,13 +107,17 @@ export function SessionTranscript({
           </p>
         )}
       </section>
-      <Composer
-        dock
-        disabled={!session}
-        working={session ? isBusy(session.state) : false}
-        onSend={(text) => attempt(() => bridge.request("agent.prompt", { sessionId, text }))}
-        onStop={() => undefined}
-      />
+      {box !== undefined ? (
+        box(session ? isBusy(session.state) : false, send)
+      ) : (
+        <Composer
+          dock
+          disabled={!session}
+          working={session ? isBusy(session.state) : false}
+          onSend={send}
+          onStop={() => undefined}
+        />
+      )}
     </>
   );
 }

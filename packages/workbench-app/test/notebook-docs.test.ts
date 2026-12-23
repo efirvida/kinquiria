@@ -180,7 +180,7 @@ describe("a run writes into its own notebook", () => {
     const key = a?.state.rows[0]?.key as string;
     a?.setText(key, "x = 5");
     const saved = await a?.saveForRun(key);
-    assert.deepEqual(saved, { index: 0, id: "a1" });
+    assert.deepEqual(saved, { index: 0, id: "a1", text: "x = 5" });
     assert.equal(s.saves.length, 1);
     a?.appendOutput({ id: "a1" }, out, true);
     a?.saveOutputs();
@@ -189,7 +189,7 @@ describe("a run writes into its own notebook", () => {
     const second = s.saves[1]?.notebook.cells[0] as { source: string[] } | undefined;
     assert.equal(second?.source.join(""), "x = 5");
     // A run with nothing unsaved writes nothing before it runs.
-    assert.deepEqual(await a?.saveForRun(key), { index: 0, id: "a1" });
+    assert.deepEqual(await a?.saveForRun(key), { index: 0, id: "a1", text: "x = 5" });
     assert.equal(s.saves.length, 2);
   });
 

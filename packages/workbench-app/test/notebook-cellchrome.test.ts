@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   agentWaiting,
-  cellLabel,
   countOf,
   failingLine,
   hasRun,
+  missingModule,
   outcomeOf,
   richKind,
 } from "../src/renderer/views/notebook/cellchrome.ts";
@@ -28,44 +28,6 @@ const error = (traceback: string[]) =>
   ({ output_type: "error", ename: "ValueError", evalue: "bad", traceback }) as unknown as NbOutput;
 const display = (data: Record<string, unknown>) =>
   ({ output_type: "display_data", metadata: {}, data }) as unknown as NbOutput;
-
-const label = (over: Partial<Parameters<typeof cellLabel>[0]> = {}) =>
-  cellLabel({
-    kind: "code",
-    agent: false,
-    count: null,
-    ran: false,
-    outcome: "none",
-    selected: false,
-    ...over,
-  });
-
-describe("the region name is the mockup's", () => {
-  it("names a code cell by its run, with failed and selected after it", () => {
-    assert.equal(label({ count: 1, outcome: "ok" }), "Code cell, run 1");
-    assert.equal(label({ count: 2, outcome: "ok", selected: true }), "Code cell, run 2, selected");
-    assert.equal(label({ count: 3, outcome: "fail" }), "Code cell, run 3, failed");
-    assert.equal(
-      label({ count: 3, outcome: "fail", selected: true }),
-      "Code cell, run 3, failed, selected",
-    );
-  });
-  it("names the agent's cell that has not run", () => {
-    assert.equal(label({ agent: true }), "Code cell written by the agent, not run");
-    assert.equal(
-      label({ agent: true, selected: true }),
-      "Code cell written by the agent, not run, selected",
-    );
-  });
-  it("says so when a cell ran and the kernel reported no number, or has not run", () => {
-    assert.equal(label({ ran: true, outcome: "ok" }), "Code cell, run, number not recorded");
-    assert.equal(label(), "Code cell, not run");
-  });
-  it("names Markdown and raw cells without a run", () => {
-    assert.equal(label({ kind: "markdown" }), "Markdown cell");
-    assert.equal(label({ kind: "raw", selected: true }), "Raw cell, selected");
-  });
-});
 
 describe("what a cell's run is", () => {
   it("counts from the file and tells a run from a cell that never ran", () => {
@@ -103,6 +65,14 @@ describe("the failing line", () => {
   it("names no line when the traceback names none of the cell's frames", () => {
     assert.equal(failingLine([error(['File "/usr/lib/x.py", line 3, in f'])]), undefined);
     assert.equal(failingLine([]), undefined);
+  });
+});
+
+describe("the package a cell did not find", () => {
+  it("is the first part of the module's name, and only for that error", () => {
+    assert.equal(missingModule("ModuleNotFoundError", "No module named 'meshio'"), "meshio");
+    assert.equal(missingModule("ModuleNotFoundError", "No module named 'a.b'"), "a");
+    assert.equal(missingModule("NameError", "name 'meshio' is not defined"), undefined);
   });
 });
 

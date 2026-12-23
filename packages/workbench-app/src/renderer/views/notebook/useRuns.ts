@@ -12,12 +12,14 @@ import {
   forget,
   inputAsked,
   isLive,
+  isWaiting,
   newTable,
   outputArrived,
   type RunEntry,
   runAnswered,
   runDone,
 } from "./runTable";
+import { textMark } from "./textmark";
 import type { CellRef, NbOutput, Phase, Row, RunInfo } from "./types";
 
 export type { SavedCell };
@@ -78,7 +80,11 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
       const report = entry.runId === undefined ? undefined : reports.current.get(entry.runId);
       if (report !== undefined && entry.runId !== undefined) {
         reports.current.delete(entry.runId);
-        sink?.recordRun(entry.ref, report);
+        sink?.recordRun(entry.ref, {
+          ...report,
+          at: new Date().toISOString(),
+          ...(entry.source === undefined ? {} : { source: entry.source }),
+        });
       }
       sink?.saveOutputs();
       render();
@@ -140,6 +146,7 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
       if (!saved || latest.current.sinkOf(target) === undefined) return undefined;
       const entry = begin(table.current, target, ref, saved.id ?? String(saved.index));
       if (!entry) return undefined;
+      entry.source = textMark(saved.text);
       render();
       try {
         const result = await bridge.request(
@@ -253,7 +260,10 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
     const entry = path === undefined ? undefined : entryOf(table.current, path, refOf(row));
     if (!entry) return undefined;
     const last = shown.current.get(entry);
+    const waiting = isWaiting(table.current, entry);
+    if (entry.phase === "running" && !waiting) entry.since ??= Date.now();
     if (
+      last?.waiting === (waiting || undefined) &&
       last?.phase === entry.phase &&
       last.runId === entry.runId &&
       last.received === entry.received &&
@@ -261,10 +271,12 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
       last.input === entry.input
     )
       return last;
-    const { phase, runId, received, message, input } = entry;
+    const { phase, runId, received, message, input, since } = entry;
     const info: RunInfo = {
       phase,
       received,
+      ...(waiting ? { waiting } : {}),
+      ...(since === undefined ? {} : { since }),
       ...(runId === undefined ? {} : { runId }),
       ...(message === undefined ? {} : { message }),
       ...(input === undefined ? {} : { input }),

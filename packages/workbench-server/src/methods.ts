@@ -2323,7 +2323,8 @@ export const METHODS = {
         notebooks: array(
           object(
             { path: nonEmpty(), cells: int(), revision },
-            { language: nonEmpty(), problem: str() },
+            // `agentCells`: how many code cells the agent wrote and nobody has run, when there are any.
+            { language: nonEmpty(), problem: str(), agentCells: int() },
           ),
         ),
       },

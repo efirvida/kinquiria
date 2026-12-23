@@ -1,128 +1,86 @@
-import { useState } from "react";
-import { messageOf, useBridge } from "../../bridge/bridge";
-import { Icon } from "../../ui/Icon";
-import { type TabSpec, Tabs } from "../../ui/Tabs";
-import { Unavailable } from "../../ui/Unavailable";
-import { Composer } from "../agent/Composer";
-import { SessionTranscript } from "../agent/SessionTranscript";
-import { VariablesPanel } from "./VariablesPanel";
+import { plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
+import { Tabs } from "../../ui/Tabs";
+import type { Draft } from "../agent/AskBox";
+import { PlaceAgent } from "../agent/PlaceAgent";
+import type { Offer } from "../agent/remember-rows";
+import type { Plot } from "./plots";
+import { ResultsPanel } from "./ResultsPanel";
+import { notebookName } from "./types";
+import type { Whereabouts } from "./words";
 
-type DockTab = "variables" | "agent" | "review" | "claim";
+export type DockTab = "agent" | "results";
 
-/** The notebook's dock (notebook-dock.html): Variables first, then the Agent, Review and Claim of every other dock. */
-const TABS: readonly TabSpec<DockTab>[] = [
-  { id: "variables", label: "Variables", icon: "table" },
-  { id: "agent", label: "Agent", icon: "sparkle" },
-  { id: "review", label: "Review", icon: "comment" },
-  { id: "claim", label: "Claim", icon: "target" },
-];
-
-/**
- * Asks the agent about the notebook: the first message starts a code session that is told which notebook and which
- * cell it is about, and the dock then shows its trace and its confirmations (to edit, add or run a cell it asks first).
- */
-function NotebookAgent({ path, cell }: { path: string | undefined; cell: number | undefined }) {
-  const bridge = useBridge();
-  const [sessionId, setSessionId] = useState<string>();
-  const [failure, setFailure] = useState<string>();
-  if (sessionId !== undefined)
-    return (
-      <SessionTranscript sessionId={sessionId}>
-        <p className="meta">About {path}. It asks before it edits, adds or runs a cell.</p>
-      </SessionTranscript>
-    );
-  return (
-    <>
-      <div className="dock-scroll">
-        <p className="meta">
-          Ask about {path ?? "this notebook"}
-          {cell === undefined ? "" : `, cell ${cell}`}. The agent reads the notebook; to edit, add
-          or run a cell it asks first.
-        </p>
-        {failure !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {failure}
-          </p>
-        )}
-      </div>
-      <Composer
-        dock
-        disabled={path === undefined}
-        working={false}
-        onSend={async (text) => {
-          try {
-            const created = await bridge.request("agent.session.create", { kind: "code" });
-            setSessionId(created.sessionId);
-            await bridge.request("agent.prompt", {
-              sessionId: created.sessionId,
-              text: `About the notebook ${path}${cell === undefined ? "" : `, cell ${cell}`}: ${text}`,
-            });
-            return true;
-          } catch (error) {
-            setFailure(messageOf(error));
-            return false;
-          }
-        }}
-        onStop={() => undefined}
-      />
-    </>
-  );
-}
-
+/** The dock of a notebook (notebook.html): the agent, and the results of the kernel. Both stay as they are while the other shows. */
 export function NotebookDock({
   path,
   cell,
-  waiting,
+  notRun,
+  state,
+  plots,
+  onPlot,
   tab,
   onTab,
+  draft,
+  onAsked,
 }: {
   path: string | undefined;
-  /** Cells the agent wrote and nobody has run: the Agent tab says how many. */
-  waiting: number;
   /** One-based place of the selected cell. */
   cell: number | undefined;
+  /** Cells the agent wrote and nobody has run: its tab says how many. */
+  notRun: number;
+  state: Whereabouts;
+  plots: readonly Plot[];
+  onPlot(plot: Plot): void;
   tab: DockTab;
   onTab(tab: DockTab): void;
+  draft: Draft | undefined;
+  onAsked(offer: Offer | undefined): void;
 }) {
+  const { t } = useLingui();
+  const name = notebookName(path ?? "");
   return (
-    <aside className="dock" aria-label="Dock">
+    <aside className="dock an-dock" aria-label={t`Dock`}>
       <Tabs<DockTab>
         prefix="dock"
-        label="Dock panels"
-        tabs={TABS.map((spec) => (spec.id === "agent" ? { ...spec, count: waiting } : spec))}
+        label={t`Dock panels`}
+        tabs={[
+          {
+            id: "agent",
+            label: t`Agent`,
+            icon: "sparkle",
+            count: notRun,
+            countTitle: plural(notRun, {
+              one: "# cell of the agent has not run",
+              other: "# cells of the agent have not run",
+            }),
+          },
+          { id: "results", label: t`Results`, icon: "table" },
+        ]}
         selected={tab}
         onSelect={onTab}
       />
-      {tab === "variables" ? (
-        <VariablesPanel path={path} />
-      ) : tab === "agent" ? (
-        <div
-          className="dock-body"
-          role="tabpanel"
-          id="panel-dock-agent"
-          aria-labelledby="tab-dock-agent"
-          aria-label="Agent"
-        >
-          <div className="dock-head">
-            <h2>Agent</h2>
-          </div>
-          <NotebookAgent path={path} cell={cell} />
-        </div>
-      ) : (
-        <div
-          className="dock-body"
-          role="tabpanel"
-          id={`panel-dock-${tab}`}
-          aria-labelledby={`tab-dock-${tab}`}
-          aria-label={tab === "review" ? "Review" : "Claim"}
-        >
-          <Unavailable title={tab === "review" ? "Review" : "Claim"}>
-            {tab === "review"
-              ? "Comments and threads on a notebook have no review sidecar server method."
-              : "Claim bindings have no server method."}
-          </Unavailable>
-        </div>
+      {/* The conversation goes on while Results shows: the agent may ask, and its question must be found again. */}
+      <div
+        className="dock-body"
+        role="tabpanel"
+        id="panel-dock-agent"
+        aria-labelledby="tab-dock-agent"
+        hidden={tab !== "agent"}
+      >
+        {path !== undefined && (
+          <PlaceAgent
+            key={path}
+            placeholder={t`Ask about this notebook`}
+            about={cell === undefined ? name : t`Cell ${cell} of ${name}`}
+            subject={`About the notebook ${path}${cell === undefined ? "" : `, cell ${cell}`}`}
+            draft={draft}
+            onAsked={onAsked}
+          />
+        )}
+      </div>
+      {tab === "results" && (
+        <ResultsPanel key={path} path={path} state={state} plots={plots} onPlot={onPlot} />
       )}
     </aside>
   );

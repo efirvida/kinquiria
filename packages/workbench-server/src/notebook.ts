@@ -253,6 +253,17 @@ const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.
 /** The revision of a file `list` did not read: it names no content a save could be based on. */
 const UNREAD = "unread";
 
+/** A code cell the agent wrote (ADR-0033 decision 2) that nobody has run: it has no count and no output. */
+const agentLeft = (cell: NbCell): boolean => {
+  const mark = (cell.metadata as Readonly<Record<string, unknown>> | undefined)?.kinquiria;
+  return (
+    cell.cell_type === "code" &&
+    (mark as { origin?: unknown } | undefined)?.origin === "agent" &&
+    cell.execution_count == null &&
+    cell.outputs.length === 0
+  );
+};
+
 export function createNotebookService(options: NotebookServiceOptions) {
   const { kernel, kernels } = options;
   const scanner = options.scanner ?? createProjectScanner({ projectDir: options.projectDir });
@@ -349,11 +360,13 @@ export function createNotebookService(options: NotebookServiceOptions) {
         try {
           const notebook = parseNotebook(decode(bytes));
           const nbLanguage = languageOf(notebook);
+          const agentCells = notebook.cells.filter(agentLeft).length;
           notebooks.push({
             path,
             cells: notebook.cells.length,
             ...(nbLanguage === undefined ? {} : { language: nbLanguage }),
             revision,
+            ...(agentCells === 0 ? {} : { agentCells }),
           });
         } catch (error) {
           // Still listed: a notebook that cannot be opened is better shown than dropped.

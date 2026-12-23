@@ -131,6 +131,31 @@ test("list returns each .ipynb with its cell count, language and sha256 revision
     ]);
   }));
 
+test("list says how many cells the agent wrote that nobody has run", () =>
+  withHarness(async (h) => {
+    const cell = (id: string, extra: object = {}) => ({
+      cell_type: "code",
+      id,
+      metadata: { kinquiria: { origin: "agent" } },
+      source: "x = 1",
+      execution_count: null,
+      outputs: [],
+      ...extra,
+    });
+    await writeFile(
+      abs(h, "agent.ipynb"),
+      JSON.stringify({
+        nbformat: 4,
+        nbformat_minor: 5,
+        metadata: {},
+        cells: [cell("a"), cell("b", { execution_count: 3 }), cell("c", { metadata: {} })],
+      }),
+    );
+    const { notebooks } = await h.call("notebook.list", {});
+    assert.equal(notebooks.find((r) => r.path === "agent.ipynb")?.agentCells, 1);
+    assert.equal(notebooks.find((r) => r.path === NB)?.agentCells, undefined);
+  }));
+
 test("list shows a notebook that is not valid, with the first problem, and does not drop it", () =>
   withHarness(async (h) => {
     await writeFile(abs(h, "bad.ipynb"), '{"nbformat":3,"metadata":{},"cells":[]}');

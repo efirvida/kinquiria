@@ -220,6 +220,11 @@ const PATHS = {
       <path d="M12 19V5M6 11l6-6 6 6" />
     </>
   ),
+  stop: (
+    <>
+      <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" />
+    </>
+  ),
   square: (
     <>
       <rect x="6.5" y="6.5" width="11" height="11" rx="2" />

@@ -20,13 +20,17 @@ export interface RunRecord {
   executionCount?: number;
   usage: { wallSeconds: number; cpuSeconds: number; peakRssKb: number };
   files?: RunFiles;
+  /** When it ended (ISO), and the mark of the text that ran (`textMark`). */
+  at?: string;
+  source?: string;
 }
 
-/** What each way of seeing files cannot see, in words: said with the files, never left out. */
-export const FILES_SEEN: Record<RunFiles["via"], string> = {
-  "python-audit-hook":
-    "Seen through Python's open() in the kernel: a file that a subprocess or native code opens is not listed.",
-};
+/** Where a run ran: the kernel's environment, its Python and the mark of its exact versions. */
+export interface RunPlace {
+  readonly environment?: string | undefined;
+  readonly python?: string | undefined;
+  readonly lockfile?: string | undefined;
+}
 
 /** What a cell keeps of its last run, in `metadata.kinquiria.run`. */
 export interface StoredRun {
@@ -35,8 +39,16 @@ export interface StoredRun {
   peakRssKb: number;
   /** Where it ran, said as it is: `host toolchain only` for the local kernel (ADR-0043). */
   environment?: string;
+  /** The Python that ran it and the first characters of its `pixi.lock`'s hash (ADR-0061). */
+  python?: string;
+  lockfile?: string;
   /** The project files the run read and wrote; absent when its kernel did not say. */
   files?: RunFiles;
+  /** When it ended, and the mark of the text that ran: another text now means the output is from an earlier one. */
+  at?: string;
+  source?: string;
+  /** The agent ran it; without it, a person did. */
+  by?: "agent";
 }
 
 const object = (value: unknown): Record<string, unknown> | undefined =>
@@ -45,12 +57,16 @@ const object = (value: unknown): Record<string, unknown> | undefined =>
     : undefined;
 
 /** The cell with its count and use of the run that just ended; every other key stays. */
-export function withRun(cell: NbCell, record: RunRecord, environment: string | undefined): NbCell {
+export function withRun(cell: NbCell, record: RunRecord, place: RunPlace | undefined): NbCell {
   if (cell.cell_type !== "code") return cell;
   const mark = object(cell.metadata?.kinquiria) ?? {};
   const run: StoredRun = {
     ...record.usage,
-    ...(environment === undefined ? {} : { environment }),
+    ...(place?.environment === undefined ? {} : { environment: place.environment }),
+    ...(place?.python === undefined ? {} : { python: place.python }),
+    ...(place?.lockfile === undefined ? {} : { lockfile: place.lockfile }),
+    ...(record.at === undefined ? {} : { at: record.at }),
+    ...(record.source === undefined ? {} : { source: record.source }),
     ...(record.files === undefined ? {} : { files: record.files }),
   };
   return {
@@ -94,24 +110,29 @@ export function runOf(cell: NbCell): StoredRun | undefined {
     cpuSeconds: run.cpuSeconds,
     peakRssKb: run.peakRssKb,
     ...(typeof run.environment === "string" ? { environment: run.environment } : {}),
+    ...(typeof run.python === "string" ? { python: run.python } : {}),
+    ...(typeof run.lockfile === "string" ? { lockfile: run.lockfile } : {}),
+    ...(typeof run.at === "string" ? { at: run.at } : {}),
+    ...(typeof run.source === "string" ? { source: run.source } : {}),
+    ...(run.by === "agent" ? { by: "agent" as const } : {}),
     ...(files === undefined ? {} : { files }),
   };
 }
 
-/** A duration as the mockup writes it: `1.2 s`, or milliseconds when it is short. */
+/** A duration as the mockup writes it: `40 ms`, `1.2 s`, `31 s`, `2 min 5 s`, `2 h 14 min`. */
 export function duration(seconds: number): string {
-  return seconds < 0.1 ? `${Math.round(seconds * 1000)} ms` : `${seconds.toFixed(1)} s`;
+  if (seconds < 0.1) return `${Math.round(seconds * 1000)} ms`;
+  if (seconds < 9.95) return `${seconds.toFixed(1)} s`;
+  const whole = Math.round(seconds);
+  if (whole < 60) return `${whole} s`;
+  if (whole < 3600)
+    return `${Math.floor(whole / 60)} min${whole % 60 === 0 ? "" : ` ${whole % 60} s`}`;
+  const minutes = Math.round(whole / 60);
+  return `${Math.floor(minutes / 60)} h${minutes % 60 === 0 ? "" : ` ${minutes % 60} min`}`;
 }
 
-/** `1.2 s · 0.5 s CPU · 212 MiB peak`. */
-export function usageText(run: {
-  wallSeconds: number;
-  cpuSeconds: number;
-  peakRssKb: number;
-}): string {
-  const peak =
-    run.peakRssKb >= 1024
-      ? `${Math.round(run.peakRssKb / 1024)} MiB`
-      : `${Math.round(run.peakRssKb)} KiB`;
-  return `${duration(run.wallSeconds)} · ${duration(run.cpuSeconds)} CPU · ${peak} peak`;
-}
+/** The most memory a run held, as the mockup writes it: `96 MB`. */
+export const memory = (peakRssKb: number): string => {
+  const mb = (peakRssKb * 1024) / 1e6;
+  return mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${Math.max(1, Math.round(mb))} MB`;
+};

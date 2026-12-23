@@ -1,117 +1,110 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { MenuButton, type MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
-import { NOTHING_RUNNING, notAvailable } from "./controls";
+import type { Whereabouts } from "./words";
 
-/** The notebook's actions above the cells, as the mockup draws them. A person saves with Ctrl+S or ⌘S (ADR-0033 decision 5). */
+/** The notebook's actions above the cells (notebook.html): run, interrupt, restart, add; and at the right, where the code runs and the rest. */
 export function Toolbar({
-  runs,
-  kernel,
-  interruptible,
+  state,
+  where,
   runAllBlocked,
   restartBlocked,
+  interruptible,
+  menus,
   onRunAll,
   onInterrupt,
   onRestart,
-  onRestartRunAll,
-  onRestartClearAll,
-  onAdd,
-  onClearAll,
 }: {
-  runs: { run: number; code: number };
-  /** The kernel in one line; the chip says it. */
-  kernel: string | undefined;
-  interruptible: boolean;
+  state: Whereabouts;
+  /** Where the code runs and what it does now, in one line. */
+  where: string;
   /** Why Run all cannot run now, in words; nothing when it can. */
   runAllBlocked: string | undefined;
-  /** Why Restart cannot act now, in words; nothing when it can. */
   restartBlocked: string | undefined;
+  interruptible: boolean;
+  menus: Record<"run" | "add" | "where" | "more", () => readonly MenuItem[]>;
   onRunAll(): void;
   onInterrupt(): void;
   onRestart(): void;
-  /** Restart and run all, Restart and clear outputs: each asks first (ADR-0064). */
-  onRestartRunAll(): void;
-  onRestartClearAll(): void;
-  onAdd(kind: "code" | "markdown"): void;
-  onClearAll(): void;
 }) {
+  const { t } = useLingui();
   return (
-    <div className="nb-toolbar" role="toolbar" aria-label="Notebook actions">
+    <div className="toolbar" role="toolbar" aria-label={t`Notebook actions`}>
+      <div className="btn-split">
+        <button
+          className="btn btn-primary btn-sm"
+          type="button"
+          disabled={runAllBlocked !== undefined}
+          title={runAllBlocked ?? t`Run every cell, in order`}
+          onClick={onRunAll}
+        >
+          <Icon name="play" />
+          <Trans>Run all</Trans>
+        </button>
+        <div className="menu-anchor">
+          <MenuButton
+            className="btn btn-primary btn-sm btn-icon"
+            menu={t`Ways to run`}
+            label={t`Ways to run`}
+            title={t`Ways to run`}
+            items={menus.run}
+          >
+            <Icon name="chevron-down" size="sm" />
+          </MenuButton>
+        </div>
+      </div>
       <button
-        className="btn btn-sm"
+        className="btn btn-sm btn-ghost btn-icon"
         type="button"
-        {...(runAllBlocked === undefined ? { onClick: onRunAll } : notAvailable(runAllBlocked))}
-      >
-        <Icon name="play" />
-        Run all
-      </button>
-      <button
-        className="btn btn-sm btn-icon btn-ghost"
-        type="button"
-        aria-label="Interrupt kernel"
-        title={interruptible ? "Interrupt kernel" : NOTHING_RUNNING}
+        aria-label={t`Interrupt kernel`}
+        title={interruptible ? t`Interrupt (I I)` : t`Interrupt (I I): nothing is running`}
         disabled={!interruptible}
-        aria-disabled={!interruptible || undefined}
         onClick={onInterrupt}
       >
-        <Icon name="square" />
+        <Icon name="stop" />
       </button>
       <button
-        className="btn btn-sm btn-icon btn-ghost"
+        className="btn btn-sm btn-ghost btn-icon"
         type="button"
-        aria-label="Restart kernel"
-        title={restartBlocked === undefined ? "Restart kernel" : undefined}
-        {...(restartBlocked === undefined ? { onClick: onRestart } : notAvailable(restartBlocked))}
+        aria-label={t`Restart kernel`}
+        title={restartBlocked ?? t`Restart (0 0)`}
+        disabled={restartBlocked !== undefined}
+        onClick={onRestart}
       >
         <Icon name="refresh" />
       </button>
-      <button
-        className="btn btn-sm btn-icon btn-ghost"
-        type="button"
-        aria-label="Restart and run all"
-        title={restartBlocked === undefined ? "Restart the kernel, then run every cell" : undefined}
-        {...(restartBlocked === undefined
-          ? { onClick: onRestartRunAll }
-          : notAvailable(restartBlocked))}
+      <MenuButton
+        className="btn btn-sm btn-ghost"
+        menu={t`Add a cell`}
+        title={t`Add a cell`}
+        items={menus.add}
       >
-        <Icon name="corner-down" />
-      </button>
-      <button
-        className="btn btn-sm btn-icon btn-ghost"
-        type="button"
-        aria-label="Restart and clear outputs"
-        title={
-          restartBlocked === undefined ? "Restart the kernel, then clear every output" : undefined
-        }
-        {...(restartBlocked === undefined
-          ? { onClick: onRestartClearAll }
-          : notAvailable(restartBlocked))}
-      >
-        <Icon name="eye-off" />
-      </button>
-      <span className="tb-sep" aria-hidden="true" />
-      <button className="btn btn-sm btn-ghost" type="button" onClick={() => onAdd("code")}>
         <Icon name="plus" />
-        Code
-      </button>
-      <button className="btn btn-sm btn-ghost" type="button" onClick={() => onAdd("markdown")}>
-        <Icon name="plus" />
-        Markdown
-      </button>
-      <button className="btn btn-sm btn-ghost" type="button" onClick={onClearAll}>
-        <Icon name="eye-off" />
-        Clear outputs
-      </button>
+        <Trans>Cell</Trans> <Icon name="chevron-down" size="sm" />
+      </MenuButton>
       <span className="grow" />
-      <span className="meta tnum">
-        {runs.run} of {runs.code} code cells run
-      </span>
-      <span className="tb-sep" aria-hidden="true" />
-      <span
-        className="chip"
-        title={kernel === undefined ? undefined : "Kernel attached to this notebook"}
+      <MenuButton
+        className="btn btn-sm btn-ghost"
+        menu={t`Where this runs`}
+        title={t`Where this runs`}
+        align="end"
+        items={menus.where}
       >
-        <span className="kdot" aria-hidden="true" />
-        {kernel}
-      </span>
+        <span
+          className={`kdot${state === "running" ? " is-busy" : state === "idle" ? "" : " is-off"}`}
+        />
+        <span className="where-text">{where}</span> <Icon name="chevron-down" size="sm" />
+      </MenuButton>
+      <MenuButton
+        className="btn btn-sm btn-ghost btn-icon"
+        menu={t`More`}
+        label={t`More`}
+        title={t`More`}
+        align="end"
+        items={menus.more}
+      >
+        <Icon name="more" />
+      </MenuButton>
     </div>
   );
 }

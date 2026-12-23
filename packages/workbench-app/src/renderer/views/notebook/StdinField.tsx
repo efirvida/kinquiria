@@ -1,6 +1,6 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
-import { Icon } from "../../ui/Icon";
 import type { RunInfo } from "./types";
 
 type Asked = NonNullable<RunInfo["input"]>;
@@ -10,6 +10,7 @@ type Asked = NonNullable<RunInfo["input"]>;
  * field and the button that answers it. A password is never shown as typed and never echoed.
  */
 export function StdinField({ runId, asked, cell }: { runId: string; asked: Asked; cell: number }) {
+  const { t } = useLingui();
   const bridge = useBridge();
   const [value, setValue] = useState("");
   const [answered, setAnswered] = useState<Asked>();
@@ -29,9 +30,9 @@ export function StdinField({ runId, asked, cell }: { runId: string; asked: Asked
   const id = `stdin-${runId}`;
   return (
     <>
-      <form className="stdin" aria-label={`Input requested by cell ${cell}`} onSubmit={send}>
+      <form className="stdin" aria-label={t`Input requested by cell ${cell}`} onSubmit={send}>
         <label className="stdin-prompt" htmlFor={id}>
-          {asked.prompt === "" ? "Input:" : asked.prompt}
+          {asked.prompt === "" ? t`Input:` : asked.prompt}
         </label>
         <input
           id={id}
@@ -45,13 +46,10 @@ export function StdinField({ runId, asked, cell }: { runId: string; asked: Asked
           onChange={(event) => setValue(event.target.value)}
         />
         <button className="btn btn-sm btn-primary" type="submit">
-          <Icon name="corner-down" />
-          Send
+          <Trans>Send</Trans>
         </button>
       </form>
-      <p className="meta nb-note">
-        {message ?? "The cell is waiting for this answer. Interrupt stops it."}
-      </p>
+      <p className="meta">{message ?? t`The cell waits for this answer.`}</p>
     </>
   );
 }
