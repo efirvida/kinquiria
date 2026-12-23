@@ -115,7 +115,11 @@ export function createKeywordProvenanceService(options: {
     manual: docs.manual.size,
   });
 
-  function rows(scope: LibraryScope, membership?: ServerMembership): Provenance[] {
+  function rows(
+    scope: LibraryScope,
+    membership: ServerMembership | undefined,
+    inferredRefs: boolean,
+  ): Provenance[] {
     return [...scan(scope).entries]
       .sort(([a], [b]) => byText(a, b))
       .map(([normalForm, entry]) => ({
@@ -126,6 +130,9 @@ export function createKeywordProvenanceService(options: {
           : { inProject: membership.keyword(scope.id, normalForm) }),
         documentCount: distinct(entry.docs).size,
         ...counts(entry.docs),
+        ...(inferredRefs && entry.docs.inferred.size > 0
+          ? { inferredRefs: [...entry.docs.inferred].sort(byText) }
+          : {}),
         forms: [...entry.forms]
           .sort(([a], [b]) => byText(a, b))
           .map(([label, docs]) => ({ label, ...counts(docs) })),
@@ -200,7 +207,7 @@ export function createKeywordProvenanceService(options: {
         try {
           return {
             keywords: scopes
-              .flatMap((scope) => rows(scope, membership))
+              .flatMap((scope) => rows(scope, membership, params.inferredRefs === true))
               .sort((a, b) => byText(a.normalForm, b.normalForm)),
           };
         } finally {

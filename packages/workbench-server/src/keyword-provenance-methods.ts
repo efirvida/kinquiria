@@ -61,13 +61,15 @@ const provenanceRow = object(
     libraryId,
     /** Selected by the project and where the project cites it (ADR-0038 decision 5). Always set by the server. */
     inProject,
+    /** The references an accepted suggestion of the agent gave the keyword to; only when asked for (`inferredRefs`). */
+    inferredRefs: array(str()),
   },
 );
 
 export const KEYWORD_PROVENANCE_METHODS = {
   /** Every keyword normal form in scope with the documents counted per origin; written keywords with no documents are rows with zero counts. */
   "keywords.provenance": {
-    params: object({}, { libraryId }),
+    params: object({}, { libraryId, inferredRefs: bool() }),
     result: object({ keywords: array(provenanceRow) }),
   },
   /**

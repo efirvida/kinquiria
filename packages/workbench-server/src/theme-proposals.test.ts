@@ -289,3 +289,32 @@ test("ask is bounded and honest; a read-only library refuses ask, reject and sav
     { agent: fakeAgent(seen, async () => undefined) },
   );
 });
+
+test("asked about the references without a theme, it reads only those, and says so when there are none", async () => {
+  const seen = { pins: [] as unknown[], prompts: [] as string[] };
+  await withHarness(
+    async (h) => {
+      await seed(h);
+      const { rows } = await h.call("library.sources", { libraryId: "thesis", limit: 500 });
+      const refs = rows.map((row) => row.qualifiedRef);
+      const { themeId } = await h.call("taxonomy.theme.save", {
+        theme: { label: "Joints", definition: "Bonded joints.", includes: [], excludes: [] },
+      });
+      const first = rows.find((row) => row.title === "Debonding of scarf joints")?.qualifiedRef;
+      assert.ok(first);
+      await h.call("taxonomy.assign.add", { themeId, ref: first });
+      const ask = await h.call("taxonomy.themes.ask", { withoutTheme: true });
+      assert.equal(ask.sampleCount, refs.length - 1);
+      for (let i = 0; i < 200 && seen.prompts.length === 0; i++)
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      assert.doesNotMatch(seen.prompts[0] ?? "", /Debonding of scarf joints/);
+      assert.match(seen.prompts[0] ?? "", /Rainflow counting/);
+      for (const ref of refs)
+        if (ref !== first) await h.call("taxonomy.assign.add", { themeId, ref });
+      const none = errorOf(await h.raw("taxonomy.themes.ask", { withoutTheme: true }));
+      assert.equal(none.code, "not_found");
+      assert.match(none.message, /has a theme/);
+    },
+    { agent: fakeAgent(seen, async () => undefined) },
+  );
+});

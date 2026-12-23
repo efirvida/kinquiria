@@ -12,6 +12,7 @@ import {
   MAX_INFERENCE_BATCH,
   MAX_THEME_PROPOSALS,
   readInferenceSources,
+  readTaxonomy,
   reopenThemeProposal,
 } from "@kinquiria/harness";
 import { domain, MethodError } from "./errors.js";
@@ -93,8 +94,12 @@ export function createThemeProposalsService(options: {
           throw new MethodError("not_found", `${missing} is not a source of library ${scope.id}.`);
         sample = wanted.flatMap((ref) => known.get(ref) ?? []);
       } else {
+        const sorted = params.withoutTheme
+          ? new Set(readTaxonomy(scope.root).assignments.map((assignment) => assignment.ref))
+          : new Set<string>();
         // Sources with an abstract tell the agent most; the sample is the same on every ask.
-        sample = [...all]
+        sample = all
+          .filter((source) => !sorted.has(source.qualifiedRef))
           .sort(
             (a, b) =>
               Number(b.abstract !== undefined) - Number(a.abstract !== undefined) ||
@@ -102,6 +107,8 @@ export function createThemeProposalsService(options: {
           )
           .slice(0, MAX_INFERENCE_BATCH);
       }
+      if (sample.length === 0)
+        throw new MethodError("not_found", "Every reference of this library has a theme.");
       const keywords = [...options.keywords(scope)]
         .sort((a, b) => b.sources - a.sources || (a.label < b.label ? -1 : 1))
         .slice(0, MAX_THEME_KEYWORDS);
