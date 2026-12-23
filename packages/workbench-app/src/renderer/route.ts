@@ -28,7 +28,9 @@ export type Route =
   | "settings-tools"
   | "settings-latex"
   | "settings-appearance"
-  | "settings-notifications";
+  | "settings-notifications"
+  | "settings-permissions"
+  | "settings-about";
 
 export const HREF: Record<Route, string> = {
   start: "#/start",
@@ -59,6 +61,8 @@ export const HREF: Record<Route, string> = {
   "settings-latex": "#/settings/latex",
   "settings-appearance": "#/settings/appearance",
   "settings-notifications": "#/settings/notifications",
+  "settings-permissions": "#/settings/permissions",
+  "settings-about": "#/settings/about",
 };
 
 /** The page of one theme: its library and its id travel in the address, so a reload opens the same theme. */
@@ -80,7 +84,9 @@ export function parseRoute(hash: string): Route {
   if (/^#\/discover\/(ask|sources|build|build-\d+|citations|options|details)$/.test(hash))
     return "discover";
   if (themeTarget(hash) !== undefined) return "theme";
-  return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === hash) ?? "library";
+  // A place of a Settings page, or a question it opens with: "#/settings/permissions/isolate".
+  const [page] = /^#\/settings\/[a-z]+(?=\/)/.exec(hash) ?? [hash];
+  return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === page) ?? "library";
 }
 
 /**

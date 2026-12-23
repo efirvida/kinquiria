@@ -86,6 +86,7 @@ const bridge: WorkbenchBridge = {
     if ((method as string) === "shell.openExternal" ||
       (method as string) === "shell.openPath" ||
       (method as string) === "shell.showPath" ||
+      (method as string) === "shell.openDescription" ||
       (method as string) === "shell.showFolder" ||
       (method as string) === "appearance.setZoom" ||
       // A picture for another program: the page itself may not write to the clipboard.

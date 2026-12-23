@@ -217,13 +217,21 @@ function currentRoutes(stored: Record<string, StoredRoute>): Record<string, Rout
   return now;
 }
 
-export function createSettingsStore(options: { dataDir: string; projectDir: string }) {
+/** With no `projectDir` (no project is open) only the person's own level exists: the project's reads as empty and cannot be written. */
+export function createSettingsStore(options: { dataDir: string; projectDir?: string }) {
+  const { projectDir } = options;
   const paths = {
     user: join(options.dataDir, "settings.json"),
-    project: layoutPath(options.projectDir, "settings"),
+    ...(projectDir === undefined ? {} : { project: layoutPath(projectDir, "settings") }),
+  };
+  const pathFor = (scope: Scope): string => {
+    const path = paths[scope];
+    if (path === undefined) throw new MethodError("no_project", "Open or create a project first");
+    return path;
   };
   const read = (scope: Scope): Data => {
-    const data = readConfiguration(paths[scope]);
+    if (scope === "project" && projectDir === undefined) return { values: {}, routing: {} };
+    const data = readConfiguration(pathFor(scope));
     if (!data || typeof data !== "object" || Array.isArray(data))
       throw new MethodError("rejected", "Invalid settings file.");
     // Strict whitelist at every level: credentials (including env references) have no project field.
@@ -296,7 +304,7 @@ export function createSettingsStore(options: { dataDir: string; projectDir: stri
       }
       // Validate the other level before any write; a credential-bearing project file is refused.
       effective("project");
-      writeConfiguration(paths[params.scope], data);
+      writeConfiguration(pathFor(params.scope), data);
       return get({ scope: params.scope });
     },
     setRoute(params: Methods["routing.set"]["params"]) {
@@ -320,7 +328,7 @@ export function createSettingsStore(options: { dataDir: string; projectDir: stri
         if (!Object.keys(route).length) throw new InvalidParams("Provide routing values or reset.");
         data.routing[params.kind] = route;
       }
-      writeConfiguration(paths[params.scope], data);
+      writeConfiguration(pathFor(params.scope), data);
     },
   };
 }

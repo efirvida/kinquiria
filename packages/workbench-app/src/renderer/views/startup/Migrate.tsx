@@ -1,22 +1,56 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import type { ReactNode } from "react";
+import { Fold } from "../../ui/Fold";
+import { Icon } from "../../ui/Icon";
 import type { Migration, StartupState } from "./controller";
 import type { StartupController } from "./StartupDialog";
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/** What the plan of an update calls the things of a project (harness, project-migration.ts), as the interface says them. */
+const WORDS: Record<string, MessageDescriptor> = {
+  Notes: msg`Notes`,
+  "Claims and checks": msg`Claims and checks`,
+  Library: msg`Library`,
+  "Settings and searches": msg`Settings and searches`,
+  "Description of the project": msg`Description of the project`,
+  Proposals: msg`Proposals`,
+  "Keyword records": msg`Keyword records`,
+  "Keyword archive": msg`Keyword archive`,
+  "Library selection": msg`Library selection`,
+  "Kept outputs": msg`Kept outputs`,
+  "Records of kept outputs": msg`Records of kept outputs`,
+  "Folders in the description": msg`Folders in the description`,
+  "Folders of the libraries": msg`Folders of the libraries`,
+  "Links to notes in maps": msg`Links to notes in maps`,
+  "Figures in notes": msg`Figures in notes`,
+};
 
-/** The title and the sentence under it for a project that needs migrating. */
-export function migrateHeading(migration: Migration): { title: string; description: string } {
+/** The title of the question and the sentence under it, for a project of an earlier version. */
+export function useMigrateHeading(migration: Migration | undefined) {
+  const { t } = useLingui();
+  if (migration === undefined) return undefined;
+  const { name } = migration;
   return migration.resuming
     ? {
-        title: "Finish migrating this project",
-        description: `An earlier migration of ${migration.name} was interrupted. Confirming finishes it.`,
+        title: t`Finish updating this project`,
+        description: t`An earlier update was interrupted. Nothing was lost.`,
       }
     : {
-        title: "Migrate this project",
-        description: `${migration.name} was made by an earlier version. Its files move once, and then it opens.`,
+        title: t`Update this project`,
+        description: t`${name} was made by an earlier version. It is updated once, and then it opens.`,
       };
 }
 
-/** What the migration of an earlier project does, said before it does it (startup-migrate.html, #confirm). */
+function Part({ title, count, children }: { title: string; count: string; children: ReactNode }) {
+  return (
+    <Fold className="is-folded card" label={title} end={<span className="meta">{count}</span>}>
+      <ul className="migrate-list">{children}</ul>
+    </Fold>
+  );
+}
+
+/** What updating an earlier project does, said before it does it (welcome.html, #migrate, #warnings and #resume). */
 export function MigrateConfirm({
   migration,
   controller,
@@ -24,88 +58,96 @@ export function MigrateConfirm({
   migration: Migration;
   controller: StartupController;
 }) {
+  const { t, i18n } = useLingui();
+  const { moves, rewrites, warnings, resuming } = migration;
+  const word = (label: string) => (WORDS[label] === undefined ? label : i18n._(WORDS[label]));
+  const moved = moves.reduce((sum, move) => sum + move.files, 0);
+  const changes = rewrites.reduce((sum, rewrite) => sum + rewrite.changes, 0);
+  const files = rewrites.reduce((sum, rewrite) => sum + rewrite.files, 0);
+  const inFiles = t`${plural(files, { one: "# file", other: "# files" })}`;
   return (
     <div className="migrate-view">
-      <section aria-labelledby="migrate-moves">
-        <h3 className="block-title" id="migrate-moves">
-          What will move
-        </h3>
-        <ul className="migrate-list card" aria-label="What will move">
-          {migration.moves.map((move) => (
-            <li key={move.label}>
-              <span className="migrate-main">
-                <span className="migrate-label">{move.label}</span>
-                <span className="migrate-path mono">
-                  {move.from} → {move.to}
-                </span>
-              </span>
-              <span className="chip">{plural(move.files, "file")}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      {migration.rewrites.length > 0 && (
-        <section aria-labelledby="migrate-rewrites">
-          <h3 className="block-title" id="migrate-rewrites">
-            What will be rewritten
-          </h3>
-          <ul className="migrate-list card" aria-label="What will be rewritten">
-            {migration.rewrites.map((rewrite) => (
-              <li key={rewrite.label}>
+      <p>
+        <Trans>
+          What the application keeps goes into one folder, <span className="mono">.kinquiria</span>.
+          Your own files and folders are not moved, renamed or changed.
+        </Trans>
+      </p>
+      {warnings.length > 0 && (
+        <div className="gap" role="status">
+          <Icon name="alert" />
+          <p>
+            <b>
+              <Plural
+                value={warnings.length}
+                one="# file could not be read:"
+                other="# files could not be read:"
+              />
+            </b>{" "}
+            <span className="mono">{warnings.map((warning) => warning.path).join(", ")}</span>.{" "}
+            <Plural
+              value={warnings.length}
+              one="It stays as it is, and its links are not updated."
+              other="They stay as they are, and their links are not updated."
+            />
+          </p>
+        </div>
+      )}
+      <div className="migrate-folds">
+        {moves.length > 0 && (
+          <Part
+            title={t`What moves`}
+            count={t`${plural(moved, { one: "# file", other: "# files" })}`}
+          >
+            {moves.map((move) => (
+              <li key={move.label}>
                 <span className="migrate-main">
-                  <span className="migrate-label">{rewrite.label}</span>
+                  <span className="migrate-label">{word(move.label)}</span>
+                  <span className="migrate-path mono">
+                    {move.from} → {move.to}
+                  </span>
                 </span>
-                <span className="chip">
-                  {plural(rewrite.changes, "change")} in {plural(rewrite.files, "file")}
-                </span>
+                <span className="meta">{move.files}</span>
               </li>
             ))}
-          </ul>
-        </section>
-      )}
-      {migration.warnings.length > 0 && (
-        <section aria-labelledby="migrate-warnings">
-          <h3 className="block-title" id="migrate-warnings">
-            What could not be read
-          </h3>
-          <p className="meta">
-            These files are left as they are, and their links are not rewritten:{" "}
-            <span className="mono">{migration.warnings.map((w) => w.path).join(", ")}</span>.
-          </p>
-        </section>
-      )}
-      <section aria-labelledby="migrate-stays">
-        <h3 className="block-title" id="migrate-stays">
-          What stays where it is
-        </h3>
-        <p className="meta">
-          Your own folders and files are not moved, renamed or edited
-          {migration.untouched.length > 0 && (
-            <>
-              : <span className="mono">{migration.untouched.join(", ")}</span>
-            </>
-          )}
-          .
-        </p>
-      </section>
+          </Part>
+        )}
+        {rewrites.length > 0 && (
+          <Part title={t`Links that are updated`} count={t`${changes} in ${inFiles}`}>
+            {rewrites.map((rewrite) => (
+              <li key={rewrite.label}>
+                <span className="migrate-main">
+                  <span className="migrate-label">{word(rewrite.label)}</span>
+                </span>
+                <span className="meta">{rewrite.changes}</span>
+              </li>
+            ))}
+          </Part>
+        )}
+      </div>
       <p className="meta migrate-safety">
-        Before anything moves, the migration writes a journal and a copy of every file it rewrites
-        into <span className="mono">.kinquiria/migration/</span>. If it cannot finish, it puts
-        everything back and nothing changes.
+        <Trans>
+          A copy of every file it changes is kept first. If something fails, everything goes back.
+        </Trans>
       </p>
       <div className="card-actions">
         <button className="btn" type="button" onClick={() => void controller.cancel()}>
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
-        <button className="btn btn-primary" type="button" onClick={() => void controller.migrate()}>
-          {migration.resuming ? "Finish migration" : "Migrate project"}
+        <button
+          className="btn btn-primary"
+          type="button"
+          data-first=""
+          onClick={() => void controller.migrate()}
+        >
+          {resuming ? <Trans>Finish the update</Trans> : <Trans>Update project</Trans>}
         </button>
       </div>
     </div>
   );
 }
 
-/** The compact card: the migration running, what stopped it, or why it cannot start (startup-migrate.html). */
+/** The small card: the update running, what stopped it, or why it cannot start (welcome.html, #migrating and after). */
 export function MigrateCard({
   state,
   controller,
@@ -113,59 +155,76 @@ export function MigrateCard({
   state: StartupState;
   controller: StartupController;
 }) {
+  const { t } = useLingui();
   const blockers = state.view === "migrate" ? (state.migration?.blockers ?? []) : [];
+  const name = state.target?.name ?? "";
+  const blocked = blockers.length > 0;
   const failed = state.error !== undefined;
+  const retry = (
+    <button
+      className="btn btn-primary"
+      type="button"
+      data-first=""
+      onClick={() => void controller.retry()}
+    >
+      <Trans>Try again</Trans>
+    </button>
+  );
   return (
     <div className="load-view">
       <h2 className="load-name" id="load-name">
-        {state.target?.name}
+        {name}
       </h2>
-      {blockers.length > 0 ? (
+      {blocked || failed ? (
         <>
           <p role="alert" className="load-failed">
-            This project cannot be migrated
+            {blocked ? (
+              <Trans>This project cannot be updated</Trans>
+            ) : (
+              <Trans>The project could not be updated</Trans>
+            )}
           </p>
           <p className="meta load-reason">
-            {blockers.map((blocker) => blocker.message).join(" ")} Nothing in the folder was
-            changed.
+            {blocked ? (
+              <>
+                {blockers.map(({ path, message }) =>
+                  message.startsWith(path) ? (
+                    <span key={path}>
+                      <span className="mono">{path}</span>
+                      {message.slice(path.length)}{" "}
+                    </span>
+                  ) : (
+                    `${message} `
+                  ),
+                )}
+                <Trans>Nothing in the folder was changed.</Trans>
+              </>
+            ) : (
+              state.error
+            )}
           </p>
-        </>
-      ) : failed ? (
-        <>
-          <p role="alert" className="load-failed">
-            Could not migrate this project
-          </p>
-          <p className="meta load-reason">{state.error}</p>
+          <div className="card-actions">
+            <button className="btn" type="button" onClick={() => void controller.cancel()}>
+              {blocked ? <Trans>Close</Trans> : <Trans>Cancel</Trans>}
+            </button>
+            {!blocked && retry}
+          </div>
         </>
       ) : (
         <>
           <div
             className="progress is-indeterminate"
             role="progressbar"
-            aria-label={`Migrating ${state.target?.name ?? ""}`}
+            aria-label={t`Updating ${name}`}
           >
             <span />
           </div>
           <p role="status" className="load-step">
-            <span>Migrating the project</span>
+            <span>
+              <Trans>Updating the project</Trans>
+            </span>
           </p>
         </>
-      )}
-      {(blockers.length > 0 || failed) && (
-        <div className="card-actions">
-          <button className="btn btn-ghost" type="button" onClick={() => void controller.cancel()}>
-            Cancel
-          </button>
-          {blockers.length === 0 && (
-            <button
-              className="btn btn-primary"
-              type="button"
-              onClick={() => void controller.retry()}
-            >
-              Try again
-            </button>
-          )}
-        </div>
       )}
     </div>
   );

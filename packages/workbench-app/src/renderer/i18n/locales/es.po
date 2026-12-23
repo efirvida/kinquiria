@@ -100,6 +100,11 @@ msgstr "{0, plural, one {# entrada no se pudo leer} other {# entradas no se pudi
 msgid "{0, plural, one {# field was} other {# fields were}} updated from the record for DOI {1}. Accept each change or keep the previous value; Save is off until every one is decided."
 msgstr "{0, plural, one {# campo cambió} other {# campos cambiaron}} con el registro del DOI {1}. Acepta cada cambio o deja el valor anterior; no puedes guardar hasta decidirlos todos."
 
+#. placeholder {0}: warnings.length
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{0, plural, one {# file could not be read:} other {# files could not be read:}}"
+msgstr "{0, plural, one {No se pudo leer # archivo:} other {No se pudieron leer # archivos:}}"
+
 #. placeholder {0}: textCounts.no_open_copy
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# has no open copy} other {# have no open copy}}"
@@ -254,6 +259,11 @@ msgstr "{0, plural, one {Añadir # a las palabras clave del proyecto} other {Añ
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{0, plural, one {Add the # ready to a library…} other {Add the # ready to a library…}}"
 msgstr "{0, plural, one {Añadir el # listo a una biblioteca…} other {Añadir los # listos a una biblioteca…}}"
+
+#. placeholder {0}: warnings.length
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{0, plural, one {It stays as it is, and its links are not updated.} other {They stay as they are, and their links are not updated.}}"
+msgstr "{0, plural, one {Se queda como está y sus enlaces no se actualizan.} other {Se quedan como están y sus enlaces no se actualizan.}}"
 
 #. placeholder {0}: graph.edges.length
 #: src/renderer/views/library/VocabularyMap.tsx
@@ -558,6 +568,10 @@ msgstr "{cells}, se muestran como NA"
 msgid "{changed, plural, one {One line changes.} other {# lines change.}}"
 msgstr "{changed, plural, one {Cambia una línea.} other {Cambian # líneas.}}"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{changes} in {inFiles}"
+msgstr "{changes} en {inFiles}"
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{chosen, plural, one {# cell selected} other {# cells selected}}"
 msgstr "{chosen, plural, one {# celda seleccionada} other {# celdas seleccionadas}}"
@@ -669,6 +683,10 @@ msgstr "{counts} referencias, ninguna tiene las dos"
 msgid "{done} of {total}"
 msgstr "{done} de {total}"
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "{done} of 4"
+msgstr "{done} de 4"
+
 #: src/renderer/views/library/ThemePage.tsx
 msgid "{earlier, plural, one {# more is older} other {# more are older}}"
 msgstr "{earlier, plural, one {# más es anterior} other {# más son anteriores}}"
@@ -689,6 +707,10 @@ msgstr "{extracted} de los autores"
 msgid "{file} changed outside the application. Choose a version first."
 msgstr "{file} cambió fuera de la aplicación. Elige primero una versión."
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{files, plural, one {# file} other {# files}}"
+msgstr "{files, plural, one {# archivo} other {# archivos}}"
+
 #: src/renderer/views/library/library-import.ts
 msgid "{first} and {second}"
 msgstr "{first} y {second}"
@@ -701,6 +723,10 @@ msgstr "{first} et al."
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "{groups}. The same data always gives the same groups."
 msgstr "{groups}. Los mismos datos dan siempre los mismos grupos."
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "{here} stays open until the next one is ready."
+msgstr "{here} sigue abierto hasta que el siguiente esté listo."
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{hiddenCols, plural, one {# column hidden} other {# columns hidden}}"
@@ -758,6 +784,10 @@ msgstr "{known, plural, one {# ya estaba aquí.} other {# ya estaban aquí.}}"
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "{label} saved."
 msgstr "{label}: guardado."
+
+#: src/renderer/ui/ActivityBar.tsx
+msgid "{label}: open a project first"
+msgstr "{label}: abre antes un proyecto"
 
 #: src/renderer/views/analysis/placeMenus.tsx
 msgid "{language} in the environment <0>{name}</0>, since {since}. The code runs with your own permissions, and stops by itself after {idle} without use."
@@ -822,6 +852,7 @@ msgid "{manual} by you"
 msgstr "{manual} tuyas"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/startup/recent.ts
 msgid "{manuscripts, plural, one {# manuscript} other {# manuscripts}}"
 msgstr "{manuscripts, plural, one {# manuscrito} other {# manuscritos}}"
 
@@ -857,6 +888,10 @@ msgstr "{missingText} de {0} no tienen texto completo"
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "{more} more files are not listed."
 msgstr "Hay {more} archivos más que no se muestran."
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{moved, plural, one {# file} other {# files}}"
+msgstr "{moved, plural, one {# archivo} other {# archivos}}"
 
 #: src/renderer/views/library/taxonomy.ts
 msgid "{moved} moved here"
@@ -922,6 +957,10 @@ msgstr "{name} se creó y se añadió la última."
 #: src/renderer/views/library/useLibraryManager.ts
 msgid "{name} was found."
 msgstr "Se encontró {name}."
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{name} was made by an earlier version. It is updated once, and then it opens."
+msgstr "{name} se hizo con una versión anterior. Se actualiza una sola vez y luego se abre."
 
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "{name} was not saved"
@@ -1003,9 +1042,21 @@ msgstr "{name}: ninguna conocida"
 msgid "{name}. It becomes confirmed there."
 msgstr "{name}. Queda confirmada allí."
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "{names}, signed in with your account."
+msgstr "{names}, con tu cuenta."
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "{names}, with your key."
+msgstr "{names}, con tu clave."
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{notClassified} not sorted yet and {notRun} not looked at."
 msgstr "{notClassified} sin clasificar y {notRun} sin mirar."
+
+#: src/renderer/views/startup/recent.ts
+msgid "{notebooks, plural, one {# notebook} other {# notebooks}}"
+msgstr "{notebooks, plural, one {# cuaderno} other {# cuadernos}}"
 
 #: src/renderer/views/analysis/Dock.tsx
 msgid "{notRun, plural, one {# cell of the agent has not run} other {# cells of the agent have not run}}"
@@ -1052,6 +1103,10 @@ msgstr "{preferredLabel} es ahora {0, plural, one {# palabra clave suelta} other
 msgid "{problems, plural, one {Build failed, # problem} other {Build failed, # problems}}"
 msgstr "{problems, plural, one {Compilación fallida, # problema} other {Compilación fallida, # problemas}}"
 
+#: src/renderer/views/settings/About.tsx
+msgid "{PRODUCT_NAME}: from first question to scientific work. Human-led. AI-assisted."
+msgstr "{PRODUCT_NAME}: de la primera pregunta al trabajo científico. Lo diriges tú. La IA ayuda."
+
 #: src/renderer/views/library/vocabulary-migration.ts
 msgid "{proposals} to review"
 msgstr "{proposals} por revisar"
@@ -1067,6 +1122,10 @@ msgstr "{readOnly}. Puedes elegir sus palabras clave para este proyecto, pero no
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "{readOnly}. You can choose its themes for this project, but not change them."
 msgstr "{readOnly}. Puedes elegir sus temas para este proyecto, pero no cambiarlos."
+
+#: src/renderer/views/startup/recent.ts
+msgid "{references, plural, one {# reference} other {# references}}"
+msgstr "{references, plural, one {# referencia} other {# referencias}}"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "{references, plural, one {reference} other {references}}"
@@ -1214,6 +1273,18 @@ msgstr "{waitingDocuments, plural, one {# documento espera a que alguien lo aña
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "{wall}, {processor} of processor, {held} of memory"
 msgstr "{wall}, {processor} de procesador, {held} de memoria"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "{what} · in the application’s folder"
+msgstr "{what} · en la carpeta de la aplicación"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "{what} · works without the network"
+msgstr "{what} · funciona sin red"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "{what} · your own copy, never changed by the application"
+msgstr "{what} · tu propia copia, la aplicación no la cambia"
 
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "{what} is running"
@@ -1442,6 +1513,10 @@ msgstr "Falta un {sign}"
 msgid "A concept of the vocabulary: {0}"
 msgstr "Un concepto del vocabulario: {0}"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "A copy of every file it changes is kept first. If something fails, everything goes back."
+msgstr "Antes se guarda una copia de cada archivo que cambia. Si algo falla, todo vuelve a como estaba."
+
 #: src/renderer/views/files/newEntry.ts
 msgid "A file name cannot contain /. Create the folder first."
 msgstr "El nombre de un archivo no puede llevar /. Crea antes la carpeta."
@@ -1489,6 +1564,10 @@ msgstr "Un término preferido puede tener como mucho {MAX_VARIANTS} variantes."
 #: src/renderer/views/library/term-editor.ts
 msgid "A preferred term needs at least two variants."
 msgstr "Un término preferido necesita al menos dos variantes."
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "A project is a folder on this computer. Your files stay in it."
+msgstr "Un proyecto es una carpeta de este ordenador. Tus archivos se quedan en ella."
 
 #. placeholder {0}: number(summary.confirmedInMoreThanOneTheme)
 #. placeholder {1}: number(summary.confirmedInTheme)
@@ -1545,6 +1624,16 @@ msgstr "Un tema necesita una definición."
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "A theme needs a name."
 msgstr "Un tema necesita un nombre."
+
+#: src/renderer/views/settings/About.tsx
+msgid "About"
+msgstr "Acerca de"
+
+#. placeholder {0}: facts.disk
+#. placeholder {0}: facts.size
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "about {0}"
+msgstr "unos {0}"
 
 #. placeholder {0}: about.shown
 #: src/renderer/views/library/LibraryAgent.tsx
@@ -2045,6 +2134,10 @@ msgstr "Abrir siempre los archivos .{ext} como"
 msgid "Always open .{ext} files as…"
 msgstr "Abrir siempre los archivos .{ext} como…"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "An earlier update was interrupted. Nothing was lost."
+msgstr "Una actualización anterior se interrumpió. No se perdió nada."
+
 #: src/renderer/views/analysis/FirstEnvironment.tsx
 msgid "An environment is Python with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create."
 msgstr "Un entorno es Python con los paquetes que necesita tu análisis. Este proyecto aún no tiene ninguno. No se descarga nada hasta que pulses Crear."
@@ -2435,6 +2528,9 @@ msgstr "tuya, todavía sin referencias"
 #: src/renderer/views/library/VocabularyMigration.tsx
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 #: src/renderer/views/scripts/dialogs.tsx
+#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/views/startup/Migrate.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -2446,6 +2542,10 @@ msgstr "Cancelar {0}"
 #: src/renderer/views/notebook/menus.ts
 msgid "Cancel run"
 msgstr "Cancelar la ejecución"
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Cancel the download of {name}"
+msgstr "Cancelar la descarga: {name}"
 
 #: src/renderer/shell/useForYou.ts
 msgid "Cancelled"
@@ -2552,6 +2652,7 @@ msgid "Change to"
 msgstr "Cambiar a"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Change…"
 msgstr "Cambiar…"
 
@@ -2589,6 +2690,10 @@ msgstr "Gráfico"
 msgid "Charts"
 msgstr "Gráficos"
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Check again"
+msgstr "Comprobar otra vez"
+
 #: src/renderer/views/files/menus.ts
 msgid "Check against its sources"
 msgstr "Comprobar con sus fuentes"
@@ -2605,6 +2710,10 @@ msgstr "Comprobar los datos"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Check the plan"
 msgstr "Revisa el plan"
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Checked now: bubblewrap is still not installed."
+msgstr "Comprobado ahora: bubblewrap sigue sin estar instalado."
 
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "Checking the spelling…"
@@ -2750,6 +2859,10 @@ msgstr "Afirmaciones"
 msgid "Claims · {0}"
 msgstr "Afirmaciones · {0}"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Claims and checks"
+msgstr "Afirmaciones y comprobaciones"
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Claims: {claims}"
 msgstr "Afirmaciones: {claims}"
@@ -2787,6 +2900,10 @@ msgstr "Quitar filtros"
 msgid "Clear filters and order"
 msgstr "Quitar filtros y orden"
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Clear list"
+msgstr "Vaciar la lista"
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "Clear selection"
 msgstr "Quitar la selección"
@@ -2805,6 +2922,8 @@ msgstr "Se borra al guardar"
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/theme-parts.tsx
+#: src/renderer/views/startup/Migrate.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Close"
 msgstr "Cerrar"
 
@@ -2900,6 +3019,10 @@ msgstr "Columna a la derecha"
 msgid "Columns"
 msgstr "Columnas"
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Come back here. The application checks again by itself."
+msgstr "Vuelve aquí. La aplicación lo comprueba sola."
+
 #: src/renderer/viewers/index.ts
 msgid "comma"
 msgstr "coma"
@@ -2920,6 +3043,10 @@ msgstr "Comandos y teclas"
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Comment out with %"
 msgstr "Comentar con %"
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Comments"
+msgstr "Comentarios"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Complete this library"
@@ -2982,6 +3109,14 @@ msgstr "Confirmada en {0}: {1}"
 #: src/renderer/views/library/taxonomy.ts
 msgid "Connect a model in Settings › Models."
 msgstr "Conecta un modelo en Ajustes › Modelos."
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Connect a model provider, with a key or your account."
+msgstr "Conecta un proveedor de modelos, con una clave o con tu cuenta."
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Connect…"
+msgstr "Conectar…"
 
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Connection"
@@ -3140,6 +3275,10 @@ msgstr "Crear un entorno…"
 msgid "Create note"
 msgstr "Crear nota"
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Create project"
+msgstr "Crear proyecto"
+
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 msgid "Create reference"
 msgstr "Crear referencia"
@@ -3280,6 +3419,10 @@ msgstr "Denegar"
 msgid "Describe it"
 msgstr "Describirlo"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Description of the project"
+msgstr "Descripción del proyecto"
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Detail"
 msgstr "Detalle"
@@ -3417,6 +3560,7 @@ msgid "Don’t save"
 msgstr "No guardar"
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/views/settings/Permissions.tsx
 msgid "Done"
 msgstr "Terminado"
 
@@ -3438,9 +3582,33 @@ msgstr "Puntos y enlaces"
 msgid "Dots: {0} of {1}"
 msgstr "Puntos: {0} de {1}"
 
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Download"
+msgstr "Descargar"
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Download {name}?"
+msgstr "¿Descargar {name}?"
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Download {name}…"
+msgstr "Descargar {name}…"
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Download of {name}"
+msgstr "Descarga: {name}"
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Download…"
+msgstr "Descargar…"
+
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "Downloading and installing the packages"
 msgstr "Descargando e instalando los paquetes"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Downloading from {from}. You can go on working."
+msgstr "Descargando de {from}. Puedes seguir trabajando."
 
 #: src/renderer/shell/useForYou.ts
 msgid "Downloading the search model"
@@ -3564,6 +3732,7 @@ msgid "Environment {name}"
 msgstr "Entorno {name}"
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
+#: src/renderer/views/setup/setup-items.ts
 msgid "Environments"
 msgstr "Entornos"
 
@@ -3606,6 +3775,10 @@ msgstr "Todos"
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Everyone who uses this library sees the new name. The folder keeps its name."
 msgstr "Todos los que usan esta biblioteca ven el nombre nuevo. La carpeta conserva el suyo."
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Everything is ready."
+msgstr "Todo está listo."
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "everywhere"
@@ -3736,6 +3909,10 @@ msgstr "Figura…"
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Figures and tables you kept"
 msgstr "Figuras y tablas que guardaste"
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Figures in notes"
+msgstr "Figuras en las notas"
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Figures you kept"
@@ -3901,6 +4078,18 @@ msgstr "Buscar la carpeta…"
 msgid "Find where it is used"
 msgstr "Buscar dónde se usa"
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "Finds passages that say the same in other words, or in another language. Without it, search matches words only."
+msgstr "Encuentra pasajes que dicen lo mismo con otras palabras o en otro idioma. Sin él, la búsqueda solo compara palabras."
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Finish the update"
+msgstr "Terminar la actualización"
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Finish updating this project"
+msgstr "Termina de actualizar este proyecto"
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Finished"
 msgstr "Terminada"
@@ -3985,6 +4174,7 @@ msgstr "Plegar, desplegar todos los títulos"
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Folder"
 msgstr "Carpeta"
 
@@ -4001,6 +4191,14 @@ msgstr "Carpeta no encontrada"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Folder to import"
 msgstr "Carpeta por importar"
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Folders in the description"
+msgstr "Carpetas en la descripción"
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Folders of the libraries"
+msgstr "Carpetas de las bibliotecas"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "for <0/>"
@@ -4067,6 +4265,7 @@ msgstr "Fraccionario: una obra con muchos nombres cuenta menos en cada par."
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/setup/SetupItem.tsx
 msgid "From"
 msgstr "Origen"
 
@@ -4094,6 +4293,10 @@ msgstr "de una etiqueta de tus notas"
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "from claim {claim}"
 msgstr "de la afirmación {claim}"
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "From first question to scientific work. Human-led. AI-assisted."
+msgstr "De la primera pregunta al trabajo científico. Lo diriges tú. La IA ayuda."
 
 #: src/renderer/views/library/review-queue.ts
 msgid "from similar words"
@@ -4149,9 +4352,17 @@ msgstr "Obtener texto completo"
 msgid "Get full texts"
 msgstr "Obtener textos completos"
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Getting ready"
+msgstr "Preparativos"
+
 #: src/renderer/shell/useForYou.ts
 msgid "Getting the full texts"
 msgstr "Obteniendo los textos completos"
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Give the project a name."
+msgstr "Ponle un nombre al proyecto."
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "Given by"
@@ -4208,6 +4419,10 @@ msgstr "Ir a donde se define"
 #: src/renderer/views/library/RemoveReference.tsx
 msgid "Goes"
 msgstr "Se va"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Grammar and spelling"
+msgstr "Gramática y ortografía"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Grammar: “{words}”"
@@ -4365,6 +4580,10 @@ msgstr "identificadores, archivo, comprobaciones"
 msgid "idle"
 msgstr "en reposo"
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "If you install your own pixi later, the application uses yours."
+msgstr "Si más adelante instalas tu propio pixi, la aplicación usa el tuyo."
+
 #: src/renderer/viewers/manuscript/grammar.ts
 #: src/renderer/viewers/manuscript/GrammarTooltip.tsx
 #: src/renderer/viewers/manuscript/menus.ts
@@ -4441,6 +4660,10 @@ msgstr "en {works, plural, one {# obra} other {# obras}}"
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "In project"
 msgstr "En proyecto"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "In the application’s folder"
+msgstr "En la carpeta de la aplicación"
 
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "In the project’s keywords"
@@ -4547,6 +4770,10 @@ msgstr "Insertar una tabla"
 msgid "Insert a value"
 msgstr "Insertar un valor"
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Install it:"
+msgstr "Instálalo:"
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Installed packages"
 msgstr "Paquetes instalados"
@@ -4607,6 +4834,11 @@ msgstr "no está vacío"
 msgid "is one of"
 msgstr "es uno de"
 
+#: src/renderer/views/settings/Permissions.tsx
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Isolation"
+msgstr "Aislamiento"
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It can also suggest to split a large theme."
 msgstr "También puede sugerir dividir un tema grande."
@@ -4648,6 +4880,10 @@ msgstr "Ya está en {0}. No hay nada que añadir."
 #: src/renderer/viewers/manuscript/build.ts
 msgid "It is built when you change the text, or with Build now."
 msgstr "Se compila cuando cambias el texto, o con Compilar ahora."
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings."
+msgstr "Se guarda en la carpeta de la aplicación, no necesita permisos de administrador y se comprueba antes de usarse. Puedes quitarlo en Ajustes."
 
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/PdfPane.tsx
@@ -4730,6 +4966,14 @@ msgstr "Se excluyó de {library}, así que también se elimina de allí."
 #: src/renderer/viewers/manuscript/build.ts
 msgid "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
 msgstr "Se detuvo a los {limit} s y no hizo un PDF. Mira al final del registro si hay un paso que se repite."
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Its description, {DESCRIPTION}, has an error in line {line}. Nothing was changed."
+msgstr "Su descripción, {DESCRIPTION}, tiene un error en la línea {line}. No se cambió nada."
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Its description, {DESCRIPTION}, has an error: {detail}. Nothing was changed."
+msgstr "Su descripción, {DESCRIPTION}, tiene un error: {detail}. No se cambió nada."
 
 #: src/renderer/views/library/folder-import.ts
 msgid "Its document was discarded"
@@ -4830,6 +5074,10 @@ msgstr "Separadas, pero el término preferido no se guardó: {reason}"
 msgid "Kept as plain keywords, because their term goes to another library"
 msgstr "Quedan como palabras clave sueltas, porque su término va a otra biblioteca"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Kept outputs"
+msgstr "Resultados guardados"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Key A in the list"
 msgstr "Tecla A en la lista"
@@ -4853,6 +5101,10 @@ msgstr "Palabra clave"
 msgid "Keyword and theme"
 msgstr "Palabra clave y tema"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Keyword archive"
+msgstr "Archivo de palabras clave"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Keyword co-occurrence"
 msgstr "Coaparición de palabras clave"
@@ -4865,6 +5117,10 @@ msgstr "Filtros de palabras clave"
 msgid "Keyword of a theme"
 msgstr "Palabra clave de un tema"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Keyword records"
+msgstr "Registros de palabras clave"
+
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/KeywordPicker.tsx
@@ -4876,6 +5132,7 @@ msgstr "Palabra clave de un tema"
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 #: src/renderer/views/library/VocabularyPages.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Keywords"
 msgstr "Palabras clave"
 
@@ -4967,8 +5224,13 @@ msgstr "Fuera: no son PDF"
 msgid "Legend"
 msgstr "Leyenda"
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Let the agent’s commands run isolated"
+msgstr "Permite que las órdenes del agente se ejecuten aisladas"
+
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Libraries"
 msgstr "Bibliotecas"
 
@@ -4999,12 +5261,17 @@ msgstr "Bibliotecas, en orden"
 #: src/renderer/views/library/LibraryTable.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
+#: src/renderer/views/startup/Migrate.tsx
 msgid "Library"
 msgstr "Biblioteca"
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Library filters"
 msgstr "Filtros de la biblioteca"
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Library selection"
+msgstr "Selección de bibliotecas"
 
 #: src/renderer/views/library/LibraryShell.tsx
 msgid "Library side panel"
@@ -5083,6 +5350,14 @@ msgstr "Enlace…"
 msgid "Linked to {0}"
 msgstr "Enlazado con {0}"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Links that are updated"
+msgstr "Enlaces que se actualizan"
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Links to notes in maps"
+msgstr "Enlaces a notas en los mapas"
+
 #. placeholder {0}: Math.min(LISTED, foundLinks.length)
 #. placeholder {1}: foundLinks.length
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -5150,6 +5425,11 @@ msgstr "Ver la figura"
 msgid "Look for errors in these cells"
 msgstr "Buscar errores en estas celdas"
 
+#: src/renderer/views/settings/Permissions.tsx
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Looking at this computer…"
+msgstr "Mirando este ordenador…"
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Looking for it on the network…"
 msgstr "Buscándolo en la red…"
@@ -5158,6 +5438,14 @@ msgstr "Buscándolo en la red…"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Looking…"
 msgstr "Buscando…"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "LTeX+ checks grammar and spelling on this computer. None of your text is sent anywhere. The download includes the Java it needs."
+msgstr "LTeX+ revisa la gramática y la ortografía en este ordenador. Tu texto no se envía a ningún sitio. La descarga incluye el Java que necesita."
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "LTeX+ checks your manuscripts as you write. It works without the network."
+msgstr "LTeX+ revisa tus manuscritos mientras escribes. Funciona sin red."
 
 #: src/renderer/views/files/FileTree.tsx
 msgid "made by the build"
@@ -5220,6 +5508,10 @@ msgstr "Convertir en código, texto, plano"
 #: src/renderer/views/library/review-queue.ts
 msgid "Makes one preferred term with these words. Your references keep the words their authors printed."
 msgstr "Crea un término preferido con estas palabras. Tus referencias conservan las palabras que imprimieron sus autores."
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Making a PDF needs LaTeX. Tectonic is a small one."
+msgstr "Para hacer un PDF hace falta LaTeX. Tectonic es uno pequeño."
 
 #: src/renderer/shell/Palette.tsx
 msgid "Manage environments"
@@ -5493,6 +5785,7 @@ msgstr "Mi grupo"
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Name"
 msgstr "Nombre"
 
@@ -5614,6 +5907,15 @@ msgstr "Nuevo término preferido"
 #: src/renderer/views/library/Keywords.tsx
 msgid "New preferred term…"
 msgstr "Nuevo término preferido…"
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "New project"
+msgstr "Proyecto nuevo"
+
+#: src/renderer/views/startup/StartupDialog.tsx
+#: src/renderer/views/startup/Welcome.tsx
+msgid "New project…"
+msgstr "Proyecto nuevo…"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "New references are completed by themselves when they arrive. This asks again for what is still missing. It never goes around a paywall or a robot check."
@@ -5746,6 +6048,10 @@ msgstr "ya no incluye {lost}"
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "No match"
 msgstr "Sin resultados"
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "No network"
+msgstr "Sin red"
 
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "No note has this tag."
@@ -5991,6 +6297,10 @@ msgstr "No se añadió: {message}"
 msgid "Not added: it is already in {holder}."
 msgstr "No se añadió: ya está en {holder}."
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Not available"
+msgstr "No disponible"
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Not built yet"
 msgstr "Sin compilar"
@@ -6014,6 +6324,10 @@ msgstr "No se eliminó."
 #: src/renderer/views/library/library-remove.ts
 msgid "Not discarded."
 msgstr "No se descartó."
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Not downloaded"
+msgstr "No se descargó"
 
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Not enriched"
@@ -6062,6 +6376,7 @@ msgid "Not in this project"
 msgstr "Fuera de este proyecto"
 
 #: src/renderer/views/environments/AddPackage.tsx
+#: src/renderer/views/setup/SetupItem.tsx
 msgid "Not installed"
 msgstr "Sin instalar"
 
@@ -6079,6 +6394,7 @@ msgid "Not looked at"
 msgstr "Sin mirar"
 
 #: src/renderer/views/analysis/FirstEnvironment.tsx
+#: src/renderer/views/setup/SetupItem.tsx
 msgid "Not now"
 msgstr "Ahora no"
 
@@ -6162,6 +6478,14 @@ msgstr "Cuaderno, solo lectura"
 msgid "Notebooks"
 msgstr "Cuadernos"
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Notebooks and scripts"
+msgstr "Cuadernos y scripts"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Notebooks and scripts need pixi, a free program that makes their environments."
+msgstr "Los cuadernos y scripts necesitan pixi, un programa libre que crea sus entornos."
+
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "Notebooks stay in the default environment until you choose another. Nothing is downloaded until you press Create."
 msgstr "Los cuadernos siguen en el entorno por defecto hasta que elijas otro. No se descarga nada hasta que pulses Crear."
@@ -6170,6 +6494,7 @@ msgstr "Los cuadernos siguen en el entorno por defecto hasta que elijas otro. No
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/startup/Migrate.tsx
 msgid "Notes"
 msgstr "Notas"
 
@@ -6200,6 +6525,10 @@ msgstr "No se encontró nada."
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Nothing here adds, edits or removes its references."
 msgstr "Nada de aquí añade, edita o quita sus referencias."
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Nothing in the folder was changed."
+msgstr "No se cambió nada en la carpeta."
 
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "Nothing in this project cites it."
@@ -6257,6 +6586,10 @@ msgstr "No se preguntó nada"
 msgid "Nothing was found for DOI {shownDoi}: Crossref does not know it and OpenAlex does not either. Nothing was changed."
 msgstr "No se encontró nada para el DOI {shownDoi}: ni Crossref ni OpenAlex lo conocen. No cambió nada."
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "Nothing was installed."
+msgstr "No se instaló nada."
+
 #: src/renderer/views/library/TypedChip.tsx
 msgid "Nothing was looked up."
 msgstr "No se buscó nada."
@@ -6285,6 +6618,14 @@ msgstr "Aceptar"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Old files put away"
 msgstr "Archivos viejos guardados"
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "On"
+msgstr "Activado"
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "On disk"
+msgstr "En disco"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "One colour"
@@ -6411,11 +6752,24 @@ msgstr "Abrir sus referencias"
 msgid "Open PDF"
 msgstr "Abrir PDF"
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Open project"
+msgstr "Abrir proyecto"
+
+#: src/renderer/views/startup/StartupDialog.tsx
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Open project…"
+msgstr "Abrir proyecto…"
+
 #: src/renderer/views/library/AddToLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Open that reference"
 msgstr "Abrir esa referencia"
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Open the file"
+msgstr "Abrir el archivo"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Open the notebook that made it"
@@ -6442,10 +6796,22 @@ msgstr "Abrir tema"
 msgid "Open these yourself"
 msgstr "Ábrelos tú"
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Opening {name}"
+msgstr "Abriendo {name}"
+
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 #: src/renderer/viewers/pdf/PdfViewer.tsx
 msgid "Opening the PDF…"
 msgstr "Abriendo el PDF…"
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Optional"
+msgstr "Opcional"
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Optional: add these when you want them."
+msgstr "Opcional: añádelos cuando quieras."
 
 #: src/renderer/viewers/csv/FindBar.tsx
 #: src/renderer/views/files/SearchFiles.tsx
@@ -6587,6 +6953,10 @@ msgstr "Pausar {name}"
 msgid "PDF"
 msgstr "PDF"
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "PDF of your manuscripts"
+msgstr "PDF de tus manuscritos"
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "PDF out of date"
 msgstr "PDF desactualizado"
@@ -6607,6 +6977,10 @@ msgstr "PDF al día"
 msgid "Period"
 msgstr "Periodo"
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Permissions"
+msgstr "Permisos"
+
 #: src/renderer/views/library/TermEditor.tsx
 msgid "Pick at least two keywords below."
 msgstr "Elige al menos dos palabras clave abajo."
@@ -6626,6 +7000,10 @@ msgstr "Elegidas: {label}"
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "pixi is not on this computer"
 msgstr "pixi no está en este ordenador"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose."
+msgstr "pixi crea los entornos donde se ejecutan tus cuadernos y scripts: Python, R o Julia, con los paquetes que elijas."
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "pixi, from conda-forge ({fromForge})"
@@ -6773,6 +7151,10 @@ msgstr "Proyecto"
 msgid "Project files"
 msgstr "Archivos del proyecto"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Proposals"
+msgstr "Propuestas"
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Publications per year"
 msgstr "Publicaciones por año"
@@ -6857,6 +7239,9 @@ msgstr "Leyendo"
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/library-import.ts
 #: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
+#: src/renderer/views/startup/Welcome.tsx
 msgid "Ready"
 msgstr "Listo"
 
@@ -6871,6 +7256,15 @@ msgstr "Tamaño real"
 #: src/renderer/shell/Palette.tsx
 msgid "Recent"
 msgstr "Reciente"
+
+#: src/renderer/views/startup/StartupDialog.tsx
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Recent projects"
+msgstr "Proyectos recientes"
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Records of kept outputs"
+msgstr "Registros de resultados guardados"
 
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/viewers/map-preview/MapPreview.tsx
@@ -6971,6 +7365,7 @@ msgstr "Cargar la del archivo"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ProjectToggle.tsx
+#: src/renderer/views/setup/SetupItem.tsx
 msgid "Remove"
 msgstr "Quitar"
 
@@ -6978,6 +7373,10 @@ msgstr "Quitar"
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "Remove {0}"
 msgstr "Quitar {0}"
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Remove {name}"
+msgstr "Quitar {name}"
 
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "Remove {name} from the project"
@@ -7442,6 +7841,14 @@ msgid "Search and commands"
 msgstr "Búsqueda y acciones"
 
 #: src/renderer/ui/TitleBar.tsx
+msgid "Search and commands: open a project first"
+msgstr "Búsqueda y comandos: abre antes un proyecto"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Search by meaning"
+msgstr "Búsqueda por significado"
+
+#: src/renderer/ui/TitleBar.tsx
 msgid "Search everything"
 msgstr "Buscar en todo"
 
@@ -7528,6 +7935,10 @@ msgstr "Buscar variables"
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Search your references"
 msgstr "Buscar en tus referencias"
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Searches"
+msgstr "Búsquedas"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Section, {place}line {line}"
@@ -7651,10 +8062,18 @@ msgstr "Sesión"
 msgid "Set up LaTeX…"
 msgstr "Configurar LaTeX…"
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Set up what you need, now or later. You can already open a project."
+msgstr "Prepara lo que necesites, ahora o más tarde. Ya puedes abrir un proyecto."
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 msgid "Settings"
 msgstr "Ajustes"
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Settings and searches"
+msgstr "Ajustes y búsquedas"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Settings of this library"
@@ -7753,6 +8172,14 @@ msgstr "Mostrar de"
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Show hidden columns"
 msgstr "Mostrar las columnas ocultas"
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Show how to fix it…"
+msgstr "Ver cómo arreglarlo…"
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Show how…"
+msgstr "Ver cómo…"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Show in file manager"
@@ -7883,6 +8310,10 @@ msgstr "Saltar este sitio"
 msgid "Smallest first"
 msgstr "De menor a mayor"
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "So the agent does not run commands. Everything else works. Notebook cells run with your own rights."
+msgstr "Por eso el agente no ejecuta órdenes. Todo lo demás funciona. Las celdas de los cuadernos se ejecutan con tus propios permisos."
+
 #: src/renderer/views/library/bibliometrics.ts
 msgid "Software"
 msgstr "Software"
@@ -7948,7 +8379,9 @@ msgstr "Empieza con esta referencia como contexto"
 msgid "State"
 msgstr "Estado"
 
+#: src/renderer/App.tsx
 #: src/renderer/ui/StatusBar.tsx
+#: src/renderer/views/startup/Welcome.tsx
 msgid "Status bar"
 msgstr "Barra de estado"
 
@@ -8071,6 +8504,7 @@ msgid "Surface"
 msgstr "Superficie"
 
 #: src/renderer/ui/TitleBar.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Switch project"
 msgstr "Cambiar de proyecto"
 
@@ -8140,6 +8574,10 @@ msgstr "Quitar de esta lista. La carpeta se queda."
 msgid "Taxonomy"
 msgstr "Taxonomía"
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "Tectonic turns a manuscript into a PDF. It fetches the LaTeX packages a document needs while it builds, so the first builds need the network."
+msgstr "Tectonic convierte un manuscrito en PDF. Trae los paquetes de LaTeX que necesita un documento mientras lo compila, así que las primeras veces necesita la red."
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Terms and themes now live in the library they describe. The old ones do not show until you move them. No file is deleted."
 msgstr "Los términos y los temas viven ahora en la biblioteca que describen. Los viejos no se ven hasta que los muevas. No se borra ningún archivo."
@@ -8191,6 +8629,7 @@ msgid "the agent"
 msgstr "el agente"
 
 #: src/renderer/views/library/Keywords.tsx
+#: src/renderer/views/startup/Welcome.tsx
 msgid "The agent"
 msgstr "El agente"
 
@@ -8262,6 +8701,26 @@ msgstr "El agente no estaba seguro"
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "The agent wrote a cell that has not run"
 msgstr "El agente escribió una celda que no se ha ejecutado"
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "The agent’s commands cannot run isolated here"
+msgstr "Las órdenes del agente no pueden ejecutarse aisladas aquí"
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "The agent's commands cannot run isolated here, so the agent does not run them. Everything else works."
+msgstr "Las órdenes del agente no pueden ejecutarse aisladas aquí, así que el agente no las ejecuta. Todo lo demás funciona."
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "The agent’s commands run isolated"
+msgstr "Las órdenes del agente se ejecutan aisladas"
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "The agent's commands run isolated. Notebook cells run with your own rights."
+msgstr "Las órdenes del agente se ejecutan aisladas. Las celdas de los cuadernos se ejecutan con tus propios permisos."
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "The application needs bubblewrap, a small program your system installs. In a terminal, for example:"
+msgstr "La aplicación necesita bubblewrap, un programa pequeño que instala tu sistema. En una terminal, por ejemplo:"
 
 #: src/renderer/views/files/menus.ts
 msgid "The application of your system"
@@ -8347,6 +8806,10 @@ msgstr "La columna del color tiene más de {MOST_GROUPS} valores, así que no se
 msgid "The columns are under the files, on the left."
 msgstr "Las columnas están debajo de los archivos, a la izquierda."
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "The connection to {from} closed. Nothing was installed."
+msgstr "Se cerró la conexión con {from}. No se instaló nada."
+
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "The console"
 msgstr "La consola"
@@ -8409,6 +8872,10 @@ msgstr "No se ha podido escribir el archivo"
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The file is attached."
 msgstr "El archivo está adjunto."
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "The file is not the one expected, so it was deleted."
+msgstr "El archivo no es el esperado, así que se borró."
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -8520,6 +8987,10 @@ msgstr "Falta la línea que define las figuras, las tablas y los valores. Sin el
 msgid "The method was reviewed"
 msgstr "El método se revisó"
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it."
+msgstr "El modelo encuentra pasajes que dicen lo mismo con otras palabras y en otros idiomas. Funciona en este ordenador; ningún texto sale de él."
+
 #: src/renderer/views/library/doi-fill.tsx
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The network is off for this project, so nothing was looked up."
@@ -8611,6 +9082,10 @@ msgstr "No se pudo hacer la imagen."
 msgid "The preferred term was saved, but not completely: {reason}"
 msgstr "El término preferido se guardó, pero no completo: {reason}"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "The project could not be updated"
+msgstr "No se pudo actualizar el proyecto"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "The project does not say which notebook made it."
 msgstr "El proyecto no dice qué cuaderno la hizo."
@@ -8655,9 +9130,17 @@ msgstr "Lo mismo"
 msgid "The same file is in {name}"
 msgstr "El mismo archivo está en {name}"
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "the search model"
+msgstr "el modelo de búsqueda"
+
 #: src/renderer/views/analysis/Variables.tsx
 msgid "The selected variable"
 msgstr "La variable seleccionada"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "the server"
+msgstr "el servidor"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The sources did not answer. Try again in a minute."
@@ -8784,6 +9267,10 @@ msgstr "Después por esta, de menor a mayor"
 msgid "There are no themes yet."
 msgstr "Todavía no hay temas."
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "There is already a folder with this name there."
+msgstr "Ya hay una carpeta con ese nombre ahí."
+
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "There is already a theme named “{name}” at this level."
 msgstr "Ya hay un tema que se llama “{name}” en este nivel."
@@ -8795,6 +9282,10 @@ msgstr "no hay ninguna afirmación aceptada {claim}"
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "There is no accepted claim {id} in this project."
 msgstr "No hay una afirmación aceptada {id} en este proyecto."
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "There is no download for this computer"
+msgstr "No hay descarga para este ordenador"
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "There is no environment yet."
@@ -8811,6 +9302,10 @@ msgstr "No hay kernel, así que no hay variables."
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "There is no network"
 msgstr "No hay red"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "There is no network, so {name} cannot be downloaded now."
+msgstr "No hay red, así que ahora no se puede descargar {name}."
 
 #: src/renderer/viewers/manuscript/BuildButton.tsx
 #: src/renderer/viewers/manuscript/menus.ts
@@ -8850,6 +9345,10 @@ msgstr "Están en el proyecto porque se citan. Quita las citas para sacarlas."
 msgid "They are kept for this file."
 msgstr "Se guardan para este archivo."
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "They reach only the folders and hosts below. Notebook cells run with your own rights, whoever wrote them."
+msgstr "Solo llegan a las carpetas y servidores de abajo. Las celdas de los cuadernos se ejecutan con tus propios permisos, las escriba quien las escriba."
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "They stay, but their sources cannot be opened until you add it again."
 msgstr "Se quedan, pero no podrás abrir sus fuentes hasta que la añadas otra vez."
@@ -8869,6 +9368,10 @@ msgstr "Esta celda no tiene salida"
 #: src/renderer/views/notebook/menus.ts
 msgid "This cell has no record of a run"
 msgstr "Esta celda no tiene registro de ejecución"
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "This computer could not be looked at: {error}"
+msgstr "No se pudo mirar este ordenador: {error}"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "This document"
@@ -8978,6 +9481,14 @@ msgstr "Este término preferido ya no está disponible. Abre el editor otra vez.
 #: src/renderer/views/library/VocabularyScope.tsx
 msgid "This project"
 msgstr "Este proyecto"
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "This project cannot be updated"
+msgstr "Este proyecto no se puede actualizar"
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "This project could not be opened"
+msgstr "No se pudo abrir este proyecto"
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "This project has a vocabulary of its own from an earlier version"
@@ -9100,6 +9611,10 @@ msgstr "hoy a las {time}"
 msgid "today, {time}"
 msgstr "hoy, {time}"
 
+#: src/renderer/views/startup/recent.ts
+msgid "Today, {time}"
+msgstr "Hoy, {time}"
+
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Top level"
 msgstr "Primer nivel"
@@ -9107,6 +9622,9 @@ msgstr "Primer nivel"
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/views/startup/Migrate.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Try again"
 msgstr "Intentar otra vez"
 
@@ -9222,13 +9740,49 @@ msgstr "Cambios sin guardar"
 msgid "Unsaved changes. Ctrl+S saves; every run saves first"
 msgstr "Cambios sin guardar. Ctrl+S guarda; cada ejecución guarda antes"
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "Until then, manuscripts are not checked."
+msgstr "Hasta entonces, los manuscritos no se revisan."
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Until then, notebooks open but cannot run."
+msgstr "Hasta entonces, los cuadernos se abren pero no se ejecutan."
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Until then, search matches words only."
+msgstr "Hasta entonces, la búsqueda solo compara palabras."
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Until then, you can write but not make a PDF."
+msgstr "Hasta entonces, puedes escribir pero no hacer un PDF."
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Update project"
+msgstr "Actualizar el proyecto"
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Update proposed"
 msgstr "Cambio propuesto"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Update this project"
+msgstr "Actualiza este proyecto"
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Updating {name}"
+msgstr "Actualizando {name}"
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Updating the project"
+msgstr "Actualizando el proyecto"
+
 #: src/renderer/views/files/newEntry.ts
 msgid "Use a name inside the project, not an absolute path."
 msgstr "Usa un nombre dentro del proyecto, no una ruta absoluta."
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Use a name without these characters: \\ / : * ? \" < > |"
+msgstr "Usa un nombre sin estos caracteres: \\ / : * ? \" < > |"
 
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Use again"
@@ -9334,6 +9888,7 @@ msgstr "Publicaciones"
 
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/settings/About.tsx
 msgid "Version"
 msgstr "Versión"
 
@@ -9416,6 +9971,10 @@ msgstr "Antes: {0}"
 msgid "Ways to run"
 msgstr "Formas de ejecutar"
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Welcome"
+msgstr "Bienvenida"
+
 #: src/renderer/ui/TitleBar.tsx
 msgid "Welcome screen"
 msgstr "Pantalla de bienvenida"
@@ -9466,13 +10025,25 @@ msgstr "Qué hace"
 msgid "What moved"
 msgstr "Qué se movió"
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "What moves"
+msgstr "Lo que se mueve"
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "What moves into each library"
 msgstr "Qué pasa a cada biblioteca"
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "What the agent may do on its own. What you run yourself is not limited here."
+msgstr "Lo que el agente puede hacer por su cuenta. Lo que ejecutas tú no se limita aquí."
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "What the agent suggests about your keywords and themes waits here until you accept or reject it."
 msgstr "Lo que el agente sugiere sobre tus palabras clave y temas espera aquí hasta que lo aceptes o lo rechaces."
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "What the application keeps goes into one folder, <0>.kinquiria</0>. Your own files and folders are not moved, renamed or changed."
+msgstr "Lo que guarda la aplicación va a una sola carpeta, <0>.kinquiria</0>. Tus archivos y carpetas no se mueven, no cambian de nombre ni se modifican."
 
 #: src/renderer/shell/ForYou.tsx
 msgid "What waits, what runs and what happened"
@@ -9669,6 +10240,10 @@ msgstr "sí"
 msgid "Yes"
 msgstr "Sí"
 
+#: src/renderer/views/startup/recent.ts
+msgid "Yesterday"
+msgstr "Ayer"
+
 #: src/renderer/views/notebook/when.ts
 msgid "yesterday {time}"
 msgstr "ayer a las {time}"
@@ -9685,6 +10260,10 @@ msgstr "tú"
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "You"
 msgstr "Tú"
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "You can change all this later in <0>Settings</0>."
+msgstr "Puedes cambiar todo esto más tarde en <0>Ajustes</0>."
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "You can close this. It goes on, and For you shows how far it is."
@@ -9713,6 +10292,10 @@ msgstr "Puedes repetirlo; no mueve nada dos veces."
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "You can type what is missing, or add it as it is."
 msgstr "Puedes escribir lo que falta, o añadirlo como está."
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "You can use a LaTeX of your own instead."
+msgstr "También puedes usar tu propio LaTeX."
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "You have not kept a figure yet. Keep one in a notebook."

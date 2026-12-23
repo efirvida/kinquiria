@@ -277,7 +277,7 @@ test("in the desktop app, switching project and closing the window ask first (#m
       await expect(dialog.getByRole("button")).toHaveText(["", "Don’t save", "Cancel", "Save all"]);
       await dialog.getByRole("button", { name: "Cancel" }).click();
       await expect(ask(page)).toHaveCount(0);
-      await expect(page.getByRole("heading", { name: "Choose a project" })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Switch project" })).toHaveCount(0);
       await expect(mark(page, "alpha-notes.txt")).toBeVisible();
       await expect(mark(page, "beta-notes.txt")).toBeVisible();
     });
@@ -290,7 +290,7 @@ test("in the desktop app, switching project and closing the window ask first (#m
         await ask(page).getByRole("button", { name: "Save all" }).click();
         await expect(ask(page)).toHaveAccessibleName("alpha-notes.txt was not saved");
         await expect(ask(page).getByRole("alert")).toContainText("internal error");
-        await expect(page.getByRole("heading", { name: "Choose a project" })).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: "Switch project" })).toHaveCount(0);
         await expect(mark(page, "alpha-notes.txt")).toBeVisible();
         await expect(mark(page, "beta-notes.txt")).toBeVisible();
         expect(readFileSync(alpha, "utf8")).toBe(ALPHA);
@@ -304,11 +304,11 @@ test("in the desktop app, switching project and closing the window ask first (#m
     await test.step("Save all writes every file and then the project list opens", async () => {
       await page.getByTitle("Switch project", { exact: true }).click();
       await ask(page).getByRole("button", { name: "Save all" }).click();
-      await expect(page.getByRole("heading", { name: "Choose a project" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Switch project" })).toBeVisible();
       expect(readFileSync(alpha, "utf8")).toContain("A");
       expect(readFileSync(beta, "utf8")).toContain("B");
       await page.getByRole("button", { name: "Close", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "Choose a project" })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Switch project" })).toHaveCount(0);
     });
 
     await test.step("closing the window with one file unsaved is held, and asks in the form for one", async () => {

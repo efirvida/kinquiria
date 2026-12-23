@@ -244,7 +244,33 @@ function Workbench({
   );
 }
 
+/** Settings opened from Welcome: the same page, for all projects, and nothing else of the workbench until one is open. */
+function SettingsAlone() {
+  const { t } = useLingui();
+  const route = useRoute();
+  usePanelShortcuts();
+  const panels = usePanels();
+  return (
+    <div className="app">
+      <TitleBar
+        onSwitch={() => {
+          window.location.hash = "#/welcome";
+        }}
+      />
+      <div className={`workbench no-dock${panels.side.hidden ? " side-hidden" : ""}`}>
+        <ActivityBar route={route} closed />
+        <PanelToggles hasDock={false} />
+        <Splitter panel="side" />
+        <SettingsShell route={route} closed />
+      </div>
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: a footer of the app is the page's contentinfo landmark, which takes a name. */}
+      <footer className="statusbar" aria-label={t`Status bar`} />
+    </div>
+  );
+}
+
 function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
+  const route = useRoute();
   const controller = useMemo(() => createStartup(projectCache(bridge).bridge), [bridge]);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   useEffect(() => {
@@ -309,6 +335,8 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
           project={state.session.active}
           onSwitch={() => askLeave(() => controller.show("selector"))}
         />
+      ) : route.startsWith("settings") ? (
+        <SettingsAlone />
       ) : (
         <Welcome state={state} controller={controller} />
       )}

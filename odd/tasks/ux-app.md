@@ -33,3 +33,12 @@ Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.
 - **Decided on 2026-12-23:** ADR-0078 (seven roles), ADR-0079 (the panel) and the end of code sessions (ADR-0077). U6 and U8 follow the mockups changed for them: `agent.html` (no code sessions), `agent-review.html`, `reviewer-panel.html` (new) and `settings-models.html` (seven kinds of work, as the server has them now).
 - **Open:** how the analyst works (ADR-0077), when to delegate (ADR-0078 decision 7), the voice of the writer (ADR-0080, proposed).
 - **Done:** the models and thinking of Settings reach the delegated work (`packages/harness/src/delegation/routes.ts`); a chosen model out of reach blocks that work with its reason. `views/settings/Models.tsx` works with the seven rows but keeps its old look: U8 rebuilds it. A panel still has one judge: only the first model of *Judging* is used until ADR-0079 is built.
+
+## Asked by the owner on 2026-12-23, after the units above
+
+- [ ] U11. Put things into the manuscript by looking at them. Drawn in `files-manuscript.html`: the insert window with a preview (`#insert-citation`, `#insert-figure`, `#insert-table`, `#insert-value`…), *Search and preview…* at the end of the completion after `\cite{` (`#complete`), and the six kinds after `\` (`#complete-insert`).
+  Still to draw: a bar over the text with only what plain LaTeX lacks (Citation, Passage, Value, Figure, Table, Label), each button opening that window; icons alone in a narrow pane; *Insert bar* in "…" to hide it. Then the record (ADR-0081) and the application (`viewers/manuscript/InsertDialog.tsx`, `CitePopup.tsx`, `useCompletions.ts`). Opened inside `\cite{`, the window replaces only the key.
+
+## Found on the way
+
+- Opening a project blocks the server in one go: about 2.5 s with the computer very loaded (first burst of requests in `shell.spec.ts`). Find what loads then and load it apart.

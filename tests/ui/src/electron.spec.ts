@@ -122,8 +122,7 @@ test("the real app shows the fixture's references in the Library table, read thr
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
     const grid = page.getByRole("grid", { name: /^References in/ });
     await expect(grid.getByRole("row")).toHaveCount(19, { timeout: 30_000 }); // header + 12 + 6
-    await expect(grid).toContainText("Thesis");
-    await expect(grid).toContainText("Lab shared");
+    await expect(grid).toContainText("Reduced order models for parametric flows");
     await page.getByRole("treeitem", { name: /^Lab shared/ }).click();
     await expect(grid.getByRole("row")).toHaveCount(7);
     await grid.getByRole("row").nth(1).click();

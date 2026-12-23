@@ -15,10 +15,10 @@ test("Start: Refresh file tree reads the project again, and a project that gaine
     await mkdir(join(dir, "projects"));
     app = await launchStartup(dir, fixture.registry);
     const page = await startupPage(app, info.project.name);
-    await page.getByRole("main", { name: "Welcome", exact: true }).getByRole("link", { name: "New project…", exact: true }).click();
-    await page.getByRole("textbox", { name: "Project name", exact: true }).fill("Refresh A");
+    await page.getByRole("main", { name: "Welcome", exact: true }).getByRole("button", { name: "New project…", exact: true }).click();
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Refresh A");
     await chooseNativeFolder(app, join(dir, "projects"));
-    await page.getByRole("button", { name: "Choose folder…", exact: true }).click();
+    await page.getByRole("button", { name: "Change…", exact: true }).click();
     await page.getByRole("button", { name: "Create project", exact: true }).click();
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
     const tree = page.getByRole("tree", { name: "Project files" });

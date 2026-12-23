@@ -47,6 +47,11 @@ function pdfjsData(): Plugin {
 export default defineConfig({
   root: "src/renderer",
   base: "./",
+  define: {
+    __APP_VERSION__: JSON.stringify(
+      JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version,
+    ),
+  },
   // The sentences of the interface: the macros become catalog lookups and the .po files become modules (ADR-0076).
   plugins: [pdfjsData(), lingui({ macroTransform: true })],
   build: {

@@ -7,6 +7,8 @@
  * (`embedMissing` only embeds the chunks that lack a vector) and cancellable. The model is never downloaded by a
  * run: that takes `settings.index.model.download` with the person's consent.
  */
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import {
   type AvailableProvider,
   configuredEmbedder,
@@ -21,7 +23,11 @@ import {
   provisionEmbeddingModel,
 } from "@kinquiria/harness";
 import { MethodError, safeMessage } from "./errors.js";
+import { isOffline } from "./managed-tool.js";
 import type { EmbeddingTask, Methods } from "./methods.js";
+
+/** Where the default model comes from and how much of it is fetched (its quantised weights and its tokenizer), rounded. */
+export const EMBEDDING_MODEL_SOURCE = { host: "huggingface.co", bytes: 118_000_000 } as const;
 
 /** What the tasks need of the embedding model and its runtime; a test passes a fake. */
 export interface EmbeddingSupport {
@@ -69,7 +75,10 @@ type Start = Methods["settings.index.embed"]["result"];
 type Library = { id: string; root: string };
 
 export interface EmbeddingTasksOptions {
-  readonly projectDir: string;
+  /** Absent when no project is open: only the model itself can then be fetched and removed. */
+  readonly projectDir?: string;
+  /** What the ids of the tasks begin with, when two servers of the application list theirs together. Default `E`. */
+  readonly idPrefix?: string;
   readonly support: EmbeddingSupport;
   readonly emit: (task: EmbeddingTask) => void;
   /** Resolves a library to its root; throws `not_found` itself. */
@@ -94,7 +103,11 @@ const PROGRESS_INTERVAL_MS = 250;
 
 export function createEmbeddingTasks(options: EmbeddingTasksOptions) {
   const { support } = options;
-  const workspace = options.projectDir;
+  const workspace = (): string => {
+    if (options.projectDir === undefined)
+      throw new MethodError("no_project", "Open or create a project first");
+    return options.projectDir;
+  };
   const entries = new Map<string, Entry>();
   const settled = new Map<string, string>();
   const pending = new Set<string>();
@@ -108,7 +121,7 @@ export function createEmbeddingTasks(options: EmbeddingTasksOptions) {
     options.emit(entry.task);
   };
   const create = (libraryId: string, phase: NonNullable<EmbeddingTask["phase"]>): Entry => {
-    const id = `E-${String(++counter).padStart(4, "0")}`;
+    const id = `${options.idPrefix ?? "E"}-${String(++counter).padStart(4, "0")}`;
     const entry: Entry = {
       task: { id, kind: "embedding", owner: "app", state: "queued", libraryId, phase },
       controller: new AbortController(),
@@ -122,7 +135,7 @@ export function createEmbeddingTasks(options: EmbeddingTasksOptions) {
     [...entries.values()].find(
       (e) => e.task.libraryId === libraryId && e.task.phase === phase && active(e.task),
     );
-  const request = (library: Library) => ({ workspace, libraryRoot: library.root });
+  const request = (library: Library) => ({ workspace: workspace(), libraryRoot: library.root });
   const status = (library: Library) =>
     libraryIndexStatus(request(library), { provider: support.provider() });
 
@@ -196,7 +209,11 @@ export function createEmbeddingTasks(options: EmbeddingTasksOptions) {
         entry,
         signal.aborted
           ? { state: "cancelled" }
-          : { state: "failed", error: safeMessage(error, "downloading the model failed") },
+          : {
+              state: "failed",
+              error: safeMessage(error, "downloading the model failed"),
+              ...(isOffline(error) ? { offline: true } : {}),
+            },
       );
     }
   }
@@ -268,6 +285,14 @@ export function createEmbeddingTasks(options: EmbeddingTasksOptions) {
         runDownload(entry),
       );
       return { taskId: entry.task.id };
+    },
+
+    /** Deletes the model's files. The vectors made with it stay with their libraries. */
+    async remove(): Promise<Record<string, never>> {
+      if ([...entries.values()].some((entry) => active(entry.task)))
+        throw new MethodError("conflict", "the search model is in use: wait or cancel first");
+      await rm(join(support.directory, support.model), { recursive: true, force: true });
+      return {};
     },
 
     cancel(params: { taskId: string }): { taskId: string; state: EmbeddingTask["state"] } {

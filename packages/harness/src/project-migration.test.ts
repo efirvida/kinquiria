@@ -146,10 +146,10 @@ describe("migrating a project made before ADR-0067", () => {
     assert.deepEqual(
       summary.rewrites.map((r) => r.label),
       [
-        "Folder paths in the project descriptor",
-        "Library folders in the project's registry",
-        "Note links in maps",
-        "Figure links in notes",
+        "Folders in the description",
+        "Folders of the libraries",
+        "Links to notes in maps",
+        "Figures in notes",
       ],
     );
   });

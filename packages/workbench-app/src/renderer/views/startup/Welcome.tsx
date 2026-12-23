@@ -1,14 +1,25 @@
-import { useBridge, useRequest } from "../../bridge/bridge";
-import { PRODUCT_NAME } from "../../product";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type ReactNode, useRef } from "react";
+import { PRODUCT_NAME, PRODUCT_VERSION } from "../../product";
 import { HREF } from "../../route";
+import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { Mark } from "../../ui/Mark";
 import { ThemeMenu } from "../../ui/ThemeMenu";
-import { unavailable, unavailableBecause } from "../../ui/Unavailable";
+import { useSettingsSheet } from "../settings/sheet";
+import { SetupItem } from "../setup/SetupItem";
+import {
+  type Readiness,
+  SETUP_IDS,
+  type SetupId,
+  setupState,
+  sortSetup,
+} from "../setup/setup-items";
+import { useSetup } from "../setup/useSetup";
 import type { StartupState } from "./controller";
-import { readinessSteps, readinessSummary } from "./readiness";
-import { chooseFolder, Recents, type StartupController } from "./StartupDialog";
+import { Recents, type StartupController, useOpenFolder } from "./StartupDialog";
 
+/** Everything before a project is open (welcome.html). Launch shows this page and opens nothing by itself (ADR-0037). */
 export function Welcome({
   state,
   controller,
@@ -16,9 +27,15 @@ export function Welcome({
   state: StartupState;
   controller: StartupController;
 }) {
-  const bridge = useBridge();
+  const { t } = useLingui();
+  useSettingsSheet();
+  const openFolder = useOpenFolder(controller);
+  const start = useRef<HTMLButtonElement>(null);
+  const { session } = state;
+  const recent = session?.recent ?? [];
+  const first = session !== undefined && recent.length === 0;
   return (
-    <div className="app">
+    <div className={`app${first ? " is-first" : ""}`}>
       <header className="titlebar">
         <div className="titlebar-start">
           <Mark />
@@ -28,176 +45,245 @@ export function Welcome({
         </div>
         <div />
         <div className="titlebar-end">
-          <button
-            className="btn btn-ghost btn-icon"
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded="false"
-            aria-label="Notifications: 0 need you"
-            aria-disabled="true"
-            title="Notifications: not yet available"
-          >
-            <Icon name="bell" />
-          </button>
           <ThemeMenu />
         </div>
       </header>
-      <main className="welcome" aria-label="Welcome">
+      <main className="welcome" aria-label={t`Welcome`}>
         <div className="welcome-inner">
           <header className="hero">
             <Mark />
-            <h1 className="lockup lockup-lg">{PRODUCT_NAME}</h1>
+            <h1 className="lockup lockup-lg">
+              <span className="b">{PRODUCT_NAME}</span>
+            </h1>
             <p className="tagline">
-              From first question to scientific work. Human-led. AI-assisted.
+              <Trans>From first question to scientific work. Human-led. AI-assisted.</Trans>
             </p>
             <div className="hero-actions">
-              {/* biome-ignore lint/a11y/useValidAnchor: the mockup's hero action is an anchor to #/welcome. */}
-              <a
+              <button
                 className="btn btn-primary btn-lg"
-                href="#/welcome"
-                onClick={(e) => {
-                  e.preventDefault();
-                  controller.show("new");
-                }}
+                type="button"
+                ref={start}
+                onClick={() => controller.show("new")}
               >
                 <Icon name="plus" />
-                New project…
-              </a>
-              <button
-                className="btn btn-lg"
-                type="button"
-                onClick={() => {
-                  void chooseFolder(bridge).then((path) => {
-                    if (path)
-                      void controller.open({ path, name: path.split(/[\\/]/).at(-1) ?? path });
-                  });
-                }}
-              >
+                <Trans>New project…</Trans>
+              </button>
+              <button className="btn btn-lg" type="button" onClick={openFolder}>
                 <Icon name="folder-open" />
-                Open project…
+                <Trans>Open project…</Trans>
               </button>
             </div>
           </header>
-          <div className="welcome-grid">
-            <section aria-labelledby="recent-title">
-              <div className="block-head">
-                <h2 className="block-title" id="recent-title">
-                  Recent projects
-                </h2>
-                <button
-                  className="btn btn-ghost btn-sm"
-                  type="button"
-                  onClick={() => void controller.clearRecent()}
-                >
-                  Clear list
-                </button>
-              </div>
-              <Recents
-                projects={state.session?.recent ?? []}
-                open={(p) => void controller.open(p)}
-              />
-            </section>
-            <aside className="card setup" aria-labelledby="setup-title">
-              <h2 className="block-title" id="setup-title">
-                Getting ready
-              </h2>
-              <Checklist />
-            </aside>
-          </div>
+          {session !== undefined && (
+            <div className="welcome-grid">
+              {!first && (
+                <section aria-labelledby="recent-title" id="recent">
+                  <div className="block-head">
+                    <h2 className="block-title" id="recent-title">
+                      <Trans>Recent projects</Trans>
+                    </h2>
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      type="button"
+                      onClick={() => {
+                        start.current?.focus();
+                        void controller.clearRecent();
+                      }}
+                    >
+                      <Trans>Clear list</Trans>
+                    </button>
+                  </div>
+                  <Recents
+                    full
+                    projects={recent}
+                    home={session.home}
+                    open={(project) => void controller.open(project)}
+                  />
+                </section>
+              )}
+              <GettingReady />
+            </div>
+          )}
         </div>
       </main>
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: a footer of the app is the page's contentinfo landmark, which takes a name. */}
-      <footer className="statusbar" aria-label="Status bar">
+      <footer className="statusbar" aria-label={t`Status bar`}>
         <div>
-          <button className="sb-item" type="button" {...unavailable("Version information")}>
-            {PRODUCT_NAME}
-          </button>
-        </div>
-        <div>
-          <a className="sb-item" role="link" tabIndex={0} {...unavailable("Tasks list")}>
-            <svg className="ring" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-              <circle className="trk" cx="8" cy="8" r="6" />
-              <circle className="arc" cx="8" cy="8" r="6" />
-            </svg>
-            0 running
+          <a className="sb-item" href={HREF["settings-about"]}>
+            {PRODUCT_NAME} {PRODUCT_VERSION}
           </a>
-          <span className="sb-sep" aria-hidden="true" />
-          <button className="sb-item" type="button" {...unavailable("Check for updates")}>
-            <Icon name="refresh" />
-            Check for updates
-          </button>
         </div>
+        <div />
       </footer>
     </div>
   );
 }
 
-/** The first-run checklist, read from this computer with no project open: what was found, never fetched. */
-function Checklist() {
-  const found = useRequest("startup.readiness", {});
-  if (found.data === undefined)
-    return (
-      // No role: a refusal is announced once, by the chooser's alert; the checklist only states that it has nothing to show.
-      <p className="meta">
-        {found.error === undefined
-          ? "Looking at this computer…"
-          : `This computer could not be looked at: ${found.error}`}
-      </p>
-    );
-  const steps = readinessSteps(found.data);
+function Row({ title, children, end }: { title: string; children: ReactNode; end?: ReactNode }) {
   return (
-    <>
-      <p className="meta">{readinessSummary(steps)}</p>
-      <ul className="steps">
-        {steps.map((step) => (
-          <li
-            key={step.id}
-            className={`step${step.done ? " is-done" : ""}${step.optional ? " is-optional" : ""}`}
+    <li className="step-row">
+      <div className="grow">
+        <p className="row-title">{title}</p>
+        {children}
+      </div>
+      {end !== undefined && <div className="acts">{end}</div>}
+    </li>
+  );
+}
+
+/** Who answers for the agent, in the words of the page. */
+function AgentReady({ provider }: { provider: Readiness["provider"] }) {
+  const { i18n } = useLingui();
+  const [only, ...others] = provider.connected;
+  if (only === undefined) return null;
+  const names = new Intl.ListFormat(i18n.locale === "es" ? "es" : "en").format(
+    provider.connected.map((connected) => connected.name),
+  );
+  return (
+    <p className="meta">
+      {others.length > 0 || only.how === "address" ? (
+        `${names}.`
+      ) : only.how === "account" ? (
+        <Trans>{names}, signed in with your account.</Trans>
+      ) : (
+        <Trans>{names}, with your key.</Trans>
+      )}
+    </p>
+  );
+}
+
+/** What this computer has and what is missing: the missing is in view, the ready is folded, the optional waits (welcome.js, `sort`). */
+function GettingReady() {
+  const { t } = useLingui();
+  const setup = useSetup();
+  const { data: on, error } = setup.found;
+  if (on === undefined)
+    return (
+      <section className="card setup" aria-labelledby="setup-title" id="setup">
+        <h2 className="block-title" id="setup-title">
+          <Trans>Getting ready</Trans>
+        </h2>
+        <p className="meta" id="setup-note">
+          {error === undefined ? (
+            <Trans>Looking at this computer…</Trans>
+          ) : (
+            <Trans>This computer could not be looked at: {error}</Trans>
+          )}
+        </p>
+      </section>
+    );
+  const agent = on.provider.connected.length > 0;
+  const isolated = on.sandbox.available;
+  const states = Object.fromEntries(
+    SETUP_IDS.map((id) => [id, setupState(id, on, setup.task(id))]),
+  ) as Record<SetupId, ReturnType<typeof setupState>>;
+  const { needs, missing, later, done } = sortSetup(states, agent, isolated);
+  const items = (ids: readonly SetupId[]) =>
+    ids.map((id) => (
+      <SetupItem
+        key={id}
+        id={id}
+        on={on}
+        setup={setup}
+        className="step-row"
+        {...(id === "pixi" ? { title: t`Notebooks and scripts` } : {})}
+      />
+    ));
+  const none = agent && isolated && missing.length === 0;
+  const ready = done.length + (agent ? 1 : 0) + (isolated ? 1 : 0);
+  return (
+    <section className="card setup" aria-labelledby="setup-title" id="setup">
+      <h2 className="block-title" id="setup-title">
+        <Trans>Getting ready</Trans>
+      </h2>
+      <p className="meta" id="setup-note">
+        {none ? (
+          <Trans>Everything is ready.</Trans>
+        ) : needs ? (
+          <Trans>Set up what you need, now or later. You can already open a project.</Trans>
+        ) : (
+          <Trans>Optional: add these when you want them.</Trans>
+        )}
+      </p>
+      <ul className="steps" id="missing" hidden={none}>
+        {!agent && (
+          <Row
+            title={t`The agent`}
+            end={
+              <a className="btn btn-sm" href={HREF["settings-providers"]}>
+                <Trans>Connect…</Trans>
+              </a>
+            }
           >
-            <Icon
-              name={step.done ? "check-circle" : "circle-dashed"}
-              size="lg"
-              className="step-ico"
-            />
-            <div className="step-body">
-              <p className="step-title">
-                {step.title}
-                <span className="sr-only">
-                  {step.done ? " (done)" : step.optional ? " (not found)" : " (not done)"}
-                </span>
-              </p>
-              <p className="meta">
-                {step.meta}
-                {step.tag !== undefined && <span className="tag">{step.tag}</span>}
-              </p>
-              {step.action !== undefined && (
-                <button
-                  className="btn btn-sm step-action"
-                  type="button"
-                  aria-disabled="true"
-                  title={unavailableBecause(step.action.because)}
-                >
-                  <Icon name="download" />
-                  {step.action.label}
-                </button>
-              )}
-              {step.setting !== undefined && (
-                <p className="meta step-where">
-                  Change it in{" "}
-                  <a
-                    href={HREF[step.setting.route]}
-                    aria-disabled="true"
-                    title="Open a project first: Settings needs one"
-                    onClick={(e) => e.preventDefault()}
-                  >
-                    {step.setting.label}
-                  </a>
-                </p>
-              )}
-            </div>
-          </li>
-        ))}
+            <p className="meta">
+              <Trans>Connect a model provider, with a key or your account.</Trans>
+            </p>
+          </Row>
+        )}
+        {!isolated && (
+          <Row
+            title={t`Isolation`}
+            end={
+              <a className="btn btn-sm" href={`${HREF["settings-permissions"]}/isolate`}>
+                <Trans>Show how…</Trans>
+              </a>
+            }
+          >
+            <p className="st st-sm is-off">
+              <Icon name="alert" />
+              <Trans>Not available</Trans>
+            </p>
+            <p className="meta">
+              <Trans>
+                The agent's commands cannot run isolated here, so the agent does not run them.
+                Everything else works.
+              </Trans>
+            </p>
+          </Row>
+        )}
+        {items(missing)}
       </ul>
-    </>
+      {later.length > 0 && (
+        <Fold
+          className="is-folded"
+          id="later"
+          label={t`Optional`}
+          end={<span className="meta">{later.length}</span>}
+        >
+          <ul className="steps">{items(later)}</ul>
+        </Fold>
+      )}
+      {ready > 0 && (
+        <Fold
+          className="is-folded"
+          id="done"
+          label={t`Ready`}
+          end={<span className="meta">{ready}</span>}
+        >
+          <ul className="steps">
+            {agent && (
+              <Row title={t`The agent`}>
+                <AgentReady provider={on.provider} />
+              </Row>
+            )}
+            {isolated && (
+              <Row title={t`Isolation`}>
+                <p className="meta">
+                  <Trans>
+                    The agent's commands run isolated. Notebook cells run with your own rights.
+                  </Trans>
+                </p>
+              </Row>
+            )}
+            {items(done)}
+          </ul>
+        </Fold>
+      )}
+      <p className="meta setup-foot">
+        <Trans>
+          You can change all this later in <a href={HREF["settings-models"]}>Settings</a>.
+        </Trans>
+      </p>
+    </section>
   );
 }

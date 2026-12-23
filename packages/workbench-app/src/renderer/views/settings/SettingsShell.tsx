@@ -4,13 +4,16 @@ import { useEvent, useRequest } from "../../bridge/bridge";
 import { HREF, type Route } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
+import { About } from "./About";
 import { Appearance } from "./Appearance";
 import { Latex } from "./Latex";
 import { Models } from "./Models";
 import { Notifications } from "./Notifications";
+import { Permissions } from "./Permissions";
 import { Providers } from "./Providers";
 import { Sources } from "./Sources";
 import { type Scope, SettingsValues } from "./shared";
+import { useSettingsSheet } from "./sheet";
 import { Tools } from "./Tools";
 
 const sections: readonly { route?: Route; label: string; icon: IconName }[] = [
@@ -18,21 +21,25 @@ const sections: readonly { route?: Route; label: string; icon: IconName }[] = [
   { route: "settings-sources", label: "Data sources", icon: "database" },
   { route: "settings-tools", label: "Tools and packages", icon: "hammer" },
   { route: "environments", label: "Environments", icon: "box" },
-  { label: "Permissions and sandbox", icon: "shield-check" },
+  { route: "settings-permissions", label: "Permissions", icon: "shield-check" },
   { route: "settings-latex", label: "Editor and LaTeX", icon: "file-code" },
   { route: "settings-appearance", label: "Appearance", icon: "palette" },
   { route: "settings-notifications", label: "Notifications", icon: "bell" },
-  { label: "About", icon: "info" },
+  { route: "settings-about", label: "About", icon: "info" },
 ];
 export function SettingsShell({
   route,
   projectName,
+  closed = false,
 }: {
   route: Route;
+  /** No project is open: these are the settings of all projects. */
+  closed?: boolean;
   projectName?: string | undefined;
 }) {
+  useSettingsSheet();
   const [search, setSearch] = useState("");
-  const [scope, setScope] = useState<Scope>("project");
+  const [scope, setScope] = useState<Scope>(closed ? "user" : "project");
   const providers = useRequest("providers.list", {});
   // Plugins finish loading after the window opens; their providers arrive as an event.
   useEvent("providers.changed", () => providers.reload());
@@ -116,7 +123,9 @@ export function SettingsShell({
         <SettingsValues scope={scope}>
           {current !== "settings-providers" &&
             current !== "settings-appearance" &&
-            current !== "settings-latex" && (
+            current !== "settings-latex" &&
+            current !== "settings-permissions" &&
+            current !== "settings-about" && (
               <div className="scope-bar">
                 <div className="seg" role="group" aria-label="Scope of these settings">
                   <button
@@ -129,6 +138,8 @@ export function SettingsShell({
                   <button
                     type="button"
                     aria-pressed={scope === "project"}
+                    disabled={closed}
+                    title={closed ? "No project is open" : undefined}
                     onClick={() => setScope("project")}
                   >
                     This project (overrides)
@@ -144,7 +155,7 @@ export function SettingsShell({
             )}
           <div className="set-scroll">
             <div
-              className={`set-col${current === "settings-providers" ? "" : " set-wide"}${current === "settings-latex" ? " lx" : ""}`}
+              className={`set-col${current === "settings-providers" ? "" : " set-wide"}${current === "settings-latex" ? " lx" : ""}${current === "settings-permissions" || current === "settings-about" ? " set-page" : ""}`}
             >
               {current === "settings-models" && <Models onProvidersChanged={providers.reload} />}
               {current === "settings-providers" && <Providers onChanged={providers.reload} />}
@@ -153,6 +164,8 @@ export function SettingsShell({
               {current === "settings-latex" && <Latex />}
               {current === "settings-appearance" && <Appearance />}
               {current === "settings-notifications" && <Notifications />}
+              {current === "settings-permissions" && <Permissions />}
+              {current === "settings-about" && <About />}
             </div>
           </div>
         </SettingsValues>

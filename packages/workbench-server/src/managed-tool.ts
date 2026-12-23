@@ -46,6 +46,8 @@ export interface ToolTask {
   readonly error?: string;
   /** True when the failure was that the host could not be reached at all, as opposed to a transfer that began and broke. */
   readonly offline?: boolean;
+  /** True when what arrived is not the file this version of the application expects (its size or its checksum); it was deleted. */
+  readonly mismatch?: boolean;
   /** The host the download comes from, for the words around a failure. */
   readonly host?: string;
 }
@@ -126,7 +128,7 @@ export const releaseFacts = (version: string, asset: ReleaseAsset | undefined) =
 
 const MAX_REDIRECTS = 5;
 const PROGRESS_INTERVAL_MS = 100;
-const OFFLINE_CODES = new Set([
+const OFFLINE_CODES: ReadonlySet<string> = new Set([
   "ENOTFOUND",
   "EAI_AGAIN",
   "ENETUNREACH",
@@ -138,6 +140,8 @@ const OFFLINE_CODES = new Set([
 
 /** A refusal whose words are for the person: the message is shown as it is. */
 export class Refused extends Error {}
+/** What arrived is not the pinned file: its size or its checksum is another. */
+class Mismatch extends Refused {}
 export const megabytes = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
 export const shown = (name: string) => JSON.stringify(name.slice(0, 80));
 
@@ -150,6 +154,9 @@ function codeOf(error: unknown): string | undefined {
   }
   return undefined;
 }
+
+/** Whether a failure says that the host could not be reached at all: no name, no route or nobody listening. */
+export const isOffline = (error: unknown): boolean => OFFLINE_CODES.has(codeOf(error) ?? "");
 
 /** The bytes in a file or a tree, measured on disk (a symlink counts as itself, never as what it points to). */
 export async function sizeOfTree(path: string): Promise<number> {
@@ -255,7 +262,7 @@ export function createDownloads(options: DownloadsOptions) {
       if (signal.aborted) return void publish(entry, { state: "cancelled" });
       const response = await fetchAsset(wanted.url, signal).catch((error: unknown) => {
         if (error instanceof Refused || signal.aborted) throw error;
-        const offline = OFFLINE_CODES.has(codeOf(error) ?? "");
+        const offline = isOffline(error);
         throw Object.assign(
           new Refused(
             offline
@@ -280,7 +287,7 @@ export function createDownloads(options: DownloadsOptions) {
           if (done) break;
           received += value.length;
           if (received > wanted.bytes)
-            throw new Refused(
+            throw new Mismatch(
               `The download is larger than the ${wanted.bytes} bytes this version of the application expects. Nothing was installed.`,
             );
           hash.update(value);
@@ -312,11 +319,11 @@ export function createDownloads(options: DownloadsOptions) {
       file = undefined;
       // Verified before anything is unpacked.
       if (received !== wanted.bytes)
-        throw new Refused(
+        throw new Mismatch(
           `The download is smaller than the ${wanted.bytes} bytes this version of the application expects (${received}). Nothing was installed.`,
         );
       if (hash.digest("hex") !== wanted.sha256)
-        throw new Refused(
+        throw new Mismatch(
           "The download does not match the checksum this version of the application expects. Nothing was installed.",
         );
       publish(entry, { progress: { done: received, total: wanted.bytes } });
@@ -332,6 +339,7 @@ export function createDownloads(options: DownloadsOptions) {
           error:
             error instanceof Refused ? error.message : safeMessage(error, "the download failed"),
           ...(offline ? { offline: true } : {}),
+          ...(error instanceof Mismatch ? { mismatch: true } : {}),
         });
       }
     } finally {

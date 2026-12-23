@@ -5,8 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { DEFAULT_EMBEDDING_MODEL } from "@kinquiria/harness";
+import { createApplicationServer } from "./application.js";
 import { createCredentialsStore } from "./credentials.js";
-import { probeReadiness } from "./readiness.js";
+import { validateResult } from "./protocol.js";
+import type { StartupReadiness } from "./readiness.js";
 
 /** An empty computer: no program on the PATH, nothing in the folders. */
 async function computer(
@@ -25,20 +27,42 @@ const program = (path: string, text: string) => {
   writeFileSync(path, `#!/bin/sh\necho "${text}"\n`);
   chmodSync(path, 0o755);
 };
-const options = (root: string, env: NodeJS.ProcessEnv) => ({
-  env,
-  home: root,
-  dataDir: join(root, "data"),
-  configDir: join(root, "config"),
-});
+/** The look, as the application answers it with no project open. */
+async function look(root: string, env: NodeJS.ProcessEnv): Promise<StartupReadiness> {
+  const server = createApplicationServer({
+    env,
+    dataDir: join(root, "data"),
+    configDir: join(root, "config"),
+    environments: { env, home: root },
+  });
+  try {
+    const answer = await server.handle({ id: "1", method: "startup.readiness", params: {} });
+    assert.equal(answer.ok, true, JSON.stringify(answer));
+    const { result } = answer as { result: StartupReadiness };
+    assert.deepEqual(validateResult("startup.readiness", result), []);
+    return result;
+  } finally {
+    await server.close();
+  }
+}
 
 test("an empty computer reports nothing found, and the look writes and fetches nothing", async () => {
   await computer(async ({ root, env }) => {
-    const found = await probeReadiness(options(root, env));
+    const found = await look(root, env);
     assert.deepEqual(found.provider, { connected: [] });
     assert.equal(found.pixi.found, false);
     assert.equal(found.tex.found, false);
-    assert.deepEqual(found.model, { name: DEFAULT_EMBEDDING_MODEL, installed: false });
+    assert.deepEqual(found.model, {
+      name: DEFAULT_EMBEDDING_MODEL,
+      installed: false,
+      host: "huggingface.co",
+      bytes: 118_000_000,
+    });
+    // What a download would fetch is said with nothing installed.
+    assert.equal(found.pixi.release?.host, "github.com");
+    assert.equal(found.tex.release?.host, "github.com");
+    assert.equal(found.grammar.installed, false);
+    assert.equal(found.grammar.release?.host, "github.com");
     assert.equal(typeof found.sandbox.available, "boolean");
     // Read-only: no folder was created for the look.
     assert.deepEqual(readdirSync(root).sort(), ["bin"]);
@@ -49,10 +73,11 @@ test("pixi and latexmk on the PATH are found with the version they state", async
   await computer(async ({ root, bin, env }) => {
     program(join(bin, "pixi"), "pixi 0.99.1");
     program(join(bin, "latexmk"), "Latexmk, John Collins, version 4.86");
-    const found = await probeReadiness(options(root, env));
+    const found = await look(root, env);
     assert.equal(found.pixi.found, true);
     assert.equal(found.pixi.version, "0.99.1");
-    assert.equal(found.pixi.path, join(bin, "pixi"));
+    // The person's own copy, not the application's.
+    assert.equal(found.pixi.managed, undefined);
     assert.equal(found.tex.found, true);
     assert.equal(found.tex.tool, "latexmk");
     assert.match(found.tex.version ?? "", /4\.86/);
@@ -65,10 +90,21 @@ test("the Tectonic the application manages is found when nothing else is", async
     const kept = join(root, "data", "tools", "tectonic", "bin");
     mkdirSync(kept, { recursive: true });
     program(join(kept, "tectonic"), "Tectonic 0.15.0");
-    const found = await probeReadiness(options(root, env));
+    const found = await look(root, env);
     assert.equal(found.tex.found, true);
     assert.equal(found.tex.tool, "tectonic");
     assert.equal(found.tex.managed, true);
+  });
+});
+
+test("the pixi the application keeps is found as its own", async () => {
+  await computer(async ({ root, env }) => {
+    const kept = join(root, "data", "tools", "pixi", "bin");
+    mkdirSync(kept, { recursive: true });
+    program(join(kept, "pixi"), "pixi 0.39.0");
+    const found = await look(root, env);
+    assert.equal(found.pixi.version, "0.39.0");
+    assert.equal(found.pixi.managed, true);
   });
 });
 
@@ -78,7 +114,7 @@ test("the search model is installed when its files are on the computer", async (
     mkdirSync(join(model, "onnx"), { recursive: true });
     writeFileSync(join(model, "config.json"), "{}");
     writeFileSync(join(model, "onnx", "model_quantized.onnx"), "x");
-    assert.equal((await probeReadiness(options(root, env))).model.installed, true);
+    assert.equal((await look(root, env)).model.installed, true);
   });
 });
 
@@ -100,10 +136,10 @@ test("a connected provider is named with where its key is kept, never the key", 
       "provider:anthropic",
       { kind: "value", value: key },
     );
-    const found = await probeReadiness(options(root, withKeys));
+    const found = await look(root, withKeys);
     assert.deepEqual(
-      found.provider.connected.map((p) => p.keptIn),
-      ["file"],
+      found.provider.connected.map((p) => p.how),
+      ["key"],
     );
     assert.ok((found.provider.connected[0]?.name ?? "").length > 0);
     assert.equal(JSON.stringify(found).includes(key), false);

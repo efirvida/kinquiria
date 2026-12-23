@@ -546,6 +546,8 @@ test("every method's real response and every emitted event pass the protocol val
         assert.equal(embed.status, "started");
         await exercise("settings.index.embed.cancel", { taskId: embed.taskId });
         await finished(embed.taskId, "embedding");
+        await exercise("startup.readiness", {});
+        await exercise("settings.index.model.remove", {});
         // Every kind of file.read result, and a write the watcher turns into files.changed.
         const root = fixture.projectDir;
         await writeFile(join(root, "table.csv"), "a,b\n1,x\n2,\n");

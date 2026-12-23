@@ -55,6 +55,8 @@ import {
   type WorkbenchResponse,
 } from "@kinquiria/workbench-server/protocol";
 
+import { createApplicationBackend } from "./application-backend.ts";
+
 /** The harness's answer to a migration, as far as the lifecycle reads it (the app has no direct harness dependency). */
 type MigrationOutcome =
   | { ok: true }
@@ -62,10 +64,12 @@ type MigrationOutcome =
   | { ok: false; code: "failed"; message: string; rolledBack: boolean };
 type Project = NonNullable<Methods["project.session"]["result"]["active"]>;
 type Session = Methods["project.session"]["result"];
+type Recent = Session["recent"][number];
+type Holds = NonNullable<Recent["holds"]>;
 type Migration = Methods["project.migration"]["result"];
 interface History {
   version: 1;
-  recent: Project[];
+  recent: Recent[];
   last: Project | null;
 }
 export interface ProjectBackend {
@@ -80,8 +84,9 @@ interface Options {
   start(path: string, signal: AbortSignal): Promise<ProjectBackend>;
   /** An explicit project that main will open through `restore(path)`: the last project is not offered meanwhile. */
   explicit?: boolean;
-  /** What this computer has for the first run, read with no project open (`startup.readiness`). Absent: the method is unknown. */
-  readiness?(): Promise<Methods["startup.readiness"]["result"]>;
+  /** Starts the server that answers with no project open (Welcome, Settings). Absent: every other method says `no_project`. */
+  application?(): Promise<ProjectBackend>;
+  now?(): Date;
 }
 /** Preparations of one open that may be repeated because the project changed under them. */
 const MAX_PREPARE_ATTEMPTS = 3;
@@ -97,13 +102,65 @@ const record = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const keys = (v: Record<string, unknown>, names: string[]) =>
   Object.keys(v).every((key) => names.includes(key));
-const isProject = (v: unknown): v is Project =>
+const isProject = (v: unknown, more: string[] = []): v is Project =>
   record(v) &&
-  keys(v, ["path", "name"]) &&
+  keys(v, ["path", "name", ...more]) &&
   typeof v.path === "string" &&
   isAbsolute(v.path) &&
   resolve(v.path) === v.path &&
   typeof v.name === "string";
+const isCount = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
+const isRecent = (v: unknown): v is Recent => {
+  if (!isProject(v, ["openedAt", "holds"])) return false;
+  const { openedAt, holds } = v as { openedAt?: unknown; holds?: unknown };
+  return (
+    (openedAt === undefined ||
+      (typeof openedAt === "string" && !Number.isNaN(Date.parse(openedAt)))) &&
+    (holds === undefined ||
+      (record(holds) &&
+        keys(holds, ["references", "manuscripts", "notebooks"]) &&
+        isCount(holds.references) &&
+        isCount(holds.manuscripts) &&
+        isCount(holds.notebooks)))
+  );
+};
+/** How long a project that closes is given to say what it holds: the list is a help, never something to wait for. */
+const HOLDS_MS = 2000;
+
+/** What the project holds, for the list of recent projects; `undefined` when it does not say in time. */
+async function holdsOf(backend: ProjectBackend): Promise<Holds | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const ask = async <M extends "library.libraries" | "manuscript.list" | "notebook.list">(
+    method: M,
+  ): Promise<Methods[M]["result"]> => {
+    const answer = await backend.request(method, {});
+    if (validateResult(method, answer).length) throw new Error(`${method}: invalid answer`);
+    return answer as Methods[M]["result"];
+  };
+  try {
+    return await Promise.race([
+      (async () => {
+        const [libraries, manuscripts, notebooks] = await Promise.all([
+          ask("library.libraries"),
+          ask("manuscript.list"),
+          ask("notebook.list"),
+        ]);
+        return {
+          references: libraries.path.reduce((sum, library) => sum + (library.sourceCount ?? 0), 0),
+          manuscripts: manuscripts.files.length,
+          notebooks: notebooks.notebooks.length,
+        };
+      })(),
+      new Promise<undefined>((done) => {
+        timer = setTimeout(() => done(undefined), HOLDS_MS);
+      }),
+    ]);
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function readHistory(path: string): History {
   if (!existsSync(path)) return { version: 1, recent: [], last: null };
@@ -114,7 +171,7 @@ function readHistory(path: string): History {
       !keys(value, ["version", "recent", "last"]) ||
       value.version !== 1 ||
       !Array.isArray(value.recent) ||
-      !value.recent.every(isProject) ||
+      !value.recent.every(isRecent) ||
       new Set(value.recent.map((p) => p.path)).size !== value.recent.length ||
       !(value.last === null || isProject(value.last))
     )
@@ -216,6 +273,7 @@ export function createProjectLifecycle(options: Options) {
     last: explicitOpening && !active ? null : history.last,
     error,
     ...(prepared ? { prepared } : {}),
+    home: homedir(),
   });
   const emit = (event: WorkbenchEvent) => {
     for (const listener of [...listeners]) {
@@ -227,6 +285,14 @@ export function createProjectLifecycle(options: Options) {
     }
   };
   const changed = () => emit({ event: "project.changed", data: session() });
+  const application =
+    options.application === undefined
+      ? undefined
+      : createApplicationBackend({
+          start: options.application,
+          emit,
+          replaced: () => backend !== undefined,
+        });
   const writable = () => {
     if (historyError) throw new ProjectError("invalid_history", historyError);
     // A history file damaged by another writer is never silently replaced by our cached state.
@@ -389,11 +455,19 @@ export function createProjectLifecycle(options: Options) {
       const updated: History = {
         version: 1,
         last: project,
-        recent: [project, ...history.recent.filter((p) => p.path !== canonical)],
+        recent: [
+          {
+            ...history.recent.find((p) => p.path === canonical),
+            ...project,
+            openedAt: (options.now?.() ?? new Date()).toISOString(),
+          },
+          ...history.recent.filter((p) => p.path !== canonical),
+        ],
       };
       // Disk commit precedes the no-await in-memory handover. Failure retains the old backend.
       writeHistory(options.history, updated);
       const previous = backend;
+      const left = active;
       // The candidate has committed: cancellation must not abort the now-active server while
       // the previous server is still flushing. Queued opens still wait for that flush.
       if (candidate?.signal === signal) candidate = undefined;
@@ -411,7 +485,9 @@ export function createProjectLifecycle(options: Options) {
       next = undefined;
       // Announce the switch at once: the renderer cache must not serve the old project while it closes.
       changed();
+      application?.retire();
       try {
+        await remember(left, previous);
         await previous?.close();
       } catch (failure) {
         error = `Previous project shutdown failed: ${(failure as Error).message}`;
@@ -423,6 +499,24 @@ export function createProjectLifecycle(options: Options) {
       await next?.close();
       // A descriptor this call wrote must not outlive an open that did not commit.
       if (!committed) restoreDescriptor(descriptor, prior);
+    }
+  }
+
+  /** Writes down what a project holds as it is left, for the list of recent projects. Nothing is lost when it cannot. */
+  async function remember(project: Project | null, from: ProjectBackend | undefined) {
+    if (!project || !from) return;
+    const holds = await holdsOf(from);
+    if (holds === undefined || !history.recent.some((p) => p.path === project.path)) return;
+    try {
+      const updated = {
+        ...history,
+        recent: history.recent.map((p) => (p.path === project.path ? { ...p, holds } : p)),
+      };
+      writable();
+      writeHistory(options.history, updated);
+      history = updated;
+    } catch {
+      /* The list keeps what it had. */
     }
   }
 
@@ -448,14 +542,10 @@ export function createProjectLifecycle(options: Options) {
   async function host(
     method: string,
     params: Record<string, string>,
-  ): Promise<Session | Migration | Methods["startup.readiness"]["result"]> {
+  ): Promise<Session | Migration> {
     switch (method) {
       case "project.session":
         return session();
-      case "startup.readiness":
-        if (options.readiness === undefined)
-          throw new ProjectError("unknown_method", `unknown method: ${method}`);
-        return options.readiness();
       case "project.cancel":
         generation++;
         candidate?.abort();
@@ -535,6 +625,26 @@ export function createProjectLifecycle(options: Options) {
         throw new ProjectError("unknown_method", `unknown method: ${method}`);
     }
   }
+
+  /** The open project's server answers; with none open, or for a download it still runs, the application's does. */
+  async function relay(method: string, params: unknown): Promise<unknown> {
+    if (!backend || application?.owns(method, params)) {
+      if (!application) throw new ProjectError("no_project", "Open or create a project first");
+      return application.request(method, params);
+    }
+    const signal = activeRequests.signal;
+    try {
+      const result = await abortable(backend.request(method, params), signal);
+      const kept = method === "tasks.list" ? (application?.tasks() ?? []) : [];
+      return kept.length === 0
+        ? result
+        : { tasks: [...(result as Methods["tasks.list"]["result"]).tasks, ...kept] };
+    } catch (failure) {
+      if (signal.aborted) throw new ProjectError("project_changed", "The active project changed");
+      throw failure;
+    }
+  }
+
   return {
     async handle(message: unknown): Promise<WorkbenchResponse> {
       const parsed = parseRequest(message);
@@ -553,15 +663,7 @@ export function createProjectLifecycle(options: Options) {
           if (problem !== undefined) throw new ProjectError("invalid_params", problem);
           result = await host(method, params as Record<string, string>);
         } else {
-          if (!backend) throw new ProjectError("no_project", "Open or create a project first");
-          const signal = activeRequests.signal;
-          try {
-            result = await abortable(backend.request(method, params), signal);
-          } catch (failure) {
-            if (signal.aborted)
-              throw new ProjectError("project_changed", "The active project changed");
-            throw failure;
-          }
+          result = await relay(method, params);
         }
         return { id, ok: true, result };
       } catch (failure) {
@@ -605,6 +707,8 @@ export function createProjectLifecycle(options: Options) {
       activeRequests.abort();
       stop?.();
       await queue;
+      await application?.close();
+      await remember(active, backend);
       await backend?.close();
       backend = undefined;
       listeners.clear();

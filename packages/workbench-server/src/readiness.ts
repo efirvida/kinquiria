@@ -1,100 +1,95 @@
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
 import { RuntimeSandbox } from "@kinquiria/compute";
-import { appConfigHome, appDataHome, credentialsFile } from "@kinquiria/harness";
-import { createCredentialsStore } from "./credentials.js";
-import { transformersSupport } from "./embedding-tasks.js";
-import { findPixi, run } from "./environments.js";
-import { detectLatex } from "./latex-environment.js";
-import { systemToolchain } from "./manuscript-build.js";
+import { EMBEDDING_MODEL_SOURCE, type EmbeddingSupport } from "./embedding-tasks.js";
+import type { Environments } from "./environments.js";
+import type { createToolchainReport } from "./latex-environment.js";
+import type { LtexTool } from "./ltex-tool.js";
 import type { Methods } from "./methods.js";
-import { defaultCatalog } from "./provider-catalog.js";
-import { createProvidersService } from "./providers.js";
-import { createTectonicTool } from "./tectonic-tool.js";
+import type { PixiTool } from "./pixi-tool.js";
+import type { createProvidersService } from "./providers.js";
 
 export type StartupReadiness = Methods["startup.readiness"]["result"];
 
-export interface ReadinessOptions {
-  readonly env?: NodeJS.ProcessEnv;
-  /** The folders the project servers use (see `createWorkbenchServer`); default: the operating system's. */
-  readonly dataDir?: string;
-  readonly configDir?: string;
-  readonly home?: string;
-}
+/** How long the look waits for the plugins to say which providers they bring; the rest is known at once. */
+const PLUGINS_MS = 5000;
+
+const HOW = {
+  subscription: "account",
+  api_key: "key",
+  local: "address",
+  compatible: "address",
+} as const;
 
 /**
- * The first-run checklist of the Welcome screen, answered with no project open (ADR-0066 s.5, T2.4's reading half).
- * It only looks: files and folders are read, the programs found are asked `--version`, and nothing is written,
- * downloaded or sent. The fetches themselves (pixi, Tectonic, the search model) are the project server's, behind
- * the person's confirmation.
+ * What this computer has to work with (ADR-0066 s.5, T2.4's reading half). It only looks: files and folders are read, the
+ * programs found are asked `--version`, and nothing is written, downloaded or sent.
  */
-export async function probeReadiness(options: ReadinessOptions = {}): Promise<StartupReadiness> {
-  const env = options.env ?? process.env;
-  const dataDir = options.dataDir ?? appDataHome(env, options.home);
-  const configDir = options.configDir ?? appConfigHome(env, options.home);
-  const credentialsPath = credentialsFile(env, configDir);
-  const catalog = () => defaultCatalog;
-  const credentials = createCredentialsStore(credentialsPath, env, () =>
-    catalog().map((c) => c.id),
-  );
-  const providers = createProvidersService({
-    path: join(configDir, "providers.json"),
-    credentials,
-    catalog,
-    plugins: () => [],
-    subscriptionsPath: join(dirname(credentialsPath), "subscriptions.json"),
-  });
-  const pixi = findPixi({
-    env,
-    home: options.home ?? homedir(),
-    platform: process.platform,
-    exec: run,
-  });
-  const latex = detectLatex(systemToolchain(env));
-  const tectonic = createTectonicTool({ home: join(dataDir, "tools", "tectonic"), env }).status();
-  const sandbox = new RuntimeSandbox().available().catch(() => false);
-  const support = transformersSupport(env, dataDir);
-
-  const [foundPixi, foundLatex, managed, sandboxed] = await Promise.all([
-    pixi,
-    latex,
-    tectonic,
-    sandbox,
+export async function readReadiness(services: {
+  /** Settles once the providers that plugins bring are known. */
+  readonly connected: Promise<unknown>;
+  readonly providers: Pick<ReturnType<typeof createProvidersService>, "list">;
+  readonly environments: Pick<Environments, "locatePixi">;
+  readonly pixi: Pick<PixiTool, "release">;
+  readonly toolchain: ReturnType<typeof createToolchainReport>;
+  readonly ltex: Pick<LtexTool, "status">;
+  readonly embedding: Pick<EmbeddingSupport, "model" | "installed">;
+}): Promise<StartupReadiness> {
+  let timer: NodeJS.Timeout | undefined;
+  const pluginsKnown = Promise.race([
+    services.connected,
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, PLUGINS_MS);
+    }),
+  ]).finally(() => clearTimeout(timer));
+  const [pixi, latex, ltex, sandbox] = await Promise.all([
+    services.environments.locatePixi(),
+    services.toolchain({ refresh: true }),
+    services.ltex.status(),
+    new RuntimeSandbox().available().catch(() => false),
+    pluginsKnown,
   ]);
-  const connected = providers
-    .list()
-    .providers.filter((provider) => provider.status === "Connected")
-    .map((provider) => ({
-      name: provider.name,
-      keptIn:
-        provider.credential.source === "stored"
-          ? ("file" as const)
-          : provider.credential.source === "environment"
-            ? ("environment" as const)
-            : ("none" as const),
-    }));
-  const route = foundLatex.route;
-  const fromManaged = route === undefined && managed.installed && managed.path !== undefined;
-  const tool = route?.tool ?? (fromManaged ? "tectonic" : undefined);
-  const first = [...foundLatex.engines, ...foundLatex.drivers].find((t) => t.name === tool);
-  const version = fromManaged ? managed.version : first?.version;
+  const { route, managed } = latex;
+  const version =
+    managed?.inUse === true
+      ? managed.version
+      : [...latex.engines, ...latex.drivers].find((tool) => tool.name === route?.tool)?.version;
+  const given = <K extends string, V>(key: K, value: V | undefined) =>
+    (value === undefined ? {} : { [key]: value }) as { [P in K]?: V };
   return {
-    provider: { connected },
+    provider: {
+      connected: services.providers
+        .list()
+        .providers.filter((provider) => provider.status === "Connected")
+        .map((provider) => ({ name: provider.name, how: HOW[provider.authMethod] })),
+    },
+    sandbox: { available: sandbox },
     pixi: {
-      found: foundPixi.found,
-      ...(foundPixi.path === undefined ? {} : { path: foundPixi.path }),
-      ...(foundPixi.version === undefined ? {} : { version: foundPixi.version }),
+      found: pixi.found,
+      ...given("version", pixi.version),
+      ...(pixi.managed === true ? { managed: true } : {}),
+      ...services.pixi.release(),
     },
-    sandbox: { available: sandboxed },
     tex: {
-      found: tool !== undefined,
-      ...(tool === undefined ? {} : { tool }),
-      ...(version === undefined ? {} : { version }),
-      ...(fromManaged ? { managed: true } : {}),
-      ...(foundLatex.distribution === undefined
-        ? {}
-        : { distribution: foundLatex.distribution.name }),
+      found: route !== undefined,
+      ...given("tool", route?.tool),
+      ...given("version", version),
+      ...(managed?.inUse === true ? { managed: true } : {}),
+      ...given(
+        "distribution",
+        latex.distribution === undefined
+          ? undefined
+          : [latex.distribution.name, latex.distribution.year].filter(Boolean).join(" "),
+      ),
+      ...given("release", managed?.release),
     },
-    model: { name: support.model, installed: support.installed() },
+    grammar: {
+      installed: ltex.installed,
+      ...given("version", ltex.version),
+      ...given("release", ltex.release),
+    },
+    model: {
+      name: services.embedding.model,
+      installed: services.embedding.installed(),
+      ...EMBEDDING_MODEL_SOURCE,
+    },
   };
 }

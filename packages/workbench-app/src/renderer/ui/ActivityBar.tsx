@@ -59,14 +59,33 @@ const SETTINGS: Entry = {
     "settings-latex",
     "settings-appearance",
     "settings-notifications",
+    "settings-permissions",
+    "settings-about",
   ],
 };
 
-function Item({ entry, route }: { entry: Entry; route: Route }) {
-  const { i18n } = useLingui();
+function Item({ entry, route, closed }: { entry: Entry; route: Route; closed?: boolean }) {
+  const { i18n, t } = useLingui();
   const panels = usePanels();
   const current = (entry.active ?? [entry.route]).includes(route);
   const label = i18n._(entry.label);
+  if (closed)
+    return (
+      // biome-ignore lint/a11y/useValidAnchor: a place that cannot open now keeps its role and says why.
+      <a
+        className="act"
+        role="link"
+        tabIndex={0}
+        aria-disabled="true"
+        aria-label={label}
+        title={t`${label}: open a project first`}
+      >
+        <Icon name={entry.icon} size="lg" />
+        <span className="act-name" aria-hidden="true">
+          {label}
+        </span>
+      </a>
+    );
   return (
     <a
       className="act"
@@ -90,14 +109,15 @@ function Item({ entry, route }: { entry: Entry; route: Route }) {
   );
 }
 
-export function ActivityBar({ route }: { route: Route }) {
+/** `closed`: no project is open, so only Settings can be shown (it was opened from Welcome). */
+export function ActivityBar({ route, closed = false }: { route: Route; closed?: boolean }) {
   const { t } = useLingui();
   // Icons only, unless the person asks for the names in Settings > Appearance (ADR-0075 decision 4).
   const names = useSyncExternalStore(subscribeAppearance, () => getAppearance().sideNames);
   return (
     <nav className={`activitybar${names ? " has-labels" : ""}`} aria-label={t`Activities`}>
       {ENTRIES.map((entry) => (
-        <Item key={entry.route} entry={entry} route={route} />
+        <Item key={entry.route} entry={entry} route={route} closed={closed} />
       ))}
       <span className="spacer" />
       <Item entry={SETTINGS} route={route} />
