@@ -74,14 +74,17 @@ const selection = {
 const countRow = object({ key: str(), count: int() }, { label: str() });
 const table = object({ rows: array(countRow), counted: int(), missing: int(), note: str() });
 const dateRange = nullable(object({ from: str(), to: str() }));
-const cited = object({
-  sourceId: str(),
-  qualifiedRef: nonEmpty(),
-  title: str(),
-  count: int(),
-  asOf: str(),
-  descriptorId: str(),
-});
+const cited = object(
+  {
+    sourceId: str(),
+    qualifiedRef: nonEmpty(),
+    title: str(),
+    count: int(),
+    asOf: str(),
+    descriptorId: str(),
+  },
+  { year: int() },
+);
 const citation = nullable(
   object({ provider: str(), count: int(), asOf: str(), descriptorId: str() }),
 );
@@ -229,7 +232,7 @@ const projectCited = object(
     asOf: str(),
     descriptorId: str(),
   },
-  { libraryId: str(), duplicateSources: array(projectDuplicate) },
+  { year: int(), libraryId: str(), duplicateSources: array(projectDuplicate) },
 );
 const projectAttribution = object(
   { kind: oneOf(["winner", "duplicate"]), libraryId: str(), sourceId: str(), qualifiedRef: str() },
@@ -306,7 +309,18 @@ const projectWorksResult = object({
 });
 const projectNetworkItem = object(
   { id: str(), label: str(), weight: num() },
-  { cluster: int(), x: num(), y: num(), libraryId: str(), sourceId: str(), qualifiedRef: str() },
+  {
+    /** The group its links put it in, from 1; only on the items to draw. */
+    cluster: int(),
+    x: num(),
+    y: num(),
+    libraryId: str(),
+    sourceId: str(),
+    qualifiedRef: str(),
+    /** Over the works behind the item that state one; only on the items to draw. */
+    meanYear: num(),
+    meanCitations: num(),
+  },
 );
 const projectNetworkBody = object(
   {
@@ -346,6 +360,18 @@ const projectNetworkResult = object({
   omittedLibraries: array(object({ libraryId: str(), reason: str() })),
   attribution: array(projectAttribution),
 });
+/** What the items of a network can be depends on its kind. */
+const networkEntity = (p: { readonly kind: string; readonly entity?: string }) => {
+  const allowed =
+    p.kind === "coauthorship"
+      ? ["author", "organisation", "country"]
+      : p.kind === "keyword-cooccurrence"
+        ? []
+        : ["document", "source", "author"];
+  return p.entity === undefined || allowed.includes(p.entity)
+    ? undefined
+    : "entity: not applicable to this network kind";
+};
 export const BIBLIOMETRIC_METHODS = {
   "project.bibliometrics": { params: checked(projectSelection), result: projectSummaryResult },
   "project.bibliometrics.works": {
@@ -357,17 +383,13 @@ export const BIBLIOMETRIC_METHODS = {
     result: projectWorksResult,
   },
   "project.network": {
-    params: checked(projectNetworkParams, (p) => {
-      const allowed =
-        p.kind === "coauthorship"
-          ? ["author", "organisation", "country"]
-          : p.kind === "keyword-cooccurrence"
-            ? []
-            : ["document", "source", "author"];
-      if (p.entity !== undefined && !allowed.includes(p.entity))
-        return "entity: not applicable to this network kind";
-    }),
+    params: checked(projectNetworkParams, networkEntity),
     result: projectNetworkResult,
+  },
+  /** The whole network as a VOSviewer JSON file; its description carries the counting, the limits and the works counted. */
+  "project.network.vosviewer": {
+    params: checked(projectNetworkParams, networkEntity),
+    result: object({ text: nonEmpty() }),
   },
   "library.bibliometrics": {
     params: checked(summaryParams),
@@ -444,16 +466,7 @@ export const BIBLIOMETRIC_METHODS = {
     }),
   },
   "library.network": {
-    params: checked(networkParams, (p) => {
-      if (p.entity === undefined) return;
-      const allowed =
-        p.kind === "coauthorship"
-          ? ["author", "organisation", "country"]
-          : p.kind === "keyword-cooccurrence"
-            ? []
-            : ["document", "source", "author"];
-      return allowed.includes(p.entity) ? undefined : "entity: not applicable to this network kind";
-    }),
+    params: checked(networkParams, networkEntity),
     result: object({
       libraryId: str(),
       invalidRecords: int(),

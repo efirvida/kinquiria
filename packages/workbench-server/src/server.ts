@@ -908,6 +908,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "project.bibliometrics": (params) => library.projectBibliometrics(params),
     "project.bibliometrics.works": (params) => library.projectBibliometricWorks(params),
     "project.network": (params) => library.projectNetwork(params),
+    "project.network.vosviewer": (params) => library.projectNetworkVOSviewer(params),
     "library.bibliometrics": (params) => library.bibliometrics(params),
     "library.bibliometrics.works": (params) => library.bibliometricWorks(params),
     "library.network": (params) => library.network(params),

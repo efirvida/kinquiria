@@ -1099,6 +1099,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     projectBibliometrics: analytics.projectSummary,
     projectBibliometricWorks: analytics.projectWorks,
     projectNetwork: analytics.projectNetwork,
+    projectNetworkVOSviewer: analytics.projectNetworkVOSviewer,
     /**
      * What the manuscript build cites against: the citation keys of every source of the project's libraries, and
      * where each source is (its library's folder and its id there). The key only finds the source; the reference is

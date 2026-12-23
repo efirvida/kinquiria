@@ -99,6 +99,7 @@ const readCalls: Calls = [
   ["project.bibliometrics", {}],
   ["project.bibliometrics.works", { limit: 5 }],
   ["project.network", { kind: "cocitation" }],
+  ["project.network.vosviewer", { kind: "cocitation" }],
   ["library.bibliometrics", { libraryId: "thesis" }],
   ["library.bibliometrics.works", { libraryId: "thesis", limit: 5 }],
   ["library.network", { libraryId: "thesis", kind: "cocitation" }],
