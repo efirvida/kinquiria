@@ -277,12 +277,12 @@ test("save does not create a notebook and does not follow the path out of the pr
     assert.deepEqual(readdirSync(abs(h, "analysis")), ["coupons.ipynb"]);
   }));
 
-test("create makes untitled.ipynb with one empty code cell, announces it, and the next is untitled-2", () =>
+test("create makes Untitled.ipynb with one empty code cell, announces it, and the next is Untitled-2", () =>
   withHarness(async (h) => {
     const first = await h.call("notebook.create", {});
-    assert.equal(first.path, "analysis/untitled.ipynb");
-    assert.equal(first.revision, revisionOf(read(h, "analysis/untitled.ipynb")));
-    const notebook = parseNotebook(read(h, "analysis/untitled.ipynb"));
+    assert.equal(first.path, "analysis/Untitled.ipynb");
+    assert.equal(first.revision, revisionOf(read(h, "analysis/Untitled.ipynb")));
+    const notebook = parseNotebook(read(h, "analysis/Untitled.ipynb"));
     assert.equal(notebook.nbformat, 4);
     assert.equal(notebook.nbformat_minor, 5);
     assert.deepEqual(notebook.metadata, {
@@ -299,29 +299,29 @@ test("create makes untitled.ipynb with one empty code cell, announces it, and th
     assert.deepEqual(eventsOf(h, "notebook.changed"), [
       {
         event: "notebook.changed",
-        data: { path: "analysis/untitled.ipynb", revision: first.revision },
+        data: { path: "analysis/Untitled.ipynb", revision: first.revision },
       },
     ]);
     const second = await h.call("notebook.create", {});
-    assert.equal(second.path, "analysis/untitled-2.ipynb");
+    assert.equal(second.path, "analysis/Untitled-2.ipynb");
     assert.equal((await h.call("notebook.read", { path: second.path })).revision, second.revision);
     const listed = (await h.call("notebook.list", {})).notebooks.map((row) => row.path);
     assert.deepEqual(listed, [
+      "analysis/Untitled-2.ipynb",
+      "analysis/Untitled.ipynb",
       "analysis/coupons.ipynb",
-      "analysis/untitled-2.ipynb",
-      "analysis/untitled.ipynb",
     ]);
   }));
 
 test("create never overwrites a file that exists, and two at once make two files", () =>
   withHarness(async (h) => {
-    await writeFile(abs(h, "analysis/untitled.ipynb"), "mine");
+    await writeFile(abs(h, "analysis/Untitled.ipynb"), "mine");
     const both = await Promise.all([h.call("notebook.create", {}), h.call("notebook.create", {})]);
     assert.deepEqual(both.map((made) => made.path).sort(), [
-      "analysis/untitled-2.ipynb",
-      "analysis/untitled-3.ipynb",
+      "analysis/Untitled-2.ipynb",
+      "analysis/Untitled-3.ipynb",
     ]);
-    assert.equal(read(h, "analysis/untitled.ipynb"), "mine");
+    assert.equal(read(h, "analysis/Untitled.ipynb"), "mine");
   }));
 
 test("create reports a file-system failure as a refusal and leaves nothing behind", () =>
@@ -351,8 +351,8 @@ test("notebooks are found by type in any folder; a new one goes where the projec
       "schema: kinquiria.project/1\nproject:\n  title: P\nlocations:\n  notebooks:\n    path: runs/new\n",
     );
     const made = await h.call("notebook.create", {});
-    assert.equal(made.path, "runs/new/untitled.ipynb");
-    assert.deepEqual(await listed(), [NB, "runs/new/untitled.ipynb", "work/exp1/fit.ipynb"]);
+    assert.equal(made.path, "runs/new/Untitled.ipynb");
+    assert.deepEqual(await listed(), [NB, "runs/new/Untitled.ipynb", "work/exp1/fit.ipynb"]);
   }));
 
 test("an empty project lists nothing and has no folder but its own until something is created", async () => {
@@ -368,7 +368,7 @@ test("an empty project lists nothing and has no folder but its own until somethi
     assert.deepEqual(await service.list(), { notebooks: [] });
     assert.deepEqual(readdirSync(dir), [layoutRelative("applicationFolder")]);
     const made = await service.create();
-    assert.equal(made.path, "analysis/untitled.ipynb");
+    assert.equal(made.path, "analysis/Untitled.ipynb");
     assert.deepEqual(
       readdirSync(dir).sort(),
       [layoutRelative("applicationFolder"), "analysis"].sort(),

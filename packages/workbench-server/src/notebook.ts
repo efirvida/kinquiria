@@ -97,6 +97,8 @@ export interface KernelProcess {
   /** When the variables it holds began: its start, or its last restart. */
   readonly startedAt?: string;
   /** It stopped by itself because nobody used it, after this long (ADR-0053 decision 1). */
+  /** A process ran and there is none now; false before the first one. */
+  readonly ended?: boolean;
   readonly stopped?: { readonly why: "idle"; readonly afterSeconds: number };
 }
 export interface VariableRow {
@@ -204,7 +206,7 @@ export const NO_KERNEL_REASON = "no managed environment or Jupyter server in thi
 
 // Stored outputs can hold images: a notebook is allowed to be larger than a map.
 const MAX_NOTEBOOK_BYTES = 32 * 1024 * 1024;
-/** Names tried for a new notebook (`untitled.ipynb`, `untitled-2.ipynb`, ...). */
+/** Names tried for a new notebook (`Untitled.ipynb`, `Untitled-2.ipynb`, ...). */
 const MAX_UNTITLED = 1000;
 
 type RunStatus = Events["notebook.run.done"]["status"];
@@ -569,6 +571,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
           : { running: false }
         : {
             running: process.running,
+            ...(process.ended === true ? { ended: true } : {}),
             ...(process.startedAt === undefined ? {} : { startedAt: process.startedAt }),
             ...(process.stopped === undefined
               ? {}
@@ -599,7 +602,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
   }
 
   /**
-   * A new notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`; ADR-0067 d.5): `untitled.ipynb`, else `untitled-2.ipynb`, and so on. Each
+   * A new notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`; ADR-0067 d.5): `Untitled.ipynb`, else `Untitled-2.ipynb`, and so on. Each
    * name is tried with the exclusive flag, so a file that exists (or appears meanwhile) is never
    * overwritten: the next name is taken instead.
    */
@@ -610,7 +613,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
         const folder = defaultFolder(options.projectDir, "notebooks");
         for (let number = 1; number <= MAX_UNTITLED + 1; number++) {
           const { target, rel } = confine(
-            `${folder}/${number === 1 ? "untitled.ipynb" : `untitled-${number}.ipynb`}`,
+            `${folder}/${number === 1 ? "Untitled.ipynb" : `Untitled-${number}.ipynb`}`,
           );
           await mkdir(dirname(target), { recursive: true }).catch(() => {
             throw new MethodError("rejected", "the notebook could not be created");

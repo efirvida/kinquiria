@@ -300,6 +300,8 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
   /** When the namespace the cells share began, and why there is none after a stop that somebody should hear about. */
   let startedAt: string | undefined;
   let stopped: KernelProcess["stopped"];
+  /** A process has been ready at least once. */
+  let ran = false;
 
   const disarm = (): void => {
     if (idle !== undefined) clearTimeout(idle);
@@ -465,6 +467,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     }
     if (ready !== undefined) {
       current.isReady = true;
+      ran = true;
       current.kernelPid = ready.kernelPid;
       startedAt = new Date().toISOString();
       options.onProcess?.();
@@ -869,6 +872,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       running: session?.isReady === true,
       ...(startedAt === undefined ? {} : { startedAt }),
       ...(stopped === undefined ? {} : { stopped }),
+      ...(ran && session === undefined ? { ended: true } : {}),
     }),
     shutdown() {
       stopped = undefined;

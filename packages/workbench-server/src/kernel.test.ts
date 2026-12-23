@@ -449,7 +449,7 @@ describe("python kernel: what is known of its process", () => {
     assert.equal(live?.running, true);
     assert.match(live?.startedAt ?? "", /^\d{4}-/);
     await new Promise((resolve) => setTimeout(resolve, 900));
-    const stopped = { running: false, stopped: { why: "idle", afterSeconds: 0.3 } };
+    const stopped = { running: false, ended: true, stopped: { why: "idle", afterSeconds: 0.3 } };
     assert.deepEqual(kernel.process?.(), stopped);
     assert.deepEqual(heard, [live, stopped], "told once for the start and once for the stop");
     await collect(kernel, "x = 1");
@@ -461,7 +461,7 @@ describe("python kernel: what is known of its process", () => {
     assert.equal(kernel.shutdown?.(), false);
     await collect(kernel, "x = 1");
     assert.equal(kernel.shutdown?.(), true);
-    assert.deepEqual(kernel.process?.(), { running: false });
+    assert.deepEqual(kernel.process?.(), { running: false, ended: true });
   });
 
   it("answers what the name at the cursor is, and that it knows nothing of another", async () => {

@@ -2347,10 +2347,11 @@ export const METHODS = {
           sandboxed: bool(),
           needsEnvironment: bool(),
           // Its process: whether there is one, since when, and that the last one stopped by itself after this long
-          // without use (ADR-0053 decision 1). Absent when the kernel cannot say.
+          // without use; `ended` says that one ran and there is none now (ADR-0053 decision 1). Absent when the kernel cannot say.
           running: bool(),
           startedAt: str(),
           stoppedAfterSeconds: num(),
+          ended: bool(),
           idleSeconds: num(),
         },
       ),
