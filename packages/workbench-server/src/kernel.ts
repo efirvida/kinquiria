@@ -542,7 +542,9 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
         yield* notReady;
         return;
       }
-      current.child.stdin.write(`${JSON.stringify({ id, code: source })}\n`);
+      current.child.stdin.write(
+        `${JSON.stringify({ id, code: source, ...(hooks?.script === undefined ? {} : { script: hooks.script }) })}\n`,
+      );
 
       // A single pending read: a line is never asked for twice, so none is lost to an abandoned wait.
       let pending: Promise<string> | undefined;

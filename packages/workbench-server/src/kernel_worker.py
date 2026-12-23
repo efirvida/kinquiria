@@ -5,7 +5,8 @@ One process for the notebook's lifetime. It starts the environment's ipykernel w
 `jupyter_client` and speaks a line protocol with the node side on its own pipes:
 
   requests (one JSON object per line on standard input)
-    {"id", "code"}                       run a cell
+    {"id", "code", "script"?}            run a cell; `script` ({"path", "whole", "args", "folder"}) says the code is a
+                                         file's, or with "whole" that the file runs from disk instead of the code
     {"id", "op": "complete", "code", "pos"}
     {"id", "op": "help", "code", "pos"}  what the name at the cursor is (Shift+Tab)
     {"id", "op": "variables"}
@@ -209,6 +210,7 @@ import os
 import site
 import sysconfig
 from datetime import datetime, timezone
+from IPython import get_ipython
 
 MAX_FILES = 100
 WRITES = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
@@ -269,6 +271,30 @@ def files_setup(root):
     folders += list(sysconfig.get_paths().values())
     SKIPPED = tuple({os.path.realpath(folder) for folder in folders if folder})
     sys.addaudithook(audit)
+
+
+# --- a script's code (ADR-0073) -------------------------------------------------------------------------------
+# A file, or some lines of it, runs in the person's own namespace, with what Python gives a program: its folder first
+# on the search path, `sys.argv`, `__file__`, and the folder it runs in. The traceback names the file and its own line.
+
+SCRIPT = {"folder": None}
+
+
+def script_begin(path, args, folder):
+    """Called before the code of a script: where it runs and what it sees of itself."""
+    target = os.path.join(ROOT, path)
+    os.chdir(os.path.join(ROOT, folder) if folder else ROOT)
+    if SCRIPT["folder"] in sys.path:
+        sys.path.remove(SCRIPT["folder"])
+    SCRIPT["folder"] = os.path.dirname(target)
+    sys.path.insert(0, SCRIPT["folder"])
+    sys.argv = [target] + list(args)
+    get_ipython().user_ns["__file__"] = target
+
+
+def script_run(path):
+    """The whole file, from disk. IPython shows its error as a cell's: the message, and the traceback from the file's own line."""
+    get_ipython().safe_execfile(os.path.join(ROOT, path), get_ipython().user_ns)
 
 
 def files_begin():
@@ -603,7 +629,17 @@ class Bridge:
             if isinstance(count, int):
                 cell.execution_count = count
 
-    def execute(self, identifier, code):
+    def begin_script(self, script):
+        """Say to the kernel which file the code is of; the message when the folder it asks for cannot be entered."""
+        if not self.install_helper():
+            return "the kernel did not answer"
+        call = f"__import__('_kinquiria_inspect').script_begin({script['path']!r}, {script['args']!r}, {script['folder']!r})"
+        content = self.request(lambda: self.kc.execute(call, silent=True, store_history=False))
+        if content and content.get("status") == "ok":
+            return None
+        return (content or {}).get("evalue") or "the kernel did not answer"
+
+    def execute(self, identifier, code, script=None):
         try:
             self.ensure()
         except Exception as exc:  # noqa: BLE001
@@ -611,6 +647,14 @@ class Bridge:
         INTERRUPT.clear()
         cell = Cell(None)
         self.current = cell
+        if script is not None:
+            problem = self.begin_script(script)
+            if problem is not None:
+                failure = error_of("KernelError", "the script could not start: " + problem)
+                reply({"id": identifier, "event": "output", "output": {"output_type": "error", "ename": failure["ename"], "evalue": failure["evalue"], "traceback": []}})
+                return self.finish(identifier, cell, failure, 0.0, cpu_seconds(self.pid()))
+            if script["whole"]:
+                code = f"__import__('_kinquiria_inspect').script_run({script['path']!r})"
         self.begin_files()
         pid = self.pid()
         cpu_before = cpu_seconds(pid)
@@ -780,7 +824,15 @@ def handle(line, bridge):
     if not isinstance(code, str):
         reply(protocol_error(identifier, "code must be a string"))
         return
-    reply(bridge.execute(identifier, code))
+    script = request.get("script")
+    if script is not None:
+        script = {
+            "path": str(script.get("path", "")),
+            "whole": script.get("whole") is True,
+            "args": [str(arg) for arg in script.get("args") or []],
+            "folder": str(script.get("folder") or ""),
+        }
+    reply(bridge.execute(identifier, code, script))
 
 
 def main():
