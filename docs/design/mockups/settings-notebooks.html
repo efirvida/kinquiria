@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Notebooks and environments — Settings</title>
+<script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="notifications.css">
+<link rel="stylesheet" href="settings.css">
+<script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.4-1-1.6-1-2.8 0-1 .8-1.6 1.8-1.6H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11.5" r="1"/><circle cx="10.5" cy="7.8" r="1"/><circle cx="15" cy="8" r="1"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.1 8-7.5 9.5-4.4-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Search and commands"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end"><div class="theme-select"></div></div>
+  </header>
+
+  <div class="workbench no-dock">
+
+    <nav class="activitybar" aria-label="Activities" data-current="settings"></nav>
+    <script src="activitybar.js"></script>
+
+    <aside class="sidepanel" aria-label="Settings sections" data-current="notebooks"></aside>
+    <script src="settings-nav.js"></script>
+
+    <main class="main" aria-label="Settings">
+      <div class="scope-bar" data-scope="both"></div>
+      <script src="settings-nav.js"></script>
+      <div class="set-scroll">
+        <div class="set-col set-page">
+
+          <header class="set-head">
+            <h1>Notebooks and environments</h1>
+            <p class="muted">Where your code runs, and for how long.</p>
+          </header>
+
+          <section class="set-section" id="environments" aria-labelledby="environments-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="environments-title">Environments</h2></div></div>
+            <ul class="rows card" aria-label="Environments">
+              <li data-setup="pixi" data-state="own" data-title="pixi"></li>
+              <li data-has="pixi"><div class="grow"><p class="row-title">3 environments in this project</p><p class="meta">fatigue-fe is the one new notebooks use: Python 3.12, 187 packages.</p></div><div class="acts"><a class="btn btn-sm" href="environments.html">Manage environments</a></div></li>
+            </ul>
+          </section>
+          <section class="set-section" id="limits" aria-labelledby="limits-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="limits-title">Time limits</h2></div></div>
+            <div class="card rows">
+              <div class="set-row"><div><p class="row-title"><label for="kern-idle">Stop an idle kernel after</label></p><p class="meta">The notebook says so when it happens. Variables are lost; results stay. From 1 min to 6 h.</p></div><div class="ctl"><input class="input input-num" id="kern-idle" type="text" inputmode="numeric" value="30" data-default="60" data-unit="min"><span class="meta">min</span></div></div>
+              <div class="set-row"><div><p class="row-title"><label for="kern-cell">Stop a cell after</label></p><p class="meta">What it had printed is kept. From 10 s to 24 h.</p></div><div class="ctl"><input class="input input-num" id="kern-cell" type="text" inputmode="numeric" value="10" data-default="10" data-unit="min"><span class="meta">min</span></div></div>
+              <div class="set-row"><div><p class="row-title"><label for="kern-job">Stop a job after</label></p><p class="meta">Each job can have its own limit when it starts. Up to 72 h.</p></div><div class="ctl"><input class="input input-num" id="kern-job" type="text" inputmode="numeric" value="4" data-default="4" data-unit="h"><span class="meta">h</span></div></div>
+              <div class="set-row"><div><p class="row-title"><label for="kern-grace">Time a job has to finish</label></p><p class="meta">To save its results, once it is told to stop.</p></div><div class="ctl"><input class="input input-num" id="kern-grace" type="text" inputmode="numeric" value="60" data-default="60" data-unit="s"><span class="meta">s</span></div></div>
+            </div>
+            <p class="error-line st is-error" id="limit-error" role="alert" hidden></p>
+          </section>
+          <details class="adv is-folded" id="adv">
+            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">Package sources and an internal mirror</span></summary>
+            <details class="adv-row is-folded" id="packages">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Package sources</span><span class="meta hint">4 on</span></summary>
+              <div class="adv-body">
+<p class="meta">Where packages come from when you make or change an environment.</p>            <div class="card rows">
+              <div class="set-row"><div><p class="row-title" id="src0-t">conda-forge</p><p class="meta">Python, R and most tools</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="src0" aria-checked="true" aria-labelledby="src0-t"></button></div></div>
+              <div class="set-row"><div><p class="row-title" id="src1-t">julia-forge</p><p class="meta">Julia</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="src1" aria-checked="true" aria-labelledby="src1-t"></button></div></div>
+              <div class="set-row"><div><p class="row-title" id="src2-t">PyPI</p><p class="meta">Python packages that conda-forge does not have</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="src2" aria-checked="true" aria-labelledby="src2-t"></button></div></div>
+              <div class="set-row"><div><p class="row-title" id="src3-t">CRAN and Bioconductor</p><p class="meta">R packages</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="src3" aria-checked="true" aria-labelledby="src3-t" data-default="off"></button></div></div>
+            </div>
+              </div>
+            </details>
+            <details class="adv-row is-folded" id="mirror">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Internal mirror</span><span class="meta hint">not used</span></summary>
+              <div class="adv-body">
+<p class="meta">For a network that blocks the public sources. Packages then come from your mirror.</p>            <div class="card rows">
+              <div class="set-row"><div><p class="row-title"><label for="mirror-url">Address of the mirror</label></p></div><div class="ctl"><input class="input" id="mirror-url" type="url" placeholder="https://mirror.example.org/conda" autocomplete="off"><button class="btn btn-sm" type="button" data-say="It does not answer. Check the address.">Test</button></div></div>
+            </div>
+              </div>
+            </details>
+          </details>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
+</div>
+
+<script src="setup-items.js"></script>
+<script>
+/* #pixi=missing, confirm, downloading, failed, mismatch, offline, ready. A value outside its range is refused with the reason. */
+(() => {
+  document.addEventListener('setup', (e) => { if (e.detail.id === 'pixi') document.querySelectorAll('[data-has="pixi"]').forEach((r) => { r.hidden = !e.detail.ready; }); });
+  const LIMITS = { 'kern-idle': [1, 360, 'An idle kernel can wait from 1 to 360 min.'], 'kern-cell': [1, 1440, 'A cell can run from 1 to 1440 min here; write 0.17 for 10 s.', 0.16], 'kern-job': [1, 72, 'A job can run from 1 to 72 h.'], 'kern-grace': [1, 3600, 'A job can have from 1 to 3600 s to finish.'] };
+  document.addEventListener('change', (e) => {
+    const l = LIMITS[e.target.id]; if (!l) return;
+    const v = Number(e.target.value), bad = !(v >= (l[3] || l[0]) && v <= l[1]), out = document.getElementById('limit-error');
+    e.target.setAttribute('aria-invalid', String(bad)); out.hidden = !bad; out.textContent = bad ? l[2] + ' The value was not saved.' : '';
+    if (bad) e.stopImmediatePropagation();
+  }, true);
+})();
+</script>
+<script src="settings.js"></script>
+</body>
+</html>

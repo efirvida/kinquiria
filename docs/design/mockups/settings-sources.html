@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>Data sources — Settings</title>
+<title>Library and sources — Settings</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
-<link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="notifications.css">
+<link rel="stylesheet" href="settings.css">
 <script src="notify.js" defer></script>
 <script src="palette.js" defer></script>
 </head>
-<body>
+<body data-state="fresh">
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
@@ -21,79 +22,34 @@
       <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
       <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
     </symbol>
-
-    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
-    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
-    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
-    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
-    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
-    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
-    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
-    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
-    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
-    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
-    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
-    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
-    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
-    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
-    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
-    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
-    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
-    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
-    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
-    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
-    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
-    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
-    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
-    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
-    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
-    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
-    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
-    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
-    <symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
-    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
-    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
-    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></symbol>
-    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/></symbol>
-    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
-    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
-    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
-    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
-    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
-    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-
-    <!-- Added for welcome, settings and environments -->
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
-    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.1 8-7.5 9.5-4.4-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></symbol>
-    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
-    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="M10.500 12.500L19 4M16 7l2.500 2.500M13.500 9.500l2 2"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.4-1-1.6-1-2.8 0-1 .8-1.6 1.8-1.6H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11.5" r="1"/><circle cx="10.5" cy="7.8" r="1"/><circle cx="15" cy="8" r="1"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/></symbol>
-    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></symbol>
-    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 4v4.5H8M12 7.5V12l3 2"/></symbol>
-    <symbol id="i-loader" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" style="opacity:.3"/><path d="M12 3a9 9 0 0 1 9 9"/></symbol>
-    <symbol id="i-circle-dashed" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3.2 3.4"/></symbol>
-    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></symbol>
-    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></symbol>
-    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/></symbol>
-    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.1 8-7.5 9.5-4.4-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
 <div class="app">
@@ -104,10 +60,8 @@
       <span class="lockup"><span class="b">Kinquiria</span></span>
       <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
     </div>
-    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
-    <div class="titlebar-end">
-      <div class="theme-select"></div>
-    </div>
+    <button class="palette-trigger" type="button" title="Search and commands"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end"><div class="theme-select"></div></div>
   </header>
 
   <div class="workbench no-dock">
@@ -115,233 +69,127 @@
     <nav class="activitybar" aria-label="Activities" data-current="settings"></nav>
     <script src="activitybar.js"></script>
 
-    <aside class="sidepanel" aria-label="Settings sections" data-current="sources"></aside>
-    <script src="settings-sidepanel.js"></script>
+    <aside class="sidepanel" aria-label="Settings sections" data-current="library"></aside>
+    <script src="settings-nav.js"></script>
 
     <main class="main" aria-label="Settings">
-      <div class="tabbar" role="tablist" aria-label="Open views">
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Settings<span class="tab-close" aria-hidden="true"><svg class="i i-sm"><use href="#i-x"/></svg></span></button>
-      </div>
-
-      <div class="scope-bar">
-        <div class="seg" role="group" aria-label="Scope of these settings">
-          <button type="button" aria-pressed="false">Defaults for all projects</button>
-          <button type="button" aria-pressed="true">This project (overrides)</button>
-        </div>
-        <p class="meta">Showing <strong>Blade fatigue study</strong>. A row that differs from the defaults is tagged <span class="tag tag-over">overridden</span>.</p>
-      </div>
-
+      <div class="scope-bar" data-scope="both"></div>
+      <script src="settings-nav.js"></script>
       <div class="set-scroll">
-        <div class="set-col set-wide">
+        <div class="set-col set-page">
 
           <header class="set-head">
-            <h1>Data sources</h1>
-            <p class="muted">Where the agent can search for literature and fetch full texts. Keyed providers are implemented but stay inactive until you supply a key.</p>
+            <h1>Library and sources</h1>
+            <p class="muted">Where papers are searched, and how your library is read and searched.</p>
           </header>
 
-          <section class="set-section" aria-labelledby="conn-title">
-            <div class="sec-head">
-              <div class="grow">
-                <h2 class="sec-title" id="conn-title">Literature connectors</h2>
-                <p class="meta">Every search is spaced out to respect each service, and every result enters the library as a candidate you accept.</p>
-              </div>
-            </div>
-            <div class="tbl">
-              <table class="table is-two-line" aria-label="Literature connectors">
-                <colgroup><col style="width:206px"><col style="width:222px"><col style="width:104px"><col style="width:204px"><col style="width:136px"><col></colgroup>
-                <thead>
-                  <tr><th scope="col">Connector</th><th scope="col">Covers</th><th scope="col">Access</th><th scope="col">Status</th><th scope="col">Rate limit</th><th scope="col" class="r">Actions</th></tr>
-                </thead>
-                <tbody>
-                <tr>
-                  <td><span class="cell-lead"><span class="cell-title">OpenAlex</span></span><span class="cell-meta mono" title="OPENALEX_API_KEY">OPENALEX_API_KEY</span></td>
-                  <td class="muted" title="Works, authors, institutions and citations across all fields">Works, authors, institutions and citations across all fields</td>
-                  <td>Key optional</td>
-                  <td title="Activeworks without a key"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span><span class="cell-meta" title="works without a key">works without a key</span></td>
-                  <td class="muted">150 ms apart</td>
-                  <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Set key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
-                </tr>
-                <tr class="is-over">
-                  <td><span class="cell-lead"><span class="cell-title">Crossref</span> <span class="tag tag-over">overridden</span></span><span class="cell-meta" title="No credential">No credential</span></td>
-                  <td class="muted" title="DOIs and metadata for publisher-registered works">DOIs and metadata for publisher-registered works</td>
-                  <td>Open</td>
-                  <td title="Active"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span></td>
-                  <td class="muted">250 ms apart <span class="cell-meta" title="Default 100 ms">Default 100 ms</span></td>
-                  <td class="r"><div class="acts"><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
-                </tr>
-                <tr>
-                  <td><span class="cell-lead"><span class="cell-title">arXiv</span></span><span class="cell-meta" title="No credential">No credential</span></td>
-                  <td class="muted" title="Preprints in physics, mathematics, computer science and biology">Preprints in physics, mathematics, computer science and biology</td>
-                  <td>Open</td>
-                  <td title="Active"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span></td>
-                  <td class="muted" title="3 s apart, as the service asks">3 s apart, as the service asks</td>
-                  <td class="r"><div class="acts"><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
-                </tr>
-                <tr>
-                  <td><span class="cell-lead"><span class="cell-title">Semantic Scholar</span></span><span class="cell-meta mono" title="SEMANTIC_SCHOLAR_API_KEY">SEMANTIC_SCHOLAR_API_KEY</span></td>
-                  <td class="muted" title="Papers across fields, with citation links">Papers across fields, with citation links</td>
-                  <td>Key optional</td>
-                  <td title="Activeworks without a key"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span><span class="cell-meta" title="works without a key">works without a key</span></td>
-                  <td class="muted" title="1.1 s apart; a key raises the limit">1.1 s apart; a key raises the limit</td>
-                  <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Set key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
-                </tr>
-                <tr>
-                  <td><span class="cell-lead"><span class="cell-title">PubMed</span></span><span class="cell-meta mono" title="NCBI_API_KEY">NCBI_API_KEY</span></td>
-                  <td class="muted" title="Biomedicine and life sciences, through NCBI E-utilities">Biomedicine and life sciences, through NCBI E-utilities</td>
-                  <td>Key optional</td>
-                  <td title="Activeworks without a key"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span><span class="cell-meta" title="works without a key">works without a key</span></td>
-                  <td class="muted" title="340 ms apart; a key raises the limit">340 ms apart; a key raises the limit</td>
-                  <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Set key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
-                </tr>
-                <tr>
-                  <td><span class="cell-lead"><span class="cell-title">IEEE Xplore</span></span><span class="cell-meta mono" title="IEEE_XPLORE_API_KEY">IEEE_XPLORE_API_KEY</span></td>
-                  <td class="muted" title="Engineering, electronics and computing; metadata search">Engineering, electronics and computing; metadata search</td>
-                  <td>Key required</td>
-                  <td title="Key settested 2026-10-24"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Key set</span><span class="cell-meta" title="tested 2026-10-24">tested 2026-10-24</span></td>
-                  <td class="muted">500 ms apart</td>
-                  <td class="r"><div class="acts"><button class="btn btn-sm btn-ghost" type="button">Test</button><button class="btn btn-sm btn-ghost" type="button">Remove key</button></div></td>
-                </tr>
-                <tr class="is-open">
-                  <td><span class="cell-lead"><span class="cell-title">Scopus</span></span><span class="cell-meta mono" title="SCOPUS_API_KEY">SCOPUS_API_KEY</span></td>
-                  <td class="muted" title="Multidisciplinary abstracts and citations (Elsevier)">Multidisciplinary abstracts and citations (Elsevier)</td>
-                  <td>Key required</td>
-                  <td title="Inactive — no key"><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Inactive — no key</span></td>
-                  <td class="muted">500 ms apart</td>
-                  <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Set key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
-                </tr>
-                <tr class="is-expand">
-                  <td colspan="6">
-                    <div class="keybox">
-                      <div>
-                        <h3>Key for Scopus</h3>
-                        <p class="meta">Credential name <code class="mono">SCOPUS_API_KEY</code>. Get a key from the Elsevier developer portal; it is tied to your institution or account.</p>
-                        <label class="field-label" for="scopus-key">API key</label>
-                        <input class="input" id="scopus-key" type="password" autocomplete="off" placeholder="Paste the key" value="" aria-describedby="scopus-never">
-                        <div class="never" id="scopus-never"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><p><strong>The agent can see that a key exists, never its value.</strong> You type it here. It is not shown again, not passed to a model and not written to any log.</p></div>
-                      </div>
-                      <div>
-                        <h3>Where it is kept</h3>
-                        <div class="choices" role="radiogroup" aria-label="Where the Scopus key is kept">
-                          <label class="choice"><input type="radio" name="scopus-store" checked><span><span class="row-title">Stored in an owner-only file</span><span class="meta">Only your account can read it. Use this on your own computer.</span></span></label>
-                          <label class="choice"><input type="radio" name="scopus-store"><span><span class="row-title">Read from environment variable <code class="mono">SCOPUS_API_KEY</code></span><span class="meta">Nothing is stored by the app. Use this when a secrets manager sets it.</span></span></label>
-                        </div>
-                        <div class="card-actions">
-                          <button class="btn btn-primary btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Save</button>
-                          <button class="btn btn-sm" type="button">Save and test</button>
-                          <button class="btn btn-ghost btn-sm" type="button">Cancel</button>
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><span class="cell-lead"><span class="cell-title">Web of Science</span></span><span class="cell-meta mono" title="WOS_API_KEY">WOS_API_KEY</span></td>
-                  <td class="muted" title="Multidisciplinary citation index (Clarivate)">Multidisciplinary citation index (Clarivate)</td>
-                  <td>Key required</td>
-                  <td title="Error — key rejected401 · tested 2026-10-24"><span class="st is-error"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Error — key rejected</span><span class="cell-meta" title="401 · tested 2026-10-24">401 · tested 2026-10-24</span></td>
-                  <td class="muted">1 s apart</td>
-                  <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Replace key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
-                </tr>
-                <tr>
-                  <td><span class="cell-lead"><span class="cell-title">Springer Open Access</span></span><span class="cell-meta mono" title="SPRINGER_OA_API_KEY">SPRINGER_OA_API_KEY</span></td>
-                  <td class="muted" title="Open-access full texts by DOI, used when fetching papers">Open-access full texts by DOI, used when fetching papers</td>
-                  <td>Key required</td>
-                  <td title="Inactive — no key"><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Inactive — no key</span></td>
-                  <td class="muted">Not set yet</td>
-                  <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Set key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
-                </tr>
-                </tbody>
-              </table>
+          <section class="set-section" id="services" aria-labelledby="services-title" data-level="computer">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="services-title">Search services</h2><p class="meta">The agent and Discover search these. Nothing enters your library until you accept it.</p></div></div>
+            <ul class="rows card" aria-label="Search services">
+              <li><div class="grow"><p class="row-title">OpenAlex</p><p class="meta">All fields · works without a key, with lower limits</p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="sm-oa" aria-label="More for OpenAlex" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="sm-oa" role="menu" aria-label="OpenAlex" hidden><button class="menu-item" type="button" role="menuitem" data-say="Tested now: it works."><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Test</button><button class="menu-item" type="button" role="menuitem" data-open="dlg-key" data-of="OpenAlex"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Add a key…</button></div></div></div></li>
+              <li><div class="grow"><p class="row-title">Crossref</p><p class="meta">DOIs and publishers’ records · no key needed</p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="sm-cr" aria-label="More for Crossref" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="sm-cr" role="menu" aria-label="Crossref" hidden><button class="menu-item" type="button" role="menuitem" data-say="Tested now: it works."><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Test</button></div></div></div></li>
+              <li><div class="grow"><p class="row-title">arXiv</p><p class="meta">Preprints in physics, mathematics and computing · no key needed</p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="sm-ax" aria-label="More for arXiv" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="sm-ax" role="menu" aria-label="arXiv" hidden><button class="menu-item" type="button" role="menuitem" data-say="Tested now: it works."><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Test</button></div></div></div></li>
+              <li><div class="grow"><p class="row-title">Semantic Scholar</p><p class="meta">All fields, with citations · works without a key, with lower limits</p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="sm-s2" aria-label="More for Semantic Scholar" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="sm-s2" role="menu" aria-label="Semantic Scholar" hidden><button class="menu-item" type="button" role="menuitem" data-say="Tested now: it works."><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Test</button><button class="menu-item" type="button" role="menuitem" data-open="dlg-key" data-of="Semantic Scholar"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Add a key…</button></div></div></div></li>
+              <li><div class="grow"><p class="row-title">PubMed</p><p class="meta">Medicine and life sciences · works without a key, with lower limits</p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="sm-pm" aria-label="More for PubMed" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="sm-pm" role="menu" aria-label="PubMed" hidden><button class="menu-item" type="button" role="menuitem" data-say="Tested now: it works."><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Test</button><button class="menu-item" type="button" role="menuitem" data-open="dlg-key" data-of="PubMed"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Add a key…</button></div></div></div></li>
+              <li><div class="grow"><p class="row-title">IEEE Xplore</p><p class="meta">Engineering and computing · key saved</p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="sm-ie" aria-label="More for IEEE Xplore" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="sm-ie" role="menu" aria-label="IEEE Xplore" hidden><button class="menu-item" type="button" role="menuitem" data-say="Tested now: it works."><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Test</button><button class="menu-item" type="button" role="menuitem" data-open="dlg-key" data-of="IEEE Xplore"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Replace the key…</button><button class="menu-item" type="button" role="menuitem" data-say="Key removed. This service is not used until you add one."><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Remove the key</button></div></div></div></li>
+              <li><div class="grow"><p class="row-title">Web of Science</p><p class="meta"><span class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>The key was refused on Oct 24, so it is not used.</span></p></div><div class="acts"><button class="btn btn-sm" type="button" data-open="dlg-key" data-of="Web of Science" aria-label="Replace the key for Web of Science">Replace the key…</button><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="sm-ws" aria-label="More for Web of Science" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="sm-ws" role="menu" aria-label="Web of Science" hidden><button class="menu-item" type="button" role="menuitem" data-say="Tested now: it works."><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Test</button><button class="menu-item" type="button" role="menuitem" data-say="Key removed. This service is not used until you add one."><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Remove the key</button></div></div></div></li>
+              <li><div class="grow"><p class="row-title">Scopus</p><p class="meta">All fields · needs a key from your institution</p></div><div class="acts"><button class="btn btn-sm" type="button" data-open="dlg-key" data-of="Scopus" aria-label="Add a key for Scopus">Add a key…</button></div></li>
+              <li><div class="grow"><p class="row-title">Springer Open Access</p><p class="meta">Open full texts · needs a key</p></div><div class="acts"><button class="btn btn-sm" type="button" data-open="dlg-key" data-of="Springer Open Access" aria-label="Add a key for Springer Open Access">Add a key…</button></div></li>
+            </ul>
+          </section>
+          <section class="set-section" id="contact" aria-labelledby="contact-title" data-level="computer">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="contact-title">Contact email</h2></div></div>
+            <div class="card rows">
+              <div class="set-row"><div><p class="row-title"><label for="contact-mail">Your email</label></p><p class="meta">OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them.</p></div><div class="ctl"><input class="input" id="contact-mail" type="email" value="researcher@lab.example" autocomplete="off"></div></div>
             </div>
           </section>
-
-          <section class="set-section" aria-labelledby="ft-title">
-            <div class="sec-head">
-              <div class="grow">
-                <h2 class="sec-title" id="ft-title">Full text and extraction</h2>
-                <p class="meta">How papers are found as full text and turned into structured text.</p>
-              </div>
-            </div>
-            <div class="card rows" style="padding:0">
-              <div class="set-row">
-                <div>
-                  <p class="row-title">Unpaywall <span class="tag">Used for polite access</span></p>
-                  <p class="meta">Finds legal open-access copies by DOI. The service asks for a contact email so it can reach you if a client misbehaves.</p>
-                </div>
-                <div class="ctl">
-                  <label class="sr-only" for="unpaywall-email">Contact email for Unpaywall</label>
-                  <input class="input" id="unpaywall-email" type="email" value="researcher@lab.example" autocomplete="off">
-                  <button class="btn btn-sm" type="button">Save</button>
-                </div>
-              </div>
-              <div class="set-row">
-                <div>
-                  <p class="row-title">GROBID <span class="tag">Local service</span></p>
-                  <p class="meta">Reads PDFs into structured text and reference lists. Runs on this machine, in a managed environment; nothing is uploaded.</p>
-                </div>
-                <div class="ctl">
-                  <span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-loader"/></svg>Installing · <span class="tnum">38%</span></span>
-                  <a class="btn btn-ghost btn-sm" href="settings-tools.html">See Tools and packages</a>
-                </div>
-              </div>
-            </div>
-            <aside class="callout is-tight" aria-label="Lawful access">
-              <svg class="i i-lg" aria-hidden="true"><use href="#i-info"/></svg>
-              <div><p><strong>Only open or licensed copies.</strong> Nothing is downloaded through a proxy you did not configure.</p></div>
-            </aside>
+          <section class="set-section" id="index" aria-labelledby="index-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="index-title">Search in your library</h2></div></div>
+            <ul class="rows card" aria-label="Search in your library">
+              <li><div class="grow"><p class="row-title">Search index</p><p class="meta"><span data-s="fresh">Up to date. 202 references with full text, 12 with the abstract only.</span><span class="warn-line" data-s="stale"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Out of date: 6 references are not in it yet, so a search can miss them.</span></p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="Rebuilding. Search goes on working meanwhile.">Rebuild</button></div></li>
+              <li data-setup="meaning" data-state="missing"></li>
+            </ul>
           </section>
-
-          <section class="set-section" aria-labelledby="mcp-title">
-            <div class="sec-head">
-              <div class="grow">
-                <h2 class="sec-title" id="mcp-title">Other connectors (MCP servers)</h2>
+          <details class="adv is-folded" id="adv">
+            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">PDF readers, terms, publisher rules, connectors</span></summary>
+            <details class="adv-row is-folded" id="readers">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">PDF readers</span><span class="meta hint">3, one for each purpose</span></summary>
+              <div class="adv-body">
+<p class="meta">Each part of a PDF is read by the reader that measured best for it, on 24 papers (Oct 27).</p>
+<div class="tbl"><table class="table is-wrap" aria-label="Which reader is used for what"><colgroup><col style="width:190px"><col><col style="width:250px"></colgroup><thead><tr><th scope="col">Part</th><th scope="col">Reader</th><th scope="col">Measured</th></tr></thead><tbody><tr><td>Text and headings</td><td>Built in</td><td></td></tr><tr><td>Tables</td><td>Built in</td><td>61 % found with a caption</td></tr><tr><td>Figures</td><td>Built in</td><td>61 % found with a caption</td></tr><tr><td>References</td><td>GROBID when installed, else built in</td><td>84 % matched by the built-in reader</td></tr><tr><td>Figures without a caption</td><td>None</td><td>Shown as “not classified” in each PDF</td></tr></tbody></table></div>
+            <ul class="rows card" aria-label="More readers">
+              <li data-setup="grobid" data-state="missing"></li>
+              <li><div class="grow"><p class="row-title">A reader outside this computer <span class="tag">Off</span></p><p class="meta">Sends the page you choose to a service. It asks each time, naming the service and what is sent.</p></div><div class="acts"><button class="btn btn-sm" type="button" data-open="dlg-remote" aria-label="Add a reader outside this computer">Add…</button></div></li>
+            </ul>
               </div>
-              <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add server…</button>
-            </div>
-            <div class="card empty">
-              <span class="tile" aria-hidden="true"><svg class="i i-lg"><use href="#i-plug"/></svg></span>
-              <div>
-                <p class="row-title">No MCP servers added</p>
-                <p class="meta">An MCP server gives the agent tools from another program. Tools from MCP servers run outside the ledger’s provenance unless they are wrapped, so treat what they return as unrecorded.</p>
+            </details>
+            <details class="adv-row is-folded" id="terms">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Terms and limits of each service</span><span class="meta hint">checked Dec 1</span></summary>
+              <div class="adv-body">
+<div class="tbl"><table class="table is-wrap" aria-label="Terms and limits"><colgroup><col style="width:190px"><col><col style="width:110px"><col style="width:150px"></colgroup><thead><tr><th scope="col">Service</th><th scope="col">Licence of its data</th><th scope="col">Wait between</th><th scope="col">Read more</th></tr></thead><tbody><tr><td>OpenAlex</td><td>CC0</td><td>150 ms</td><td><a href="#" aria-label="Terms of OpenAlex">Terms</a> · <a href="#" aria-label="Privacy at OpenAlex">Privacy</a></td></tr><tr><td>Crossref</td><td>Facts, free to reuse</td><td>250 ms</td><td><a href="#" aria-label="Terms of Crossref">Terms</a> · <a href="#" aria-label="Privacy at Crossref">Privacy</a></td></tr><tr><td>arXiv</td><td>CC0 for the records</td><td>3 s</td><td><a href="#" aria-label="Terms of arXiv">Terms</a> · <a href="#" aria-label="Privacy at arXiv">Privacy</a></td></tr><tr><td>Semantic Scholar</td><td>ODC-BY</td><td>1.1 s</td><td><a href="#" aria-label="Terms of Semantic Scholar">Terms</a> · <a href="#" aria-label="Privacy at Semantic Scholar">Privacy</a></td></tr><tr><td>PubMed</td><td>NLM terms</td><td>340 ms</td><td><a href="#" aria-label="Terms of PubMed">Terms</a> · <a href="#" aria-label="Privacy at PubMed">Privacy</a></td></tr><tr><td>IEEE Xplore</td><td>Licence of your key</td><td>500 ms</td><td><a href="#" aria-label="Terms of IEEE Xplore">Terms</a> · <a href="#" aria-label="Privacy at IEEE Xplore">Privacy</a></td></tr><tr><td>Scopus</td><td>Licence of your institution</td><td>500 ms</td><td><a href="#" aria-label="Terms of Scopus">Terms</a> · <a href="#" aria-label="Privacy at Scopus">Privacy</a></td></tr><tr><td>Web of Science</td><td>Licence of your institution</td><td>1 s</td><td><a href="#" aria-label="Terms of Web of Science">Terms</a> · <a href="#" aria-label="Privacy at Web of Science">Privacy</a></td></tr><tr><td>Springer Open Access</td><td>CC BY, by article</td><td>—</td><td><a href="#" aria-label="Terms of Springer Open Access">Terms</a> · <a href="#" aria-label="Privacy at Springer Open Access">Privacy</a></td></tr></tbody></table></div>
               </div>
-            </div>
-          </section>
-
+            </details>
+            <details class="adv-row is-folded" id="publishers">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Publisher rules</span><span class="meta hint">6 included, 1 yours, 1 with an error</span></summary>
+              <div class="adv-body">
+<p class="meta">They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files.</p>
+            <ul class="rows card" aria-label="Your publisher rules">
+              <li><div class="grow"><p class="row-title">my-society.yaml</p><p class="meta">For every project · Journal of Our Society</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" aria-label="Open file my-society.yaml">Open file</button></div></li>
+              <li><div class="grow"><p class="row-title">old-press.yaml</p><p class="meta"><span class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Not used: line 7, “hosts” must be a list.</span></p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" aria-label="Open file old-press.yaml">Open file</button></div></li>
+            </ul>
+  <div class="adv-foot"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Open the folder</button></div>
+              </div>
+            </details>
+            <details class="adv-row is-folded" id="variants">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Keyword variants suggested by the model</span><span class="meta hint">92 % right, 46 of 50</span></summary>
+              <div class="adv-body">
+<p class="meta">Before suggested variants count in searches, 50 of them are checked by you. You accepted 46.</p><div class="adv-foot"><a class="btn btn-sm" href="keyword-review.html">Check more</a></div>
+              </div>
+            </details>
+            <details class="adv-row is-folded" id="connectors">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Connectors (MCP)</span><span class="meta hint">none</span></summary>
+              <div class="adv-body">
+<p class="meta">A connector gives the agent tools of another program. What it returns is marked as coming from outside.</p><div class="adv-foot"><button class="btn btn-sm" type="button" data-open="dlg-mcp"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a connector…</button></div>
+              </div>
+            </details>
+          </details>
         </div>
       </div>
     </main>
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-    </div>
-    <div>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
 </div>
 
+<div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-key" role="dialog" aria-modal="true" aria-labelledby="dlg-key-t">
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="dlg-key-t">Key for <span id="key-of">Scopus</span></h2>
+  <label class="field-label" for="src-key" id="src-key-l">Key</label><input class="input mono" id="src-key" type="password" placeholder="Paste the key" autocomplete="off" data-first>
+  <label class="check-line"><input type="checkbox" id="src-env">It is in an environment variable</label>
+  <p class="meta result-line">Kept in a file only you can read. The agent can see that a key exists, never the key.</p>
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-close>Test and save</button></div>
+</section></div>
+<div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-remote" role="dialog" aria-modal="true" aria-labelledby="dlg-remote-t">
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="dlg-remote-t">A reader outside this computer</h2>
+  <p class="dlg-text">Pages you send leave this computer. The application asks each time, and remembers nothing.</p>
+  <label class="field-label" for="rem-url">Address of the service</label><input class="input mono" id="rem-url" type="url" placeholder="https://reader.example.org" data-first>
+  <label class="field-label" for="rem-key">Key (if it needs one)</label><input class="input mono" id="rem-key" type="password">
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-close>Test and add</button></div>
+</section></div>
+<div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-mcp" role="dialog" aria-modal="true" aria-labelledby="dlg-mcp-t">
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="dlg-mcp-t">Add a connector</h2>
+  <label class="field-label" for="mcp-name">Name</label><input class="input" id="mcp-name" type="text" data-first>
+  <label class="field-label" for="mcp-cmd">Command or address</label><input class="input mono" id="mcp-cmd" type="text">
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-close>Test and add</button></div>
+</section></div>
+<script src="setup-items.js"></script>
 <script>
-(function () {
-  Array.prototype.forEach.call(document.querySelectorAll('.switch:not([disabled])'), function (sw) {
-    sw.addEventListener('click', function () {
-      sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
-    });
-  });
-  var scope = document.querySelectorAll('.scope-bar .seg button');
-  Array.prototype.forEach.call(scope, function (b) {
-    b.addEventListener('click', function () {
-      Array.prototype.forEach.call(scope, function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-    });
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('.level-seg'), function (g) {
-    var bs = g.querySelectorAll('button');
-    Array.prototype.forEach.call(bs, function (b) {
-      b.addEventListener('click', function () {
-        Array.prototype.forEach.call(bs, function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-      });
-    });
-  });
-})();
+/* #key opens the key form; #stale shows an index that is behind; #meaning=confirm, #grobid=downloading… (setup-items.js). */
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-of]'); if (b) document.getElementById('key-of').textContent = b.dataset.of; }, true);
+document.getElementById('src-env').addEventListener('change', (e) => { const k = document.getElementById('src-key'); k.type = e.target.checked ? 'text' : 'password'; k.placeholder = e.target.checked ? 'Name of the variable' : 'Paste the key'; });
 </script>
+<script src="settings.js"></script>
 </body>
 </html>

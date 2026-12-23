@@ -1,0 +1,96 @@
+/* What the application can download for a person: ONE row and ONE question for every such thing, used by Welcome and Settings.
+     <li data-setup="pixi" data-state="missing"></li>
+   States: missing, downloading, failed, mismatch, offline, ready (kept by the application), own (the person's own copy).
+   Nothing is downloaded before the question is answered (ADR-0061 and ADR-0066, amendments of 2026-12-23).
+   Address: #pixi=confirm, #pixi=downloading, #pixi=failed … shows one item in one state; items can be joined with &.
+   Sample data: every size, version and percentage. */
+(() => {
+  const ITEMS = {
+    pixi: { name: 'pixi', title: 'Environments', need: 'Notebooks and scripts need pixi, a free program that makes their environments.', ready: 'pixi 0.39 · in the application’s folder', own: 'pixi 0.39 · your own copy, never changed by the application',
+      what: 'pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose.', from: 'github.com', size: '30 MB', disk: '75 MB', without: 'Until then, notebooks open but cannot run.', after: 'If you install your own pixi later, the application uses yours.' },
+    tectonic: { name: 'Tectonic', title: 'PDF of your manuscripts', need: 'Making a PDF needs LaTeX. Tectonic is a small one.', ready: 'Tectonic 0.15 · in the application’s folder', own: 'TeX Live 2025 · your own copy, never changed by the application',
+      what: 'Tectonic turns a manuscript into a PDF. It fetches the LaTeX packages a document needs while it builds, so the first builds need the network.', from: 'github.com', size: '24 MB', disk: '62 MB', without: 'Until then, you can write but not make a PDF.', after: 'You can use a LaTeX of your own instead.' },
+    tinytex: { name: 'TinyTeX', title: 'TinyTeX', need: 'A small TeX Live with latexmk and the packages most documents need.', ready: 'In the application’s folder',
+      what: 'TinyTeX is a small TeX Live with latexmk and the packages most documents need.', from: 'github.com', size: '90 MB', disk: '250 MB', without: 'Until then, you can write but not make a PDF.' },
+    ltex: { name: 'LTeX+', title: 'Grammar and spelling', need: 'LTeX+ checks your manuscripts as you write. It works without the network.', ready: 'LTeX+ 19 · works without the network',
+      what: 'LTeX+ checks grammar and spelling on this computer. None of your text is sent anywhere. The download includes the Java it needs.', from: 'github.com', size: '190 MB', disk: '280 MB', without: 'Until then, manuscripts are not checked.' },
+    meaning: { name: 'the search model', title: 'Search by meaning', need: 'Finds passages that say the same in other words, or in another language. Without it, search matches words only.', ready: 'All 2,351 passages are prepared',
+      what: 'The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it. Preparing the 214 references takes about 10 minutes, while you work.', from: 'huggingface.co', size: '118 MB', disk: '118 MB', without: 'Until then, search matches words only.' },
+    grobid: { name: 'GROBID', title: 'GROBID', need: 'Reads the reference list of a PDF best. Runs on this computer.', ready: 'Runs on this computer',
+      what: 'GROBID reads a PDF into sections and references. It runs on this computer; nothing is uploaded.', from: 'github.com', size: '640 MB', disk: '1.4 GB', without: 'Until then, the built-in reader is used.' },
+  };
+  const icon = (n) => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const rows = [...document.querySelectorAll('[data-setup]')];
+  if (!rows.length) return;
+
+  const scrim = document.createElement('div');
+  scrim.className = 'scrim'; scrim.hidden = true;
+  document.body.append(scrim);
+  const ask = SharedUI.modal({ root: scrim });
+  const timers = {};
+
+  const bar = (it, done) => `<div class="tool-prog"><span class="progress" role="progressbar" aria-label="Download of ${it.name}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${done}"><span style="width:${done}%"></span></span><span class="tnum">${done} %</span></div>`;
+  const TEXT = {
+    missing: (it) => it.need,
+    downloading: (it) => `Downloading from ${it.from}. You can go on working.`,
+    failed: (it) => `The connection to ${it.from} closed. Nothing was installed. ${it.without}`,
+    mismatch: (it) => `The file is not the one expected, so it was deleted. ${it.without}`,
+    offline: (it) => `There is no network, so ${it.name} cannot be downloaded now. ${it.without}`,
+    ready: (it) => it.ready, own: (it) => it.own,
+  };
+  const HEAD = { failed: ['alert', 'Not downloaded'], mismatch: ['alert', 'Not installed'], offline: ['link-off', 'No network'] };
+  function draw(row, state, done = 42) {
+    const id = row.dataset.setup, it = ITEMS[id];
+    row.dataset.state = state;
+    const ready = state === 'ready' || state === 'own', bad = HEAD[state];
+    row.innerHTML = `<div class="grow"><p class="row-title">${row.dataset.title || it.title}</p>
+      ${bad ? `<p class="st st-sm ${state === 'offline' ? 'is-off' : 'is-error'}" role="alert">${icon(bad[0])}${bad[1]}</p>` : ''}
+      <p class="meta">${TEXT[state](it)}</p>${state === 'downloading' ? bar(it, done) : ''}</div>
+      <div class="acts">${
+        state === 'missing' ? `<button class="btn btn-sm" type="button" data-ask aria-label="Download ${it.name}…">${icon('download')}Download…</button>`
+        : state === 'downloading' ? `<button class="btn btn-sm" type="button" data-cancel aria-label="Cancel the download of ${it.name}">Cancel</button>`
+        : bad ? `<button class="btn btn-sm" type="button" data-again>${icon('refresh')}Try again</button>`
+        : `<span class="st is-on">${icon('check-circle')}Ready</span>`}
+        ${state === 'ready' ? `<button class="btn btn-ghost btn-sm" type="button" data-remove aria-label="Remove ${it.name}">Remove</button>` : ''}</div>`;
+    row.dispatchEvent(new CustomEvent('setup', { bubbles: true, detail: { id, state, ready } }));
+  }
+  function start(row) {
+    let n = 0; clearInterval(timers[row.dataset.setup]); draw(row, 'downloading', 0);
+    row.querySelector('button').focus();
+    timers[row.dataset.setup] = setInterval(() => { n += 5; if (n >= 100) { clearInterval(timers[row.dataset.setup]); draw(row, 'ready'); return; }
+      row.querySelector('.progress').setAttribute('aria-valuenow', n); row.querySelector('.progress > span').style.width = n + '%'; row.querySelector('.tnum').textContent = n + ' %'; }, 200);
+  }
+  function confirm(row, from) {
+    const it = ITEMS[row.dataset.setup];
+    scrim.innerHTML = `<section class="dialog is-modal set-dialog" role="dialog" aria-modal="true" aria-labelledby="ask-title" aria-describedby="ask-what">
+      <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close">${icon('x')}</button>
+      <h2 class="dialog-title" id="ask-title">Download ${it.name}?</h2>
+      <p class="dlg-text" id="ask-what">${it.what}</p>
+      <dl class="ask-facts"><div><dt>From</dt><dd>${it.from}</dd></div><div><dt>Download</dt><dd>about ${it.size}</dd></div><div><dt>On disk</dt><dd>about ${it.disk}</dd></div></dl>
+      <p class="meta">It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings. ${it.after || ''}</p>
+      <div class="dialog-actions"><button class="btn" type="button" data-no>Not now</button><button class="btn btn-primary" type="button" data-yes>${icon('download')}Download</button></div></section>`;
+    ask.open(scrim.querySelector('[data-yes]'), from);
+    scrim.querySelectorAll('[data-no], .dialog-close').forEach((b) => b.addEventListener('click', ask.close));
+    scrim.querySelector('[data-yes]').addEventListener('click', () => { ask.close(); start(row); });
+  }
+  document.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-setup]');
+    if (!row) return;
+    if (e.target.closest('[data-ask]')) confirm(row, e.target.closest('button'));
+    else if (e.target.closest('[data-again]')) start(row);
+    else if (e.target.closest('[data-cancel], [data-remove]')) { clearInterval(timers[row.dataset.setup]); draw(row, 'missing'); row.querySelector('button').focus(); }
+  });
+  function route() {
+    const wanted = {};
+    decodeURIComponent(location.hash.slice(1)).split('&').forEach((p) => { const [k, v] = p.split('='); if (v) wanted[k === 'g' ? 'ltex' : k] = v === 'none' ? 'missing' : v; });
+    rows.forEach((row) => {
+      const w = wanted[row.dataset.setup];
+      draw(row, w === 'confirm' ? 'missing' : w || row.dataset.state || 'missing');
+      if (w === 'confirm') confirm(row, row.querySelector('[data-ask]'));
+      if (w) row.scrollIntoView({ block: 'center' });
+    });
+  }
+  addEventListener('hashchange', route);
+  route();
+  window.SetupItems = { draw };
+})();

@@ -94,6 +94,8 @@
 
   function init() {
     if (document.querySelector('.bell, #bell-button')) return;
+    // With no project open there is no list; an empty project has nothing waiting and nothing running.
+    if (!document.querySelector('.activitybar') || document.body.getAttribute('data-foryou') === 'none') return;
 
     // Icons the page's own sprite lacks go into a second hidden sprite, so every <use> resolves.
     var missing = Object.keys(SYMBOLS).filter(function (id) { return !document.getElementById(id); });

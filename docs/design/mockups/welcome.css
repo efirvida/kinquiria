@@ -51,3 +51,21 @@ a.recent-row { text-decoration: none; }
 .step-body .tag { margin-left: var(--s-1); vertical-align: 1px; }
 .step-progress { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
 .step-action { margin-top: var(--s-2); }
+
+/* Getting ready: one row for each thing (setup-items.js). What is missing is in view; what is ready is folded. */
+.welcome-grid [hidden] { display: none; }
+.is-first .welcome-grid { grid-template-columns: minmax(0, 560px); justify-content: center; }
+.step-row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; }
+.step-row + .step-row { border-top: 1px solid var(--border); }
+.step-row .grow { min-width: 0; }
+.step-row .meta { margin-top: 1px; line-height: 1.45; }
+.step-row .acts { display: flex; align-items: center; gap: var(--s-2); flex: none; }
+.setup > details { border-top: 1px solid var(--border); }
+.setup > details > summary .label { font-weight: 500; }
+.setup > details > summary .twisty { width: 14px; height: 14px; color: var(--ink-muted); }
+.setup > details .steps { margin-top: 0; }
+.setup > details .steps { border-top: 0; }
+.setup-foot { padding-top: var(--s-3); border-top: 1px solid var(--border); }
+a.sb-item { text-decoration: none; }
+.sb-item[hidden] { display: none; }
+.setup .steps[hidden] + details { margin-top: var(--s-3); }

@@ -10,7 +10,7 @@
   var DATA = [
     ['Recent', [['Okonkwo 2019', 'Reference', 'reader.html'], ['fatigue-sn-fit.ipynb', 'Notebook', 'notebook.html'], ['main.tex', 'File', 'files-manuscript.html']]],
     ['In this project', [['A stiffness-degradation model for glass-fibre adhesive joints', 'Reference', 'reader.html'], ['Spectrum loading hypotheses', 'Note', 'notes.html#note=spectrum'], ['C-004 Mean life to failure of the adhesive joints', 'Claim', 'ledger.html'], ['fatigue', 'Keyword', 'keywords.html'], ['Fatigue limit, GFRP laminate', 'Session', 'agent.html']]],
-    ['Commands', [['Add a reference…', 'Library', 'library.html'], ['Search literature…', 'Library', 'discover-search.html'], ['New session', 'Agent', 'agent.html'], ['New script', 'Analysis', 'analysis.html', 'Ctrl+Alt+N'], ['Build PDF', 'Files', 'files-manuscript-build.html', 'Ctrl+Alt+B'], ['Change the language…', 'Settings', 'settings-appearance.html'], ['Show or hide the side panel', 'View', '', 'Ctrl+B']]]
+    ['Commands', [['Add a reference…', 'Library', 'library.html'], ['Search literature…', 'Library', 'discover-search.html'], ['New session', 'Agent', 'agent.html'], ['New script', 'Analysis', 'analysis.html', 'Ctrl+Alt+N'], ['Build PDF', 'Files', 'files-manuscript-build.html', 'Ctrl+Alt+B'], ['Change the language…', 'Settings', 'settings-appearance.html#language'], ['Show or hide the side panel', 'View', '', 'Ctrl+B']]]
   ];
   var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
   var scrim = document.createElement('div');
