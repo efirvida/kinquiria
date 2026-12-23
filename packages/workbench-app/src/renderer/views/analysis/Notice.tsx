@@ -1,21 +1,24 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "../../ui/Icon";
+import type { DocumentKind } from "./kinds";
 
-/** What the line above the cells says: one thing at a time, the most pressing first. */
+/** What that line says: one thing at a time, the most pressing first. */
 export type NoticeKind = "failure" | "conflict" | "no-environment" | "stopped";
 
-/** The line above the cells (notebook.html, `#nb-notice`). */
+/** The line above the cells of a notebook (notebook.html, `#nb-notice`), or above the text of a script. */
 export function Notice({
+  of,
   kind,
   failure,
   idle,
   busy,
   onReload,
   onOverwrite,
-  onRunAll,
+  onRun,
   onCreate,
 }: {
+  of: DocumentKind;
   kind: NoticeKind;
   failure: string | undefined;
   /** The time without use after which the kernel stopped, in words. */
@@ -23,10 +26,11 @@ export function Notice({
   busy: boolean;
   onReload(): void;
   onOverwrite(): void;
-  onRunAll: (() => void) | undefined;
+  onRun: (() => void) | undefined;
   onCreate(): void;
 }) {
   const { t } = useLingui();
+  const script = of === "script";
   const line = (
     icon: IconName,
     look: string,
@@ -37,7 +41,7 @@ export function Notice({
     <section
       id="nb-notice"
       className={`notice${look}`}
-      aria-label={t`About this notebook`}
+      aria-label={script ? t`About this script` : t`About this notebook`}
       role={kind === "failure" || kind === "conflict" ? "alert" : undefined}
     >
       <Icon name={icon} />
@@ -54,9 +58,15 @@ export function Notice({
       "alert",
       " is-warn conflict",
       t`The file changed outside the application`,
-      <Trans>
-        Your text is still here and has not been saved. Cells do not run until you choose.
-      </Trans>,
+      script ? (
+        <Trans>
+          Your text is still here and has not been saved. The file does not run until you choose.
+        </Trans>
+      ) : (
+        <Trans>
+          Your text is still here and has not been saved. Cells do not run until you choose.
+        </Trans>
+      ),
       <>
         <button className="btn btn-sm" type="button" disabled={busy} onClick={onReload}>
           <Trans>Reload theirs</Trans>
@@ -76,7 +86,11 @@ export function Notice({
       "info",
       "",
       t`This project has no environment`,
-      <Trans>You can read and write, but cells cannot run yet.</Trans>,
+      script ? (
+        <Trans>You can read and write, but the file cannot run yet.</Trans>
+      ) : (
+        <Trans>You can read and write, but cells cannot run yet.</Trans>
+      ),
       // biome-ignore lint/a11y/useValidAnchor: the mockup draws a link; it goes to another state of this page
       <a
         className="btn btn-sm"
@@ -93,17 +107,24 @@ export function Notice({
     "info",
     "",
     t`The kernel stopped after ${idle} without use`,
-    <Trans>
-      Its variables are gone; the text and the outputs are here. The next run starts it again, from
-      a clean start.
-    </Trans>,
+    script ? (
+      <Trans>
+        Its variables are gone; the text and the console are here. The next run starts it again,
+        from a clean start.
+      </Trans>
+    ) : (
+      <Trans>
+        Its variables are gone; the text and the outputs are here. The next run starts it again,
+        from a clean start.
+      </Trans>
+    ),
     <button
       className="btn btn-sm"
       type="button"
-      disabled={onRunAll === undefined}
-      onClick={() => onRunAll?.()}
+      disabled={onRun === undefined}
+      onClick={() => onRun?.()}
     >
-      <Trans>Run all</Trans>
+      {script ? <Trans>Run the file</Trans> : <Trans>Run all</Trans>}
     </button>,
   );
 }

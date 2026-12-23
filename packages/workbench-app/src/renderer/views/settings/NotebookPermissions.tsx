@@ -1,7 +1,19 @@
 import { useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
-import { Icon } from "../../ui/Icon";
+import { Icon, type IconName } from "../../ui/Icon";
 import { Section } from "./shared";
+
+/** What the agent does without asking, by the kind of answer; `what` completes "Forget: ". */
+const KINDS: Record<
+  "run" | "edit" | "run-script" | "edit-script" | "restart",
+  { readonly what: string; readonly title: string; readonly icon: IconName }
+> = {
+  run: { what: "run cells", title: "Run cells", icon: "cpu" },
+  edit: { what: "edit cells", title: "Edit cells", icon: "pencil" },
+  "run-script": { what: "run scripts", title: "Run scripts", icon: "cpu" },
+  "edit-script": { what: "edit scripts", title: "Edit scripts", icon: "pencil" },
+  restart: { what: "restart the kernel", title: "Restart the kernel", icon: "refresh" },
+};
 
 /** ADR-0052: what the person chose to stop being asked about, each with a Forget that makes the agent ask again; with the notebook's restart question (ADR-0064), which they answer themselves. */
 export function NotebookPermissions() {
@@ -29,7 +41,7 @@ export function NotebookPermissions() {
   return (
     <Section
       title="Remembered notebook permissions"
-      description="Choices made with “Don’t ask again” when the agent asked to edit or run a cell. Forget one and the agent asks again."
+      description="Choices made with “Don’t ask again” when the agent asked to edit or run a cell or a script. Forget one and the agent asks again."
     >
       {(failure ?? list.error) !== undefined && (
         <p className="meta" role="alert">
@@ -44,20 +56,15 @@ export function NotebookPermissions() {
           <div>
             <p className="row-title">Nothing remembered</p>
             <p className="meta">
-              Choose “Don’t ask again” when the agent asks to edit or run a cell and it is listed
-              here.
+              Choose “Don’t ask again” when the agent asks to edit or run a cell or a script and it
+              is listed here.
             </p>
           </div>
         </div>
       ) : (
         <ul className="rows card" aria-label="Remembered notebook permissions">
           {permissions.map((row) => {
-            const what =
-              row.kind === "run"
-                ? "run cells"
-                : row.kind === "restart"
-                  ? "restart the kernel"
-                  : "edit cells";
+            const { what, title, icon } = KINDS[row.kind];
             const where =
               row.scope === "notebook"
                 ? `in ${row.notebook}`
@@ -67,20 +74,10 @@ export function NotebookPermissions() {
             return (
               <li key={`${row.kind}:${row.scope}:${row.notebook ?? ""}`}>
                 <span className="tile">
-                  <Icon
-                    name={
-                      row.kind === "run" ? "cpu" : row.kind === "restart" ? "refresh" : "pencil"
-                    }
-                  />
+                  <Icon name={icon} />
                 </span>
                 <div className="grow">
-                  <p className="row-title">
-                    {row.kind === "run"
-                      ? "Run cells"
-                      : row.kind === "restart"
-                        ? "Restart the kernel"
-                        : "Edit cells"}
-                  </p>
+                  <p className="row-title">{title}</p>
                   <p className="meta">
                     {row.scope === "notebook" ? (
                       <span className="mono">{row.notebook}</span>

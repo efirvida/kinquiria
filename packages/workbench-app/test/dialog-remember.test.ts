@@ -5,7 +5,7 @@ import {
   changeRows,
   codeRows,
   decision,
-  notebookOf,
+  documentOf,
 } from "../src/renderer/views/agent/remember-rows.ts";
 
 const text = (rows: ReturnType<typeof changeRows>) =>
@@ -61,7 +61,8 @@ describe("what a request is about", () => {
   it("names the cell by its place, and the notebook without its folder and extension", () => {
     assert.equal(cellNumber({ cell: "cell 4" }), 4);
     assert.equal(cellNumber({ cell: "a new cell" }), undefined);
-    assert.equal(notebookOf({ notebook: "notebooks/fatigue-sn-fit.ipynb" }), "fatigue-sn-fit");
+    assert.equal(documentOf({ notebook: "notebooks/fatigue-sn-fit.ipynb" }), "fatigue-sn-fit");
+    assert.equal(documentOf({ notebook: "analysis/fit_sn.py" }), "fit_sn.py");
   });
 });
 

@@ -1,15 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { MouseEvent } from "react";
 import { HREF } from "../../route";
 import { MenuButton } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
-import { newMenu } from "./menus";
-import { type NotebookFile, notebookName } from "./types";
+import { baseName, type NotebookFile, notebookName } from "../notebook/types";
+import { newMenu } from "./placeMenus";
 
 /**
- * The side panel of Analysis (analysis.html): what the project has to run, one list for each kind of document. Notebooks are the only
- * kind today; scripts (ADR-0073) are another list above this one, with their own row in the menu of "New".
+ * The side panel of Analysis (analysis.html): what the project has to run, one list for each kind of document (ADR-0073 decision 1).
  */
 export function SidePanel({
+  scripts,
   notebooks,
   active,
   error,
@@ -17,15 +18,27 @@ export function SidePanel({
   onSelect,
   onCreate,
 }: {
+  scripts: readonly { readonly path: string }[] | undefined;
   notebooks: readonly NotebookFile[] | undefined;
   active: string | undefined;
   error: string | undefined;
   /** Whether the agent wrote a cell of this notebook that has not run. */
   waiting(notebook: NotebookFile): boolean;
   onSelect(path: string): void;
-  onCreate(): void;
+  /** Makes a new script or a new notebook, and opens it. */
+  onCreate: { script(): void; notebook(): void };
 }) {
   const { t } = useLingui();
+  const row = (path: string, title = path) => ({
+    className: "tree-row",
+    href: HREF.notebook,
+    "aria-current": path === active ? ("page" as const) : undefined,
+    title,
+    onClick: (event: MouseEvent) => {
+      event.preventDefault();
+      onSelect(path);
+    },
+  });
   return (
     <aside className="sidepanel" aria-label={t`Analysis side panel`}>
       <div className="panel-head">
@@ -43,16 +56,36 @@ export function SidePanel({
         </MenuButton>
       </div>
       <div className="panel-body">
+        {error !== undefined && (
+          <p className="notice is-error" role="alert">
+            <Icon name="alert" />
+            {error}
+          </p>
+        )}
+        <div className="panel-section">
+          <div className="section-label">
+            <Trans>Scripts</Trans>
+          </div>
+          {scripts !== undefined && scripts.length === 0 && (
+            <p className="empty">
+              <Trans>This project has no scripts yet.</Trans>
+            </p>
+          )}
+          <ul className="tree" aria-label={t`Scripts`}>
+            {(scripts ?? []).map(({ path }) => (
+              <li key={path}>
+                <a {...row(path)}>
+                  <Icon name="file-code" />
+                  <span className="label">{baseName(path)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
         <div className="panel-section">
           <div className="section-label">
             <Trans>Notebooks</Trans>
           </div>
-          {error !== undefined && (
-            <p className="notice is-error" role="alert">
-              <Icon name="alert" />
-              {error}
-            </p>
-          )}
           {notebooks !== undefined && notebooks.length === 0 && (
             <p className="empty">
               <Trans>This project has no notebooks yet.</Trans>
@@ -61,16 +94,7 @@ export function SidePanel({
           <ul className="tree" aria-label={t`Notebooks`}>
             {(notebooks ?? []).map((notebook) => (
               <li key={notebook.path}>
-                <a
-                  className="tree-row"
-                  href={HREF.notebook}
-                  aria-current={notebook.path === active ? "page" : undefined}
-                  title={notebook.problem ?? notebook.path}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    onSelect(notebook.path);
-                  }}
-                >
+                <a {...row(notebook.path, notebook.problem ?? notebook.path)}>
                   <Icon name="notebook" />
                   <span className="label">{notebookName(notebook.path)}</span>
                   {notebook.problem !== undefined ? (

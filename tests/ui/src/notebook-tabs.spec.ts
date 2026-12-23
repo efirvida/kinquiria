@@ -129,17 +129,17 @@ test("closing a tab with unsaved edits asks first; a clean one closes at once", 
   await tab(page, CLEANING).click();
   await typeIn(page, "\n# MARK");
   await expect(unsaved(page)).toBeVisible();
-  const dialog = page.getByRole("alertdialog", { name: "Leave without saving?" });
+  const dialog = page.getByRole("alertdialog", { name: /^Save changes to / });
 
   await closeTab(page, CLEANING);
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Keep editing" }).click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(tab(page, CLEANING)).toBeVisible();
   await expect(unsaved(page)).toBeVisible();
 
   await closeTab(page, CLEANING);
-  await dialog.getByRole("button", { name: "Discard changes" }).click();
+  await dialog.getByRole("button", { name: "Don’t save" }).click();
   await expect(tab(page, CLEANING)).toHaveCount(0);
   // The other tab is shown now, with nothing unsaved.
   await expect(tab(page, FIT)).toHaveAttribute("aria-selected", "true");
@@ -155,7 +155,7 @@ test("closing a tab with unsaved edits asks first; a clean one closes at once", 
   await expect(dialog).toHaveCount(0);
   await closeTab(page, FIT);
   await expect(tabs(page)).toHaveCount(0);
-  await expect(page.getByText("Choose a notebook in the list to open it here.")).toBeVisible();
+  await expect(page.getByText("Choose a script or a notebook in the list to open it here.")).toBeVisible();
 });
 
 test("the tab bar is operable by keyboard", async ({ page, app }) => {

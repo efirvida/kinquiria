@@ -1,5 +1,5 @@
 /**
- * The pure part of the confirmation card for an agent edit or run of a notebook cell (ADR-0052): the rows of
+ * The pure part of the confirmation card for an agent edit or run of a notebook cell or a script (ADR-0052, ADR-0073): the rows of
  * the code or of the change, their description in words, and the answer a click produces. Kept apart from the
  * component so it can be tested without a browser.
  */
@@ -109,8 +109,8 @@ export const cellNumber = (offer: Pick<Offer, "cell">): number | undefined => {
   return found === null ? undefined : Number(found[1]);
 };
 
-/** The notebook's name, without its folder and its extension. */
-export const notebookOf = (offer: Pick<Offer, "notebook">): string =>
+/** The name of the notebook, or of the script, which keeps its extension; without its folder. */
+export const documentOf = (offer: Pick<Offer, "notebook">): string =>
   offer.notebook.replace(/^.*\//, "").replace(/\.ipynb$/i, "");
 
 /** What the answer is: the scope only when the box is ticked, and never on a refusal. */

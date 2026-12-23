@@ -2,18 +2,19 @@ import { useLingui } from "@lingui/react/macro";
 import type { KeyboardEvent } from "react";
 import { Icon } from "../../ui/Icon";
 import { panelId, tabId } from "../../ui/Tabs";
-import { baseName } from "./types";
+import { baseName } from "../notebook/types";
+import { kindOf } from "./kinds";
 
-const PREFIX = "notebooks";
-/** The shown notebook's main region, which its tab controls. */
-export const notebookPanelId = (path: string) => panelId(PREFIX, path);
+const PREFIX = "analysis";
+/** The main region of the shown document, which its tab controls. */
+export const documentPanelId = (path: string) => panelId(PREFIX, path);
 
 /**
- * The tabs of the open notebooks: a roving tabindex, arrows, Home and End to move, Delete to close.
+ * The tabs of the open scripts and notebooks, in the order they were opened: a roving tabindex, arrows, Home and End to move, Delete to close.
  * Each tab shows a close mark for the pointer (it duplicates the tab bar of the open files, Files'
  * `OpenFiles`; one shared tab bar is a later slice).
  */
-export function OpenNotebooks({
+export function OpenTabs({
   paths,
   active,
   onSelect,
@@ -24,7 +25,7 @@ export function OpenNotebooks({
   active: string | undefined;
   onSelect(path: string): void;
   onClose(path: string): void;
-  /** Whether the notebook has changes that are not saved: its tab says so, as the Save button used to. */
+  /** Whether it has changes that are not saved: its tab says so. */
   isDirty(path: string): boolean;
 }) {
   const { t } = useLingui();
@@ -70,11 +71,11 @@ export function OpenNotebooks({
             aria-description={isDirty(path) ? t`Unsaved changes` : undefined}
             aria-keyshortcuts="Delete"
             aria-selected={path === active}
-            aria-controls={path === active ? notebookPanelId(path) : undefined}
+            aria-controls={path === active ? documentPanelId(path) : undefined}
             tabIndex={path === active ? 0 : -1}
             onClick={() => onSelect(path)}
           >
-            <Icon name="notebook" />
+            <Icon name={kindOf(path) === "script" ? "file-code" : "notebook"} />
             <span className="tab-name">{name}</span>{" "}
             {isDirty(path) && (
               <span

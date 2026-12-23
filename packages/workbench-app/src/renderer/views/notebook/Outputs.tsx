@@ -10,6 +10,7 @@ import { size } from "../environments/format";
 import { goAdd } from "../environments/wanted";
 import { type AnsiSpan, ansiSpans } from "./ansi";
 import { failingLine, gotoBlocked, missingModule, richKind, traceBody } from "./cellchrome";
+import { Figure, imageOf } from "./Figure";
 import { type Keeping, keptState } from "./keeping";
 import { longText } from "./longtext";
 import { MAX_ROWS, type TableData, tableOf } from "./table";
@@ -23,7 +24,7 @@ const joined = (value: unknown): string | undefined =>
       : undefined;
 
 /** Text with the colour the kernel gave it: spans with classes, never markup. */
-function Ansi({ text }: { text: string }) {
+export function Ansi({ text }: { text: string }) {
   const spans: AnsiSpan[] = ansiSpans(text);
   return (
     <>
@@ -41,8 +42,6 @@ function Ansi({ text }: { text: string }) {
     </>
   );
 }
-
-const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 /** A DataFrame's table as the mockup draws it: column headers, a row header, numbers to the right. */
 function Table({ data, cell }: { data: TableData; cell: number }) {
@@ -101,10 +100,13 @@ function Table({ data, cell }: { data: TableData; cell: number }) {
 /** What a result or a display holds, in the order this build can show it: an image, text, HTML as source text. */
 export function Bundle({
   data,
+  metadata,
   cell,
   scroll = false,
 }: {
   data: Readonly<Record<string, unknown>>;
+  /** What the output says of itself, as nbformat keeps it. */
+  metadata?: unknown;
   cell: number;
   scroll?: boolean;
 }) {
@@ -112,21 +114,14 @@ export function Bundle({
   const table = richKind({ output_type: "display_data", data, metadata: {} }) === "table";
   const rows = table ? tableOf(joined(data["text/html"]) ?? "") : undefined;
   if (rows !== undefined) return <Table data={rows} cell={cell} />;
-  const png = joined(data["image/png"])?.replace(/\s+/g, "");
   const text = joined(data["text/plain"]);
   const html = joined(data["text/html"]);
-  // An SVG is drawn as an image, so nothing in it runs.
-  const svg = joined(data["image/svg+xml"]);
-  if (svg !== undefined)
-    return (
-      <figure className="plot">
-        <img
-          className="nb-image"
-          src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}
-          alt={text ?? t`Figure of cell ${cell}`}
-        />
-      </figure>
-    );
+  const image = imageOf(data);
+  // An SVG comes before the text, a PNG after what is written as text: the order a notebook shows them in.
+  const figure = image !== undefined && (
+    <Figure src={image} metadata={metadata} alt={text ?? t`Figure of cell ${cell}`} />
+  );
+  if (figure !== false && data["image/svg+xml"] !== undefined) return figure;
   const markdown = joined(data["text/markdown"]);
   if (markdown !== undefined)
     return (
@@ -135,7 +130,7 @@ export function Bundle({
       </div>
     );
   const latex = joined(data["text/latex"]);
-  if (latex !== undefined && png === undefined) {
+  if (latex !== undefined && figure === false) {
     const { src, display } = latexSource(latex);
     return (
       <div className="out-md">
@@ -149,16 +144,7 @@ export function Bundle({
       </div>
     );
   }
-  if (png !== undefined && BASE64.test(png))
-    return (
-      <figure className="plot">
-        <img
-          className="nb-image"
-          src={`data:image/png;base64,${png}`}
-          alt={text ?? t`Figure of cell ${cell}`}
-        />
-      </figure>
-    );
+  if (figure !== false) return figure;
   if (text !== undefined)
     return (
       <>
@@ -231,6 +217,67 @@ function TextOutput({
   );
 }
 
+/** An error of a cell or of a script: what went wrong and where, and what can be done about it. */
+export function ErrorOutput({
+  output,
+  line,
+  where,
+  blocked,
+  environment,
+  onGoTo,
+  onFix,
+}: {
+  output: Extract<NbOutput, { output_type: "error" }>;
+  /** The line of the person's own code that raised, when the traceback names one. */
+  line: number | undefined;
+  /** That line in words, under the headline. */
+  where: string | undefined;
+  /** Why the line cannot be shown any more, in words. */
+  blocked: string | undefined;
+  environment: string | undefined;
+  onGoTo(line: number): void;
+  onFix(): void;
+}) {
+  const missing = missingModule(output.ename, output.evalue);
+  return (
+    <>
+      <pre className="out-text is-error">
+        {`${output.ename}: ${output.evalue}`}
+        {where === undefined ? "" : `\n  ${where}`}
+      </pre>
+      <div className="error-actions">
+        {missing !== undefined && environment !== undefined && (
+          <a className="btn btn-sm" href={HREF.environments} onClick={() => goAdd(missing)}>
+            <Icon name="plus" />
+            <Trans>
+              Add {missing} to {environment}…
+            </Trans>
+          </a>
+        )}
+        {line !== undefined && (
+          <button
+            className={`btn btn-sm${missing === undefined ? "" : " btn-ghost"}`}
+            type="button"
+            disabled={blocked !== undefined}
+            title={blocked}
+            onClick={() => onGoTo(line)}
+          >
+            <Icon name="corner-down" />
+            <Trans>Go to line {line}</Trans>
+          </button>
+        )}
+        {missing === undefined && (
+          <button className="btn btn-sm btn-ghost btn-ask" type="button" onClick={onFix}>
+            <Icon name="sparkle" />
+            <Trans>Ask the agent to fix it</Trans>
+          </button>
+        )}
+      </div>
+      <Trace output={output} />
+    </>
+  );
+}
+
 function One({
   output,
   cell,
@@ -261,48 +308,20 @@ function One({
       );
     case "error": {
       const line = failingLine([output]);
-      const blocked = gotoBlocked(line, lineCount);
-      const missing = missingModule(output.ename, output.evalue);
       return (
-        <>
-          <pre className="out-text is-error">
-            {`${output.ename}: ${output.evalue}`}
-            {line === undefined ? "" : `\n  ${t`at line ${line} of this cell`}`}
-          </pre>
-          <div className="error-actions">
-            {missing !== undefined && environment !== undefined && (
-              <a className="btn btn-sm" href={HREF.environments} onClick={() => goAdd(missing)}>
-                <Icon name="plus" />
-                <Trans>
-                  Add {missing} to {environment}…
-                </Trans>
-              </a>
-            )}
-            {line !== undefined && (
-              <button
-                className={`btn btn-sm${missing === undefined ? "" : " btn-ghost"}`}
-                type="button"
-                disabled={blocked}
-                title={blocked ? t`The cell changed since this run` : undefined}
-                onClick={() => onGoTo(line)}
-              >
-                <Icon name="corner-down" />
-                <Trans>Go to line {line}</Trans>
-              </button>
-            )}
-            {missing === undefined && (
-              <button className="btn btn-sm btn-ghost btn-ask" type="button" onClick={onFix}>
-                <Icon name="sparkle" />
-                <Trans>Ask the agent to fix it</Trans>
-              </button>
-            )}
-          </div>
-          <Trace output={output} />
-        </>
+        <ErrorOutput
+          output={output}
+          line={line}
+          where={line === undefined ? undefined : t`at line ${line} of this cell`}
+          blocked={gotoBlocked(line, lineCount) ? t`The cell changed since this run` : undefined}
+          environment={environment}
+          onGoTo={onGoTo}
+          onFix={onFix}
+        />
       );
     }
     default:
-      return <Bundle data={output.data} cell={cell} scroll={scroll} />;
+      return <Bundle data={output.data} metadata={output.metadata} cell={cell} scroll={scroll} />;
   }
 }
 
@@ -325,6 +344,14 @@ function Trace({ output }: { output: Extract<NbOutput, { output_type: "error" }>
   );
 }
 
+/** The mark of what is kept as a file, with the file's place. */
+export const KeptLabel = ({ files }: { files: readonly string[] }) => (
+  <span className="kept-label" title={files.join(", ")}>
+    <Icon name="pin" />
+    <Trans>Kept</Trans>
+  </span>
+);
+
 /** What a person can do with a figure, a table or any output that can be a file: keep it and write about it. */
 function OutActions({
   kind,
@@ -341,12 +368,7 @@ function OutActions({
   const state = keptState(keeping, output);
   const files = keeping?.kept.filter((item) => item.output === output) ?? [];
   const damaged = files.some((item) => !item.intact);
-  const label = (
-    <span className="kept-label" title={files.map((item) => item.file).join(", ")}>
-      <Icon name="pin" />
-      <Trans>Kept</Trans>
-    </span>
-  );
+  const label = <KeptLabel files={files.map((item) => item.file)} />;
   return (
     <>
       {/* biome-ignore lint/a11y/useSemanticElements: the mockup's markup is a div with role="group" */}

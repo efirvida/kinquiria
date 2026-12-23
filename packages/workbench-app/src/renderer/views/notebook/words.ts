@@ -77,13 +77,19 @@ export function whereText(kernel: KernelInfo | undefined, running: boolean): str
 /** The first two numbers of a version: `3.12.4` is `3.12`. */
 export const shortVersion = (version: string): string => version.split(".").slice(0, 2).join(".");
 
-/** What a restart takes away. */
-export const variablesLost = (count: number): string =>
-  plural(count, {
-    0: "This notebook has no variables. The text and the outputs stay.",
-    one: "The # variable of this notebook is lost. The text and the outputs stay.",
-    other: "The # variables of this notebook are lost. The text and the outputs stay.",
-  });
+/** What a restart takes away, of a notebook's kernel or of a console's. */
+export const variablesLost = (count: number, console = false): string =>
+  console
+    ? plural(count, {
+        0: "The console has no variables.",
+        one: "The # variable of the console is lost.",
+        other: "The # variables of the console are lost.",
+      })
+    : plural(count, {
+        0: "This notebook has no variables. The text and the outputs stay.",
+        one: "The # variable of this notebook is lost. The text and the outputs stay.",
+        other: "The # variables of this notebook are lost. The text and the outputs stay.",
+      });
 
 /** A length of time in words, for the time without use: `30 minutes`. */
 export function idleTime(seconds: number): string {

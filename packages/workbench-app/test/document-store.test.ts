@@ -199,3 +199,55 @@ describe("a rename of an open file", () => {
     assert.equal(store.state("d/a.txt").document, undefined);
   });
 });
+
+describe("one buffer for Files and Analysis (ADR-0073 decision 2)", () => {
+  const place = (tabs: string[]) => ({ paths: () => tabs });
+
+  it("counts an open file once, and says whether another place holds it", async () => {
+    const store = new DocumentStore(project({ "a.py": "one" }).port);
+    const files = place(["a.py", "b.txt"]);
+    const analysis = place(["a.py"]);
+    store.place(files);
+    const leave = store.place(analysis);
+    assert.deepEqual(store.openPaths(), ["a.py", "b.txt"]);
+    assert.equal(store.openElsewhere("a.py", files), true);
+    assert.equal(store.openElsewhere("b.txt", files), false);
+    leave();
+    assert.equal(store.openElsewhere("a.py", files), false);
+  });
+
+  it("tells every place that a file was renamed", async () => {
+    const store = new DocumentStore(project({ "a.py": "one" }).port);
+    const told: string[][] = [];
+    store.place({ paths: () => ["a.py"], moved: (from, to) => told.push([from, to]) });
+    store.moved("a.py", "b.py");
+    assert.deepEqual(told, [["a.py", "b.py"]]);
+  });
+
+  it("puts the text on disk before a run, also when it changed while it was being saved", async () => {
+    const server = project({ "a.py": "one" });
+    const store = new DocumentStore(server.port);
+    await store.open("a.py");
+    store.state("a.py").document?.setText("two");
+    const first = store.state("a.py").document?.save();
+    store.state("a.py").document?.setText("three");
+    assert.equal(await store.saved("a.py"), true);
+    await first;
+    assert.deepEqual(
+      server.calls.filter((c) => c.method === "files.write").map((c) => c.params.text),
+      ["two", "three"],
+    );
+  });
+
+  it("does not run over a file that changed outside", async () => {
+    const server = project({ "a.py": "one" });
+    const store = new DocumentStore(server.port);
+    await store.open("a.py");
+    store.state("a.py").document?.setText("two");
+    server.outside("a.py", "theirs");
+    assert.equal(await store.saved("a.py"), false);
+    assert.equal(store.state("a.py").document?.text, "two");
+    assert.equal(await store.saved("a.py"), false);
+    assert.equal(await store.saved("gone.py"), false);
+  });
+});

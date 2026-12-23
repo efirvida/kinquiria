@@ -9,7 +9,7 @@ import { seedInferredParity, seedKeywordMapParity, seedKeywordParity, seedPanelC
 import { seedLiteratureParity } from "./literature-parity.ts";
 import { type MapNotesState, openMapNotesParity, seedMapParity } from "./map-parity.ts";
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
-import { ASK_EDIT, ASK_RUN, driveEnvironments, driveNotebook, ENVIRONMENT_STATES, NOTEBOOK_STATES, notebookAgent, seedAnalysis } from "./analysis-parity.ts";
+import { ASK_EDIT, ASK_EDIT_SCRIPT, ASK_RUN, ASK_RUN_SCRIPT, driveEnvironments, driveNotebook, driveScript, ENVIRONMENT_STATES, NOTEBOOK_STATES, notebookAgent, SCRIPT_STATES, seedAnalysis } from "./analysis-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { FILES_SCREENS, seedFilesProject, stubDesktopSession } from "./files-parity.ts";
 import { seedGrammarParity, seedLatexParity, seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
@@ -89,6 +89,8 @@ const screens = [
   { screen: "map notes new", mockup: "map-notes.html", route: "#/map", mockupHash: "#new" },
   { screen: "map notes empty", mockup: "map-notes.html", route: "#/map", mockupHash: "#empty" },
   // Analysis (ADR-0061, 0062, 0064, 0073): the notebook at rest and in the states of notebook.html, the outputs, the keys and the first use.
+  { screen: "script", mockup: "analysis.html", route: "#/notebook" },
+  ...SCRIPT_STATES.map((state) => ({ screen: `script ${state}`, mockup: "analysis.html", route: "#/notebook", mockupHash: `#${state}` })),
   { screen: "notebook", mockup: "notebook.html", route: "#/notebook" },
   ...NOTEBOOK_STATES.map((state) => ({ screen: `notebook ${state}`, mockup: "notebook.html", route: "#/notebook", mockupHash: `#${state.replace("-dialog", "")}` })),
   { screen: "notebook output", mockup: "notebook-output.html", route: "#/notebook" },
@@ -227,7 +229,7 @@ for (const pair of screens) {
   if (!("route" in pair)) continue;
   // The agent screen replays its own script, so that the session is the one agent.html draws.
   const script = pair.screen === "agent" ? agentParityScript : pair.screen === "agent grounded" || pair.screen === "notebook grounded" ? groundedParityScript
-    : pair.screen === "notebook ask" ? notebookAgent(ASK_RUN) : pair.screen === "notebook ask-edit" ? notebookAgent(ASK_EDIT) : pair.screen.startsWith("notebook") ? notebookAgent() : undefined;
+    : pair.screen === "notebook ask" ? notebookAgent(ASK_RUN) : pair.screen === "notebook ask-edit" ? notebookAgent(ASK_EDIT) : pair.screen === "script ask" ? notebookAgent(ASK_RUN_SCRIPT) : pair.screen === "script ask-edit" ? notebookAgent(ASK_EDIT_SCRIPT) : /^(notebook|script)/.test(pair.screen) ? notebookAgent() : undefined;
   const group = (register: () => void) => (script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
   group(() => test(`parity ${pair.screen}`, async ({ page, app: shared, browser }, info) => {
     let readerRoute: string | undefined;
@@ -265,7 +267,7 @@ for (const pair of screens) {
       // vocabulary-migration.html draws the Review queue chip in the side panel: a proposal waits.
       await seedQueuePair(app);
     }
-    if (/^(notebook|environments)/.test(pair.screen)) await seedAnalysis(app, pair.screen);
+    if (/^(notebook|script|environments)/.test(pair.screen)) await seedAnalysis(app, pair.screen);
     if (pair.screen === "ledger") await seedLedger(app.fixture.thesisRoot);
     if (pair.screen === "taxonomy") {
       await seedTaxonomyParity(app);
@@ -420,6 +422,8 @@ for (const pair of screens) {
         await openMapNotesParity(page, app.fixture.projectDir, pair.screen.slice("map notes ".length) as MapNotesState);
       } else if (pair.screen === "notebook grounded") {
         await askGroundedInTheDock(page);
+      } else if (pair.screen.startsWith("script")) {
+        await driveScript(page, pair.screen.slice("script ".length));
       } else if (pair.screen.startsWith("notebook")) {
         await driveNotebook(page, app, pair.screen.slice("notebook ".length));
       } else if (pair.screen.startsWith("environments")) {
@@ -496,7 +500,7 @@ for (const pair of screens) {
       if (process.env.PARITY_SHOTS) {
         const slug = pair.screen.replaceAll(" ", "-");
         // The reader is on page 2 (the page number follows the scroll): scrolling it back would change what is compared.
-        if (!/^(reader$|notebook)/.test(pair.screen)) await page.evaluate(() => { for (const element of document.querySelectorAll("*")) if (element.scrollTop > 0) element.scrollTop = 0; });
+        if (!/^(reader$|notebook|script)/.test(pair.screen)) await page.evaluate(() => { for (const element of document.querySelectorAll("*")) if (element.scrollTop > 0) element.scrollTop = 0; });
         // The app's page is the one in front, as it is for a person: a page behind draws no focus ring.
         await page.bringToFront();
         // A key press tells the page the last input was the keyboard, as it was for the person who pressed Ctrl+W: the focus ring is drawn.
@@ -515,7 +519,7 @@ for (const pair of screens) {
       // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
       const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("environments ") ? "environments" : (library?.page ?? pair.screen);
       // The states of the Analysis pages take the allowances of the page at rest, and their own beside them.
-      const entries = library?.state !== undefined || /^(notebook|environments) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
+      const entries = library?.state !== undefined || /^(notebook|script|environments) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;

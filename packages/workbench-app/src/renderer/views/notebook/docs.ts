@@ -11,7 +11,7 @@ export interface DocsSnapshot {
 /**
  * The notebooks the person has open, one document each (so another tab being shown loses nothing of
  * this one), in the order of their tabs. Opening a path already open selects it; closing the shown
- * tab shows its neighbour. Kept in memory only: which tabs were open is not stored (ADR-0050).
+ * tab shows its neighbour. Kept in memory only.
  */
 export class Docs {
   private readonly docs = new Map<string, OpenDoc>();

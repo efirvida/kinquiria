@@ -1,6 +1,4 @@
 import { t } from "@lingui/core/macro";
-import type { ReactNode } from "react";
-import { HREF } from "../../route";
 import type { MenuItem } from "../../ui/ContextMenu";
 import type { Command } from "./keys";
 import type { RunHow } from "./python";
@@ -307,66 +305,3 @@ export const outputMenu = (a: NotebookActions, target: Target): MenuItem[] => [
   { label: t`Clear`, icon: "trash", run: a.clearOutput },
   askItem(a, target),
 ];
-
-/** The "+" of the side panel. */
-export const newMenu = (create: () => void): MenuItem[] => [
-  { label: t`New notebook`, icon: "notebook", run: create },
-  { label: t`Open from the project…`, icon: "folder-open", before: true, href: HREF.files },
-];
-
-/** An environment a notebook can run in. */
-export interface Place {
-  readonly name: string;
-  readonly version: string | undefined;
-  readonly current: boolean;
-}
-
-/** Where the code runs (notebook.html, the control at the right of the toolbar). `note` says it in words. */
-export function whereMenu(
-  a: NotebookActions,
-  note: ReactNode,
-  places: readonly Place[],
-  use: (name: string) => void,
-  state: { none: string | undefined; stopped: boolean },
-): MenuItem[] {
-  const restart = blocked(state.none);
-  return [
-    { label: t`Where this runs`, note: true, body: note },
-    {
-      label: t`Restart…`,
-      icon: "refresh",
-      kbd: "0  0",
-      before: true,
-      run: () => a.restartAnd("restart"),
-      ...restart,
-    },
-    { label: t`Restart and clear outputs…`, run: () => a.restartAnd("clearOutputs"), ...restart },
-    {
-      label: t`Stop and free the memory…`,
-      run: a.stopKernel,
-      ...blocked(state.none ?? (state.stopped ? t`The kernel is not running` : undefined)),
-    },
-    ...(places.length === 0
-      ? []
-      : [
-          {
-            label: t`Use another environment`,
-            icon: "box" as const,
-            before: true,
-            children: places.map((place) => ({
-              label: place.name,
-              mark: "radio" as const,
-              on: place.current,
-              ...(place.version === undefined ? {} : { hint: `Python ${place.version}` }),
-              run: () => use(place.name),
-            })),
-          },
-        ]),
-    {
-      label: t`Manage environments…`,
-      icon: "sliders",
-      before: places.length === 0,
-      href: HREF.environments,
-    },
-  ];
-}

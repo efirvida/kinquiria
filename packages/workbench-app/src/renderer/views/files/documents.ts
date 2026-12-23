@@ -46,6 +46,12 @@ export interface DocumentState {
   readonly error: string | undefined;
 }
 
+/** Who has files open: the tabs it has now, and what it does when a file is renamed. */
+export interface DocumentPlace {
+  paths(): readonly string[];
+  moved?(from: string, to: string): void;
+}
+
 const textOf = (read: DocumentRead): string | undefined =>
   read.content !== undefined && "text" in read.content ? read.content.text : undefined;
 
@@ -60,6 +66,7 @@ export class DocumentStore {
   private readonly pending = new Set<string>();
   /** The viewer the person chose for a tab ("Open as"); it goes with the tab. */
   private readonly chosen = new Map<string, string>();
+  private readonly places = new Set<DocumentPlace>();
   private readonly listeners = new Set<() => void>();
   private version = 0;
 
@@ -79,6 +86,25 @@ export class DocumentStore {
 
   state(path: string): DocumentState {
     return { document: this.entries.get(path)?.handle, error: this.errors.get(path) };
+  }
+
+  /**
+   * A place of the application that opens these files in tabs of its own (Files; Analysis, its scripts). A path has one buffer
+   * whichever places have it open, so what is written in one is there in the other, and it lives until the last of them closes it.
+   */
+  place(place: DocumentPlace): () => void {
+    this.places.add(place);
+    return () => this.places.delete(place);
+  }
+
+  /** Every path open in some place, once. */
+  openPaths(): string[] {
+    return [...new Set([...this.places].flatMap((place) => [...place.paths()]))];
+  }
+
+  /** Another place than this one has the path open: closing it here loses nothing. */
+  openElsewhere(path: string, place: DocumentPlace): boolean {
+    return [...this.places].some((other) => other !== place && other.paths().includes(path));
   }
 
   /** Reads a path once: a path already open keeps its buffer. */
@@ -108,6 +134,32 @@ export class DocumentStore {
     return this.chosen.get(path) ?? this.entries.get(path)?.read.viewer;
   }
 
+  /**
+   * Puts the text of a path on disk, for what reads it there (a run of a script), and answers whether what is there is the person's
+   * text. A conflict or a save that failed is theirs to settle, and answers no.
+   */
+  async saved(path: string): Promise<boolean> {
+    for (;;) {
+      const entry = this.entries.get(path);
+      if (entry === undefined || entry.conflict !== undefined) return false;
+      if (entry.saving) await this.next();
+      else if (!this.isDirty(entry)) return true;
+      else {
+        await this.save(path);
+        if (entry.failure !== undefined) return false;
+      }
+    }
+  }
+  /** The next change of any buffer. */
+  private next(): Promise<void> {
+    return new Promise((resolve) => {
+      const stop = this.subscribe(() => {
+        stop();
+        resolve();
+      });
+    });
+  }
+
   /** Of `paths`, those whose buffer holds text not saved, in the order given: what closing them would lose. */
   dirtyPaths(paths: readonly string[]): string[] {
     return paths.filter((path) => this.entries.get(path)?.handle.dirty === true);
@@ -132,9 +184,11 @@ export class DocumentStore {
       if (viewer !== undefined) this.chosen.set(next, viewer);
       this.rebuild(next, entry);
     }
+    for (const place of this.places) place.moved?.(from, to);
     this.emit();
   }
 
+  /** Lets the buffer of a path go; the place that asks has seen that no other has it open (`openElsewhere`). */
   close(path: string): void {
     this.entries.delete(path);
     this.chosen.delete(path);
@@ -154,6 +208,7 @@ export class DocumentStore {
   private async outside(path: string, announced: string | undefined): Promise<void> {
     const entry = this.entries.get(path);
     if (entry === undefined || entry.saving) return;
+    const known = entry.read.revision;
     let revision = announced;
     if (revision === undefined) {
       try {
@@ -163,7 +218,9 @@ export class DocumentStore {
       }
     }
     const now = this.entries.get(path);
-    if (now === undefined || now.saving || revision === now.read.revision) return;
+    // It was saved while the revision was asked for: the answer may be of the file as it was before.
+    if (now === undefined || now.saving || now.read.revision !== known || revision === known)
+      return;
     if (this.isDirty(now)) {
       now.conflict = { revision };
       this.rebuild(path, now);

@@ -75,7 +75,13 @@ export function FilesShell({
   // files.html and its states draw the dock 380 px wide.
   useDockDefault(380);
   const tree = useFileTree();
-  const { documents, tabs, setTabs, active, setActive } = session;
+  const { documents, place: files, tabs, setTabs, active, setActive } = session;
+  /** Of these, the ones closing would lose: a file that Analysis has open too keeps its text there. */
+  const losing = useCallback(
+    (paths: readonly string[]) =>
+      documents.dirtyPaths(paths).filter((path) => !documents.openElsewhere(path, files)),
+    [documents, files],
+  );
   // `undefined`: the person has not chosen, so the viewer's own first tab (or the Details) is shown.
   const [chosenDock, setDockTab] = useState<DockTab>();
   const [menu, setMenu] = useState<{
@@ -181,7 +187,7 @@ export function FilesShell({
       const current = tabsRef.current;
       const index = current.indexOf(path);
       const remaining = current.filter((candidate) => candidate !== path);
-      documents.close(path);
+      if (!documents.openElsewhere(path, files)) documents.close(path);
       // Several tabs can close in one go, before the next drawing.
       tabsRef.current = remaining;
       setTabs(remaining);
@@ -196,7 +202,7 @@ export function FilesShell({
         });
       }
     },
-    [documents, setTabs, setActive],
+    [documents, files, setTabs, setActive],
   );
 
   // A tab with unsaved text asks before it closes; a clean tab closes at once.
@@ -206,11 +212,11 @@ export function FilesShell({
   const close = useCallback(
     (path: string) => {
       if (asking || unsavedGuard.isLeaving()) return;
-      const dirty = documents.dirtyPaths([path]);
+      const dirty = losing([path]);
       if (dirty.length === 0) dropTab(path);
       else beginAsk({ documents: filesUnsaved(documents, dirty), proceed: () => dropTab(path) });
     },
-    [asking, documents, dropTab, beginAsk],
+    [asking, documents, losing, dropTab, beginAsk],
   );
 
   // The session reads whether a question about one of these tabs is open.
@@ -249,7 +255,7 @@ export function FilesShell({
     const drop = () => {
       for (const path of paths) dropTab(path);
     };
-    const dirty = documents.dirtyPaths(paths);
+    const dirty = losing(paths);
     if (dirty.length === 0) drop();
     else beginAsk({ documents: filesUnsaved(documents, dirty), proceed: drop });
   };
@@ -506,7 +512,11 @@ export function FilesShell({
       )
     );
   };
-  const workspace = active === undefined ? undefined : viewer?.workspace;
+  // A script is a text here, which is also run in Analysis (ADR-0073 decision 2).
+  const workspace =
+    active === undefined
+      ? undefined
+      : (viewer?.workspace ?? (/\.py$/i.test(active) ? placeOf(active) : undefined));
   const place = workspace === undefined ? "" : placeName(workspace);
 
   const newRows = (): readonly MenuRow[] => [

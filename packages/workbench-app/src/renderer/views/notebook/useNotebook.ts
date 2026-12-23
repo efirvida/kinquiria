@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { type Request, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { unsavedGuard } from "../../unsaved";
 import type { Done, Op, Sel } from "./cellops";
 import { Docs } from "./docs";
 import type { DocIO, OpenDoc, SavedCell } from "./document";
-import { readTabs, restorable, TABS_KEY } from "./tabs";
 import type { KernelInfo, Notebook, NotebookFile, Row } from "./types";
 import { notebookUnsaved } from "./unsaved";
 
@@ -54,7 +53,7 @@ export interface NotebookDoc {
 
 /**
  * The open notebooks: one document each, so that showing another tab loses nothing of this one.
- * The first notebook of the project opens by itself once; after that only the person opens tabs.
+ * What opens by itself, and what was open the last time, is the place's (`useAnalysis`).
  */
 export function useNotebook(enabled = true, asking?: { current: boolean }): NotebookDoc {
   const bridge = useBridge();
@@ -88,37 +87,6 @@ export function useNotebook(enabled = true, asking?: { current: boolean }): Note
   const snapshot = useSyncExternalStore(store.subscribe, store.snapshot);
   const shown = snapshot.active === undefined ? undefined : store.get(snapshot.active);
   const state = shown?.state;
-
-  const listed = files.data;
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current || listed === undefined) return;
-    started.current = true;
-    // The tabs the person had open come back, the shown one last so that it is shown (a reload keeps them).
-    const kept = localStorage.getItem(TABS_KEY);
-    const saved = readTabs(kept);
-    const back = restorable(
-      saved,
-      listed.map((file) => file.path),
-    );
-    if (back.length > 0) {
-      for (const path of back) store.open(path);
-      return;
-    }
-    // Tabs were kept and the person closed them all: that is how it stays. Only a project never shown opens one.
-    if (kept !== null && saved.tabs.length === 0) return;
-    const first = (listed.find((file) => file.problem === undefined) ?? listed[0])?.path;
-    if (first !== undefined) store.open(first);
-  }, [listed, store]);
-  const { tabs: openTabs, active: shownTab } = snapshot;
-  useEffect(() => {
-    // Nothing is written before the first restore, or an empty list would erase what is kept.
-    if (!started.current) return;
-    localStorage.setItem(
-      TABS_KEY,
-      JSON.stringify({ tabs: openTabs, ...(shownTab === undefined ? {} : { active: shownTab }) }),
-    );
-  }, [openTabs, shownTab]);
 
   // An environment was created or chosen: every open notebook learns what its kernel is now.
   useEvent("environments.changed", () => store.refreshKernels());

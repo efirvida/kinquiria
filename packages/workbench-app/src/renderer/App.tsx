@@ -25,6 +25,7 @@ import { StatusBar } from "./ui/StatusBar";
 import { TitleBar } from "./ui/TitleBar";
 import { unsavedGuard } from "./unsaved";
 import { AgentShell } from "./views/agent/AgentShell";
+import { useAnalysis } from "./views/analysis/useAnalysis";
 import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
 import { FilesShell, type Leaving } from "./views/files/FilesShell";
 import { useCloseAsk } from "./views/files/useCloseAsk";
@@ -33,7 +34,6 @@ import { LedgerShell } from "./views/ledger/LedgerShell";
 import { LibraryShell } from "./views/library/LibraryShell";
 import { useMapSession } from "./views/map/useMapSession";
 import { useNotes } from "./views/map/useNotes";
-import { useNotebookSession } from "./views/notebook/useNotebookSession";
 import { forgetOpenPdfs } from "./views/reader/openPdfs";
 import { readerHref } from "./views/reader/target";
 import { SettingsShell } from "./views/settings/SettingsShell";
@@ -47,9 +47,9 @@ const MapShell = lazy(() =>
   import("./views/map/MapShell").then((module) => ({ default: module.MapShell })),
 );
 
-// The notebook view brings CodeMirror and its stylesheet; same treatment.
-const NotebookShell = lazy(() =>
-  import("./views/notebook/NotebookShell").then((module) => ({ default: module.NotebookShell })),
+// Analysis brings its editor and what draws the outputs; same treatment.
+const AnalysisShell = lazy(() =>
+  import("./views/analysis/AnalysisShell").then((module) => ({ default: module.AnalysisShell })),
 );
 
 /**
@@ -123,28 +123,19 @@ function Workbench({
   seen.current.notebook ||= view === "notebook";
   const mapSession = useMapSession(seen.current.map);
   const noteSession = useNotes(seen.current.map);
-  const notebookSession = useNotebookSession(seen.current.notebook);
-  // A file of Files opened in its place of work (ADR-0060 §4a). A notebook waits until its view has read its list, which
-  // opens the tabs that were kept and would come in front of it.
-  const notebook = notebookSession.doc;
-  const [nextNotebook, setNextNotebook] = useState<string>();
-  const notebooksRead = notebook.files.data !== undefined;
-  useEffect(() => {
-    if (nextNotebook === undefined || !notebooksRead) return;
-    notebook.open(nextNotebook);
-    setNextNotebook(undefined);
-  }, [nextNotebook, notebooksRead, notebook.open]);
+  const analysis = useAnalysis(seen.current.notebook, filesSession.documents);
+  // A file of Files opened in its place of work (ADR-0060 §4a).
   const leaveFiles = ({ place, path }: Leaving) => {
     if (place === "reader" && path !== undefined) window.location.hash = readerHref({ path });
     else if (place === "notes") {
       if (path !== undefined) mapSession.select(path);
       go("map");
     } else {
-      if (path !== undefined) setNextNotebook(path);
+      if (path !== undefined) analysis.open(path);
       // A new notebook is made by the server, which names it; when it cannot be, Analysis opens and says what it has.
       else
         void bridge.request("notebook.create", {}).then(
-          (made) => setNextNotebook(made.path),
+          (made) => analysis.open(made.path),
           () => undefined,
         );
       go("notebook");
@@ -172,7 +163,7 @@ function Workbench({
     view === "agent" ||
     view === "map" ||
     // The form that makes the first environment has the place to itself (notebook-first-use.html).
-    (view === "notebook" && notebookSession.proposing);
+    (view === "notebook" && analysis.proposing);
   return (
     <div className="app">
       <TitleBar
@@ -212,14 +203,14 @@ function Workbench({
         {view === "notebook" && (
           <Suspense
             fallback={
-              <main className="main an-main" aria-label={t`Notebook`}>
+              <main className="main an-main" aria-label={t`Analysis`}>
                 <p className="empty">
                   <Trans>Loading…</Trans>
                 </p>
               </main>
             }
           >
-            <NotebookShell session={notebookSession} />
+            <AnalysisShell session={analysis} />
           </Suspense>
         )}
         {view === "environments" && <EnvironmentsShell />}

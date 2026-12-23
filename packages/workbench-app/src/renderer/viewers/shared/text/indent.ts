@@ -1,7 +1,7 @@
 export type Indent = 2 | 4 | "tab";
 
-/** How a text indents, by its first indented lines: a tab, or the narrowest run of spaces; two spaces when none says. */
-export function indentOf(text: string): Indent {
+/** How a text indents, by its first indented lines: a tab, or the narrowest run of spaces; `none` when no line says. */
+export function indentOf(text: string, none: Indent = 2): Indent {
   let narrow = 0;
   let seen = 0;
   for (const line of text.slice(0, 200_000).split("\n")) {
@@ -11,5 +11,6 @@ export function indentOf(text: string): Indent {
     narrow = narrow === 0 ? spaces : Math.min(narrow, spaces);
     if (++seen === 50) break;
   }
+  if (narrow === 0) return none;
   return narrow >= 4 ? 4 : 2;
 }

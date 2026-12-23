@@ -109,8 +109,10 @@ export interface TextEditorProps {
   tabSize?: number;
   /** One indent level is a tab character, not spaces. */
   tabs?: boolean;
-  /** What can follow the caret, asked of the kernel; without it the editor completes nothing. */
+  /** What can follow the caret, asked of the kernel, as the person types and with Tab; without it the editor completes nothing. */
   complete?(source: string, cursor: number): Promise<EditorCompletions | undefined>;
+  /** Lines drawn apart by these classes (the blocks of a script), from the first to the last, 1-based. */
+  marks?: readonly EditorMark[];
   /** The editor exists and `handle` is set. */
   onReady?(): void;
   /**
@@ -128,6 +130,13 @@ export interface TextEditorProps {
    * typed: for a tooltip the owner draws (the grammar finding's).
    */
   onHover?(offset: number | undefined): void;
+}
+
+/** Whole lines with a class of the stylesheet. */
+export interface EditorMark {
+  readonly from: number;
+  readonly to: number;
+  readonly className: string;
 }
 
 /** A finding drawn in the text (a squiggle and a hover): offsets into the text the editor shows. */
@@ -201,6 +210,13 @@ export interface TextEditorHandle {
   ): void;
   /** The caret as an offset in the text. */
   offset(): number | undefined;
+  /** The selection, 1-based; its two ends are the caret when nothing is selected. */
+  selection():
+    | {
+        from: { line: number; column: number };
+        to: { line: number; column: number };
+      }
+    | undefined;
   /** Selects a 1-based line (the caret at its start), scrolls to it and focuses; false when there is no such line. */
   selectLine(line: number): boolean;
   /** What the editor's own actions do, for a menu that is not Monaco's. */
@@ -231,6 +247,49 @@ function ensureFixCommand(): void {
   monaco.editor.registerCommand(RUN_FIX, (_accessor, run: () => void) => run());
 }
 const MARKERS = "grammar";
+
+/**
+ * Puts a text that changed outside in the editor as one edit of what differs: Ctrl+Z takes it back (a change of the agent's,
+ * the other version of a conflict), and the caret and the scroll stay where they were.
+ */
+function replaceText(
+  editor: monaco.editor.IStandaloneCodeEditor,
+  model: monaco.editor.ITextModel,
+  text: string,
+): void {
+  const now = model.getValue();
+  if (now === text) return;
+  const eol = /\r\n/.test(text) ? "\r\n" : "\n";
+  // The line endings are the model's own, not part of an edit: a text that ends its lines another way starts again.
+  if (model.getEOL() !== eol) {
+    model.setValue(text);
+    return;
+  }
+  const shortest = Math.min(now.length, text.length);
+  let start = 0;
+  while (start < shortest && now[start] === text[start]) start++;
+  let end = 0;
+  while (end < shortest - start && now[now.length - 1 - end] === text[text.length - 1 - end]) end++;
+  const from = model.getPositionAt(start);
+  const to = model.getPositionAt(now.length - end);
+  editor.pushUndoStop();
+  model.pushEditOperations(
+    [],
+    [
+      {
+        range: {
+          startLineNumber: from.lineNumber,
+          startColumn: from.column,
+          endLineNumber: to.lineNumber,
+          endColumn: to.column,
+        },
+        text: text.slice(start, text.length - end),
+      },
+    ],
+    () => null,
+  );
+  editor.pushUndoStop();
+}
 
 /**
  * The only place Monaco is used (ADR-0060 §6). A viewer asks for an editor with text and a language and gets edits back;
@@ -269,6 +328,27 @@ export function TextEditor(props: TextEditorProps) {
     );
   };
 
+  /** Draws the marks the owner gave, in the place of those drawn before. */
+  const drawn = useRef<monaco.editor.IEditorDecorationsCollection | undefined>(undefined);
+  const showMarks = useRef(() => {});
+  showMarks.current = () => {
+    drawn.current?.set(
+      (latest.current.marks ?? []).map((mark) => ({
+        range: {
+          startLineNumber: mark.from,
+          startColumn: 1,
+          endLineNumber: mark.to,
+          endColumn: 1,
+        },
+        options: {
+          isWholeLine: true,
+          className: mark.className,
+          marginClassName: mark.className,
+        },
+      })),
+    );
+  };
+
   useEffect(() => {
     const node = host.current;
     if (!node) return;
@@ -298,6 +378,7 @@ export function TextEditor(props: TextEditorProps) {
       if (model.getValue() !== value) model.setValue(value);
       agreed.current = value;
       const cell = latest.current.cell === true;
+      const completes = cell || latest.current.complete !== undefined;
       if (cell)
         node.style.height = `${Math.max(1, model.getLineCount()) * fontOptions().lineHeight + 20}px`;
       const made = monaco.editor.create(node, {
@@ -341,14 +422,14 @@ export function TextEditor(props: TextEditorProps) {
             }
           : { alwaysConsumeMouseWheel: false },
         contextmenu: latest.current.onContextMenu === undefined,
-        // A cell asks the kernel as the person types a name or a dot; the editor's own words are never offered.
-        quickSuggestions: cell ? { other: true, comments: false, strings: false } : false,
-        suggestOnTriggerCharacters: cell,
+        // Code asks the kernel as the person types a name or a dot; the editor's own words are never offered.
+        quickSuggestions: completes ? { other: true, comments: false, strings: false } : false,
+        suggestOnTriggerCharacters: completes,
         wordBasedSuggestions: "off",
         acceptSuggestionOnCommitCharacter: false,
         snippetSuggestions: "none",
         suggest: { showIcons: false, showStatusBar: false, preview: false },
-        fixedOverflowWidgets: cell || latest.current.diagnostics !== undefined,
+        fixedOverflowWidgets: completes || latest.current.diagnostics !== undefined,
         occurrencesHighlight: "off",
         selectionHighlight: false,
         links: false,
@@ -358,6 +439,8 @@ export function TextEditor(props: TextEditorProps) {
         accessibilitySupport: "auto",
       });
       editor.current = made;
+      drawn.current = made.createDecorationsCollection();
+      showMarks.current();
       if (latest.current.diagnostics !== undefined) {
         ensureFixCommand();
         disposables.push(
@@ -522,7 +605,7 @@ export function TextEditor(props: TextEditorProps) {
         }
         return latest.current.complete?.(source, cursor) ?? Promise.resolve(undefined);
       };
-      if (cell && latest.current.complete) {
+      if (latest.current.complete) {
         disposables.push(
           monaco.languages.registerCompletionItemProvider(language.id, {
             triggerCharacters: ["."],
@@ -644,6 +727,14 @@ export function TextEditor(props: TextEditorProps) {
               return;
             }
             void made.getAction(ACTIONS[command])?.run();
+          },
+          selection() {
+            const selection = made.getSelection();
+            if (!selection) return undefined;
+            return {
+              from: { line: selection.startLineNumber, column: selection.startColumn },
+              to: { line: selection.endLineNumber, column: selection.endColumn },
+            };
           },
           selected() {
             const selection = made.getSelection();
@@ -803,6 +894,7 @@ export function TextEditor(props: TextEditorProps) {
       window.removeEventListener("gs-appearance", restyled);
       for (const disposable of disposables) disposable.dispose();
       editor.current = undefined;
+      drawn.current = undefined;
       if (latest.current.handle) latest.current.handle.current = null;
       monaco.editor.getModel(monaco.Uri.from({ scheme: "project", path: `/${path}` }))?.dispose();
       latest.current.onCursor(undefined);
@@ -815,8 +907,13 @@ export function TextEditor(props: TextEditorProps) {
     const model = made?.getModel();
     if (!made || !model || props.value === agreed.current) return;
     agreed.current = props.value;
-    if (model.getValue() !== props.value) model.setValue(props.value);
+    replaceText(made, model, props.value);
   }, [props.value]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the marks are what is being watched
+  useEffect(() => {
+    showMarks.current();
+  }, [props.marks]);
 
   // The findings changed (a new check answered): the markers are drawn again.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the markers array is what is being watched.

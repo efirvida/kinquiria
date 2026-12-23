@@ -1,51 +1,33 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
-import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { messageOf, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
-import { clock } from "./when";
-
-/** What a note is made from: a cell, or one output of a cell. */
-export type NoteSubject =
-  | { kind: "cell" }
-  | { kind: "output"; output: number; what: "figure" | "table" | "output" };
 
 /**
- * Making a note from a cell or an output (notebook.html#note): its title, the person's words and its tags (from the vocabulary and the
- * notes already made). The note is a Markdown file in `notes/` that says which notebook, cell and run it came from; a figure or a table
- * is kept with it. Making it is not a claim and adds nothing to the ledger. A note about nothing in particular is made in Notes.
+ * Making a note from a cell, an output or a plot (analysis.html#note, notebook.html#note): its title, the person's words and its tags (from
+ * the vocabulary and the notes already made). The note is a Markdown file in `notes/` that says where it came from; a figure or a table is
+ * kept with it. Making it is not a claim and adds nothing to the ledger. A note about nothing in particular is made in Notes.
  */
 export function NoteDialog({
-  notebook,
-  cellIndex,
-  ranAt,
-  subject,
-  keep,
+  suggested,
+  about,
+  create: write,
   onCancel,
   onMade,
 }: {
-  notebook: string;
-  cellIndex: number;
-  /** When the cell ran (ISO), if it is known. */
-  ranAt: string | undefined;
-  subject: NoteSubject;
-  /** Keeps the figure or the table, or finds it kept already: the name of the kept file. */
-  keep(output: number): Promise<string | undefined>;
+  /** The title it starts with. */
+  suggested: string;
+  /** What it is about, in words. */
+  about: string;
+  /** Writes the note and answers with its path. */
+  create(note: { title: string; text: string; tags: string[] }): Promise<{ path: string }>;
   onCancel(): void;
   onMade(made: { title: string; path: string }): void;
 }) {
   const { t } = useLingui();
-  const bridge = useBridge();
   const id = useId();
-  const name = notebook.replace(/^.*\//, "").replace(/\.ipynb$/i, "");
-  const number = cellIndex + 1;
-  const [title, setTitle] = useState(() =>
-    subject.kind === "cell" || subject.what === "output"
-      ? t`${name}, cell ${number}`
-      : subject.what === "figure"
-        ? t`${name}, figure of cell ${number}`
-        : t`${name}, table of cell ${number}`,
-  );
+  const [title, setTitle] = useState(suggested);
   const [text, setText] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [typing, setTyping] = useState("");
@@ -65,22 +47,10 @@ export function NoteDialog({
     setWorking(true);
     setFailure(undefined);
     try {
-      const artifact =
-        subject.kind === "output" && subject.what !== "output"
-          ? await keep(subject.output)
-          : undefined;
-      const made = await bridge.request("references.create", {
-        from: "notebook",
+      const made = await write({
         title,
         text,
         tags: typing.trim() === "" ? tags : [...tags, typing.trim()],
-        anchor: {
-          notebook,
-          cellIndex,
-          ...(subject.kind === "output"
-            ? { output: subject.output, ...(artifact === undefined ? {} : { artifact }) }
-            : {}),
-        },
       });
       onMade({ title: title.trim(), path: made.path });
     } catch (error) {
@@ -89,25 +59,9 @@ export function NoteDialog({
     }
   };
 
-  const place = cellIndex + 1;
-  const at = ranAt === undefined ? undefined : clock(new Date(ranAt));
   return (
     <Modal title={t`New note`} className="an-dialog" onCancel={onCancel}>
-      <p className="dialog-note">
-        {subject.kind === "cell"
-          ? at === undefined
-            ? t`About cell ${place}.`
-            : t`About cell ${place}, run at ${at}.`
-          : subject.what === "output"
-            ? t`About the output of cell ${place}.`
-            : subject.what === "figure"
-              ? at === undefined
-                ? t`About the figure of cell ${place}. The figure is kept with it.`
-                : t`About the figure of cell ${place}, run at ${at}. The figure is kept with it.`
-              : at === undefined
-                ? t`About the table of cell ${place}. The table is kept with it.`
-                : t`About the table of cell ${place}, run at ${at}. The table is kept with it.`}
-      </p>
+      <p className="dialog-note">{about}</p>
       <div className="dialog-field">
         <label className="field-label" htmlFor={`${id}-name`}>
           <Trans>Title</Trans>
