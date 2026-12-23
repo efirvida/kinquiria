@@ -67,12 +67,14 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         // The selected reference's title is data: it names the dock's heading and the sections under it.
         // So is the file an answer of Search in files is in, as the answers under it are.
         const hitFile = el.matches(".fx-hit-file") || (el.matches("ul") && el.closest(".fx-search") !== null);
+        // The keywords or references a picker offers, and the ones picked, are records (keyword-picker.js).
+        const picked = el.closest(".kt-pick, .kt-picked .tag");
         const datum = el.matches(".ref-title") || el.matches('[aria-labelledby="ref-title"]');
         const control = el.matches('button, a, input, select, textarea, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]');
         metadata[id] = {
           order: Number(id),
           title: el.getAttribute("title") ?? "",
-          excluded: Boolean(hitFile || dataRow || inRecords || used || graphNode || longList),
+          excluded: Boolean(hitFile || dataRow || inRecords || used || graphNode || longList || picked),
           datum,
           icons: (control ? [...el.querySelectorAll("svg")].filter((svg) => svg.getClientRects().length && getComputedStyle(svg).visibility !== "hidden") : []).map((svg) => {
             const use = svg.querySelector("use");
@@ -119,9 +121,11 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
           const shown = dom.metadata[ids.get(parent.backendDOMNodeId ?? -1) ?? ""]?.datum ? "<reference title>" : normalize(String(parent.name?.value ?? ""), projectName);
           path.unshift(`${r} ${JSON.stringify(shown)}`);
         }
+        // An open menu lies over the page, wherever its element is: the application draws every menu at the end of the document.
+        if (r === "menu") break;
         parent = byId.get(parent.parentId ?? "");
       }
-      const region = path.join(" > ") || "page";
+      const region = role === "menu" ? "page" : path.join(" > ") || "page";
       const order = orders.get(region) ?? 0;
       orders.set(region, order + 1);
       const states = Object.fromEntries((node.properties ?? []).filter((p) => ["disabled", "pressed", "expanded", "selected", "checked", "level"].includes(p.name)).map((p) => [p.name, p.value.value]));
