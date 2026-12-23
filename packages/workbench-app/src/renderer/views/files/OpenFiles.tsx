@@ -1,15 +1,16 @@
-import { type KeyboardEvent, useRef } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
 import { Icon } from "../../ui/Icon";
 import { panelId, tabId } from "../../ui/Tabs";
-import { iconOf } from "./FileTree";
+import { iconOf } from "./icons";
 import { baseName } from "./types";
 
 export const PREFIX = "files";
 export const viewerPanelId = (path: string) => panelId(PREFIX, path);
 
 /**
- * The tabs of the open files: a roving tabindex, arrows, Home and End to move, Delete to close.
- * Each tab shows a close mark for the pointer; a tab with unsaved text shows the dot in its place, and asks before it closes.
+ * The tabs of the open files: a roving tabindex, arrows, Home and End to move, Delete to close. A tab with unsaved text
+ * has the dot before its close mark, and asks before it closes.
  */
 export function OpenFiles({
   paths,
@@ -17,6 +18,7 @@ export function OpenFiles({
   dirty,
   onSelect,
   onClose,
+  onMenu,
 }: {
   paths: readonly string[];
   active: string | undefined;
@@ -24,16 +26,31 @@ export function OpenFiles({
   dirty(path: string): boolean;
   onSelect(path: string): void;
   onClose(path: string): void;
+  onMenu(request: { path: string; x: number; y: number; opener: HTMLElement }): void;
 }) {
+  const { t } = useLingui();
   const list = useRef<HTMLDivElement>(null);
+  // The tab being read is in view, however many are open.
+  useEffect(() => {
+    if (active !== undefined)
+      document.getElementById(tabId(PREFIX, active))?.scrollIntoView({ inline: "nearest" });
+  }, [active]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // The focused tab is the one the key acts on; `active` may lag a render behind fast key repeats.
     const focused = paths.findIndex((path) => tabId(PREFIX, path) === document.activeElement?.id);
-    if (focused < 0) return;
+    const path = paths[focused];
+    if (path === undefined) return;
     if (event.key === "Delete") {
       event.preventDefault();
-      onClose(paths[focused] as string);
+      onClose(path);
+      return;
+    }
+    if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+      event.preventDefault();
+      const opener = document.activeElement as HTMLElement;
+      const box = opener.getBoundingClientRect();
+      onMenu({ path, x: box.left + 24, y: box.bottom - 4, opener });
       return;
     }
     const next =
@@ -55,7 +72,13 @@ export function OpenFiles({
 
   return (
     // The keys are handled on the tablist, where they bubble up from the focused tab.
-    <div className="tabbar" role="tablist" aria-label="Open files" ref={list} onKeyDown={onKeyDown}>
+    <div
+      className="fx-tabs"
+      role="tablist"
+      aria-label={t`Open files`}
+      ref={list}
+      onKeyDown={onKeyDown}
+    >
       {paths.map((path) => {
         const name = baseName(path);
         return (
@@ -68,33 +91,41 @@ export function OpenFiles({
             title={path}
             aria-selected={path === active}
             aria-controls={viewerPanelId(path)}
-            // The dot is drawn as the other Files mockups draw it, with no name: the state is said in words here, and the tab's name stays the file's.
-            aria-description={dirty(path) ? "Unsaved changes" : undefined}
             tabIndex={path === active ? 0 : -1}
             onClick={() => onSelect(path)}
+            onContextMenu={(event: MouseEvent<HTMLButtonElement>) => {
+              event.preventDefault();
+              onMenu({
+                path,
+                x: event.clientX,
+                y: event.clientY,
+                opener: event.currentTarget,
+              });
+            }}
           >
             <Icon name={iconOf({ kind: "file", name })} />
-            {name}{" "}
-            {dirty(path) ? (
-              // files-text.html: a tab with unsaved changes shows the dot where the close mark is.
-              <span className="mod-dot" title="Unsaved changes" />
-            ) : (
-              // files.html: the mark is an image named "Close <file>" inside the tab, so the tab's name carries it.
-              // A button cannot live inside a tab; the keyboard closes with Delete or Ctrl+W.
-              // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes the tab with Delete or Ctrl+W (files.html)
+            <span className="trunc">{name}</span>{" "}
+            {dirty(path) && (
               <span
-                className="tab-close"
+                className="mod-dot"
                 role="img"
-                aria-label={`Close ${name}`}
-                title={`Close ${name}`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onClose(path);
-                }}
-              >
-                <Icon name="x" size="sm" />
-              </span>
+                aria-label={t`Unsaved changes`}
+                title={t`Unsaved changes`}
+              />
             )}
+            {/* A button cannot live inside a tab: the mark is an image for the pointer, and the keyboard closes with Delete or Ctrl+W. */}
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes the tab with Delete or Ctrl+W */}
+            <span
+              className="tab-close"
+              role="img"
+              aria-label={t`Close ${name}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onClose(path);
+              }}
+            >
+              <Icon name="x" size="sm" />
+            </span>
           </button>
         );
       })}

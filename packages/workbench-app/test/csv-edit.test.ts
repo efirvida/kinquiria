@@ -15,6 +15,7 @@ import {
   tableOf,
   trim,
   withDelimiter,
+  withEol,
 } from "../src/renderer/viewers/csv/edit.ts";
 
 const TEXT = 'id,name,note\r\n1,"Doe, Jane",ok\r\n2,Roe,"say ""hi"""\r\n';
@@ -128,5 +129,14 @@ describe("spreadsheet operations on the text", () => {
       setCells(text, ",", [{ row: 1, col: 1, value: "changed" }]),
       'id,note\n007,"kept"\n008,changed\n',
     );
+  });
+});
+
+describe("the line endings of a table", () => {
+  it("change between rows and not inside a quoted cell", () => {
+    const text = 'a,b\n1,"two\nlines"\n2,x\n';
+    const crlf = withEol(text, "CRLF");
+    assert.equal(crlf, 'a,b\r\n1,"two\nlines"\r\n2,x\r\n');
+    assert.equal(withEol(crlf, "LF"), text);
   });
 });

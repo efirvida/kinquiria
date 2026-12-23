@@ -1,12 +1,15 @@
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
 import type { ComponentType, ReactNode } from "react";
 import type { IconName } from "../ui/Icon";
+import type { MenuRow } from "../ui/Menu";
+import type { StatusItem } from "../ui/StatusBar";
 
 /** What the server read a file as (`files.read2`): the variants are told apart by `format`. */
 export type DocumentRead = Methods["files.read2"]["result"];
 export type FormatId = DocumentRead["format"];
 export type CsvRead = Extract<DocumentRead, { format: "csv" }>;
 export type Dispose = () => void;
+export type { StatusItem };
 
 /**
  * The shared buffer of one open file (ADR-0060 §5). Every mode and viewer of the tab edits this
@@ -22,6 +25,8 @@ export interface DocumentHandle {
   /** The buffer of a text format: the text as the person has it. Absent for bytes, for JSON formats and above the limit. */
   readonly text: string | undefined;
   readonly dirty: boolean;
+  /** The viewer it opens with: the person's choice for this tab, else what the server chose (ADR-0060 §3). */
+  readonly viewer: string | undefined;
   /** The file changed outside under the person's unsaved text; `revision` is the one found on disk. */
   readonly conflict: { readonly revision: string } | undefined;
   readonly saving: boolean;
@@ -50,19 +55,44 @@ export interface SectionContribution {
   readonly children: ReactNode;
 }
 
+/** The rows of the "…" menu that the host owns, for a viewer to put where its mockup has them. */
+export interface HostRows {
+  readonly openIn: MenuRow;
+  /** Absent when only one viewer opens the file. */
+  readonly openAs: readonly MenuRow[];
+  readonly copyPath: MenuRow;
+  readonly show: MenuRow;
+}
+
 /**
- * What a viewer adds to the host's slots while it is open (ADR-0060 §4): side-panel sections, the toolbar beside Copy
- * path, dock tabs (the host adds its own Agent tab after them) and status-bar items. The host draws each slot where the
- * mockup draws it; the viewer never draws chrome of its own outside its body.
+ * What a viewer adds to the host's slots while it is open (ADR-0060 §4). The host draws each slot where the mockup draws
+ * it; the viewer never draws chrome of its own outside its body.
  *
  * Deviation from §4, recorded in the ADR: the built-in viewers contribute React nodes for the content of a slot. A
  * plugin viewer behind a frame (§9) will contribute data only, over `postMessage`, through the same slots.
  */
 export interface LiveContributions {
   readonly sections?: readonly SectionContribution[];
+  /** Under the tree, drawn by the viewer itself (the choices of a chart). */
+  readonly side?: ReactNode;
+  /** The ways to show the file ("Show as"), in the row of the tabs. */
+  readonly modes?:
+    | {
+        readonly list: readonly { readonly id: string; readonly label: string }[];
+        readonly on: string;
+        select(id: string): void;
+      }
+    | undefined;
+  /** Buttons in the row of the tabs, before the host's own (the manuscript's mode switch and Build). */
   readonly toolbar?: ReactNode;
-  /** The viewer's own find in the toolbar is not shown while this is set (the CSV's Text mode, which has the editor's own find). */
-  readonly hideSearch?: boolean;
+  /** The "…" of the open file; without it the host draws its own rows. */
+  readonly menu?: { readonly name: string; rows(host: HostRows): readonly MenuRow[] };
+  /** The kind of file in the status bar, with the menu "This file" when it has one. */
+  readonly kind?: { readonly text: string; readonly title?: string; rows?(): readonly MenuRow[] };
+  /** What the Details say of the file, in place of what the server alone knows. */
+  readonly size?: string;
+  readonly text?: string;
+  readonly facts?: readonly (readonly [string, string])[];
   readonly dock?: {
     readonly tabs: readonly DockTabContribution[];
     /** The tab shown until the person chooses another. */
@@ -82,56 +112,44 @@ export interface HostApi {
   ): Promise<Methods[M]["result"]>;
   /** Where the caret is, for the status bar's "Ln, Col" (1-based); `undefined` when the viewer has none to show. */
   publishSelection(selection: { readonly line: number; readonly column: number } | undefined): void;
+  /** Asks the agent in the dock about the open file, or about `selection` of it; without a task the person writes it. */
+  ask(task: string | undefined, selection?: string): void;
+  /** Hands the file to the application of the system; `undefined` where there is none to ask (the browser build). */
+  readonly openInSystem: (() => void) | undefined;
 }
 
-export interface StatusItem {
-  readonly icon?: IconName;
-  readonly text: string;
-  readonly title: string;
-  /** Drawn but cannot act yet; `title` says why. */
-  readonly disabled?: boolean;
-}
-
-/**
- * What a viewer adds to the host's chrome, as data computed from the document alone (so the host can draw it before the
- * viewer's code has loaded): the facts under the title, the status bar's end, a search box in the toolbar and the actions
- * the viewer offers but the server cannot do yet.
- */
-export interface Contributions {
-  readonly meta: readonly string[];
-  readonly status: readonly StatusItem[];
-  /** Whether the host's Save button saves this document, or why it cannot (the button is drawn, unavailable). */
-  readonly save?:
-    | { readonly editable: true }
-    | { readonly editable: false; readonly reason: string };
-  readonly search?: { readonly label: string; readonly placeholder: string };
-  readonly actions: readonly {
-    readonly label: string;
-    readonly icon: IconName;
-    readonly feature: string;
-    /** Opens the file in the application the system uses for it (the desktop app only); the button is the plain one. */
-    readonly system?: true;
-  }[];
+/** What can be said of a file from its document alone, before the viewer's code has loaded. */
+export interface Description {
+  /** The kind of file, for the status bar. */
+  readonly kind: string;
+  /** The size as the Details say it. */
+  readonly size: string;
+  /** How the text is written: encoding, separator, line ending. */
+  readonly text?: string;
 }
 
 export interface ViewerProps {
   document: DocumentHandle;
-  mode: string;
   host: HostApi;
-  /** The text of the toolbar's search box, when the viewer contributed one. */
-  find: string;
+  /** A line somebody asked to see (an answer of Search in files); a new object asks again. */
+  goTo?: { readonly line: number } | undefined;
 }
 
+/** Where a file is worked on when that is not Files (ADR-0060 §4a). */
+export type Workspace = "reader" | "analysis" | "notes";
+
 export interface ViewerDefinition {
-  /** The folder of the viewer under `viewers/`. */
+  /** The folder of the viewer under `viewers/`, and the name the server and `project.yaml` know it by. */
   readonly id: string;
+  /** The name in "Open as". */
+  label(document: Pick<DocumentHandle, "path" | "read">): string;
   readonly formats: readonly FormatId[];
   /** The higher wins when two viewers open the same format; ties go to the smaller id. */
   readonly priority: number;
-  /** The first is the default. */
-  readonly modes: readonly { readonly id: string; readonly label: string }[];
   /** Whether the body holds a scroll region of its own, which then takes the keyboard focus. */
   readonly scrolls: boolean;
-  contributions(document: DocumentHandle): Contributions;
+  /** Its place of work, offered as a button in the row of the tabs. */
+  readonly workspace?: Workspace;
+  describe(document: DocumentHandle): Description;
   readonly load: () => Promise<{ default: ComponentType<ViewerProps> }>;
 }

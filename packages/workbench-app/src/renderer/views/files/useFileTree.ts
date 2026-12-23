@@ -10,16 +10,34 @@ export interface Row {
   expanded: boolean;
 }
 
+/** The files the build writes: the folder of the preprocessor, and a file that carries the application's mark. */
+export const isGenerated = (entry: Pick<Entry, "kind" | "name" | "generated">): boolean =>
+  entry.generated === true || (entry.kind === "dir" && entry.name === "kq-generated");
+
+/** Of the entries of a folder, the ones shown. */
+export const shownEntries = (
+  entries: readonly Entry[],
+  view: { readonly extra: boolean; readonly onlyChanged: boolean },
+): readonly Entry[] =>
+  entries.filter(
+    (entry) =>
+      (view.extra || !isGenerated(entry)) && (!view.onlyChanged || entry.status !== undefined),
+  );
+
 /** The visible rows, depth first: a dir shows its children only while it is expanded and read. */
 function flatten(
   listings: Readonly<Record<string, readonly Entry[]>>,
   expanded: ReadonlySet<string>,
+  view: { readonly extra: boolean; readonly onlyChanged: boolean },
   dir = "",
   level = 1,
 ): Row[] {
-  const entries = listings[dir] ?? [];
+  const entries = shownEntries(listings[dir] ?? [], view);
   return entries.flatMap((entry, index) => {
-    const open = entry.kind === "dir" && expanded.has(entry.path);
+    // Looking only for what changed, the folders on the way to it are open.
+    const open =
+      entry.kind === "dir" &&
+      (expanded.has(entry.path) || (view.onlyChanged && entry.status === "modified"));
     const row: Row = {
       entry,
       level,
@@ -27,7 +45,7 @@ function flatten(
       siblings: entries.length,
       expanded: open,
     };
-    return open ? [row, ...flatten(listings, expanded, entry.path, level + 1)] : [row];
+    return open ? [row, ...flatten(listings, expanded, view, entry.path, level + 1)] : [row];
   });
 }
 
@@ -40,6 +58,9 @@ export function useFileTree() {
   const [listings, setListings] = useState<Record<string, readonly Entry[]>>({});
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [vcs, setVcs] = useState<Vcs>();
+  const [changed, setChanged] = useState(0);
+  const [extra, setExtra] = useState(false);
+  const [onlyChanged, setOnlyChanged] = useState(false);
   const [error, setError] = useState<string>();
   const [ready, setReady] = useState(false);
   const open = useRef(expanded);
@@ -49,25 +70,40 @@ export function useFileTree() {
 
   const load = useCallback(
     (dir: string) =>
-      bridge.request("files.tree", dir === "" ? {} : { dir }).then(
-        (result) => {
-          setListings((current) => ({ ...current, [dir]: result.entries }));
-          setVcs(result.vcs);
-          setError(undefined);
-          setReady(true);
-        },
-        (failure: unknown) => {
-          if (dir === "") return void setError(messageOf(failure));
-          // The dir is gone: drop it from the view instead of reporting an error nobody asked for.
-          setExpanded((current) => new Set([...current].filter((path) => path !== dir)));
-        },
-      ),
-    [bridge],
+      bridge
+        .request("files.tree", {
+          ...(dir === "" ? {} : { dir }),
+          ...(extra ? { includeHidden: true } : {}),
+        })
+        .then(
+          (result) => {
+            setListings((current) => ({ ...current, [dir]: result.entries }));
+            setVcs(result.vcs);
+            setChanged(result.changed);
+            setError(undefined);
+            setReady(true);
+          },
+          (failure: unknown) => {
+            if (dir === "") return void setError(messageOf(failure));
+            // The dir is gone: drop it from the view instead of reporting an error nobody asked for.
+            setExpanded((current) => new Set([...current].filter((path) => path !== dir)));
+          },
+        ),
+    [bridge, extra],
   );
 
+  // On the first render, and again with every open folder when what is asked for changes (the hidden files).
   useEffect(() => {
-    void load("");
+    for (const dir of ["", ...open.current]) void load(dir);
   }, [load]);
+
+  // Looking only for what changed: the folders that hold it are read, one level after the other.
+  useEffect(() => {
+    if (!onlyChanged) return;
+    for (const entry of Object.values(listings).flat())
+      if (entry.kind === "dir" && entry.status === "modified" && !(entry.path in listings))
+        void load(entry.path);
+  }, [onlyChanged, listings, load]);
 
   const expand = useCallback(
     (dir: string) => {
@@ -106,6 +142,15 @@ export function useFileTree() {
     [load],
   );
 
+  /** Open every folder on the way to a path, so that its row is there. */
+  const reveal = useCallback(
+    (path: string) => {
+      const parts = path.split("/").slice(0, -1);
+      for (let depth = 1; depth <= parts.length; depth++) expand(parts.slice(0, depth).join("/"));
+    },
+    [expand],
+  );
+
   /** Re-read the root and every expanded dir that holds a changed path (or is one). */
   const refresh = useCallback(
     (paths: readonly string[]) => {
@@ -120,26 +165,25 @@ export function useFileTree() {
     [load],
   );
 
-  // What the listed folders say changed: a file, or a folder that is new as a whole (the legend and the status bar).
-  const marked = Object.values(listings)
-    .flat()
-    .filter((entry) => entry.kind === "file" || entry.status === "new");
-  const changes = {
-    modified: marked.filter((entry) => entry.status === "modified").length,
-    new: marked.filter((entry) => entry.status === "new").length,
-  };
-
   return {
-    rows: flatten(listings, expanded),
+    rows: flatten(listings, expanded, { extra, onlyChanged }),
     vcs,
-    changes,
+    /** What changed in the project since the last snapshot. */
+    changed,
+    /** The hidden and the generated files are shown. */
+    extra,
+    setExtra,
+    onlyChanged,
+    setOnlyChanged,
     error,
     ready,
     expand,
     collapse,
+    foldAll: () => setExpanded(new Set()),
     refresh,
     rename,
-    /** Read the root and every folder that is open again (the Refresh button). */
+    reveal,
+    /** Read the root and every folder that is open again (Read the folder again). */
     reload: () => void Promise.all(["", ...open.current].map((dir) => load(dir))),
   };
 }

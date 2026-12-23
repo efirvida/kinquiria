@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
@@ -18,6 +18,9 @@ export function Composer({
   dock = false,
   kind,
   grounded = false,
+  about,
+  placeholder,
+  focus,
 }: {
   disabled: boolean;
   /** The open session answers from the person's sources (ADR-0029): the box is "Ask your sources". */
@@ -25,6 +28,11 @@ export function Composer({
   dock?: boolean;
   /** The kind of the open session: the Agent view's composer draws agent.html's model bar for it. */
   kind?: Kind;
+  /** What the message is about, drawn as a chip over the box (the open file of Files). */
+  about?: string;
+  placeholder?: string;
+  /** Put the caret in the box; a new object asks again. */
+  focus?: object | undefined;
   reasonId?: string;
   hint?: string;
   /** The agent is busy: sending waits, and Stop is offered. */
@@ -47,6 +55,11 @@ export function Composer({
   const ready = !disabled && !working && !sending;
   const canSend = ready && text.trim() !== "";
 
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (focus !== undefined) box.current?.focus();
+  }, [focus]);
+
   const send = async () => {
     if (!canSend) return;
     setSending(true);
@@ -64,6 +77,14 @@ export function Composer({
   return (
     <div className={dock ? "composer" : "s-composer"}>
       <div className="col">
+        {about !== undefined && (
+          <p className="fx-about">
+            <span className="chip">
+              <Icon name="target" />
+              <span className="trunc">{about}</span>
+            </span>
+          </p>
+        )}
         <div className="composer-box">
           <label className="sr-only" htmlFor={id}>
             {grounded ? "Ask your sources" : "Message the agent"}
@@ -71,13 +92,16 @@ export function Composer({
           <textarea
             className="textarea"
             id={id}
+            ref={box}
             rows={2}
             placeholder={
-              dock
-                ? "Message the agent. Type @ to mention a keyword, concept or reference."
-                : grounded
-                  ? "Ask your sources"
-                  : "Message the agent"
+              placeholder !== undefined
+                ? placeholder
+                : dock
+                  ? "Message the agent. Type @ to mention a keyword, concept or reference."
+                  : grounded
+                    ? "Ask your sources"
+                    : "Message the agent"
             }
             value={text}
             disabled={disabled}
@@ -183,7 +207,7 @@ export function Composer({
           <p className="composer-hint">
             Mention <code>@</code> a source or a note to narrow the answer to it.
           </p>
-        ) : (
+        ) : about !== undefined ? null : (
           <p className="composer-hint">
             {dock
               ? "Enter to send · Shift+Enter for a new line"

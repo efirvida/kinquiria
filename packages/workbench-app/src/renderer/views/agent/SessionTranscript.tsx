@@ -12,9 +12,19 @@ import { useFollowEnd } from "./useFollowEnd";
 export function SessionTranscript({
   sessionId,
   children,
+  about,
+  placeholder,
+  focus,
+  prompt = (text) => text,
 }: {
   sessionId: string;
-  children: ReactNode;
+  children?: ReactNode;
+  /** What the next message is about, and the words of the empty box (see `Composer`). */
+  about?: string;
+  placeholder?: string;
+  focus?: object | undefined;
+  /** What the agent is sent for what the person typed. */
+  prompt?(text: string): string;
 }) {
   const bridge = useBridge();
   const conversation = useConversation(sessionId);
@@ -72,9 +82,14 @@ export function SessionTranscript({
       </section>
       <Composer
         dock
+        {...(about === undefined ? {} : { about })}
+        {...(placeholder === undefined ? {} : { placeholder })}
+        focus={focus}
         disabled={!session}
         working={session ? isBusy(session.state) : false}
-        onSend={(text) => attempt(() => bridge.request("agent.prompt", { sessionId, text }))}
+        onSend={(text) =>
+          attempt(() => bridge.request("agent.prompt", { sessionId, text: prompt(text) }))
+        }
         onStop={() => undefined}
       />
     </>

@@ -1,23 +1,41 @@
+import { formatOf } from "@kinquiria/formats";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
 import { goImport, takePendingFile } from "../../route";
-import { ContextMenu } from "../../ui/ContextMenu";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
-import { useDockDefault } from "../../ui/panels";
+import { Menu, MenuButton, type MenuPlace, type MenuRow } from "../../ui/Menu";
+import { togglePanel, useDockDefault } from "../../ui/panels";
 import { panelId, TabPanel, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
-import { Unavailable } from "../../ui/Unavailable";
 import { usePublishStatus } from "../../ui/viewStatus";
 import { unsavedGuard } from "../../unsaved";
 import { viewerFor } from "../../viewers";
-import type { HostApi, LiveContributions } from "../../viewers/types";
-import { DeleteAsk } from "./DeleteAsk";
-import { DockAgent } from "./DockAgent";
-import { FileTree, type MenuRequest, TreeLegend } from "./FileTree";
+import { askRow } from "../../viewers/shared/askRow";
+import type { HostApi, LiveContributions, Workspace } from "../../viewers/types";
+import { FileAgent, useFileAgent } from "./FileAgent";
+import { FileDetails } from "./FileDetails";
+import { FileTree } from "./FileTree";
 import { FileViewer } from "./FileViewer";
-import { checkName, type NewKind, reasonOf } from "./newEntry";
+import {
+  extensionOf,
+  hostRows,
+  placeName,
+  placeOf,
+  plainRows,
+  type TabActions,
+  type TreeActions,
+  tabRows,
+  tasksOf,
+  treeRows,
+  viewerNow,
+  viewersOf,
+} from "./menus";
+import { NameField } from "./NameField";
+import { checkName, checkRename, followRename, type NewKind, reasonOf } from "./newEntry";
 import { OpenFiles, PREFIX } from "./OpenFiles";
-import { checkRename, followRename, treeMenu } from "./treeMenu";
+import { AlwaysAsk, DeleteAsk, LeaveAsk } from "./questions";
+import { NO_SEARCH, SearchFiles, type SearchState } from "./SearchFiles";
 import { baseName, dirName, type Entry } from "./types";
 import { filesUnsaved } from "./unsaved";
 import { useCloseAsk } from "./useCloseAsk";
@@ -26,26 +44,46 @@ import type { FilesSession } from "./useFilesSession";
 import { useFileTree } from "./useFileTree";
 
 type DockTab = string;
-const AGENT_TAB: TabSpec<DockTab> = { id: "agent", label: "Agent", icon: "sparkle" };
-const DOCK_TABS: readonly TabSpec<DockTab>[] = [
-  { id: "agent", label: "Agent", icon: "sparkle" },
-  { id: "review", label: "Review", icon: "comment" },
-  { id: "claim", label: "Claim", icon: "target" },
-];
 
-/** The Files activity: the project tree, the open files, and the dock (files.html). */
+/** Only the desktop application can hand a file to another program or to the file manager. */
+const native = window.workbench as unknown as
+  | {
+      request(
+        method: "shell.openPath" | "shell.showPath",
+        params: { path: string },
+      ): Promise<boolean>;
+    }
+  | undefined;
+
+/** Where the person goes from Files: a place of the application, with the file it is about. */
+export interface Leaving {
+  readonly place: Workspace;
+  /** Absent for a new notebook. */
+  readonly path?: string;
+}
+
+/** The Files activity: the project tree, the open files, and the dock (files.html, files-text.html, files-media.html). */
 export function FilesShell({
-  projectName,
   session,
+  onLeave,
 }: {
-  projectName: string | undefined;
   session: FilesSession;
+  /** The person said yes: open the file in that place. */
+  onLeave(to: Leaving): void;
 }) {
+  const { t } = useLingui();
   // files.html and its states draw the dock 380 px wide.
   useDockDefault(380);
   const tree = useFileTree();
   const { documents, tabs, setTabs, active, setActive } = session;
-  const [menu, setMenu] = useState<MenuRequest>();
+  // `undefined`: the person has not chosen, so the viewer's own first tab (or the Details) is shown.
+  const [chosenDock, setDockTab] = useState<DockTab>();
+  const [menu, setMenu] = useState<{
+    label: string;
+    rows: readonly MenuRow[];
+    at: MenuPlace;
+    opener: HTMLElement;
+  }>();
   // What the person last chose in the tree: the file open, or a folder; New file and New folder start from it.
   const [chosen, setChosen] = useState<{ path: string; dir: boolean }>();
   const [creating, setCreating] = useState<{ kind: NewKind; dir: string }>();
@@ -57,6 +95,15 @@ export function FilesShell({
     refusal?: string;
     busy: boolean;
   }>();
+  const [leaving, setLeaving] = useState<Leaving>();
+  const [always, setAlways] = useState<string>();
+  const [search, setSearch] = useState<SearchState>(NO_SEARCH);
+  const [searching, setSearching] = useState(false);
+  const [goTo, setGoTo] = useState<{ path: string; at: { line: number } }>();
+  /** The files whose rule could not be followed, and the person knows. */
+  const [rulesSeen, setRulesSeen] = useState<ReadonlySet<string>>(new Set());
+  const [treeFailure, setTreeFailure] = useState<string>();
+  const agent = useFileAgent();
   /** The revision of the file the delete question is about, read when it opened: the server deletes a file only at the revision seen. */
   const seen = useRef<Promise<string | undefined>>(undefined);
   const bridge = useBridge();
@@ -66,8 +113,26 @@ export function FilesShell({
   const [live, setLive] = useState<LiveContributions>();
   const activeRef = useRef(active);
   activeRef.current = active;
+  const askAgent = agent.ask;
+  // The person asked the agent from a menu: its tab is shown, also when the dock is hidden.
+  const askAbout = useCallback(
+    (path: string, task: string | undefined, selection?: string) => {
+      setDockTab("agent");
+      togglePanel("dock", false);
+      askAgent(path, task, selection);
+    },
+    [askAgent],
+  );
   const host = useMemo<HostApi>(
     () => ({
+      ask: (task, selection) =>
+        activeRef.current !== undefined && askAbout(activeRef.current, task, selection),
+      openInSystem:
+        native === undefined
+          ? undefined
+          : () =>
+              activeRef.current !== undefined &&
+              void native?.request("shell.openPath", { path: activeRef.current }),
       request: (m, p) => bridge.request(m, p),
       contribute: (contributions) => {
         setLive(contributions);
@@ -80,10 +145,8 @@ export function FilesShell({
             : { path: activeRef.current, ...selection },
         ),
     }),
-    [bridge],
+    [bridge, askAbout],
   );
-  // `undefined`: the person has not chosen, so the viewer's own first tab (or the Agent) is shown.
-  const [chosenDock, setDockTab] = useState<DockTab>();
 
   const { refresh } = tree;
   useEvent("files.changed", ({ paths }) => refresh(paths));
@@ -133,7 +196,7 @@ export function FilesShell({
     [documents, setTabs, setActive],
   );
 
-  // A tab with unsaved text asks before it closes (files-close-unsaved.html); a clean tab closes at once.
+  // A tab with unsaved text asks before it closes; a clean tab closes at once.
   const closeAsk = useCloseAsk();
   const beginAsk = closeAsk.begin;
   const asking = closeAsk.open;
@@ -155,16 +218,20 @@ export function FilesShell({
     };
   }, [session, asking]);
 
-  // Ctrl+W (Cmd+W on a Mac) closes the tab being read, wherever the focus is in this view.
+  // Ctrl+W closes the tab being read, Ctrl+S saves it and Ctrl+Shift+F searches, wherever the focus is in this view.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || !active) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const key = event.key.toLowerCase();
-      if (key === "w") {
+      if (key === "f" && event.shiftKey) {
+        event.preventDefault();
+        togglePanel("side", false);
+        setSearching(true);
+      } else if (event.shiftKey || !active) return;
+      else if (key === "w") {
         event.preventDefault();
         close(active);
       } else if (key === "s") {
-        // Ctrl+S saves the buffer of the tab being read, where the focus is in this view; the host's one path to save.
         event.preventDefault();
         void documents.state(active).document?.save();
       }
@@ -173,13 +240,16 @@ export function FilesShell({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [active, close, documents]);
 
-  const closeMenu = useCallback(
-    (restoreFocus: boolean) => {
-      setMenu(undefined);
-      if (restoreFocus) menu?.opener.focus();
-    },
-    [menu],
-  );
+  /** Closes several tabs with one question about all of them. */
+  const closeMany = (paths: readonly string[]) => {
+    if (asking || unsavedGuard.isLeaving()) return;
+    const drop = () => {
+      for (const path of paths) dropTab(path);
+    };
+    const dirty = documents.dirtyPaths(paths);
+    if (dirty.length === 0) drop();
+    else beginAsk({ documents: filesUnsaved(documents, dirty), proceed: drop });
+  };
 
   // The open file is the choice, whenever it changes (a tab, a file opened from elsewhere).
   useEffect(() => {
@@ -219,10 +289,9 @@ export function FilesShell({
     return undefined;
   };
 
-  const startRename = (entry: Entry) => {
-    setMenu(undefined);
+  const startRename = (path: string) => {
     setCreating(undefined);
-    setRenaming(entry.path);
+    setRenaming(path);
   };
 
   const finishRename = (path: string) => {
@@ -230,8 +299,11 @@ export function FilesShell({
     setFocusTo({ path });
   };
 
+  const entryOf = (path: string): Entry | undefined =>
+    tree.rows.find((row) => row.entry.path === path)?.entry;
+
   const submitRename =
-    (entry: Entry) =>
+    (entry: Pick<Entry, "path" | "kind">) =>
     async (name: string): Promise<string | undefined> => {
       const checked = checkRename(name, entry);
       if ("error" in checked) return checked.error;
@@ -256,7 +328,6 @@ export function FilesShell({
     };
 
   const startDelete = (entry: Entry) => {
-    setMenu(undefined);
     setCreating(undefined);
     setRenaming(undefined);
     seen.current =
@@ -306,192 +377,418 @@ export function FilesShell({
       ? tree.collapse(entry.path)
       : tree.expand(entry.path);
 
+  /** Writes the rule of the project, and opens the file by it: every other open file of the kind too. */
+  const saveRule = async (path: string, chosenViewer: string): Promise<string | undefined> => {
+    const ext = extensionOf(path);
+    try {
+      await bridge.request("project.viewers.set", { glob: `*.${ext}`, viewer: chosenViewer });
+    } catch (error) {
+      return messageOf(error);
+    }
+    setAlways(undefined);
+    for (const open of tabsRef.current.filter((tab) => extensionOf(tab) === ext))
+      openAs(open, chosenViewer);
+    setActive(path);
+    return undefined;
+  };
+
+  const duplicate = (path: string) =>
+    bridge.request("files.copy", { path }).then(
+      (made) => {
+        tree.refresh([made.path]);
+        setFocusTo({ path: made.path });
+      },
+      (failure: unknown) => setTreeFailure(messageOf(failure)),
+    );
+
+  /** "Open as": the choice belongs to the tab. Going from a text with unsaved changes to a viewer that does not hold it asks first. */
+  const openAs = (path: string, viewer: string) => {
+    openPath(path);
+    const document = documents.state(path).document;
+    const loses =
+      document?.dirty === true &&
+      viewer !== "text" &&
+      document.format === "text" &&
+      viewerFor(formatOf(path)).workspace !== undefined;
+    if (!loses) return void documents.openAs(path, viewer);
+    beginAsk({
+      documents: filesUnsaved(documents, [path]),
+      proceed: () => void documents.openAs(path, viewer),
+    });
+  };
+
+  const actions: TreeActions & TabActions = {
+    leaveTo: (place, path) =>
+      // The reader is a tab over the same file: going to it is opening the PDF, and nothing is asked (files-media.js).
+      place === "reader" ? onLeave({ place, path }) : setLeaving({ place, path }),
+    openInSystem:
+      native === undefined ? undefined : (path) => void native?.request("shell.openPath", { path }),
+    showInSystem:
+      native === undefined ? undefined : (path) => void native?.request("shell.showPath", { path }),
+    openAs,
+    always: setAlways,
+    ask: (path, task) => {
+      openPath(path);
+      askAbout(path, task);
+    },
+    copyPath: (path) => void copyText(path),
+    viewerOf: (path) => documents.viewerOf(path),
+    readOf: (path) => documents.state(path).document?.read,
+    newFile: (dir) => startCreate("file", dir),
+    newFolder: (dir) => startCreate("folder", dir),
+    rename: startRename,
+    duplicate: (path) => void duplicate(path),
+    remove: (path) => {
+      const entry = entryOf(path);
+      if (entry !== undefined) startDelete(entry);
+    },
+    importPdfs: goImport,
+    close,
+    closeOthers: (path) => closeMany(tabs.filter((other) => other !== path)),
+    closeRight: (path) => closeMany(tabs.slice(tabs.indexOf(path) + 1)),
+    reveal: (path) => {
+      setSearching(false);
+      togglePanel("side", false);
+      tree.reveal(path);
+      setFocusTo({ path });
+    },
+  };
+
   const doc = file.document;
-  // Dock tabs: the viewer's own (Build, Proposals, Comments), then the Agent; without a viewer's, Agent, Review and Claim.
+  const viewer = doc === undefined ? undefined : viewerFor(doc.format, doc.viewer);
+  const described = viewer && doc ? viewer.describe(doc) : undefined;
+
+  // The viewer's own tabs of the dock (Build, Proposals, Comments) come first; Details and Review are drawn when they have something to say.
+  const agentTab: TabSpec<DockTab> = { id: "agent", label: t`Agent`, icon: "sparkle" };
+  const detailsTab: TabSpec<DockTab> = { id: "details", label: t`Details`, icon: "info" };
   const dockTabs: readonly TabSpec<DockTab>[] =
-    live?.dock === undefined ? DOCK_TABS : [...live.dock.tabs, AGENT_TAB];
+    live?.dock === undefined ? [agentTab, detailsTab] : [...live.dock.tabs, agentTab];
   const dockTab =
     chosenDock !== undefined && dockTabs.some((tab) => tab.id === chosenDock)
       ? chosenDock
-      : (live?.dock?.initial ?? "agent");
-  const viewer = doc === undefined ? undefined : viewerFor(doc.format, doc.read.viewer);
-  const contributions = viewer && doc ? viewer.contributions(doc) : undefined;
+      : (live?.dock?.initial ?? "details");
+
+  // "Ln 13, Col 38 · Plain text": where the caret is, when the text has one, and the kind of file.
+  const kind = live?.kind?.text ?? described?.kind;
+  const at =
+    caret !== undefined && caret.path === active && kind !== undefined
+      ? t`Ln ${caret.line}, Col ${caret.column} · ${kind}`
+      : kind;
+  const kindRows = live?.kind?.rows;
   const status = {
     items: live?.status ?? [],
-    // The caret leads the viewer's own items (files-text.html: "Ln 13, Col 38", then the encoding, the language, the line ending).
-    end: [
-      ...(caret !== undefined && caret.path === active
-        ? [{ text: `Ln ${caret.line}, Col ${caret.column}`, title: "Go to line" }]
-        : []),
-      ...(contributions?.status ?? []),
-    ],
+    end:
+      at === undefined
+        ? []
+        : [
+            {
+              text: at,
+              title: live?.kind?.title ?? "",
+              ...(kindRows ? { menu: { label: t`This file`, rows: kindRows } } : { plain: true }),
+            },
+          ],
   };
+  usePublishStatus(status, JSON.stringify([status, live === undefined]));
 
-  usePublishStatus(status, JSON.stringify(status));
-  const menuRows =
-    menu === undefined
-      ? undefined
-      : treeMenu(
-          { kind: menu.entry.kind, path: menu.entry.path, name: menu.entry.name },
-          {
-            open: () => (menu.entry.kind === "dir" ? toggle(menu.entry) : open(menu.entry)),
-            copyPath: () => void copyText(menu.entry.path),
-            newFile: () =>
-              startCreate(
-                "file",
-                menu.entry.kind === "dir" ? menu.entry.path : dirName(menu.entry.path),
-              ),
-            newFolder: () =>
-              startCreate(
-                "folder",
-                menu.entry.kind === "dir" ? menu.entry.path : dirName(menu.entry.path),
-              ),
-            rename: () => startRename(menu.entry),
-            remove: () => startDelete(menu.entry),
-            importPdfs: () => goImport(menu.entry.path),
-          },
-        );
+  const own = active === undefined ? undefined : hostRows(active, actions);
+  const moreRows = (): readonly MenuRow[] => {
+    if (own === undefined || active === undefined) return [];
+    return (
+      live?.menu?.rows(own) ??
+      plainRows(
+        own,
+        [],
+        askRow(tasksOf(active), (task) => askAbout(active, task)),
+      )
+    );
+  };
+  const workspace = active === undefined ? undefined : viewer?.workspace;
+  const place = workspace === undefined ? "" : placeName(workspace);
+
+  const newRows = (): readonly MenuRow[] => [
+    { label: t`New file…`, icon: "file-plus", run: () => startCreate("file") },
+    { label: t`New folder…`, icon: "folder-plus", run: () => startCreate("folder") },
+    "-",
+    {
+      label: t`New notebook`,
+      icon: "notebook",
+      run: () => setLeaving({ place: "analysis" }),
+    },
+  ];
+  const filesRows = (): readonly MenuRow[] => [
+    {
+      label: t`Search in files…`,
+      icon: "search",
+      keys: "Ctrl+Shift+F",
+      run: () => setSearching(true),
+    },
+    "-",
+    {
+      label: t`Only changed files`,
+      hint: String(tree.changed),
+      checked: tree.onlyChanged,
+      run: () => tree.setOnlyChanged(!tree.onlyChanged),
+    },
+    {
+      label: t`Hidden and generated files`,
+      checked: tree.extra,
+      run: () => tree.setExtra(!tree.extra),
+    },
+    "-",
+    { label: t`Fold all folders`, run: tree.foldAll },
+    { label: t`Read the folder again`, icon: "refresh", run: tree.reload },
+  ];
+
+  const where = creating === undefined ? "" : creating.dir;
+  const backToTree = () => {
+    const path = chosen?.path ?? active;
+    if (path !== undefined) setFocusTo({ path });
+  };
+  const failure = tree.error ?? treeFailure;
+  const alwaysChoices = always === undefined ? [] : viewersOf(always, actions.readOf(always));
+  const canSave = doc?.dirty === true;
   return (
     <>
-      <aside className="sidepanel" aria-label="Files side panel">
+      <aside className="sidepanel" aria-label={t`Files side panel`}>
         <div className="panel-head">
-          <h2 className="panel-title">Files</h2>
-          <button
+          <h2 className="panel-title">
+            <Trans>Files</Trans>
+          </h2>
+          <MenuButton
             className="btn btn-ghost btn-icon btn-sm"
-            type="button"
-            aria-label="New file"
-            title="New file"
-            onClick={() => startCreate("file")}
+            name={t`New`}
+            title={t`New`}
+            label={t`New`}
+            rows={newRows}
           >
-            <Icon name="file-plus" />
-          </button>
-          <button
+            <Icon name="plus" />
+          </MenuButton>
+          <MenuButton
             className="btn btn-ghost btn-icon btn-sm"
-            type="button"
-            aria-label="New folder"
-            title="New folder"
-            onClick={() => startCreate("folder")}
+            name={t`More for files`}
+            title={t`More`}
+            label={t`More for files`}
+            rows={filesRows}
           >
-            <Icon name="folder-plus" />
-          </button>
-          <button
-            className="btn btn-ghost btn-icon btn-sm"
-            type="button"
-            aria-label="Refresh"
-            title="Refresh"
-            onClick={tree.reload}
-          >
-            <Icon name="refresh" />
-          </button>
+            <Icon name="more" />
+          </MenuButton>
         </div>
-        <div className="panel-body">
-          <div className="panel-section">
-            <div className="section-label">{projectName ?? "Project"}</div>
-            {tree.error !== undefined && (
+        {searching ? (
+          <SearchFiles
+            state={search}
+            onState={setSearch}
+            onOpen={(path, line) => {
+              openPath(path);
+              setGoTo({ path, at: { line } });
+            }}
+            onBack={() => {
+              setSearching(false);
+              backToTree();
+            }}
+          />
+        ) : (
+          <div className="panel-body">
+            {failure !== undefined && (
               <p className="notice is-error" role="alert">
                 <Icon name="alert" />
-                {tree.error}
+                {failure}
               </p>
             )}
-            {tree.rows.length > 0 || creating !== undefined ? (
+            {creating !== undefined && (
+              <NameField
+                key={`${creating.kind} ${where}`}
+                label={
+                  creating.kind === "folder"
+                    ? where === ""
+                      ? t`New folder in the project`
+                      : t`New folder in ${where}/`
+                    : where === ""
+                      ? t`New file in the project`
+                      : t`New file in ${where}/`
+                }
+                value=""
+                help={t`Enter to create, Esc to cancel`}
+                onSubmit={submitCreate}
+                onCancel={() => {
+                  setCreating(undefined);
+                  backToTree();
+                }}
+              />
+            )}
+            {renaming !== undefined && (
+              <NameField
+                key={renaming}
+                label={t`Rename ${baseName(renaming)}`}
+                value={baseName(renaming)}
+                help={t`Enter to rename, Esc to cancel`}
+                onSubmit={submitRename(entryOf(renaming) ?? { path: renaming, kind: "file" })}
+                onCancel={() => finishRename(renaming)}
+              />
+            )}
+            {tree.rows.length > 0 ? (
               <FileTree
                 rows={tree.rows}
-                selected={chosen?.path ?? active}
-                creating={
-                  creating && {
-                    ...creating,
-                    submit: submitCreate,
-                    cancel: () => setCreating(undefined),
-                  }
-                }
-                renaming={
-                  renaming === undefined
-                    ? undefined
-                    : {
-                        path: renaming,
-                        submit: submitRename(
-                          tree.rows.find((row) => row.entry.path === renaming)?.entry as Entry,
-                        ),
-                        cancel: () => finishRename(renaming),
-                      }
-                }
+                selected={active}
                 focusTo={focusTo}
+                onFocusRow={(entry) => setChosen({ path: entry.path, dir: entry.kind === "dir" })}
                 onToggle={toggle}
                 onOpen={open}
-                onMenu={setMenu}
-                onRename={startRename}
+                onMenu={({ entry, x, y, opener }) =>
+                  setMenu({
+                    label: entry.path,
+                    rows: treeRows({ kind: entry.kind, path: entry.path }, actions),
+                    at: { x, y },
+                    opener,
+                  })
+                }
+                onRename={(entry) => startRename(entry.path)}
                 onDelete={startDelete}
                 onCopyPath={(entry) => void copyText(entry.path)}
               />
             ) : (
-              tree.ready && <p className="empty">This project has no files yet.</p>
+              tree.ready && (
+                <p className="empty">
+                  {tree.onlyChanged ? (
+                    <Trans>Nothing changed since the last snapshot.</Trans>
+                  ) : (
+                    <Trans>This project has no files yet.</Trans>
+                  )}
+                </p>
+              )
             )}
           </div>
-          {live?.sections?.map((section) => (
-            <div className="panel-section" key={section.id}>
-              <div className="section-label">{section.label}</div>
+        )}
+        {!searching &&
+          live?.sections?.map((section) => (
+            <section
+              className="fx-outline"
+              key={section.id}
+              aria-labelledby={`fx-section-${section.id}`}
+            >
+              <div className="section-label">
+                <span id={`fx-section-${section.id}`}>{section.label}</span>
+              </div>
               {section.children}
-            </div>
+            </section>
           ))}
-        </div>
-        <TreeLegend vcs={tree.vcs} changes={tree.changes} />
+        {!searching && live?.side}
       </aside>
-      <main className="main" aria-label="File viewer">
+      <main className="main" aria-label={t`File viewer`}>
         {active === undefined ? (
-          <p className="empty">Open a file from the tree to read it here.</p>
+          <p className="empty">
+            <Trans>Open a file from the tree to read it here.</Trans>
+          </p>
         ) : (
           <>
-            <OpenFiles
-              paths={tabs}
-              active={active}
-              dirty={(path) => documents.state(path).document?.dirty === true}
-              onSelect={setActive}
-              onClose={close}
-            />
+            <h1 className="sr-only" id="page-title">
+              {active}
+            </h1>
+            <div className="tabbar fx-head">
+              <OpenFiles
+                paths={tabs}
+                active={active}
+                dirty={(path) => documents.state(path).document?.dirty === true}
+                onSelect={setActive}
+                onClose={close}
+                onMenu={({ path, x, y, opener }) =>
+                  setMenu({
+                    label: baseName(path),
+                    rows: tabRows(
+                      path,
+                      { alone: tabs.length === 1, last: tabs.at(-1) === path },
+                      actions,
+                    ),
+                    at: { x, y },
+                    opener,
+                  })
+                }
+              />
+              <div className="tabbar-end">
+                {live?.modes && (
+                  // biome-ignore lint/a11y/useSemanticElements: the mockup draws the mode switch as a div with role="group"
+                  <div className="seg" role="group" aria-label={t`Show as`}>
+                    {live.modes.list.map((mode) => (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        aria-pressed={mode.id === live.modes?.on}
+                        onClick={() => live.modes?.select(mode.id)}
+                      >
+                        {mode.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {live?.toolbar}
+                {workspace !== undefined && placeOf(active) === workspace && (
+                  <button
+                    className="btn btn-sm"
+                    type="button"
+                    onClick={() => actions.leaveTo(workspace, active)}
+                  >
+                    {workspace === "reader" ? t`Open in the reader` : t`Open in ${place}`}
+                  </button>
+                )}
+                {canSave && (
+                  <button
+                    className="btn btn-sm"
+                    type="button"
+                    title={t`Save (Ctrl+S)`}
+                    disabled={doc?.saving}
+                    onClick={() => void doc?.save()}
+                  >
+                    <Trans>Save</Trans>
+                  </button>
+                )}
+                <MenuButton
+                  className="btn btn-sm btn-ghost btn-icon"
+                  name={live?.menu?.name ?? t`More for this file`}
+                  title={t`More`}
+                  label={live?.menu?.name ?? t`More for this file`}
+                  rows={moreRows}
+                >
+                  <Icon name="more" />
+                </MenuButton>
+              </div>
+            </div>
             <TabPanel prefix={PREFIX} id={active} className="tab-fill" focusable={!viewer?.scrolls}>
               <FileViewer
                 key={active}
-                path={active}
                 document={doc}
+                viewer={viewer}
                 host={host}
                 error={file.error}
-                toolbar={live?.toolbar}
-                searchHidden={live?.hideSearch}
-                onCopyPath={() => void copyText(active)}
+                goTo={goTo?.path === active ? goTo.at : undefined}
+                ruleSeen={rulesSeen.has(active)}
+                onRule={() => setAlways(active)}
+                onRuleSeen={() => setRulesSeen(new Set([...rulesSeen, active]))}
               />
             </TabPanel>
           </>
         )}
       </main>
-      <aside className="dock" aria-label="Dock">
+      <aside className="dock" aria-label={t`Dock`}>
         <Tabs<DockTab>
           prefix="dock"
-          label="Dock panels"
+          label={t`Dock panels`}
           tabs={dockTabs}
           selected={dockTab}
           onSelect={setDockTab}
         />
-        {dockTab === "agent" ? (
-          <DockAgent
-            file={active === undefined ? undefined : baseName(active)}
-            idle={live?.dock !== undefined}
-          />
-        ) : (
-          <div
-            className="dock-body"
-            role="tabpanel"
-            id={panelId("dock", dockTab)}
-            aria-labelledby={tabId("dock", dockTab)}
-          >
-            {live?.dock?.tabs.find((tab) => tab.id === dockTab)?.panel ?? (
-              <Unavailable title={dockTab === "review" ? "Review" : "Claim"}>
-                {dockTab === "review"
-                  ? "Comments and threads on a file have no review sidecar server method."
-                  : "Claim bindings have no server method."}
-              </Unavailable>
-            )}
-          </div>
-        )}
+        <div
+          className="dock-body"
+          role="tabpanel"
+          id={panelId("dock", dockTab)}
+          aria-labelledby={tabId("dock", dockTab)}
+        >
+          {dockTab === "agent" ? (
+            <FileAgent path={active} agent={agent} />
+          ) : dockTab === "details" ? (
+            <FileDetails document={doc} viewer={viewer} live={live} />
+          ) : (
+            live?.dock?.tabs.find((tab) => tab.id === dockTab)?.panel
+          )}
+        </div>
       </aside>
       {closeAsk.dialog}
       {deleting && (
@@ -505,13 +802,34 @@ export function FilesShell({
           onConfirm={() => void confirmDelete()}
         />
       )}
-      {menu && menuRows && (
-        <ContextMenu
-          label={menuRows.label}
-          x={menu.x}
-          y={menu.y}
-          items={menuRows.items}
-          onClose={closeMenu}
+      {leaving && (
+        <LeaveAsk
+          place={leaving.place}
+          onCancel={() => setLeaving(undefined)}
+          onLeave={() => {
+            setLeaving(undefined);
+            onLeave(leaving);
+          }}
+        />
+      )}
+      {always !== undefined && (
+        <AlwaysAsk
+          path={always}
+          choices={alwaysChoices}
+          now={viewerNow(always, actions)}
+          onCancel={() => setAlways(undefined)}
+          onSave={(chosenViewer) => saveRule(always, chosenViewer)}
+        />
+      )}
+      {menu && (
+        <Menu
+          label={menu.label}
+          rows={menu.rows}
+          at={menu.at}
+          onClose={(refocus) => {
+            setMenu(undefined);
+            if (refocus) menu.opener.focus();
+          }}
         />
       )}
     </>

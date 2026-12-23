@@ -1,19 +1,25 @@
-import type { Sort } from "./sheet.ts";
+import type { Filter, Sort } from "./sheet.ts";
 
 /** How the table is looked at: none of it is in the file. Columns are file columns (0-based), whatever is hidden. */
 export interface View {
   readonly sorts: readonly Sort[];
+  /** By column: a row is shown when every filter keeps it. */
+  readonly filters: Readonly<Record<number, Filter>>;
   readonly hidden: readonly number[];
   readonly widths: Readonly<Record<number, number>>;
   /** How many of the first shown columns stay in view when the table scrolls sideways. */
   readonly frozen: number;
+  /** The names of the columns go away with the rows. */
+  readonly loose: boolean;
 }
 
 export const NO_VIEW: View = {
   sorts: [],
+  filters: {},
   hidden: [],
   widths: {},
   frozen: 0,
+  loose: false,
 };
 
 /** The view after the columns moved: `map(old)` is the column's new place, or undefined when it is gone. */
@@ -29,6 +35,7 @@ export function remapView(view: View, map: (col: number) => number | undefined):
   return {
     ...view,
     widths: mapRecord(view.widths),
+    filters: mapRecord(view.filters),
     sorts: view.sorts.flatMap((sort) => {
       const to = map(sort.col);
       return to === undefined ? [] : [{ ...sort, col: to }];

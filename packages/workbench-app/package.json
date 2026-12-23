@@ -40,8 +40,6 @@
     "@xyflow/react": "12.12.0",
     "electron": "45.0.0",
     "electron-builder": "26.18.0",
-    "jspreadsheet-ce": "5.0.4",
-    "jsuites": "6.6.1",
     "katex": "^0.19.1",
     "monaco-editor": "0.58.0",
     "pdfjs-dist": "6.4.299",

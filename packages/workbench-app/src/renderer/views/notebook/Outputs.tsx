@@ -84,7 +84,7 @@ function Table({ data, cell }: { data: TableData; cell: number }) {
 }
 
 /** What a result or a display holds, in the order this build can show it: an image, text, HTML as source text. */
-function Bundle({ data, cell }: { data: Readonly<Record<string, unknown>>; cell: number }) {
+export function Bundle({ data, cell }: { data: Readonly<Record<string, unknown>>; cell: number }) {
   const table = richKind({ output_type: "display_data", data, metadata: {} }) === "table";
   const rows = table ? tableOf(joined(data["text/html"]) ?? "") : undefined;
   if (rows !== undefined) return <Table data={rows} cell={cell} />;

@@ -163,12 +163,6 @@ importers:
       electron-builder:
         specifier: 26.18.0
         version: 26.18.0
-      jspreadsheet-ce:
-        specifier: 5.0.4
-        version: 5.0.4
-      jsuites:
-        specifier: 6.6.1
-        version: 6.6.1
       katex:
         specifier: ^0.19.1
         version: 0.19.1
@@ -796,39 +790,6 @@ packages:
   '@js-temporal/polyfill@0.5.1':
     resolution: {integrity: sha512-hloP58zRVCRSpgDxmqCWJNlizAlUgJFqG2ypq79DCvyv9tHjRYMDOcPFjzfl/A1/YxDvRCZz8wvZvmapQnKwFQ==}
     engines: {node: '>=12'}
-
-  '@jspreadsheet/formula@2.0.2':
-    resolution: {integrity: sha512-PDQYf9REQA53I7tVYkvkeyQxrd5jcjUeHgItYnRpjN2QiIQwawSqBDtGGEVQTSboTG+JwgGCuhvOpj7FxeKwew==}
-
-  '@jsuites/utils@6.2.1':
-    resolution: {integrity: sha512-vFWehHvXNqH0e6/hyOrZGh0/dQjs5gQsyDQQ+JXRry+4XYdaP09hoT6ezWlsWMn2YnPOSKDl5KO7Y+MoonC2vA==}
-
-  '@lemonadejs/calendar@5.9.3':
-    resolution: {integrity: sha512-kUK2WLuIVN9H1r79CEk0hQ0KG2tfe3zjcsVAoxZwGZJXHlmx9bF5jNh+G7aiT/gDmt2lehllt3Ng0Yv0JWF0Ig==}
-
-  '@lemonadejs/color@5.8.0':
-    resolution: {integrity: sha512-ep9yJAgRvRPrrx56p/3hGVctqcXgc5F3wJtefjvwKJv/CVMY19clZ3+vRoZm7Ndth6kN8h+Q6Pu5EkHkl/WLZQ==}
-
-  '@lemonadejs/contextmenu@5.8.6':
-    resolution: {integrity: sha512-P23vy2Cnng3A/rpwyE12eOTqD1CO1J5Isa58I+Neh321Udzuc2MgKIkt4OqF3pSYhgou/Rrfj8T4iJnC5zgppg==}
-
-  '@lemonadejs/dropdown@5.8.4':
-    resolution: {integrity: sha512-pLJeu1EhbTI/mP9mfqxNVUaug2AKnK7RJu6mcPjhmlqeOtCN5NKlQ9L2ig1nxNvxJYIigM6EMn+J+dD/amegiw==}
-
-  '@lemonadejs/modal@5.8.4':
-    resolution: {integrity: sha512-DDuPtWEkap3JQRl7gyly0t9vcf8lztMTfnA03Ggr4dVSrW0PX9beFrYCVsylcL45dv+bI9Xjw0oxwCIyjWU2+w==}
-
-  '@lemonadejs/rating@5.8.1':
-    resolution: {integrity: sha512-g/FJVJ/ay1BmcdqHDHX/2CHBQ1vBViJipWuEMdsqnwbnGGpkKf2q5Ml3xI2GMwCVw8ovvcy/++3UP1xs9GLyMQ==}
-
-  '@lemonadejs/switch@5.8.0':
-    resolution: {integrity: sha512-EpqK5iCpQj3o1bN8wW+jka6O4aMIKP5IbLXtD9iTv/ipasyQgxz2oZNkHD8yS6JrpGffSd87FNi37qm/XcJN3w==}
-
-  '@lemonadejs/tabs@5.8.0':
-    resolution: {integrity: sha512-nyqHOVwqKnFvqOxwidT5VFzKuFJ/Bzdfvqs7QY30LK9CXK3MrQBgLrijpQOTL3Als1Qp6qp3Q0HRQqUsLARhyA==}
-
-  '@lemonadejs/topmenu@5.8.1':
-    resolution: {integrity: sha512-gyvkB4t1bosypX+AhGSNZb3ITXOtd2P3rup1fS6KN/RXloxDv21TivkffOXmHAU4DrhgIHEWK5lcg/xpvsC9SA==}
 
   '@lingui/babel-plugin-extract-messages@6.13.0':
     resolution: {integrity: sha512-0sy8z6wZc3PK3Hf2UXqANPp7PDh6mUieS7ppSSKaajntgP8r0VDBUQs514eUPDNvpUL3wvksZ3TKvB+VvW0jXQ==}
@@ -2304,15 +2265,6 @@ packages:
   jsonfile@6.2.1:
     resolution: {integrity: sha512-zwOTdL3rFQ/lRdBnntKVOX6k5cKJwEc1HdilT71BWEu7J41gXIB2MRp+vxduPSwZJPWBxEzv4yH1wYLJGUHX4Q==}
 
-  jspreadsheet-ce@5.0.4:
-    resolution: {integrity: sha512-ra1JI1n+tEGgRMzTzNkPZjG0HZz8W6bFGAiTiHl+eYarXdRmS5qDc/ua3l2ev7oZ6Og9kjfrXYHVLUWiVc308w==}
-
-  jsuites@5.13.5:
-    resolution: {integrity: sha512-cvkcpy/v5I3+IAcNPE4UP38PFCEfUQw9JI5NN61dlcXLwkD+2UTIOsRPvgMLeqI1eDWHL4AHfrbcE/+TFciUsw==}
-
-  jsuites@6.6.1:
-    resolution: {integrity: sha512-MIOu0Kd6KYuiN/BUHegOJ1VAf1ecD/6AL6lxFBOagvKZD+Y7YyKfyxvGGh/7yfjI/YMhn8ZUUMakQYr8G5lVaw==}
-
   jwa@2.0.1:
     resolution: {integrity: sha512-hRF04fqJIP8Abbkq5NKGN0Bbr3JxlQ+qhZufXVr0DvujKy93ZCbXZMHDL4EOtodSbCWxOqR8MS1tXA5hwqCXDg==}
 
@@ -2332,9 +2284,6 @@ packages:
 
   lazy-val@1.0.5:
     resolution: {integrity: sha512-0/BnGCCfyUMkBpeDgWihanIAF9JmZhHBgUhEqzvf+adhNGLoP6TaiI5oF8oyb3I45P+PcnrqihSf01M0l0G5+Q==}
-
-  lemonadejs@5.3.6:
-    resolution: {integrity: sha512-GfmoZvCcnesiRsU9oC3OJDZ2VU+U4TsOJKD3A+rEV7dwm2IBO0xaBkLYtpgY3kcoFQjm7u5k9KSQXEtIkanjHQ==}
 
   leven@3.1.0:
     resolution: {integrity: sha512-qsda+H8jTaUaN/x5vzW2rzc+8Rw4TAQ/4KjB46IwK5VH+IlVeeeje/EoZRpiXvIqjFgK84QffqPztGI3VBLG1A==}
@@ -4194,53 +4143,6 @@ snapshots:
     dependencies:
       jsbi: 4.3.2
 
-  '@jspreadsheet/formula@2.0.2': {}
-
-  '@jsuites/utils@6.2.1': {}
-
-  '@lemonadejs/calendar@5.9.3':
-    dependencies:
-      '@jsuites/utils': 6.2.1
-      '@lemonadejs/modal': 5.8.4
-      lemonadejs: 5.3.6
-
-  '@lemonadejs/color@5.8.0':
-    dependencies:
-      '@lemonadejs/modal': 5.8.4
-      '@lemonadejs/tabs': 5.8.0
-      lemonadejs: 5.3.6
-
-  '@lemonadejs/contextmenu@5.8.6':
-    dependencies:
-      '@lemonadejs/modal': 5.8.4
-      lemonadejs: 5.3.6
-
-  '@lemonadejs/dropdown@5.8.4':
-    dependencies:
-      '@lemonadejs/modal': 5.8.4
-      lemonadejs: 5.3.6
-
-  '@lemonadejs/modal@5.8.4':
-    dependencies:
-      lemonadejs: 5.3.6
-
-  '@lemonadejs/rating@5.8.1':
-    dependencies:
-      lemonadejs: 5.3.6
-
-  '@lemonadejs/switch@5.8.0':
-    dependencies:
-      lemonadejs: 5.3.6
-
-  '@lemonadejs/tabs@5.8.0':
-    dependencies:
-      lemonadejs: 5.3.6
-
-  '@lemonadejs/topmenu@5.8.1':
-    dependencies:
-      '@lemonadejs/contextmenu': 5.8.6
-      lemonadejs: 5.3.6
-
   '@lingui/babel-plugin-extract-messages@6.13.0':
     dependencies:
       '@lingui/conf': 6.13.0
@@ -5650,26 +5552,6 @@ snapshots:
     optionalDependencies:
       graceful-fs: 4.2.11
 
-  jspreadsheet-ce@5.0.4:
-    dependencies:
-      '@jspreadsheet/formula': 2.0.2
-      jsuites: 5.13.5
-
-  jsuites@5.13.5: {}
-
-  jsuites@6.6.1:
-    dependencies:
-      '@jsuites/utils': 6.2.1
-      '@lemonadejs/calendar': 5.9.3
-      '@lemonadejs/color': 5.8.0
-      '@lemonadejs/contextmenu': 5.8.6
-      '@lemonadejs/dropdown': 5.8.4
-      '@lemonadejs/modal': 5.8.4
-      '@lemonadejs/rating': 5.8.1
-      '@lemonadejs/switch': 5.8.0
-      '@lemonadejs/tabs': 5.8.0
-      '@lemonadejs/topmenu': 5.8.1
-
   jwa@2.0.1:
     dependencies:
       buffer-equal-constant-time: 1.0.1
@@ -5694,8 +5576,6 @@ snapshots:
       json-buffer: 3.0.1
 
   lazy-val@1.0.5: {}
-
-  lemonadejs@5.3.6: {}
 
   leven@3.1.0: {}
 

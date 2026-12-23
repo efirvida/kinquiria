@@ -1,61 +1,78 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { VIEWERS } from "../src/renderer/viewers/index.ts";
+import { choicesFor, VIEWERS } from "../src/renderer/viewers/index.ts";
+import { indentOf } from "../src/renderer/viewers/shared/text/indent.ts";
 import type { DocumentHandle } from "../src/renderer/viewers/types.ts";
 
 const text = VIEWERS.find((viewer) => viewer.id === "text");
+const csv = VIEWERS.find((viewer) => viewer.id === "csv");
 
-/** The parts of a handle the contributions read. */
-function handle(
-  path: string,
-  body: string | undefined,
-  bytes: number,
-  limit?: string,
-): DocumentHandle {
+/** The parts of a handle a description reads. */
+function handle(path: string, body: string | undefined, bytes: number, read = {}): DocumentHandle {
   return {
     path,
     format: "text",
     text: body,
-    read: {
-      format: "text",
-      path,
-      bytes,
-      ...(limit === undefined ? {} : { limit: { editable: false, reason: limit } }),
-    },
+    read: { format: "text", path, bytes, ...read },
   } as unknown as DocumentHandle;
 }
 
-describe("what the text viewer adds to the host's chrome", () => {
-  it("says size, lines, encoding and line ending of a file it edits, and lets it be saved", () => {
+describe("what is said of a text before its viewer has loaded", () => {
+  it("the kind, the size in lines, the encoding and the line ending", () => {
     assert.ok(text);
-    const got = text.contributions(handle("data/batch-notes.txt", "a\nb\n", 1200));
-    assert.deepEqual(got.meta, ["1.2 kB", "2 lines", "UTF-8", "LF"]);
-    assert.deepEqual(
-      got.status.map((item) => item.text),
-      ["UTF-8", "Plain Text", "LF"],
-    );
-    assert.deepEqual(got.save, { editable: true });
+    assert.deepEqual(text.describe(handle("data/batch-notes.txt", "a\nb\n", 1200)), {
+      kind: "Plain text",
+      size: "2 lines, 1.2 kB",
+      text: "UTF-8, LF",
+    });
   });
 
   it("reads CRLF from the text", () => {
     assert.ok(text);
-    const got = text.contributions(handle("a.md", "a\r\nb\r\n", 6));
-    assert.equal(got.meta.at(-1), "CRLF");
-    assert.deepEqual(
-      got.status.map((item) => item.text),
-      ["UTF-8", "Markdown", "CRLF"],
-    );
+    assert.equal(text.describe(handle("a.bib", "a\r\nb\r\n", 6)).text, "UTF-8, CRLF");
   });
 
-  it("marks a file above the edit limit read-only, with the reason, and cannot count what it did not read", () => {
+  it("a text above the edit limit is read only, and what was not read is not counted", () => {
     assert.ok(text);
-    const got = text.contributions(handle("data/raw-log.txt", undefined, 3_400_000, "too large"));
-    assert.deepEqual(got.meta, ["3.4 MB", "UTF-8"]);
-    assert.equal(got.status[0]?.text, "Read-only");
-    assert.equal(got.status[0]?.icon, "lock");
-    assert.deepEqual(got.save, {
-      editable: false,
-      reason: "Not editable: the file is over the 2 MB edit limit",
+    const got = text.describe(
+      handle("data/raw-log.txt", undefined, 3_400_000, {
+        limit: { editable: false, reason: "too large" },
+      }),
+    );
+    assert.deepEqual(got, { kind: "Read only · Plain text", size: "3.4 MB", text: "UTF-8" });
+  });
+});
+
+describe("what is said of a table before its viewer has loaded", () => {
+  it("rows by columns, and the separator the text has, not the one of the name", () => {
+    assert.ok(csv);
+    const facts = { columns: ["a", "b"], totalRows: 3, delimiter: "," };
+    const document = handle("data/runs.csv", "a;b\n1;2\n", 2900, { format: "csv", facts });
+    assert.deepEqual(csv.describe(document), {
+      kind: "3 × 2 · CSV",
+      size: "3 rows, 2 columns, 2.9 kB",
+      text: "UTF-8, semicolon, LF",
     });
+  });
+});
+
+describe("Open as", () => {
+  const ids = (path: string, format: string) =>
+    choicesFor({ path, format } as Parameters<typeof choicesFor>[0]).map((viewer) => viewer.id);
+  it("an image opens as text only when it is an SVG", () => {
+    assert.deepEqual(ids("figures/setup.png", "image"), ["image", "facts"]);
+    assert.deepEqual(ids("figures/setup.svg", "image"), ["image", "text"]);
+  });
+  it("a table opens as text too", () => {
+    assert.deepEqual(ids("data/coupons.csv", "csv"), ["csv", "text"]);
+  });
+});
+
+describe("the indentation of a text", () => {
+  it("is a tab, four spaces or two, by its first indented lines", () => {
+    assert.equal(indentOf("a\n\tb\n"), "tab");
+    assert.equal(indentOf("def f():\n    return 1\n        x\n"), 4);
+    assert.equal(indentOf("a:\n  b: 1\n    c\n"), 2);
+    assert.equal(indentOf("nothing\nindented\n"), 2);
   });
 });

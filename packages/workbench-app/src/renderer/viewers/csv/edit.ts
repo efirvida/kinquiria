@@ -90,6 +90,15 @@ export function withDelimiter(text: string, from: Delimiter, to: Delimiter): str
   return changeDelimiter(text, from, to);
 }
 
+/** The same table with every line of it ended this way; a line break inside a quoted cell is content and stays. */
+export function withEol(text: string, eol: "LF" | "CRLF"): string {
+  const end = eol === "CRLF" ? "\r\n" : "\n";
+  return text
+    .split(/("(?:[^"]|"")*")/)
+    .map((part, at) => (at % 2 === 1 ? part : part.replace(/\r?\n/g, end)))
+    .join("");
+}
+
 /** The name of a column the person adds: one the header does not have yet. */
 export function newColumnName(columns: readonly string[]): string {
   let name = "new_column";

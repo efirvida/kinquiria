@@ -21,7 +21,7 @@ export interface LanguageDef {
  * Monarch tokenizers of Monaco's own definitions are imported from its package, the others live in this folder.
  */
 export const LANGUAGES: readonly LanguageDef[] = [
-  { id: "plaintext", label: "Plain Text", extensions: [".txt", ".log", ".text"] },
+  { id: "plaintext", label: "Plain text", extensions: [".txt", ".log", ".text"] },
   {
     id: "markdown",
     label: "Markdown",
