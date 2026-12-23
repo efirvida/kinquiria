@@ -405,7 +405,8 @@ export function VocabularyMapMain({
               </label>
               <span className="tnum">
                 <Trans>
-                  <b id="minco-val">{min}</b> references
+                  <b id="minco-val">{min}</b>{" "}
+                  {plural(min, { one: "reference", other: "references" })}
                 </Trans>
               </span>
             </div>
@@ -653,11 +654,14 @@ export function VocabularyMapMain({
             )}
             {" · "}
             <Trans>
-              <b>{number(references)}</b> references, {number(without)} without keywords
+              <b>{number(references)}</b>{" "}
+              {plural(references, { one: "reference", other: "references" })}, {number(without)}{" "}
+              without keywords
             </Trans>
             {" · "}
             <Trans>
-              <b>{number(graph.edges.length)}</b> links, at least{" "}
+              <b>{number(graph.edges.length)}</b>{" "}
+              {plural(graph.edges.length, { one: "link", other: "links" })}, at least{" "}
               {plural(min, { one: "# shared reference", other: "# shared references" })}
             </Trans>
           </span>

@@ -5,8 +5,12 @@
 .modal.th-editor { width: min(1080px, calc(100vw - 64px)); }
 .modal.kt-editor { width: min(520px, calc(100vw - 32px)); }
 .modal.vm-dialog { width: min(760px, calc(100vw - 64px)); }
+/* A longer language folds a heading of the plan; it is never cut. */
+.vm-dialog .table th { white-space: normal; }
 
 /* taxonomy.html writes this rule in its own page. */
 .thv .twisty-btn { display: inline-flex; padding: 0; border: 0; background: none; color: inherit; }
 /* A project whose old vocabulary still waits can have keywords in its libraries already: the table under the banner. */
 .vm-banner + .table-scroll:has(> .table) { margin-top: var(--s-3); }
+/* The heading of the group stays on top of the list: a row brought into view stops under it. */
+.rq-row { scroll-margin-top: 32px; }

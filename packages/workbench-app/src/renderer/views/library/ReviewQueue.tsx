@@ -277,13 +277,14 @@ export function ReviewQueueMain({
     checked: filters.has(key),
     run: () => queue.toggle(key),
   });
-  // After a key decides or moves, the row that is now selected takes the focus.
+  // The row that is now selected is brought into view; after a key decides or moves, it takes the focus.
   const follow = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the selection moved
   useEffect(() => {
-    if (!follow.current) return;
+    const row = list.current?.querySelector<HTMLElement>(".rq-row.is-selected");
+    row?.scrollIntoView({ block: "nearest" });
+    if (follow.current) row?.focus();
     follow.current = false;
-    list.current?.querySelector<HTMLElement>(".rq-row.is-selected")?.focus();
   }, [current?.id]);
   const find = async () => {
     const outcome = await askGroupings(
