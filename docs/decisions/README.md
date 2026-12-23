@@ -82,6 +82,8 @@ These records capture accepted **design intent**, alternatives and costs—not i
 | [0074 — Discover is one box and one list](0074-discover-is-one-box-and-one-list.md) | Accepted (2026-12-23; not built) | Three ways to start in one box, one list to decide, every search kept, watching as an option of *Save* |
 | [0075 — A simpler shell, nothing dead on screen](0075-a-simpler-shell-and-nothing-dead-on-screen.md) | Accepted (owner, 2026-12-23; mockups in progress) | What is not built is not drawn; six places, icons only by default; three dock tabs; a quiet status bar |
 | [0076 — The interface can be translated](0076-the-interface-can-be-translated.md) | Accepted in intent (owner, 2026-12-23; not built) | English and Spanish first, chosen in Appearance; Lingui (tried); the server sends codes, the interface writes the sentence |
+| [0077 — An analysis role instead of a programming agent](0077-an-analysis-role-instead-of-a-programming-agent.md) | Proposed (to be analysed with the owner; not built) | gentle-pi and code sessions go; an analyst writes and runs code in the project, checked as science |
+| [0078 — Six roles, and one setting for each](0078-six-roles-and-one-setting-for-each.md) | Proposed (to be decided by the owner; not built) | A role exists only for its permissions or its context; reviewer joins verifier and critic; the model chosen in Settings is applied |
 
 The original decisions D1–D8 and principles P1–P11 are discussed in architecture §1.3 and §6. These ADRs record corrections to that proposal, not a second implementation specification. Architecture §7.4/§12/§24 concern checks and execution evidence; §11/§24 concern persistence; §20.1 and §21.5 concern defaults and sequencing.
 

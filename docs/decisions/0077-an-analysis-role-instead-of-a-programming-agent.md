@@ -1,0 +1,51 @@
+# ADR-0077 — An analysis role of our own instead of a programming agent
+
+**Date:** 2026-12-23
+**Status:** Proposed. The owner asked for it to be recorded now and analysed in detail when its turn comes (2026-12-23). Until it is accepted, the records below stand.
+**Implementation:** none.
+**Would supersede:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 7; [ADR-0013](0013-desktop-workbench.md) decision 17 (the code session) and the code part of decision 21; [ADR-0016](0016-ledger-and-code-harness.md) decision 4 and the review receipt of decision 1; [ADR-0026](0026-knowledge-access-for-code-agents.md) where it names gentle-pi; [ADR-0035](0035-agent-session-proposal-cards-not-built.md) for findings of a code session; [ADR-0059](0059-code-session-grounding-chip-says-not-reported.md)
+**Related:** [ADR-0045](0045-acp-driver-for-external-agents.md), [ADR-0073](0073-analysis-scripts-beside-notebooks.md), [ADR-0078](0078-six-roles-and-one-setting-for-each.md)
+
+## Context
+
+The owner asks whether a whole programming environment for agents belongs in a tool for research, or whether dedicated subagents are enough.
+
+What exists, read on 2026-12-23:
+
+- gentle-pi is not embedded. `code_delegate` starts it as a separate process (`packages/harness/src/delegation/code.ts`) and needs `GS_GENTLE_PI`, a path the person sets by hand.
+- **The application cannot reach a code session.** Nothing sets `GS_SESSION_KIND=code`, and no repository can be chosen.
+- The costly part is decided and not built: a generated home for its eleven subagents, a pinned version with a contract test, five kinds of work in Settings, the repository step, and review receipts in the ledger.
+- `code_delegate` refuses a repository inside the research folder. The scripts and notebooks of *Analysis* live inside the project.
+- Its review looks at risk, resilience, readability and reliability. ADR-0016 already says that this is no judgment of the method.
+- `worker` may compute, but its instructions send code to `code_delegate`. With no gentle-pi, nobody writes analysis code.
+
+## Decision (proposed)
+
+1. **An *analyst* role writes and runs analysis code:** scripts, notebook cells and calculations in the project's own environment, with the kernel and limits of ADR-0073.
+2. **Its changes are suggestions,** and running follows the permissions of ADR-0052.
+3. **It takes equations, parameters and constants from the library and the notes,** and cites the source beside the code. What it does not find it says; it does not fill the gap from memory. The read-only grounding pack of ADR-0026 is kept for this.
+4. **Its work is checked as science:** a known case or an analytical limit, units, convergence, fixed seeds, and a second run. The *reviewer* reads the code with a lens for calculation and code.
+5. **A re-run or a measured comparison can support that a result is reproduced; a review only informs** (ADR-0016 decision 3, kept). A `Run` still records the environment and the exact code.
+6. **There are no code sessions.** A session can write code when the work needs it.
+7. **gentle-pi, `code_delegate`, `GS_SESSION_KIND` and the five code settings are removed.**
+8. **Large software of one's own** (a solver with its own repository) is left to the person's tools or to an external agent (ADR-0045), after the first version.
+
+## Alternatives
+
+- **Keep gentle-pi and build the rest.** Strongest for large software: tests first, bounded changes, review. Its cost falls on every release, for a need most projects do not have.
+- **Keep it as an optional extra.** Less to remove, but it keeps two kinds of session and two review vocabularies.
+- **Let the conversation agent write the code.** Fewer parts and cheaper. It gives up the separate context, and the author would check their own work.
+
+## Consequences
+
+**Positive:** one kind of session; five fewer settings; code lives with the research it serves; nothing extra to install.
+
+**Negative:** we own the quality of one more role. The discipline for large software is lost inside the application. Work already done on `code_delegate` is discarded.
+
+## To settle in the detailed analysis
+
+1. Real tasks to measure the analyst against: a fit, a figure, a unit error to find, a small simulation. Compare it with the conversation agent alone; delegating cost about 6.6 times the tokens in the one sample of ADR-0012.
+2. Whether it runs cells itself or only proposes them.
+3. Whether it may add a package, or only ask for it (ADR-0061).
+4. Isolation of what it runs (ADR-0042).
+5. Whether a project folder under git gets anything from the application.
