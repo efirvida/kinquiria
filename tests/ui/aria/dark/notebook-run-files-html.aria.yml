@@ -1,0 +1,148 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Notebooks side panel":
+  - heading "Notebooks" [level=2]
+  - button "New notebook"
+  - text: In this project 4
+  - tree "Notebooks":
+    - treeitem "fatigue-sn-fit fatigue-fe" [level=1] [selected]
+    - treeitem "coupon-cleaning" [level=1]
+    - treeitem "fractography base" [level=1]
+    - treeitem "mesh-convergence fatigue-fe" [level=1]
+  - region "Kernel":
+    - heading "Kernel" [level=3]
+    - text: Idle
+    - term: Environment
+    - definition: fatigue-fe
+    - term: Lockfile
+    - definition: e7f3a91c
+    - term: Python
+    - definition: /\d+\.\d+\.4/
+    - term: Sandbox
+    - definition: Sandboxed
+    - term: Started
+    - definition: /\d+:\d+ · 3 runs/
+    - button "Interrupt" [disabled]
+    - button "Restart"
+  - region "Jobs":
+    - heading "Jobs" [level=3]
+    - text: /Bootstrap \d+ % interval running/
+    - term: Deadline
+    - definition: /\d+:\d+ · \d+ min left/
+    - term: Grace
+    - definition: /\d+ s/
+    - term: Provider
+    - definition: local sandbox
+    - term: Logs
+    - definition: /runs\/\d+\/job\.log/
+    - text: Fatigue sweep, B1–B3 succeeded
+    - term: Harvest
+    - definition: 3 files · 2.4 MiB
+    - term: Archive
+    - definition: sweep-b1-b3.tar.zst
+    - button "Open outputs" [disabled]
+- main "Notebook fatigue-sn-fit":
+  - tablist "Open notebooks":
+    - tab "fatigue-sn-fit.ipynb Close fatigue-sn-fit.ipynb" [selected]:
+      - text: ""
+      - img "Close fatigue-sn-fit.ipynb"
+  - toolbar "Notebook actions":
+    - button "Run all"
+    - button "Interrupt kernel" [disabled]
+    - button "Restart kernel"
+    - button "Code"
+    - button "Markdown"
+    - button "Clear outputs"
+    - text: /3 of 3 code cells run fatigue-fe · Python \d+\.\d+ · idle/
+  - region "Markdown cell":
+    - text: ""
+    - heading "S–N fit, bonded single-lap coupons" [level=1]
+    - paragraph:
+      - text: Batches B1–B3, load ratio R = 0.1, room temperature. Tests that were aborted before any damage was recorded (
+      - code: cycles = 0
+      - text: ) are left out of the fit and kept in the file.
+  - region "Code cell, run 1":
+    - button "Run cell"
+    - text: "[1] 0.3 s"
+    - code: coupons = pd.read_csv("data/coupons.csv") coupons.describe().to_json("fit-params.json")
+    - text: /Run \d+ succeeded fatigue-fe ·/
+    - code: e7f3a91c
+    - text: /0\.3 s · 0\.2 s CPU · \d+ MiB peak/
+    - group "Files this run touched":
+      - code: data/coupons.csv
+      - text: read
+      - code: fit-params.json
+      - text: written
+    - text: /\(\d+, 7\)/
+  - region "Code cell, run 2, selected":
+    - button "Run cell"
+    - text: "[2] 0.1 s"
+    - toolbar "Cell actions":
+      - button "Run cell"
+      - button "Move cell up"
+      - button "Move cell down"
+      - button "Duplicate cell"
+      - button "Make a note from this cell" [disabled]
+      - button "Delete cell"
+    - code: n = len(coupons) print(n)
+    - text: /Run \d+ succeeded fatigue-fe ·/
+    - code: e7f3a91c
+    - text: /0\.1 s · 0\.1 s CPU · \d+ MiB peak/
+    - group "Files this run touched": no project files read or written
+    - text: /\d+/
+  - region "Code cell, run 3":
+    - button "Run cell"
+    - text: "[3] 0.4 s"
+    - code: "for path in sorted(glob(\"data/*.csv\")): frames.append(pd.read_csv(path)) try: pd.read_csv(\"data/coupons_b4.csv\") except FileNotFoundError: print(\"B4 is not there yet\")"
+    - text: /Run \d+ succeeded fatigue-fe ·/
+    - code: e7f3a91c
+    - text: /0\.4 s · 0\.2 s CPU · \d+ MiB peak/
+    - group "Files this run touched":
+      - code: data/coupons.csv
+      - text: read
+      - code: data/coupons_b3.csv
+      - text: read
+      - code: data/coupons_b4.csv
+      - text: /read and \d+ more not listed/
+    - text: B4 is not there yet
+  - button "Code"
+  - button "Markdown"
+- complementary "Dock, collapsed":
+  - button "Open the Agent panel"
+  - button "Open the Review panel"
+  - button "Open the Claim panel"
+- contentinfo "Status bar":
+  - button "kernel idle"
+  - button "env fatigue-fe e7f3a91c":
+    - text: ""
+    - code: e7f3a91c
+  - button "2 running"
+  - button "Cell 4 of 4"
+  - button /Python \d+\.\d+\.4/
+  - button "Sandboxed"
