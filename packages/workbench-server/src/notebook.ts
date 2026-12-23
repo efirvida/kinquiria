@@ -35,7 +35,9 @@ import {
 import type { Events, Methods } from "./methods.js";
 import {
   type ArtifactRecord,
+  type CellProvenance,
   describeCandidate,
+  fromCell,
   intact,
   keepArtifact,
   listArtifacts,
@@ -398,7 +400,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
     return { rel, notebook, cell, out };
   }
 
-  const artifactView = (record: ArtifactRecord) => ({
+  const artifactView = (record: ArtifactRecord & { readonly source: CellProvenance }) => ({
     name: record.name,
     file: record.file,
     kind: record.kind,
@@ -425,25 +427,26 @@ export function createNotebookService(options: NotebookServiceOptions) {
       const { rel, cell, out } = await look(params.path, params.cellIndex, params.output);
       if (out === undefined) throw new MethodError("not_found", "no such output");
       const info = sessions.info();
+      const source: CellProvenance = {
+        notebook: rel,
+        cellIndex: params.cellIndex,
+        ...(cell.id === undefined ? {} : { cellId: cell.id }),
+        output: params.output,
+        ...(cell.cell_type === "code" && cell.execution_count !== null
+          ? { executionCount: cell.execution_count }
+          : {}),
+        ...(info.available && info.environment !== undefined
+          ? { environment: info.environment }
+          : {}),
+        ...(info.available && info.lockfile !== undefined ? { lockDigest: info.lockfile } : {}),
+      };
       const record = await keepArtifact(options.projectDir, {
         output: out,
         ...(params.name === undefined ? {} : { name: params.name }),
         now: clock(),
-        source: {
-          notebook: rel,
-          cellIndex: params.cellIndex,
-          ...(cell.id === undefined ? {} : { cellId: cell.id }),
-          output: params.output,
-          ...(cell.cell_type === "code" && cell.execution_count !== null
-            ? { executionCount: cell.execution_count }
-            : {}),
-          ...(info.available && info.environment !== undefined
-            ? { environment: info.environment }
-            : {}),
-          ...(info.available && info.lockfile !== undefined ? { lockDigest: info.lockfile } : {}),
-        },
+        source,
       });
-      return { artifact: artifactView(record) };
+      return { artifact: artifactView({ ...record, source }) };
     });
   }
 
@@ -453,9 +456,9 @@ export function createNotebookService(options: NotebookServiceOptions) {
   ): Promise<Methods["notebook.artifacts"]["result"]> {
     return domainAsync(async () => {
       const { target, rel } = confine(params.path);
-      const kept = listArtifacts(options.projectDir).filter(
-        (record) => record.source.notebook === rel,
-      );
+      const kept = listArtifacts(options.projectDir)
+        .filter(fromCell)
+        .filter((record) => record.source.notebook === rel);
       // Figures and tables of the notebook that are not kept yet, as they would be kept.
       const notebook = parseNotebook(decode(await readBytes(target)));
       const candidates = notebook.cells.flatMap((cell, cellIndex) =>
@@ -543,44 +546,19 @@ export function createNotebookService(options: NotebookServiceOptions) {
   }
 
   /**
-   * A new notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`; ADR-0067 d.5): `Untitled.ipynb`, else `Untitled-2.ipynb`, and so on. Each
-   * name is tried with the exclusive flag, so a file that exists (or appears meanwhile) is never
-   * overwritten: the next name is taken instead.
+   * A new notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`; ADR-0067 d.5): `Untitled.ipynb`, else `Untitled-2.ipynb`, and so on. A file
+   * that exists (or appears meanwhile) is never overwritten: the next name is taken instead.
    */
   function create(): Promise<Methods["notebook.create"]["result"]> {
-    return serial(() =>
-      domainAsync(async () => {
-        const bytes = Buffer.from(serializeNotebook(emptyNotebook(randomUUID())), "utf8");
-        const folder = defaultFolder(options.projectDir, "notebooks");
-        for (let number = 1; number <= MAX_UNTITLED + 1; number++) {
-          const { target, rel } = confine(
-            `${folder}/${number === 1 ? "Untitled.ipynb" : `Untitled-${number}.ipynb`}`,
-          );
-          await mkdir(dirname(target), { recursive: true }).catch(() => {
-            throw new MethodError("rejected", "the notebook could not be created");
-          });
-          let handle: Awaited<ReturnType<typeof open>>;
-          try {
-            handle = await open(target, "wx", 0o644);
-          } catch (error) {
-            if (errno(error) === "EEXIST") continue;
-            throw new MethodError("rejected", "the notebook could not be created");
-          }
-          try {
-            await handle.writeFile(bytes);
-          } catch {
-            await handle.close().catch(() => undefined);
-            await unlink(target).catch(() => undefined);
-            throw new MethodError("rejected", "the notebook could not be written");
-          }
-          await handle.close();
-          const revision = revisionOf(bytes);
-          documents.announce(rel, revision);
-          return { path: rel, revision };
-        }
-        throw new MethodError("rejected", "too many untitled notebooks");
-      }),
-    );
+    return domainAsync(async () => {
+      const folder = defaultFolder(options.projectDir, "notebooks");
+      return documents.createFree(
+        (number) =>
+          confine(`${folder}/${number === 1 ? "Untitled.ipynb" : `Untitled-${number}.ipynb`}`).rel,
+        {},
+        "the notebook could not be created",
+      );
+    });
   }
 
   /** Who else wants a run's outputs and end: the agent's port, which keeps them when no view is open. */
@@ -695,7 +673,6 @@ export function createNotebookService(options: NotebookServiceOptions) {
       sessions.restart(confine(params.path).rel),
     shutdown: (params: Methods["notebook.shutdown"]["params"]) =>
       sessions.shutdown(confine(params.path).rel),
-    noteProcess: sessions.noteProcess,
     complete: (params: Methods["notebook.complete"]["params"]) =>
       domainAsync(async () =>
         sessions.complete(confine(params.path).rel, params.source, params.cursor),

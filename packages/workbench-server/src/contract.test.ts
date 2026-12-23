@@ -19,6 +19,7 @@ import { createFixtureProject } from "./fixture.js";
 import { seedLedger } from "./ledger-test-fixture.js";
 import { serveFakeLtexRelease, serveFakePixiRelease } from "./managed-tool-fake.js";
 import { EVENTS, METHODS } from "./methods.js";
+import type { Kernel } from "./notebook.js";
 import {
   type MethodName,
   PROTOCOL_VERSION,
@@ -71,6 +72,8 @@ const isAgent = (name: string) =>
   name === "taxonomy.themes.ask";
 // What only a kernel can produce: the first test has none, the notebook test below has one.
 const needsKernel = (name: string) =>
+  name.startsWith("scripts.") ||
+  name.startsWith("console.") ||
   [
     "notebook.cancel",
     "notebook.input",
@@ -1098,29 +1101,33 @@ test("every agent method's real response and every agent event pass the protocol
   }
 });
 
-test("every notebook method's real response and every notebook event pass the protocol validators", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "wb-notebook-contract-"));
+type Exercise = (method: MethodName, params: unknown) => Promise<Record<string, unknown>>;
+
+/** A server with this kernel, its events, and a call that checks what goes in and what comes out. */
+async function withKernelServer(
+  kernel: Kernel,
+  use: (at: {
+    fixture: Awaited<ReturnType<typeof createFixtureProject>>;
+    exercise: Exercise;
+    events: { event: string; data: unknown }[];
+    seen: ReadonlySet<string>;
+    until: (event: string) => Promise<void>;
+  }) => Promise<void>,
+): Promise<void> {
+  const dir = await mkdtemp(join(tmpdir(), "wb-kernel-contract-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     now: () => NOW,
     watch: false,
-    kernel: {
-      language: "python",
-      async *run(_source, signal, hooks) {
-        yield { output_type: "stream", name: "stdout", text: "start\n" };
-        hooks?.clear?.(false);
-        await hooks?.input?.("name? ", false);
-        await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
-      },
-    },
+    kernel,
   });
   const events: { event: string; data: unknown }[] = [];
   server.subscribe((event) => events.push(event));
   const seen = new Set<string>();
   let counter = 0;
-  const exercise = async (method: MethodName, params: unknown) => {
+  const exercise: Exercise = async (method, params) => {
     seen.add(method);
     assert.deepEqual(validateParams(method, params), [], method);
     const response = await server.handle({ id: `n${++counter}`, method, params });
@@ -1129,77 +1136,159 @@ test("every notebook method's real response and every notebook event pass the pr
     assert.deepEqual(validateResult(method, result), [], method);
     return result as Record<string, unknown>;
   };
+  const until = async (event: string) => {
+    for (let attempt = 0; attempt < 200 && !events.some((e) => e.event === event); attempt++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+  };
   try {
-    const read = await exercise("notebook.read", { path: fixture.notebook });
-    assert.deepEqual(read.kernel, { available: true, language: "python" });
-    await exercise("notebook.list", {});
-    const { runId } = (await exercise("notebook.run", {
-      path: fixture.notebook,
-      cellId: "load",
-    })) as { runId: string };
-    for (
-      let attempt = 0;
-      attempt < 200 && !events.some((e) => e.event === "notebook.output");
-      attempt++
-    )
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    for (
-      let attempt = 0;
-      attempt < 200 && !events.some((e) => e.event === "notebook.input.request");
-      attempt++
-    )
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    await exercise("notebook.input", { runId, value: "Ada" });
-    await exercise("notebook.cancel", { runId });
-    await exercise("notebook.restart", { path: fixture.notebook });
-    await exercise("notebook.shutdown", { path: fixture.notebook });
-    await exercise("notebook.help", { path: fixture.notebook, source: "print", cursor: 5 });
-    await exercise("notebook.complete", { path: fixture.notebook, source: "pri", cursor: 3 });
-    await exercise("notebook.variables", { path: fixture.notebook });
-    await exercise("notebook.variable", { path: fixture.notebook, name: "x" });
-    await exercise("notebook.keepOutput", { path: fixture.notebook, cellIndex: 1, output: 0 });
-    await exercise("notebook.artifacts", { path: fixture.notebook });
-    await exercise("notebook.create", {});
-    await exercise("notebook.permissions.list", {});
-    await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });
-    await exercise("notebook.permissions.grant", { kind: "restart" });
-    for (
-      let attempt = 0;
-      attempt < 200 && !events.some((e) => e.event === "notebook.run.done");
-      attempt++
-    )
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    await exercise("notebook.save", {
-      path: fixture.notebook,
-      notebook: read.notebook,
-      baseRevision: read.revision,
-    });
-    assert.deepEqual(
-      [...seen].sort(),
-      Object.keys(METHODS)
-        .filter((name) => name.startsWith("notebook."))
-        .sort(),
-      "every notebook method is exercised",
-    );
-    assert.deepEqual(
-      [...new Set(events.map((event) => event.event))].sort(),
-      // A save is also a `files.changed` with the new revision (ADR-0060: one place announces a change).
-      Object.keys(EVENTS)
-        .filter(
-          (name) =>
-            // An injected kernel has no process to announce: environments.test.ts hears `notebook.kernel` from a real one.
-            (name.startsWith("notebook.") && name !== "notebook.kernel") ||
-            name === "files.changed",
-        )
-        .sort(),
-      "every notebook event is emitted",
-    );
-    for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+    await use({ fixture, exercise, events, seen, until });
   } finally {
     await server.close();
     await rm(dir, { recursive: true, force: true });
   }
-});
+}
+
+test("every notebook method's real response and every notebook event pass the protocol validators", () =>
+  withKernelServer(
+    {
+      language: "python",
+      async *run(_source, signal, hooks) {
+        yield { output_type: "stream", name: "stdout", text: "start\n" };
+        hooks?.clear?.(false);
+        await hooks?.input?.("name? ", false);
+        await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+      },
+    },
+    async ({ fixture, exercise, events, seen, until }) => {
+      const read = await exercise("notebook.read", { path: fixture.notebook });
+      assert.deepEqual(read.kernel, { available: true, language: "python" });
+      await exercise("notebook.list", {});
+      const { runId } = (await exercise("notebook.run", {
+        path: fixture.notebook,
+        cellId: "load",
+      })) as { runId: string };
+      await until("notebook.output");
+      await until("notebook.input.request");
+      await exercise("notebook.input", { runId, value: "Ada" });
+      await exercise("notebook.cancel", { runId });
+      await exercise("notebook.restart", { path: fixture.notebook });
+      await exercise("notebook.shutdown", { path: fixture.notebook });
+      await exercise("notebook.help", { path: fixture.notebook, source: "print", cursor: 5 });
+      await exercise("notebook.complete", { path: fixture.notebook, source: "pri", cursor: 3 });
+      await exercise("notebook.variables", { path: fixture.notebook });
+      await exercise("notebook.variable", { path: fixture.notebook, name: "x" });
+      await exercise("notebook.keepOutput", { path: fixture.notebook, cellIndex: 1, output: 0 });
+      await exercise("notebook.artifacts", { path: fixture.notebook });
+      await exercise("notebook.create", {});
+      await exercise("notebook.permissions.list", {});
+      await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });
+      await exercise("notebook.permissions.grant", { kind: "restart" });
+      await until("notebook.run.done");
+      await exercise("notebook.save", {
+        path: fixture.notebook,
+        notebook: read.notebook,
+        baseRevision: read.revision,
+      });
+      assert.deepEqual(
+        [...seen].sort(),
+        Object.keys(METHODS)
+          .filter((name) => name.startsWith("notebook."))
+          .sort(),
+        "every notebook method is exercised",
+      );
+      assert.deepEqual(
+        [...new Set(events.map((event) => event.event))].sort(),
+        // A save is also a `files.changed` with the new revision (ADR-0060: one place announces a change).
+        Object.keys(EVENTS)
+          .filter(
+            (name) =>
+              // An injected kernel has no process to announce: environments.test.ts hears `notebook.kernel` from a real one.
+              (name.startsWith("notebook.") && name !== "notebook.kernel") ||
+              name === "files.changed",
+          )
+          .sort(),
+        "every notebook event is emitted",
+      );
+      for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+    },
+  ));
+
+test("every script and console method's real response and every console event pass the protocol validators", () =>
+  withKernelServer(
+    {
+      language: "python",
+      async *run(source, _signal, hooks) {
+        yield { output_type: "stream", name: "stdout", text: "start\n" };
+        if (source.startsWith("ask")) await hooks?.input?.("name? ", false);
+        hooks?.clear?.(false);
+        yield { output_type: "display_data", data: { "image/png": "iVBORw0KGgo=" }, metadata: {} };
+      },
+    },
+    async ({ exercise, events, seen, until }) => {
+      const { path } = (await exercise("scripts.create", {})) as { path: string };
+      await exercise("scripts.list", {});
+      await exercise("scripts.asNotebook", { path });
+      const { console } = (await exercise("console.create", {})) as { console: string };
+      await exercise("scripts.configure", { path, arguments: "--plot", folder: "", console });
+      await exercise("scripts.read", { path });
+      await exercise("scripts.run", { path });
+      const asked = (await exercise("console.run", { console, source: "ask()" })) as {
+        runId: string;
+      };
+      const question = () =>
+        events.some(
+          (e) => e.event === "console.entry" && JSON.stringify(e.data).includes("name? "),
+        );
+      for (let attempt = 0; attempt < 200 && !question(); attempt++)
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      await exercise("console.input", { runId: asked.runId, value: "Ada" });
+      await exercise("console.cancel", { runId: asked.runId });
+      const last = (await exercise("console.run", { console, source: "plot()" })) as { id: string };
+      const ended = () =>
+        events.some(
+          (e) =>
+            e.event === "console.entry" &&
+            (e.data as { entry: { id: string; status: string } }).entry.id === last.id &&
+            (e.data as { entry: { status: string } }).entry.status === "ok",
+        );
+      for (let attempt = 0; attempt < 200 && !ended(); attempt++)
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      const plot = { console, id: last.id, output: 0 };
+      await exercise("console.keepOutput", plot);
+      await exercise("references.create", {
+        from: "console",
+        ...plot,
+        title: "The plot",
+        text: "",
+        tags: [],
+      });
+      await exercise("scripts.runs", { path });
+      await exercise("console.read", { console });
+      await exercise("console.complete", { console, source: "pri", cursor: 3 });
+      await exercise("console.help", { console, source: "print", cursor: 5 });
+      await exercise("console.variables", { console });
+      await exercise("console.variable", { console, name: "x" });
+      await exercise("console.restart", { console });
+      await exercise("console.shutdown", { console });
+      await exercise("console.clear", { console });
+      await until("console.cleared");
+      const ours = (name: string) => name.startsWith("scripts.") || name.startsWith("console.");
+      assert.deepEqual(
+        [...seen].filter(ours).sort(),
+        Object.keys(METHODS).filter(ours).sort(),
+        "every script and console method is exercised",
+      );
+      assert.deepEqual(
+        [...new Set(events.map((event) => event.event))].filter(ours).sort(),
+        // An injected kernel has no process to announce, as for a notebook.
+        Object.keys(EVENTS)
+          .filter((name) => ours(name) && name !== "console.kernel")
+          .sort(),
+        "every console event is emitted",
+      );
+      for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+    },
+  ));
 
 test("unknown fields in a request are rejected, for every method", () =>
   withHarness(async ({ raw }) => {

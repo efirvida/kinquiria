@@ -71,6 +71,8 @@ const WRITE_LIMITS: Readonly<Partial<Record<FormatId, number>>> = {
   ipynb: 32 * 1024 * 1024,
 };
 const DEFAULT_WRITE_LIMIT = 16 * 1024 * 1024;
+/** Names tried for a new file (`Untitled.py`, `Untitled-2.py`, ...). */
+const MAX_FREE_NAMES = 1000;
 
 const VALIDATORS: JsonValidators = { ipynb: validateNotebook, canvas: validateCanvas };
 
@@ -579,6 +581,28 @@ export function createDocumentService(options: DocumentServiceOptions) {
     );
   }
 
+  /**
+   * A new file under the first name that is free: `nameOf(1)`, `nameOf(2)`, … What exists, or appears meanwhile, is
+   * never overwritten. `refusal` is what is said when none can be made.
+   */
+  async function createFree(
+    nameOf: (number: number) => string,
+    content: { readonly text?: string; readonly json?: unknown },
+    refusal: string,
+  ): Promise<{ path: string; revision: string }> {
+    for (let number = 1; number <= MAX_FREE_NAMES; number++) {
+      const path = nameOf(number);
+      try {
+        const { revision } = await create({ path, ...content });
+        return { path, revision };
+      } catch (error) {
+        if (error instanceof MethodError && error.message === "already exists") continue;
+        throw new MethodError("rejected", refusal);
+      }
+    }
+    throw new MethodError("rejected", refusal);
+  }
+
   /** `files.mkdir`: a new folder, parents included; an existing path (file or folder) is refused. */
   function makeFolder(
     params: Methods["files.mkdir"]["params"],
@@ -711,6 +735,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     copy,
     write,
     create,
+    createFree,
     mkdir: makeFolder,
     rename: renamePath,
     delete: remove,

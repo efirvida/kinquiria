@@ -44,6 +44,7 @@ import {
   type PythonKernelRequest,
   pythonKernelAvailability,
 } from "./kernel.js";
+import { createKernelSessions } from "./kernel-sessions.js";
 import { createKeywordInferenceService } from "./keyword-inference.js";
 import { createKeywordProvenanceService } from "./keyword-provenance.js";
 import { createKeywordSelectionService } from "./keyword-selection.js";
@@ -66,7 +67,7 @@ import {
   type KernelHost,
 } from "./notebook.js";
 import { createNotebookPermissions } from "./notebook-permissions.js";
-import { createNotebookPort } from "./notebook-port.js";
+import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
 import { driverPackagePort } from "./package-port.js";
@@ -94,6 +95,7 @@ import { createReaderService } from "./reader.js";
 import { apaText, bibtexOf, manuscriptsCiting, mapsNaming } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
 import { createRoutingService } from "./routing.js";
+import { consoleOf, createScriptsService } from "./scripts.js";
 import { createSettingsStore } from "./settings.js";
 import { createTectonicTool } from "./tectonic-tool.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
@@ -559,8 +561,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   };
   /** A notebook's kernel started, restarted or stopped (by itself, when nobody used it): the views ask again. */
   const kernelChanged = (path: string): void => {
-    notebook.noteProcess(path);
-    emit({ event: "notebook.kernel", data: { path } });
+    sessions.noteProcess(path);
+    const console = consoleOf(path);
+    if (console === undefined) return void emit({ event: "notebook.kernel", data: { path } });
+    scripts.noteProcess(console);
+    emit({ event: "console.kernel", data: { console } });
   };
   // The host's Python is a stop-gap for tests and development (ADR-0044 amendment): asked for with a fixed
   // interpreter in the options or KINQUIRIA_PYTHON_KERNEL=host. Otherwise the kernel runs in the default environment
@@ -624,11 +629,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
             },
           };
 
-  const notebook = createNotebookService({
-    documents,
-    scanner,
-    projectDir: options.projectDir,
-    ...(options.now === undefined ? {} : { now: options.now }),
+  // The kernels of the notebooks and of the consoles of scripts (ADR-0073 decision 5).
+  const sessions = createKernelSessions({
     ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
     ...(hosted?.kernels === undefined ? {} : { kernels: hosted.kernels }),
     ...(hosted?.reason === undefined ? {} : { kernelUnavailableReason: hosted.reason }),
@@ -644,6 +646,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           },
         }),
     ...(hosted?.kernels === undefined ? {} : { idleSeconds: () => notebookLimits().idleSeconds }),
+  });
+
+  const notebook = createNotebookService({
+    documents,
+    scanner,
+    projectDir: options.projectDir,
+    ...(options.now === undefined ? {} : { now: options.now }),
+    sessions,
     changed: (path, revision) => emit({ event: "notebook.changed", data: { path, revision } }),
     output: (runId, cellId, output) =>
       emit({ event: "notebook.output", data: { runId, cellId, output } }),
@@ -672,6 +682,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
               }),
         },
       }),
+  });
+
+  const scripts = createScriptsService({
+    projectDir: options.projectDir,
+    documents,
+    scanner,
+    sessions,
+    ...(options.now === undefined ? {} : { now: options.now }),
+    entry: (entry) => emit({ event: "console.entry", data: { entry } }),
+    output: (console, id, output) =>
+      emit({ event: "console.output", data: { console, id, output } }),
+    clear: (console, id, wait) =>
+      emit({ event: "console.output.clear", data: { console, id, wait } }),
+    cleared: (console) => emit({ event: "console.cleared", data: { console } }),
   });
 
   const notebookPermissions = createNotebookPermissions({
@@ -747,6 +771,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         // The agent's own Pi environment is configuration.
         dataDir: configDir,
         notebookPort: createNotebookPort(notebook),
+        scriptPort: createScriptPort(scripts, documents, sessions.info),
         notebookPermissions,
       }),
     now,
@@ -757,6 +782,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     transcript: async (sessionId) => (await agent.transcript({ sessionId })).items,
     notebook: (params) => notebook.makeNote(params),
+    console: (params) => scripts.makeNote(params),
     pdf: async (params) => (await annotations.create(params)).annotation,
   });
 
@@ -1208,6 +1234,27 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       domainAsync(async () => ({ text: await environments.manifest(params.name) })),
     "environments.packages": (params) =>
       domainAsync(async () => ({ packages: await environments.packages(params.name) })),
+    "scripts.list": () => scripts.list(),
+    "scripts.create": () => scripts.create(),
+    "scripts.asNotebook": ({ path }) => scripts.asNotebook(path),
+    "scripts.read": ({ path }) => scripts.read(path),
+    "scripts.configure": (params) => scripts.configure(params),
+    "scripts.run": (params) => scripts.run(params),
+    "scripts.runs": ({ path }) => scripts.runs(path),
+    "console.create": () => scripts.console.create(),
+    "console.read": (params) => scripts.console.read(params.console),
+    "console.run": (params) => scripts.console.run(params.console, params.source),
+    "console.clear": (params) => scripts.console.clear(params.console),
+    "console.cancel": (params) => notebook.cancel(params),
+    "console.input": (params) => notebook.input(params),
+    "console.restart": (params) => scripts.console.restart(params.console),
+    "console.shutdown": (params) => scripts.console.shutdown(params.console),
+    "console.complete": (params) =>
+      scripts.console.complete(params.console, params.source, params.cursor),
+    "console.help": (params) => scripts.console.help(params.console, params.source, params.cursor),
+    "console.variables": (params) => scripts.console.variables(params.console),
+    "console.variable": (params) => scripts.console.variable(params.console, params.name),
+    "console.keepOutput": (params) => scripts.console.keepOutput(params),
     "notebook.permissions.list": () => ({ permissions: notebookPermissions.list() }),
     "notebook.permissions.forget": (params) => notebookPermissions.forget(params),
     "notebook.permissions.grant": () => ({

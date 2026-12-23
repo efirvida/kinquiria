@@ -26,6 +26,7 @@ import {
   type NotebookPermissions,
   type NotebookPort,
   notebookExtension,
+  type ScriptPort,
 } from "@kinquiria/harness";
 import { appendSessionLog, loadSessions, saveSession } from "./agent-store.js";
 import type { CredentialsStore } from "./credentials.js";
@@ -91,6 +92,8 @@ export function configuredAgent(options: {
   dataDir: string;
   /** The agent's door to the notebooks. Absent: the notebook tools are not offered at all. */
   notebookPort?: NotebookPort;
+  /** The same for the scripts of Analysis (ADR-0073); offered with the notebooks. */
+  scriptPort?: ScriptPort;
   /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
   notebookPermissions?: NotebookPermissions;
 }): AgentOptions {
@@ -166,6 +169,7 @@ export function configuredAgent(options: {
           : {
               extensionFactory: piExtension(
                 options.notebookPort,
+                options.scriptPort,
                 options.notebookPermissions,
                 grounded,
               ),
@@ -182,13 +186,14 @@ export function configuredAgent(options: {
  */
 function piExtension(
   port: NotebookPort | undefined,
+  scripts: ScriptPort | undefined,
   permissions: NotebookPermissions | undefined,
   grounded: GroundedPort | undefined,
 ): NonNullable<SdkDriverOptions["extensionFactory"]> {
   const notebook =
     port === undefined
       ? undefined
-      : notebookExtension(port, permissions === undefined ? {} : { permissions });
+      : notebookExtension(port, permissions === undefined ? {} : { permissions }, scripts);
   const search = grounded === undefined ? undefined : groundedExtension(grounded);
   return ((pi: never) => {
     notebook?.(pi);
