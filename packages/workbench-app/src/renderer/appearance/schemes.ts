@@ -35,6 +35,8 @@ export interface Scheme {
   warning?: string;
   cursor?: string;
   focus?: string;
+  /** Colours of Monaco that this scheme states itself, over the ones `monacoTheme` derives. */
+  monaco?: Record<string, string>;
 }
 
 /** The token roles of ADR decision 5 that a scheme colours, in the order of the ADR's table 1. */
@@ -92,6 +94,40 @@ export const SCHEMES: readonly Scheme[] = [
     lineNumber: "#9aa1a8",
     brackets: ["#9aa1a8"],
     selection: "#16302e",
+  }),
+  // The owner's own theme: Dark 2026 of VS Code 1.150 (MIT), and over it the owner's colours: black background, change
+  // marks, minimap and scroll bar. Value for value.
+  make("black", "Black", "dark", false, true, {
+    bg: "#000000",
+    text: "#bbbebf",
+    comment: "#8b949e",
+    command: "#ff7b72",
+    math: "#79c0ff",
+    string: "#a5d6ff",
+    number: "#b5cea8",
+    function: "#d2a8ff",
+    type: "#4ec9b0",
+    brace: "#bbbebf",
+    lineNumber: "#858889",
+    lineNumberActive: "#bbbebf",
+    brackets: ["#ffd700", "#da70d6", "#179fff"],
+    // #276782dd over the black background.
+    selection: "#225971",
+    added: "#ff0088",
+    modified: "#0000ff",
+    deleted: "#00ff00",
+    error: "#ff9a9a",
+    cursor: "#bbbebf",
+    focus: "#3994bc",
+    monaco: {
+      "minimap.background": "#252525",
+      "minimapGutter.addedBackground": "#00ff7b",
+      "minimapGutter.modifiedBackground": "#37ff00",
+      "minimapGutter.deletedBackground": "#770909",
+      "scrollbarSlider.background": "#c97554",
+      "scrollbarSlider.hoverBackground": "#fa2a1b",
+      "scrollbarSlider.activeBackground": "#62fa1b",
+    },
   }),
   make("hc-dark", "High contrast dark", "dark", true, true, {
     bg: "#000000",
@@ -279,7 +315,7 @@ export function lowestToken(scheme: Scheme): number {
   return Math.min(...TOKEN_ROLES.map((role) => contrast(scheme[role], scheme.bg)));
 }
 
-export type Resolved = Required<Scheme>;
+export type Resolved = Required<Omit<Scheme, "monaco">> & Pick<Scheme, "monaco">;
 
 /** A scheme with every colour of decision 5 filled: what a classic does not state follows from its own tokens. */
 export function resolve(scheme: Scheme): Resolved {
@@ -299,9 +335,9 @@ export function resolve(scheme: Scheme): Resolved {
   };
 }
 
-/** The default of a mode (ADR decision 4): `hc-dark` in dark, `light` in light. */
+/** The default of a mode (ADR decision 4): `black` in dark, `light` in light. */
 export const defaultSchemeId = (mode: "light" | "dark"): string =>
-  mode === "dark" ? "hc-dark" : "light";
+  mode === "dark" ? "black" : "light";
 
 /** The scheme a stored id means in this mode: `default` (or an id that is gone) is the mode's default. */
 export function chosenScheme(stored: string, mode: "light" | "dark"): Scheme {
@@ -394,6 +430,7 @@ export function monacoTheme(scheme: Scheme): MonacoThemeData {
       "minimapGutter.deletedBackground": s.deleted,
       "editorError.foreground": s.error,
       "editorWarning.foreground": s.warning,
+      ...s.monaco,
     },
   };
 }

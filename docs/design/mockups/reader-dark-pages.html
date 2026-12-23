@@ -1049,7 +1049,7 @@
 
           <!-- Preview -->
           <section class="set-section" aria-labelledby="pv-title">
-            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="pv-title">Preview</h2><p class="meta" id="pv-note">High contrast dark, 14 px.</p></div></div>
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="pv-title">Preview</h2><p class="meta" id="pv-note">Black, 14 px.</p></div></div>
             <div class="pv" id="preview" role="img" aria-label="Preview of LaTeX and Python in the chosen scheme and size"></div>
           </section>
 
@@ -1137,6 +1137,7 @@ window.addEventListener('DOMContentLoaded', () => {
   var S = [
     { id: 'light', name: 'Light', mode: 'light', hc: false, bg: '#ffffff', fg: '#1c2024', ln: '#6b7178', com: '#5b626a', cmd: '#5d4a42', math: '#4a5d6c', str: '#2a7046', num: '#875800', fn: '#0d6e69', ty: '#5d4a42', br: ['#5b626a'], min: '5.99' },
     { id: 'dark', name: 'Dark', mode: 'dark', hc: false, bg: '#1b1f22', fg: '#e5e7e9', ln: '#9aa1a8', com: '#9aa1a8', cmd: '#c0a595', math: '#bdc8d1', str: '#5cb980', num: '#d9a441', fn: '#3db5ac', ty: '#c0a595', br: ['#9aa1a8'], min: '6.35' },
+    { id: 'black', name: 'Black', mode: 'dark', bg: '#000000', fg: '#bbbebf', ln: '#858889', com: '#8b949e', cmd: '#ff7b72', math: '#79c0ff', str: '#a5d6ff', num: '#b5cea8', fn: '#d2a8ff', ty: '#4ec9b0', br: ['#ffd700', '#da70d6', '#179fff'], min: '6.83' },
     { id: 'hc-dark', name: 'High contrast dark', mode: 'dark', hc: true, bg: '#000000', fg: '#ffffff', ln: '#b8b8b8', com: '#b3bcc6', cmd: '#ffa24d', math: '#5fe3ff', str: '#b6f26b', num: '#ffd84a', fn: '#8fb8ff', ty: '#f09bff', br: ['#ffd84a', '#f09bff', '#5fe3ff', '#ffa24d', '#b6f26b', '#8fb8ff'], min: '10.47' },
     { id: 'hc-light', name: 'High contrast light', mode: 'light', hc: true, bg: '#ffffff', fg: '#000000', ln: '#4a4a4a', com: '#3f4a55', cmd: '#7a3300', math: '#00457a', str: '#0b5428', num: '#5c4200', fn: '#1633a0', ty: '#6b1a7d', br: ['#5c4200', '#6b1a7d', '#00457a', '#7a3300', '#0b5428', '#1633a0'], min: '9.04' },
     { id: 'dark-plus', name: 'Dark+', mode: 'dark', hc: false, bg: '#1e1e1e', fg: '#d4d4d4', ln: '#858585', com: '#6a9955', cmd: '#569cd6', math: '#b5cea8', str: '#ce9178', num: '#b5cea8', fn: '#dcdcaa', ty: '#4ec9b0', br: ['#ffd700', '#da70d6', '#179fff'], min: '5.00' },
@@ -1147,7 +1148,7 @@ window.addEventListener('DOMContentLoaded', () => {
     { id: 'github-dark', name: 'GitHub Dark', mode: 'dark', hc: false, bg: '#0d1117', fg: '#c9d1d9', ln: '#6e7681', com: '#8b949e', cmd: '#ff7b72', math: '#79c0ff', str: '#a5d6ff', num: '#79c0ff', fn: '#d2a8ff', ty: '#ffa657', br: ['#c9d1d9'], min: '6.15' },
     { id: 'github-light', name: 'GitHub Light', mode: 'light', hc: false, bg: '#ffffff', fg: '#24292f', ln: '#8c959f', com: '#6e7781', cmd: '#cf222e', math: '#0550ae', str: '#0a3069', num: '#0550ae', fn: '#8250df', ty: '#953800', br: ['#24292f'], min: '4.55' }
   ];
-  var BUILT = ['light', 'dark', 'hc-dark', 'hc-light'];
+  var BUILT = ['light', 'dark', 'black', 'hc-dark', 'hc-light'];
   var DEFAULTS = { scale: 100, size: 14, scheme: 'default' };
   var state = { theme: 'system', scale: 100, size: 14, scheme: 'default', installed: {} };
   var root = document.documentElement;
@@ -1159,7 +1160,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (t === 'light' || t === 'dark') return t;
     return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
-  function defaultScheme() { return mode() === 'dark' ? 'hc-dark' : 'light'; }
+  function defaultScheme() { return mode() === 'dark' ? 'black' : 'light'; }
   function current() { return byId(state.scheme === 'default' ? defaultScheme() : state.scheme); }
   function vars(s) {
     return '--pv-bg:' + s.bg + ';--pv-fg:' + s.fg + ';--pv-ln:' + s.ln + ';--pv-com:' + s.com + ';--pv-cmd:' + s.cmd + ';--pv-math:' + s.math +

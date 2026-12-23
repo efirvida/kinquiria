@@ -19,6 +19,7 @@ import {
 const TABLE_1: Record<string, number[]> = {
   light: [16.39, 6.18, 9.49, 9.24, 5.99, 6.13, 6.08, 9.49, 6.18],
   dark: [13.38, 6.35, 8.8, 9.12, 6.88, 7.38, 6.64, 8.8, 6.35],
+  black: [11.23, 6.83, 8.33, 10.8, 13.66, 12.36, 10.79, 10.31, 11.23],
   "hc-dark": [21.0, 10.93, 10.53, 13.92, 15.9, 15.17, 10.47, 10.84, 14.46],
   "hc-light": [21.0, 9.04, 9.13, 9.85, 9.08, 9.4, 10.42, 10.15, 12.96],
   "dark-plus": [11.25, 5.0, 5.65, 9.81, 6.31, 9.81, 11.8, 8.18, 11.89],
@@ -100,11 +101,11 @@ describe("the schemes of ADR-0065", () => {
       assert.ok(lowestToken(scheme) < 7, `${scheme.id} would be high contrast`);
   });
 
-  it("the default of a mode is hc-dark in dark and light in light", () => {
-    assert.equal(chosenScheme("default", "dark").id, "hc-dark");
+  it("the default of a mode is black in dark and light in light", () => {
+    assert.equal(chosenScheme("default", "dark").id, "black");
     assert.equal(chosenScheme("default", "light").id, "light");
     assert.equal(chosenScheme("dracula", "light").id, "dracula");
-    assert.equal(chosenScheme("gone", "dark").id, "hc-dark");
+    assert.equal(chosenScheme("gone", "dark").id, "black");
   });
 
   it("make a Monaco theme with the scheme's background, base and six bracket colours", () => {
@@ -119,6 +120,23 @@ describe("the schemes of ADR-0065", () => {
     assert.equal(
       monacoTheme(schemeOf("dracula") as never).colors["editorBracketHighlight.foreground3"],
       "#f8f8f2",
+    );
+  });
+
+  it("black keeps the owner's own colours for the marks, the minimap and the scroll bar", () => {
+    const { colors } = monacoTheme(schemeOf("black") as never);
+    assert.deepEqual(
+      [
+        "editor.background",
+        "editorGutter.addedBackground",
+        "editorGutter.modifiedBackground",
+        "editorGutter.deletedBackground",
+        "minimap.background",
+        "minimapGutter.addedBackground",
+        "scrollbarSlider.background",
+        "scrollbarSlider.activeBackground",
+      ].map((key) => colors[key]),
+      ["#000000", "#ff0088", "#0000ff", "#00ff00", "#252525", "#00ff7b", "#c97554", "#62fa1b"],
     );
   });
 

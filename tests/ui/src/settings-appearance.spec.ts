@@ -75,13 +75,23 @@ test("editor font: Monaco and a notebook cell follow the size, and the size is c
   expect(await edited.evaluate((node) => getComputedStyle(node).fontSize)).toBe("20px");
 });
 
-test("high contrast dark: chosen, kept after a reload, and the editor is pure black", async ({ page, app }, info) => {
+test("black, the owner's scheme: the default of the dark theme, with a pure black editor", async ({ page, app }, info) => {
+  await openApp(page, app, "#/settings/appearance");
+  const card = page.locator('[data-scheme="black"]');
+  await card.getByRole("radio").check();
+  await expect(card).toHaveClass(/is-picked/);
+  // The card of the mode's default stores `default` again (ADR-0065 decision 4); in the light theme it stores its own id.
+  await expect.poll(() => stored(app, "appearance.editorScheme")).toBe(info.project.name === "dark" ? "default" : "black");
+  await openNotes(page, app);
+  await expect.poll(() => background(page)).toBe("rgb(0, 0, 0)");
+});
+
+test("high contrast dark: chosen, kept after a reload, and the editor is pure black", async ({ page, app }) => {
   await openApp(page, app, "#/settings/appearance");
   const card = page.locator('[data-scheme="hc-dark"]');
   await card.getByRole("radio").check();
   await expect(card).toHaveClass(/is-picked/);
-  // The card of the mode's default stores `default` again (ADR-0065 decision 4); in the light theme it stores its own id.
-  await expect.poll(() => stored(app, "appearance.editorScheme")).toBe(info.project.name === "dark" ? "default" : "hc-dark");
+  await expect.poll(() => stored(app, "appearance.editorScheme")).toBe("hc-dark");
   await page.reload();
   await expect(page.locator('[data-scheme="hc-dark"]')).toHaveClass(/is-picked/);
   await openNotes(page, app);

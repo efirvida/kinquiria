@@ -1238,7 +1238,7 @@ export const NOTIFICATION_KINDS = [
   "background_started",
 ] as const;
 /** ADR-0065 decision 4: the scheme ids. The four built in, then the seven classics a person may install. */
-export const BUILT_IN_SCHEMES = ["light", "dark", "hc-dark", "hc-light"] as const;
+export const BUILT_IN_SCHEMES = ["light", "dark", "black", "hc-dark", "hc-light"] as const;
 export const CLASSIC_SCHEMES = [
   "dark-plus",
   "monokai",
