@@ -87,6 +87,11 @@ msgstr ""
 msgid "{0, plural, one {# field was} other {# fields were}} updated from the record for DOI {1}. Accept each change or keep the previous value; Save is off until every one is decided."
 msgstr ""
 
+#. placeholder {0}: warnings.length
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{0, plural, one {# file could not be read:} other {# files could not be read:}}"
+msgstr ""
+
 #. placeholder {0}: textCounts.no_open_copy
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# has no open copy} other {# have no open copy}}"
@@ -180,6 +185,11 @@ msgstr ""
 #. placeholder {0}: ready.length
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{0, plural, one {Add the # ready to a library…} other {Add the # ready to a library…}}"
+msgstr ""
+
+#. placeholder {0}: warnings.length
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{0, plural, one {It stays as it is, and its links are not updated.} other {They stay as they are, and their links are not updated.}}"
 msgstr ""
 
 #. placeholder {0}: all.length
@@ -370,6 +380,10 @@ msgstr ""
 msgid "{changed, plural, one {One line changes.} other {# lines change.}}"
 msgstr ""
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{changes} in {inFiles}"
+msgstr ""
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{chosen, plural, one {# cell selected} other {# cells selected}}"
 msgstr ""
@@ -428,8 +442,16 @@ msgstr ""
 msgid "{done} of {total}"
 msgstr ""
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "{done} of 4"
+msgstr ""
+
 #: src/renderer/views/notebook/CellView.tsx
 msgid "{ended}. Run details"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{files, plural, one {# file} other {# files}}"
 msgstr ""
 
 #: src/renderer/views/library/library-import.ts
@@ -443,6 +465,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "{groups}. The same data always gives the same groups."
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "{here} stays open until the next one is ready."
 msgstr ""
 
 #: src/renderer/viewers/csv/CsvTable.tsx
@@ -480,6 +506,10 @@ msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{known, plural, one {# was already here.} other {# were already here.}}"
+msgstr ""
+
+#: src/renderer/ui/ActivityBar.tsx
+msgid "{label}: open a project first"
 msgstr ""
 
 #: src/renderer/views/analysis/placeMenus.tsx
@@ -537,6 +567,7 @@ msgid "{lost} Then the file runs from the first line."
 msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/startup/recent.ts
 msgid "{manuscripts, plural, one {# manuscript} other {# manuscripts}}"
 msgstr ""
 
@@ -550,6 +581,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "{more} more files are not listed."
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{moved, plural, one {# file} other {# files}}"
 msgstr ""
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
@@ -603,6 +638,10 @@ msgstr ""
 
 #: src/renderer/views/library/useLibraryManager.ts
 msgid "{name} was found."
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "{name} was made by an earlier version. It is updated once, and then it opens."
 msgstr ""
 
 #: src/renderer/views/files/CloseAsk.tsx
@@ -677,6 +716,18 @@ msgstr ""
 msgid "{name}: none known"
 msgstr ""
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "{names}, signed in with your account."
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "{names}, with your key."
+msgstr ""
+
+#: src/renderer/views/startup/recent.ts
+msgid "{notebooks, plural, one {# notebook} other {# notebooks}}"
+msgstr ""
+
 #: src/renderer/views/analysis/Dock.tsx
 msgid "{notRun, plural, one {# cell of the agent has not run} other {# cells of the agent have not run}}"
 msgstr ""
@@ -695,6 +746,14 @@ msgstr ""
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{pendingProposals, plural, one {# proposal waits for a person} other {# proposals wait for a person}}"
+msgstr ""
+
+#: src/renderer/views/settings/About.tsx
+msgid "{PRODUCT_NAME}: from first question to scientific work. Human-led. AI-assisted."
+msgstr ""
+
+#: src/renderer/views/startup/recent.ts
+msgid "{references, plural, one {# reference} other {# references}}"
 msgstr ""
 
 #: src/renderer/viewers/csv/useCommands.ts
@@ -784,6 +843,18 @@ msgstr ""
 
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "{wall}, {processor} of processor, {held} of memory"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "{what} · in the application’s folder"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "{what} · works without the network"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "{what} · your own copy, never changed by the application"
 msgstr ""
 
 #: src/renderer/views/scripts/ScriptShell.tsx
@@ -927,6 +998,10 @@ msgstr ""
 msgid "A concept of the vocabulary: {0}"
 msgstr ""
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "A copy of every file it changes is kept first. If something fails, everything goes back."
+msgstr ""
+
 #: src/renderer/views/files/newEntry.ts
 msgid "A file name cannot contain /. Create the folder first."
 msgstr ""
@@ -951,6 +1026,10 @@ msgstr ""
 msgid "A name cannot have an empty part."
 msgstr ""
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "A project is a folder on this computer. Your files stay in it."
+msgstr ""
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "A run from a clean start does not depend on what ran before it."
 msgstr ""
@@ -962,6 +1041,16 @@ msgstr ""
 #. placeholder {0}: i18n.number(drawn.data.length)
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "A surface needs one row for each pair of {x} and {y}. This table has {across} × {down} pairs and only {0} rows. Nothing is filled in."
+msgstr ""
+
+#: src/renderer/views/settings/About.tsx
+msgid "About"
+msgstr ""
+
+#. placeholder {0}: facts.disk
+#. placeholder {0}: facts.size
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "about {0}"
 msgstr ""
 
 #. placeholder {0}: about.shown
@@ -1321,6 +1410,10 @@ msgstr ""
 msgid "Always open .{ext} files as…"
 msgstr ""
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "An earlier update was interrupted. Nothing was lost."
+msgstr ""
+
 #: src/renderer/views/analysis/FirstEnvironment.tsx
 msgid "An environment is Python with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create."
 msgstr ""
@@ -1597,6 +1690,9 @@ msgstr ""
 #: src/renderer/views/library/RemoveReference.tsx
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 #: src/renderer/views/scripts/dialogs.tsx
+#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/views/startup/Migrate.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Cancel"
 msgstr ""
 
@@ -1607,6 +1703,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Cancel run"
+msgstr ""
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Cancel the download of {name}"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -1688,6 +1788,7 @@ msgid "Change to"
 msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Change…"
 msgstr ""
 
@@ -1721,6 +1822,10 @@ msgstr ""
 msgid "Charts"
 msgstr ""
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Check again"
+msgstr ""
+
 #: src/renderer/views/files/menus.ts
 msgid "Check against its sources"
 msgstr ""
@@ -1731,6 +1836,10 @@ msgstr ""
 
 #: src/renderer/views/files/menus.ts
 msgid "Check the data"
+msgstr ""
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Checked now: bubblewrap is still not installed."
 msgstr ""
 
 #: src/renderer/viewers/csv/ChartSide.tsx
@@ -1823,6 +1932,10 @@ msgstr ""
 msgid "Claims · {0}"
 msgstr ""
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Claims and checks"
+msgstr ""
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Claims: {claims}"
 msgstr ""
@@ -1857,6 +1970,10 @@ msgstr ""
 msgid "Clear filters and order"
 msgstr ""
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Clear list"
+msgstr ""
+
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Clear them"
 msgstr ""
@@ -1869,6 +1986,8 @@ msgstr ""
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
+#: src/renderer/views/startup/Migrate.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Close"
 msgstr ""
 
@@ -1956,6 +2075,10 @@ msgstr ""
 msgid "Columns"
 msgstr ""
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Come back here. The application checks again by itself."
+msgstr ""
+
 #: src/renderer/viewers/index.ts
 msgid "comma"
 msgstr ""
@@ -1971,6 +2094,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Commands and keys"
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Comments"
 msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -2004,6 +2131,14 @@ msgstr ""
 
 #: src/renderer/views/library/library-import.ts
 msgid "Conference paper"
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Connect a model provider, with a key or your account."
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Connect…"
 msgstr ""
 
 #: src/renderer/views/scripts/Console.tsx
@@ -2122,6 +2257,10 @@ msgstr ""
 msgid "Create note"
 msgstr ""
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Create project"
+msgstr ""
+
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 msgid "Create reference"
 msgstr ""
@@ -2230,6 +2369,10 @@ msgstr ""
 
 #: src/renderer/viewers/shared/fileMenu.ts
 msgid "Describe it"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Description of the project"
 msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -2360,6 +2503,7 @@ msgid "Don’t save"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/views/settings/Permissions.tsx
 msgid "Done"
 msgstr ""
 
@@ -2381,8 +2525,32 @@ msgstr ""
 msgid "Dots: {0} of {1}"
 msgstr ""
 
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Download"
+msgstr ""
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Download {name}?"
+msgstr ""
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Download {name}…"
+msgstr ""
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Download of {name}"
+msgstr ""
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Download…"
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "Downloading and installing the packages"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Downloading from {from}. You can go on working."
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -2469,6 +2637,7 @@ msgid "Environment {name}"
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
+#: src/renderer/views/setup/setup-items.ts
 msgid "Environments"
 msgstr ""
 
@@ -2506,6 +2675,10 @@ msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Everyone who uses this library sees the new name. The folder keeps its name."
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Everything is ready."
 msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
@@ -2599,6 +2772,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Figure of cell {cell}"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Figures in notes"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -2720,6 +2897,18 @@ msgstr ""
 msgid "Find where it is used"
 msgstr ""
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "Finds passages that say the same in other words, or in another language. Without it, search matches words only."
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Finish the update"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Finish updating this project"
+msgstr ""
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Finished"
 msgstr ""
@@ -2788,6 +2977,7 @@ msgstr ""
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Folder"
 msgstr ""
 
@@ -2803,6 +2993,14 @@ msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Folder to import"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Folders in the description"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Folders of the libraries"
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx
@@ -2857,6 +3055,7 @@ msgstr ""
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/setup/SetupItem.tsx
 msgid "From"
 msgstr ""
 
@@ -2875,6 +3074,10 @@ msgstr ""
 #. placeholder {6}: allLinks.length
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "From {0} of {1} works; {2} lack the data. {3} of {4} dots and {5} of {6} links are drawn: the most frequent. Groups come from the links alone."
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "From first question to scientific work. Human-led. AI-assisted."
 msgstr ""
 
 #: src/renderer/views/library/library-import.ts
@@ -2919,8 +3122,16 @@ msgstr ""
 msgid "Get full text"
 msgstr ""
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Getting ready"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "Getting the full texts"
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Give the project a name."
 msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
@@ -2965,6 +3176,10 @@ msgstr ""
 
 #: src/renderer/views/library/RemoveReference.tsx
 msgid "Goes"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Grammar and spelling"
 msgstr ""
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
@@ -3083,6 +3298,10 @@ msgstr ""
 msgid "idle"
 msgstr ""
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "If you install your own pixi later, the application uses yours."
+msgstr ""
+
 #: src/renderer/viewers/index.ts
 msgid "Image"
 msgstr ""
@@ -3139,6 +3358,10 @@ msgstr ""
 msgid "in {works, plural, one {# work} other {# works}}"
 msgstr ""
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "In the application’s folder"
+msgstr ""
+
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "In the project’s keywords"
 msgstr ""
@@ -3187,6 +3410,10 @@ msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Insert"
+msgstr ""
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Install it:"
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -3249,6 +3476,11 @@ msgstr ""
 msgid "is one of"
 msgstr ""
 
+#: src/renderer/views/settings/Permissions.tsx
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Isolation"
+msgstr ""
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "It could not be copied."
 msgstr ""
@@ -3261,6 +3493,10 @@ msgstr ""
 #. placeholder {0}: known.libraryName
 #: src/renderer/views/library/AddReference.tsx
 msgid "It is already in {0}. Nothing to add."
+msgstr ""
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings."
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
@@ -3306,6 +3542,14 @@ msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
 msgid "It was excluded from {library}, so it is deleted from there too."
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Its description, {DESCRIPTION}, has an error in line {line}. Nothing was changed."
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Its description, {DESCRIPTION}, has an error: {detail}. Nothing was changed."
 msgstr ""
 
 #: src/renderer/views/library/folder-import.ts
@@ -3374,6 +3618,10 @@ msgstr ""
 msgid "Kept"
 msgstr ""
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Kept outputs"
+msgstr ""
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Key for the manuscript"
 msgstr ""
@@ -3383,8 +3631,16 @@ msgstr ""
 msgid "Keyword"
 msgstr ""
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Keyword archive"
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Keyword co-occurrence"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Keyword records"
 msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -3394,6 +3650,7 @@ msgstr ""
 #: src/renderer/views/library/LibrarySwitcher.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Keywords"
 msgstr ""
 
@@ -3453,8 +3710,13 @@ msgstr ""
 msgid "Left out: not PDFs"
 msgstr ""
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Let the agent’s commands run isolated"
+msgstr ""
+
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Libraries"
 msgstr ""
 
@@ -3482,11 +3744,16 @@ msgstr ""
 #: src/renderer/views/library/LibrarySwitcher.tsx
 #: src/renderer/views/library/LibraryTable.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/startup/Migrate.tsx
 msgid "Library"
 msgstr ""
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Library filters"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Library selection"
 msgstr ""
 
 #: src/renderer/views/library/LibraryShell.tsx
@@ -3549,6 +3816,14 @@ msgstr ""
 msgid "Linked to {0}"
 msgstr ""
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Links that are updated"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Links to notes in maps"
+msgstr ""
+
 #. placeholder {0}: Math.min(LISTED, foundLinks.length)
 #. placeholder {1}: foundLinks.length
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -3594,6 +3869,11 @@ msgstr ""
 msgid "Look for errors in these cells"
 msgstr ""
 
+#: src/renderer/views/settings/Permissions.tsx
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Looking at this computer…"
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Looking for it on the network…"
 msgstr ""
@@ -3601,6 +3881,14 @@ msgstr ""
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Looking…"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "LTeX+ checks grammar and spelling on this computer. None of your text is sent anywhere. The download includes the Java it needs."
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "LTeX+ checks your manuscripts as you write. It works without the network."
 msgstr ""
 
 #: src/renderer/views/files/FileTree.tsx
@@ -3654,6 +3942,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Make it code, text, plain"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Making a PDF needs LaTeX. Tectonic is a small one."
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -3841,6 +4133,7 @@ msgstr ""
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Name"
 msgstr ""
 
@@ -3941,6 +4234,15 @@ msgstr ""
 msgid "New notebook"
 msgstr ""
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "New project"
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+#: src/renderer/views/startup/Welcome.tsx
+msgid "New project…"
+msgstr ""
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "New references are completed by themselves when they arrive. This asks again for what is still missing. It never goes around a paywall or a robot check."
 msgstr ""
@@ -4012,6 +4314,10 @@ msgstr ""
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "No match"
+msgstr ""
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "No network"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -4170,6 +4476,10 @@ msgstr ""
 msgid "Not added: it is already in {holder}."
 msgstr ""
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Not available"
+msgstr ""
+
 #: src/renderer/views/library/library-edit.ts
 msgid "Not changed: use Clear to remove it"
 msgstr ""
@@ -4184,6 +4494,10 @@ msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Not discarded."
+msgstr ""
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Not downloaded"
 msgstr ""
 
 #: src/renderer/views/library/LibraryFilters.tsx
@@ -4219,6 +4533,7 @@ msgid "Not in this project"
 msgstr ""
 
 #: src/renderer/views/environments/AddPackage.tsx
+#: src/renderer/views/setup/SetupItem.tsx
 msgid "Not installed"
 msgstr ""
 
@@ -4232,6 +4547,7 @@ msgid "Not known yet."
 msgstr ""
 
 #: src/renderer/views/analysis/FirstEnvironment.tsx
+#: src/renderer/views/setup/SetupItem.tsx
 msgid "Not now"
 msgstr ""
 
@@ -4295,6 +4611,14 @@ msgstr ""
 msgid "Notebooks"
 msgstr ""
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Notebooks and scripts"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Notebooks and scripts need pixi, a free program that makes their environments."
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "Notebooks stay in the default environment until you choose another. Nothing is downloaded until you press Create."
 msgstr ""
@@ -4302,6 +4626,7 @@ msgstr ""
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/startup/Migrate.tsx
 msgid "Notes"
 msgstr ""
 
@@ -4323,6 +4648,10 @@ msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Nothing here adds, edits or removes its references."
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Nothing in the folder was changed."
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -4361,6 +4690,10 @@ msgstr ""
 msgid "Nothing was found for DOI {shownDoi}: Crossref does not know it and OpenAlex does not either. Nothing was changed."
 msgstr ""
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "Nothing was installed."
+msgstr ""
+
 #: src/renderer/views/library/TypedChip.tsx
 msgid "Nothing was looked up."
 msgstr ""
@@ -4383,6 +4716,14 @@ msgstr ""
 
 #: src/renderer/views/files/FileViewer.tsx
 msgid "OK"
+msgstr ""
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "On"
+msgstr ""
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "On disk"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -4498,10 +4839,23 @@ msgstr ""
 msgid "Open PDF"
 msgstr ""
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Open project"
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Open project…"
+msgstr ""
+
 #: src/renderer/views/library/AddToLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Open that reference"
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Open the file"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -4516,8 +4870,20 @@ msgstr ""
 msgid "Open views"
 msgstr ""
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Opening {name}"
+msgstr ""
+
 #: src/renderer/viewers/pdf/PdfViewer.tsx
 msgid "Opening the PDF…"
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Optional"
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Optional: add these when you want them."
 msgstr ""
 
 #: src/renderer/viewers/csv/FindBar.tsx
@@ -4621,12 +4987,24 @@ msgstr ""
 msgid "Pause {name}"
 msgstr ""
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "PDF of your manuscripts"
+msgstr ""
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Period"
 msgstr ""
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Permissions"
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "pixi is not on this computer"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose."
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -4732,6 +5110,10 @@ msgstr ""
 msgid "Project files"
 msgstr ""
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Proposals"
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Publications per year"
 msgstr ""
@@ -4795,6 +5177,9 @@ msgstr ""
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/library-import.ts
 #: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
+#: src/renderer/views/startup/Welcome.tsx
 msgid "Ready"
 msgstr ""
 
@@ -4808,6 +5193,15 @@ msgstr ""
 
 #: src/renderer/shell/Palette.tsx
 msgid "Recent"
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Recent projects"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Records of kept outputs"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -4849,7 +5243,12 @@ msgid "Reload theirs"
 msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/setup/SetupItem.tsx
 msgid "Remove"
+msgstr ""
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "Remove {name}"
 msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
@@ -5265,6 +5664,14 @@ msgid "Search and commands"
 msgstr ""
 
 #: src/renderer/ui/TitleBar.tsx
+msgid "Search and commands: open a project first"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Search by meaning"
+msgstr ""
+
+#: src/renderer/ui/TitleBar.tsx
 msgid "Search everything"
 msgstr ""
 
@@ -5315,6 +5722,10 @@ msgstr ""
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Search your references"
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Searches"
 msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
@@ -5410,9 +5821,17 @@ msgstr ""
 msgid "Session"
 msgstr ""
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Set up what you need, now or later. You can already open a project."
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 msgid "Settings"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Settings and searches"
 msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
@@ -5482,6 +5901,14 @@ msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Show hidden columns"
+msgstr ""
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Show how to fix it…"
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Show how…"
 msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
@@ -5563,6 +5990,10 @@ msgstr ""
 msgid "Smallest first"
 msgstr ""
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "So the agent does not run commands. Everything else works. Notebook cells run with your own rights."
+msgstr ""
+
 #: src/renderer/views/library/bibliometrics.ts
 msgid "Software"
 msgstr ""
@@ -5601,7 +6032,9 @@ msgstr ""
 msgid "State"
 msgstr ""
 
+#: src/renderer/App.tsx
 #: src/renderer/ui/StatusBar.tsx
+#: src/renderer/views/startup/Welcome.tsx
 msgid "Status bar"
 msgstr ""
 
@@ -5662,6 +6095,7 @@ msgid "Surface"
 msgstr ""
 
 #: src/renderer/ui/TitleBar.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Switch project"
 msgstr ""
 
@@ -5717,6 +6151,10 @@ msgstr ""
 msgid "Taxonomy"
 msgstr ""
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "Tectonic turns a manuscript into a PDF. It fetches the LaTeX packages a document needs while it builds, so the first builds need the network."
+msgstr ""
+
 #: src/renderer/viewers/csv/CsvViewer.tsx
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
@@ -5754,6 +6192,10 @@ msgstr ""
 msgid "The {LINKED} strongest of {0}"
 msgstr ""
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "The agent"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "The agent has a question"
 msgstr ""
@@ -5764,6 +6206,26 @@ msgstr ""
 
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "The agent wrote a cell that has not run"
+msgstr ""
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "The agent’s commands cannot run isolated here"
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "The agent's commands cannot run isolated here, so the agent does not run them. Everything else works."
+msgstr ""
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "The agent’s commands run isolated"
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "The agent's commands run isolated. Notebook cells run with your own rights."
+msgstr ""
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "The application needs bubblewrap, a small program your system installs. In a terminal, for example:"
 msgstr ""
 
 #: src/renderer/views/files/menus.ts
@@ -5822,6 +6284,10 @@ msgstr ""
 msgid "The columns are under the files, on the left."
 msgstr ""
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "The connection to {from} closed. Nothing was installed."
+msgstr ""
+
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "The console"
 msgstr ""
@@ -5875,6 +6341,10 @@ msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The file is attached."
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "The file is not the one expected, so it was deleted."
 msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -5967,6 +6437,10 @@ msgstr ""
 msgid "The library did not accept this file."
 msgstr ""
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it."
+msgstr ""
+
 #: src/renderer/views/library/doi-fill.tsx
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The network is off for this project, so nothing was looked up."
@@ -6013,6 +6487,10 @@ msgstr ""
 msgid "The picture could not be made."
 msgstr ""
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "The project could not be updated"
+msgstr ""
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "the project folder"
 msgstr ""
@@ -6041,8 +6519,16 @@ msgstr ""
 msgid "The same file is in {name}"
 msgstr ""
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "the search model"
+msgstr ""
+
 #: src/renderer/views/analysis/Variables.tsx
 msgid "The selected variable"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "the server"
 msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -6111,6 +6597,14 @@ msgstr ""
 msgid "Then by this, smallest first"
 msgstr ""
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "There is already a folder with this name there."
+msgstr ""
+
+#: src/renderer/views/setup/SetupItem.tsx
+msgid "There is no download for this computer"
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "There is no environment yet."
 msgstr ""
@@ -6125,6 +6619,10 @@ msgstr ""
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "There is no network"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "There is no network, so {name} cannot be downloaded now."
 msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
@@ -6147,6 +6645,10 @@ msgstr ""
 msgid "They are kept for this file."
 msgstr ""
 
+#: src/renderer/views/settings/Permissions.tsx
+msgid "They reach only the folders and hosts below. Notebook cells run with your own rights, whoever wrote them."
+msgstr ""
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "They stay, but their sources cannot be opened until you add it again."
 msgstr ""
@@ -6165,6 +6667,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
 msgid "This cell has no record of a run"
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "This computer could not be looked at: {error}"
 msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -6249,6 +6755,14 @@ msgstr ""
 
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "This output is of a kind that is not shown here ({kinds})."
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "This project cannot be updated"
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "This project could not be opened"
 msgstr ""
 
 #: src/renderer/views/analysis/Notice.tsx
@@ -6341,9 +6855,16 @@ msgstr ""
 msgid "today, {time}"
 msgstr ""
 
+#: src/renderer/views/startup/recent.ts
+msgid "Today, {time}"
+msgstr ""
+
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/views/startup/Migrate.tsx
+#: src/renderer/views/startup/StartupDialog.tsx
 msgid "Try again"
 msgstr ""
 
@@ -6427,12 +6948,48 @@ msgstr ""
 msgid "Unsaved changes. Ctrl+S saves; every run saves first"
 msgstr ""
 
+#: src/renderer/views/setup/setup-items.ts
+msgid "Until then, manuscripts are not checked."
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Until then, notebooks open but cannot run."
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Until then, search matches words only."
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Until then, you can write but not make a PDF."
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Update project"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Update proposed"
 msgstr ""
 
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Update this project"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Updating {name}"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "Updating the project"
+msgstr ""
+
 #: src/renderer/views/files/newEntry.ts
 msgid "Use a name inside the project, not an absolute path."
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Use a name without these characters: \\ / : * ? \" < > |"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceHistory.tsx
@@ -6515,6 +7072,7 @@ msgstr ""
 
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/settings/About.tsx
 msgid "Version"
 msgstr ""
 
@@ -6576,6 +7134,10 @@ msgstr ""
 msgid "Ways to run"
 msgstr ""
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Welcome"
+msgstr ""
+
 #: src/renderer/ui/TitleBar.tsx
 msgid "Welcome screen"
 msgstr ""
@@ -6607,6 +7169,18 @@ msgstr ""
 
 #: src/renderer/views/environments/AddPackage.tsx
 msgid "What it does"
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "What moves"
+msgstr ""
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "What the agent may do on its own. What you run yourself is not limited here."
+msgstr ""
+
+#: src/renderer/views/startup/Migrate.tsx
+msgid "What the application keeps goes into one folder, <0>.kinquiria</0>. Your own files and folders are not moved, renamed or changed."
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
@@ -6755,6 +7329,10 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
+#: src/renderer/views/startup/recent.ts
+msgid "Yesterday"
+msgstr ""
+
 #: src/renderer/views/notebook/when.ts
 msgid "yesterday {time}"
 msgstr ""
@@ -6769,6 +7347,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "You"
+msgstr ""
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "You can change all this later in <0>Settings</0>."
 msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -6793,6 +7375,10 @@ msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "You can type what is missing, or add it as it is."
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "You can use a LaTeX of your own instead."
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx

@@ -19,8 +19,10 @@ export function TitleBar({
   projectName?: string | undefined;
   /** Leaves for the welcome screen; the browser mode has one project and no such screen. */
   onSwitch?: (() => void) | undefined;
-  onSearch(opener: HTMLElement): void;
-  bell: ReactNode;
+  /** Absent while no project is open: there is nothing to search. */
+  onSearch?: ((opener: HTMLElement) => void) | undefined;
+  /** Absent while no project is open. */
+  bell?: ReactNode;
 }) {
   const { t } = useLingui();
   // In the browser there is one project and no welcome screen: the links stay, without an address, and say why.
@@ -58,8 +60,13 @@ export function TitleBar({
       <button
         className="palette-trigger"
         type="button"
-        title={t`Search and commands`}
-        onClick={(event) => onSearch(event.currentTarget)}
+        aria-disabled={onSearch === undefined || undefined}
+        title={
+          onSearch === undefined
+            ? t`Search and commands: open a project first`
+            : t`Search and commands`
+        }
+        onClick={(event) => onSearch?.(event.currentTarget)}
       >
         <Icon name="search" />
         <span className="grow">

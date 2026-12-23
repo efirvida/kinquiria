@@ -1,4 +1,4 @@
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -249,6 +249,18 @@ async function start(): Promise<void> {
       return false;
     return (await shell.openPath(target)) === "";
   });
+  // The description of a project that cannot be opened because of an error in it: that one file of a folder, and no other.
+  ipcMain.handle("shell.openDescription", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const project = (params as { project?: unknown } | undefined)?.project;
+    const { isAbsolute } = await import("node:path");
+    if (typeof project !== "string" || !isAbsolute(project)) return false;
+    const { layoutPath } = await import("@kinquiria/workbench-server");
+    const { lstat } = await import("node:fs/promises");
+    const file = layoutPath(project, "projectFile");
+    if (!(await lstat(file).catch(() => undefined))?.isFile()) return false;
+    return (await shell.openPath(file)) === "";
+  });
   // "Show in the file manager": the folder opens with the file or folder selected; nothing is run.
   ipcMain.handle("shell.showPath", async (event, params: unknown) => {
     if (event.sender !== window.webContents) return false;
@@ -276,15 +288,7 @@ async function start(): Promise<void> {
     registry: registryPath(),
     start: (path, signal) => startProjectServer(path, signal, window),
     explicit: projectDir !== undefined,
-    // The first-run checklist reads the same folders a project server would be given.
-    readiness: async () => {
-      const { probeReadiness } = await import("@kinquiria/workbench-server");
-      const dataDir = dirname(registryPath());
-      return probeReadiness({
-        dataDir,
-        configDir: process.env.WORKBENCH_REGISTRY ? dataDir : appConfigDirectory(),
-      });
-    },
+    application: () => startServer(["--application"], new AbortController().signal),
   });
   // Closing the window, or quitting, with unsaved text asks the page first (ADR-0066 settlement 4): the page reports how many
   // files hold unsaved text, a close with some is held, and the window closes when the page answers `window.close`.
@@ -373,23 +377,20 @@ async function start(): Promise<void> {
   window.on("closed", () => port1.close());
 }
 
-/** Candidate server and its browser remain private to main; the renderer port is never rebound. */
-async function startProjectServer(
-  path: string,
+/** A server in its own process, on its own port; `connected` gives it what else it needs before it is used. */
+async function startServer(
+  args: readonly string[],
   signal: AbortSignal,
-  window: BrowserWindow,
+  connected?: (server: Electron.UtilityProcess) => void,
 ): Promise<ProjectBackend> {
-  const agentScript = process.env.WORKBENCH_AGENT_SCRIPT;
   const server = utilityProcess.fork(
     serverEntry,
     [
-      "--project",
-      path,
+      ...args,
       "--registry",
       registryPath(),
       // With a registry of its own (tests) everything stays beside it; otherwise settings and keys are configuration.
       ...(process.env.WORKBENCH_REGISTRY ? [] : ["--config-dir", appConfigDirectory()]),
-      ...(agentScript ? ["--agent-script", resolve(agentScript)] : []),
     ],
     { serviceName: "workbench-server" },
   );
@@ -397,12 +398,26 @@ async function startProjectServer(
   const backend = createProjectProcess({ server, port: port2, signal });
   try {
     server.postMessage(null, [port1]);
-    connectBrowser(server, window);
+    connected?.(server);
     return backend;
   } catch (error) {
     await backend.close();
     throw error;
   }
+}
+
+/** Candidate server and its browser remain private to main; the renderer port is never rebound. */
+function startProjectServer(
+  path: string,
+  signal: AbortSignal,
+  window: BrowserWindow,
+): Promise<ProjectBackend> {
+  const agentScript = process.env.WORKBENCH_AGENT_SCRIPT;
+  return startServer(
+    ["--project", path, ...(agentScript ? ["--agent-script", resolve(agentScript)] : [])],
+    signal,
+    (server) => connectBrowser(server, window),
+  );
 }
 
 app.on("window-all-closed", () => app.quit());

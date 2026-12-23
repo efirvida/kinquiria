@@ -29,7 +29,6 @@ import {
 } from "./kq-references.js";
 import { tableResolvers } from "./kq-tables.js";
 import { valueResolvers } from "./kq-values.js";
-import { detectLatex, type LatexEnvironment } from "./latex-environment.js";
 import { unprintableOf } from "./latex-printable.js";
 import {
   chooseTool,
@@ -86,7 +85,7 @@ export interface ManuscriptServiceOptions {
    * The Tectonic the application manages (ADR-0066 second amendment): the route when nothing is found on `PATH`, or when a
    * request names `tectonic`. Its package cache is the application's own folder. Without it the build looks at `PATH` only.
    */
-  readonly managed?: Pick<TectonicTool, "binary" | "status" | "cacheDir">;
+  readonly managed?: Pick<TectonicTool, "binary" | "cacheDir">;
   readonly env?: Readonly<Record<string, string | undefined>>;
   /**
    * The engine the person stored in the settings (project, else user), or `undefined` when none was stored. A build with
@@ -157,41 +156,6 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   const toolchain = options.toolchain ?? systemToolchain(options.env ?? process.env);
   const buildRoot = options.buildRoot ?? DEFAULT_BUILD_ROOT;
   const building = new Set<string>();
-
-  // What was found on PATH, looked at once for the life of the server (a refresh looks again). The managed Tectonic is
-  // looked at each time: it is one file and one folder, and an install or a removal is seen at once.
-  let environment: Promise<LatexEnvironment> | undefined;
-  async function latexToolchain(
-    params: Methods["manuscript.toolchain"]["params"],
-  ): Promise<Methods["manuscript.toolchain"]["result"]> {
-    if (environment === undefined || params.refresh === true) environment = detectLatex(toolchain);
-    const found = await environment;
-    const tool = options.managed;
-    if (tool === undefined) return found;
-    const status = await tool.status();
-    // An environment found on the computer wins; the managed Tectonic is the route only when there is none.
-    const inUse = status.installed && status.path !== undefined && found.route === undefined;
-    return {
-      ...found,
-      ...(inUse
-        ? {
-            route: { tool: "tectonic", path: status.path as string },
-            distribution: { name: "Tectonic" as const },
-          }
-        : {}),
-      managed: {
-        installed: status.installed,
-        inUse,
-        keptIn: status.keptIn,
-        cacheDir: status.cacheDir,
-        ...(status.path === undefined ? {} : { path: status.path }),
-        ...(status.version === undefined ? {} : { version: status.version }),
-        ...(status.programBytes === undefined ? {} : { programBytes: status.programBytes }),
-        ...(status.cacheBytes === undefined ? {} : { cacheBytes: status.cacheBytes }),
-        ...(status.release === undefined ? {} : { release: status.release }),
-      },
-    };
-  }
 
   // Saves and decisions touch the same files: take them one at a time.
   let tail: Promise<unknown> = Promise.resolve();
@@ -566,7 +530,6 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     build,
     references,
     definitions,
-    toolchain: latexToolchain,
     noteChanged,
   };
 }

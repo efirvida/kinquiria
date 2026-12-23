@@ -8,6 +8,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { createToolchainReport } from "./latex-environment.js";
 import { createManuscriptService } from "./manuscript.js";
 import type { BuildJob, BuildRun, Toolchain } from "./manuscript-build.js";
 import type { TectonicStatus } from "./tectonic-tool.js";
@@ -44,7 +45,11 @@ async function withService(
   onPath: readonly string[],
   tool: ReturnType<typeof managed>,
   jobs: BuildJob[],
-  run: (service: ReturnType<typeof createManuscriptService>) => Promise<void>,
+  run: (
+    service: ReturnType<typeof createManuscriptService> & {
+      toolchain: ReturnType<typeof createToolchainReport>;
+    },
+  ) => Promise<void>,
   extra: {
     stored?: "pdflatex" | "xelatex";
     answer?: Partial<BuildRun>;
@@ -80,7 +85,7 @@ async function withService(
     ...(extra.stored === undefined ? {} : { storedEngine: () => extra.stored }),
   });
   try {
-    await run(service);
+    await run({ ...service, toolchain: createToolchainReport({ toolchain, managed: tool }) });
   } finally {
     await rm(root, { recursive: true, force: true });
   }

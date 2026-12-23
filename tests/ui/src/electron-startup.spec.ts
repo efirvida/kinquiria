@@ -49,13 +49,13 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
     // Launch shows the Welcome screen and opens nothing on its own.
     await expect(page.getByRole("main", { name: "Welcome", exact: true })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.getByRole("main", { name: "Welcome", exact: true }).getByRole("link", { name: "New project…", exact: true }).click();
+    await page.getByRole("main", { name: "Welcome", exact: true }).getByRole("button", { name: "New project…", exact: true }).click();
     await page.getByRole("button", { name: "Create project", exact: true }).click();
-    await expect(page.getByRole("alert")).toHaveText("Enter a project name.");
-    await page.getByRole("textbox", { name: "Project name", exact: true }).fill("Startup A");
+    await expect(page.getByRole("alert")).toHaveText("Give the project a name.");
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Startup A");
     await chooseNativeFolder(app, join(dir, "projects"));
-    await page.getByRole("button", { name: "Choose folder…", exact: true }).click();
-    await expect(page.getByRole("textbox", { name: "Parent folder" })).toHaveValue(join(dir, "projects"));
+    await page.getByRole("button", { name: "Change…", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Folder" })).toHaveAttribute("title", join(dir, "projects"));
     // Observe genuine progress and comments disclosure even if a tiny fixture completes in one frame.
     await page.evaluate(() => {
       (window as any).startupEvents = [];
@@ -113,9 +113,9 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
     await page.getByTitle("Switch project", { exact: true }).click();
     await chooseNativeFolder(app, bad);
     await clickOpenFolder(page);
-    await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
     // The failure reads on the compact card (project name, the reason, Cancel and Retry); Cancel keeps Startup A open (checked below).
-    await expect(page.locator(".load-view")).toContainText("project.yaml needs schema");
+    await expect(page.locator(".load-view")).toContainText("Its description, .kinquiria/project.yaml, has an error: needs schema");
     expect(await readFile(historyPath, "utf8")).toBe(before);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
@@ -161,11 +161,11 @@ test("startup Electron controlled preparation: in-flight cancel, failure and rea
     await clickOpenFolder(page);
     await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await releasePreparation(app, "Controlled preparation failure for lifecycle probe.");
-    await expect(page.getByRole("alert").filter({ hasText: "Could not open this project" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "This project could not be opened" })).toBeVisible();
     await expect(page.locator(".load-view")).toContainText("Controlled preparation failure");
-    await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
     expect(await readFile(history, "utf8")).toBe(before);
-    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
     await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await releasePreparation(app); // This time the real request reaches the production server.
     await expect(page.getByRole("dialog")).not.toBeVisible();

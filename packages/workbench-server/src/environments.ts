@@ -152,7 +152,8 @@ export interface Creation {
 export interface EnvironmentsOptions {
   /** The app's data folder: the environments live under `<dataDir>/environments`. */
   readonly dataDir: string;
-  readonly projectDir: string;
+  /** The project that chooses its default environment; absent when none is open. */
+  readonly projectDir?: string;
   readonly platform?: string;
   readonly arch?: string;
   readonly home?: string;
@@ -199,7 +200,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
   const home = options.home ?? homedir();
   const now = options.now ?? (() => new Date());
   const root = join(options.dataDir, "environments");
-  const defaultFile = layoutPath(options.projectDir, "environment");
+  const defaultFile =
+    options.projectDir === undefined ? undefined : layoutPath(options.projectDir, "environment");
   let creating: Creation | undefined;
   /** Raised to stop the installation that is going on. */
   let stopping: AbortController | undefined;
@@ -234,6 +236,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
   };
 
   function defaultName(): string | undefined {
+    if (defaultFile === undefined) return undefined;
     try {
       const value = (JSON.parse(readFileSync(defaultFile, "utf8")) as { default?: unknown })
         .default;
@@ -351,6 +354,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
   }
 
   async function setDefault(name: string): Promise<void> {
+    if (defaultFile === undefined)
+      throw new MethodError("no_project", "Open or create a project first");
     if (!NAME.test(name) || !existsSync(interpreterOf(name)))
       throw new MethodError("not_found", "no such environment");
     await mkdir(dirname(defaultFile), { recursive: true });
@@ -417,7 +422,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
         join(directory, "meta.json"),
         `${JSON.stringify({ createdAt: now().toISOString(), requested: packages }, null, 2)}\n`,
       );
-      if (input.makeDefault || defaultName() === undefined) await setDefault(name);
+      if (defaultFile !== undefined && (input.makeDefault || defaultName() === undefined))
+        await setDefault(name);
     } catch (error) {
       // Nothing half made is left behind.
       await rm(directory, { recursive: true, force: true });

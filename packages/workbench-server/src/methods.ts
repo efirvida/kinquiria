@@ -26,7 +26,7 @@ import { KEYWORD_SELECTION_METHODS } from "./keyword-selection-methods.js";
 import { KEYWORD_VARIANTS_METHODS } from "./keyword-variants-methods.js";
 import { claimStates, LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
 import { LIBRARY_COPY_METHODS } from "./library-copy-methods.js";
-import { PROJECT_METHODS, projectSession } from "./methods/project.js";
+import { PROJECT_METHODS, projectSession, startupReadiness } from "./methods/project.js";
 import {
   bindPreparedReadSchemas,
   preparationProgress,
@@ -499,6 +499,8 @@ const embeddingTask = object(
     progress: object({ done: int(), total: int() }),
     phase: oneOf(EMBEDDING_PHASES),
     error: str(),
+    /** The model's host could not be reached at all; absent for any other failure. */
+    offline: bool(),
   },
 );
 const artifactView = object(
@@ -573,6 +575,8 @@ const managedToolTask = object(
     progress: object({ done: int(), total: int() }),
     error: str(),
     offline: bool(),
+    /** What arrived was not the file expected, and it was deleted. */
+    mismatch: bool(),
     host: nonEmpty(),
   },
 );
@@ -1673,7 +1677,11 @@ export const METHODS = {
     params: object({ consent: lit(true) }),
     result: object({ taskId: nonEmpty() }),
   },
+  /** Deletes the model from the application's folder; the vectors made with it stay. Refused while it downloads or is used. */
+  "settings.index.model.remove": { params: empty, result: empty },
 
+  /** What this computer has to work with; answered with no project open too. */
+  "startup.readiness": { params: empty, result: startupReadiness },
   "app.info": { params: empty, result: appInfo },
   "app.ping": { params: empty, result: object({ pong: lit(true) }) },
   "library.libraries": {

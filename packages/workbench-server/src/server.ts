@@ -2,20 +2,16 @@ import type { watch } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { layoutPath, projectState } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
-import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
-import {
-  appConfigHome,
-  appDataHome,
-  credentialsFile,
-  currentThemes,
-  LIBRARY_REGISTRY_ENV,
-  writeSessionConstraints,
-} from "@kinquiria/harness";
+import { currentThemes, LIBRARY_REGISTRY_ENV, writeSessionConstraints } from "@kinquiria/harness";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
 import { createAnnotationsService } from "./annotations.js";
+import {
+  type ApplicationOptions,
+  applicationFolders,
+  createApplicationServices,
+} from "./application.js";
 import { createCitationsService } from "./citations.js";
-import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
   askConstraints,
@@ -24,15 +20,10 @@ import {
   buildScreenExpansionPrompt,
 } from "./discover-ask.js";
 import { validateKeys, validateYears } from "./discover-state.js";
+import { createDispatcher, createListeners, type WorkbenchServer } from "./dispatch.js";
 import { createDocumentService } from "./documents.js";
-import {
-  createEmbeddingTasks,
-  type EmbeddingSupport,
-  transformersSupport,
-} from "./embedding-tasks.js";
 import { createEnrichmentService } from "./enrichment.js";
-import { createEnvironments, type EnvironmentsOptions } from "./environments.js";
-import { domainAsync, type ErrorData, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
 import { createFolderImportActions } from "./folder-import.js";
 import { createFullTextService } from "./fulltext.js";
@@ -55,11 +46,9 @@ import { createLibraryScopes } from "./library-scope.js";
 import { createLibraryService } from "./library-service.js";
 import { createLtexChecker } from "./ltex-checker.js";
 import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
-import { createLtexTool } from "./ltex-tool.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
-import { ENDPOINT_PROVIDERS } from "./methods.js";
 import {
   createNotebookService,
   type Kernel,
@@ -70,34 +59,14 @@ import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
-import { driverPackagePort } from "./package-port.js";
-import { createPixiTool } from "./pixi-tool.js";
-import { createPluginsService, type PackagePort } from "./plugins.js";
 import { createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
-import {
-  type AppInfo,
-  type Methods,
-  PROTOCOL_VERSION,
-  parseRequest,
-  validateParams,
-  type WorkbenchEvent,
-  type WorkbenchResponse,
-} from "./protocol.js";
-import { defaultCatalog } from "./provider-catalog.js";
-import {
-  createProvidersService,
-  type ProviderNetwork,
-  type SubscriptionPort,
-} from "./providers.js";
+import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
 import { createReaderService } from "./reader.js";
 import { apaText, bibtexOf, manuscriptsCiting, mapsNaming } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
-import { createRoutingService } from "./routing.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
-import { createSettingsStore } from "./settings.js";
-import { createTectonicTool } from "./tectonic-tool.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
 import { createViewerSettings } from "./viewers.js";
 import { createVocabularyService } from "./vocabulary.js";
@@ -105,43 +74,25 @@ import { createVocabularyMigrationService } from "./vocabulary-migration.js";
 import { createVocabularyProposalsService } from "./vocabulary-proposals.js";
 import { createVocabularyTaxonomyService } from "./vocabulary-taxonomy.js";
 
-export interface WorkbenchServerOptions {
+export interface WorkbenchServerOptions extends ApplicationOptions {
   projectDir: string;
   /** Test seam: the places that can refer to a keyword (default: the harness's, which is none today, ADR-0039). */
   citationScanners?: readonly CitationScanner[];
   now?: () => Date;
   /** The library registry file; the Electron main passes `<userData>/libraries.json`. */
   registry?: string;
-  /** User-level app data directory. Default: directory containing --registry. */
-  dataDir?: string;
-  /** Where settings, keys, providers and the app's Pi live; default: beside `dataDir`/`registry` when given, else the OS configuration folder. */
-  configDir?: string;
   /** Keep agent conversations under the project's sessions folder (the layout names it) so they survive a restart. The app sets it. */
   keepSessions?: boolean;
-  /** Explicitly granted provider actions; absent means offline without a request. */
-  providerNetwork?: ProviderNetwork;
-  /** The providers the model library (Pi) offers. Default: Pi's own built-in list. */
-  catalog?: readonly CatalogEntry[];
-  /** The app's own plugin packages. Default: the driver's Pi package manager over `<data>/pi`. */
-  packages?: PackagePort;
-  /** Sign-in with a subscription account. Default: the driver's Pi sign-in, used only on an explicit press. */
-  subscriptions?: SubscriptionPort;
   /** Used as one unnamed library when the project has no `libraries.json`. Default `<project>/library`. */
   defaultLibraryRoot?: string;
   /** Watch the project dir for `files.changed`. Default true; `false` never starts a watcher. */
   watch?: boolean;
   /** Replaces `fs.watch`; tests use it to stand in for a platform without recursive watch. */
   watchFn?: typeof watch;
-  /** Environment the provider keys are read from. Default `process.env`. */
-  env?: Readonly<Record<string, string | undefined>>;
-  /** The provider credentials file. Default `KINQUIRIA_CREDENTIALS` or the user config dir. */
-  credentialsPath?: string;
   /** Reaches discovery providers. Default refuses every request; only app entry points opt into live explicit actions. */
   http?: HttpClient;
   /** The client for full-text lookups: longer waits than Discover's, and a failed request is one location failing. */
   lookupHttp?: HttpClient;
-  /** The embedding model and runtime for the search index's vectors. Default: `@huggingface/transformers` and the model under the app's data directory. */
-  embedding?: { support: EmbeddingSupport; autoDelayMs?: number; batchSize?: number };
   /** The workbench's browser, from Electron's main process: a robot check is the person's to pass. */
   browser?: BrowserSession;
   /** Workspace-relative proposals directory. Default `proposals`, the one the harness uses. */
@@ -157,26 +108,7 @@ export interface WorkbenchServerOptions {
    * `kernel_unavailable`. The kernel is not sandboxed; when the interpreter is missing the reason says so.
    */
   pythonKernel?: PythonKernelRequest;
-  /** How environments are found and made; a test passes a fake `exec` and its own folders. */
-  environments?: Pick<
-    EnvironmentsOptions,
-    "exec" | "env" | "home" | "platform" | "arch" | "now" | "fetchJson"
-  >;
 }
-
-export interface WorkbenchServer {
-  handle(raw: unknown): Promise<WorkbenchResponse>;
-  subscribe(listener: (event: WorkbenchEvent) => void): () => void;
-  close(): Promise<void>;
-}
-
-const fail = (id: string, code: string, message: string, data?: ErrorData): WorkbenchResponse => ({
-  id,
-  ok: false,
-  error: { code, message, ...(data === undefined ? {} : { data }) },
-});
-
-type Handler = (params: never) => unknown;
 
 export function createWorkbenchServer(options: WorkbenchServerOptions): WorkbenchServer {
   // Opening writes the descriptor (ADR-0067 d.2): in a folder of the layout before ADR-0067 that would make it read
@@ -187,7 +119,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       "This project was made by an earlier version and needs to be migrated before it can be opened. Nothing in the folder was changed.",
     );
   const now = options.now ?? (() => new Date());
-  const listeners = new Set<(event: WorkbenchEvent) => void>();
+  const listeners = createListeners();
   let closed = false;
   let projectRevision = 0;
   /** Agent sessions that were asked for keyword variants: when one stops, the proposals it recorded are announced. */
@@ -202,13 +134,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       projectRevision++;
       descriptor.sync();
     }
-    for (const listener of [...listeners]) {
-      try {
-        listener(event);
-      } catch {
-        // One broken subscriber must not stop the others or fail the request.
-      }
-    }
+    listeners.emit(event);
     if (event.event === "agent.state") {
       const { sessionId, state } = event.data as { sessionId: string; state: string };
       if (variantTasks.has(sessionId) && (state === "idle" || state === "error")) {
@@ -219,12 +145,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   };
 
   const env = options.env ?? process.env;
-  // Two folders: what is configuration (settings, keys, providers, the app's Pi) and what is the person's data
-  // (libraries, the embedding model). An explicit data folder or registry keeps both beside it (tests, isolated runs).
-  const dataDir =
-    options.dataDir ?? (options.registry ? dirname(options.registry) : appDataHome(env));
-  const configDir =
-    options.configDir ?? (options.dataDir || options.registry ? dataDir : appConfigHome(env));
+  // An explicit registry keeps the data and the configuration beside it (tests, isolated runs).
+  const folders = applicationFolders({
+    ...options,
+    ...(options.dataDir === undefined && options.registry !== undefined
+      ? { dataDir: dirname(options.registry) }
+      : {}),
+  });
+  const { dataDir, configDir } = folders;
   const registryPath = options.registry ?? layoutPath(options.projectDir, "libraryRegistry");
   const descriptor = createDescriptorKeeper({
     projectDir: options.projectDir,
@@ -237,9 +165,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     // New text to embed, once the model is here; a no-op otherwise.
     embeddings.schedule(libraryId);
   };
-  const embeddingSupport =
-    options.embedding?.support ?? transformersSupport(options.env ?? process.env, dataDir);
   descriptor.sync();
+  // The settings, the providers, the environments and the programs of the person's computer.
+  const application = createApplicationServices({
+    ...options,
+    ...folders,
+    emit,
+    project: {
+      projectDir: options.projectDir,
+      target: (libraryId) => library.importTarget(libraryId),
+      libraries: () => library.searchTargets(),
+    },
+  });
+  const { settings, routing, credentials, credentialsPath, plugins, providers } = application;
+  const { embeddings, embeddingSupport, tectonic, ltex, environments } = application;
   const library = createLibraryService({
     projectDir: options.projectDir,
     registry: registryPath,
@@ -251,19 +190,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     embedding: embeddingSupport,
     // A metadata-provider lookup (imports.lookupDoi) goes through the app's client; absent, nobody is asked.
     ...(options.http === undefined ? {} : { http: options.http }),
-  });
-  const embeddings = createEmbeddingTasks({
-    projectDir: options.projectDir,
-    support: embeddingSupport,
-    emit: (task) => emit({ event: "task.updated", data: { task } }),
-    target: library.importTarget,
-    libraries: library.searchTargets,
-    ...(options.embedding?.autoDelayMs === undefined
-      ? {}
-      : { autoDelayMs: options.embedding.autoDelayMs }),
-    ...(options.embedding?.batchSize === undefined
-      ? {}
-      : { batchSize: options.embedding.batchSize }),
   });
   const imports = createImportTasks({
     projectDir: options.projectDir,
@@ -281,24 +207,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     target: library.importTarget,
   });
 
-  const credentialsPath = options.credentialsPath ?? credentialsFile(env, configDir);
-  const baseCatalog = options.catalog ?? defaultCatalog;
-  const plugins = createPluginsService({
-    port: options.packages ?? driverPackagePort(configDir),
-    env,
-    online: () => options.providerNetwork?.online() ?? false,
-    changed: () => emit({ event: "providers.changed", data: {} }),
-  });
-  const catalog = (): readonly CatalogEntry[] => [
-    ...baseCatalog,
-    ...plugins.entries().filter((e) => !baseCatalog.some((b) => b.id === e.id)),
-  ];
-  const credentials = createCredentialsStore(credentialsPath, env, () => [
-    ...catalog().map((c) => c.id),
-    ...ENDPOINT_PROVIDERS,
-  ]);
-  const settings = createSettingsStore({ dataDir: configDir, projectDir: options.projectDir });
-  const routing = createRoutingService(settings);
   // Providers ask for a contact address to be polite (OpenAlex, Crossref, Unpaywall). The person's
   // setting in Settings > Data sources is used unless the environment already names one.
   const providerEnv = new Proxy(env, {
@@ -310,18 +218,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       return typeof saved === "string" && saved.trim() !== "" ? saved.trim() : undefined;
     },
   });
-  const providers = createProvidersService({
-    path: join(configDir, "providers.json"),
-    credentials,
-    catalog,
-    plugins: plugins.paths,
-    isPluginProvider: (id) => plugins.entries().some((e) => e.id === id),
-    subscriptionsPath: join(dirname(credentialsPath), "subscriptions.json"),
-    ...(options.subscriptions ? { subscriptions: options.subscriptions } : {}),
-    ...(options.providerNetwork ? { network: options.providerNetwork } : {}),
-  });
-  // Plugins load after the window opens; once they have, sign in the ones already usable here.
-  void plugins.ready.then(() => providers.connectAmbient()).catch(() => undefined);
   const fullText = createFullTextService({
     projectDir: resolve(options.projectDir),
     env: providerEnv,
@@ -460,18 +356,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const viewerSettings = createViewerSettings({ projectDir: options.projectDir, documents });
 
-  // The Tectonic the application fetches with the person's confirmation: per computer, in the application's own folder.
-  const tectonic = createTectonicTool({
-    home: join(dataDir, "tools", "tectonic"),
-    env,
-    emit: (task) => emit({ event: "task.updated", data: { task } }),
-  });
-  // The LTeX+ it fetches the same way, for the grammar and spelling of the manuscript editor (M8a).
-  const ltex = createLtexTool({
-    home: join(dataDir, "tools", "ltex-plus"),
-    env,
-    emit: (task) => emit({ event: "task.updated", data: { task } }),
-  });
   // Grammar and spelling of the manuscripts (M8b): one LTeX+ process at most, started by the first check and stopped when idle.
   const grammarLanguage = (): string => {
     const { user, project } = settings.effective("project");
@@ -538,27 +422,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     }
   };
 
-  // The environments notebooks run in (ADR-0048): created by the person with pixi, in the app's data folder.
-  // The pixi the application fetches with the person's confirmation, for who has none of their own.
-  const pixi = createPixiTool({
-    home: join(dataDir, "tools", "pixi"),
-    env,
-    emit: (task) => {
-      emit({ event: "task.updated", data: { task } });
-      if (task.state === "done") emit({ event: "environments.changed", data: {} });
-    },
-  });
-  const environments = createEnvironments({
-    dataDir,
-    managedPixi: pixi.path,
-    projectDir: options.projectDir,
-    ...(options.environments ?? {}),
-    changed: () => emit({ event: "environments.changed", data: {} }),
-  });
-  const environmentsStatus = async () => {
-    const status = await environments.status();
-    return { ...status, pixi: { ...status.pixi, ...pixi.release() } };
-  };
   /** A notebook's kernel started, restarted or stopped (by itself, when nobody used it): the views ask again. */
   const kernelChanged = (path: string): void => {
     sessions.noteProcess(path);
@@ -765,7 +628,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         providers,
         routing,
         credentials,
-        subscriptionsPath: join(dirname(credentialsPath), "subscriptions.json"),
+        subscriptionsPath: application.subscriptionsPath,
         plugins: plugins.paths,
         projectDir: options.projectDir,
         // The agent's own Pi environment is configuration.
@@ -859,9 +722,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     emit,
     revision: () => projectRevision,
     read: async (method, params) =>
-      (await (table[method as keyof Table] as Handler)(params as never)) as never,
+      (await (table[method as keyof Table] as (params: never) => unknown)(
+        params as never,
+      )) as never,
   });
   const table: Table = {
+    ...application.table,
     "project.prepare": () => prepare(),
     "keywords.project.list": () => keywords.list(),
     "keywords.project.add": (params) => keywords.add(params),
@@ -903,38 +769,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "taxonomy.assign.add": (params) => taxonomy.add(params),
     "taxonomy.assign.override": (params) => taxonomy.override(params),
     "taxonomy.theme.assignments": (params) => taxonomy.assignments(params),
-    "settings.get": (params) => settings.get(params),
     "settings.set": (params) => {
       const done = settings.set(params);
       if (params.key === "manuscript.language") grammar.configurationChanged();
       return done;
     },
-    "routing.get": (params) => routing.get(params),
-    "routing.set": (params) => routing.set(params),
-    "providers.list": () => providers.list(),
-    "providers.connect": (params) => providers.connect(params),
-    "providers.edit": (params) => providers.edit(params),
-    "providers.disconnect": (params) => providers.disconnect(params),
-    "plugins.list": () => plugins.list(),
-    "plugins.detect": () => plugins.detect(),
-    "plugins.search": (params) => plugins.search(params),
-    "plugins.install": async (params) => {
-      const before = new Set(catalog().map((c) => c.id));
-      const result = await plugins.install(params);
-      // A plugin whose provider is already signed in on this machine (Claude Code's login, say) was
-      // installed to be used: connect it now, and read its models, instead of waiting for another press.
-      for (const entry of plugins.entries())
-        if (entry.ambient && !before.has(entry.id)) await providers.signIn({ id: entry.id });
-      return result;
-    },
-    "plugins.add": (params) => plugins.add(params),
-    "plugins.remove": (params) => plugins.remove(params),
-    "providers.signIn": (params) => providers.signIn(params),
-    "providers.test": (params) => providers.test(params),
-    "providers.refreshModels": (params) => providers.refreshModels(params),
-    "sources.credentials.list": () => credentials.list(),
-    "sources.credentials.set": (params) => credentials.sourceSet(params),
-    "sources.credentials.clear": (params) => credentials.sourceClear(params),
     "settings.tools": () => ({
       status: "not_available",
       reason: "Tool inventory and disk use are not yet available; no toolchain inventory exists.",
@@ -942,8 +781,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "settings.index": () => library.indexStatus(),
     "settings.index.rebuild": () => library.indexRebuild(),
     "settings.index.embed": (params) => embeddings.start(params),
-    "settings.index.embed.cancel": (params) => embeddings.cancel(params),
-    "settings.index.model.download": () => embeddings.download(),
     "app.info": (): AppInfo => ({
       protocol: PROTOCOL_VERSION,
       projectName: basename(options.projectDir),
@@ -1144,21 +981,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.build": (params) => manuscript.build(params),
     "manuscript.references": (params) => manuscript.references(params),
     "manuscript.definitions": (params) => manuscript.definitions(params),
-    "manuscript.toolchain": (params) => manuscript.toolchain(params),
-    "manuscript.tectonic.download": (params) => tectonic.download(params),
-    "manuscript.tectonic.cancel": (params) => tectonic.cancel(params),
-    "manuscript.tectonic.clearCache": () => tectonic.clearCache(),
-    "manuscript.tectonic.remove": async () => {
-      await tectonic.remove();
-      return {};
-    },
-    "manuscript.ltex.status": () => ltex.status(),
-    "manuscript.ltex.download": (params) => ltex.download(params),
-    "manuscript.ltex.cancel": (params) => ltex.cancel(params),
     "manuscript.ltex.remove": async () => {
       await grammar.stop();
-      await ltex.remove();
-      return {};
+      return application.table["manuscript.ltex.remove"]();
     },
     "manuscript.grammar.check": (params) => grammar.check(params),
     "manuscript.grammar.addWord": (params) => grammar.addWord(params.word),
@@ -1183,57 +1008,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.keepOutput": (params) => notebook.keepOutput(params),
     "notebook.artifacts": (params) => notebook.artifacts(params),
     "references.create": (params) => references.create(params),
-    "environments.status": () => domainAsync(async () => await environmentsStatus()),
-    "environments.check": () =>
-      domainAsync(async () => {
-        await environments.locatePixi(true);
-        return await environmentsStatus();
-      }),
-    "environments.pixi.download": (params) => pixi.download(params),
-    "environments.pixi.cancel": (params) => pixi.cancel(params),
-    "environments.pixi.remove": () =>
-      domainAsync(async () => {
-        if (environments.busy())
-          throw new MethodError(
-            "rejected",
-            "An environment is being made with pixi. Remove it when that has ended.",
-          );
-        await pixi.remove();
-        await environments.locatePixi(true);
-        emit({ event: "environments.changed", data: {} });
-        return await environmentsStatus();
-      }),
-    "environments.create": (params) =>
-      domainAsync(async () => {
-        await environments.create({
-          name: params.name,
-          packages: params.packages,
-          makeDefault: params.makeDefault ?? true,
-        });
-        return await environmentsStatus();
-      }),
-    "environments.search": (params) =>
-      domainAsync(async () =>
-        environments.search({
-          query: params.query,
-          ...(params.name === undefined ? {} : { name: params.name }),
-        }),
-      ),
-    "environments.add": (params) =>
-      domainAsync(async () => {
-        await environments.add({ name: params.name, packages: params.packages });
-        return await environmentsStatus();
-      }),
-    "environments.setDefault": (params) =>
-      domainAsync(async () => {
-        await environments.setDefault(params.name);
-        return await environmentsStatus();
-      }),
-    "environments.cancel": () => ({ cancelled: environments.cancel() }),
-    "environments.manifest": (params) =>
-      domainAsync(async () => ({ text: await environments.manifest(params.name) })),
-    "environments.packages": (params) =>
-      domainAsync(async () => ({ packages: await environments.packages(params.name) })),
     "scripts.list": () => scripts.list(),
     "scripts.create": () => scripts.create(),
     "scripts.asNotebook": ({ path }) => scripts.asNotebook(path),
@@ -1265,10 +1039,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ...imports.list().tasks,
         ...fullText.list(),
         ...enrichment.list(),
-        ...embeddings.list(),
-        ...tectonic.list(),
-        ...ltex.list(),
-        ...pixi.list(),
+        ...application.tasks(),
       ],
     }),
     "library.attachFile": (params) => fullText.attachFile(params),
@@ -1289,35 +1060,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "agent.dialog.answer": (params) => agent.answer(params),
     "agent.transcript": (params) => agent.transcript(params),
   };
-  const handlers: Record<string, Handler> = table as unknown as Record<string, Handler>;
   // At start, catch up on libraries whose vectors are behind (nothing happens without the model).
   embeddings.scheduleAll();
 
   return {
-    async handle(raw) {
-      const parsed = parseRequest(raw);
-      if (!parsed.ok) return fail(parsed.id, "invalid_request", parsed.message);
-      const { id, method, params } = parsed.request;
-      if (closed) return fail(id, "closed", "server is closed");
-      const handler = Object.hasOwn(handlers, method) ? handlers[method] : undefined;
-      if (!handler) return fail(id, "unknown_method", `unknown method: ${method}`);
-      try {
-        const problems = validateParams(method, params);
-        if (problems.length > 0) throw new InvalidParams(problems.join("; "));
-        return { id, ok: true, result: await handler(params as never) };
-      } catch (error) {
-        if (error instanceof InvalidParams) return fail(id, "invalid_params", error.message);
-        if (error instanceof MethodError) return fail(id, error.code, error.message, error.data);
-        // Never echo the thrown message or stack: it can carry paths and secrets.
-        return fail(id, "internal", "internal error");
-      }
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    handle: createDispatcher({ table, closed: () => closed }),
+    subscribe: listeners.subscribe,
     async close() {
       closed = true;
       // Runs are aborted first, then the kernels they ran on are stopped.
@@ -1328,11 +1076,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await imports.close();
       await fullText.close();
       await enrichment.close();
-      await embeddings.close();
-      await tectonic.close();
-      await pixi.close();
       await grammar.close();
-      await ltex.close();
+      await application.close();
       await agent.close();
       listeners.clear();
     },

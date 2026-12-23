@@ -7,6 +7,8 @@ interface Desktop {
     params: object,
   ): Promise<string | null>;
   request(method: "shell.openExternal", params: { url: string }): Promise<boolean>;
+  /** Opens the description of a project that could not be opened, in the editor the system uses for it. */
+  request(method: "shell.openDescription", params: { project: string }): Promise<boolean>;
   request(method: "shell.showFolder", params: { path: string }): Promise<boolean>;
 }
 

@@ -85,6 +85,8 @@ export interface PixiToolOptions {
   /** The release asset; default: the test override in `env`, else the pinned one for this computer. */
   readonly asset?: ReleaseAsset;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  /** What the ids of its tasks begin with, when two servers of the application list theirs together. Default `PX`. */
+  readonly idPrefix?: string;
   readonly emit?: (task: ToolTask) => void;
 }
 
@@ -98,7 +100,7 @@ export function createPixiTool(options: PixiToolOptions) {
   const managed = createManagedProgram({
     tool: "pixi",
     label: "pixi",
-    idPrefix: "PX",
+    idPrefix: options.idPrefix ?? "PX",
     program: "pixi",
     home: options.home,
     platform,

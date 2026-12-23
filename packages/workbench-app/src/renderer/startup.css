@@ -1,9 +1,10 @@
 @import url("../../../../docs/design/mockups/welcome.css");
-@import url("../../../../docs/design/mockups/welcome-ready.css");
 
 @import url("../../../../docs/design/mockups/startup.css");
-@import url("../../../../docs/design/mockups/startup-failed.css");
-@import url("../../../../docs/design/mockups/startup-migrate.css");
+
+/* agent.css also has a `.steps`, a column with gaps; in Welcome the rows touch, as in welcome.html where agent.css is not loaded. */
+.welcome .steps { display: block; }
+.welcome .steps[hidden] { display: none; }
 
 /* Start: the original start.html stylesheet, scoped by its screen classes. */
 .start { flex: 1; min-height: 0; overflow: auto; display: flex; }

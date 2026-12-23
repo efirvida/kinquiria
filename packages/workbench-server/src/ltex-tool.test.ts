@@ -340,6 +340,7 @@ describe("the download", () => {
     const task = await downloadAndWait(tool);
     assert.equal(task.state, "failed");
     assert.match(task.error ?? "", /checksum/);
+    assert.equal(task.mismatch, true);
     assert.match(task.error ?? "", /Nothing was installed/);
     nothingLeft(root);
   });

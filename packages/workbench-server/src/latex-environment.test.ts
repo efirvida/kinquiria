@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { detectLatex, distributionOf } from "./latex-environment.js";
-import { createManuscriptService } from "./manuscript.js";
+import { createToolchainReport, detectLatex, distributionOf } from "./latex-environment.js";
 import { readVersion, systemToolchain, type Toolchain } from "./manuscript-build.js";
 
 async function binDir(tools: Record<string, string>): Promise<string> {
@@ -81,26 +80,18 @@ test("a version read is bounded in output and does not run a shell", async () =>
 });
 
 test("manuscript.toolchain: the report is cached for the life of the service, refresh looks again", async () => {
-  const root = await mkdtemp(join(tmpdir(), "wb-latexenv-"));
-  await mkdir(join(root, "p"));
   const dir = await binDir({});
   try {
-    const service = createManuscriptService({
-      projectDir: root,
-      now: () => new Date(0),
-      changed: () => {},
-      env: { PATH: dir },
-    });
-    assert.deepEqual((await service.toolchain({})).engines, []);
+    const toolchain = createToolchainReport({ toolchain: systemToolchain({ PATH: dir }) });
+    assert.deepEqual((await toolchain({})).engines, []);
     await writeFile(join(dir, "pdflatex"), "#!/bin/sh\necho 'pdfTeX (TeX Live 2026)'\n");
     await chmod(join(dir, "pdflatex"), 0o755);
-    assert.deepEqual((await service.toolchain({})).engines, []);
-    const fresh = await service.toolchain({ refresh: true });
+    assert.deepEqual((await toolchain({})).engines, []);
+    const fresh = await toolchain({ refresh: true });
     assert.equal(fresh.engines[0]?.name, "pdflatex");
     assert.deepEqual(fresh.distribution, { name: "TeX Live", year: 2026 });
     assert.deepEqual(fresh.route, { tool: "pdflatex", path: join(dir, "pdflatex") });
   } finally {
-    await rm(root, { recursive: true, force: true });
     await rm(dir, { recursive: true, force: true });
   }
 });

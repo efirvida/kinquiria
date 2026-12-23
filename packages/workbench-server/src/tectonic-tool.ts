@@ -111,6 +111,8 @@ export interface TectonicToolOptions {
   readonly asset?: ReleaseAsset;
   readonly version?: string;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  /** What the ids of its tasks begin with, when two servers of the application list theirs together. Default `T`. */
+  readonly idPrefix?: string;
   readonly emit?: (task: ToolTask) => void;
 }
 
@@ -127,7 +129,7 @@ export function createTectonicTool(options: TectonicToolOptions) {
   const managed = createManagedProgram({
     tool: "tectonic",
     label: "Tectonic",
-    idPrefix: "T",
+    idPrefix: options.idPrefix ?? "T",
     program: "tectonic",
     home,
     platform,

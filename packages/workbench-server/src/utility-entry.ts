@@ -1,11 +1,13 @@
 /**
- * Entry of the Electron `utilityProcess`. `process.parentPort` is a global in a
+ * Entry of the Electron `utilityProcess`: the server of the project `--project` names or, with `--application`, the one that
+ * answers with no project open. `process.parentPort` is a global in a
  * utility process, so this file never imports `electron`.
  */
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fetchHttp } from "@kinquiria/discovery";
 import { parseAgentScript, scriptAgent } from "./agent.js";
+import { createApplicationServer } from "./application.js";
 import { browserOverPort } from "./browser.js";
 import { liveDiscoveryHttp } from "./discover.js";
 import { fetchProviderNetwork } from "./providers.js";
@@ -29,18 +31,18 @@ interface ParentPortLike {
 const parentPort = (process as unknown as { parentPort?: ParentPortLike }).parentPort;
 if (!parentPort) throw new Error("utility-entry must run in an Electron utility process");
 
-const flag = process.argv.indexOf("--project");
-const projectDir = flag >= 0 ? process.argv[flag + 1] : undefined;
-if (!projectDir) throw new Error("utility-entry needs --project <dir>");
-
-// Plugins that drive another program (the Claude bridge) work in the process's own directory, not the session's:
-// make that directory the project, so the agent sees this project and nothing around where the app was started.
-process.chdir(resolve(projectDir));
-
 const optionOf = (name: string): string | undefined => {
   const at = process.argv.indexOf(`--${name}`);
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
+const projectDir = optionOf("project");
+if (!projectDir && !process.argv.includes("--application"))
+  throw new Error("utility-entry needs --project <dir> or --application");
+
+// Plugins that drive another program (the Claude bridge) work in the process's own directory, not the session's:
+// make that directory the project, so the agent sees this project and nothing around where the app was started.
+if (projectDir) process.chdir(resolve(projectDir));
+
 const registry = optionOf("registry");
 const configDir = optionOf("config-dir");
 const defaultLibraryRoot = optionOf("default-library-root");
@@ -49,24 +51,30 @@ const agentScript = optionOf("agent-script") ?? process.env.WORKBENCH_AGENT_SCRI
 // Main's browser arrives on its own port, after the server is made; requests wait for it.
 const browser = browserOverPort();
 
-const server = createWorkbenchServer({
-  browser: browser.session,
-  projectDir,
-  // The app opts in only for explicit user actions. Server constructors/tests keep refusing defaults.
-  http: liveDiscoveryHttp(),
-  // Full texts are large and slow to come: a minute per request, said honestly who is asking.
-  lookupHttp: fetchHttp({ userAgent: "kinquiria research harness", timeoutMs: 60_000 }),
-  keepSessions: true,
-  providerNetwork: fetchProviderNetwork(),
-  // The local Python kernel is on (ADR-0044 amendment 2026-11-04); KINQUIRIA_PYTHON_KERNEL=0 turns it off.
-  ...(process.env.KINQUIRIA_PYTHON_KERNEL === "0" ? {} : { pythonKernel: {} }),
-  ...(registry ? { registry } : {}),
-  ...(configDir ? { configDir } : {}),
-  ...(defaultLibraryRoot ? { defaultLibraryRoot } : {}),
-  ...(agentScript
-    ? { agent: scriptAgent(parseAgentScript(readFileSync(resolve(agentScript), "utf8"))) }
-    : {}),
-});
+const server = projectDir
+  ? createWorkbenchServer({
+      browser: browser.session,
+      projectDir,
+      // The app opts in only for explicit user actions. Server constructors/tests keep refusing defaults.
+      http: liveDiscoveryHttp(),
+      // Full texts are large and slow to come: a minute per request, said honestly who is asking.
+      lookupHttp: fetchHttp({ userAgent: "kinquiria research harness", timeoutMs: 60_000 }),
+      keepSessions: true,
+      providerNetwork: fetchProviderNetwork(),
+      // The local Python kernel is on (ADR-0044 amendment 2026-11-04); KINQUIRIA_PYTHON_KERNEL=0 turns it off.
+      ...(process.env.KINQUIRIA_PYTHON_KERNEL === "0" ? {} : { pythonKernel: {} }),
+      ...(registry ? { registry } : {}),
+      ...(configDir ? { configDir } : {}),
+      ...(defaultLibraryRoot ? { defaultLibraryRoot } : {}),
+      ...(agentScript
+        ? { agent: scriptAgent(parseAgentScript(readFileSync(resolve(agentScript), "utf8"))) }
+        : {}),
+    })
+  : createApplicationServer({
+      providerNetwork: fetchProviderNetwork(),
+      ...(registry ? { dataDir: dirname(resolve(registry)) } : {}),
+      ...(configDir ? { configDir } : {}),
+    });
 
 // The window's port comes first (no data); main's browser port says so in its data.
 let windowServed = false;

@@ -27,7 +27,9 @@ export type Route =
   | "settings-tools"
   | "settings-latex"
   | "settings-appearance"
-  | "settings-notifications";
+  | "settings-notifications"
+  | "settings-permissions"
+  | "settings-about";
 
 export const HREF: Record<Route, string> = {
   start: "#/start",
@@ -57,6 +59,8 @@ export const HREF: Record<Route, string> = {
   "settings-latex": "#/settings/latex",
   "settings-appearance": "#/settings/appearance",
   "settings-notifications": "#/settings/notifications",
+  "settings-permissions": "#/settings/permissions",
+  "settings-about": "#/settings/about",
 };
 
 /** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */
@@ -65,7 +69,9 @@ export function parseRoute(hash: string): Route {
   if (/^#\/reader(\?.*)?$/.test(hash)) return "reader";
   if (/^#\/discover\/(ask|sources|build|build-\d+|citations|options|details)$/.test(hash))
     return "discover";
-  return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === hash) ?? "library";
+  // A place of a Settings page, or a question it opens with: "#/settings/permissions/isolate".
+  const [page] = /^#\/settings\/[a-z]+(?=\/)/.exec(hash) ?? [hash];
+  return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === page) ?? "library";
 }
 
 /**

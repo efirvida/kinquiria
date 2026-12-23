@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createProjectLifecycle } from "../src/main/project-lifecycle.ts";
@@ -137,6 +137,7 @@ test("missing last project reports restoration failure without substituting cwd 
       active: null,
       recent: [missing],
       last: missing,
+      home: homedir(),
       error: "Project folder does not exist or is not a directory",
     });
   assert.equal(readFileSync(f.history, "utf8"), saved);

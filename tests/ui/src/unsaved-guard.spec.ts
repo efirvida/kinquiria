@@ -153,7 +153,7 @@ async function openNotebooks(page: Page) {
   await expect(cell(page)).toBeVisible();
 }
 const switchProject = (page: Page) => page.getByTitle("Switch project", { exact: true }).click();
-const chooser = (page: Page) => page.getByRole("heading", { name: "Choose a project" });
+const chooser = (page: Page) => page.getByRole("heading", { name: "Switch project" });
 
 async function inDesktop(info: { project: { name: string } }, body: (desktop: Desktop) => Promise<void>) {
   test.skip(info.project.name === "dark", "one launch is enough for the process behaviour; the dialog is compared in both themes by the parity gate");

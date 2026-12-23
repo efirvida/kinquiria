@@ -126,6 +126,8 @@ export interface LtexToolOptions {
   readonly version?: string;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly limits?: TreeLimits;
+  /** What the ids of its tasks begin with, when two servers of the application list theirs together. Default `L`. */
+  readonly idPrefix?: string;
   readonly emit?: (task: ToolTask) => void;
 }
 
@@ -195,7 +197,7 @@ export function createLtexTool(options: LtexToolOptions) {
   const downloads = createDownloads({
     tool: "ltex-plus",
     label: "LTeX+",
-    idPrefix: "L",
+    idPrefix: options.idPrefix ?? "L",
     home,
     platform,
     arch,

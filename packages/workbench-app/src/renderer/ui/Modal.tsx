@@ -32,7 +32,7 @@ export function Modal({
   children: ReactNode;
   /** A mockup-shaped header and placement, retaining the shared focus behavior. */
   header?: { icon: ReactNode; note: ReactNode };
-  /** A mockup's own dialog class, beside `dialog is-modal` (for example `fta`). */
+  /** A mockup's own dialog class (with `is-modal` of its own, as `is-modal set-dialog`, or beside `dialog is-modal` (for example `fta`). */
   className?: string;
   /** The id the mockup gives its corner Close button, when a script or test names it. */
   closeId?: string;
@@ -76,7 +76,7 @@ export function Modal({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a dialog traps focus */}
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is alertdialog or dialog, both support aria-modal */}
       <div
-        className={`${header ? "dialog is-modal" : "dialog modal"}${className ? ` ${className}` : ""}`}
+        className={`${header ? "dialog is-modal" : className?.includes("is-modal") ? "dialog" : "dialog modal"}${className ? ` ${className}` : ""}`}
         role={alert ? "alertdialog" : "dialog"}
         aria-modal="true"
         id={id}
