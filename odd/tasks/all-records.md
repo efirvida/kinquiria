@@ -27,7 +27,7 @@ Small, independent units; each can go to one worker.
 - [x] (2026-12-10: `secrets.spec.ts`, 4 of 4 in both themes; 31 specs tagged `@real`, listed and not run in this unit. No spec runs a real kernel: see A11.) A8 *(review)* UI tests: a test that no key reaches a trace or a screenshot; the suite tagged as real (compiler, kernel, package) is named and listed in ADR-0015.
 - [ ] A9 *(0066 list)* ADR-0031: structural parity and screenshots of Bibliometrics, which its Implementation line says are pending.
 - [ ] A11 A spec with a real Python kernel in the suite tagged `@real`: every notebook spec uses a fake kernel today (found by A8; ADR-0015).
-- [ ] A10 *(review)* Entries say "not enriched" until enrichment has run for them (ADR-0010). **Needs mockup** for where it is said.
+- [x] (2026-12-23; `library-enrichment.html` is an agent draft, not reviewed by the owner) A10 *(review)* Entries say "not enriched" until enrichment has run for them (ADR-0010).
 
 ## Phase B — The ledger on the screen
 
@@ -77,7 +77,7 @@ Much of the rest shows claims, checks and evidence, so this comes before C, D an
 ## Phase G — The literature
 
 - [ ] G1 *(review)* Measurement (ADR-0021): three published reviews chosen and frozen; recall with precision; extraction accuracy. First, because G5 and G6 show figures that come from it.
-- [ ] G2 *(review)* Enrichment on every entry, recording database, date and fields, never over a person's edit (ADR-0010 d.2); the live check of Unpaywall and Europe PMC, dated.
+- [~] (2026-12-23: a reference or a whole library is enriched by DOI, on the person's request, with database, date and fields recorded and a person's edit never replaced. Left: entries without a DOI, by their other identifiers and by title as a proposal; ORCID, affiliations and references; running by itself on every new entry; the live check of Unpaywall and Europe PMC) G2 *(review)* Enrichment on every entry, recording database, date and fields, never over a person's edit (ADR-0010 d.2); the live check of Unpaywall and Europe PMC, dated.
 - [ ] G3 *(review)* Precision of model-proposed keyword variants on a labelled sample of the owner's library (ADR-0011); the cited-keyword half of ADR-0038 d.5 and ADR-0039 d.6 *(0066 list)*.
 - [ ] G4 *(review)* Watching the literature and retractions (ADR-0020): "retraction last checked" per source, re-run of saved searches as a diff, proposals with the claims and passages that rest on the source. **Needs mockup.**
 - [ ] G5 *(review)* Systematic review (ADR-0019): Discover's judgment extended to the one screening record; protocol, conflicts, extraction cells, the derived flow. **Needs mockup.**

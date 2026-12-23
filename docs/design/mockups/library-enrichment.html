@@ -1,0 +1,750 @@
+<!doctype html>
+<!-- Agent draft, not reviewed by the owner (2026-12-18, ADR-0010 amendment 2026-12-10, units G2 and A10 of odd/tasks/all-records.md).
+     Built from library.html: the page, its CSS and its markup are the same; only what enrichment adds is new.
+     New: the toolbar button "Enrich references…" (#enr-open) and its dialog (#enr, the .fta dialog of Get full texts), and the
+     reference's Enrichment block in the dock, under Full text. States by hash:
+       (none) or #not-enriched  the reference no database has been asked about
+       #enriched                enriched from Crossref: the day and the fields it filled
+       #enriched-nothing        enriched, and the database held nothing the reference did not already state
+       #failed                  the last attempt failed: still not enriched, with the reason in words
+       #offline                 the request was refused (no network grant): nothing was asked, nothing recorded
+       #enrich-library, #enrich-library-done, #enrich-library-failed  the dialog running, finished, and refused for want of a network grant -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>thesis — Library — Kinquiria</title>
+<script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
+    </symbol>
+
+    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
+    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    <symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
+    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-orcid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" style="fill:currentColor;stroke:none"/><path d="M8.6 10.8v5.6M12 10.8h1.8a2.8 2.8 0 0 1 0 5.6H12z" style="stroke:var(--surface)"/><circle cx="8.6" cy="8" r=".4" style="fill:var(--surface);stroke:var(--surface)"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5"/></symbol>
+    <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M6 20v-5M12 20V6M18 20v-9"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 4.5a1 1 0 0 1 1-1h6.6a1 1 0 0 1 .7.3l8.4 8.4a1 1 0 0 1 0 1.4l-6.6 6.6a1 1 0 0 1-1.4 0L3.8 11.8a1 1 0 0 1-.3-.7z"/><circle cx="8" cy="8" r="1.3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.2-7a1.5 1.5 0 0 1 1.4-1h8.8a1.5 1.5 0 0 1 1.4 1L20 13v4.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 13h4.5l1 2.5h5l1-2.5H20"/></symbol>
+    <symbol id="i-list-tree" viewBox="0 0 24 24"><path d="M4 5h4M4 5v10a2 2 0 0 0 2 2h2M4 10h4M11 5h9M11 10h9M11 17h9"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2 5.6-5.6 2 2-5.6z"/></symbol>
+    <symbol id="i-scatter" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2"/><circle cx="17.5" cy="6" r="1.5"/><circle cx="14" cy="16" r="3"/><circle cx="5.5" cy="18" r="1.3"/><path d="M7.8 7.6l4.4 6.4M15.6 7.3l-1 5.6M6.7 17.5l4.3-.9"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end">
+      <div class="theme-select"></div>
+    </div>
+  </header>
+
+  <div class="workbench">
+
+    <nav class="activitybar" aria-label="Activities">
+      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
+      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
+      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
+      <a class="act" href="library.html" aria-label="Library" title="Library" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
+      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
+      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
+      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
+      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
+      <span class="spacer"></span>
+      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
+    </nav>
+
+    <aside class="sidepanel" aria-label="Library side panel" data-current="references"></aside>
+    <script src="library-sidepanel.js"></script>
+
+    <main class="main literature-main" aria-label="Library">
+            <nav class="tabbar library-views" role="tablist" aria-label="Library views">
+        <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="true" tabindex="0" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
+        <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
+        <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
+        <a class="tab" role="tab" id="tab-import" href="folder-import.html" aria-label="Import" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import</a>
+      </nav>
+
+      <div class="toolbar" role="toolbar" aria-label="Library filters">
+        <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Filter all libraries in the path" aria-label="Filter all libraries in the path"></div>
+        <button class="chip chip-selected" type="button"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>2015–2026 <svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>Has attachments</button>
+        <button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Searchable: abstract only</button>
+        <button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Has claims</button>
+        <span class="grow"></span>
+        <span class="meta tnum" title="8 of 1,296 shown">8 of 1,296</span>
+        <button class="btn btn-sm btn-ghost btn-icon" type="button" aria-label="Sort: year" title="Sort: year"><svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button>
+        <button class="btn btn-sm btn-ghost btn-icon" type="button" id="fta-open" aria-haspopup="dialog" aria-label="Get full texts…" title="Get full texts: look for the full text of every reference that has none"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
+        <button class="btn btn-sm btn-ghost btn-icon" type="button" id="enr-open" aria-haspopup="dialog" aria-label="Enrich references…" title="Enrich references: ask the databases for what every reference lacks"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </div>
+
+      <div class="table-scroll" role="region" aria-label="References" tabindex="0">
+        <table class="table" role="grid" aria-label="References in All libraries in the path">
+          <colgroup><col><col style="width:112px"><col style="width:96px"><col style="width:48px"><col style="width:92px"><col style="width:62px"><col style="width:44px"><col style="width:112px"><col style="width:52px"></colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Title</th>
+              <th scope="col">Library</th>
+              <th scope="col">First author</th>
+              <th scope="col" class="r">Year</th>
+              <th scope="col">Venue</th>
+              <th scope="col" class="r">Cited by</th>
+              <th scope="col" class="r" aria-label="Attachments" title="Attachments"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg></th>
+              <th scope="col">Searchable</th>
+              <th scope="col" class="r">Claims</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="cell-title" data-work-kind="article" title="Surrogate-assisted calibration of damage laws from full-field displacement data">Surrogate-assisted calibration of damage laws from full-field data</td>
+              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
+              <td>Castellanos et al.</td><td class="r">2024</td><td title="Computer Methods in Applied Mechanics and Engineering">Comput. Methods Appl. M.</td><td class="r">5</td>
+              <td></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td><td class="r faint">—</td>
+            </tr>
+            <tr>
+              <td class="cell-title" data-work-kind="article" title="Probabilistic fatigue life of scarf repairs with sparse coupon data">Probabilistic fatigue life of scarf repairs with sparse coupon data</td>
+              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
+              <td>Duarte et al.</td><td class="r">2023</td><td title="Engineering Fracture Mechanics">Eng. Fract. Mech.</td><td class="r">12</td>
+              <td class="r"><span class="att" title="2 attachments: PDF, XML" role="img" aria-label="2 attachments: PDF, XML"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>2</span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">1</td>
+            </tr>
+            <tr>
+              <td class="cell-title" data-work-kind="article" title="Digital image correlation of crack tip fields in single-lap joints">Digital image correlation of crack tip fields in single-lap joints</td>
+              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
+              <td>Lindqvist et al.</td><td class="r">2022</td><td title="Experimental Mechanics">Exp. Mech.</td><td class="r">34</td>
+              <td class="r"><span class="att" title="1 attachment: PDF" role="img" aria-label="1 attachment: PDF"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>1</span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">2</td>
+            </tr>
+            <tr>
+              <td class="cell-title" data-work-kind="article" title="Cohesive-zone calibration for mixed-mode fatigue delamination in bonded composite joints">Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints</td>
+              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
+              <td>Whitfield et al.</td><td class="r">2021</td><td title="International Journal of Fatigue">Int. J. Fatigue</td><td class="r">87</td>
+              <td class="r"><span class="att" title="1 attachment: PDF" role="img" aria-label="1 attachment: PDF"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>1</span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">4</td>
+            </tr>
+            <tr>
+              <td class="cell-title" data-work-kind="book" title="Mesh sensitivity of cohesive elements in explicit finite element fatigue simulation">Mesh sensitivity of cohesive elements in explicit FE fatigue simulation</td>
+              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
+              <td>Nakamura et al.</td><td class="r">2020</td><td title="Finite Elements in Analysis and Design">Finite Elem. Anal. Des.</td><td class="r">58</td>
+              <td></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td><td class="r faint">—</td>
+            </tr>
+            <tr aria-selected="true">
+              <td data-work-kind="article"><div class="cell-lead"><span class="cell-title" title="A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</span><span class="chip typed-chip chip-icon" role="img" aria-label="Typed by you" title="Typed by you: the DOI was not looked up."><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></span></div></td>
+              <td><span class="chip lib-chip" data-library="thesis" title="thesis">thesis</span></td>
+              <td>Okonkwo et al.</td><td class="r">2019</td><td title="Composite Structures">Compos. Struct.</td><td class="r">143</td>
+              <td class="r"><span class="att" title="1 attachment: PDF" role="img" aria-label="1 attachment: PDF"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>1</span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">3</td>
+            </tr>
+            <tr>
+              <td class="cell-title" data-work-kind="preprint" title="Rainflow counting versus cycle-block approaches for variable-amplitude joint tests">Rainflow counting versus cycle-block approaches for variable-amplitude joint tests</td>
+              <td><span class="chip lib-chip" data-library="thesis" title="thesis">thesis</span></td>
+              <td>Haverkamp et al.</td><td class="r">2018</td><td title="Fatigue and Fracture of Engineering Materials and Structures">Fatigue Fract. Eng. M.</td><td class="r">96</td>
+              <td class="r"><span class="att" title="1 attachment: PDF" role="img" aria-label="1 attachment: PDF"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>1</span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">2</td>
+            </tr>
+            <tr>
+              <td class="cell-title" data-work-kind="book" title="Environmental ageing and bond-line fatigue: a review of test standards">Environmental ageing and bond-line fatigue: a review of test standards</td>
+              <td><span class="chip lib-chip" data-library="thesis" title="thesis">thesis</span></td>
+              <td>Moreau et al.</td><td class="r">2017</td><td title="Journal of Adhesion Science and Technology">J. Adhes. Sci. Technol.</td><td class="r">211</td>
+              <td></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td><td class="r faint">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+<div class="scrim" id="enr-scrim" hidden></div>
+<div class="dialog is-modal fta" id="enr" role="dialog" aria-modal="true" aria-labelledby="enr-title" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <div class="dialog-head">
+    <svg class="i i-lg" aria-hidden="true"><use href="#i-refresh"/></svg>
+    <div>
+      <h2 class="dialog-title" id="enr-title">Enrich references in All libraries in the path</h2>
+      <p class="dialog-note">Asks the databases, Crossref first and then OpenAlex, for what each reference lacks: abstract, venue, volume, pages, publisher and identifiers. It fills only what is missing. A field you typed or cleared is never replaced.</p>
+    </div>
+  </div>
+  <p class="precount"><span><b>31</b> references are not enriched</span><span><b>29</b> can be looked up by DOI</span><span><b>2</b> have no DOI and are skipped</span></p>
+  <div class="fta-run" id="enr-run">
+    <div class="prog-top"><b>Reference 12 of 29</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Running in the background</span><span class="meta">41 %</span></div>
+    <span class="progress" role="progressbar" aria-label="Enriching references" aria-valuemin="0" aria-valuemax="29" aria-valuenow="12" aria-valuetext="Reference 12 of 29"><span style="width:41%"></span></span>
+    <p class="current-file"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Looking up</span><code>thesis:S-0017</code></p>
+    <dl class="counts" aria-label="Running counts">
+      <div><dt><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Enriched</span></dt><dd>9</dd></div>
+      <div><dt><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Nothing to add</span></dt><dd>1</dd></div>
+      <div><dt><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Not found</span></dt><dd>1</dd></div>
+      <div><dt><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span></dt><dd>1</dd></div>
+    </dl>
+  </div>
+  <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>References are looked up one after another. Closing this window keeps it running; the task lives in the server. <b>Cancel</b> stops after the reference in progress; what was recorded stays. Running it again skips what is already enriched.</span></p>
+  <div class="dialog-actions">
+    <button class="btn" type="button" id="enr-cancel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Cancel</button>
+  </div>
+</div>
+    </main>
+
+    <aside class="dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-reference" aria-controls="panel-reference"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Reference</button>
+        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review</button>
+        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-reference" aria-labelledby="tab-reference">
+        <div class="dock-scroll ref-scroll">
+
+          <section class="ref-sec" aria-labelledby="ref-title">
+            <div class="ref-kind">
+              <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Journal article</span>
+              <span class="meta">Added 2025-03-14</span>
+              <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy citation" title="Copy citation"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg></button>
+            </div>
+            <h2 class="ref-title" id="ref-title">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</h2>
+
+            <div class="authors" role="list" aria-label="Authors">
+              <span class="author" role="listitem" tabindex="0" aria-describedby="tip-a1">C. Okonkwo<svg class="i orcid" role="img" aria-label="ORCID known"><use href="#i-orcid"/></svg><span class="tip" role="tooltip" id="tip-a1"><b>Chidi Okonkwo</b> · Composites Group, Department of Mechanical Engineering, University of Westbrook<span class="orcid-id">ORCID 0000-0002-4417-0839</span></span></span>
+              <span class="author" role="listitem" tabindex="0" aria-describedby="tip-a2">M. Selvaggi<svg class="i orcid" role="img" aria-label="ORCID known"><use href="#i-orcid"/></svg><span class="tip" role="tooltip" id="tip-a2"><b>Marta Selvaggi</b> · Structural Testing Laboratory, Politecnico di Valdera<span class="orcid-id">ORCID 0000-0001-7753-2216</span></span></span>
+              <span class="author" role="listitem" tabindex="0" aria-describedby="tip-a3">J. Reuter<span class="tip" role="tooltip" id="tip-a3"><b>Jonas Reuter</b> · Institute of Lightweight Structures, Technische Hochschule Nordmark<span class="orcid-id">No ORCID on record</span></span></span>
+              <span class="author" role="listitem" tabindex="0" aria-describedby="tip-a4">P. Raman<svg class="i orcid" role="img" aria-label="ORCID known"><use href="#i-orcid"/></svg><span class="tip" role="tooltip" id="tip-a4"><b>Priya Raman</b> · Composites Group, Department of Mechanical Engineering, University of Westbrook<span class="orcid-id">ORCID 0000-0003-0958-6142</span></span></span>
+              <span class="author" role="listitem" tabindex="0" aria-describedby="tip-a5">H. Aalto<svg class="i orcid" role="img" aria-label="ORCID known"><use href="#i-orcid"/></svg><span class="tip" role="tooltip" id="tip-a5"><b>Henrik Aalto</b> · Wind Energy Research Centre, Northern Coast University<span class="orcid-id">ORCID 0000-0002-9310-5578</span></span></span>
+            </div>
+
+            <dl class="ref-dl">
+              <dt>Venue</dt><dd><span class="trunc">Composite Structures</span></dd>
+              <dt>Year</dt><dd class="tnum">2019 · Vol. 218 · pp. 14–27</dd>
+              <dt>DOI</dt><dd><span class="id" title="10.1016/j.compstruct.2019.04.071">10.1016/j.compstruct.2019.04.071</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy DOI" title="Copy DOI"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="chip typed-chip"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Typed by you</span></dd>
+              <dt>Other IDs</dt><dd><span class="muted">OpenAlex</span><span class="id">W2912345678</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy OpenAlex id" title="Copy OpenAlex id"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="muted">· arXiv</span><span class="faint">none</span></dd>
+              <dt>Cited by</dt>
+              <dd class="tnum"><span class="trunc"><b>143</b> · OpenAlex · 2026-10-24</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Refresh citation counts" title="Refresh citation counts" style="margin-left:auto"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button></dd>
+            </dl>
+            <p class="note-caption">Typed by you on 2026-10-31. Nothing was looked up.</p>
+          </section>
+
+          <section class="ref-sec" aria-labelledby="abs-label">
+            <h3 class="ref-label" id="abs-label">Abstract</h3>
+            <p class="abstract is-clamped" id="abstract-text">Glass-fibre adhesive joints in wind-turbine blades see variable-amplitude loading that constant-amplitude S–N data do not capture. We propose a stiffness-degradation model in which the joint compliance grows with a damage variable driven by the load-block spectrum, and calibrate it on 54 single-lap coupons tested under three spectrum shapes. Predicted residual stiffness agrees with measurement within 8 % up to 70 % of the fatigue life, and the model reduces the scatter of life predictions compared with linear damage accumulation. We discuss the limits of the calibration for thicker bond lines and for environmental conditioning.</p>
+            <button class="btn btn-ghost btn-sm abstract-more" type="button" aria-expanded="false" aria-controls="abstract-text">Show more<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <ul class="keywords kw-pick" id="kw-list" aria-label="Keywords">
+              <li><span class="chip chip-selected" title="In the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>fatigue</span></li>
+              <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>adhesive joints</button></li>
+              <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>stiffness degradation</button></li>
+              <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>spectrum loading</button></li>
+              <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>glass fibre</button></li>
+            </ul>
+            <div class="kw-foot"><button class="btn btn-sm btn-primary" type="button" id="kw-add" disabled>Add to project keywords</button><span class="meta">Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.</span></div>
+          </section>
+
+          <section class="ref-sec" aria-labelledby="ft-label">
+            <div class="ref-block">
+              <div class="ref-block-head">
+                <h3 class="name" id="ft-label">Full text</h3>
+                <span class="ft-chips" id="ft-chips"><span class="chip" id="ft-chip"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>PDF attached</span></span>
+              </div>
+              <div class="ref-block-meta" id="ft-meta">
+                <span class="hash" title="sha256 3f9a1c4e7b20d85a96c1f0e43b7a2d18c5e60f9b1d34a7e8c2b05f6d9e07d21a">sha256 3f9a1c4e…7d21</span>
+                <span>2.4 MB · 14 pages</span>
+              </div>
+              <div class="ref-block-actions" id="ft-actions">
+                <a class="btn btn-primary" href="reader.html" title="Opens in the reader inside the app"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Open PDF</a>
+                <span class="meta">Opens in the reader, in this window</span>
+                <span class="row-break"></span>
+                <button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open DOI in browser</button>
+                <button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Replace file…</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="ref-sec" aria-labelledby="enr-label">
+            <div class="ref-block">
+              <div class="ref-block-head">
+                <h3 class="name" id="enr-label">Enrichment</h3>
+                <span class="ft-chips" id="enr-chips"><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Not enriched</span></span>
+              </div>
+              <div class="ref-block-meta" id="enr-meta">
+                <span>No database has been asked about this reference. A missing abstract, venue or identifier here is unknown, not absent.</span>
+              </div>
+              <div class="ref-block-actions">
+                <button class="btn btn-ghost btn-sm" type="button" id="enr-one"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Enrich this reference</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="ref-sec" aria-labelledby="notes-label">
+            <div class="ref-label">
+              <h3 id="notes-label" style="font:inherit">Notes on this reference</h3><span class="count">3</span>
+              <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New note</button>
+            </div>
+            <ul class="note-list">
+              <li class="note-row"><svg class="i" role="img" aria-label="Your note"><use href="#i-pencil"/></svg><span class="loc">p. 3 · §3.2</span><span class="text">Stiffness loss is fitted per load block, not per cycle</span></li>
+              <li class="note-row"><svg class="i" role="img" aria-label="Your note"><use href="#i-pencil"/></svg><span class="loc">p. 7 · Fig. 5</span><span class="text">Glass/epoxy coupons only, R = 0.1 throughout</span></li>
+              <li class="note-row"><svg class="i ico-agent" role="img" aria-label="Written by the agent"><use href="#i-sparkle"/></svg><span class="loc">p. 9 · §5</span><span class="text">Does the block-loading assumption hold for our spectrum?</span></li>
+            </ul>
+            <p class="note-caption">Project notes: also shown in maps and search, and available to the agent.</p>
+          </section>
+
+          <section class="ref-sec" aria-labelledby="used-label">
+            <h3 class="ref-label" id="used-label">Used in</h3>
+            <dl class="ref-dl is-wide" style="margin-top:2px">
+              <dt>Claims · 2</dt>
+              <dd style="gap:6px">
+                <button class="claim-chip" type="button" aria-label="Claim C-004. Locator: supported. Semantic support: supported. Execution: inconclusive. Method: not run." title="C-004 · locator supported · semantic supported · execution inconclusive · method not run">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button>
+                <button class="claim-chip" type="button" aria-label="Claim C-011. Locator: supported. Semantic support: inconclusive. Execution: not run. Method: not run." title="C-011 · locator supported · semantic support inconclusive · execution not run · method not run">C-011 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span></span></button>
+              </dd>
+              <dt>Maps · 1</dt><dd><button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg>Fatigue models</button></dd>
+              <dt>Manuscripts · 1</dt><dd><button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>main.tex</button></dd>
+            </dl>
+          </section>
+        </div>
+
+        <div class="dock-foot">
+          <button class="btn btn-sm" type="button" id="ref-edit" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit metadata</button>
+          <span class="menu-anchor" id="ref-remove-anchor"></span>
+          <button class="btn btn-ghost btn-ask" type="button" title="Starts an agent task with this reference as context"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent about this</button>
+        </div>
+      </div>
+
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
+        <div class="dock-head">
+          <h2>Literature scan</h2>
+          <span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Working</span>
+          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+        </div>
+
+        <div class="dock-scroll">
+          <!-- User -->
+          <div class="msg msg-user">
+            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:42</span></div>
+            <div class="msg-body"><p>Find recent work on cohesive-zone models for fatigue of bonded joints and add the strongest candidates to the thesis library.</p></div>
+          </div>
+
+          <!-- Agent, in progress -->
+          <div class="msg msg-agent">
+            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:42</span></div>
+            <div class="msg-body"><p>I will search OpenAlex from 2019 onwards, then screen the results against your inclusion notes: bonded joints, fatigue, experimental data or a validated model.</p></div>
+
+            <details class="trace">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-search"/></svg><span class="trunc"><code>discovery_search</code> · OpenAlex · <span class="tnum">48 results</span></span><span class="end tnum">0.9 s</span></summary>
+              <div class="detail">Query: cohesive zone AND fatigue AND (adhesive OR bonded), from 2019. Sorted by relevance.</div>
+            </details>
+
+            <details class="trace">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc"><code>library_retrieve</code> · <span class="tnum">9 hits</span> · <span class="tnum">3 sources</span></span><span class="end tnum">0.1 s</span></summary>
+              <div class="detail">Lexical search (SQLite FTS5) over the thesis library and the ledger: <code>cohesive zone AND fatigue</code>. 9 passages from 3 sources, ranked by relevance.</div>
+            </details>
+            <p class="trace-note is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>degraded: 12 of 214 sources are abstract-only</p>
+
+            <details class="trace is-subagent">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-bot"/></svg><span class="trunc">Literature search · background · <span class="tnum">0:41</span></span><span class="end"><svg class="i i-sm" aria-hidden="true"><use href="#i-clock"/></svg>running</span></summary>
+              <div class="detail">Checking which of the 48 results cite items already in the library.</div>
+            </details>
+
+            <div class="msg-body"><p>48 results screened, 3 meet the criteria and none is in the library yet. I have prepared the import below and will start the full-text check once you confirm<span class="caret" aria-hidden="true"></span></p></div>
+          </div>
+
+          <!-- Confirmation: a person's decision, teal -->
+          <section class="dialog" role="group" aria-labelledby="confirm-title">
+            <div class="dialog-head">
+              <svg class="i i-lg" aria-hidden="true"><use href="#i-check-circle"/></svg>
+              <div>
+                <h3 class="dialog-title" id="confirm-title">Import 3 candidates into Library ‘thesis’?</h3>
+                <p class="dialog-note">Needs your confirmation. Imported records start as unverified and nothing is cited yet.</p>
+              </div>
+            </div>
+            <ul class="dialog-list">
+              <li><span class="trunc">Rate-dependent cohesive law for adhesive fatigue crack growth</span><span class="year">2024</span></li>
+              <li><span class="trunc">Mode-mixity effects on fatigue delamination in bonded laminates</span><span class="year">2022</span></li>
+              <li><span class="trunc">Cohesive-zone calibration under spectrum loading in joints</span><span class="year">2023</span></li>
+            </ul>
+            <div class="dialog-actions">
+              <button class="btn" type="button">Cancel</button>
+              <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Confirm</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="composer">
+          <div class="composer-box">
+            <label class="sr-only" for="prompt">Message the agent</label>
+            <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a file, claim or reference."></textarea>
+            <div class="composer-bar">
+              <label class="sr-only" for="model">Model</label>
+              <select class="select" id="model"><option>Sonnet 5.5</option><option>Opus 5.5</option><option>Fable 5.1</option><option>Haiku 5.5</option></select>
+              <label class="sr-only" for="thinking">Thinking level</label>
+              <select class="select" id="thinking"><option>Thinking: off</option><option>Thinking: low</option><option selected>Thinking: medium</option><option>Thinking: high</option></select>
+              <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+            </div>
+          </div>
+          <p class="composer-hint">Enter to send · Shift+Enter for a new line</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div>
+      <button class="sb-item" type="button" title="Library thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis · 214 records</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Records without a publication year are left out of the year chart"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>12 without year</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
+    </div>
+    <div>
+      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
+    </div>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" integrity="sha384-pPi0zxBAoDu6+JXW/C68UZLvBUUtU+7zonhif43rqj7pxsGyqyqzcian2Rj37Rss" crossorigin="anonymous"></script>
+<script src="viz.js"></script>
+<div class="scrim" id="fta-scrim" hidden></div>
+<div class="dialog is-modal fta" id="fta" role="dialog" aria-modal="true" aria-labelledby="fta-title" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <div class="dialog-head">
+    <svg class="i i-lg" aria-hidden="true"><use href="#i-download"/></svg>
+    <div>
+      <h2 class="dialog-title" id="fta-title">Get full texts for thesis</h2>
+      <p class="dialog-note">Looks for every reference without a full text: open-access copies, the publisher’s own page, and what your network can already open. It never goes around a paywall or a robot check.</p>
+    </div>
+  </div>
+  <p class="precount"><span><b>31</b> references have no full text</span><span><b>29</b> can be looked up by DOI or arXiv id</span><span><b>2</b> have no identifier and are skipped</span></p>
+  <div class="fta-run" id="fta-run">
+    <div class="prog-top"><b>Reference 12 of 29</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Running in the background</span><span class="meta">41 %</span></div>
+    <span class="progress" role="progressbar" aria-label="Getting full texts" aria-valuemin="0" aria-valuemax="29" aria-valuenow="12" aria-valuetext="Reference 12 of 29"><span style="width:41%"></span></span>
+    <p class="current-file"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Looking up</span><code>thesis:S-0017</code><span class="meta">and 3 more at the same time</span></p>
+    <dl class="counts" aria-label="Running counts">
+      <div><dt><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Stored</span></dt><dd>5</dd></div>
+      <div><dt><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>No open copy</span></dt><dd>4</dd></div>
+      <div><dt><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Open it yourself</span></dt><dd>2</dd></div>
+      <div><dt><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span></dt><dd>1</dd></div>
+    </dl>
+  </div>
+  <div class="fta-yours">
+    <h3 class="fta-sub" id="fta-yours-title">Open these yourself <span class="count">2</span></h3>
+    <p class="meta">Their sites asked for a robot check or a sign-in. Open the page in your browser; if it gives you the PDF, attach the file here.</p>
+    <ul class="dialog-list" aria-labelledby="fta-yours-title">
+      <li><span class="fta-ref"><code>thesis:S-0017</code><span class="fta-t">Modeling, Validation, and Control of the IEA-15 MW Reference Turbine</span></span><span class="meta">Robot check</span><span class="fta-acts"><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open in browser</button><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Attach a file…</button></span></li>
+      <li><span class="fta-ref"><code>thesis:S-0013</code><span class="fta-t">Multi-Objective Laminate Stacking Sequence Optimization</span></span><span class="meta">Sign-in page</span><span class="fta-acts"><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open in browser</button><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Attach a file…</button></span></li>
+    </ul>
+  </div>
+  <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Several references are looked up at once, never more than two at the same site. Closing this window keeps it running; the task lives in the server. <b>Cancel</b> stops after the references in progress; what was stored stays. Running it again skips what already has a full text.</span></p>
+  <div class="dialog-actions">
+    <button class="btn" type="button" id="fta-cancel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Cancel</button>
+  </div>
+</div>
+
+
+<script>
+/* Mockup only: switch dock tabs and expand the abstract. */
+(function () {
+  SharedUI.dockTabs();
+  /* Keywords: chips are chosen one by one, then added to the project's keywords together. */
+  var kwList = document.getElementById('kw-list'), kwAdd = document.getElementById('kw-add');
+  kwList.addEventListener('click', function (event) {
+    var chip = event.target.closest('button.chip');
+    if (!chip) return;
+    chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    var n = kwList.querySelectorAll('button.chip[aria-pressed="true"]').length;
+    kwAdd.disabled = n === 0;
+    kwAdd.textContent = n === 0 ? 'Add to project keywords' : 'Add ' + n + ' to project keywords';
+  });
+  kwAdd.addEventListener('click', function () {
+    kwList.querySelectorAll('button.chip[aria-pressed="true"]').forEach(function (chip) {
+      var li = chip.closest('li'), text = chip.textContent.trim();
+      li.innerHTML = '<span class="chip chip-selected" title="In the project\u2019s keywords"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>' + text + '</span>';
+    });
+    kwAdd.disabled = true; kwAdd.textContent = 'Add to project keywords';
+  });
+  var more = document.querySelector('.abstract-more');
+  if (more) more.addEventListener('click', function () {
+    var open = more.getAttribute('aria-expanded') === 'true';
+    document.getElementById(more.getAttribute('aria-controls')).classList.toggle('is-clamped', open);
+    more.setAttribute('aria-expanded', open ? 'false' : 'true');
+    more.firstChild.nodeValue = open ? 'Show more' : 'Show less';
+  });
+  /* Get full texts…: the dialog opens over the table. #get-full-texts opens it on load; #get-full-texts-done shows it finished. */
+  var fta = document.getElementById('fta');
+  var ftaScrim = document.getElementById('fta-scrim');
+  var ftaDialog = SharedUI.modal({ root: fta, layers: [fta, ftaScrim], initial: fta.querySelector('.dialog-close') });
+  document.getElementById('fta-open').addEventListener('click', function () { ftaDialog.open(); });
+  fta.querySelector('.dialog-close').addEventListener('click', ftaDialog.close);
+  document.getElementById('fta-cancel').addEventListener('click', ftaDialog.close);
+  if (location.hash.indexOf('#get-full-texts') === 0) ftaDialog.open();
+  /* #get-full-texts-waiting: a site asked for a check; the person passes it in the window the app opened. */
+  if (location.hash === '#get-full-texts-waiting') {
+    fta.querySelector('.counts').insertAdjacentHTML('beforebegin',
+      '<div class="notice is-warn fta-wait" role="status"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>' +
+      '<div><p><b>Waiting for you.</b> <code>onlinelibrary.wiley.com</code> asks you to confirm you are not a robot. Pass the check in the window that opened; its 6 references wait and then go on by themselves. References on other sites keep going. 1 more site waits for its turn.</p>' +
+      '<button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Skip this site</button></div></div>');
+  }
+  /* #get-full-texts-cancelled and #get-full-texts-failed: the pass stopped; a failure says why. */
+  if (location.hash === '#get-full-texts-cancelled' || location.hash === '#get-full-texts-failed') {
+    var failed = location.hash === '#get-full-texts-failed';
+    fta.querySelector('.prog-top').innerHTML = failed
+      ? '<b>0 of 29 done</b><span class="st st-sm is-error meta"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span><span class="meta">0 %</span>'
+      : '<b>12 of 29 done</b><span class="st st-sm is-off meta"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Cancelled</span><span class="meta">41 %</span>';
+    fta.querySelector('.current-file').hidden = true;
+    document.getElementById('fta-cancel').hidden = true;
+    if (failed) {
+      fta.querySelector('.progress').firstChild.style.width = '0%';
+      fta.querySelector('.counts').insertAdjacentHTML('beforebegin', '<p class="notice is-error" role="alert"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>This build cannot reach the network, so nothing was looked up.</p>');
+      fta.querySelectorAll('.counts dd').forEach(function (dd) { dd.textContent = '0'; });
+      fta.querySelector('.fta-yours').hidden = true;
+    }
+  }
+  if (location.hash === '#get-full-texts-done') {
+    var top = fta.querySelector('.prog-top');
+    top.innerHTML = '<b>29 of 29 done</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Finished</span><span class="meta">100 %</span>';
+    var bar = fta.querySelector('.progress');
+    bar.setAttribute('aria-valuenow', '29'); bar.setAttribute('aria-valuetext', 'Reference 29 of 29'); bar.firstChild.style.width = '100%';
+    fta.querySelector('.current-file').hidden = true;
+    var dds = fta.querySelectorAll('.counts dd'); dds[0].textContent = '14'; dds[1].textContent = '9'; dds[2].textContent = '5'; dds[3].textContent = '1';
+    fta.querySelector('.fta-yours .count').textContent = '5';
+    document.getElementById('fta-cancel').hidden = true;
+  }
+  /* Enrichment: the dialog of "Enrich references…" and the states of the reference's Enrichment block (agent draft). */
+  var enr = document.getElementById('enr');
+  var enrDialog = SharedUI.modal({ root: enr, layers: [enr, document.getElementById('enr-scrim')], initial: enr.querySelector('.dialog-close') });
+  document.getElementById('enr-open').addEventListener('click', function () { enrDialog.open(); });
+  enr.querySelector('.dialog-close').addEventListener('click', enrDialog.close);
+  document.getElementById('enr-cancel').addEventListener('click', enrDialog.close);
+  var enrState = function (chip, meta) {
+    document.getElementById('enr-chips').innerHTML = chip;
+    document.getElementById('enr-meta').innerHTML = meta;
+  };
+  if (location.hash === '#enriched')
+    enrState('<span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Enriched</span>',
+      '<span>From Crossref on 2026-12-18</span><span>Filled: pages, publisher, volume</span>');
+  if (location.hash === '#enriched-nothing')
+    enrState('<span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Enriched</span>',
+      '<span>From Crossref on 2026-12-18</span><span>Filled: nothing, the reference already stated what the database held</span>');
+  if (location.hash === '#offline')
+    enrState('<span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Not enriched</span>',
+      '<span role="alert">this build has no network grant; online lookup is unavailable</span>');
+  if (location.hash === '#failed')
+    enrState('<span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Not enriched</span>',
+      '<span>The attempt of 2026-12-18 failed: a database could not be reached (Crossref: HTTP 503; OpenAlex: HTTP 503). Nothing was filled.</span>');
+  if (location.hash.indexOf('#enrich-library') === 0) enrDialog.open();
+  if (location.hash === '#enrich-library-done') {
+    enr.querySelector('.prog-top').innerHTML = '<b>29 of 29 done</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Finished</span><span class="meta">100 %</span>';
+    var enrBar = enr.querySelector('.progress');
+    enrBar.setAttribute('aria-valuenow', '29'); enrBar.setAttribute('aria-valuetext', 'Reference 29 of 29'); enrBar.firstChild.style.width = '100%';
+    enr.querySelector('.current-file').hidden = true;
+    var enrCounts = enr.querySelectorAll('.counts dd'); enrCounts[0].textContent = '22'; enrCounts[1].textContent = '3'; enrCounts[2].textContent = '2'; enrCounts[3].textContent = '2';
+    document.getElementById('enr-cancel').hidden = true;
+  }
+  if (location.hash === '#enrich-library-failed') {
+    enr.querySelector('.prog-top').innerHTML = '<b>0 of 29 done</b><span class="st st-sm is-error meta"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span><span class="meta">0 %</span>';
+    enr.querySelector('.progress').firstChild.style.width = '0%';
+    enr.querySelector('.current-file').hidden = true;
+    document.getElementById('enr-cancel').hidden = true;
+    enr.querySelector('.counts').insertAdjacentHTML('beforebegin', '<p class="notice is-error" role="alert"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>This build cannot reach the network, so nothing was looked up.</p>');
+    enr.querySelectorAll('.counts dd').forEach(function (dd) { dd.textContent = '0'; });
+  }
+  /* #two-files shows a reference with a PDF and the publisher's XML: one chip per attached file. */
+  if (location.hash === '#two-files') {
+    document.getElementById('ft-chips').insertAdjacentHTML('beforeend', '<span class="chip"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>XML attached</span>');
+  }
+  /* #no-fulltext shows a reference with no PDF: the open-access lookup replaces Open PDF. */
+  if (location.hash === '#no-fulltext') {
+    var chip = document.getElementById('ft-chip');
+    chip.lastChild.nodeValue = 'No PDF attached';
+    chip.querySelector('svg').remove();
+    document.getElementById('ft-meta').hidden = true;
+    document.getElementById('ft-actions').innerHTML =
+      '<button class="btn btn-primary" type="button" title="Looks only in open-access locations: it never goes around a paywall"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Get open full text</button>' +
+      '<span class="meta">Open-access copies only</span>' +
+      '<span class="row-break"></span>' +
+      '<button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open DOI in browser</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Attach a file…</button>';
+  }
+})();
+</script>
+<script>
+/* ADR-0013: one project-path view or one selected path library; never open library tabs. */
+(function () {
+  var tree = document.querySelector('[role="tree"][aria-label="Libraries and collections"]');
+  if (!tree) return;
+  var items = Array.prototype.slice.call(tree.querySelectorAll('[role="treeitem"][data-scope]'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.table-scroll tbody tr'));
+  var filter = document.querySelector('.toolbar input[type="search"]');
+  var count = document.querySelector('.toolbar .tnum');
+  var table = document.querySelector('.table-scroll table');
+  var params = new URLSearchParams(location.search);
+  var scope = params.get('library') || 'all';
+  var workKind = params.get('workKind') || '';
+  if (!items.some(function (item) { return item.dataset.scope === scope && (item.dataset.workKind || '') === workKind; })) { scope = 'all'; workKind = ''; }
+  function apply() {
+    var current = items.find(function (item) { return item.dataset.scope === scope && (item.dataset.workKind || '') === workKind; });
+    var query = filter.value.trim().toLowerCase();
+    var visible = 0;
+    rows.forEach(function (row) {
+      var library = row.querySelector('.lib-chip').dataset.library;
+      var type = row.querySelector('[data-work-kind]').dataset.workKind;
+      var show = (scope === 'all' || library === scope) && (!workKind || type === workKind) && row.innerText.toLowerCase().includes(query);
+      row.hidden = !show;
+      if (show) visible += 1;
+    });
+    items.forEach(function (item) {
+      var selected = item.dataset.scope === scope && (item.dataset.workKind || '') === workKind;
+      if (item.dataset.workKind) item.hidden = item.dataset.scope !== scope;
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;
+      if (item.dataset.scope !== 'all' && !item.dataset.workKind) {
+        var expanded = item.dataset.scope === scope;
+        item.setAttribute('aria-expanded', String(expanded));
+        item.querySelector('.twisty use').setAttribute('href', expanded ? '#i-chevron-down' : '#i-chevron-right');
+      }
+    });
+    var parent = items.find(function (item) { return item.dataset.scope === scope && !item.dataset.workKind; });
+    var label = scope === 'all' ? 'All libraries in the path' : parent.querySelector('.label').textContent.trim();
+    var total = Number(current.dataset.total);
+    table.setAttribute('aria-label', 'References in ' + label);
+    filter.setAttribute('aria-label', scope === 'all' ? 'Filter all libraries in the path' : 'Filter this library');
+    filter.placeholder = filter.getAttribute('aria-label');
+    count.textContent = visible + ' of ' + total.toLocaleString();
+    count.title = visible + ' of ' + total.toLocaleString() + ' shown';
+  }
+  items.forEach(function (item) {
+    item.addEventListener('click', function () { scope = item.dataset.scope; workKind = item.dataset.workKind || ''; apply(); });
+    item.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault(); scope = item.dataset.scope; workKind = item.dataset.workKind || ''; apply(); return;
+      }
+      var visibleItems = items.filter(function (entry) { return !entry.hidden; });
+      var index = visibleItems.indexOf(item), next = null;
+      if (event.key === 'ArrowDown') next = Math.min(visibleItems.length - 1, index + 1);
+      else if (event.key === 'ArrowUp') next = Math.max(0, index - 1);
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = visibleItems.length - 1;
+      if (next !== null) {
+        event.preventDefault();
+        items.forEach(function (entry) { entry.tabIndex = entry === visibleItems[next] ? 0 : -1; });
+        visibleItems[next].focus();
+      }
+    });
+  });
+  filter.addEventListener('input', apply);
+  apply();
+})();
+</script>
+<script>
+/* Literature mockup navigation: functional views, never open library instances. */
+(function () {
+  'use strict';
+  var nav = document.querySelector('.library-views');
+  if (!nav) return;
+  var links = SharedUI.rovingTabs(nav);
+  if (!document.getElementById('panel-libraries')) return;
+  function syncManager() {
+    links.forEach(function (link) {
+      var on = link.id === 'tab-libraries';
+      link.setAttribute('aria-selected', String(on));
+      link.tabIndex = on ? 0 : -1;
+      if (on) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('hashchange', syncManager);
+  syncManager();
+})();
+
+</script>
+<script src="reference-editor.js"></script>
+<script>ReferenceEditor.bind(document.getElementById('ref-edit'));</script>
+<script src="remove-dialogs.js"></script>
+<script>
+/* The Remove… menu of the dock (remove-dialogs.js). The sample reference is in the library "Thesis". */
+(function () {
+  var foot = document.querySelector('#panel-reference .dock-foot');
+  var title = function () { return document.getElementById('ref-title').textContent; };
+  RemoveDialogs.mountMenu(document.getElementById('ref-remove-anchor'), {
+    id: 'ref-remove', noteId: 'edit-readonly-1', library: 'Thesis', title: title,
+    onExclude: function () { RemoveDialogs.exclude(foot, { library: 'Thesis', dependants: location.hash === '#excluded-dependants' ? RemoveDialogs.SAMPLE_DEPENDANTS : null }); }
+  });
+  function fromHash() {
+    var hash = location.hash;
+    if (hash === '#excluded' || hash === '#excluded-dependants' || hash === '#exclude-refused') document.querySelector('#ref-remove-menu [data-act="exclude"]').click();
+    if (hash === '#delete' || hash === '#delete-refused') {
+      document.querySelector('#ref-remove-menu [data-act="delete"]').click();
+      if (hash === '#delete-refused') document.getElementById('rm-confirm').click();
+    }
+  }
+  fromHash();
+})();
+</script>
+</body>
+</html>

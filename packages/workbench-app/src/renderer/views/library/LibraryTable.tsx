@@ -34,6 +34,7 @@ export function LibraryTable({
   onOpen,
   onShowMore,
   onGetFullTexts,
+  onEnrich,
   error,
 }: {
   title: string;
@@ -48,6 +49,8 @@ export function LibraryTable({
   onShowMore?: () => void;
   /** Get full texts: look for the full text of every reference that has none (library.html). */
   onGetFullTexts?: () => void;
+  /** Enrich references: ask the databases for what every reference lacks (library-enrichment.html). */
+  onEnrich?: () => void;
   error?: string | undefined;
 }) {
   const body = useRef<HTMLTableSectionElement>(null);
@@ -158,6 +161,18 @@ export function LibraryTable({
             onClick={onGetFullTexts}
           >
             <Icon name="download" />
+          </button>
+        )}
+        {onEnrich !== undefined && (
+          <button
+            className="btn btn-sm btn-ghost btn-icon"
+            type="button"
+            aria-haspopup="dialog"
+            aria-label="Enrich references…"
+            title="Enrich references: ask the databases for what every reference lacks"
+            onClick={onEnrich}
+          >
+            <Icon name="refresh" />
           </button>
         )}
       </div>

@@ -1,5 +1,6 @@
 import { useDeferredValue, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
+import { EnrichmentDialog, useEnrichment } from "./Enrichment";
 import { FullTextsDialog, useFullTexts } from "./FullTexts";
 import { LibraryTable } from "./LibraryTable";
 import { type Location, nameOf } from "./types";
@@ -36,6 +37,7 @@ export function LibraryContainer({
   const chosen = path.find((location) => location.id === libraryId);
   const title = chosen === undefined ? "All libraries in the path" : nameOf(chosen);
   const fullTexts = useFullTexts(libraryId);
+  const enrichment = useEnrichment(libraryId);
   return (
     <>
       <LibraryTable
@@ -53,9 +55,11 @@ export function LibraryContainer({
         onOpen={onOpen}
         onShowMore={() => setLimit((value) => value + PAGE)}
         onGetFullTexts={fullTexts.button.onClick}
-        error={sources.error ?? fullTexts.error}
+        onEnrich={enrichment.onClick}
+        error={sources.error ?? fullTexts.error ?? enrichment.error}
       />
       {fullTexts.dialog !== undefined && <FullTextsDialog title={title} {...fullTexts.dialog} />}
+      {enrichment.dialog !== undefined && <EnrichmentDialog title={title} {...enrichment.dialog} />}
     </>
   );
 }

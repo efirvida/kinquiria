@@ -114,3 +114,14 @@ Complies with ADR-0005 (single pipeline, no bypass), ADR-0004 (local-first, expl
 3. The idempotency and budget-stop checks of this record become named tests. The Unpaywall and Europe PMC response shapes are verified once against the live services and the date is recorded.
 
 Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## Note 2026-12-23: enrichment by DOI is built
+
+Built from the amendment of 2026-12-10 (all-records A10, and G2 in part): `packages/library/src/enrichments.ts` records each attempt, `library.enrich` asks about one reference and `library.enrichments.*` about a library, as a background task. Decisions, each reversible:
+
+- **It runs when the person asks**, from the reference or from the Library's toolbar, not by itself on every new entry as decision 2 says. That part is still to build.
+- **Only by DOI**: Crossref, then OpenAlex. A reference with no DOI is counted as skipped; the other identifiers and the search by title as a proposal are not built, and neither are ORCID, affiliations and references.
+- **An attempt that failed leaves the entry "not enriched"**, with the reason and the date. An offline build refuses and records nothing, since nothing was asked.
+- **The interface** is `library-enrichment.html`, an agent draft not reviewed by the owner.
+
+Not done: the live check of Unpaywall and Europe PMC.

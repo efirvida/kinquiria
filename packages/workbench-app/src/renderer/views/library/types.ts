@@ -1,4 +1,5 @@
 import type {
+  EnrichmentTask,
   FolderImportTask,
   FullTextsTask,
   Methods,
@@ -6,7 +7,7 @@ import type {
 
 /** A folder import; the Import view shows only these. */
 export type Task = FolderImportTask;
-export type { FullTextsTask };
+export type { EnrichmentTask, FullTextsTask };
 export type Libraries = Methods["library.libraries"]["result"];
 export type Location = Libraries["path"][number];
 export type SourceRow = Methods["library.sources"]["result"]["rows"][number];

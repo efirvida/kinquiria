@@ -20,6 +20,7 @@ import { driveReferencesState, type FilesManuscriptState, type GrammarParityStat
 import { type BuildParityState, driveBuildState, release } from "./manuscript-build-fake.ts";
 import { fakeLatexmk } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
+import { ENRICHMENT_STATES, type EnrichmentState, enrichFirstReference, startEnrichmentApp } from "./enrichment-parity.ts";
 import { DISCOVER_STATES, type DiscoverState, driveDiscoverParity, seedDiscover, startDiscoverParityApp } from "./discover-parity.ts";
 import { startServer } from "./server.ts";
 import { type InboxDraft, recordInboxDocuments } from "../../../packages/library/dist/index.js";
@@ -49,7 +50,9 @@ function allMockupSymbols(): Record<string, string> {
 
 /** The only screen map. not-built entries are reported, never silently skipped tests. */
 const screens = [
-  { screen: "library", mockup: "library.html", route: "#/library" },
+  // library-enrichment.html (an agent draft, ADR-0010 amendment of 2026-12-10, units G2 and A10) is library.html with what enrichment adds: the toolbar button and its dialog, and the reference's Enrichment block. It supersedes library.html here, as files-csv-sheet.html supersedes files-csv-edit.html.
+  { screen: "library", mockup: "library-enrichment.html", route: "#/library" },
+  ...ENRICHMENT_STATES.map((state) => ({ screen: `library enrichment ${state}`, mockup: "library-enrichment.html", route: "#/library", mockupHash: `#${state}` })),
   { screen: "keywords", mockup: "keywords.html", route: "#/library/keywords" },
   { screen: "bibliometrics", mockup: "library-bibliometrics.html", route: "#/library/bibliometrics" },
   { screen: "library manager", mockup: "library-manager.html", route: "#/library/manage" },
@@ -193,8 +196,8 @@ function report(): void {
 }
 
 test.afterAll(() => report());
-const extraApps: { close(): Promise<void>; release(): void }[] = [];
-test.afterEach(async () => { for (const app of extraApps.splice(0)) { app.release(); await app.close(); } });
+const extraApps: { close(): Promise<void>; release?(): void }[] = [];
+test.afterEach(async () => { for (const app of extraApps.splice(0)) { app.release?.(); await app.close(); } });
 
 /** The Library pages whose mockups draw the side panel's "Documents to review" row with its waiting chip (14). */
 const INBOX_PANEL = ["imports inbox", "library", "bibliometrics", "library manager", "folder import", "discover", "keyword-review", "keywords", "taxonomy", "vocabulary-map", "vocabulary migration", "reader"];
@@ -267,7 +270,14 @@ for (const pair of screens) {
     let readerRoute: string | undefined;
     // The discover states of a search in progress need providers that answer when the test says: their own app, with the discover.html project's data.
     const discoverState = pair.screen in DISCOVER_STATES ? (pair.screen as DiscoverState) : undefined;
-    const app = discoverState === undefined ? shared : await startDiscoverParityApp();
+    const enrichmentState = pair.screen.startsWith("library enrichment ") ? (pair.screen.slice("library enrichment ".length) as EnrichmentState) : undefined;
+    const app = enrichmentState !== undefined ? await startEnrichmentApp(enrichmentState) : discoverState === undefined ? shared : await startDiscoverParityApp();
+    if (enrichmentState !== undefined) {
+      extraApps.push(app as { close(): Promise<void>; release(): void });
+      await seedPanelCounts(app);
+      await seedInboxParity(app);
+      await enrichFirstReference(app, enrichmentState);
+    }
     if (discoverState !== undefined) {
       extraApps.push(app as { close(): Promise<void>; release(): void });
       seedDiscover(app, undefined, true);
@@ -421,19 +431,31 @@ for (const pair of screens) {
       } else if (pair.screen === "imports inbox") {
         await expect(page.getByRole("table", { name: "Documents waiting for a library", exact: true })).toBeVisible();
         await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2 })).toBeVisible();
-      } else if (pair.screen === "library") {
+      } else if (pair.screen === "library" || enrichmentState !== undefined) {
         const grid = page.getByRole("grid", { name: /^References in/ });
         // ADR-0013 defaults References to the ordered project-path aggregate (12 + 6 sources).
         await expect(grid.getByRole("row")).toHaveCount(19);
-        const mockupTree = mockup.getByRole("tree", { name: "Libraries and collections" });
-        const mockupAll = mockupTree.getByRole("treeitem", { name: /All libraries in the path/ });
-        await expect(mockupAll).toHaveAttribute("aria-selected", "true");
-        await mockupTree.getByRole("treeitem", { name: /Lab shared/ }).click();
-        await expect(mockup.getByRole("grid", { name: "References in Lab shared" }).getByRole("row")).toHaveCount(6);
-        await expect(mockup.getByRole("searchbox", { name: "Filter this library" })).toBeVisible();
-        await mockupAll.click();
-        await expect(mockup.getByRole("grid", { name: "References in All libraries in the path" }).getByRole("row")).toHaveCount(9);
+        // A mockup state with its dialog open covers the page behind it: only the others can be clicked through.
+        if (enrichmentState !== "enrich-library-failed") {
+          const mockupTree = mockup.getByRole("tree", { name: "Libraries and collections" });
+          const mockupAll = mockupTree.getByRole("treeitem", { name: /All libraries in the path/ });
+          await expect(mockupAll).toHaveAttribute("aria-selected", "true");
+          await mockupTree.getByRole("treeitem", { name: /Lab shared/ }).click();
+          await expect(mockup.getByRole("grid", { name: "References in Lab shared" }).getByRole("row")).toHaveCount(6);
+          await expect(mockup.getByRole("searchbox", { name: "Filter this library" })).toBeVisible();
+          await mockupAll.click();
+          await expect(mockup.getByRole("grid", { name: "References in All libraries in the path" }).getByRole("row")).toHaveCount(9);
+        }
         await openReference(page);
+        // The request is refused for want of a network grant, and the block says so; the dialog's pass fails and says why.
+        if (enrichmentState === "offline") {
+          await page.getByRole("button", { name: "Enrich this reference", exact: true }).click();
+          await expect(page.getByRole("region", { name: "Enrichment" }).getByRole("alert")).toBeVisible();
+        }
+        if (enrichmentState === "enrich-library-failed") {
+          await page.getByRole("button", { name: "Enrich references…", exact: true }).click();
+          await expect(page.getByRole("dialog", { name: /^Enrich references in / }).getByRole("alert")).toContainText("cannot reach the network");
+        }
       } else if (pair.screen === "bibliometrics") {
         await openReference(page);
         await page.getByRole("tab", { name: "Bibliometrics", exact: true }).click();
@@ -681,7 +703,7 @@ for (const pair of screens) {
       // The close question's states share the host chrome of files-text.html#edit (same tree, tabs and status bar): they take that screen's allowances, none of their own.
       // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
       // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files tree ") ? "files new" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen;
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files tree ") ? "files new" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : enrichmentState !== undefined ? "library" : pair.screen;
       // The close question's own entries (the dock-rail ordering, ADR-0062) sit beside the host chrome's, which it takes from files text edit.
       const entries = pair.screen.startsWith("files close unsaved ") ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);

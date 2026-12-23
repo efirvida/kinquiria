@@ -110,9 +110,10 @@ export async function serveHttp(
         });
         response.write(": connected\n\n");
         streams.add(response);
-        const stop = server.subscribe((event) =>
-          response.write(`data: ${JSON.stringify(event)}\n\n`),
-        );
+        // Work in progress can still announce something after the transport ended its streams.
+        const stop = server.subscribe((event) => {
+          if (!response.writableEnded) response.write(`data: ${JSON.stringify(event)}\n\n`);
+        });
         response.on("close", () => {
           stop();
           streams.delete(response);

@@ -28,6 +28,7 @@ export * from "./curation.js";
 export * from "./dashboard.js";
 export * from "./descriptors.js";
 export * from "./embedding.js";
+export * from "./enrichments.js";
 export * from "./exclusions.js";
 export * from "./folder-import.js";
 export * from "./fulltext.js";

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { unavailable, unavailableBecause } from "../../ui/Unavailable";
 import { kindLabel } from "./bibliometrics";
+import { EnrichmentBlock } from "./Enrichment";
 import { FullTextBlock } from "./FullTextBlock";
 import { KeywordPicker } from "./KeywordPicker";
 import { TypedChip, typedCaption } from "./TypedChip";
@@ -225,6 +226,8 @@ export function ReferenceDetail({
       </section>
 
       <FullTextBlock detail={detail} />
+
+      <EnrichmentBlock detail={detail} />
 
       <section className="ref-sec" aria-labelledby="notes-label">
         <div className="ref-label">
