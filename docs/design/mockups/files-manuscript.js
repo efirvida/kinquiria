@@ -196,13 +196,30 @@
     note: { title: 'Insert a note, a cell or a link', from: 'the project', ico: 'note', rows: [['Crack initiation sites', 'Note of 21 December', '\\kqcite{N-0231}'], ['Cell 5 of fatigue-sn-fit.ipynb', 'Code and its result', '\\kqcite{R-3f9a1c72}'], ['The answer about load blocks', 'Conversation with the agent', '\\kqcite{A-0077}'], ['data/coupons.csv', 'File of the project', '\\kqcite{F-coupons}'], ['data.mendeley.com/datasets/4k2', 'Link', '\\kqcite{L-0012}']] },
     claim: { title: 'Link the text to a claim', from: 'your claims', ico: 'list-checks', rows: [['Failure starts at the adhesive interface', 'C-007 · 3 of 4 checks done', '% the words you selected are linked to C-007'], ['Mean life is longer under spectrum loading', 'C-004 · 3 of 4 checks done', '% the words you selected are linked to C-004']] },
   };
+  /* What the chosen one is, so that a person puts in the right one without knowing its key. The same place for every kind; what is not known is left out. */
+  const facts = (rows) => `<dl class="fx-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  const grid = (rows) => `<div class="pick-table"><table class="table"><thead><tr>${rows[0].map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const pdf = '<div class="det-actions"><button class="btn btn-sm" type="button" data-look="pdf">Open the PDF</button></div>';
+  const LOOK = {
+    '\\cite{okonkwo2019}': `<b>A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</b><p>C. Okonkwo, M. Selvag, H. Aalto</p><p class="meta">Composite Structures · 2019</p><p class="pick-text">Glass-fibre adhesive joints in wind-turbine blades see variable-amplitude loading that constant-amplitude S–N data do not capture. We propose a stiffness-degradation model in which the joint compliance grows with a damage variable driven by the load-block spectrum, and calibrate it on 54 coupons.</p><p class="meta">Cited 2 times in this manuscript</p>${pdf}`,
+    '\\cite{haverkamp2018}': `<b>Rainflow counting versus cycle-block approaches for bonded joints</b><p>L. Haverkamp, S. Ito</p><p class="meta">Fatigue Fract. Eng. Mater. · 2018</p><p class="st st-sm is-off">${icon('alert')}Retraction reported</p><p class="pick-text">Two ways of counting cycles are compared on the same spectrum of loads, for joints with thin and thick bond lines.</p>${pdf}`,
+    '\\cite{nakamura2020}': '<b>Mesh sensitivity of cohesive elements in explicit dynamics</b><p>R. Nakamura, P. Duarte</p><p class="meta">Finite Elem. Anal. Des. · 2020</p><p class="meta">No abstract and no PDF in your library.</p>',
+    '\\cite{[[kw:spectrum loading]]}': '<b>12 sources with “spectrum loading”</b><p class="meta">Okonkwo 2019, Haverkamp 2018, Nakamura 2020 and 9 more. A source that gets this keyword later is cited too.</p>',
+    '\\kqcite{P-51c0}': `<blockquote class="quote">Stiffness loss is fitted per load block, not per cycle.</blockquote><p>A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</p><p class="meta">Okonkwo et al., 2019, p. 3</p><p class="meta">Your note: the reason why our fit differs.</p>${pdf}`,
+    '\\eqref{eq:miner}': '<pre class="pick-code">\\begin{equation}\\label{eq:miner}\n  D = \\sum_{i=1}^{k} \\frac{n_i}{N_i} \\le 1,\n\\end{equation}</pre><p class="meta">main.tex, line 21</p>',
+    '\\kqvalue{C-004/mean}': `<p class="fx-title tnum">231&#8239;400 cycles</p><p>The mean life of the bonded coupons is longer under variable-amplitude loading.</p>${facts([['Claim', 'C-004, 3 of 4 checks done'], ['From', 'fatigue-sn-fit.ipynb, cell 5']])}`,
+    figure: `<div class="pick-img">${'<svg class="fig" viewBox="0 0 200 70" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M18 4v56h176"/><rect x="40" y="26" width="28" height="24"/><rect x="92" y="14" width="28" height="30"/><rect x="144" y="32" width="28" height="18"/><path d="M54 14v12M54 50v6M106 6v8M106 44v10M158 24v8M158 50v6M40 38h28M92 28h28M144 42h28"/></svg>'}</div><b>Cycles to failure by batch</b>${facts([['From', 'fatigue-sn-fit.ipynb, cell 5'], ['Kept', 'yesterday, 16:20'], ['File', 'PNG, 1600 × 1000']])}<div class="det-actions"><button class="btn btn-sm" type="button" data-look="notebook">Open the notebook</button></div>`,
+    table: `${grid([['batch', 'b', 'A', 'R²'], ['B1', '−0.081', '118.2', '0.87'], ['B2', '−0.092', '131.0', '0.90'], ['B3', '−0.090', '127.4', '0.88']])}<b>Fit parameters by batch</b>${facts([['From', 'fatigue-sn-fit.ipynb, cell 2'], ['Size', '3 rows, 4 columns']])}<div class="det-actions"><button class="btn btn-sm" type="button" data-look="notebook">Open the notebook</button></div>`,
+  };
+  const look = (kind, row) => LOOK[row[2]] || (/R-3f9a1c72/.test(row[2]) && kind === 'figure' ? LOOK.figure : /R-6a2fd1b8/.test(row[2]) ? LOOK.table : `<b>${esc(row[0])}</b><p class="meta">${esc(row[1])}</p>`);
   function insert(kind) {
     const p = PICK[kind]; let at = 0;
     const root = ask({ title: p.title, wide: true, body: `<input class="input" type="search" style="width:100%;margin-top:var(--s-3)" role="combobox" aria-expanded="true" aria-controls="pick-list" aria-autocomplete="list" aria-activedescendant="pick-0" aria-label="Search in ${p.from}" placeholder="Search in ${p.from}">
-      <div class="pick-list" id="pick-list" role="listbox" aria-label="${p.title}">${p.rows.map(([b, m, , v, off], i) => `<div class="pick" id="pick-${i}" role="option" aria-selected="${i === 0}"${off ? ' aria-disabled="true"' : ''}>${icon(off ? 'alert' : p.ico)}<span><b>${esc(b)}</b><span class="meta">${esc(m)}</span></span>${v ? `<span class="val">${v}</span>` : ''}</div>`).join('')}</div>
-      <details class="pick-out"><summary>What goes into the text</summary><pre></pre></details>`, actions: [{ label: 'Cancel' }, { label: 'Insert', kind: 'btn-primary', run: () => say('Inserted at the cursor') }] });
+      <div class="pick-two"><div class="pick-list" id="pick-list" role="listbox" aria-label="${p.title}">${p.rows.map(([b, m, , v, off], i) => `<div class="pick" id="pick-${i}" role="option" aria-selected="${i === 0}"${off ? ' aria-disabled="true"' : ''}>${icon(off ? 'alert' : p.ico)}<span><b>${esc(b)}</b><span class="meta">${esc(m)}</span></span>${v ? `<span class="val">${v}</span>` : ''}</div>`).join('')}</div>
+      <section class="pick-look" aria-label="Preview" tabindex="0"><div class="pick-what"></div><details class="pick-out"><summary>What goes into the text</summary><pre></pre></details></section></div>`, actions: [{ label: 'Cancel' }, { label: 'Insert', kind: 'btn-primary', run: () => say('Inserted at the cursor') }] });
+    $('.close-ask', root).classList.add('is-look');
     const input = $('input', root), rows = $$('.pick', root);
-    const pick = (i) => { if (rows[i].hidden || p.rows[i][4]) return; at = i; rows.forEach((r, n) => r.setAttribute('aria-selected', String(n === i))); input.setAttribute('aria-activedescendant', `pick-${i}`); $('pre', root).textContent = p.rows[i][2]; rows[i].scrollIntoView({ block: 'nearest' }); };
+    const pick = (i) => { if (rows[i].hidden || p.rows[i][4]) return; at = i; rows.forEach((r, n) => r.setAttribute('aria-selected', String(n === i))); input.setAttribute('aria-activedescendant', `pick-${i}`); $('.pick-what', root).innerHTML = look(kind, p.rows[i]); $('.pick-out pre', root).textContent = p.rows[i][2]; rows[i].scrollIntoView({ block: 'nearest' }); };
     pick(0); input.focus();
     rows.forEach((r, i) => r.addEventListener('click', () => pick(i)));
     input.addEventListener('input', () => rows.forEach((r) => { r.hidden = !r.textContent.toLowerCase().includes(input.value.toLowerCase()); }));
@@ -237,6 +254,8 @@
   const kindOf = (t) => { const o = t.closest('[data-obj]'); return o ? o.dataset.obj : 'text'; };
   context(code, (t) => MENUS[kindOf(t)]());
   const openMenu = (kind) => { const t = kind === 'text' ? $('#sentence') : $(`#code [data-obj="${kind}"]`); if (kind === 'text') t.classList.add('sel'); t.scrollIntoView({ block: 'center' }); const m = MENUS[kind](); contextAt(t, m.rows, m.label); };
+
+  $$('.pick-row-open').forEach((b) => b.addEventListener('click', () => insert(b.dataset.insert)));
 
   /* A press on a mark in the text shows it; a press on a comment's number selects its card. */
   code.addEventListener('click', (event) => {
@@ -273,6 +292,7 @@
   Object.assign(own, {
     log: () => { setBuild('failed'); openPanel('log'); }, writing: () => openPanel('writing'),
     'writing-clean': () => lang('clean'), 'writing-checking': () => lang('checking'), 'writing-missing': () => lang('missing'), 'writing-stopped': () => lang('stopped'),
+    'complete-insert': () => { at(25); $('.code-line[data-ln="25"]').scrollIntoView({ block: 'center' }); },
     complete: () => { at(20); $('.code-line[data-ln="20"]').scrollIntoView({ block: 'center' }); }, hover: () => hover(), 'hover-lost': () => hover(true), visual: () => visual(true), suggesting: () => suggest(true), translate, 'agent-writes': rewrite,
     'first-use': () => { $('[data-only]').hidden = false; $('#notices').innerHTML = `<div class="notice is-slim" role="status">${icon('info')}<p>Line 5 was added to the preamble. Figures, tables and values need it.</p><button class="btn btn-ghost btn-sm" type="button" data-close>OK</button></div>`; at(5); },
     'line-missing': () => { $('#notices').innerHTML = `<div class="notice is-slim is-warn" role="status">${icon('alert')}<p>The line that defines figures, tables and values is missing. Without it the build stops.</p><button class="btn btn-sm" type="button" data-close>Add the line</button></div>`; },
