@@ -84,7 +84,7 @@ export function useTextTools({
 
   const language =
     LANGUAGES.find((candidate) => candidate.id === view.language) ?? languageOf(path);
-  const indent = view.indent ?? indentOf(text);
+  const indent = view.indent ?? indentOf(text, language.id === "python" ? 4 : 2);
   const eol = eolOf(text);
   const markdown = language.id === "markdown";
   const act = editor.current;

@@ -46,7 +46,7 @@ import {
   type Wanted,
 } from "./manuscript-build.js";
 import type { Methods } from "./methods.js";
-import { createProjectScanner, type ProjectScanner, skippedPath } from "./project-scan.js";
+import { createProjectScanner, type ProjectScanner } from "./project-scan.js";
 import { readReferences } from "./reference-index.js";
 import type { TectonicTool } from "./tectonic-tool.js";
 import { readViewerSettings } from "./viewers.js";
@@ -522,24 +522,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   }
 
   /** The watcher saw these project paths change: announce the `.tex` ones that are new to us. */
-  async function noteChanged(paths: readonly string[]): Promise<void> {
-    for (const path of paths) {
-      if (!isTex(path) || skippedPath(path)) continue;
-      try {
-        const { target, rel } = confine(path);
-        const revision = await readFile(target).then(revisionOf, (error: unknown) => {
-          if (errno(error) === "ENOENT") return "absent";
-          throw error;
-        });
-        if (documents.announced(rel) !== revision) {
-          documents.note(rel, revision);
-          options.changed(rel, revision);
-        }
-      } catch {
-        // Outside the project, a symlink, unreadable: not ours to announce.
-      }
-    }
-  }
+  const noteChanged = (paths: readonly string[]): Promise<void> =>
+    documents.noticed(paths.filter(isTex), options.changed);
 
   /** The project's references of one type, as the pickers draw them (`kq-references.ts`). */
   async function references(

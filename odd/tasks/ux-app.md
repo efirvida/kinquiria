@@ -18,7 +18,7 @@ Rules: `CLAUDE.md`, ADR-0075 (nothing drawn that is not built), ADR-0076 (every 
 - [x] U3. Library: table, reference, libraries, imports, bibliometrics.
 - [ ] U4. Vocabulary: keywords, review, taxonomy, map, old projects.
   With U4: `library-review-queue.spec.ts` and `library-taxonomy.spec.ts` still expect counts in the status bar, and "Move" in *Move to…* lies under the next row's actions.
-- [x] U5. Analysis: notebooks and environments, one place. Scripts (ADR-0073) after it.
+- [x] U5. Analysis: notebooks and environments, one place. Scripts (ADR-0073) after it: done, without jobs.
 - [ ] U6. Agent and its dock; Claims.
   With U6: `agent.contract.spec.ts:170` (no agent) must also expect the lists that *For you* reads (`environments.status`, `imports.list`, `manuscript.proposals`, `vocabulary.proposals.list`).
 - [ ] U7. Reader; Notes and maps.

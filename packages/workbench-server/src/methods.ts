@@ -709,6 +709,103 @@ const notebookOutput: Schema<NbOutput> = {
 const started = object({ runId: nonEmpty() });
 const unavailable = object({ status: lit("kernel_unavailable"), reason: nonEmpty() });
 /** A run that started, or the reason none can: told apart by `runId`. */
+/** One thing that ran in a console (ADR-0073): a script's file or some of its lines, or code typed there. */
+const consoleEntry = object(
+  {
+    id: nonEmpty(),
+    console: nonEmpty(),
+    kind: oneOf(["file", "lines", "typed"]),
+    at: nonEmpty(),
+    status: oneOf(["running", "ok", "error", "cancelled"]),
+    outputs: array(notebookOutput),
+  },
+  {
+    path: nonEmpty(),
+    // The lines that ran, counted from 1; an error's line in a cell counts from `from`.
+    from: int(),
+    to: int(),
+    // What was typed.
+    source: str(),
+    by: lit("agent"),
+    seconds: num(),
+    // While it runs: what `console.cancel` stops, and the `input()` it waits on.
+    runId: nonEmpty(),
+    question: object({ prompt: str(), password: bool() }),
+    // The console was emptied: only its plots are kept, for Results.
+    hidden: lit(true),
+  },
+);
+const kernelInfo = object(
+  { available: bool() },
+  {
+    language: nonEmpty(),
+    reason: nonEmpty(),
+    python: nonEmpty(),
+    environment: nonEmpty(),
+    lockfile: nonEmpty(),
+    sandboxed: bool(),
+    needsEnvironment: bool(),
+    // Its process: whether there is one, since when, and that the last one stopped by itself after this long
+    // without use; `ended` says that one ran and there is none now (ADR-0053 decision 1). Absent when the kernel cannot say.
+    running: bool(),
+    startedAt: str(),
+    stoppedAfterSeconds: num(),
+    ended: bool(),
+    idleSeconds: num(),
+  },
+);
+const completions = object(
+  {
+    completions: array(object({ name: nonEmpty(), kind: str(), detail: str() })),
+    from: int(),
+  },
+  { busy: bool() },
+);
+const nameHelp = object({ found: bool() }, { text: str(), busy: bool() });
+const kernelVariables = object(
+  {
+    running: bool(),
+    variables: array(object({ name: nonEmpty(), type: str(), summary: str(), size: int() })),
+  },
+  { busy: bool() },
+);
+const kernelVariable = object(
+  { found: bool() },
+  {
+    name: nonEmpty(),
+    type: str(),
+    summary: str(),
+    size: int(),
+    text: str(),
+    table: object({
+      columns: array(str()),
+      rows: array(array(str())),
+      shape: array(int()),
+    }),
+  },
+);
+const scriptState = object({
+  // The arguments as they are typed, and the folder it runs in (empty: the project's own).
+  arguments: str(),
+  folder: str(),
+  // The console it runs in, and every console there is.
+  console: nonEmpty(),
+  consoles: array(nonEmpty()),
+});
+const inConsole = { console: nonEmpty() };
+const plotInConsole = { ...inConsole, id: nonEmpty(), output: int() };
+const consoleRunStart: Schema<
+  | { readonly runId: string; readonly console: string; readonly id: string }
+  | { readonly status: "kernel_unavailable"; readonly reason: string }
+> = {
+  check: (value, path, problems) => {
+    const branch =
+      isRecord(value) && value.runId !== undefined
+        ? object({ runId: nonEmpty(), ...inConsole, id: nonEmpty() })
+        : unavailable;
+    branch.check(value, path, problems);
+  },
+};
 const runStart: Schema<
   { readonly runId: string } | { readonly status: "kernel_unavailable"; readonly reason: string }
 > = {
@@ -1194,7 +1291,8 @@ const agentItem = tagged("kind", {
 /** A confirmation about a notebook cell that offers "Don't ask again" (ADR-0052): the code, or the change. */
 const rememberOffer = object(
   { kind: oneOf(["run", "edit"]), notebook: nonEmpty(), cell: nonEmpty(), after: str() },
-  { before: str() },
+  // `script`: `notebook` is a script's path (ADR-0073); how many lines it has, and which this is about.
+  { before: str(), script: object({ lines: int() }, { from: int(), to: int() }) },
 );
 const dialogRequest = tagged("kind", {
   confirm: object(
@@ -2464,25 +2562,7 @@ export const METHODS = {
     result: object({
       notebook,
       revision,
-      kernel: object(
-        { available: bool() },
-        {
-          language: nonEmpty(),
-          reason: nonEmpty(),
-          python: nonEmpty(),
-          environment: nonEmpty(),
-          lockfile: nonEmpty(),
-          sandboxed: bool(),
-          needsEnvironment: bool(),
-          // Its process: whether there is one, since when, and that the last one stopped by itself after this long
-          // without use; `ended` says that one ran and there is none now (ADR-0053 decision 1). Absent when the kernel cannot say.
-          running: bool(),
-          startedAt: str(),
-          stoppedAfterSeconds: num(),
-          ended: bool(),
-          idleSeconds: num(),
-        },
-      ),
+      kernel: kernelInfo,
     }),
   },
   "notebook.save": {
@@ -2554,48 +2634,22 @@ export const METHODS = {
   // What can follow the cursor in a cell, from the names the kernel holds (no model, no network).
   "notebook.complete": {
     params: object({ path: nonEmpty(), source: str(), cursor: int() }),
-    result: object(
-      {
-        completions: array(object({ name: nonEmpty(), kind: str(), detail: str() })),
-        from: int(),
-      },
-      { busy: bool() },
-    ),
+    result: completions,
   },
   // What the name at the cursor is (Jupyter's Shift+Tab): signature and documentation, as the kernel writes them.
   "notebook.help": {
     params: object({ path: nonEmpty(), source: str(), cursor: int() }),
-    result: object({ found: bool() }, { text: str(), busy: bool() }),
+    result: nameHelp,
   },
   // The names the kernel holds now; a kernel that never ran has none.
   "notebook.variables": {
     params: object({ path: nonEmpty() }),
-    result: object(
-      {
-        running: bool(),
-        variables: array(object({ name: nonEmpty(), type: str(), summary: str(), size: int() })),
-      },
-      { busy: bool() },
-    ),
+    result: kernelVariables,
   },
   // One variable looked at: a table of its first rows, or its text.
   "notebook.variable": {
     params: object({ path: nonEmpty(), name: nonEmpty() }),
-    result: object(
-      { found: bool() },
-      {
-        name: nonEmpty(),
-        type: str(),
-        summary: str(),
-        size: int(),
-        text: str(),
-        table: object({
-          columns: array(str()),
-          rows: array(array(str())),
-          shape: array(int()),
-        }),
-      },
-    ),
+    result: kernelVariable,
   },
   // An output of a cell kept as a file in `artifacts/`, with its hash and where it came from (not a claim).
   "notebook.keepOutput": {
@@ -2650,6 +2704,8 @@ export const METHODS = {
           ),
         },
       ),
+      // A note about a plot of a script's run: the plot is kept with it.
+      console: object({ ...plotInConsole, title: nonEmpty(), text: str(), tags: array(str()) }),
       // An annotation of a PDF (ADR-0056): a `source-passage` note anchored on the page, with its view.
       pdf: object(
         { kind: annotationKind, anchor: annotationAnchor },
@@ -2676,6 +2732,86 @@ export const METHODS = {
     params: object({ path: nonEmpty() }),
     result: object({ stopped: bool() }),
   },
+  // The project's scripts (ADR-0073): its `.py` files, in any folder.
+  "scripts.list": {
+    params: empty,
+    result: object({ scripts: array(object({ path: nonEmpty() })) }, { truncated: lit(true) }),
+  },
+  // A new empty script in the folder new notebooks go in, named `Untitled.py` or the first free `Untitled-N.py`.
+  "scripts.create": { params: empty, result: object({ path: nonEmpty(), revision }) },
+  // A notebook with the script's code beside it, one cell for each `# %%`; the script stays.
+  "scripts.asNotebook": {
+    params: object({ path: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision }),
+  },
+  "scripts.read": { params: object({ path: nonEmpty() }), result: scriptState },
+  // What is kept for the script, and the console it runs in from now on. `rejected` when the folder is not in the
+  // project or the arguments have a quote that is not closed.
+  "scripts.configure": {
+    params: object({ path: nonEmpty() }, { arguments: str(), folder: str(), console: nonEmpty() }),
+    result: scriptState,
+  },
+  // Runs the file as it is on disk, or some of its lines (`columns` when it is a part of one line, both counted from
+  // 1), in the script's console. `clean` starts the kernel again first.
+  "scripts.run": {
+    params: object(
+      { path: nonEmpty() },
+      {
+        lines: object({ from: int(), to: int() }, { columns: object({ from: int(), to: int() }) }),
+        clean: bool(),
+      },
+    ),
+    result: consoleRunStart,
+  },
+  // The runs of a script that are in the project's record, the newest first. `clean`: the whole file, in a kernel
+  // nothing had run in before.
+  "scripts.runs": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      runs: array(
+        object(
+          {
+            run: int(),
+            at: nonEmpty(),
+            clean: bool(),
+            status: oneOf(["ok", "error", "cancelled"]),
+            seconds: num(),
+          },
+          { from: int(), to: int(), by: lit("agent") },
+        ),
+      ),
+    }),
+  },
+  // A console: what ran in it and what it printed, and its kernel. It is kept while the project is open.
+  "console.create": { params: empty, result: object(inConsole) },
+  "console.read": {
+    params: object(inConsole),
+    result: object({ entries: array(consoleEntry), kernel: kernelInfo }),
+  },
+  "console.run": { params: object({ ...inConsole, source: str() }), result: consoleRunStart },
+  "console.clear": { params: object(inConsole), result: empty },
+  "console.cancel": { params: object({ runId: nonEmpty() }), result: empty },
+  "console.input": { params: object({ runId: nonEmpty(), value: str() }), result: empty },
+  "console.restart": { params: object(inConsole), result: object({ restarted: bool() }) },
+  "console.shutdown": { params: object(inConsole), result: object({ stopped: bool() }) },
+  "console.complete": {
+    params: object({ ...inConsole, source: str(), cursor: int() }),
+    result: completions,
+  },
+  "console.help": {
+    params: object({ ...inConsole, source: str(), cursor: int() }),
+    result: nameHelp,
+  },
+  "console.variables": { params: object(inConsole), result: kernelVariables },
+  "console.variable": {
+    params: object({ ...inConsole, name: nonEmpty() }),
+    result: kernelVariable,
+  },
+  // A plot kept as a file in `artifacts/`, with its hash and the run it came from.
+  "console.keepOutput": {
+    params: object(plotInConsole),
+    result: object({ artifact: object({ name: nonEmpty(), file: nonEmpty() }) }),
+  },
   // What the person chose to stop being asked about (ADR-0052); granted only by an answer to a confirmation.
   "notebook.permissions.list": {
     params: empty,
@@ -2683,7 +2819,7 @@ export const METHODS = {
       permissions: array(
         object(
           {
-            kind: oneOf(["run", "edit", "restart"]),
+            kind: oneOf(["run", "edit", "run-script", "edit-script", "restart"]),
             scope: oneOf(["notebook", "project", "everywhere"]),
             grantedAt: nonEmpty(),
           },
@@ -2695,7 +2831,7 @@ export const METHODS = {
   "notebook.permissions.forget": {
     params: object(
       {
-        kind: oneOf(["run", "edit", "restart"]),
+        kind: oneOf(["run", "edit", "run-script", "edit-script", "restart"]),
         scope: oneOf(["notebook", "project", "everywhere"]),
       },
       { notebook: nonEmpty() },
@@ -2788,6 +2924,13 @@ export const EVENTS = {
   "environments.changed": object({}),
   // A notebook's kernel started, restarted or stopped: `notebook.read` says how it is now.
   "notebook.kernel": object({ path: nonEmpty() }),
+  // A console: a run was added to it or what is known of it changed, one output of a run (as `notebook.output`),
+  // `clear_output` in it, the console was emptied (read it again), or its kernel started, restarted or stopped.
+  "console.entry": object({ entry: consoleEntry }),
+  "console.output": object({ ...inConsole, id: nonEmpty(), output: notebookOutput }),
+  "console.output.clear": object({ ...inConsole, id: nonEmpty(), wait: bool() }),
+  "console.cleared": object(inConsole),
+  "console.kernel": object(inConsole),
   ...LEDGER_EVENTS,
   // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
   // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`

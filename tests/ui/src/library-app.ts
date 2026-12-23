@@ -297,7 +297,7 @@ export const test = base.extend<{
       settingsParity: info.title.startsWith("parity Settings") || info.title.startsWith("Models with providers"),
       pluginsOnline: info.title.startsWith("Provider plugins"),
       // The Analysis place runs its notebooks in an environment of the fake pixi, whose interpreter is a real process (fake-python.ts).
-      ...(/^parity (environments|notebook)/.test(info.title) ? { environments: true as const } : {}),
+      ...(/^parity (environments|notebook|script)/.test(info.title) ? { environments: true as const } : {}),
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
       ...(environments ? { environments } : {}),

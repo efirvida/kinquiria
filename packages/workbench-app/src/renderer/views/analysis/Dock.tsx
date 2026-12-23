@@ -1,44 +1,41 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+import type { ReactNode } from "react";
 import { Tabs } from "../../ui/Tabs";
 import type { Draft } from "../agent/AskBox";
 import { PlaceAgent } from "../agent/PlaceAgent";
 import type { Offer } from "../agent/remember-rows";
-import type { Plot } from "./plots";
-import { ResultsPanel } from "./ResultsPanel";
-import { notebookName } from "./types";
-import type { Whereabouts } from "./words";
 
 export type DockTab = "agent" | "results";
 
-/** The dock of a notebook (notebook.html): the agent, and the results of the kernel. Both stay as they are while the other shows. */
-export function NotebookDock({
+/** The dock of a script or a notebook (analysis.html, notebook.html): the agent, and the results of the kernel. Both stay as they are while the other shows. */
+export function Dock({
   path,
-  cell,
-  notRun,
-  state,
-  plots,
-  onPlot,
+  placeholder,
+  about,
+  subject,
+  notRun = 0,
   tab,
   onTab,
   draft,
   onAsked,
+  children,
 }: {
   path: string | undefined;
-  /** One-based place of the selected cell. */
-  cell: number | undefined;
+  placeholder: string;
+  /** What a question is about, for the person and for the agent. */
+  about: string;
+  subject: string;
   /** Cells the agent wrote and nobody has run: its tab says how many. */
-  notRun: number;
-  state: Whereabouts;
-  plots: readonly Plot[];
-  onPlot(plot: Plot): void;
+  notRun?: number;
   tab: DockTab;
   onTab(tab: DockTab): void;
   draft: Draft | undefined;
-  onAsked(offer: Offer | undefined): void;
+  onAsked?(offer: Offer | undefined): void;
+  /** The Results. */
+  children: ReactNode;
 }) {
   const { t } = useLingui();
-  const name = notebookName(path ?? "");
   return (
     <aside className="dock an-dock" aria-label={t`Dock`}>
       <Tabs<DockTab>
@@ -71,17 +68,15 @@ export function NotebookDock({
         {path !== undefined && (
           <PlaceAgent
             key={path}
-            placeholder={t`Ask about this notebook`}
-            about={cell === undefined ? name : t`Cell ${cell} of ${name}`}
-            subject={`About the notebook ${path}${cell === undefined ? "" : `, cell ${cell}`}`}
+            placeholder={placeholder}
+            about={about}
+            subject={subject}
             draft={draft}
-            onAsked={onAsked}
+            {...(onAsked === undefined ? {} : { onAsked })}
           />
         )}
       </div>
-      {tab === "results" && (
-        <ResultsPanel key={path} path={path} state={state} plots={plots} onPlot={onPlot} />
-      )}
+      {tab === "results" && children}
     </aside>
   );
 }

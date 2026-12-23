@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { MenuButton, type MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
+import { MoreButton, RunSplit, WhereButton } from "../analysis/toolbar";
 import type { Whereabouts } from "./words";
 
 /** The notebook's actions above the cells (notebook.html): run, interrupt, restart, add; and at the right, where the code runs and the rest. */
@@ -30,29 +31,13 @@ export function Toolbar({
   const { t } = useLingui();
   return (
     <div className="toolbar" role="toolbar" aria-label={t`Notebook actions`}>
-      <div className="btn-split">
-        <button
-          className="btn btn-primary btn-sm"
-          type="button"
-          disabled={runAllBlocked !== undefined}
-          title={runAllBlocked ?? t`Run every cell, in order`}
-          onClick={onRunAll}
-        >
-          <Icon name="play" />
-          <Trans>Run all</Trans>
-        </button>
-        <div className="menu-anchor">
-          <MenuButton
-            className="btn btn-primary btn-sm btn-icon"
-            menu={t`Ways to run`}
-            label={t`Ways to run`}
-            title={t`Ways to run`}
-            items={menus.run}
-          >
-            <Icon name="chevron-down" size="sm" />
-          </MenuButton>
-        </div>
-      </div>
+      <RunSplit
+        label={t`Run all`}
+        title={t`Run every cell, in order`}
+        blocked={runAllBlocked}
+        items={menus.run}
+        onRun={onRunAll}
+      />
       <button
         className="btn btn-sm btn-ghost btn-icon"
         type="button"
@@ -83,28 +68,8 @@ export function Toolbar({
         <Trans>Cell</Trans> <Icon name="chevron-down" size="sm" />
       </MenuButton>
       <span className="grow" />
-      <MenuButton
-        className="btn btn-sm btn-ghost"
-        menu={t`Where this runs`}
-        title={t`Where this runs`}
-        align="end"
-        items={menus.where}
-      >
-        <span
-          className={`kdot${state === "running" ? " is-busy" : state === "idle" ? "" : " is-off"}`}
-        />
-        <span className="where-text">{where}</span> <Icon name="chevron-down" size="sm" />
-      </MenuButton>
-      <MenuButton
-        className="btn btn-sm btn-ghost btn-icon"
-        menu={t`More`}
-        label={t`More`}
-        title={t`More`}
-        align="end"
-        items={menus.more}
-      >
-        <Icon name="more" />
-      </MenuButton>
+      <WhereButton state={state} text={where} items={menus.where} />
+      <MoreButton items={menus.more} />
     </div>
   );
 }

@@ -1,17 +1,23 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { useBridge } from "../../bridge/bridge";
 import { go, goFile, HREF } from "../../route";
 import { ContextMenu } from "../../ui/ContextMenu";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
 import { useDockDefault } from "../../ui/panels";
 import { usePublishStatus } from "../../ui/viewStatus";
 import type { Draft } from "../agent/AskBox";
 import { cellNumber, type Offer } from "../agent/remember-rows";
+import { Dock, type DockTab } from "../analysis/Dock";
+import { NoteDialog } from "../analysis/NoteDialog";
+import { Notice, type NoticeKind } from "../analysis/Notice";
+import { documentPanelId } from "../analysis/OpenTabs";
+import { whereMenu, whereNote } from "../analysis/placeMenus";
+import { useKernel } from "../analysis/useKernel";
+import { Results, Variables } from "../analysis/Variables";
 import { CellView, type FocusRequest, type Made, type MenuPlace } from "./CellView";
 import { agentWaiting, hasErrorOutput, richKind } from "./cellchrome";
 import {
@@ -54,9 +60,6 @@ import {
   widen,
 } from "./collapse";
 import { copyImage, type ImageClipboard, isImage, outputData } from "./copyout";
-import { createNotebook } from "./create";
-import { FirstEnvironment } from "./FirstEnvironment";
-import { type KernelAsk, KernelDialog } from "./KernelDialog";
 import { KeysDialog } from "./KeysDialog";
 import { keptState } from "./keeping";
 import { type Command, commandFor, type Pending } from "./keys";
@@ -66,30 +69,23 @@ import {
   moreMenu,
   type NotebookActions,
   outputMenu,
-  type Place,
   runMenu,
   type Shown,
   type Target,
-  whereMenu,
 } from "./menus";
-import { type DockTab, NotebookDock } from "./NotebookDock";
-import { NoteDialog, type NoteSubject } from "./NoteDialog";
-import { Notice, type NoticeKind } from "./Notice";
-import { notebookPanelId, OpenNotebooks } from "./OpenNotebooks";
+import { type NoteSubject, noteWords } from "./noteWords";
+import { PlotList } from "./PlotList";
 import { plotsOf } from "./plots";
 import type { RunHow } from "./python";
 import { ReferenceDialog } from "./ReferenceDialog";
-import { type RestartThen, restartRemembered } from "./restart";
 import { cellsToRun, runAll } from "./runAll";
 import { runOf } from "./runrecord";
-import { SidePanel } from "./SidePanel";
 import { sideBySideKeys, toggleSideBySide } from "./sidebyside";
 import { Toolbar } from "./Toolbar";
-import { baseName, type NotebookFile, notebookName, type Row, type RunInfo } from "./types";
+import { notebookName, type Row, type RunInfo } from "./types";
 import { useArtifacts } from "./useArtifacts";
 import type { NotebookSession } from "./useNotebookSession";
-import { clock } from "./when";
-import { idleTime, shortVersion, whereabouts, whereText } from "./words";
+import { idleTime, whereabouts, whereText } from "./words";
 
 /** A cell that Run all has not reached yet. */
 const QUEUED: RunInfo = { phase: "running", received: 0, waiting: true };
@@ -108,18 +104,21 @@ interface Making {
   readonly output: number | undefined;
 }
 
-/**
- * The place called Analysis (analysis.html): the side panel lists what the project has to run, the open one is in the middle and the
- * dock has the agent and the results. Notebooks are the only kind of document today; scripts (ADR-0073) join them here.
- */
+/** A notebook of Analysis (notebook.html): its cells in the middle, and the agent and the results in the dock. */
 export function NotebookShell({
   session,
+  tabs,
+  fresh,
 }: {
-  /** The open notebooks and their runs, kept above this view (`useNotebookSession`): leaving the view does not drop them. */
+  /** The open notebooks and their runs, kept above this view: leaving the view does not drop them. */
   session: NotebookSession;
+  /** The tabs of what is open in the place. */
+  tabs: ReactNode;
+  /** The notebook just made, if any: its first cell is where the person writes. */
+  fresh: { current: string | undefined };
 }) {
   const { t } = useLingui();
-  const { doc, runs, asking, proposing, propose } = session;
+  const { doc, runs } = session;
   const { save } = doc;
   const dirtyRef = useRef(doc.dirty);
   dirtyRef.current = doc.dirty;
@@ -131,18 +130,9 @@ export function NotebookShell({
   const [numbers, setNumbers] = useState(false);
   const [scrollLong, setScrollLong] = useState(true);
   const [focus, setFocus] = useState<FocusRequest>();
-  const [leaving, setLeaving] = useState<string>();
-  // The guard for switching project and closing the window asks nothing while this view's own question is open.
-  useEffect(() => {
-    asking.current = leaving !== undefined;
-    return () => {
-      asking.current = false;
-    };
-  }, [asking, leaving]);
   const onFocused = useCallback(() => setFocus(undefined), []);
 
   const [dockTab, setDockTab] = useState<DockTab>("results");
-  const info = useRequest("app.info", {});
   const kernelState = whereabouts(doc.kernel, runs.running);
   const agent = agentCount(doc.rows);
   const firstKey = doc.rows[0]?.key;
@@ -196,50 +186,13 @@ export function NotebookShell({
     [],
   );
 
-  /** A notebook of the side list: opens a tab, or shows the one already open. */
-  const openNotebook = (path: string) => {
-    if (path !== doc.path) doc.open(path);
-  };
-  const [createFailure, setCreateFailure] = useState<string>();
   const bridge = useBridge();
-  useDockDefault(380);
-  const { reload: reloadFiles } = doc.files;
-  const { open: openDoc } = doc;
-  /** The '+' of the side list: a new notebook, listed and open in a tab. */
-  const fresh = useRef<string>(undefined);
-  const newNotebook = useCallback(async () => {
-    setCreateFailure(
-      await createNotebook({
-        create: () => bridge.request("notebook.create", {}),
-        reload: reloadFiles,
-        open: (path) => {
-          fresh.current = path;
-          openDoc(path);
-        },
-      }),
-    );
-  }, [bridge, reloadFiles, openDoc]);
   // A new notebook has one empty cell, and the person is writing in it.
   useEffect(() => {
     if (fresh.current === undefined || fresh.current !== doc.path || firstKey === undefined) return;
     fresh.current = undefined;
     setFocus({ key: firstKey, target: "editor" });
-  }, [doc.path, firstKey]);
-  const { close: closeDoc } = doc;
-  const { closeNotebook } = runs;
-  const closeTab = useCallback(
-    (path: string) => {
-      closeNotebook(path);
-      closeDoc(path);
-    },
-    [closeNotebook, closeDoc],
-  );
-  /** A tab with changes that are not saved asks first. */
-  const askClose = (path: string) => {
-    if (doc.isDirty(path)) setLeaving(path);
-    else closeTab(path);
-  };
-
+  }, [doc.path, firstKey, fresh]);
   /** The key a new cell goes after: the cell, or the last cell of the section it hides when it is a collapsed heading. */
   const afterBlock = (key: string | undefined): string | undefined => {
     const rows = rowsRef.current;
@@ -363,90 +316,25 @@ export function NotebookShell({
     interrupt();
   }, [interrupt]);
 
-  const [restarting, setRestarting] = useState(false);
-  const [kernelFailure, setKernelFailure] = useState<string>();
-  const restartPath = doc.path;
-  /** Whether the kernel was restarted: Restart and run all goes on only when it was. */
-  const restartKernel = useCallback(async (): Promise<boolean> => {
-    if (restartPath === undefined) return false;
-    stopRunAll.current = true;
-    setRestarting(true);
-    setKernelFailure(undefined);
-    try {
-      await bridge.request("notebook.restart", { path: restartPath });
-      return true;
-    } catch (error) {
-      setKernelFailure(messageOf(error));
-      return false;
-    } finally {
-      setRestarting(false);
-    }
-  }, [bridge, restartPath]);
-  const noKernel =
-    doc.kernel?.available === true
-      ? undefined
-      : doc.kernel?.needsEnvironment === true || doc.kernel === undefined
-        ? t`This project has no environment`
-        : (doc.kernel.reason ?? t`There is no kernel`);
-  const restartBlocked = noKernel ?? (restarting ? t`The kernel is restarting` : undefined);
-  // Every restart asks first (ADR-0064), unless the person ticked "Do not ask me again"; to stop the kernel always asks.
-  const [asked, setAsked] = useState<KernelAsk>();
-  const remembered = useRequest("notebook.permissions.list", {});
   const clearAllRef = useRef<() => void>(() => undefined);
-  const restartThen = useCallback(
-    async (then: RestartThen) => {
-      if (!(await restartKernel())) return;
+  const source = useMemo(
+    () => (doc.path === undefined ? undefined : { path: doc.path }),
+    [doc.path],
+  );
+  const control = useKernel({
+    source,
+    kernel: doc.kernel,
+    running: runs.running,
+    onStop: () => {
+      stopRunAll.current = true;
+    },
+    go: async (then, restart) => {
+      if (!(await restart())) return;
       if (then === "runAll") await runAllNotebook();
       else if (then === "clearOutputs") clearAllRef.current();
     },
-    [restartKernel, runAllNotebook],
-  );
-  const wantRestart = useCallback(
-    (then: RestartThen) => {
-      if (restartRemembered(remembered.data?.permissions ?? [])) void restartThen(then);
-      else setAsked(then);
-    },
-    [remembered.data, restartThen],
-  );
-  // The environment the person chose while a process was running: it is used once they agree to stop that process.
-  const moveTo = useRef<string>(undefined);
-  const moveToEnvironment = async (name: string, stop: boolean) => {
-    if (restartPath === undefined) return;
-    setKernelFailure(undefined);
-    try {
-      await bridge.request("environments.setDefault", { name });
-      if (stop) await bridge.request("notebook.shutdown", { path: restartPath });
-    } catch (error) {
-      setKernelFailure(messageOf(error));
-    }
-  };
-  const confirmKernel = async (ask: KernelAsk, never: boolean) => {
-    setAsked(undefined);
-    if (ask === "stop") {
-      stopRunAll.current = true;
-      const to = moveTo.current;
-      moveTo.current = undefined;
-      if (to !== undefined) return moveToEnvironment(to, true);
-      if (restartPath === undefined) return;
-      try {
-        await bridge.request("notebook.shutdown", { path: restartPath });
-      } catch (error) {
-        setKernelFailure(messageOf(error));
-      }
-      return;
-    }
-    if (never) {
-      try {
-        await bridge.request("notebook.permissions.grant", { kind: "restart" });
-        remembered.reload();
-      } catch (error) {
-        setKernelFailure(messageOf(error));
-      }
-    }
-    await restartThen(ask);
-  };
-  const environments = useRequest("environments.status", {});
-  useEvent("environments.changed", () => environments.reload());
+  });
+  const { none: noKernel, blocked: restartBlocked, want: wantRestart } = control;
   // Shift+R: the Markdown cells shown beside their source. A view's state, not the file's.
   const [sideKeys, setSideKeys] = useState<ReadonlySet<string>>(new Set());
 
@@ -730,13 +618,13 @@ export function NotebookShell({
     (key: string) => {
       const at = rowsRef.current.findIndex((row) => row.key === key);
       const row = rowsRef.current[at];
-      if (row === undefined || restartPath === undefined) return;
+      if (row === undefined || shownPath === undefined) return;
       discard(row);
       const done = perform(deleteCells, single(key));
       setSelection(done?.sel);
-      setGone({ path: restartPath, at });
+      setGone({ path: shownPath, at });
     },
-    [perform, discard, restartPath],
+    [perform, discard, shownPath],
   );
   /** The outputs the menus act on: the one that was pointed at, else the last that can be kept, else the last. */
   const outputOf = (row: Row, index: number, output: number | undefined): number | undefined => {
@@ -808,7 +696,7 @@ export function NotebookShell({
       runAbove: () => void runKeys(cellsToRun(doc.rows.slice(0, Math.max(0, index)))),
       runBelow: () => void runKeys(cellsToRun(doc.rows.slice(Math.max(0, index)))),
       restartAnd: wantRestart,
-      stopKernel: () => setAsked("stop"),
+      stopKernel: control.stop,
       cancelRun: () => row !== undefined && cancel(row),
       addPlain: () => apply(insertCell("below", "raw")),
       addText: () => add("markdown"),
@@ -840,54 +728,25 @@ export function NotebookShell({
     };
   };
 
-  const places: Place[] = (environments.data?.environments ?? [])
-    .filter((env) => env.ready)
-    .map((env) => ({
-      name: env.name,
-      version: env.pythonVersion === undefined ? undefined : shortVersion(env.pythonVersion),
-      current: env.name === doc.kernel?.environment,
-    }));
-  const kernel = doc.kernel;
-  const idle = idleTime(kernel?.idleSeconds ?? kernel?.stoppedAfterSeconds ?? 1800);
-  const where = () => {
-    const name = kernel?.environment;
-    const version = kernel?.python === undefined ? undefined : shortVersion(kernel.python);
-    const since =
-      kernel?.running === true && kernel.startedAt !== undefined
-        ? clock(new Date(kernel.startedAt))
-        : undefined;
-    const language = version === undefined ? "Python" : `Python ${version}`;
-    return whereMenu(
-      actionsOn(selected),
-      noKernel !== undefined ? (
-        `${noKernel}.`.replace(/\.\.$/, ".")
-      ) : name === undefined ? (
-        <Trans>
-          {language}. The code runs with your own permissions, and stops by itself after {idle}{" "}
-          without use.
-        </Trans>
-      ) : since === undefined ? (
-        <Trans>
-          {language} in the environment <b>{name}</b>. The code runs with your own permissions, and
-          stops by itself after {idle} without use.
-        </Trans>
-      ) : (
-        <Trans>
-          {language} in the environment <b>{name}</b>, since {since}. The code runs with your own
-          permissions, and stops by itself after {idle} without use.
-        </Trans>
-      ),
-      places,
-      (to) => {
-        if (to === name) return;
-        if (kernel?.running === true) {
-          moveTo.current = to;
-          setAsked("stop");
-        } else void moveToEnvironment(to, false);
-      },
-      { none: restartBlocked, stopped: kernel?.running !== true },
-    );
-  };
+  const { kernel } = doc;
+  const where = () =>
+    whereMenu({
+      note: whereNote(kernel, noKernel),
+      key: "0  0",
+      own: [
+        {
+          label: t`Restart and clear outputs…`,
+          run: () => wantRestart("clearOutputs"),
+          ...(restartBlocked === undefined ? {} : { blocked: restartBlocked }),
+        },
+      ],
+      places: control.places,
+      blocked: restartBlocked,
+      stopped: kernel?.running !== true,
+      onRestart: () => wantRestart("restart"),
+      onStop: control.stop,
+      onUse: control.use,
+    });
 
   // The status bar says only that cells run (ADR-0075).
   const runInfo = (row: Row): RunInfo | undefined => {
@@ -914,7 +773,7 @@ export function NotebookShell({
     status ?? "",
   );
 
-  const failure = doc.failure ?? kernelFailure ?? artifacts.problem;
+  const failure = doc.failure ?? control.failure ?? artifacts.problem;
   const notice: NoticeKind | undefined =
     failure !== undefined
       ? "failure"
@@ -926,10 +785,6 @@ export function NotebookShell({
             ? "stopped"
             : undefined;
   const plots = useMemo(() => plotsOf(doc.rows), [doc.rows]);
-  const agentLeft = (file: NotebookFile): boolean =>
-    file.path === doc.path && doc.notebook !== undefined
-      ? agent.notRun > 0
-      : (file.agentCells ?? 0) > 0;
   const makingIndex = doc.rows.findIndex((row) => row.key === making?.key);
   const makingRow = doc.rows[makingIndex];
   const makingOutput =
@@ -941,6 +796,25 @@ export function NotebookShell({
       ? { kind: "cell" }
       : { kind: "output", output: making.output, what: richKind(makingOutput) ?? "output" };
   const keepOutput = (output: number) => artifacts.keep(makingIndex, output);
+  /** The figure or the table a note is about is kept with it. */
+  const makeNote = async (note: { title: string; text: string; tags: string[] }) => {
+    const artifact =
+      subject.kind === "output" && subject.what !== "output"
+        ? await keepOutput(subject.output)
+        : undefined;
+    return bridge.request("references.create", {
+      from: "notebook",
+      ...note,
+      anchor: {
+        notebook: doc.path ?? "",
+        cellIndex: makingIndex,
+        ...(subject.kind === "output"
+          ? { output: subject.output, ...(artifact === undefined ? {} : { artifact }) }
+          : {}),
+      },
+    });
+  };
+  const name = notebookName(doc.path ?? "");
   const doneMaking = ({ title }: { title: string }) => {
     if (making === undefined) return;
     setMade({
@@ -955,7 +829,6 @@ export function NotebookShell({
     setMaking(undefined);
     toActive(single(making.key));
   };
-  const leavingName = baseName(leaving ?? "");
 
   // Ctrl+S or ⌘S saves wherever the focus is: a cell removed with the focus on its button leaves the focus on the page.
   useEffect(() => {
@@ -974,44 +847,14 @@ export function NotebookShell({
 
   return (
     <>
-      <SidePanel
-        notebooks={doc.files.data}
-        active={doc.path}
-        error={createFailure ?? doc.files.error}
-        waiting={agentLeft}
-        onCreate={() => void newNotebook()}
-        onSelect={openNotebook}
-      />
       <main
         className="main an-main"
-        id={doc.path === undefined ? undefined : notebookPanelId(doc.path)}
-        aria-label={
-          proposing
-            ? t`Create an environment`
-            : doc.path === undefined
-              ? t`Notebook`
-              : t`Notebook ${notebookName(doc.path)}`
-        }
+        id={doc.path === undefined ? undefined : documentPanelId(doc.path)}
+        aria-label={doc.path === undefined ? t`Notebook` : t`Notebook ${notebookName(doc.path)}`}
       >
-        <h1 className="sr-only">
-          {proposing
-            ? t`Create an environment`
-            : doc.path === undefined
-              ? t`Notebook`
-              : notebookName(doc.path)}
-        </h1>
-        {!proposing && doc.tabs.length > 0 && (
-          <OpenNotebooks
-            paths={doc.tabs}
-            active={doc.path}
-            onSelect={doc.show}
-            onClose={askClose}
-            isDirty={doc.isDirty}
-          />
-        )}
-        {proposing ? (
-          <FirstEnvironment project={info.data?.projectName} onNotNow={() => propose(false)} />
-        ) : doc.path === undefined || doc.notebook === undefined ? (
+        <h1 className="sr-only">{doc.path === undefined ? t`Notebook` : notebookName(doc.path)}</h1>
+        {tabs}
+        {doc.path === undefined || doc.notebook === undefined ? (
           <>
             {doc.failure !== undefined && (
               <p className="notice is-error" role="alert">
@@ -1020,11 +863,7 @@ export function NotebookShell({
               </p>
             )}
             <p className="empty">
-              {doc.files.loading || doc.path !== undefined
-                ? t`Loading…`
-                : doc.files.data !== undefined && doc.files.data.length > 0
-                  ? t`Choose a notebook in the list to open it here.`
-                  : t`Press + in the side panel to make the first notebook.`}
+              <Trans>Loading…</Trans>
             </p>
           </>
         ) : (
@@ -1047,14 +886,15 @@ export function NotebookShell({
             />
             {notice !== undefined && (
               <Notice
+                of="notebook"
                 kind={notice}
                 failure={failure}
                 idle={idleTime(kernel?.stoppedAfterSeconds ?? 0)}
                 busy={doc.saving}
                 onReload={() => void doc.reload()}
                 onOverwrite={() => void saveAndReturn(doc.conflict?.revision)}
-                onRunAll={runAllBlocked === undefined ? () => void runAllNotebook() : undefined}
-                onCreate={() => propose(true)}
+                onRun={runAllBlocked === undefined ? () => void runAllNotebook() : undefined}
+                onCreate={() => session.propose(true)}
               />
             )}
             <div className="nb-scroll">
@@ -1147,23 +987,28 @@ export function NotebookShell({
           </>
         )}
       </main>
-      {!proposing && (
-        <NotebookDock
-          path={doc.path}
-          cell={place}
-          notRun={agent.notRun}
-          state={kernelState}
-          plots={plots}
-          onPlot={(plot) => {
-            if (hidden.has(plot.key)) doc.reveal(plot.key);
-            toActive(single(plot.key));
-          }}
-          tab={dockTab}
-          onTab={setDockTab}
-          draft={draft}
-          onAsked={setOffer}
-        />
-      )}
+      <Dock
+        path={doc.path}
+        placeholder={t`Ask about this notebook`}
+        about={place === undefined ? name : t`Cell ${place} of ${name}`}
+        subject={`About the notebook ${doc.path}${place === undefined ? "" : `, cell ${place}`}`}
+        notRun={agent.notRun}
+        tab={dockTab}
+        onTab={setDockTab}
+        draft={draft}
+        onAsked={setOffer}
+      >
+        <Results label={t`Results of the kernel`}>
+          <Variables key={doc.path} source={source} state={kernelState} />
+          <PlotList
+            plots={plots}
+            onPlot={(plot) => {
+              if (hidden.has(plot.key)) doc.reveal(plot.key);
+              toActive(single(plot.key));
+            }}
+          />
+        </Results>
+      </Dock>
       {menu !== undefined && (
         <ContextMenu
           key={`${menu.key}-${menu.output ?? ""}`}
@@ -1184,29 +1029,15 @@ export function NotebookShell({
       )}
       {createPortal(
         <>
-          {asked !== undefined && doc.path !== undefined && (
-            <KernelDialog
-              ask={asked}
-              path={doc.path}
-              running={runs.running}
-              onCancel={() => {
-                moveTo.current = undefined;
-                setAsked(undefined);
-              }}
-              onConfirm={(never) => void confirmKernel(asked, never)}
-            />
-          )}
+          {control.dialog}
           {showKeys && <KeysDialog onClose={() => setShowKeys(false)} />}
           {making !== undefined &&
             makingRow !== undefined &&
             doc.path !== undefined &&
             (making.kind === "note" ? (
               <NoteDialog
-                notebook={doc.path}
-                cellIndex={makingIndex}
-                ranAt={runOf(makingRow.cell)?.at}
-                subject={subject}
-                keep={keepOutput}
+                {...noteWords(doc.path, makingIndex + 1, runOf(makingRow.cell)?.at, subject)}
+                create={makeNote}
                 onCancel={() => setMaking(undefined)}
                 onMade={doneMaking}
               />
@@ -1221,35 +1052,6 @@ export function NotebookShell({
                 onMade={doneMaking}
               />
             ))}
-          {leaving !== undefined && (
-            <Modal title={t`Leave without saving?`} alert onCancel={() => setLeaving(undefined)}>
-              <p className="dialog-message">
-                <Trans>
-                  {leavingName} has changes that are not saved. Closing it discards them.
-                </Trans>
-              </p>
-              <div className="dialog-actions">
-                <button
-                  className="btn"
-                  type="button"
-                  data-autofocus
-                  onClick={() => setLeaving(undefined)}
-                >
-                  <Trans>Keep editing</Trans>
-                </button>
-                <button
-                  className="btn btn-primary"
-                  type="button"
-                  onClick={() => {
-                    closeTab(leaving);
-                    setLeaving(undefined);
-                  }}
-                >
-                  <Trans>Discard changes</Trans>
-                </button>
-              </div>
-            </Modal>
-          )}
         </>,
         document.body,
       )}

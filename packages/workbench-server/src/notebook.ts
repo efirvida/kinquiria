@@ -25,12 +25,19 @@ import {
   serializeNotebook,
   sourceText,
   validateNotebook,
-  validateOutput,
 } from "./ipynb.js";
+import {
+  createKernelSessions,
+  type KernelSessions,
+  type KernelSessionsOptions,
+  NO_KERNEL_REASON,
+} from "./kernel-sessions.js";
 import type { Events, Methods } from "./methods.js";
 import {
   type ArtifactRecord,
+  type CellProvenance,
   describeCandidate,
+  fromCell,
   intact,
   keepArtifact,
   listArtifacts,
@@ -74,6 +81,19 @@ export interface RunHooks {
   clear?(wait: boolean): void;
   /** The cell called `input()` or `getpass()`: resolves with the person's answer. A cancelled run never answers. */
   input?(prompt: string, password: boolean): Promise<string>;
+  /** The source is a script's code, or some lines of it (ADR-0073): what Python must know of the file first. */
+  readonly script?: ScriptRun;
+}
+
+export interface ScriptRun {
+  /** The file, relative to the project. */
+  readonly path: string;
+  /** The whole file runs, from disk, as `python file.py` would; without it the source is some of its lines. */
+  readonly whole: boolean;
+  /** `sys.argv[1:]`. */
+  readonly args: readonly string[];
+  /** Where it runs, relative to the project; the project's own folder when it is empty. */
+  readonly folder: string;
 }
 
 export interface Completion {
@@ -202,37 +222,21 @@ export interface KernelGate {
   readonly description?: KernelDescription;
 }
 
-export const NO_KERNEL_REASON = "no managed environment or Jupyter server in this build";
-
 // Stored outputs can hold images: a notebook is allowed to be larger than a map.
 const MAX_NOTEBOOK_BYTES = 32 * 1024 * 1024;
 /** Names tried for a new notebook (`Untitled.ipynb`, `Untitled-2.ipynb`, ...). */
 const MAX_UNTITLED = 1000;
 
-type RunStatus = Events["notebook.run.done"]["status"];
+export type RunStatus = Events["notebook.run.done"]["status"];
 
-export interface NotebookServiceOptions {
+export interface NotebookServiceOptions extends KernelSessionsOptions {
   readonly projectDir: string;
   /** The shared walk that finds the project's files by type; one of its own, without a cache, when absent. */
   readonly scanner?: ProjectScanner;
-  /** One kernel for every notebook (tests, injection). Wins over `kernels`. */
-  readonly kernel?: Kernel;
-  /** A kernel per notebook, made on its first run and disposed by `close`. */
-  readonly kernels?: KernelHost;
-  /** Why there is no kernel, when the answer is not simply "this build has none" (ADR-0044). */
-  readonly kernelUnavailableReason?: string;
-  /** What the host kernel is, for the Kernel card: said as it is, never guessed (ADR-0043). */
-  readonly kernelDescription?: KernelDescription;
-  /**
-   * Asked each time a notebook is read or a cell run: the kernel can be unavailable now and available later (the
-   * default environment is created, changed or removed). A reason refuses the run with it; the description is
-   * what the Kernel card says.
-   */
-  readonly kernelGate?: () => KernelGate;
+  /** The kernels, when the server shares them with the consoles; its own from the options when absent. */
+  readonly sessions?: KernelSessions;
   /** The clock, for what is written with a time; default the system's. */
   readonly now?: () => Date;
-  /** After how long without use a kernel stops, as the settings say now (ADR-0053). */
-  readonly idleSeconds?: () => number | undefined;
   readonly changed: (path: string, revision: string) => void;
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
@@ -267,7 +271,7 @@ const agentLeft = (cell: NbCell): boolean => {
 };
 
 export function createNotebookService(options: NotebookServiceOptions) {
-  const { kernel, kernels } = options;
+  const sessions = options.sessions ?? createKernelSessions(options);
   const scanner = options.scanner ?? createProjectScanner({ projectDir: options.projectDir });
   const documents =
     options.documents ??
@@ -277,19 +281,6 @@ export function createNotebookService(options: NotebookServiceOptions) {
         for (const path of paths) options.changed(path, revisions[path] as string);
       },
     });
-  const language = kernel?.language ?? kernels?.language;
-  const perNotebook = new Map<string, Kernel>();
-  const kernelOf = (rel: string): Kernel | undefined => {
-    if (kernel !== undefined) return kernel;
-    if (kernels === undefined) return undefined;
-    let made = perNotebook.get(rel);
-    if (made === undefined) {
-      made = kernels.kernelFor(rel);
-      perNotebook.set(rel, made);
-    }
-    return made;
-  };
-
   const outside = (rel: string) => rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
 
   const confine = (path: string): { target: string; rel: string } => {
@@ -389,7 +380,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
       return {
         notebook,
         revision: revisionOf(bytes),
-        kernel: kernelInfo(confine(params.path).rel),
+        kernel: sessions.info(confine(params.path).rel),
       };
     });
   }
@@ -409,7 +400,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
     return { rel, notebook, cell, out };
   }
 
-  const artifactView = (record: ArtifactRecord) => ({
+  const artifactView = (record: ArtifactRecord & { readonly source: CellProvenance }) => ({
     name: record.name,
     file: record.file,
     kind: record.kind,
@@ -435,26 +426,27 @@ export function createNotebookService(options: NotebookServiceOptions) {
     return domainAsync(async () => {
       const { rel, cell, out } = await look(params.path, params.cellIndex, params.output);
       if (out === undefined) throw new MethodError("not_found", "no such output");
-      const info = kernelInfo();
+      const info = sessions.info();
+      const source: CellProvenance = {
+        notebook: rel,
+        cellIndex: params.cellIndex,
+        ...(cell.id === undefined ? {} : { cellId: cell.id }),
+        output: params.output,
+        ...(cell.cell_type === "code" && cell.execution_count !== null
+          ? { executionCount: cell.execution_count }
+          : {}),
+        ...(info.available && info.environment !== undefined
+          ? { environment: info.environment }
+          : {}),
+        ...(info.available && info.lockfile !== undefined ? { lockDigest: info.lockfile } : {}),
+      };
       const record = await keepArtifact(options.projectDir, {
         output: out,
         ...(params.name === undefined ? {} : { name: params.name }),
         now: clock(),
-        source: {
-          notebook: rel,
-          cellIndex: params.cellIndex,
-          ...(cell.id === undefined ? {} : { cellId: cell.id }),
-          output: params.output,
-          ...(cell.cell_type === "code" && cell.execution_count !== null
-            ? { executionCount: cell.execution_count }
-            : {}),
-          ...(info.available && info.environment !== undefined
-            ? { environment: info.environment }
-            : {}),
-          ...(info.available && info.lockfile !== undefined ? { lockDigest: info.lockfile } : {}),
-        },
+        source,
       });
-      return { artifact: artifactView(record) };
+      return { artifact: artifactView({ ...record, source }) };
     });
   }
 
@@ -464,9 +456,9 @@ export function createNotebookService(options: NotebookServiceOptions) {
   ): Promise<Methods["notebook.artifacts"]["result"]> {
     return domainAsync(async () => {
       const { target, rel } = confine(params.path);
-      const kept = listArtifacts(options.projectDir).filter(
-        (record) => record.source.notebook === rel,
-      );
+      const kept = listArtifacts(options.projectDir)
+        .filter(fromCell)
+        .filter((record) => record.source.notebook === rel);
       // Figures and tables of the notebook that are not kept yet, as they would be kept.
       const notebook = parseNotebook(decode(await readBytes(target)));
       const candidates = notebook.cells.flatMap((cell, cellIndex) =>
@@ -533,54 +525,6 @@ export function createNotebookService(options: NotebookServiceOptions) {
     });
   }
 
-  /** What the Kernel card says now: the gate is asked each time, so a new environment shows at once. */
-  /** What the running kernels were started in: the default environment can change under a kernel that goes on. */
-  const startedIn = new Map<string, KernelDescription>();
-  /** A kernel started, restarted or stopped: what the process runs in is what the gate says at its start. */
-  function noteProcess(rel: string): void {
-    const running = kernelOf(rel)?.process?.().running === true;
-    const described = options.kernelGate?.().description;
-    if (!running) startedIn.delete(rel);
-    else if (!startedIn.has(rel) && described !== undefined) startedIn.set(rel, described);
-  }
-
-  function kernelInfo(rel?: string): Methods["notebook.read"]["result"]["kernel"] {
-    if (language === undefined)
-      return { available: false, reason: options.kernelUnavailableReason ?? NO_KERNEL_REASON };
-    const gate = options.kernelGate?.();
-    if (gate?.reason !== undefined)
-      return {
-        available: false,
-        reason: gate.reason,
-        ...(gate.needsEnvironment === true ? { needsEnvironment: true } : {}),
-      };
-    const active = rel === undefined ? undefined : (kernel ?? perNotebook.get(rel));
-    const process = active?.process?.();
-    const idleSeconds = options.idleSeconds?.();
-    return {
-      available: true,
-      language,
-      ...((rel === undefined ? undefined : startedIn.get(rel)) ??
-        gate?.description ??
-        options.kernelDescription ??
-        {}),
-      // A host that keeps kernels and has none for this notebook has no process: that is known, not guessed.
-      ...(process === undefined
-        ? kernels === undefined || kernel !== undefined
-          ? {}
-          : { running: false }
-        : {
-            running: process.running,
-            ...(process.ended === true ? { ended: true } : {}),
-            ...(process.startedAt === undefined ? {} : { startedAt: process.startedAt }),
-            ...(process.stopped === undefined
-              ? {}
-              : { stoppedAfterSeconds: process.stopped.afterSeconds }),
-          }),
-      ...(idleSeconds === undefined ? {} : { idleSeconds }),
-    };
-  }
-
   function save(
     params: Methods["notebook.save"]["params"],
   ): Promise<Methods["notebook.save"]["result"]> {
@@ -602,49 +546,21 @@ export function createNotebookService(options: NotebookServiceOptions) {
   }
 
   /**
-   * A new notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`; ADR-0067 d.5): `Untitled.ipynb`, else `Untitled-2.ipynb`, and so on. Each
-   * name is tried with the exclusive flag, so a file that exists (or appears meanwhile) is never
-   * overwritten: the next name is taken instead.
+   * A new notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`; ADR-0067 d.5): `Untitled.ipynb`, else `Untitled-2.ipynb`, and so on. A file
+   * that exists (or appears meanwhile) is never overwritten: the next name is taken instead.
    */
   function create(): Promise<Methods["notebook.create"]["result"]> {
-    return serial(() =>
-      domainAsync(async () => {
-        const bytes = Buffer.from(serializeNotebook(emptyNotebook(randomUUID())), "utf8");
-        const folder = defaultFolder(options.projectDir, "notebooks");
-        for (let number = 1; number <= MAX_UNTITLED + 1; number++) {
-          const { target, rel } = confine(
-            `${folder}/${number === 1 ? "Untitled.ipynb" : `Untitled-${number}.ipynb`}`,
-          );
-          await mkdir(dirname(target), { recursive: true }).catch(() => {
-            throw new MethodError("rejected", "the notebook could not be created");
-          });
-          let handle: Awaited<ReturnType<typeof open>>;
-          try {
-            handle = await open(target, "wx", 0o644);
-          } catch (error) {
-            if (errno(error) === "EEXIST") continue;
-            throw new MethodError("rejected", "the notebook could not be created");
-          }
-          try {
-            await handle.writeFile(bytes);
-          } catch {
-            await handle.close().catch(() => undefined);
-            await unlink(target).catch(() => undefined);
-            throw new MethodError("rejected", "the notebook could not be written");
-          }
-          await handle.close();
-          const revision = revisionOf(bytes);
-          documents.announce(rel, revision);
-          return { path: rel, revision };
-        }
-        throw new MethodError("rejected", "too many untitled notebooks");
-      }),
-    );
+    return domainAsync(async () => {
+      const folder = defaultFolder(options.projectDir, "notebooks");
+      return documents.createFree(
+        (number) =>
+          confine(`${folder}/${number === 1 ? "Untitled.ipynb" : `Untitled-${number}.ipynb`}`).rel,
+        {},
+        "the notebook could not be created",
+      );
+    });
   }
 
-  const runs = new Map<string, { readonly controller: AbortController; readonly path: string }>();
-  /** A run that waits for the person's answer to `input()`; cancelling the run leaves the wait behind. */
-  const inputs = new Map<string, (value: string) => void>();
   /** Who else wants a run's outputs and end: the agent's port, which keeps them when no view is open. */
   const watchers = new Map<
     string,
@@ -664,70 +580,6 @@ export function createNotebookService(options: NotebookServiceOptions) {
     watchers.set(runId, watcher);
   };
 
-  /** Pass the kernel's outputs on, in order, until it ends, fails, is cancelled or says something invalid. */
-  async function execute(
-    runId: string,
-    cellId: string,
-    source: string,
-    active: Kernel,
-    controller: AbortController,
-  ): Promise<void> {
-    const { signal } = controller;
-    let status: RunStatus = "ok";
-    let iterator: AsyncIterator<NbOutput> | undefined;
-    try {
-      // The caller learns the run id before the first event.
-      await new Promise((resolve) => setImmediate(resolve));
-      const aborted = new Promise<"aborted">((resolve) => {
-        signal.addEventListener("abort", () => resolve("aborted"), { once: true });
-      });
-      const hooks: RunHooks = {
-        clear: (wait) => options.clear?.(runId, cellId, wait),
-        input: (prompt, password) =>
-          new Promise<string>((resolve) => {
-            inputs.set(runId, resolve);
-            options.inputRequested?.(runId, cellId, prompt, password);
-          }),
-      };
-      iterator = active.run(source, signal, hooks)[Symbol.asyncIterator]();
-      for (;;) {
-        if (signal.aborted) {
-          status = "cancelled";
-          break;
-        }
-        // A kernel that ignores the signal cannot hold a cancelled run open.
-        const pending = iterator.next();
-        pending.catch(() => undefined);
-        const next = await Promise.race([pending, aborted]);
-        if (next === "aborted") {
-          status = "cancelled";
-          break;
-        }
-        if (next.done) break;
-        if (validateOutput(next.value).length > 0) {
-          status = "error";
-          break;
-        }
-        options.output(runId, cellId, next.value);
-        watchers.get(runId)?.output(next.value);
-        if (next.value.output_type === "error") status = "error";
-      }
-    } catch {
-      // What the kernel threw can hold paths or code: only the fact leaves.
-      status = signal.aborted ? "cancelled" : "error";
-    } finally {
-      runs.delete(runId);
-      inputs.delete(runId);
-      void Promise.resolve(iterator?.return?.()).catch(() => undefined);
-      // A cancelled run has no count to keep; a finished or failed one has.
-      const report = status === "cancelled" ? undefined : active.lastRun?.();
-      options.done(runId, status, report);
-      const watcher = watchers.get(runId);
-      watchers.delete(runId);
-      watcher?.done(status, report);
-    }
-  }
-
   /**
    * The cell an address names, and the address its events carry: the cell's nbformat `id` when it
    * has one, or else the decimal index the caller passed and can pass again. `cellIndex` counts in
@@ -746,7 +598,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
   async function run(
     params: Methods["notebook.run"]["params"],
   ): Promise<Methods["notebook.run"]["result"]> {
-    const info = kernelInfo();
+    const info = sessions.info();
     if (!info.available)
       return {
         status: "kernel_unavailable",
@@ -757,166 +609,39 @@ export function createNotebookService(options: NotebookServiceOptions) {
       const notebook = parseNotebook(decode(await readBytes(target)));
       const { cell, address } = resolveCell(notebook, params);
       if (cell.cell_type !== "code") throw new MethodError("rejected", "not a code cell");
-      const active = kernelOf(rel);
-      if (active === undefined) throw new MethodError("rejected", NO_KERNEL_REASON);
-      const runId = randomUUID();
-      const controller = new AbortController();
-      runs.set(runId, { controller, path: rel });
-      void execute(runId, address, sourceText(cell), active, controller);
+      const runId = sessions.start(rel, sourceText(cell), {
+        output: (output) => {
+          options.output(runId, address, output);
+          watchers.get(runId)?.output(output);
+        },
+        clear: (wait) => options.clear?.(runId, address, wait),
+        inputRequested: (prompt, password) =>
+          options.inputRequested?.(runId, address, prompt, password),
+        done: (status, report) => {
+          options.done(runId, status, report);
+          const watcher = watchers.get(runId);
+          watchers.delete(runId);
+          watcher?.done(status, report);
+        },
+      });
       return { runId };
     });
   }
 
   function cancel(params: Methods["notebook.cancel"]["params"]): Record<string, never> {
-    const entry = runs.get(params.runId);
-    if (entry === undefined) throw new MethodError("not_found", "no such run");
-    entry.controller.abort();
+    sessions.cancel(params.runId);
     return {};
   }
 
   /** The person's answer to the `input()` a running cell is waiting on. */
   function input(params: Methods["notebook.input"]["params"]): Record<string, never> {
-    const waiting = inputs.get(params.runId);
-    if (waiting === undefined)
-      throw new MethodError("not_found", "the run is not waiting for input");
-    inputs.delete(params.runId);
-    waiting(params.value);
+    sessions.input(params.runId, params.value);
     return {};
   }
 
-  /** Cancel the notebook's runs and stop its kernel: the namespace is lost, the next run starts fresh. */
-  function restart(
-    params: Methods["notebook.restart"]["params"],
-  ): Methods["notebook.restart"]["result"] {
-    const { rel } = confine(params.path);
-    for (const entry of runs.values()) if (entry.path === rel) entry.controller.abort();
-    return { restarted: kernels?.restart?.(rel) ?? false };
-  }
-
-  /** Cancel the notebook's runs and stop its process: the memory is free, and the next run starts a new kernel. */
-  function shutdown(
-    params: Methods["notebook.shutdown"]["params"],
-  ): Methods["notebook.shutdown"]["result"] {
-    const { rel } = confine(params.path);
-    for (const entry of runs.values()) if (entry.path === rel) entry.controller.abort();
-    return { stopped: (kernel ?? perNotebook.get(rel))?.shutdown?.() ?? false };
-  }
-
   /** The watcher saw these project paths change: announce the `.ipynb` ones that are new to us. */
-  async function noteChanged(paths: readonly string[]): Promise<void> {
-    for (const path of paths) {
-      if (!isNotebook(path) || skippedPath(path)) continue;
-      try {
-        const { target, rel } = confine(path);
-        const revision = await readFile(target).then(revisionOf, (error: unknown) => {
-          if (errno(error) === "ENOENT") return "absent";
-          throw error;
-        });
-        if (documents.announced(rel) !== revision) {
-          documents.note(rel, revision);
-          options.changed(rel, revision);
-        }
-      } catch {
-        // Outside the project, a symlink, unreadable: not ours to announce.
-      }
-    }
-  }
-
-  /** Stop every run still going (each ends as cancelled), then stop the kernels. */
-  function close(): void {
-    for (const entry of runs.values()) entry.controller.abort();
-    perNotebook.clear();
-    kernels?.dispose();
-  }
-
-  /** What can follow the cursor in a cell: the kernel's answer, empty when there is no kernel or it is busy. */
-  function complete(
-    params: Methods["notebook.complete"]["params"],
-  ): Promise<Methods["notebook.complete"]["result"]> {
-    return domainAsync(async () => {
-      const { rel } = confine(params.path);
-      if (!kernelInfo().available) return { completions: [], from: params.cursor };
-      const active = kernelOf(rel);
-      if (active?.complete === undefined) return { completions: [], from: params.cursor };
-      const answer = await active.complete(params.source, params.cursor);
-      return {
-        completions: answer.completions.map((c) => ({
-          name: c.name,
-          kind: c.kind,
-          detail: c.detail,
-        })),
-        from: answer.from,
-        ...(answer.busy === true ? { busy: true } : {}),
-      };
-    });
-  }
-
-  /** What the name at the cursor is: the kernel's answer, nothing when there is no kernel or it is busy. */
-  function help(
-    params: Methods["notebook.help"]["params"],
-  ): Promise<Methods["notebook.help"]["result"]> {
-    return domainAsync(async () => {
-      const { rel } = confine(params.path);
-      const active = kernelInfo().available ? kernelOf(rel) : undefined;
-      const answer = await active?.help?.(params.source, params.cursor);
-      return {
-        found: answer?.found ?? false,
-        ...(answer?.text === undefined ? {} : { text: answer.text }),
-        ...(answer?.busy === true ? { busy: true } : {}),
-      };
-    });
-  }
-
-  /** The kernel's variables. A notebook whose kernel never started has none, and asking does not start it. */
-  function variables(
-    params: Methods["notebook.variables"]["params"],
-  ): Promise<Methods["notebook.variables"]["result"]> {
-    return domainAsync(async () => {
-      const { rel } = confine(params.path);
-      const active = kernel ?? perNotebook.get(rel);
-      if (active?.variables === undefined) return { running: false, variables: [] };
-      const answer = await active.variables();
-      return {
-        running: answer.running,
-        ...(answer.busy === true ? { busy: true } : {}),
-        variables: answer.variables.map((v) => ({
-          name: v.name,
-          type: v.type,
-          summary: v.summary,
-          size: v.size,
-        })),
-      };
-    });
-  }
-
-  /** One variable, looked at: a table of its first rows, or its text. */
-  function variable(
-    params: Methods["notebook.variable"]["params"],
-  ): Promise<Methods["notebook.variable"]["result"]> {
-    return domainAsync(async () => {
-      const { rel } = confine(params.path);
-      const active = kernel ?? perNotebook.get(rel);
-      const detail = await active?.inspect?.(params.name);
-      if (detail === undefined) return { found: false };
-      return {
-        found: true,
-        name: detail.name,
-        type: detail.type,
-        summary: detail.summary,
-        size: detail.size,
-        ...(detail.text === undefined ? {} : { text: detail.text }),
-        ...(detail.table === undefined
-          ? {}
-          : {
-              table: {
-                columns: [...detail.table.columns],
-                rows: detail.table.rows.map((row) => [...row]),
-                shape: [...detail.table.shape],
-              },
-            }),
-      };
-    });
-  }
+  const noteChanged = (paths: readonly string[]): Promise<void> =>
+    documents.noticed(paths.filter(isNotebook), options.changed);
 
   return {
     list,
@@ -927,17 +652,27 @@ export function createNotebookService(options: NotebookServiceOptions) {
     watch,
     cancel,
     input,
-    restart,
-    shutdown,
-    noteProcess,
-    complete,
-    help,
-    variables,
-    variable,
+    /** Cancel the notebook's runs and start its kernel again, or stop it. */
+    restart: (params: Methods["notebook.restart"]["params"]) =>
+      sessions.restart(confine(params.path).rel),
+    shutdown: (params: Methods["notebook.shutdown"]["params"]) =>
+      sessions.shutdown(confine(params.path).rel),
+    complete: (params: Methods["notebook.complete"]["params"]) =>
+      domainAsync(async () =>
+        sessions.complete(confine(params.path).rel, params.source, params.cursor),
+      ),
+    help: (params: Methods["notebook.help"]["params"]) =>
+      domainAsync(async () =>
+        sessions.help(confine(params.path).rel, params.source, params.cursor),
+      ),
+    variables: (params: Methods["notebook.variables"]["params"]) =>
+      domainAsync(async () => sessions.variables(confine(params.path).rel)),
+    variable: (params: Methods["notebook.variable"]["params"]) =>
+      domainAsync(async () => sessions.variable(confine(params.path).rel, params.name)),
     keepOutput,
     artifacts,
     makeNote,
     noteChanged,
-    close,
+    close: sessions.close,
   };
 }

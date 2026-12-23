@@ -6,7 +6,8 @@
  * answer is the only way a permission is ever granted. Edits and runs are remembered separately.
  */
 
-export type NotebookPermissionKind = "run" | "edit";
+/** What an answer was about: cells, or scripts (ADR-0073). An answer about one does not cover the other. */
+export type NotebookPermissionKind = "run" | "edit" | "run-script" | "edit-script";
 export type NotebookPermissionScope = "notebook" | "project" | "everywhere";
 
 export const NOTEBOOK_PERMISSION_SCOPES: readonly NotebookPermissionScope[] = [
@@ -27,12 +28,21 @@ export interface ConfirmAnswer {
  * after for an edit. A channel that can draw the remember controls reads it; a plain one ignores it.
  */
 export interface NotebookChangeOffer {
-  readonly kind: NotebookPermissionKind;
+  readonly kind: "run" | "edit";
+  /** The notebook's path, or the script's when `script` is there. */
   readonly notebook: string;
+  readonly script?: ScriptLines;
   /** How the cell is named for a person, for example "cell 4". */
   readonly cell: string;
   readonly before?: string;
   readonly after: string;
+}
+
+/** What a script's card names: how many lines the file has, and which of them it is about; the whole file without. */
+export interface ScriptLines {
+  readonly lines: number;
+  readonly from?: number;
+  readonly to?: number;
 }
 
 /** A confirmation channel that may answer with a boolean (every existing caller) or a `ConfirmAnswer`. */
@@ -65,8 +75,9 @@ const normalise = (answer: boolean | ConfirmAnswer): ConfirmAnswer =>
 
 /** `true` when the change may proceed. Throws when nobody can be asked and nothing was remembered. */
 export async function allowNotebookChange(input: {
-  readonly kind: NotebookPermissionKind;
+  readonly kind: "run" | "edit";
   readonly notebook: string;
+  readonly script?: ScriptLines;
   readonly title: string;
   readonly message: string;
   /** The cell, as the confirmation's remember controls need it. */
@@ -74,16 +85,20 @@ export async function allowNotebookChange(input: {
   readonly ui: NotebookConfirmUi | undefined;
   readonly permissions: NotebookPermissions | undefined;
 }): Promise<boolean> {
-  if (input.permissions?.allows(input.kind, input.notebook) === true) return true;
+  const remembered: NotebookPermissionKind =
+    input.script === undefined ? input.kind : `${input.kind}-script`;
+  const thing = input.script === undefined ? "a notebook cell" : "a script";
+  if (input.permissions?.allows(remembered, input.notebook) === true) return true;
   if (input.ui === undefined || !input.ui.hasUI)
     throw new Error(
-      `${input.kind === "run" ? "running a notebook cell" : "editing a notebook cell"} needs a person to confirm it; this session has no interactive user`,
+      `${input.kind === "run" ? "running" : "editing"} ${thing} needs a person to confirm it; this session has no interactive user`,
     );
   const answer = normalise(
     await input.ui.confirm(input.title, input.message, {
       kind: input.kind,
       notebook: input.notebook,
       cell: input.cell.name,
+      ...(input.script === undefined ? {} : { script: input.script }),
       ...(input.cell.before === undefined ? {} : { before: capped(input.cell.before) }),
       after: capped(input.cell.after),
     }),
@@ -91,6 +106,6 @@ export async function allowNotebookChange(input: {
   if (answer.approved !== true) return false;
   const scope = answer.remember?.scope;
   if (scope !== undefined && NOTEBOOK_PERMISSION_SCOPES.includes(scope))
-    input.permissions?.grant(input.kind, scope, input.notebook);
+    input.permissions?.grant(remembered, scope, input.notebook);
   return true;
 }

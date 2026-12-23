@@ -1,5 +1,5 @@
+import { placeOutput } from "@kinquiria/formats";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-
 import { messageOf, refusalOf } from "../../bridge/refusal.ts";
 import {
   type Done,
@@ -25,8 +25,6 @@ import {
 import { hiding, withHeadingCollapsed, withOutputsHidden } from "./collapse.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { History } from "./history.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-import { placeOutput } from "./outputflow.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { type RunRecord, withRun } from "./runrecord.ts";
 import {

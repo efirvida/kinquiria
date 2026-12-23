@@ -96,12 +96,37 @@ const CLEANING = notebook([md("c1", "# Coupon cleaning\n\nDrop the aborted tests
  * Markdown cell, its table result, its figure and its cell written by the agent, and
  * `coupon-cleaning.ipynb`, in place of the standard project's one notebook. Call from the parity test only.
  */
+/** fit_sn.py as analysis.html shows it. */
+export const SCRIPT_PATH = "analysis/fit_sn.py";
+const SCRIPT = `"""S-N fit of the bonded coupons (Basquin)."""
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# %% Load the coupons
+coupons = pd.read_csv("data/coupons.csv")
+valid = coupons[coupons["cycles"] > 0]
+
+# %% Fit
+logN = np.log10(valid["cycles"])
+logS = np.log10(valid["stress_max_mpa"])
+b, logA = np.polyfit(logN, logS, 1)
+r2 = np.corrcoef(logN, logS)[0, 1] ** 2
+print(f"b = {b:.3f}   A = {10**logA:.1f} MPa   R2 = {r2:.3f}")
+
+# %% Plot
+n = np.logspace(3.2, 6.4)
+plt.loglog(valid["cycles"], valid["stress_max_mpa"], "o")
+plt.loglog(n, 10**logA * n**b, "k-")
+plt.xlabel("Cycles to failure")`;
+
 export async function seedNotebookParity(app: LibraryApp): Promise<void> {
   const analysis = join(app.fixture.projectDir, "analysis");
   await rm(join(analysis, "coupons.ipynb"), { force: true });
   await mkdir(analysis, { recursive: true });
   await writeFile(join(analysis, "fatigue-sn-fit.ipynb"), `${JSON.stringify(FIT, null, 1)}\n`);
   await writeFile(join(analysis, "coupon-cleaning.ipynb"), `${JSON.stringify(CLEANING, null, 1)}\n`);
+  await writeFile(join(analysis, "fit_sn.py"), SCRIPT);
 }
 
 /**

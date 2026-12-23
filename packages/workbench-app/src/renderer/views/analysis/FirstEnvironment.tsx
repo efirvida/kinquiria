@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { EnvironmentForm } from "../environments/EnvironmentForm";
-import { suggestedName } from "./envname";
+import { suggestedName } from "../notebook/envname";
 
 /** What Analysis shows before the project has an environment (notebook-first-use.html). */
 export function FirstEnvironment({

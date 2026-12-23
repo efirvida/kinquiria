@@ -4425,20 +4425,6 @@
   },
   {
     "screen": "notebook",
-    "item": "list \"Scripts\" in complementary \"Analysis side panel\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0073-analysis-scripts-beside-notebooks.md#decision-1",
-    "reason": "Not built: scripts come in the next unit of the place Analysis."
-  },
-  {
-    "screen": "notebook",
-    "item": "tab \"fit_sn.py\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0073-analysis-scripts-beside-notebooks.md#decision-1",
-    "reason": "Not built: scripts come in the next unit of the place Analysis."
-  },
-  {
-    "screen": "notebook",
     "item": "tab \"fatigue-sn-fit.ipynb\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-notebook\"]",
     "kind": "missing",
     "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
@@ -4586,13 +4572,6 @@
   },
   {
     "screen": "notebook blank",
-    "item": "tab \"fit_sn.py\" in main \"Notebook Untitled\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0073-analysis-scripts-beside-notebooks.md#decision-1",
-    "reason": "Not built: scripts come in the next unit of the place Analysis."
-  },
-  {
-    "screen": "notebook blank",
     "item": "tab \"Untitled.ipynb\" in main \"Notebook Untitled\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-notebook\"]",
     "kind": "missing",
     "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
@@ -4723,13 +4702,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
     "reason": "Not built: no method opens JupyterLab with the environment of the notebook."
-  },
-  {
-    "screen": "notebook menu-new",
-    "item": "menuitem \"New script Ctrl+Alt+N\" in menu \"New\" {} icons=[\"i-file-code\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0073-analysis-scripts-beside-notebooks.md#decision-1",
-    "reason": "Not built: scripts come in the next unit of the place Analysis."
   },
   {
     "screen": "notebook menu-run",
@@ -5472,5 +5444,180 @@
     "kind": "extra",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-23-the-application-can-download-pixi",
     "reason": "Not built: the application cannot download pixi yet; the page says how to install it, and Create waits."
+  },
+  {
+    "screen": "notebook",
+    "item": "tab \"fit_sn.py\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
+  },
+  {
+    "screen": "notebook blank",
+    "item": "tab \"fit_sn.py\" in main \"Notebook Untitled\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
+  },
+  {
+    "screen": "script",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "script",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "script",
+    "item": "tab \"fit_sn.py\" in main \"Script\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
+  },
+  {
+    "screen": "script",
+    "item": "tab \"fatigue-sn-fit.ipynb\" in main \"Script\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-notebook\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
+  },
+  {
+    "screen": "script",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "script",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "script",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "script",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout says that the side panel and the dock can be made wider."
+  },
+  {
+    "screen": "script",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout says that the side panel and the dock can be made wider."
+  },
+  {
+    "screen": "script",
+    "item": "tab \"fit_sn.py\" in main \"Script\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-file-code\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
+  },
+  {
+    "screen": "script",
+    "item": "tab \"fatigue-sn-fit.ipynb\" in main \"Script\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-notebook\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
+  },
+  {
+    "screen": "script",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps the button that hides it, in its tab strip."
+  },
+  {
+    "screen": "script ask",
+    "item": "button \"Send\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "script ask",
+    "item": "button \"Send\" in complementary \"Dock\" {\"disabled\":true} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "script ask-edit",
+    "item": "button \"Send\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "script ask-edit",
+    "item": "button \"Send\" in complementary \"Dock\" {\"disabled\":true} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "script menu-run",
+    "item": "menuitem \"Run as a job…\" in menu \"Ways to run\" {} icons=[\"i-clock\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision-4",
+    "reason": "Not built: a run cannot be sent to a job of its own yet."
+  },
+  {
+    "screen": "script note",
+    "item": "textbox \"\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The labels of the mockup do not reach two of its fields; here the title has its name, and the tags offer the vocabulary of the project."
+  },
+  {
+    "screen": "script note",
+    "item": "textbox \"Tags\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The labels of the mockup do not reach two of its fields; here the title has its name, and the tags offer the vocabulary of the project."
+  },
+  {
+    "screen": "script note",
+    "item": "textbox \"Title\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The labels of the mockup do not reach two of its fields; here the title has its name, and the tags offer the vocabulary of the project."
+  },
+  {
+    "screen": "script note",
+    "item": "combobox \"Tags\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The labels of the mockup do not reach two of its fields; here the title has its name, and the tags offer the vocabulary of the project."
+  },
+  {
+    "screen": "notebook",
+    "item": "tab \"fit_sn.py\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
+  },
+  {
+    "screen": "notebook blank",
+    "item": "tab \"fit_sn.py\" in main \"Notebook Untitled\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
   }
 ]

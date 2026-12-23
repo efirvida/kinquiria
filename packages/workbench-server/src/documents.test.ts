@@ -241,6 +241,26 @@ test("write refuses a missing file (create is for new ones), a directory and a w
     assert.ok(directory instanceof MethodError && directory.code === "rejected");
   }));
 
+test("what the watcher sees is never announced after the save that followed it", async () =>
+  withProject(async ({ dir, docs, changes }) => {
+    await writeFile(join(dir, "a.py"), "0");
+    let revision = sha("0");
+    const seen: Promise<void>[] = [];
+    const late: string[] = [];
+    for (let n = 1; n <= 60; n++) {
+      seen.push(docs.noticed(["a.py"], (_path, stale) => late.push(`${n}:${stale}`)));
+      revision = (await docs.write({ path: "a.py", baseRevision: revision, text: String(n) }))
+        .revision;
+    }
+    await Promise.all(seen);
+    // The first look finds the file as it was before any save here; every later one finds what was just announced.
+    assert.deepEqual(late, [`1:${sha("0")}`]);
+    assert.equal(changes.length, 60);
+    await writeFile(join(dir, "a.py"), "outside");
+    await docs.noticed(["a.py"], (_path, now) => late.push(now));
+    assert.equal(late.at(-1), sha("outside"));
+  }));
+
 test("write keeps the file's mode", async () =>
   withProject(async ({ dir, docs }) => {
     await writeFile(join(dir, "run.sh"), "old", { mode: 0o755 });

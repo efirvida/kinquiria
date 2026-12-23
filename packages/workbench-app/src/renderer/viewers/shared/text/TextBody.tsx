@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { baseName } from "../../../ui/paths";
-import { TextEditor, type TextEditorHandle } from "../../../ui/TextEditor";
+import { TextEditor, type TextEditorHandle, type TextEditorProps } from "../../../ui/TextEditor";
 import type { LiveContributions, ViewerProps } from "../../types";
 import { useTextTools } from "./useTextTools";
 import { useWholeText } from "./useWholeText";
@@ -19,6 +19,7 @@ export function TextBody({
   menuName,
   kind,
   facts,
+  code,
 }: ViewerProps & {
   /** The ways to show the file, when the text is one of them (a table), with the names the text and its "…" have there. */
   modes?: LiveContributions["modes"];
@@ -27,10 +28,16 @@ export function TextBody({
   /** What the status bar calls it, and what Details says of it, when that is not the editor's language and its lines. */
   kind?: string;
   facts?: Pick<LiveContributions, "size" | "facts">;
+  /** What a text that runs adds to its editor (a script of Analysis): keys, names from the kernel, its blocks, and a card over it. */
+  code?: Pick<TextEditorProps, "onKey" | "complete" | "marks"> & {
+    readonly handle: RefObject<TextEditorHandle | null>;
+    readonly over?: ReactNode;
+  };
 }) {
   const { t } = useLingui();
   const name = baseName(document.path);
-  const editor = useRef<TextEditorHandle>(null);
+  const own = useRef<TextEditorHandle>(null);
+  const editor = code?.handle ?? own;
   const { text, instead, cut } = useWholeText(document, host);
   const tools = useTextTools({
     document,
@@ -59,7 +66,11 @@ export function TextBody({
           onChange={document.setText}
           onSave={() => void document.save()}
           onCursor={host.publishSelection}
+          onKey={(event) => code?.onKey?.(event) === true || tools.editorProps.onKey(event)}
+          {...(code?.complete === undefined ? {} : { complete: code.complete })}
+          {...(code?.marks === undefined ? {} : { marks: code.marks })}
         />
+        {code?.over}
       </div>
       {tools.contextMenu}
     </>

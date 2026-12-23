@@ -338,7 +338,6 @@ test("a table above the edit limit has every row: ordered, filtered, searched an
 
   await menu(page, head(page, "score"), "Order", "Largest first");
   await expect(foot(page)).toContainText("ordered by score, largest first");
-  await cell(page, 0, 0).waitFor({ state: "attached" }).catch(() => undefined);
   await page.keyboard.press("Control+Home");
   await expect(cell(page, 0, 2)).toHaveText("99");
 

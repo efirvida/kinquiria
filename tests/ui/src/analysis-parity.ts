@@ -3,13 +3,15 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { AgentScript, LibraryApp } from "./library-app.ts";
-import { FIT_PATH, seedNotebookKeysParity, seedNotebookOutputParity, seedNotebookParity, startNotebookParity } from "./notebook-parity.ts";
+import { FIT_PATH, SCRIPT_PATH, seedNotebookKeysParity, seedNotebookOutputParity, seedNotebookParity, startNotebookParity } from "./notebook-parity.ts";
 
 /** The states of notebook.html (its address after `#`; `keys-dialog` is `#keys`) that the application can reach. */
 export const NOTEBOOK_STATES = [
   "agent", "ask", "ask-edit", "variables", "details", "complete", "help", "running", "stopped", "conflict", "restart", "restart-run", "restart-clear", "shutdown", "note", "keys-dialog", "blank", "no-environment",
   "menu-new", "menu-run", "menu-add", "menu-where", "menu-more", "menu-cell",
 ] as const;
+/** The states of analysis.html that the application can reach. */
+export const SCRIPT_STATES = ["menu-new", "menu-run", "menu-where", "menu-more", "restart", "restart-run", "shutdown", "arguments", "runs", "note", "variables", "agent", "ask", "ask-edit"] as const;
 /** The states of environments.html that the application can reach. */
 export const ENVIRONMENT_STATES = ["details", "add", "adding", "new", "installing", "offline", "failed", "no-pixi"] as const;
 
@@ -31,8 +33,19 @@ export const ASK_EDIT = {
   after: BOOTSTRAP.replace("1000 resamples", "2000 resamples").replace("(1000, len", "(2000, len"),
 } as const;
 
+/** What the agent asks in the tab of the script. */
+export const ASK_RUN_SCRIPT = { kind: "run", notebook: SCRIPT_PATH, cell: "fit_sn.py", after: "# the whole file", script: { lines: 21 } } as const;
+export const ASK_EDIT_SCRIPT = {
+  kind: "edit",
+  notebook: SCRIPT_PATH,
+  cell: "line 13",
+  before: "b, logA = np.polyfit(logN, logS, 1)",
+  after: "(b, logA), cov = np.polyfit(logN, logS, 1, cov=True)",
+  script: { lines: 21, from: 13, to: 13 },
+} as const;
+
 /** One turn of the notebook's agent: a question, an answer and, with `offer`, the confirmation it asks for (ADR-0052). */
-export const notebookAgent = (offer?: typeof ASK_RUN | typeof ASK_EDIT, answer: unknown = { ok: true }): AgentScript =>
+export const notebookAgent = (offer?: typeof ASK_RUN | typeof ASK_EDIT | typeof ASK_RUN_SCRIPT | typeof ASK_EDIT_SCRIPT, answer: unknown = { ok: true }): AgentScript =>
   ({
     version: 1,
     steps: [
@@ -54,6 +67,16 @@ export async function openNotebook(page: Page, name = "fatigue-sn-fit"): Promise
   await page.getByRole("list", { name: "Notebooks", exact: true }).getByRole("link", { name: new RegExp(`^${name}`) }).click();
   await expect(page.getByRole("main", { name: `Notebook ${name}` })).toBeVisible();
 }
+
+/** Opens a script of the side list, by its name. */
+export async function openScript(page: Page, name = "fit_sn.py"): Promise<void> {
+  await page.getByRole("list", { name: "Scripts", exact: true }).getByRole("link", { name, exact: true }).click();
+  // The box Monaco writes in has no width of its own, so it is there and not "visible".
+  await expect(page.getByRole("main", { name: "Script" }).getByRole("textbox", { name, exact: true })).toBeAttached();
+}
+export const consoleOf = (page: Page): Locator => page.getByRole("region", { name: "Console", exact: true });
+/** Waits until what runs in the console has ended. */
+export const settled = (page: Page): Promise<void> => expect(page.getByRole("toolbar", { name: "Run" }).getByRole("button", { name: "Stop" })).toBeDisabled();
 
 /** The agent's tab of a place with one question asked. */
 export async function askInDock(page: Page, text = "How sure is the slope b?"): Promise<void> {
@@ -78,6 +101,11 @@ export async function seedAnalysis(app: LibraryApp, screen: string): Promise<voi
   if (screen.startsWith("environments")) {
     await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
     if (screen === "environments no-pixi") rmSync(app.pixiPath);
+    return;
+  }
+  if (screen.startsWith("script")) {
+    await seedNotebookParity(app);
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
     return;
   }
   if (screen === "notebook output") {
@@ -105,12 +133,54 @@ export async function seedAnalysis(app: LibraryApp, screen: string): Promise<voi
   });
 }
 
-/** Opens fatigue-sn-fit with no other tab: the first notebook of the project opens by itself, and the mockups have this one alone. */
+/**
+ * Opens fatigue-sn-fit beside fit_sn.py, as the mockups have them: the first notebook of the project opens by itself, and is closed.
+ */
 export async function openFitAlone(page: Page): Promise<void> {
+  await openScript(page);
   await openNotebook(page);
   const first = page.getByRole("tab", { name: /^coupon-cleaning/ });
   if ((await first.count()) > 0) await first.locator(".tab-close").click();
   await expect(first).toHaveCount(0);
+}
+
+/** From the page as it opens to a state of analysis.html: fit_sn.py ran, a line was typed in the console, and the caret is in the fit. */
+export async function driveScript(page: Page, state: string): Promise<void> {
+  await openFitAlone(page);
+  await page.getByRole("tab", { name: "fit_sn.py" }).click();
+  await openScript(page);
+  const run = page.getByRole("toolbar", { name: "Run" }).getByRole("button", { name: "Run", exact: true });
+  // Two runs, and the first one is cleared from the console: its plot stays, so the last one is the second.
+  await run.click();
+  await expect(dock(page).getByText("1 of 1")).toBeVisible();
+  await settled(page);
+  await consoleOf(page).getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByRole("log", { name: "Console output" })).toBeEmpty();
+  await run.click();
+  await expect(dock(page).getByText("2 of 2")).toBeVisible();
+  await settled(page);
+  await consoleOf(page).getByRole("textbox").fill('valid["batch"].value_counts()');
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("log", { name: "Console output" })).toContainText("dtype: int64");
+  await settled(page);
+  await page.getByRole("textbox", { name: "fit_sn.py" }).press("Control+Home");
+  for (let line = 1; line < 13; line++) await page.keyboard.press("ArrowDown");
+  await expect(page.locator(".an-is-cell").first()).toBeVisible();
+  if (state === "agent" || state.startsWith("ask")) {
+    await askInDock(page, "What does line 13 do?");
+    await expect(state === "agent" ? dock(page).getByText("It has not run.") : dock(page).getByRole("group", { name: /^(Run|Change) / })).toBeVisible();
+  } else if (state === "variables") {
+    await dock(page).getByRole("row", { name: /^coupons/ }).click();
+    await expect(dock(page).getByRole("table", { name: "First rows of coupons" })).toBeVisible();
+  } else if (state === "note") await dock(page).getByRole("button", { name: "Make a note" }).click();
+  else if (state === "restart") await menu(page, "Where this runs", "Restart…");
+  else if (state === "shutdown") await menu(page, "Where this runs", "Stop and free the memory…");
+  else if (state === "restart-run") await menu(page, "Ways to run", "Run the file from a clean start…");
+  else if (state === "arguments") await menu(page, "Ways to run", "Arguments and folder…");
+  else if (state === "runs") {
+    await menu(page, "More", "Runs of this file…");
+    await expect(page.getByRole("table", { name: "Runs" }).locator("tbody tr").first()).toBeVisible();
+  } else if (state.startsWith("menu-")) await menu(page, { new: "New", run: "Ways to run", where: "Where this runs", more: "More" }[state.slice(5)]!);
 }
 
 /** From the page as it opens to the state the mockup draws, by the controls and keys a person uses. */

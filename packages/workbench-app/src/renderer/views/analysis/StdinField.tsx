@@ -1,15 +1,24 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
-import type { RunInfo } from "./types";
+import type { RunInfo } from "../notebook/types";
 
 type Asked = NonNullable<RunInfo["input"]>;
 
 /**
- * What a running cell asked with `input()` or `getpass()` (notebook-output.html): the prompt, a
+ * What running code asked with `input()` or `getpass()` (notebook-output.html): the prompt, a
  * field and the button that answers it. A password is never shown as typed and never echoed.
  */
-export function StdinField({ runId, asked, cell }: { runId: string; asked: Asked; cell: number }) {
+export function StdinField({
+  runId,
+  asked,
+  cell,
+}: {
+  runId: string;
+  asked: Asked;
+  /** Its cell, counted from one; none for code that runs in a console. */
+  cell?: number;
+}) {
   const { t } = useLingui();
   const bridge = useBridge();
   const [value, setValue] = useState("");
@@ -19,7 +28,7 @@ export function StdinField({ runId, asked, cell }: { runId: string; asked: Asked
   const send = (event: FormEvent) => {
     event.preventDefault();
     setMessage(undefined);
-    bridge.request("notebook.input", { runId, value }).then(
+    bridge.request(cell === undefined ? "console.input" : "notebook.input", { runId, value }).then(
       () => {
         setAnswered(asked);
         setValue("");
@@ -30,7 +39,13 @@ export function StdinField({ runId, asked, cell }: { runId: string; asked: Asked
   const id = `stdin-${runId}`;
   return (
     <>
-      <form className="stdin" aria-label={t`Input requested by cell ${cell}`} onSubmit={send}>
+      <form
+        className="stdin"
+        aria-label={
+          cell === undefined ? t`Input requested by the code` : t`Input requested by cell ${cell}`
+        }
+        onSubmit={send}
+      >
         <label className="stdin-prompt" htmlFor={id}>
           {asked.prompt === "" ? t`Input:` : asked.prompt}
         </label>
@@ -49,7 +64,12 @@ export function StdinField({ runId, asked, cell }: { runId: string; asked: Asked
           <Trans>Send</Trans>
         </button>
       </form>
-      <p className="meta">{message ?? t`The cell waits for this answer.`}</p>
+      <p className="meta">
+        {message ??
+          (cell === undefined
+            ? t`The code waits for this answer.`
+            : t`The cell waits for this answer.`)}
+      </p>
     </>
   );
 }

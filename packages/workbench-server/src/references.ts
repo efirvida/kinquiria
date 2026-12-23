@@ -43,6 +43,8 @@ export function createReferencesService(options: {
   transcript(sessionId: string): Promise<readonly AgentItem[]>;
   /** A note made from a notebook (cell, output or free); the path of the file it wrote. */
   notebook(params: Extract<AllParams, { from: "notebook" }>): Promise<{ path: string }>;
+  /** A note about a plot of a script's run. */
+  console(params: Extract<AllParams, { from: "console" }>): Promise<{ path: string }>;
   /** An annotation of a PDF, written as a core note. */
   pdf(params: Extract<AllParams, { from: "pdf" }>): Promise<NonNullable<Result["annotation"]>>;
 }) {
@@ -173,15 +175,16 @@ export function createReferencesService(options: {
     throw new MethodError("rejected", "too many notes of that title");
   }
 
-  async function fromNotebook(params: Extract<AllParams, { from: "notebook" }>): Promise<Result> {
-    const { path } = await options.notebook(params);
+  /** The note a workplace wrote, read back: what it is and where. */
+  async function written(title: string, note: Promise<{ path: string }>): Promise<Result> {
+    const { path } = await note;
     const parsed = parseNote(readFileSync(join(options.projectDir, path), "utf8"));
     if (!("note" in parsed)) throw new MethodError("rejected", "The note was written unreadable.");
     const { reference } = parsed.note;
     return {
       id: reference.id,
       path,
-      title: reference.title ?? params.title.trim(),
+      title: reference.title ?? title.trim(),
       existing: false,
     };
   }
@@ -199,7 +202,8 @@ export function createReferencesService(options: {
 
   return {
     create(all: AllParams): Promise<Result> {
-      if (all.from === "notebook") return fromNotebook(all);
+      if (all.from === "notebook") return written(all.title, options.notebook(all));
+      if (all.from === "console") return written(all.title, options.console(all));
       if (all.from === "pdf") return fromPdf(all);
       const params = all;
       return domainAsync(async () => {

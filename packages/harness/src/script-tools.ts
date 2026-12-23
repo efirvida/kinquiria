@@ -1,0 +1,240 @@
+/**
+ * The agent's door to the project's scripts in Analysis (ADR-0073 decision 8): read one, change some of its lines, run
+ * it or some of its lines. An edit and a run ask the person first with the notebook's own card and remembered answers
+ * (`notebook-gate.ts`); a remembered answer about cells does not cover scripts, because its words named cells.
+ */
+import {
+  allowNotebookChange,
+  capped,
+  type NotebookConfirmUi,
+  type ScriptLines,
+} from "./notebook-gate.js";
+import {
+  answer,
+  type NotebookRun,
+  type NotebookTool,
+  type NotebookToolContext,
+  type NotebookToolOptions,
+  UNAVAILABLE,
+} from "./notebook-tools.js";
+
+export interface ScriptRead {
+  readonly path: string;
+  readonly revision: string;
+  readonly text: string;
+}
+
+/** Lines counted from 1, both included. */
+export interface ScriptRange {
+  readonly from: number;
+  readonly to: number;
+}
+
+export interface ScriptPort {
+  list(): Promise<readonly string[]>;
+  read(path: string): Promise<ScriptRead>;
+  /** Writes the whole text, bound to the revision that was read. */
+  save(input: {
+    readonly path: string;
+    readonly text: string;
+    readonly baseRevision: string;
+  }): Promise<{ readonly revision: string }>;
+  /** Why nothing can run now; nothing when it can. */
+  unavailable(): string | undefined;
+  /** Runs the file, or some of its lines, in the script's console and waits for the end. */
+  run(input: { readonly path: string; readonly lines?: ScriptRange }): Promise<NotebookRun>;
+}
+
+const path = {
+  type: "string",
+  minLength: 1,
+  description: "Project path of a Python script, for example analysis/fit.py",
+};
+const line = (description: string) => ({ type: "integer", minimum: 1, description });
+
+const nameOf = (file: string) => file.replace(/^.*\//, "");
+const placeOf = ({ from, to }: ScriptRange) =>
+  from === to ? `line ${from}` : `lines ${from} to ${to}`;
+
+/** The range a call names; nothing when it names none, and the problem when it is not one of the text's. */
+function rangeOf(
+  params: Readonly<Record<string, unknown>>,
+  count: number,
+): ScriptRange | undefined | { readonly problem: string } {
+  if (params.from === undefined && params.to === undefined) return undefined;
+  const from = Number(params.from);
+  const to = params.to === undefined ? from : Number(params.to);
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from || to > count)
+    return { problem: `from and to must be lines of the file, which has ${count}` };
+  return { from, to };
+}
+
+export function scriptTools(
+  port: ScriptPort | undefined,
+  options: NotebookToolOptions = {},
+): readonly NotebookTool[] {
+  const ask = (
+    context: NotebookToolContext | undefined,
+    change: {
+      readonly kind: "run" | "edit";
+      readonly path: string;
+      readonly title: string;
+      readonly message: string;
+      readonly name: string;
+      readonly before?: string;
+      readonly after: string;
+      readonly script: ScriptLines;
+    },
+  ) =>
+    allowNotebookChange({
+      kind: change.kind,
+      notebook: change.path,
+      title: change.title,
+      message: change.message,
+      cell: {
+        name: change.name,
+        ...(change.before === undefined ? {} : { before: change.before }),
+        after: change.after,
+      },
+      script: change.script,
+      ui: context?.ui as NotebookConfirmUi | undefined,
+      permissions: options.permissions,
+    });
+
+  return [
+    {
+      name: "script_read",
+      label: "Read a script",
+      description:
+        "Read one Python script of the project: its revision and its text with the number of each line. Without a path, the scripts there are. The line numbers are what script_edit and run_script expect.",
+      parameters: { type: "object", properties: { path }, additionalProperties: false },
+      execute: async (params) => {
+        if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
+        if (params.path === undefined) return answer({ scripts: await port.list() });
+        const script = await port.read(String(params.path));
+        return answer({
+          path: script.path,
+          revision: script.revision,
+          text: script.text
+            .split("\n")
+            .map((text, at) => `${at + 1}: ${text}`)
+            .join("\n"),
+        });
+      },
+    },
+    {
+      name: "script_edit",
+      label: "Change lines of a script",
+      description:
+        "Replace lines `from` to `to` of one script with `source` (an empty `source` deletes them), bound to the revision you read: if the file changed since, the write is refused instead of overwriting someone's work. Nothing runs.",
+      parameters: {
+        type: "object",
+        properties: {
+          path,
+          from: line("The first line to replace"),
+          to: line("The last line to replace; `from` when absent"),
+          source: { type: "string", description: "The new lines, without a line number" },
+          baseRevision: {
+            type: "string",
+            minLength: 1,
+            description: "The revision returned by script_read",
+          },
+        },
+        required: ["path", "from", "source", "baseRevision"],
+        additionalProperties: false,
+      },
+      execute: async (params, context) => {
+        if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
+        if (typeof params.baseRevision !== "string" || params.baseRevision === "")
+          return answer({
+            status: "invalid",
+            problem: "baseRevision is required: read the script first",
+          });
+        if (typeof params.source !== "string")
+          return answer({ status: "invalid", problem: "source must be a string" });
+        const file = String(params.path);
+        const script = await port.read(file);
+        const lines = script.text.split("\n");
+        const range = rangeOf(params, lines.length);
+        if (range === undefined || "problem" in range)
+          return answer({
+            status: "invalid",
+            problem: range?.problem ?? "from is required: the first line to replace",
+          });
+        if (script.revision !== params.baseRevision)
+          return answer({
+            status: "conflict",
+            problem: "the file changed since it was read",
+            revision: script.revision,
+          });
+        const before = lines.slice(range.from - 1, range.to).join("\n");
+        const source = params.source.replace(/\n$/, "");
+        const fresh = params.source === "" ? [] : source.split("\n");
+        const allowed = await ask(context, {
+          kind: "edit",
+          path: file,
+          title: `Change ${placeOf(range)} of ${nameOf(file)}?`,
+          message: ["Before:", capped(before), "", "After:", capped(source)].join("\n"),
+          name: placeOf(range),
+          before,
+          after: source,
+          script: { ...range, lines: lines.length },
+        });
+        if (!allowed) return answer({ status: "declined" });
+        const saved = await port.save({
+          path: file,
+          text: [...lines.slice(0, range.from - 1), ...fresh, ...lines.slice(range.to)].join("\n"),
+          baseRevision: script.revision,
+        });
+        return answer({ status: "saved", revision: saved.revision });
+      },
+    },
+    {
+      name: "run_script",
+      label: "Run a script",
+      description:
+        "Run one script in its console, or only lines `from` to `to`, and wait for it to end. The answer says how it ended and what it printed (capped); the person sees the whole in the console. When there is no kernel the answer says `kernel_unavailable` and why.",
+      parameters: {
+        type: "object",
+        properties: {
+          path,
+          from: line("The first line to run; the whole file when absent"),
+          to: line("The last line to run; `from` when absent"),
+        },
+        required: ["path"],
+        additionalProperties: false,
+      },
+      execute: async (params, context) => {
+        if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
+        const file = String(params.path);
+        const script = await port.read(file);
+        const lines = script.text.replace(/\n$/, "").split("\n");
+        const range = rangeOf(params, lines.length);
+        if (range !== undefined && "problem" in range)
+          return answer({ status: "invalid", problem: range.problem });
+        // Nothing would run without a kernel, so there is nothing to ask about.
+        const reason = port.unavailable();
+        if (reason !== undefined) return answer({ status: "kernel_unavailable", reason });
+        const code =
+          range === undefined ? script.text : lines.slice(range.from - 1, range.to).join("\n");
+        const what = range === undefined ? nameOf(file) : `${placeOf(range)} of ${nameOf(file)}`;
+        const allowed = await ask(context, {
+          kind: "run",
+          path: file,
+          title: `Run ${what}?`,
+          message: capped(code),
+          name: range === undefined ? nameOf(file) : placeOf(range),
+          after: code,
+          script: { ...(range ?? {}), lines: lines.length },
+        });
+        if (!allowed) return answer({ status: "declined" });
+        return answer(
+          await port.run({ path: file, ...(range === undefined ? {} : { lines: range }) }),
+        );
+      },
+    },
+  ];
+}
+
+/** Reading changes nothing; editing and running do. */
+export const SCRIPT_READ_ONLY: ReadonlySet<string> = new Set(["script_read"]);

@@ -17,15 +17,20 @@ import type {
   NotebookRead,
   NotebookRun,
   NotebookSummary,
+  ScriptPort,
 } from "@kinquiria/harness";
+import type { DocumentService } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { type NbCell, type NbOutput, sourceText } from "./ipynb.js";
+import { type KernelInfo, NO_KERNEL_REASON } from "./kernel-sessions.js";
 import {
   type CellAddress,
   cellPosition,
   type createNotebookService,
   type RunReport,
 } from "./notebook.js";
+import { runRecordOf } from "./run-record.js";
+import type { ScriptsService } from "./scripts.js";
 
 type Service = ReturnType<typeof createNotebookService>;
 
@@ -83,17 +88,7 @@ export function createNotebookPort(service: Service): NotebookPort {
           ended.report === undefined
             ? undefined
             : {
-                wallSeconds: ended.report.wallSeconds,
-                cpuSeconds: ended.report.cpuSeconds,
-                peakRssKb: ended.report.peakRssKb,
-                ...(ended.report.files === undefined ? {} : { files: ended.report.files }),
-                ...(current.kernel.environment === undefined
-                  ? {}
-                  : { environment: current.kernel.environment }),
-                ...(current.kernel.python === undefined ? {} : { python: current.kernel.python }),
-                ...(current.kernel.lockfile === undefined
-                  ? {}
-                  : { lockfile: current.kernel.lockfile }),
+                ...runRecordOf(ended.report, current.kernel),
                 at: new Date().toISOString(),
                 by: "agent",
               };
@@ -215,6 +210,38 @@ export function createNotebookPort(service: Service): NotebookPort {
           notebook: { ...current.notebook, cells },
           baseRevision: current.revision,
         });
+      }),
+  };
+}
+
+/** The agent's port over the scripts and their consoles (ADR-0073 decision 8). */
+export function createScriptPort(
+  scripts: ScriptsService,
+  documents: DocumentService,
+  kernel: () => KernelInfo,
+): ScriptPort {
+  return {
+    list: async () => (await scripts.list()).scripts.map((script) => script.path),
+    read: (path) => domainAsync(async () => ({ path, ...(await scripts.readScript(path)) })),
+    save: ({ path, text, baseRevision }) =>
+      domainAsync(async () => {
+        await scripts.readScript(path); // a script, and nothing else
+        return documents.write({ path, text, baseRevision });
+      }),
+    unavailable: () => {
+      const info = kernel();
+      return info.available ? undefined : (info.reason ?? NO_KERNEL_REASON);
+    },
+    run: (input) =>
+      domainAsync(async () => {
+        const { started, end } = await scripts.begin(input, "agent");
+        if (!("runId" in started) || end === undefined) return started;
+        const ended = await end;
+        return {
+          runId: started.runId,
+          status: ended.status,
+          outputs: textOfOutputs(ended.outputs),
+        };
       }),
   };
 }

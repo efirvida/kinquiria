@@ -28,3 +28,17 @@ export function restorable(saved: SavedTabs, existing: readonly string[]): strin
   if (saved.active === undefined || !tabs.includes(saved.active)) return tabs;
   return [...tabs.filter((path) => path !== saved.active), saved.active];
 }
+
+/** The open documents in the order they were opened; one that is not in the order yet comes last. Pure, as all of this. */
+export function inOrder(order: readonly string[], open: readonly string[]): string[] {
+  const here = new Set(open);
+  const known = order.filter((path) => here.has(path));
+  const seen = new Set(known);
+  return [...known, ...open.filter((path) => !seen.has(path))];
+}
+
+/** The tab shown when this one closes: the one after it, else the one before. */
+export function neighbour(tabs: readonly string[], closed: string): string | undefined {
+  const at = tabs.indexOf(closed);
+  return tabs[at + 1] ?? tabs[at - 1];
+}

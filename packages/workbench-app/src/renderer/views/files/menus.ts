@@ -36,7 +36,12 @@ export const extensionOf = (path: string): string => {
   return dot <= 0 ? "" : name.slice(dot + 1);
 };
 
-const PLACES: Record<string, Workspace> = { ipynb: "analysis", canvas: "notes", pdf: "reader" };
+const PLACES: Record<string, Workspace> = {
+  ipynb: "analysis",
+  py: "analysis",
+  canvas: "notes",
+  pdf: "reader",
+};
 export const placeOf = (path: string): Workspace | undefined =>
   PLACES[extensionOf(path).toLowerCase()];
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { readTabs, restorable } from "../src/renderer/views/notebook/tabs.ts";
+import { readTabs, restorable } from "../src/renderer/views/analysis/tabs.ts";
 
 describe("the notebook tabs kept across a reload", () => {
   it("reads what was saved and ignores anything else", () => {

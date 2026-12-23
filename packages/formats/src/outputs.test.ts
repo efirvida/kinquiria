@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { placeOutput, settleText } from "../src/renderer/views/notebook/outputflow.ts";
-import type { NbOutput } from "../src/renderer/views/notebook/types.ts";
+import { placeOutput, settleText } from "./outputs.js";
+
+type NbOutput = { output_type: string; [extra: string]: unknown };
 
 const out = (text: string, name = "stdout") => ({ output_type: "stream", name, text }) as NbOutput;
 const shown = (text: string, extra: Record<string, unknown> = {}) =>
@@ -29,7 +30,7 @@ describe("placeOutput", () => {
     held = placeOutput(held, out("between"), false);
     held = placeOutput(held, shown("100%", { display_id: "p", update: true }), false);
     assert.equal(held.length, 2);
-    assert.deepEqual((held[0] as { data: unknown }).data, { "text/plain": "100%" });
+    assert.deepEqual((held[0] as unknown as { data: unknown }).data, { "text/plain": "100%" });
   });
 
   it("an update for a display that is not there adds nothing", () => {
@@ -40,7 +41,10 @@ describe("placeOutput", () => {
   it("the transient display_id and update never reach the stored output", () => {
     const [kept] = placeOutput([], shown("a", { display_id: "p" }), true);
     assert.equal("display_id" in (kept as object), false);
-    assert.equal((kept as { metadata: { display_id: string } }).metadata.display_id, "p");
+    assert.equal(
+      (kept as unknown as { metadata: { display_id: string } }).metadata.display_id,
+      "p",
+    );
   });
 });
 

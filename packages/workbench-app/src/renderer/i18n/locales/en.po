@@ -66,7 +66,7 @@ msgid "{0, plural, one {# claim} other {# claims}}"
 msgstr "{0, plural, one {# claim} other {# claims}}"
 
 #. placeholder {0}: shape[1] ?? 0
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "{0, plural, one {# column} other {# columns}}"
 msgstr "{0, plural, one {# column} other {# columns}}"
 
@@ -158,7 +158,7 @@ msgid "{0, plural, one {# replaced} other {# replaced}}"
 msgstr "{0, plural, one {# replaced} other {# replaced}}"
 
 #. placeholder {0}: shape[0] ?? 0
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# row} other {# rows}}"
 
@@ -367,8 +367,8 @@ msgid "{cells}, shown as NA"
 msgstr "{cells}, shown as NA"
 
 #: src/renderer/views/agent/DialogRemember.tsx
-msgid "{changed, plural, one {# line changes.} other {# lines change.}}"
-msgstr "{changed, plural, one {# line changes.} other {# lines change.}}"
+msgid "{changed, plural, one {One line changes.} other {# lines change.}}"
+msgstr "{changed, plural, one {One line changes.} other {# lines change.}}"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{chosen, plural, one {# cell selected} other {# cells selected}}"
@@ -392,6 +392,10 @@ msgid "{columns, plural, one {# column} other {# columns}}"
 msgstr "{columns, plural, one {# column} other {# columns}}"
 
 #: src/renderer/views/notebook/words.ts
+msgid "{count, plural, =0 {The console has no variables.} one {The # variable of the console is lost.} other {The # variables of the console are lost.}}"
+msgstr "{count, plural, =0 {The console has no variables.} one {The # variable of the console is lost.} other {The # variables of the console are lost.}}"
+
+#: src/renderer/views/notebook/words.ts
 msgid "{count, plural, =0 {This notebook has no variables. The text and the outputs stay.} one {The # variable of this notebook is lost. The text and the outputs stay.} other {The # variables of this notebook are lost. The text and the outputs stay.}}"
 msgstr "{count, plural, =0 {This notebook has no variables. The text and the outputs stay.} one {The # variable of this notebook is lost. The text and the outputs stay.} other {The # variables of this notebook are lost. The text and the outputs stay.}}"
 
@@ -404,6 +408,7 @@ msgid "{count, plural, one {# file has} other {# files have}} changes that are n
 msgstr "{count, plural, one {# file has} other {# files have}} changes that are not saved"
 
 #: src/renderer/viewers/index.ts
+#: src/renderer/views/agent/DialogRemember.tsx
 msgid "{count, plural, one {# line} other {# lines}}"
 msgstr "{count, plural, one {# line} other {# lines}}"
 
@@ -477,21 +482,25 @@ msgstr "{keywords} of {works} works; {0} have none. One work can have several."
 msgid "{known, plural, one {# was already here.} other {# were already here.}}"
 msgstr "{known, plural, one {# was already here.} other {# were already here.}}"
 
-#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/analysis/placeMenus.tsx
 msgid "{language} in the environment <0>{name}</0>, since {since}. The code runs with your own permissions, and stops by itself after {idle} without use."
 msgstr "{language} in the environment <0>{name}</0>, since {since}. The code runs with your own permissions, and stops by itself after {idle} without use."
 
-#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/analysis/placeMenus.tsx
 msgid "{language} in the environment <0>{name}</0>. The code runs with your own permissions, and stops by itself after {idle} without use."
 msgstr "{language} in the environment <0>{name}</0>. The code runs with your own permissions, and stops by itself after {idle} without use."
 
-#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/analysis/placeMenus.tsx
+msgid "{language} in the environment <0>{name}</0>. The code runs with your own permissions."
+msgstr "{language} in the environment <0>{name}</0>. The code runs with your own permissions."
+
+#: src/renderer/views/analysis/placeMenus.tsx
 msgid "{language}. The code runs with your own permissions, and stops by itself after {idle} without use."
 msgstr "{language}. The code runs with your own permissions, and stops by itself after {idle} without use."
 
-#: src/renderer/views/notebook/NotebookShell.tsx
-msgid "{leavingName} has changes that are not saved. Closing it discards them."
-msgstr "{leavingName} has changes that are not saved. Closing it discards them."
+#: src/renderer/views/analysis/placeMenus.tsx
+msgid "{language}. The code runs with your own permissions."
+msgstr "{language}. The code runs with your own permissions."
 
 #. placeholder {0}: i18n.number(drawn.missing)
 #. placeholder {1}: i18n.number(drawn.notNumbers)
@@ -515,13 +524,17 @@ msgstr "{links, plural, one {# link} other {# links}}"
 msgid "{LISTED} of {total} works. <0>See all in References</0>"
 msgstr "{LISTED} of {total} works. <0>See all in References</0>"
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "{lost} It starts again by itself with the next run."
 msgstr "{lost} It starts again by itself with the next run."
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "{lost} Then all cells run from the first line."
 msgstr "{lost} Then all cells run from the first line."
+
+#: src/renderer/views/analysis/KernelDialog.tsx
+msgid "{lost} Then the file runs from the first line."
+msgstr "{lost} Then the file runs from the first line."
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "{manuscripts, plural, one {# manuscript} other {# manuscripts}}"
@@ -563,7 +576,7 @@ msgstr "{name} can be changed from this project."
 msgid "{name} is in this project."
 msgstr "{name} is in this project."
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "{name} is not in the kernel any more."
 msgstr "{name} is not in the kernel any more."
 
@@ -608,19 +621,34 @@ msgstr "{name}, {count, plural, one {# reference.} other {# references.}}"
 msgid "{name}, {size}. The application of your system may open it."
 msgstr "{name}, {size}. The application of your system may open it."
 
-#: src/renderer/views/notebook/NoteDialog.tsx
-msgid "{name}, cell {number}"
-msgstr "{name}, cell {number}"
+#: src/renderer/views/notebook/noteWords.ts
+msgid "{name}, cell {cell}"
+msgstr "{name}, cell {cell}"
 
-#: src/renderer/views/notebook/NoteDialog.tsx
+#: src/renderer/views/notebook/noteWords.ts
+msgid "{name}, figure of cell {cell}"
+msgstr "{name}, figure of cell {cell}"
+
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 msgid "{name}, figure of cell {number}"
 msgstr "{name}, figure of cell {number}"
+
+#: src/renderer/views/scripts/Console.tsx
+msgid "{name}, line {from}"
+msgstr "{name}, line {from}"
+
+#: src/renderer/views/scripts/Console.tsx
+msgid "{name}, lines {from} to {to}"
+msgstr "{name}, lines {from} to {to}"
 
 #. placeholder {0}: Math.min(page, pages)
 #: src/renderer/viewers/pdf/PdfViewer.tsx
 msgid "{name}, page {0} of {pages}"
 msgstr "{name}, page {0} of {pages}"
+
+#: src/renderer/views/scripts/ScriptPlots.tsx
+msgid "{name}, plot {number}"
+msgstr "{name}, plot {number}"
 
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
 #: src/renderer/viewers/notebook-preview/NotebookPreview.tsx
@@ -628,7 +656,10 @@ msgstr "{name}, page {0} of {pages}"
 msgid "{name}, read only"
 msgstr "{name}, read only"
 
-#: src/renderer/views/notebook/NoteDialog.tsx
+#: src/renderer/views/notebook/noteWords.ts
+msgid "{name}, table of cell {cell}"
+msgstr "{name}, table of cell {cell}"
+
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 msgid "{name}, table of cell {number}"
 msgstr "{name}, table of cell {number}"
@@ -646,9 +677,13 @@ msgstr "{name}: {0} times"
 msgid "{name}: none known"
 msgstr "{name}: none known"
 
-#: src/renderer/views/notebook/NotebookDock.tsx
+#: src/renderer/views/analysis/Dock.tsx
 msgid "{notRun, plural, one {# cell of the agent has not run} other {# cells of the agent have not run}}"
 msgstr "{notRun, plural, one {# cell of the agent has not run} other {# cells of the agent have not run}}"
+
+#: src/renderer/views/scripts/ScriptPlots.tsx
+msgid "{number} of {total}"
+msgstr "{number} of {total}"
 
 #: src/renderer/viewers/pdf/PdfViewer.tsx
 msgid "{pages, plural, one {# page} other {# pages}}"
@@ -723,6 +758,10 @@ msgstr "{venues} of {works} have one"
 msgid "{venues} of {works} works; {0} have no venue."
 msgstr "{venues} of {works} works; {0} have no venue."
 
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "{waiting, plural, one {{what} is running, # is waiting} other {{what} is running, # are waiting}}"
+msgstr "{waiting, plural, one {{what} is running, # is waiting} other {{what} is running, # are waiting}}"
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "{waiting, plural, one {# document} other {# documents}}"
 msgstr "{waiting, plural, one {# document} other {# documents}}"
@@ -746,6 +785,10 @@ msgstr "{waitingDocuments, plural, one {# document waits for a person to add it 
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "{wall}, {processor} of processor, {held} of memory"
 msgstr "{wall}, {processor} of processor, {held} of memory"
+
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "{what} is running"
+msgstr "{what} is running"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "{who} filled: {fields}."
@@ -908,6 +951,10 @@ msgstr "A name cannot contain a NUL character."
 msgid "A name cannot have an empty part."
 msgstr "A name cannot have an empty part."
 
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "A run from a clean start does not depend on what ran before it."
+msgstr "A run from a clean start does not depend on what ran before it."
+
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "A source reports a retraction."
 msgstr "A source reports a retraction."
@@ -922,41 +969,49 @@ msgstr "A surface needs one row for each pair of {x} and {y}. This table has {ac
 msgid "About {0}"
 msgstr "About {0}"
 
-#: src/renderer/views/notebook/NoteDialog.tsx
-msgid "About cell {place}, run at {at}."
-msgstr "About cell {place}, run at {at}."
+#: src/renderer/views/notebook/noteWords.ts
+msgid "About cell {cell}, run at {at}."
+msgstr "About cell {cell}, run at {at}."
 
-#: src/renderer/views/notebook/NoteDialog.tsx
-msgid "About cell {place}."
-msgstr "About cell {place}."
+#: src/renderer/views/notebook/noteWords.ts
+msgid "About cell {cell}."
+msgstr "About cell {cell}."
 
-#: src/renderer/views/notebook/NoteDialog.tsx
-msgid "About the figure of cell {place}, run at {at}. The figure is kept with it."
-msgstr "About the figure of cell {place}, run at {at}. The figure is kept with it."
+#: src/renderer/views/notebook/noteWords.ts
+msgid "About the figure of cell {cell}, run at {at}. The figure is kept with it."
+msgstr "About the figure of cell {cell}, run at {at}. The figure is kept with it."
 
-#: src/renderer/views/notebook/NoteDialog.tsx
-msgid "About the figure of cell {place}. The figure is kept with it."
-msgstr "About the figure of cell {place}. The figure is kept with it."
+#: src/renderer/views/notebook/noteWords.ts
+msgid "About the figure of cell {cell}. The figure is kept with it."
+msgstr "About the figure of cell {cell}. The figure is kept with it."
 
-#: src/renderer/views/notebook/NoteDialog.tsx
-msgid "About the output of cell {place}."
-msgstr "About the output of cell {place}."
+#: src/renderer/views/notebook/noteWords.ts
+msgid "About the output of cell {cell}."
+msgstr "About the output of cell {cell}."
 
-#: src/renderer/views/notebook/NoteDialog.tsx
-msgid "About the table of cell {place}, run at {at}. The table is kept with it."
-msgstr "About the table of cell {place}, run at {at}. The table is kept with it."
+#: src/renderer/views/scripts/ScriptPlots.tsx
+msgid "About the plot of {name}, run at {ranAt}. The plot is kept with it."
+msgstr "About the plot of {name}, run at {ranAt}. The plot is kept with it."
 
-#: src/renderer/views/notebook/NoteDialog.tsx
-msgid "About the table of cell {place}. The table is kept with it."
-msgstr "About the table of cell {place}. The table is kept with it."
+#: src/renderer/views/notebook/noteWords.ts
+msgid "About the table of cell {cell}, run at {at}. The table is kept with it."
+msgstr "About the table of cell {cell}, run at {at}. The table is kept with it."
+
+#: src/renderer/views/notebook/noteWords.ts
+msgid "About the table of cell {cell}. The table is kept with it."
+msgstr "About the table of cell {cell}. The table is kept with it."
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "About this environment"
 msgstr "About this environment"
 
-#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/analysis/Notice.tsx
 msgid "About this notebook"
 msgstr "About this notebook"
+
+#: src/renderer/views/analysis/Notice.tsx
+msgid "About this script"
+msgstr "About this script"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -1067,7 +1122,7 @@ msgstr "Add a reference"
 msgid "Add a reference…"
 msgstr "Add a reference…"
 
-#: src/renderer/views/notebook/NoteDialog.tsx
+#: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Add a tag"
 msgstr "Add a tag"
 
@@ -1163,10 +1218,10 @@ msgid "After"
 msgstr "After"
 
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
-#: src/renderer/views/notebook/NotebookDock.tsx
 msgid "Agent"
 msgstr "Agent"
 
@@ -1218,12 +1273,24 @@ msgid "Allowed."
 msgstr "Allowed."
 
 #: src/renderer/views/agent/DialogRemember.tsx
+msgid "Allowed. {name} is running."
+msgstr "Allowed. {name} is running."
+
+#: src/renderer/views/agent/DialogRemember.tsx
 msgid "Allowed. Cell {number} has changed; undo it with Z."
 msgstr "Allowed. Cell {number} has changed; undo it with Z."
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Allowed. Cell {number} is running."
 msgstr "Allowed. Cell {number} is running."
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Allowed. Line {from} has changed; undo it with Ctrl+Z."
+msgstr "Allowed. Line {from} has changed; undo it with Ctrl+Z."
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Allowed. Lines {from} to {to} have changed; undo it with Ctrl+Z."
+msgstr "Allowed. Lines {from} to {to} have changed; undo it with Ctrl+Z."
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "Almost done"
@@ -1254,7 +1321,7 @@ msgstr "Always open .{ext} files as"
 msgid "Always open .{ext} files as…"
 msgstr "Always open .{ext} files as…"
 
-#: src/renderer/views/notebook/FirstEnvironment.tsx
+#: src/renderer/views/analysis/FirstEnvironment.tsx
 msgid "An environment is Python with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create."
 msgstr "An environment is Python with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create."
 
@@ -1263,14 +1330,16 @@ msgstr "An environment is Python with the packages your analysis needs. This pro
 msgid "An even sample of {0} rows is drawn: there are too many to draw them all."
 msgstr "An even sample of {0} rows is drawn: there are too many to draw them all."
 
+#: src/renderer/App.tsx
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/analysis/AnalysisShell.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
 #: src/renderer/views/files/menus.ts
-#: src/renderer/views/notebook/SidePanel.tsx
 msgid "Analysis"
 msgstr "Analysis"
 
-#: src/renderer/views/notebook/SidePanel.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
 msgid "Analysis side panel"
 msgstr "Analysis side panel"
 
@@ -1285,6 +1354,18 @@ msgstr "and {more} more values"
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Any"
 msgstr "Any"
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "Arguments"
+msgstr "Arguments"
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "Arguments and folder"
+msgstr "Arguments and folder"
+
+#: src/renderer/views/scripts/menus.ts
+msgid "Arguments and folder…"
+msgstr "Arguments and folder…"
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "arrays"
@@ -1318,9 +1399,13 @@ msgstr "Ask about this environment"
 msgid "Ask about this file, or ask for a change. Changes come back as suggestions."
 msgstr "Ask about this file, or ask for a change. Changes come back as suggestions."
 
-#: src/renderer/views/notebook/NotebookDock.tsx
+#: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Ask about this notebook"
 msgstr "Ask about this notebook"
+
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "Ask about this script"
+msgstr "Ask about this script"
 
 #: src/renderer/views/files/FileAgent.tsx
 msgid "Ask about this. Type @ to mention a file, a claim or a reference."
@@ -1368,6 +1453,11 @@ msgstr "asking for input"
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Asking…"
 msgstr "Asking…"
+
+#. placeholder {0}: place.line
+#: src/renderer/views/scripts/Console.tsx
+msgid "at line {0} of {name}"
+msgstr "at line {0} of {name}"
 
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "at line {line} of this cell"
@@ -1492,6 +1582,8 @@ msgid "By mean year"
 msgstr "By mean year"
 
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
+#: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
@@ -1503,9 +1595,8 @@ msgstr "By mean year"
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/RemoveReference.tsx
-#: src/renderer/views/notebook/KernelDialog.tsx
-#: src/renderer/views/notebook/NoteDialog.tsx
 #: src/renderer/views/notebook/ReferenceDialog.tsx
+#: src/renderer/views/scripts/dialogs.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -1532,17 +1623,17 @@ msgstr "Cell"
 msgid "Cell {busyCell} is running"
 msgstr "Cell {busyCell} is running"
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/notebook/PlotList.tsx
 msgid "cell {cell}"
 msgstr "cell {cell}"
-
-#: src/renderer/views/notebook/NotebookDock.tsx
-msgid "Cell {cell} of {name}"
-msgstr "Cell {cell} of {name}"
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "cell {number}"
 msgstr "cell {number}"
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Cell {place} of {name}"
+msgstr "Cell {place} of {name}"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Cell above, below"
@@ -1565,12 +1656,24 @@ msgid "Cells are running"
 msgstr "Cells are running"
 
 #: src/renderer/views/agent/DialogRemember.tsx
-msgid "Change {cell} of {notebook}?"
-msgstr "Change {cell} of {notebook}?"
+msgid "Change {cell} of {name}?"
+msgstr "Change {cell} of {name}?"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Change {name}?"
+msgstr "Change {name}?"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Change every one like this"
 msgstr "Change every one like this"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Change line {from} of {name}?"
+msgstr "Change line {from} of {name}?"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Change lines {from} to {to} of {name}?"
+msgstr "Change lines {from} to {to} of {name}?"
 
 #: src/renderer/shell/Palette.tsx
 msgid "Change the language…"
@@ -1638,9 +1741,9 @@ msgstr "Choose a column"
 msgid "Choose a column for {what}"
 msgstr "Choose a column for {what}"
 
-#: src/renderer/views/notebook/NotebookShell.tsx
-msgid "Choose a notebook in the list to open it here."
-msgstr "Choose a notebook in the list to open it here."
+#: src/renderer/views/analysis/AnalysisShell.tsx
+msgid "Choose a script or a notebook in the list to open it here."
+msgstr "Choose a script or a notebook in the list to open it here."
 
 #: src/renderer/views/library/FolderField.tsx
 msgid "Choose folder…"
@@ -1732,6 +1835,7 @@ msgstr "Clean up"
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/scripts/Console.tsx
 msgid "Clear"
 msgstr "Clear"
 
@@ -1772,8 +1876,8 @@ msgstr "Close"
 msgid "Close (Esc)"
 msgstr "Close (Esc)"
 
+#: src/renderer/views/analysis/OpenTabs.tsx
 #: src/renderer/views/files/OpenFiles.tsx
-#: src/renderer/views/notebook/OpenNotebooks.tsx
 msgid "Close {name}"
 msgstr "Close {name}"
 
@@ -1902,6 +2006,18 @@ msgstr "Completing the references"
 msgid "Conference paper"
 msgstr "Conference paper"
 
+#: src/renderer/views/scripts/Console.tsx
+msgid "Console"
+msgstr "Console"
+
+#: src/renderer/views/scripts/menus.ts
+msgid "Console {console}"
+msgstr "Console {console}"
+
+#: src/renderer/views/scripts/Console.tsx
+msgid "Console output"
+msgstr "Console output"
+
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "contains"
 msgstr "contains"
@@ -1923,6 +2039,10 @@ msgstr "Copy"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Copy arXiv id"
 msgstr "Copy arXiv id"
+
+#: src/renderer/views/scripts/menus.ts
+msgid "Copy as a notebook"
+msgstr "Copy as a notebook"
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Copy as data"
@@ -1986,19 +2106,19 @@ msgstr "Country"
 msgid "Create"
 msgstr "Create"
 
-#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/analysis/AnalysisShell.tsx
 msgid "Create an environment"
 msgstr "Create an environment"
 
-#: src/renderer/views/notebook/FirstEnvironment.tsx
+#: src/renderer/views/analysis/FirstEnvironment.tsx
 msgid "Create an environment to run code"
 msgstr "Create an environment to run code"
 
-#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/analysis/Notice.tsx
 msgid "Create an environment…"
 msgstr "Create an environment…"
 
-#: src/renderer/views/notebook/NoteDialog.tsx
+#: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Create note"
 msgstr "Create note"
 
@@ -2134,10 +2254,6 @@ msgstr "Discard"
 msgid "Discard <0>{title}</0>?"
 msgstr "Discard <0>{title}</0>?"
 
-#: src/renderer/views/notebook/NotebookShell.tsx
-msgid "Discard changes"
-msgstr "Discard changes"
-
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Discard this document"
@@ -2169,23 +2285,23 @@ msgstr "Discover"
 msgid "Dismiss"
 msgstr "Dismiss"
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Do not ask me again"
 msgstr "Do not ask me again"
 
+#: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/LibraryShell.tsx
-#: src/renderer/views/notebook/NotebookDock.tsx
 msgid "Dock"
 msgstr "Dock"
 
+#: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/LibraryShell.tsx
-#: src/renderer/views/notebook/NotebookDock.tsx
 msgid "Dock panels"
 msgstr "Dock panels"
 
@@ -2228,8 +2344,16 @@ msgid "Don’t ask again to change cells"
 msgstr "Don’t ask again to change cells"
 
 #: src/renderer/views/agent/DialogRemember.tsx
+msgid "Don’t ask again to change scripts"
+msgstr "Don’t ask again to change scripts"
+
+#: src/renderer/views/agent/DialogRemember.tsx
 msgid "Don’t ask again to run cells"
 msgstr "Don’t ask again to run cells"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Don’t ask again to run scripts"
+msgstr "Don’t ask again to run scripts"
 
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "Don’t save"
@@ -2457,6 +2581,7 @@ msgid "failed"
 msgstr "failed"
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/views/scripts/dialogs.tsx
 msgid "Failed"
 msgstr "Failed"
 
@@ -2468,7 +2593,7 @@ msgstr "Failed after {time}"
 msgid "Field"
 msgstr "Field"
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/notebook/PlotList.tsx
 msgid "Figure"
 msgstr "Figure"
 
@@ -2595,6 +2720,10 @@ msgstr "Find the folder…"
 msgid "Find where it is used"
 msgstr "Find where it is used"
 
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "Finished"
+msgstr "Finished"
+
 #: src/renderer/views/notebook/words.ts
 msgid "Finished in {time}"
 msgstr "Finished in {time}"
@@ -2607,7 +2736,7 @@ msgstr "Finished."
 msgid "First image of {name}"
 msgstr "First image of {name}"
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "First rows of {name}"
 msgstr "First rows of {name}"
 
@@ -2623,9 +2752,17 @@ msgstr "Fit to the window"
 msgid "Fix the error"
 msgstr "Fix the error"
 
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "Fix the error of the last run of {other}."
+msgstr "Fix the error of the last run of {other}."
+
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Fix the error of this cell."
 msgstr "Fix the error of this cell."
+
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "Fix the error of what I ran in the console."
+msgstr "Fix the error of what I ran in the console."
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Fold all folders"
@@ -2653,6 +2790,10 @@ msgstr "Fold, unfold all headings"
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Folder"
 msgstr "Folder"
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "Folder it runs in"
+msgstr "Folder it runs in"
 
 #: src/renderer/views/library/AddToLibrary.tsx
 #: src/renderer/views/library/LibraryManager.tsx
@@ -3014,6 +3155,10 @@ msgstr "in this project"
 msgid "In this project"
 msgstr "In this project"
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "in this script"
+msgstr "in this script"
+
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/library-import.ts
@@ -3028,11 +3173,15 @@ msgstr "Incomplete."
 msgid "Indentation"
 msgstr "Indentation"
 
-#: src/renderer/views/notebook/StdinField.tsx
+#: src/renderer/views/analysis/StdinField.tsx
 msgid "Input requested by cell {cell}"
 msgstr "Input requested by cell {cell}"
 
-#: src/renderer/views/notebook/StdinField.tsx
+#: src/renderer/views/analysis/StdinField.tsx
+msgid "Input requested by the code"
+msgstr "Input requested by the code"
+
+#: src/renderer/views/analysis/StdinField.tsx
 msgid "Input:"
 msgstr "Input:"
 
@@ -3140,6 +3289,14 @@ msgid "It runs in {environment}, with your own permissions."
 msgstr "It runs in {environment}, with your own permissions."
 
 #: src/renderer/views/agent/DialogRemember.tsx
+msgid "It runs in the console, in {environment}, with your own permissions."
+msgstr "It runs in the console, in {environment}, with your own permissions."
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "It runs in the console, with your own permissions."
+msgstr "It runs in the console, with your own permissions."
+
+#: src/renderer/views/agent/DialogRemember.tsx
 msgid "It runs with your own permissions."
 msgstr "It runs with your own permissions."
 
@@ -3155,7 +3312,11 @@ msgstr "It was excluded from {library}, so it is deleted from there too."
 msgid "Its document was discarded"
 msgstr "Its document was discarded"
 
-#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/analysis/Notice.tsx
+msgid "Its variables are gone; the text and the console are here. The next run starts it again, from a clean start."
+msgstr "Its variables are gone; the text and the console are here. The next run starts it again, from a clean start."
+
+#: src/renderer/views/analysis/Notice.tsx
 msgid "Its variables are gone; the text and the outputs are here. The next run starts it again, from a clean start."
 msgstr "Its variables are gone; the text and the outputs are here. The next run starts it again, from a clean start."
 
@@ -3167,6 +3328,7 @@ msgstr "Journal article"
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Keep"
 msgstr "Keep"
 
@@ -3183,15 +3345,11 @@ msgstr "Keep all previous"
 msgid "Keep columns up to the selected one in view"
 msgstr "Keep columns up to the selected one in view"
 
-#: src/renderer/views/notebook/NotebookShell.tsx
-msgid "Keep editing"
-msgstr "Keep editing"
-
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Keep mine"
 msgstr "Keep mine"
 
-#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/analysis/Notice.tsx
 msgid "Keep mine (overwrite)"
 msgstr "Keep mine (overwrite)"
 
@@ -3287,10 +3445,6 @@ msgstr "Largest first"
 msgid "Leave the cell"
 msgstr "Leave the cell"
 
-#: src/renderer/views/notebook/NotebookShell.tsx
-msgid "Leave without saving?"
-msgstr "Leave without saving?"
-
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Left out by the limits"
 msgstr "Left out by the limits"
@@ -3355,6 +3509,10 @@ msgstr "Limits and package sources…"
 msgid "Line"
 msgstr "Line"
 
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "Line {from}"
+msgstr "Line {from}"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Line endings"
@@ -3364,6 +3522,14 @@ msgstr "Line endings"
 #: src/renderer/views/notebook/menus.ts
 msgid "Line numbers"
 msgstr "Line numbers"
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "Lines {from} to {to}"
+msgstr "Lines {from} to {to}"
+
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "Lines {from} to {to} of {name}"
+msgstr "Lines {from} to {to} of {name}"
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/library/useFieldLabels.ts
@@ -3412,9 +3578,11 @@ msgid "Loading keywords…"
 msgstr "Loading keywords…"
 
 #: src/renderer/App.tsx
+#: src/renderer/views/analysis/AnalysisShell.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Loading…"
 msgstr "Loading…"
 
@@ -3456,6 +3624,7 @@ msgid "Made with"
 msgstr "Made with"
 
 #: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Make a note"
 msgstr "Make a note"
 
@@ -3491,7 +3660,7 @@ msgstr "Make it code, text, plain"
 msgid "Manage environments"
 msgstr "Manage environments"
 
-#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/analysis/placeMenus.tsx
 msgid "Manage environments…"
 msgstr "Manage environments…"
 
@@ -3573,6 +3742,7 @@ msgstr "Missing details"
 msgid "Missing is not zero: a work without a count may still be cited."
 msgstr "Missing is not zero: a work without a count may still be cited."
 
+#: src/renderer/views/analysis/toolbar.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/ChartBlock.tsx
@@ -3580,7 +3750,6 @@ msgstr "Missing is not zero: a work without a count may still be cited."
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ReferenceDock.tsx
-#: src/renderer/views/notebook/Toolbar.tsx
 msgid "More"
 msgstr "More"
 
@@ -3665,13 +3834,13 @@ msgstr "Move up, down"
 msgid "My group"
 msgstr "My group"
 
+#: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
-#: src/renderer/views/notebook/ResultsPanel.tsx
 msgid "Name"
 msgstr "Name"
 
@@ -3679,7 +3848,7 @@ msgstr "Name"
 msgid "Name of the column"
 msgstr "Name of the column"
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "Name or type"
 msgstr "Name or type"
 
@@ -3711,10 +3880,14 @@ msgstr "Networks"
 msgid "new"
 msgstr "new"
 
+#: src/renderer/views/analysis/SidePanel.tsx
 #: src/renderer/views/files/FilesShell.tsx
-#: src/renderer/views/notebook/SidePanel.tsx
 msgid "New"
 msgstr "New"
+
+#: src/renderer/views/scripts/menus.ts
+msgid "New console"
+msgstr "New console"
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "New environment"
@@ -3758,19 +3931,23 @@ msgstr "New library"
 msgid "New library…"
 msgstr "New library…"
 
+#: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
-#: src/renderer/views/notebook/NoteDialog.tsx
 msgid "New note"
 msgstr "New note"
 
+#: src/renderer/views/analysis/placeMenus.tsx
 #: src/renderer/views/files/FilesShell.tsx
-#: src/renderer/views/notebook/menus.ts
 msgid "New notebook"
 msgstr "New notebook"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "New references are completed by themselves when they arrive. This asks again for what is still missing. It never goes around a paywall or a robot check."
 msgstr "New references are completed by themselves when they arrive. This asks again for what is still missing. It never goes around a paywall or a robot check."
+
+#: src/renderer/views/analysis/placeMenus.tsx
+msgid "New script"
+msgstr "New script"
 
 #: src/renderer/views/files/FileTree.tsx
 msgid "New, not yet in a snapshot"
@@ -3783,6 +3960,10 @@ msgstr "Next"
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Next (Enter)"
 msgstr "Next (Enter)"
+
+#: src/renderer/views/scripts/ScriptPlots.tsx
+msgid "Next plot"
+msgstr "Next plot"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "No"
@@ -3914,13 +4095,17 @@ msgid "No title or DOI could be read."
 msgstr "No title or DOI could be read."
 
 #. placeholder {0}: query.trim()
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "No variable matches “{0}”."
 msgstr "No variable matches “{0}”."
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "No variables yet. Run a cell to make some."
 msgstr "No variables yet. Run a cell to make some."
+
+#: src/renderer/views/analysis/Variables.tsx
+msgid "No variables yet. Run the file to make some."
+msgstr "No variables yet. Run the file to make some."
 
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "No venue"
@@ -4046,7 +4231,7 @@ msgstr "Not known"
 msgid "Not known yet."
 msgstr "Not known yet."
 
-#: src/renderer/views/notebook/FirstEnvironment.tsx
+#: src/renderer/views/analysis/FirstEnvironment.tsx
 msgid "Not now"
 msgstr "Not now"
 
@@ -4080,7 +4265,7 @@ msgid "Not started"
 msgstr "Not started"
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
-#: src/renderer/views/notebook/NoteDialog.tsx
+#: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Note"
 msgstr "Note"
 
@@ -4088,7 +4273,6 @@ msgstr "Note"
 msgid "Note created:"
 msgstr "Note created:"
 
-#: src/renderer/App.tsx
 #: src/renderer/viewers/index.ts
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Notebook"
@@ -4107,7 +4291,7 @@ msgstr "Notebook actions"
 msgid "Notebook, read only"
 msgstr "Notebook, read only"
 
-#: src/renderer/views/notebook/SidePanel.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
 msgid "Notebooks"
 msgstr "Notebooks"
 
@@ -4149,13 +4333,17 @@ msgstr "Nothing in this project matches “{text}”."
 msgid "Nothing in this selection."
 msgstr "Nothing in this selection."
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Nothing is running."
 msgstr "Nothing is running."
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Nothing is seen this often. Lower the limits in Options."
 msgstr "Nothing is seen this often. Lower the limits in Options."
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Nothing runs."
+msgstr "Nothing runs."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Nothing waits for a library"
@@ -4259,12 +4447,12 @@ msgstr "Open copies, and what your network can already read"
 msgid "Open DOI in browser"
 msgstr "Open DOI in browser"
 
+#: src/renderer/views/analysis/OpenTabs.tsx
 #: src/renderer/views/files/OpenFiles.tsx
-#: src/renderer/views/notebook/OpenNotebooks.tsx
 msgid "Open files"
 msgstr "Open files"
 
-#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/analysis/placeMenus.tsx
 msgid "Open from the project…"
 msgstr "Open from the project…"
 
@@ -4490,11 +4678,16 @@ msgstr "Play {name}"
 msgid "Playing needs the desktop application."
 msgstr "Playing needs the desktop application."
 
+#: src/renderer/views/scripts/ScriptPlots.tsx
+msgid "Plot {number} of {name}"
+msgstr "Plot {number} of {name}"
+
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "plots"
 msgstr "plots"
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/notebook/PlotList.tsx
+#: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Plots"
 msgstr "Plots"
 
@@ -4515,9 +4708,9 @@ msgstr "Preparing the library for search"
 msgid "Preprint"
 msgstr "Preprint"
 
-#: src/renderer/views/notebook/NotebookShell.tsx
-msgid "Press + in the side panel to make the first notebook."
-msgstr "Press + in the side panel to make the first notebook."
+#: src/renderer/views/analysis/AnalysisShell.tsx
+msgid "Press + in the side panel to make the first script or notebook."
+msgstr "Press + in the side panel to make the first script or notebook."
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Previous"
@@ -4526,6 +4719,10 @@ msgstr "Previous"
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Previous (Shift+Enter)"
 msgstr "Previous (Shift+Enter)"
+
+#: src/renderer/views/scripts/ScriptPlots.tsx
+msgid "Previous plot"
+msgstr "Previous plot"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Progress"
@@ -4647,7 +4844,7 @@ msgstr "Refresh from the DOI"
 msgid "Regular expression"
 msgstr "Regular expression"
 
-#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/analysis/Notice.tsx
 msgid "Reload theirs"
 msgstr "Reload theirs"
 
@@ -4671,7 +4868,7 @@ msgstr "Remove repeated rows"
 msgid "Remove spaces around values"
 msgstr "Remove spaces around values"
 
-#: src/renderer/views/notebook/NoteDialog.tsx
+#: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Remove tag {tag}"
 msgstr "Remove tag {tag}"
 
@@ -4725,7 +4922,7 @@ msgstr "Report"
 msgid "Reported"
 msgstr "Reported"
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Restart"
 msgstr "Restart"
@@ -4734,15 +4931,19 @@ msgstr "Restart"
 msgid "Restart (0 0)"
 msgstr "Restart (0 0)"
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Restart and clear outputs"
 msgstr "Restart and clear outputs"
 
-#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Restart and clear outputs…"
 msgstr "Restart and clear outputs…"
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
+msgid "Restart and run"
+msgstr "Restart and run"
+
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Restart and run all"
 msgstr "Restart and run all"
 
@@ -4750,36 +4951,46 @@ msgstr "Restart and run all"
 msgid "Restart and run all…"
 msgstr "Restart and run all…"
 
+#: src/renderer/views/analysis/KernelDialog.tsx
+msgid "Restart and run the file?"
+msgstr "Restart and run the file?"
+
 #: src/renderer/views/notebook/Toolbar.tsx
 msgid "Restart kernel"
 msgstr "Restart kernel"
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Restart the kernel and clear all outputs?"
 msgstr "Restart the kernel and clear all outputs?"
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Restart the kernel and run all cells?"
 msgstr "Restart the kernel and run all cells?"
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Restart the kernel?"
 msgstr "Restart the kernel?"
 
-#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/analysis/placeMenus.tsx
 msgid "Restart…"
 msgstr "Restart…"
 
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/scripts/dialogs.tsx
 msgid "Result"
 msgstr "Result"
 
 #: src/renderer/shell/Palette.tsx
-#: src/renderer/views/notebook/NotebookDock.tsx
+#: src/renderer/views/analysis/Dock.tsx
 msgid "Results"
 msgstr "Results"
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "Results of the console"
+msgstr "Results of the console"
+
+#: src/renderer/views/analysis/AnalysisShell.tsx
+#: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Results of the kernel"
 msgstr "Results of the kernel"
 
@@ -4814,8 +5025,8 @@ msgstr "Robot check"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/notebook/Outputs.tsx
-#: src/renderer/views/notebook/ResultsPanel.tsx
 msgid "Row"
 msgstr "Row"
 
@@ -4839,18 +5050,28 @@ msgstr "rows"
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/RunDetails.tsx
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "Run"
+msgstr "Run"
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgctxt "the number of a run"
 msgid "Run"
 msgstr "Run"
 
 #: src/renderer/views/agent/DialogRemember.tsx
-msgid "Run {cell} of {notebook}?"
-msgstr "Run {cell} of {notebook}?"
+msgid "Run {cell} of {name}?"
+msgstr "Run {cell} of {name}?"
 
 #: src/renderer/views/notebook/words.ts
 msgid "run {count}"
 msgstr "run {count}"
 
-#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Run {name}?"
+msgstr "Run {name}?"
+
+#: src/renderer/views/analysis/Notice.tsx
 #: src/renderer/views/notebook/Toolbar.tsx
 msgid "Run all"
 msgstr "Run all"
@@ -4858,6 +5079,10 @@ msgstr "Run all"
 #: src/renderer/views/notebook/menus.ts
 msgid "Run all above"
 msgstr "Run all above"
+
+#: src/renderer/views/scripts/menus.ts
+msgid "Run block and go on"
+msgstr "Run block and go on"
 
 #: src/renderer/views/notebook/CellView.tsx
 msgid "Run cell"
@@ -4895,9 +5120,38 @@ msgstr "Run it and add one below"
 msgid "Run it and go on"
 msgstr "Run it and go on"
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Run line {from} of {name}?"
+msgstr "Run line {from} of {name}?"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Run lines {from} to {to} of {name}?"
+msgstr "Run lines {from} to {to} of {name}?"
+
+#: src/renderer/views/scripts/menus.ts
+msgid "Run selection or line"
+msgstr "Run selection or line"
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Run the cell"
 msgstr "Run the cell"
+
+#: src/renderer/views/analysis/Notice.tsx
+#: src/renderer/views/scripts/menus.ts
+msgid "Run the file"
+msgstr "Run the file"
+
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "Run the file (F5)"
+msgstr "Run the file (F5)"
+
+#: src/renderer/views/scripts/menus.ts
+msgid "Run the file from a clean start…"
+msgstr "Run the file from a clean start…"
+
+#: src/renderer/views/scripts/menus.ts
+msgid "Run this block"
+msgstr "Run this block"
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Run this cell"
@@ -4908,8 +5162,21 @@ msgid "Run this cell and all below"
 msgstr "Run this cell and all below"
 
 #: src/renderer/views/notebook/words.ts
+#: src/renderer/views/scripts/Console.tsx
 msgid "running"
 msgstr "running"
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "Runs"
+msgstr "Runs"
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "Runs of {name}"
+msgstr "Runs of {name}"
+
+#: src/renderer/views/scripts/menus.ts
+msgid "Runs of this file…"
+msgstr "Runs of this file…"
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Runs with"
@@ -4944,6 +5211,7 @@ msgstr "Same work: a copy goes to the library you choose, and {library} is not c
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/scripts/dialogs.tsx
 msgid "Save"
 msgstr "Save"
 
@@ -4970,6 +5238,14 @@ msgstr "Saved searches"
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "science and statistics"
 msgstr "science and statistics"
+
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "Script"
+msgstr "Script"
+
+#: src/renderer/views/analysis/SidePanel.tsx
+msgid "Scripts"
+msgstr "Scripts"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Scroll a long output"
@@ -5033,7 +5309,7 @@ msgstr "Search these documents"
 msgid "Search this library"
 msgstr "Search this library"
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "Search variables"
 msgstr "Search variables"
 
@@ -5122,7 +5398,7 @@ msgid "Semicolon"
 msgstr "Semicolon"
 
 #: src/renderer/views/agent/AskBox.tsx
-#: src/renderer/views/notebook/StdinField.tsx
+#: src/renderer/views/analysis/StdinField.tsx
 msgid "Send"
 msgstr "Send"
 
@@ -5213,6 +5489,7 @@ msgid "Show in file manager"
 msgstr "Show in file manager"
 
 #: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/scripts/menus.ts
 msgid "Show in Files"
 msgstr "Show in Files"
 
@@ -5332,23 +5609,33 @@ msgstr "Status bar"
 msgid "Stays"
 msgstr "Stays"
 
+#: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Stop"
 msgstr "Stop"
 
-#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/analysis/placeMenus.tsx
 msgid "Stop and free the memory…"
 msgstr "Stop and free the memory…"
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Stop the kernel?"
 msgstr "Stop the kernel?"
 
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "Stop: nothing is running"
+msgstr "Stop: nothing is running"
+
 #: src/renderer/views/notebook/words.ts
+#: src/renderer/views/scripts/Console.tsx
 msgid "stopped"
 msgstr "stopped"
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "Stopped"
+msgstr "Stopped"
 
 #: src/renderer/views/notebook/words.ts
 msgid "Stopped after {time}"
@@ -5413,7 +5700,7 @@ msgstr "tables"
 msgid "Tabs"
 msgstr "Tabs"
 
-#: src/renderer/views/notebook/NoteDialog.tsx
+#: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Tags"
 msgstr "Tags"
 
@@ -5475,7 +5762,7 @@ msgstr "The agent has a question"
 msgid "The agent is waiting"
 msgstr "The agent is waiting"
 
-#: src/renderer/views/notebook/SidePanel.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
 msgid "The agent wrote a cell that has not run"
 msgstr "The agent wrote a cell that has not run"
 
@@ -5503,11 +5790,11 @@ msgstr "The cell changed since this run"
 msgid "The cell does not run."
 msgstr "The cell does not run."
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "The cell that is running stops."
 msgstr "The cell that is running stops."
 
-#: src/renderer/views/notebook/StdinField.tsx
+#: src/renderer/views/analysis/StdinField.tsx
 msgid "The cell waits for this answer."
 msgstr "The cell waits for this answer."
 
@@ -5523,6 +5810,10 @@ msgstr "The change"
 msgid "The code that would run"
 msgstr "The code that would run"
 
+#: src/renderer/views/analysis/StdinField.tsx
+msgid "The code waits for this answer."
+msgstr "The code waits for this answer."
+
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "The column for the colour has more than {MOST_GROUPS} values, so nothing is drawn by colour."
 msgstr "The column for the colour has more than {MOST_GROUPS} values, so nothing is drawn by colour."
@@ -5530,6 +5821,10 @@ msgstr "The column for the colour has more than {MOST_GROUPS} values, so nothing
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "The columns are under the files, on the left."
 msgstr "The columns are under the files, on the left."
+
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "The console"
+msgstr "The console"
 
 #: src/renderer/views/library/library-remove.ts
 msgid "The document leaves Documents to review, and the PDF copy kept for it is removed."
@@ -5555,11 +5850,20 @@ msgstr "The environment was not made"
 msgid "The export could not be made. Try again."
 msgstr "The export could not be made. Try again."
 
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "The file"
+msgstr "The file"
+
+#: src/renderer/views/analysis/Notice.tsx
 #: src/renderer/views/files/FileViewer.tsx
 #: src/renderer/views/notebook/NotebookShell.tsx
-#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/scripts/ScriptShell.tsx
 msgid "The file changed outside the application"
 msgstr "The file changed outside the application"
+
+#: src/renderer/views/scripts/Console.tsx
+msgid "The file changed since this run"
+msgstr "The file changed since this run"
 
 #: src/renderer/views/files/questions.tsx
 msgid "The file could not be deleted"
@@ -5582,6 +5886,10 @@ msgstr "The file was not attached."
 msgid "The file was not there when the run ended"
 msgstr "The file was not there when the run ended"
 
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "The file, clean start"
+msgstr "The file, clean start"
+
 #. placeholder {0}: i18n.number(hidden)
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "The filter hides {0} more."
@@ -5595,7 +5903,7 @@ msgstr "The first {matches} matches, in {files} files"
 msgid "The first {MAX_ROWS} of {total} rows are shown."
 msgstr "The first {MAX_ROWS} of {total} rows are shown."
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "The first rows only."
 msgstr "The first rows only."
 
@@ -5627,19 +5935,19 @@ msgstr "The kept file becomes a reference in Notes, which a manuscript can cite.
 msgid "The kept file is not what it was."
 msgstr "The kept file is not what it was."
 
-#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/analysis/placeMenus.tsx
 msgid "The kernel is not running"
 msgstr "The kernel is not running"
 
-#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/analysis/useKernel.tsx
 msgid "The kernel is restarting"
 msgstr "The kernel is restarting"
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "The kernel is stopped, so it holds no variables."
 msgstr "The kernel is stopped, so it holds no variables."
 
-#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/analysis/Notice.tsx
 msgid "The kernel stopped after {idle} without use"
 msgstr "The kernel stopped after {idle} without use"
 
@@ -5705,6 +6013,10 @@ msgstr "The package was not added"
 msgid "The picture could not be made."
 msgstr "The picture could not be made."
 
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "the project folder"
+msgstr "the project folder"
+
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "The providers gave no keywords for this work."
 msgstr "The providers gave no keywords for this work."
@@ -5729,7 +6041,7 @@ msgstr "The rule was not saved"
 msgid "The same file is in {name}"
 msgstr "The same file is in {name}"
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "The selected variable"
 msgstr "The selected variable"
 
@@ -5749,9 +6061,17 @@ msgstr "The tab stays open and your changes are still in it. Nothing was lost."
 msgid "The title is kept as you typed it."
 msgstr "The title is kept as you typed it."
 
-#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/analysis/KernelDialog.tsx
 msgid "The variables and every output of this notebook are lost. The text and what you kept stay."
 msgstr "The variables and every output of this notebook are lost. The text and what you kept stay."
+
+#: src/renderer/views/notebook/words.ts
+msgid "The variables of the console are lost."
+msgstr "The variables of the console are lost."
+
+#: src/renderer/views/notebook/words.ts
+msgid "The variables of this notebook are lost. The text and the outputs stay."
+msgstr "The variables of this notebook are lost. The text and the outputs stay."
 
 #: src/renderer/views/environments/AddPackage.tsx
 msgid "The version that fits the other packages is chosen. Runs you already made keep the record of the versions they used."
@@ -5795,11 +6115,11 @@ msgstr "Then by this, smallest first"
 msgid "There is no environment yet."
 msgstr "There is no environment yet."
 
-#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/analysis/useKernel.tsx
 msgid "There is no kernel"
 msgstr "There is no kernel"
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "There is no kernel, so there are no variables."
 msgstr "There is no kernel, so there are no variables."
 
@@ -5822,6 +6142,10 @@ msgstr "These rest on it and stay as they are:"
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "These works have no links this strong. Lower the limits in Options."
 msgstr "These works have no links this strong. Lower the limits in Options."
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "They are kept for this file."
+msgstr "They are kept for this file."
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "They stay, but their sources cannot be opened until you add it again."
@@ -5851,9 +6175,17 @@ msgstr "This document"
 msgid "This file"
 msgstr "This file"
 
+#: src/renderer/views/scripts/ScriptShell.tsx
+msgid "This file cannot run"
+msgstr "This file cannot run"
+
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "This file has no viewer"
 msgstr "This file has no viewer"
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "This file has not run yet."
+msgstr "This file has not run yet."
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "This folder has no library."
@@ -5919,8 +6251,8 @@ msgstr "This output is not an image"
 msgid "This output is of a kind that is not shown here ({kinds})."
 msgstr "This output is of a kind that is not shown here ({kinds})."
 
-#: src/renderer/views/notebook/NotebookShell.tsx
-#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/analysis/Notice.tsx
+#: src/renderer/views/analysis/useKernel.tsx
 msgid "This project has no environment"
 msgstr "This project has no environment"
 
@@ -5928,9 +6260,13 @@ msgstr "This project has no environment"
 msgid "This project has no files yet."
 msgstr "This project has no files yet."
 
-#: src/renderer/views/notebook/SidePanel.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
 msgid "This project has no notebooks yet."
 msgstr "This project has no notebooks yet."
+
+#: src/renderer/views/analysis/SidePanel.tsx
+msgid "This project has no scripts yet."
+msgstr "This project has no scripts yet."
 
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "This recording cannot be played here."
@@ -5958,6 +6294,10 @@ msgstr "This says who it is meant for. It does not lock the folder: whoever can 
 msgid "This table is read only."
 msgstr "This table is read only."
 
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "Time"
+msgstr "Time"
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "times"
 msgstr "times"
@@ -5966,12 +6306,12 @@ msgstr "times"
 msgid "Times"
 msgstr "Times"
 
+#: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryTable.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
-#: src/renderer/views/notebook/NoteDialog.tsx
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 msgid "Title"
 msgstr "Title"
@@ -6007,8 +6347,8 @@ msgstr "today, {time}"
 msgid "Try again"
 msgstr "Try again"
 
+#: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
-#: src/renderer/views/notebook/ResultsPanel.tsx
 msgid "Type"
 msgstr "Type"
 
@@ -6019,6 +6359,10 @@ msgstr "Type a DOI or a title."
 #: src/renderer/views/library/AddReference.tsx
 msgid "Type it yourself…"
 msgstr "Type it yourself…"
+
+#: src/renderer/views/scripts/Console.tsx
+msgid "Type Python and press Enter"
+msgstr "Type Python and press Enter"
 
 #. placeholder {0}: whoIs(typed.actor)
 #: src/renderer/views/library/TypedChip.tsx
@@ -6070,16 +6414,16 @@ msgstr "Unknown"
 msgid "Unknown kind"
 msgstr "Unknown kind"
 
-#: src/renderer/views/notebook/SidePanel.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
 msgid "unreadable"
 msgstr "unreadable"
 
+#: src/renderer/views/analysis/OpenTabs.tsx
 #: src/renderer/views/files/OpenFiles.tsx
-#: src/renderer/views/notebook/OpenNotebooks.tsx
 msgid "Unsaved changes"
 msgstr "Unsaved changes"
 
-#: src/renderer/views/notebook/OpenNotebooks.tsx
+#: src/renderer/views/analysis/OpenTabs.tsx
 msgid "Unsaved changes. Ctrl+S saves; every run saves first"
 msgstr "Unsaved changes. Ctrl+S saves; every run saves first"
 
@@ -6099,7 +6443,11 @@ msgstr "Use again"
 msgid "Use again: {before} as {field}"
 msgstr "Use again: {before} as {field}"
 
-#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/scripts/menus.ts
+msgid "Use another console"
+msgstr "Use another console"
+
+#: src/renderer/views/analysis/placeMenus.tsx
 msgid "Use another environment"
 msgstr "Use another environment"
 
@@ -6141,11 +6489,11 @@ msgid "Used in a claim"
 msgstr "Used in a claim"
 
 #: src/renderer/viewers/csv/FilterBox.tsx
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "Value"
 msgstr "Value"
 
-#: src/renderer/views/notebook/ResultsPanel.tsx
+#: src/renderer/views/analysis/Variables.tsx
 msgid "Variables"
 msgstr "Variables"
 
@@ -6224,13 +6572,17 @@ msgstr "Was empty"
 msgid "Was: {0}"
 msgstr "Was: {0}"
 
-#: src/renderer/views/notebook/Toolbar.tsx
+#: src/renderer/views/analysis/toolbar.tsx
 msgid "Ways to run"
 msgstr "Ways to run"
 
 #: src/renderer/ui/TitleBar.tsx
 msgid "Welcome screen"
 msgstr "Welcome screen"
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "What"
+msgstr "What"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "What each place answered"
@@ -6249,6 +6601,10 @@ msgstr "What is known of these works"
 msgid "What is missing"
 msgstr "What is missing"
 
+#: src/renderer/views/analysis/KernelDialog.tsx
+msgid "What is running stops."
+msgstr "What is running stops."
+
 #: src/renderer/views/environments/AddPackage.tsx
 msgid "What it does"
 msgstr "What it does"
@@ -6266,6 +6622,10 @@ msgstr "What was asked for"
 msgid "What was read stays. Going on starts at file {0}, and nothing is added twice."
 msgstr "What was read stays. Going on starts at file {0}, and nothing is added twice."
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "What would run"
+msgstr "What would run"
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "What you change here is your own assertion, laid over what was read from the file and the records. The original stays in the history; nothing is overwritten."
 msgstr "What you change here is your own assertion, laid over what was read from the file and the records. The original stays in the history; nothing is overwritten."
@@ -6282,6 +6642,10 @@ msgstr "What you import waits here until you choose its library."
 msgid "What you type is marked as typed by you."
 msgstr "What you type is marked as typed by you."
 
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "When"
+msgstr "When"
+
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "where it is kept"
 msgstr "where it is kept"
@@ -6290,8 +6654,8 @@ msgstr "where it is kept"
 msgid "Where the answer is remembered"
 msgstr "Where the answer is remembered"
 
-#: src/renderer/views/notebook/menus.ts
-#: src/renderer/views/notebook/Toolbar.tsx
+#: src/renderer/views/analysis/placeMenus.tsx
+#: src/renderer/views/analysis/toolbar.tsx
 msgid "Where this runs"
 msgstr "Where this runs"
 
@@ -6419,9 +6783,13 @@ msgstr "You can go on working."
 msgid "You can leave this page: it goes on, and <0>For you</0> shows how far it is."
 msgstr "You can leave this page: it goes on, and <0>For you</0> shows how far it is."
 
-#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/analysis/Notice.tsx
 msgid "You can read and write, but cells cannot run yet."
 msgstr "You can read and write, but cells cannot run yet."
+
+#: src/renderer/views/analysis/Notice.tsx
+msgid "You can read and write, but the file cannot run yet."
+msgstr "You can read and write, but the file cannot run yet."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "You can type what is missing, or add it as it is."
@@ -6459,6 +6827,10 @@ msgstr "your own permissions; it is not a sandbox"
 msgid "Your text is still here and has not been saved."
 msgstr "Your text is still here and has not been saved."
 
-#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/analysis/Notice.tsx
 msgid "Your text is still here and has not been saved. Cells do not run until you choose."
 msgstr "Your text is still here and has not been saved. Cells do not run until you choose."
+
+#: src/renderer/views/analysis/Notice.tsx
+msgid "Your text is still here and has not been saved. The file does not run until you choose."
+msgstr "Your text is still here and has not been saved. The file does not run until you choose."

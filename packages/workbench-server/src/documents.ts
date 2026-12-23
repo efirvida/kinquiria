@@ -52,6 +52,7 @@ import {
 } from "./ipynb.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
 import type { Methods } from "./methods.js";
+import { skippedPath } from "./project-scan.js";
 import { readViewerSettings } from "./viewers.js";
 
 /** Text the server reads whole, and so the most `maxBytes` may ask for. */
@@ -71,6 +72,8 @@ const WRITE_LIMITS: Readonly<Partial<Record<FormatId, number>>> = {
   ipynb: 32 * 1024 * 1024,
 };
 const DEFAULT_WRITE_LIMIT = 16 * 1024 * 1024;
+/** Names tried for a new file (`Untitled.py`, `Untitled-2.py`, ...). */
+const MAX_FREE_NAMES = 1000;
 
 const VALIDATORS: JsonValidators = { ipynb: validateNotebook, canvas: validateCanvas };
 
@@ -192,6 +195,30 @@ export function createDocumentService(options: DocumentServiceOptions) {
     } catch (error) {
       await unlink(temporary).catch(() => undefined);
       throw error;
+    }
+  }
+
+  /**
+   * The watcher saw these paths change: `changed` hears of those whose content is not what was last announced. Each is
+   * read in turn with the writes here: read beside one, a file as it was just before a save would be announced after it,
+   * and the page would take its own older text for a change made outside.
+   */
+  async function noticed(
+    paths: readonly string[],
+    changed: (path: string, revision: string) => void,
+  ): Promise<void> {
+    for (const path of paths) {
+      if (skippedPath(path)) continue;
+      await serial(async () => {
+        const { target, rel } = confine(path);
+        const revision = await readFile(target).then(revisionOf, (error: unknown) => {
+          if (errno(error) === "ENOENT") return ABSENT;
+          throw error;
+        });
+        if (announced.get(rel) === revision) return;
+        announced.set(rel, revision);
+        changed(rel, revision);
+      }).catch(() => undefined); // Outside the project, a symlink, unreadable: not ours to announce.
     }
   }
 
@@ -579,6 +606,28 @@ export function createDocumentService(options: DocumentServiceOptions) {
     );
   }
 
+  /**
+   * A new file under the first name that is free: `nameOf(1)`, `nameOf(2)`, … What exists, or appears meanwhile, is
+   * never overwritten. `refusal` is what is said when none can be made.
+   */
+  async function createFree(
+    nameOf: (number: number) => string,
+    content: { readonly text?: string; readonly json?: unknown },
+    refusal: string,
+  ): Promise<{ path: string; revision: string }> {
+    for (let number = 1; number <= MAX_FREE_NAMES; number++) {
+      const path = nameOf(number);
+      try {
+        const { revision } = await create({ path, ...content });
+        return { path, revision };
+      } catch (error) {
+        if (error instanceof MethodError && error.message === "already exists") continue;
+        throw new MethodError("rejected", refusal);
+      }
+    }
+    throw new MethodError("rejected", refusal);
+  }
+
   /** `files.mkdir`: a new folder, parents included; an existing path (file or folder) is refused. */
   function makeFolder(
     params: Methods["files.mkdir"]["params"],
@@ -711,16 +760,14 @@ export function createDocumentService(options: DocumentServiceOptions) {
     copy,
     write,
     create,
+    createFree,
     mkdir: makeFolder,
     rename: renamePath,
     delete: remove,
     commit,
     writeNew,
     announce: (path: string, revision: string) => announce({ [path]: revision }),
-    /** Remember a revision a watcher saw, without announcing it again as a change made here. */
-    note: (path: string, revision: string) => void announced.set(path, revision),
-    /** The revision last announced for a path, if any. */
-    announced: (path: string): string | undefined => announced.get(path),
+    noticed,
     revisionOf,
   };
 }

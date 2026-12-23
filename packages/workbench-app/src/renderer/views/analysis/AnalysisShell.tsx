@@ -1,0 +1,190 @@
+import { useLingui } from "@lingui/react/macro";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useBridge, useRequest } from "../../bridge/bridge";
+import { useDockDefault } from "../../ui/panels";
+import { unsavedGuard } from "../../unsaved";
+import { filesUnsaved } from "../files/unsaved";
+import { useCloseAsk } from "../files/useCloseAsk";
+import { agentCount } from "../notebook/chrome";
+import { createNotebook } from "../notebook/create";
+import { NotebookShell } from "../notebook/NotebookShell";
+import type { NotebookFile } from "../notebook/types";
+import { notebookUnsaved } from "../notebook/unsaved";
+import { Dock, type DockTab } from "./Dock";
+import { FirstEnvironment } from "./FirstEnvironment";
+import { kindOf } from "./kinds";
+import { OpenTabs } from "./OpenTabs";
+import { SidePanel } from "./SidePanel";
+import type { AnalysisSession } from "./useAnalysis";
+import { Results, Variables } from "./Variables";
+
+/** The editor comes with the first script: a person with only notebooks does not wait for it. */
+const ScriptShell = lazy(() =>
+  import("../scripts/ScriptShell").then((module) => ({ default: module.ScriptShell })),
+);
+
+/**
+ * The place called Analysis (ADR-0073; analysis.html, notebook.html): the side panel lists the scripts and the notebooks of the project,
+ * the open one is in the middle, and the dock has the agent and the results.
+ */
+export function AnalysisShell({
+  session,
+}: {
+  /** What is open, kept above this view (`useAnalysis`): leaving the view does not drop it. */
+  session: AnalysisSession;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const info = useRequest("app.info", {});
+  useDockDefault(380);
+  const { notebooks, scripts, tabs, active, close, asking } = session;
+  const { doc } = notebooks;
+
+  const [failure, setFailure] = useState<string>();
+  /** The line of a script that an error points at; it is asked once, so it is forgotten when something else is opened. */
+  const [goTo, setGoTo] = useState<{ path: string; line: number }>();
+  const { open: openTab } = session;
+  const open = useCallback(
+    (path: string, line?: number) => {
+      setGoTo(line === undefined ? undefined : { path, line });
+      openTab(path);
+    },
+    [openTab],
+  );
+  /** The notebook just made: its first cell is where the person writes. */
+  const fresh = useRef<string>(undefined);
+  const { reload: reloadNotebooks } = doc.files;
+  const { reload: reloadScripts } = scripts.list;
+  const make = useCallback(
+    async (kind: "script" | "notebook") =>
+      setFailure(
+        await createNotebook({
+          create: () =>
+            kind === "script"
+              ? bridge.request("scripts.create", {})
+              : bridge.request("notebook.create", {}),
+          reload: kind === "script" ? reloadScripts : reloadNotebooks,
+          open: (path) => {
+            fresh.current = path;
+            open(path);
+          },
+        }),
+      ),
+    [bridge, reloadScripts, reloadNotebooks, open],
+  );
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!event.ctrlKey || !event.altKey || event.shiftKey || event.key.toLowerCase() !== "n")
+        return;
+      event.preventDefault();
+      void make("script");
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [make]);
+
+  // A tab with text that would be lost asks before it closes, with the question of Files.
+  const closeAsk = useCloseAsk();
+  const questioning = closeAsk.open;
+  // The guard for switching project and closing the window asks nothing while this question is open.
+  useEffect(() => {
+    asking.current = questioning;
+    return () => {
+      asking.current = false;
+    };
+  }, [asking, questioning]);
+  const askClose = (path: string) => {
+    if (questioning || unsavedGuard.isLeaving()) return;
+    if (!session.loses(path)) return close(path);
+    const notebook = kindOf(path) === "notebook" ? doc.docOf(path) : undefined;
+    closeAsk.begin({
+      documents:
+        notebook === undefined
+          ? filesUnsaved(scripts.documents, [path])
+          : [notebookUnsaved(notebook)],
+      proceed: () => close(path),
+    });
+  };
+
+  const agent = agentCount(doc.rows);
+  const waiting = (file: NotebookFile): boolean =>
+    file.path === doc.path && doc.notebook !== undefined
+      ? agent.notRun > 0
+      : (file.agentCells ?? 0) > 0;
+  const bar = tabs.length > 0 && (
+    <OpenTabs
+      paths={tabs}
+      active={active}
+      onSelect={open}
+      onClose={askClose}
+      isDirty={session.isDirty}
+    />
+  );
+  const [emptyTab, setEmptyTab] = useState<DockTab>("results");
+  const known = doc.files.data !== undefined && scripts.list.data !== undefined;
+  const empty = known && doc.files.data?.length === 0 && scripts.list.data?.scripts.length === 0;
+  return (
+    <>
+      <SidePanel
+        scripts={scripts.list.data?.scripts}
+        notebooks={doc.files.data}
+        active={active}
+        error={failure ?? doc.files.error ?? scripts.list.error}
+        waiting={waiting}
+        onCreate={{ script: () => void make("script"), notebook: () => void make("notebook") }}
+        onSelect={open}
+      />
+      {session.proposing ? (
+        <main className="main an-main" aria-label={t`Create an environment`}>
+          <h1 className="sr-only">{t`Create an environment`}</h1>
+          <FirstEnvironment
+            project={info.data?.projectName}
+            onNotNow={() => notebooks.propose(false)}
+          />
+        </main>
+      ) : active === undefined ? (
+        <>
+          <main className="main an-main" aria-label={t`Analysis`}>
+            <h1 className="sr-only">{t`Analysis`}</h1>
+            <p className="empty">
+              {!known
+                ? t`Loading…`
+                : empty
+                  ? t`Press + in the side panel to make the first script or notebook.`
+                  : t`Choose a script or a notebook in the list to open it here.`}
+            </p>
+          </main>
+          <Dock
+            path={undefined}
+            placeholder=""
+            about=""
+            subject=""
+            tab={emptyTab}
+            onTab={setEmptyTab}
+            draft={undefined}
+          >
+            <Results label={t`Results of the kernel`}>
+              <Variables source={undefined} state="none" />
+            </Results>
+          </Dock>
+        </>
+      ) : kindOf(active) === "script" ? (
+        <Suspense fallback={<main className="main">{bar}</main>}>
+          <ScriptShell
+            key={active}
+            path={active}
+            session={scripts}
+            tabs={bar}
+            fresh={fresh}
+            goTo={goTo?.path === active ? goTo : undefined}
+            onOpen={open}
+            onCreateEnvironment={() => notebooks.propose(true)}
+          />
+        </Suspense>
+      ) : (
+        <NotebookShell session={notebooks} tabs={bar} fresh={fresh} />
+      )}
+      {closeAsk.dialog}
+    </>
+  );
+}
