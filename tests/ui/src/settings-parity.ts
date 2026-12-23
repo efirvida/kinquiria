@@ -1,27 +1,95 @@
-import { chmod, mkdir, truncate, writeFile } from "node:fs/promises";
+import { chmod, mkdir, rm, truncate, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { expect, type Page } from "@playwright/test";
 import { binOf } from "./manuscript-build-fake.ts";
 import type { LibraryApp } from "./library-app.ts";
 
-/**
- * settings-models.html draws two rows as overridden: Writing (Claude Opus 5.5, thinking high) and Analysis
- * (Claude Opus 5.5), both sitting on a default of Claude Sonnet 5.5. A row is overridden only when this project's choice
- * differs from the user's default, so the user default is set first and the project's choice after it.
- */
-export async function seedSettingsModelsParity(app: LibraryApp): Promise<void> {
-  const sonnet = { provider: "anthropic", id: "claude-sonnet", family: "claude" };
-  const opus = { provider: "anthropic", id: "claude-opus", family: "claude" };
-  for (const kind of ["writing", "analysis"])
-    await app.call("routing.set", { scope: "user", kind, model: sonnet, thinking: "medium" });
-  await app.call("routing.set", { scope: "project", kind: "writing", model: opus, thinking: "high" });
-  await app.call("routing.set", { scope: "project", kind: "analysis", model: opus });
+/** The pages of Settings and their states: the mockup's address, the folds a person opens, and what they press. */
+interface SettingsState {
+  readonly screen: string;
+  readonly mockup: string;
+  readonly route: string;
+  readonly mockupHash?: string;
+  readonly folds?: readonly string[];
+  readonly press?: string | RegExp;
+}
+export const SETTINGS_STATES: readonly SettingsState[] = [
+  { screen: "Settings models", mockup: "settings-models.html", route: "#/settings/models" },
+  { screen: "Settings models none", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#none" },
+  { screen: "Settings models connect", mockup: "settings-models.html", route: "#/settings/models/connect", mockupHash: "#dlg-connect" },
+  { screen: "Settings models advanced", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#kinds&plugins", folds: ["adv", "kinds", "plugins"] },
+  { screen: "Settings models reviewers", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-reviewers", folds: ["adv", "kinds"], press: "Change the models for reviewing" },
+  { screen: "Settings models find", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-plugins", folds: ["adv", "plugins"], press: "Find plugins…" },
+  { screen: "Settings sources", mockup: "settings-sources.html", route: "#/settings/sources" },
+  { screen: "Settings sources key", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#dlg-key", press: "Add a key for Scopus" },
+  { screen: "Settings sources advanced", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#terms&publishers", folds: ["adv", "terms", "publishers"] },
+  { screen: "Settings notebooks", mockup: "settings-notebooks.html", route: "#/settings/notebooks" },
+  { screen: "Settings latex", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&latex-tools", folds: ["adv", "latex-tools"] },
+  { screen: "Settings latex words", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&dlg-words", press: "See the words…" },
+  { screen: "Settings latex none", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#none&ltex=missing" },
+  { screen: "Settings latex steps", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#none&dlg-steps", press: "Show how…" },
+  { screen: "Settings latex managed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#managed&tectonic=ready&tectonic-cache", folds: ["adv", "tectonic-cache"] },
+  { screen: "Settings appearance", mockup: "settings-appearance.html", route: "#/settings/appearance" },
+  { screen: "Settings appearance large", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#large" },
+  { screen: "Settings appearance classics", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#classics", folds: ["adv", "more-schemes"] },
+  { screen: "Settings notifications", mockup: "settings-notifications.html", route: "#/settings/notifications" },
+  { screen: "Settings notifications advanced", mockup: "settings-notifications.html", route: "#/settings/notifications", mockupHash: "#channels&days&long-tasks", folds: ["adv", "channels", "days", "long-tasks"] },
+  { screen: "Settings permissions", mockup: "settings.html", route: "#/settings/permissions" },
+  { screen: "Settings permissions open", mockup: "settings.html", route: "#/settings/permissions", mockupHash: "#not-isolated&dlg-isolate", press: "Show how to fix it…" },
+  { screen: "Settings about", mockup: "settings-about.html", route: "#/settings/about", mockupHash: "#more-tools&licences", folds: ["adv", "more-tools", "licences"] },
+];
+
+/** What the page of a state needs to show what its mockup shows. */
+export async function seedSettingsParity(app: LibraryApp, screen: string): Promise<void> {
+  if (screen.startsWith("Settings models")) {
+    if (screen.endsWith("none")) {
+      for (const id of ["anthropic", "openrouter", "ollama"]) await app.call("providers.disconnect", { id });
+      await rm(join(binOf(app), "claude"), { force: true });
+    } else await seedSettingsModelsParity(app);
+  }
+  if (screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, screen.endsWith("large") ? "large" : screen.endsWith("classics") ? "classics" : "default");
+  if (screen.startsWith("Settings latex")) {
+    await seedLatexParity(app, /none|steps/.test(screen) ? "none" : screen.endsWith("managed") ? "managed" : "found");
+    if (!screen.endsWith("none")) await seedGrammarParity(app);
+    for (const word of ["Basquin", "delamination", "GFRP", "spectrum-loaded", "strain-gauge"]) await app.call("manuscript.grammar.addWord", { word });
+    await app.call("settings.set", { scope: "project", key: "manuscript.engine", value: "xelatex" });
+    await app.call("settings.set", { scope: "project", key: "manuscript.language", value: "en-GB" });
+  }
+  if (screen === "Settings about") await seedGrammarParity(app);
+  if (screen === "Settings permissions") {
+    // Isolation is ready where bubblewrap runs: a stand-in that runs what it is given.
+    await writeFile(join(binOf(app), "bwrap"), "#!/bin/sh\nexit 0\n");
+    await chmod(join(binOf(app), "bwrap"), 0o755);
+  }
+}
+
+/** Opens the folds and the dialog of a state, as a person does. */
+export async function driveSettings(page: Page, screen: string): Promise<void> {
+  const state = SETTINGS_STATES.find((one) => one.screen === screen);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  for (const id of state?.folds ?? []) {
+    const fold = page.locator(`details#${id}`);
+    await expect(fold).toBeVisible();
+    if ((await fold.getAttribute("open")) === null) await fold.locator(":scope > summary").click();
+  }
+  if (state?.press !== undefined) await page.getByRole("button", { name: state.press, exact: true }).click();
+}
+
+/** The person's plan for the kinds of work: this project changes Writing and Analysis, two models review. */
+async function seedSettingsModelsParity(app: LibraryApp): Promise<void> {
+  const of = (id: string, family: string, provider = "anthropic") => ({ provider, id, family });
+  const [sonnet, opus, haiku] = [of("claude-sonnet", "claude"), of("claude-opus", "claude"), of("claude-haiku", "claude")];
+  await app.call("routing.set", { scope: "user", kind: "conversation", model: sonnet, thinking: "medium" });
+  for (const kind of ["searching", "reading"]) await app.call("routing.set", { scope: "user", kind, model: haiku, thinking: "low" });
+  await app.call("routing.set", { scope: "user", kind: "reviewing", models: [opus, of("qwen3", "qwen", "openrouter")], thinking: "high" });
+  for (const kind of ["writing", "analysis"]) await app.call("routing.set", { scope: "project", kind, model: opus });
 }
 
 /**
  * settings-appearance.html and its two states (ADR-0065): #large is 150 % and 24 px; #classics has every classic scheme
  * installed and Dracula chosen. Appearance is personal, so these are user settings.
  */
-export async function seedSettingsAppearanceParity(app: LibraryApp, state: "default" | "large" | "classics"): Promise<void> {
+async function seedSettingsAppearanceParity(app: LibraryApp, state: "default" | "large" | "classics"): Promise<void> {
   const set = (key: string, value: string | number) => app.call("settings.set", { scope: "user", key, value });
   if (state === "large") {
     await set("appearance.interfaceScale", 150);

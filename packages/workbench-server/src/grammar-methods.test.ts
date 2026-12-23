@@ -72,6 +72,19 @@ test("with LTeX+ not installed a check starts nothing, and the dictionary is sti
       dictionary: { "en-US": ["tset"] },
       ignoredRules: { "en-US": ["SUBJECT_VERB_AGREEMENT"] },
     });
+    assert.deepEqual(await h.call("manuscript.grammar.words", {}), {
+      language: "en-US",
+      words: ["tset"],
+    });
+    assert.deepEqual(await h.call("manuscript.grammar.removeWord", { word: "tset" }), {
+      removed: true,
+      language: "en-US",
+    });
+    assert.deepEqual(await h.call("manuscript.grammar.removeWord", { word: "tset" }), {
+      removed: false,
+      language: "en-US",
+    });
+    assert.deepEqual((await h.call("manuscript.grammar.words", {})).words, []);
     // What is refused: not a word, not a rule.
     assert.equal((await h.raw("manuscript.grammar.addWord", { word: "two words" })).ok, false);
     assert.equal((await h.raw("manuscript.grammar.ignoreRule", { rule: "not a rule!" })).ok, false);

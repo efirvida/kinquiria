@@ -42,6 +42,7 @@ const defaults: Record<string, Value> = {
   "manuscript.language": DEFAULT_LANGUAGE,
   "sources.contactEmail": "",
   "notifications.onlyMine": false,
+  "notifications.longTask": true,
   "notifications.longTaskMinutes": 10,
   "notifications.quietHours": {
     enabled: false,

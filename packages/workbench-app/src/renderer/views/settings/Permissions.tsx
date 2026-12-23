@@ -1,24 +1,20 @@
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
-import { useRequest } from "../../bridge/bridge";
-import { HREF } from "../../route";
+import { useBridge, useRequest } from "../../bridge/bridge";
+import { HREF, useSettingsPlace } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
-
-const ISOLATE = `${HREF["settings-permissions"]}/isolate`;
+import { Block, PageHead, Say, SetDialog } from "./page";
+import { useSettings } from "./shared";
+import { useWork } from "./useWork";
 
 function IsolateSteps({ onClose }: { onClose(): void }) {
   return (
-    <Modal
-      title=""
-      labelledBy="dlg-isolate-t"
-      className="is-modal set-dialog"
+    <SetDialog
       id="dlg-isolate"
-      onCancel={onClose}
+      title={<Trans>Let the agent’s commands run isolated</Trans>}
+      onClose={onClose}
     >
-      <h2 className="dialog-title" id="dlg-isolate-t">
-        <Trans>Let the agent’s commands run isolated</Trans>
-      </h2>
       <p className="dlg-text">
         <Trans>
           The application needs bubblewrap, a small program your system installs. In a terminal, for
@@ -40,7 +36,7 @@ function IsolateSteps({ onClose }: { onClose(): void }) {
           <Trans>Done</Trans>
         </button>
       </div>
-    </Modal>
+    </SetDialog>
   );
 }
 
@@ -48,8 +44,9 @@ function IsolateSteps({ onClose }: { onClose(): void }) {
 function Isolation() {
   const { t } = useLingui();
   const found = useRequest("startup.readiness", {});
+  const place = useSettingsPlace();
   const [asked, setAsked] = useState(false);
-  const [steps, setSteps] = useState(() => window.location.hash === ISOLATE);
+  const [steps, setSteps] = useState(place === "isolate");
   const { reload, loading } = found;
   useEffect(() => {
     window.addEventListener("focus", reload);
@@ -57,14 +54,7 @@ function Isolation() {
   }, [reload]);
   const isolated = found.data?.sandbox.available;
   return (
-    <section className="set-section" id="isolation" aria-labelledby="isolation-title">
-      <div className="sec-head">
-        <div className="grow">
-          <h2 className="sec-title" id="isolation-title">
-            <Trans>Isolation</Trans>
-          </h2>
-        </div>
-      </div>
+    <Block id="isolation" title={t`Isolation`}>
       <ul className="rows card" aria-label={t`Isolation`}>
         {isolated === true && (
           <li>
@@ -137,30 +127,168 @@ function Isolation() {
         <IsolateSteps
           onClose={() => {
             setSteps(false);
-            if (window.location.hash === ISOLATE)
+            if (place === "isolate")
               window.history.replaceState(null, "", HREF["settings-permissions"]);
           }}
         />
       )}
-    </section>
+    </Block>
+  );
+}
+
+/** What no setting changes: the agent's own tools ask for these every time (ADR-0014, ADR-0017, ADR-0008). */
+function Asks() {
+  const { t } = useLingui();
+  const always = [
+    { what: t`Making a claim final`, why: t`Others can then cite it.` },
+    {
+      what: t`Marking a source as retracted`,
+      why: t`It warns about every claim that rests on it.`,
+    },
+    {
+      what: t`Adding a reference to your library`,
+      why: t`What the agent finds waits until you accept it.`,
+    },
+    { what: t`Joining a word to a concept of your vocabulary` },
+  ];
+  return (
+    <Block id="asks" title={t`The agent always asks before`}>
+      <ul className="rows card" aria-label={t`The agent always asks before`}>
+        {always.map(({ what, why }) => (
+          <li key={what}>
+            <div className="grow">
+              <p className="row-title">{what}</p>
+              {why !== undefined && <p className="meta">{why}</p>}
+            </div>
+            <div className="acts">
+              <span className="always">
+                <Icon name="lock" />
+                <Trans>Always</Trans>
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Block>
+  );
+}
+
+type Answer = Methods["notebook.permissions.list"]["result"]["permissions"][number];
+
+/** What an answer allows, in words: "Run cells in fatigue.ipynb". */
+function useAnswerWords() {
+  const { t } = useLingui();
+  return ({ kind, scope, notebook = "" }: Answer): string => {
+    const name = notebook.split("/").at(-1) ?? notebook;
+    const where =
+      scope === "notebook"
+        ? t`in ${name}`
+        : scope === "project"
+          ? t`in this project`
+          : t`in all projects`;
+    switch (kind) {
+      case "run":
+        return t`Run cells ${where}`;
+      case "edit":
+        return t`Edit cells ${where}`;
+      case "run-script":
+        return t`Run scripts ${where}`;
+      case "edit-script":
+        return t`Edit scripts ${where}`;
+      case "restart":
+        return t`Restart the kernel ${where}`;
+    }
+  };
+}
+
+/** The questions the person asked not to hear again (ADR-0052, ADR-0064), each with its way back. */
+function Remembered() {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const list = useRequest("notebook.permissions.list", {});
+  const words = useAnswerWords();
+  const { busy, problem, run } = useWork();
+  const answers = list.data?.permissions ?? [];
+  const forget = (rows: readonly Answer[]) =>
+    void run(async () => {
+      for (const { kind, scope, notebook } of rows)
+        await bridge.request("notebook.permissions.forget", {
+          kind,
+          scope,
+          ...(notebook === undefined ? {} : { notebook }),
+        });
+    }).then(list.reload);
+  return (
+    <Block
+      id="remembered"
+      title={t`Answers you asked to remember`}
+      note={<Trans>Forget one, and the application asks again.</Trans>}
+      action={
+        answers.length > 0 && (
+          <button
+            className="btn btn-sm btn-ghost"
+            type="button"
+            id="forget-all"
+            disabled={busy}
+            onClick={() => forget(answers)}
+          >
+            <Trans>Forget all</Trans>
+          </button>
+        )
+      }
+    >
+      <Say bad>{problem ?? list.error}</Say>
+      {answers.length > 0 ? (
+        <ul className="rows card" aria-label={t`Answers you asked to remember`}>
+          {answers.map((answer) => {
+            const what = words(answer);
+            const inside = what.charAt(0).toLowerCase() + what.slice(1);
+            return (
+              <li key={`${answer.kind}:${answer.scope}:${answer.notebook ?? ""}`}>
+                <div className="grow">
+                  <p className="row-title">{what}</p>
+                  <p className="meta">
+                    <Trans>Allowed without asking</Trans>
+                  </p>
+                </div>
+                <div className="acts">
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    type="button"
+                    aria-label={t`Forget: ${inside}`}
+                    disabled={busy}
+                    onClick={() => forget([answer])}
+                  >
+                    <Trans>Forget</Trans>
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        list.data !== undefined && (
+          <p className="meta set-empty" role="status">
+            <Trans>Nothing is remembered. The application asks each time.</Trans>
+          </p>
+        )
+      )}
+    </Block>
   );
 }
 
 /** Settings › Permissions (settings.html). */
 export function Permissions() {
+  const { t } = useLingui();
+  const { closed } = useSettings();
   return (
     <>
-      <header className="set-head">
-        <h1>
-          <Trans>Permissions</Trans>
-        </h1>
-        <p className="muted">
-          <Trans>
-            What the agent may do on its own. What you run yourself is not limited here.
-          </Trans>
-        </p>
-      </header>
+      <PageHead title={t`Permissions`}>
+        <Trans>What the agent may do on its own. What you run yourself is not limited here.</Trans>
+      </PageHead>
       <Isolation />
+      <Asks />
+      {!closed && <Remembered />}
     </>
   );
 }

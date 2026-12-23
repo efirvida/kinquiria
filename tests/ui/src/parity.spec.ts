@@ -12,7 +12,7 @@ import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { ASK_EDIT, ASK_EDIT_SCRIPT, ASK_RUN, ASK_RUN_SCRIPT, driveEnvironments, driveNotebook, driveScript, ENVIRONMENT_STATES, NOTEBOOK_STATES, notebookAgent, SCRIPT_STATES, seedAnalysis } from "./analysis-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { FILES_SCREENS, seedFilesProject, stubDesktopSession } from "./files-parity.ts";
-import { seedGrammarParity, seedLatexParity, seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
+import { driveSettings, seedSettingsParity, SETTINGS_STATES } from "./settings-parity.ts";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
@@ -101,31 +101,7 @@ const screens = [
   { screen: "ledger", mockup: "ledger.html", route: "#/ledger" },
   { screen: "environments", mockup: "environments.html", route: "#/environments" },
   ...ENVIRONMENT_STATES.map((state) => ({ screen: `environments ${state}`, mockup: "environments.html", route: "#/environments", mockupHash: `#${state}` })),
-  ...["models", "providers", "sources", "tools", "notifications"].map((name) => ({ screen: `Settings ${name}`, mockup: `settings-${name}.html`, route: `#/settings/${name}` })),
-  // Appearance (ADR-0065) and its two reachable states: #large (150 %, 24 px) and #classics (every classic installed, Dracula chosen).
-  // Editor and LaTeX (settings-latex.html): what a computer with TeX Live 2025 shows (#found), with none (#none) and the system installer's steps (#steps).
-  // The Grammar and spelling section is drawn in its LTeX+-is-not-installed state (&g=none), the only one this application can be in.
-  // #confirm-tinytex and the grammar section's other states need an installer the server does not have: nothing reaches them.
-  { screen: "Settings latex", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=none" },
-  { screen: "Settings latex none", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#none&g=none" },
-  { screen: "Settings latex steps", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#steps&g=none" },
-  // The Tectonic the application fetches (M0): the confirmation, the download in progress (a stand-in release that stops at 38 %),
-  // a download that broke (a release that drops the connection), no network (a release nobody answers for) and the tool kept.
-  { screen: "Settings latex confirm", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#confirm&g=none" },
-  { screen: "Settings latex fetching", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#fetching&g=none" },
-  { screen: "Settings latex failed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#failed&g=none" },
-  { screen: "Settings latex offline", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#offline&g=none" },
-  { screen: "Settings latex managed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#managed&g=none" },
-  // The grammar section's own states (M8a): LTeX+ kept (g=installed), the confirmation, the download in progress (a stand-in release that
-  // stops at 38 %), a download that broke and no network. The LaTeX section above them is the found computer of #found.
-  { screen: "Settings latex grammar installed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=installed" },
-  { screen: "Settings latex grammar confirm", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=confirm" },
-  { screen: "Settings latex grammar fetching", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=fetching" },
-  { screen: "Settings latex grammar failed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=failed" },
-  { screen: "Settings latex grammar offline", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&g=offline" },
-  { screen: "Settings appearance", mockup: "settings-appearance.html", route: "#/settings/appearance" },
-  { screen: "Settings appearance large", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#large" },
-  { screen: "Settings appearance classics", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#classics" },
+  ...SETTINGS_STATES,
   { screen: "keyword-review", mockup: "keyword-review.html", route: "#/library/review-queue" },
   { screen: "taxonomy", mockup: "taxonomy.html", route: "#/library/taxonomy" },
   { screen: "vocabulary-map", mockup: "vocabulary-map.html", route: "#/library/vocabulary-map" },
@@ -280,10 +256,7 @@ for (const pair of screens) {
     if (filesScreen !== undefined) await seedFilesProject(app, filesScreen.large);
     // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
     if (library !== undefined || INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
-    if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
-    if (pair.screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, pair.screen.endsWith("large") ? "large" : pair.screen.endsWith("classics") ? "classics" : "default");
-    if (pair.screen.startsWith("Settings latex")) await seedLatexParity(app, pair.screen === "Settings latex" || pair.screen.startsWith("Settings latex grammar") ? "found" : pair.screen === "Settings latex managed" ? "managed" : "none");
-    if (pair.screen === "Settings latex grammar installed") await seedGrammarParity(app);
+    if (pair.screen.startsWith("Settings")) await seedSettingsParity(app, pair.screen);
     const grammarState = pair.screen.startsWith("files manuscript grammar ") ? (pair.screen.split(" ")[3] as GrammarParityState) : undefined;
     const filesManuscript: FilesManuscriptState | undefined = pair.screen.startsWith("files manuscript") ? (pair.screen.startsWith("files manuscript references") || grammarState !== undefined ? "proposals" : ((pair.screen.split(" ")[2] ?? "proposals") as FilesManuscriptState)) : undefined;
     const referencesState = pair.screen.startsWith("files manuscript references ") ? (pair.screen.split(" ")[3] as ReferencesState) : undefined;
@@ -434,58 +407,7 @@ for (const pair of screens) {
         await claims.getByRole("button", { name: /^Claim C-019\./ }).click();
         await expect(page.getByRole("heading", { level: 3, name: "Promote draft C-019?" })).toBeVisible();
       } else if (pair.screen.startsWith("Settings")) {
-        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        // The mockup shows the Scopus key box open: that is a state, reached by pressing "Set key…".
-        // The mockup shows the results of a search: a state, reached by searching.
-        if (pair.screen === "Settings providers") {
-          await page.getByRole("searchbox", { name: "Search the plugin registry" }).fill("pi-");
-          await page.getByRole("button", { name: "Search", exact: true }).click();
-          await expect(page.getByRole("list", { name: "Search results" })).toBeVisible();
-        }
-        // The page reads the person's settings once the server answers: the state the mockup draws is on screen when they are.
-        // settings-latex.html#steps is reached from the choices: Show the steps.
-        if (pair.screen === "Settings latex") await expect(page.getByRole("heading", { name: "TeX Live 2025 found" })).toBeVisible();
-        if (pair.screen === "Settings latex none") await expect(page.getByRole("heading", { name: "No LaTeX environment found" })).toBeVisible();
-        if (pair.screen === "Settings latex steps") {
-          await page.getByRole("list", { name: "LaTeX environments you can set up" }).getByRole("button", { name: "Show the steps…" }).first().click();
-          await expect(page.getByRole("heading", { name: "Install TeX Live or MiKTeX with your system" })).toBeVisible();
-        }
-        // The states of the Tectonic fetch are reached as a person reaches them: Set up Tectonic…, then Download Tectonic.
-        const setUp = async () => page.getByRole("list", { name: "LaTeX environments you can set up" }).getByRole("button", { name: "Set up Tectonic…" }).click();
-        if (["Settings latex confirm", "Settings latex fetching", "Settings latex failed", "Settings latex offline"].includes(pair.screen)) {
-          await expect(page.getByRole("heading", { name: "No LaTeX environment found" })).toBeVisible();
-          await setUp();
-          await expect(page.getByRole("heading", { name: "Download and set up Tectonic?" })).toBeVisible();
-        }
-        if (["Settings latex fetching", "Settings latex failed", "Settings latex offline"].includes(pair.screen)) await page.getByRole("button", { name: "Download Tectonic" }).click();
-        if (pair.screen === "Settings latex fetching") {
-          await expect(page.getByRole("heading", { name: "Downloading Tectonic" })).toBeVisible();
-          await expect(page.getByRole("progressbar", { name: "Tectonic download" })).toHaveAttribute("aria-valuenow", "38");
-        }
-        if (pair.screen === "Settings latex failed") await expect(page.getByRole("heading", { name: "Tectonic could not be downloaded" })).toBeVisible();
-        if (pair.screen === "Settings latex offline") await expect(page.getByRole("heading", { name: "No network connection" })).toBeVisible();
-        if (pair.screen === "Settings latex managed") await expect(page.getByRole("heading", { name: /^Tectonic \d/ })).toBeVisible();
-        // The grammar section's states are reached as a person reaches them: Set up LTeX+…, then Download LTeX+.
-        if (pair.screen.startsWith("Settings latex grammar")) {
-          await expect(page.getByRole("heading", { name: "TeX Live 2025 found" })).toBeVisible();
-          if (pair.screen.endsWith("installed")) await expect(page.getByRole("heading", { name: "LTeX+ 19.0.0" })).toBeVisible();
-          else {
-            await expect(page.getByRole("heading", { name: "LTeX+ is not installed" })).toBeVisible();
-            await page.getByRole("button", { name: "Set up LTeX+…" }).click();
-            await expect(page.getByRole("heading", { name: "Download and set up LTeX+?" })).toBeVisible();
-          }
-          if (!pair.screen.endsWith("installed") && !pair.screen.endsWith("confirm")) await page.getByRole("button", { name: "Download LTeX+" }).click();
-          if (pair.screen.endsWith("fetching")) {
-            await expect(page.getByRole("heading", { name: "Downloading LTeX+" })).toBeVisible();
-            await expect(page.getByRole("progressbar", { name: "LTeX+ download" })).toHaveAttribute("aria-valuenow", "38");
-          }
-          if (pair.screen.endsWith("failed")) await expect(page.getByRole("heading", { name: "LTeX+ could not be downloaded" })).toBeVisible();
-          if (pair.screen.endsWith("offline")) await expect(page.getByRole("heading", { name: "No network connection" })).toBeVisible();
-        }
-        if (pair.screen === "Settings appearance large") await expect(page.locator("#scale-seg [aria-pressed=true]")).toHaveText("150 %");
-        if (pair.screen === "Settings appearance classics") await expect(page.locator("#reset-note")).toContainText("Dracula");
-        if (pair.screen === "Settings sources")
-          await page.getByRole("row", { name: /Scopus/ }).getByRole("button", { name: "Set key…" }).click();
+        await driveSettings(page, pair.screen);
       } else if (pair.screen === "discover") {
         await expect(page.getByRole("tab", { name: /Ask the agent/ })).toBeVisible();
       } else if (discoverState !== undefined) {
@@ -515,11 +437,11 @@ for (const pair of screens) {
       result.unavailable = result.honestUnavailable.length;
       // The build states of files-manuscript-build.html share the page's host chrome (tabs, comment gutters, the splitters) with files-manuscript.html#build:
       // they take that screen's allowances, none of their own. Each state shows a subset of them, so unused ones are not stale there.
-      // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
+      // The states of Settings take the allowances of their page at rest, and their own beside them.
       // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : (library?.page ?? pair.screen);
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("Settings") ? pair.screen.split(" ").slice(0, 2).join(" ") : pair.screen.startsWith("map notes ") ? "map" : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : (library?.page ?? pair.screen);
       // The states of the Analysis pages take the allowances of the page at rest, and their own beside them.
-      const entries = library?.state !== undefined || /^(notebook|script|environments) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
+      const entries = library?.state !== undefined || /^(notebook|script|environments|Settings \w+) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;

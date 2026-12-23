@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
-import { profilesFor } from "./fulltext.js";
+import { profilesFor, rulesFor } from "./fulltext.js";
 
 let base: string;
 beforeEach(() => {
@@ -53,4 +53,27 @@ test("an invalid file is reported once with its path and the shipped profiles st
   );
   assert.match(reported[0]?.reason ?? "", /version/);
   assert.equal(profiles.find((p) => p.id === "wiley")?.origin, "shipped");
+});
+
+test("Settings lists the person's own files, good or not, and only counts the included ones", () => {
+  const project = join(base, "project");
+  const appData = join(base, "app");
+  const mine = join(appData, "publisher-profiles");
+  const ours = layoutPath(project, "applicationFolder", "publisher-profiles");
+  put(mine, "mine.yaml", PROFILE("mine"));
+  put(ours, "bad.yaml", PROFILE("bad", "version: 0\n"));
+  const rules = rulesFor({
+    projectDir: project,
+    credentialsPath: join(appData, "credentials.json"),
+  });
+  assert.equal(rules.folder, mine);
+  assert.ok(rules.included > 0);
+  assert.deepEqual(rules.own, [
+    { path: join(mine, "mine.yaml"), name: "mine", scope: "everywhere" },
+    {
+      path: join(ours, "bad.yaml"),
+      problem: "version must be a whole number from 1",
+      scope: "project",
+    },
+  ]);
 });

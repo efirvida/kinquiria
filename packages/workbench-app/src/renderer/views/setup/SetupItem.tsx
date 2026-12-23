@@ -93,6 +93,7 @@ export function SetupItem({
   setup,
   title,
   ready,
+  install,
   className,
 }: {
   id: SetupId;
@@ -102,6 +103,8 @@ export function SetupItem({
   title?: string;
   /** What the page knows of a copy that is here, instead of where it is kept. */
   ready?: ReactNode;
+  /** In a list of tools: what it is for, in a few words, and "Install…" for its button. */
+  install?: string;
   className?: string;
 }) {
   const { t } = useLingui();
@@ -113,6 +116,7 @@ export function SetupItem({
   const state = setupState(id, on, task);
   const words = setupWords(id, on);
   const { name } = words;
+  const label = title ?? words.title;
   const percent = percentOf(task);
   const refused = setup.refused[id];
   // biome-ignore lint/correctness/useExhaustiveDependencies: the new state is the reason to move the focus.
@@ -134,14 +138,18 @@ export function SetupItem({
   return (
     <li className={className} data-setup={id} data-state={state} ref={row}>
       <div className="grow">
-        <p className="row-title">{title ?? words.title}</p>
+        <p className="row-title">{label}</p>
         {head && (
           <p className={`st st-sm ${state === "offline" ? "is-off" : "is-error"}`} role="alert">
             <Icon name={head.icon} />
             {head.text}
           </p>
         )}
-        <p className="meta">{(state === "ready" && ready) || setupText(state, words, task)}</p>
+        <p className="meta">
+          {(state === "ready" && ready) ||
+            (state === "missing" && install) ||
+            setupText(state, words, task)}
+        </p>
         {refused !== undefined && (
           <p className="warn-line" role="alert">
             <Icon name="alert" />
@@ -169,7 +177,7 @@ export function SetupItem({
           <button
             className="btn btn-sm"
             type="button"
-            aria-label={t`Download ${name}…`}
+            aria-label={install === undefined ? t`Download ${name}…` : t`Install ${label}`}
             aria-disabled={words.facts === undefined || undefined}
             title={
               words.facts === undefined ? t`There is no download for this computer` : undefined
@@ -177,7 +185,7 @@ export function SetupItem({
             onClick={() => words.facts !== undefined && setAsking(true)}
           >
             <Icon name="download" />
-            <Trans>Download…</Trans>
+            {install === undefined ? <Trans>Download…</Trans> : <Trans>Install…</Trans>}
           </button>
         ) : state === "downloading" ? (
           <button

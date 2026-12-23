@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useRef } from "react";
 import { PRODUCT_NAME, PRODUCT_VERSION } from "../../product";
-import { HREF } from "../../route";
+import { HREF, settingsAt } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { Mark } from "../../ui/Mark";
@@ -210,7 +210,7 @@ function GettingReady() {
           <Row
             title={t`The agent`}
             end={
-              <a className="btn btn-sm" href={HREF["settings-providers"]}>
+              <a className="btn btn-sm" href={settingsAt("settings-models", "connect")}>
                 <Trans>Connect…</Trans>
               </a>
             }

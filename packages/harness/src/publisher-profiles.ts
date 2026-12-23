@@ -189,7 +189,7 @@ function readFolder(
       const profile = validateProfile(parse(readFileSync(path, "utf8")));
       if (found.some((other) => other.id === profile.id))
         throw new Error(`the profile ${profile.id} is already defined by an earlier file here`);
-      found.push({ ...profile, origin });
+      found.push({ ...profile, origin, path });
     } catch (error) {
       problems.push({ path, reason: (error as Error).message });
     }

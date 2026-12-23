@@ -10,6 +10,7 @@ import {
   ipcMain,
   Menu,
   MessageChannelMain,
+  Notification,
   nativeImage,
   protocol,
   session,
@@ -209,6 +210,30 @@ async function start(): Promise<void> {
     return true;
   });
 
+  // What Settings › Notifications asks for outside the window (ADR-0013 decision 16). The page has no permission of its own.
+  ipcMain.handle("shell.notify", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const { title, body, sound } = (params ?? {}) as Record<string, unknown>;
+    if (typeof title !== "string") {
+      if (sound === true) shell.beep();
+      return true;
+    }
+    if (!Notification.isSupported()) return false;
+    const message = new Notification({
+      title: title.slice(0, 200),
+      body: typeof body === "string" ? body.slice(0, 500) : "",
+      silent: sound !== true,
+      icon,
+    });
+    message.on("click", () => {
+      if (window.isMinimized()) window.restore();
+      window.show();
+      window.focus();
+    });
+    message.show();
+    return true;
+  });
+
   // The folder of a library, shown in the file manager: it is only revealed there, never opened or run.
   ipcMain.handle("shell.showFolder", async (event, params: unknown) => {
     if (event.sender !== window.webContents) return false;
@@ -262,6 +287,27 @@ async function start(): Promise<void> {
     return (await shell.openPath(file)) === "";
   });
   // "Show in the file manager": the folder opens with the file or folder selected; nothing is run.
+  // The person's own publisher rules (ADR-0070): their folder, made when it is not there yet, or one of its files.
+  ipcMain.handle("shell.openRules", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const file = (params as { path?: unknown } | undefined)?.path;
+    const { dirname, resolve } = await import("node:path");
+    const { mkdir, lstat } = await import("node:fs/promises");
+    const { layoutPath } = await import("@kinquiria/workbench-server");
+    const own = resolve(appConfigDirectory(), "publisher-profiles");
+    if (file === undefined) {
+      await mkdir(own, { recursive: true });
+      return (await shell.openPath(own)) === "";
+    }
+    if (typeof file !== "string" || !/\.ya?ml$/i.test(file)) return false;
+    const folders = [own];
+    if (dialogProjectDir !== undefined)
+      folders.push(layoutPath(dialogProjectDir, "applicationFolder", "publisher-profiles"));
+    if (resolve(file) !== file || !folders.includes(dirname(file))) return false;
+    if (!(await lstat(file).catch(() => undefined))?.isFile()) return false;
+    return (await shell.openPath(file)) === "";
+  });
+
   ipcMain.handle("shell.showPath", async (event, params: unknown) => {
     if (event.sender !== window.webContents) return false;
     const target = await insideProject(params);

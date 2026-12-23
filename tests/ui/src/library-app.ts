@@ -230,12 +230,10 @@ export async function startLibraryApp(
     }
     await seed("providers.connect", { id: "ollama", authMethod: "local", baseUrl: `${fakeOrigin}/unreachable` });
     await seed("providers.test", { id: "ollama" });
-    for (const name of ["IEEE_XPLORE_API_KEY", "WOS_API_KEY"]) await seed("sources.credentials.set", { name, credential: { kind: "value", value: "offline-source-fake-key" } });
-    await seed("settings.set", { scope: "project", key: "packages.cranBioconductor", value: true });
+    for (const name of ["IEEE_XPLORE_API_KEY"]) await seed("sources.credentials.set", { name, credential: { kind: "value", value: "offline-source-fake-key" } });
     await seed("settings.set", { scope: "project", key: "notifications.quietHours", value: { enabled: true, start: "22:00", end: "07:00", days: [1,2,3,4,5] } });
     await seed("settings.set", { scope: "project", key: "notifications.longTaskMinutes", value: 5 });
     await seed("settings.set", { scope: "user", key: "sources.contactEmail", value: "researcher@lab.example" });
-    for (const kind of ["writing", "analysis"]) await seed("routing.set", { scope: "project", kind, model: { provider: "anthropic", id: "claude-opus", family: "claude" } });
   }
   const http = await serveHttp(server, { staticDir: rendererDir, token });
   let counter = 0;
@@ -297,15 +295,15 @@ export const test = base.extend<{
       settingsParity: info.title.startsWith("parity Settings") || info.title.startsWith("Models with providers"),
       pluginsOnline: info.title.startsWith("Provider plugins"),
       // The Analysis place runs its notebooks in an environment of the fake pixi, whose interpreter is a real process (fake-python.ts).
-      ...(/^parity (environments|notebook|script)/.test(info.title) ? { environments: true as const } : {}),
+      ...(/^parity (environments|notebook|script|Settings notebooks)/.test(info.title) ? { environments: true as const } : {}),
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
       ...(environments ? { environments } : {}),
       // The managed Tectonic's states (settings-latex.html) each need the release to behave one way.
-      ...(info.title === "parity Settings latex fetching" ? { tectonic: "slow" as const } : info.title === "parity Settings latex failed" ? { tectonic: "drop" as const } : info.title === "parity Settings latex offline" ? { tectonic: "offline" as const } : info.title === "parity Settings latex managed" ? { tectonic: "good" as const } : {}),
+      ...(/^parity Settings latex managed/.test(info.title) ? { tectonic: "good" as const } : {}),
       ...(tectonic ? { tectonic } : {}),
       // The grammar section's states (settings-latex.html, g=) each need the LTeX+ release to behave one way.
-      ...(info.title === "parity Settings latex grammar fetching" ? { ltex: "slow" as const } : info.title === "parity Settings latex grammar failed" ? { ltex: "drop" as const } : info.title === "parity Settings latex grammar offline" ? { ltex: "offline" as const } : info.title === "parity Settings latex grammar installed" ? { ltex: "good" as const } : {}),
+      ...(/^parity Settings (latex|about)/.test(info.title) ? { ltex: "good" as const } : {}),
       ...(ltex ? { ltex } : {}),
     });
     try {

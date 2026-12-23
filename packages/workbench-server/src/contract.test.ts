@@ -494,6 +494,8 @@ test("every method's real response and every emitted event pass the protocol val
           ["MORFOLOGIK_RULE_EN_US", "SUBJECT_VERB_AGREEMENT"],
         );
         await exercise("manuscript.grammar.addWord", { word: "tset" });
+        await exercise("manuscript.grammar.words", {});
+        await exercise("manuscript.grammar.removeWord", { word: "absent" });
         await exercise("manuscript.grammar.ignoreRule", { rule: "SUBJECT_VERB_AGREEMENT" });
         assert.deepEqual(
           (
@@ -833,6 +835,7 @@ test("every method's real response and every emitted event pass the protocol val
           await new Promise((resolve) => setTimeout(resolve, 50));
         await exercise("ledger.claim", { id: "C-004" });
         await exercise("library.fullText", { libraryId: "thesis", sourceId: "S-0002" });
+        await exercise("library.fullTexts.rules", {});
         await exercise("library.fullTexts.preview", { libraryId: "thesis" });
         const pass = (await exercise("library.fullTexts.start", { libraryId: "thesis" })) as {
           taskId: string;

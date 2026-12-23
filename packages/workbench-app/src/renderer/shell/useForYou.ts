@@ -3,8 +3,9 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
-import { goFile, HREF, useRoute } from "../route";
+import { goFile, HREF, settingsAt, useRoute } from "../route";
 import type { IconName } from "../ui/Icon";
+import type { NoticeKind } from "./announce";
 
 type OpenDialog = Methods["agent.transcript"]["result"]["dialogs"][number];
 
@@ -19,6 +20,8 @@ export interface ForYouItem {
   /** What to do before the page opens (choose the session that asks). */
   open?: (() => void) | undefined;
   failed?: boolean;
+  /** What its end tells the person; nothing when they stopped it themselves. */
+  kind?: NoticeKind | undefined;
   progress?: { label: string; percent?: number | undefined } | undefined;
   answer?: ((allow: boolean) => void) | undefined;
   cancel?: (() => void) | undefined;
@@ -27,7 +30,12 @@ export interface ForYou {
   ask: ForYouItem[];
   decide: ForYouItem[];
   run: ForYouItem[];
+  /** What ended and is listed, as Settings › Notifications asks. */
   earlier: ForYouItem[];
+  /** Everything that ended since the project was opened. */
+  ended: ForYouItem[];
+  /** Whether everything has been read once: what is there then is no news. */
+  ready: boolean;
   /** What waits for the person: the number on the bell. */
   waiting: number;
   running: number;
@@ -77,12 +85,13 @@ const CANCEL = {
   enrichment: "library.enrichments.cancel",
   embedding: "settings.index.embed.cancel",
 } as const;
+const CANCEL_TOOL = {
+  tectonic: "manuscript.tectonic.cancel",
+  "ltex-plus": "manuscript.ltex.cancel",
+  pixi: "environments.pixi.cancel",
+} as const;
 const cancelOf = (task: Task) =>
-  task.kind === "managed_tool"
-    ? task.tool === "tectonic"
-      ? "manuscript.tectonic.cancel"
-      : "manuscript.ltex.cancel"
-    : CANCEL[task.kind];
+  task.kind === "managed_tool" ? CANCEL_TOOL[task.tool] : CANCEL[task.kind];
 
 const live = (task: Task) => task.state === "running" || task.state === "queued";
 
@@ -215,13 +224,18 @@ export function useForYou(): ForYou {
               ? t`Downloading the search model`
               : t`Preparing the library for search`,
           icon: "search",
-          href: HREF["settings-models"],
+          href: settingsAt("settings-sources", "index"),
         };
       case "managed_tool":
         return {
-          title: task.tool === "tectonic" ? t`Installing Tectonic` : t`Installing LTeX+`,
+          title:
+            task.tool === "tectonic"
+              ? t`Installing Tectonic`
+              : task.tool === "pixi"
+                ? t`Installing pixi`
+                : t`Installing LTeX+`,
           icon: "download",
-          href: HREF["settings-latex"],
+          href: task.tool === "pixi" ? HREF["settings-notebooks"] : HREF["settings-latex"],
         };
     }
   };
@@ -266,7 +280,7 @@ export function useForYou(): ForYou {
   // Only what ended while this window was open: the server keeps older ones, and they are no news.
   const seenRunning = useRef(new Set<string>());
   for (const task of all) if (live(task)) seenRunning.current.add(task.id);
-  const earlier = all
+  const endedTasks = all
     .filter((task) => !live(task) && seenRunning.current.has(task.id))
     .reverse()
     .map((task): ForYouItem => {
@@ -281,10 +295,63 @@ export function useForYou(): ForYou {
         ...name,
         icon: failed ? "alert" : name.icon,
         failed,
+        kind: failed ? "failed" : task.state === "done" ? "app_done" : undefined,
         meta: failed && error !== undefined ? `${how}: ${error}` : how,
       };
     });
 
+  // A session that worked and is quiet again has finished; one that asks has not.
+  const working = useRef(new Set<string>());
+  const [finished, setFinished] = useState<readonly { id: string; at: number; failed: boolean }[]>(
+    [],
+  );
+  const states = list.map(({ id, state }) => `${id} ${state}`).join("\n");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the states are the reason; `list` is new at every draw.
+  useEffect(() => {
+    const over: { id: string; at: number; failed: boolean }[] = [];
+    for (const { id, state } of list)
+      if (state === "working") working.current.add(id);
+      else if (state !== "needs_you" && working.current.delete(id))
+        over.push({ id, at: Date.now(), failed: state === "error" });
+    if (over.length > 0) setFinished((known) => [...over, ...known]);
+  }, [states]);
+  const endedWork = finished.flatMap(({ id, at, failed }): ForYouItem[] => {
+    const session = list.find((one) => one.id === id);
+    if (session === undefined) return [];
+    return [
+      {
+        key: `${id} ${at}`,
+        agent: true,
+        icon: failed ? "alert" : "sparkle",
+        title: session.title,
+        meta: failed ? (session.message ?? t`Failed`) : t`The agent finished`,
+        href: HREF.agent,
+        open: () => chooseSession(id),
+        failed,
+        kind: failed ? "failed" : "agent_done",
+      },
+    ];
+  });
+  const ended = [...endedWork, ...endedTasks];
+  const settings = useRequest("settings.get", { scope: "project" });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the page of the settings is left by a change of route.
+  useEffect(settings.reload, [route]);
+  const listed = ({ kind }: ForYouItem) =>
+    kind === undefined || settings.data?.values[`notifications.${kind}.inApp`]?.value !== false;
+
   const waiting = ask.length + decide.length;
-  return { ask, decide, run, earlier, waiting, running: run.length, problem };
+  const ready =
+    [agent, tasks, suggestions, documents, keywords].every(({ loading }) => !loading) &&
+    (agent.data?.available !== true || sessions.data !== undefined);
+  return {
+    ask,
+    decide,
+    run,
+    earlier: ended.filter(listed),
+    ended,
+    ready,
+    waiting,
+    running: run.length,
+    problem,
+  };
 }

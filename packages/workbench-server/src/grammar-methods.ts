@@ -31,6 +31,15 @@ export const GRAMMAR_METHODS = {
     params: object({ word: nonEmpty() }),
     result: object({ added: bool(), language: nonEmpty() }),
   },
+  // The project's dictionary for the project's language, in the order the words were added; and a word taken out of it.
+  "manuscript.grammar.words": {
+    params: object({}),
+    result: object({ language: nonEmpty(), words: array(nonEmpty()) }),
+  },
+  "manuscript.grammar.removeWord": {
+    params: object({ word: nonEmpty() }),
+    result: object({ removed: bool(), language: nonEmpty() }),
+  },
   // Stops reporting one rule (its LanguageTool id) in this project, for the project's language.
   "manuscript.grammar.ignoreRule": {
     params: object({ rule: nonEmpty() }),

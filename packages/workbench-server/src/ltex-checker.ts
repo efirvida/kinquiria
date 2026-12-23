@@ -535,6 +535,19 @@ export function createLtexChecker(options: LtexCheckerOptions) {
       return { added, language };
     },
 
+    words(): { language: string; words: readonly string[] } {
+      const language = options.language();
+      return { language, words: options.store.forLanguage(language).words };
+    },
+
+    /** Takes a word out of the project's dictionary and tells the running server. */
+    removeWord(word: string): { removed: boolean; language: string } {
+      const language = options.language();
+      const { removed } = options.store.removeWord(language, word);
+      pushConfiguration();
+      return { removed, language };
+    },
+
     /** Stops reporting a rule in this project and tells the running server. */
     ignoreRule(rule: string): { added: boolean; language: string } {
       const language = options.language();

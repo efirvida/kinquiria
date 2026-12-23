@@ -1399,6 +1399,7 @@ export const SETTING_KEYS = [
   "sources.contactEmail",
   "notifications.quietHours",
   "notifications.onlyMine",
+  "notifications.longTask",
   "notifications.longTaskMinutes",
   // The notebook kernel's limits, in seconds (ADR-0053); ranges are enforced in settings.ts.
   "notebook.idleSeconds",
@@ -1910,6 +1911,21 @@ export const METHODS = {
       { accepted: bool(), textStatus: str(), problems: array(str()) },
       { mediaType: str() },
     ),
+  },
+  // The rules that say where a publisher keeps the full text of an open article (ADR-0070): how many come with the
+  // application, and the person's own files with what is wrong in each. `folder` is where a person puts their own.
+  "library.fullTexts.rules": {
+    params: empty,
+    result: object({
+      included: int(),
+      folder: nonEmpty(),
+      own: array(
+        object(
+          { path: nonEmpty(), scope: oneOf(["project", "everywhere"]) },
+          { name: nonEmpty(), problem: nonEmpty() },
+        ),
+      ),
+    }),
   },
   "library.fullTexts.preview": {
     params: object({}, { libraryId }),

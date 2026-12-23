@@ -16,6 +16,7 @@ import { projectCache } from "./bridge/project-cache";
 import { go, goFile, mainManuscript, resetProjectNavigation, useRoute } from "./route";
 import { Bell, ForYouList } from "./shell/ForYou";
 import { Palette, usePaletteKey } from "./shell/Palette";
+import { Toasts } from "./shell/Toasts";
 import { useForYou } from "./shell/useForYou";
 import { ActivityBar } from "./ui/ActivityBar";
 import { PanelToggles } from "./ui/PanelToggles";
@@ -216,6 +217,7 @@ function Workbench({
         {view === "environments" && <EnvironmentsShell />}
         {view === "ledger" && <LedgerShell />}
         {view === "library" && <LibraryShell />}
+        <Toasts list={forYou} />
       </div>
       <StatusBar
         connection={{ state, text: connection(info) }}

@@ -87,6 +87,8 @@ const bridge: WorkbenchBridge = {
       (method as string) === "shell.openPath" ||
       (method as string) === "shell.showPath" ||
       (method as string) === "shell.openDescription" ||
+      (method as string) === "shell.openRules" ||
+      (method as string) === "shell.notify" ||
       (method as string) === "shell.showFolder" ||
       (method as string) === "appearance.setZoom" ||
       // A picture for another program: the page itself may not write to the clipboard.
