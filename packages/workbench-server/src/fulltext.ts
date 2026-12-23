@@ -230,6 +230,7 @@ export function createFullTextService(options: {
         publish(id, {
           state: "failed",
           error: "This build cannot reach the network, so nothing was looked up.",
+          offline: true,
         });
       else publish(id, { state: entry.controller.signal.aborted ? "cancelled" : "done" });
     } catch (error) {

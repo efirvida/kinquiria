@@ -184,8 +184,7 @@ test("the filters narrow the table together, are counted, and are cleared at onc
   const panel = page.getByRole("dialog", { name: "Filters" });
   await panel.getByRole("textbox", { name: "From year" }).fill("2020");
   await expect(rows).not.toHaveCount(19);
-  const years = await page.locator("#lib-table tbody tr, [role=grid] tbody tr").evaluateAll((list) => list.map((row) => Number(/\b(19|20)\d\d\b/.exec(row.textContent ?? "")?.[0])));
-  for (const year of years) expect(year).toBeGreaterThanOrEqual(2020);
+  await expect(rows).toHaveCount(1 + ((await app.call("library.sources", { yearFrom: 2020 })) as { total: number }).total);
   await panel.getByRole("combobox", { name: "Text" }).selectOption({ label: "Full text" });
   await expect(page.getByRole("button", { name: /^Filters · 2$/ })).toBeVisible();
   await panel.getByRole("textbox", { name: "From year" }).fill("2999");
@@ -200,20 +199,20 @@ test("a heading orders the table, the menu chooses the columns, and both stay af
   await openApp(page, app);
   const grid = page.getByRole("grid", { name: /^References in/ });
   const year = grid.getByRole("columnheader", { name: "Year" });
-  await year.getByRole("button").click();
+  await year.click();
   await expect(year).toHaveAttribute("aria-sort", /ending$/);
   const before = await year.getAttribute("aria-sort");
-  await year.getByRole("button").click();
+  await year.click();
   await expect(year).not.toHaveAttribute("aria-sort", before ?? "");
   const more = page.getByRole("toolbar", { name: "Library filters" }).getByRole("button", { name: "More", exact: true });
-  await expect(grid.getByRole("columnheader", { name: "Library" })).toBeVisible();
+  await expect(grid.getByRole("columnheader", { name: "Library" })).toHaveCount(0);
   await more.click();
   await page.getByRole("menuitem", { name: "Columns" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Library" }).click();
-  await expect(grid.getByRole("columnheader", { name: "Library" })).toHaveCount(0);
+  await expect(grid.getByRole("columnheader", { name: "Library" })).toBeVisible();
   await page.reload({ waitUntil: "load" });
   await expect(grid.getByRole("row")).toHaveCount(19);
-  await expect(grid.getByRole("columnheader", { name: "Library" })).toHaveCount(0);
+  await expect(grid.getByRole("columnheader", { name: "Library" })).toBeVisible();
 });
 
 test("Add a reference: what a source finds goes into the chosen library, what a library has is not added again", async ({ page }) => {
@@ -266,15 +265,12 @@ test("choosing a library in the switcher filters the table", async ({ page, app 
   await expect(switcher.getByRole("treeitem")).toHaveCount(3);
   await expect(allLibraries).toHaveAttribute("aria-selected", "true");
   await expect(grid.getByRole("row")).toHaveCount(19); // header + 12 thesis + 6 lab-shared
-  await expect(grid.getByRole("columnheader", { name: "Library" })).toBeVisible();
   await expect(page.getByRole("searchbox", { name: "Search your references" })).toBeVisible();
   const all = await grid.getByRole("row").count();
   await labShared.click();
   await expect(labShared).toHaveAttribute("aria-selected", "true");
   await expect(grid.getByRole("row")).toHaveCount(7); // header + 6
-  for (const cell of await grid.locator("tbody .lib-chip").allInnerTexts()) {
-    expect(cell).toBe("Lab shared");
-  }
+  await expect(grid.locator('tbody tr[data-ref^="lab-shared:"]')).toHaveCount(6);
   await page.getByRole("searchbox", { name: "Search this library" }).fill("mesh");
   await expect(grid.getByRole("row")).toHaveCount(3); // header + two titles with "mesh" in lab-shared
   await allLibraries.click();
@@ -346,7 +342,7 @@ test("keyboard focus shows a teal ring on every kind of control", async ({ page,
     expect(state.painted, `focus ring on ${state.kind}`).toContain(ring);
     seen.add(state.kind);
   }
-  expect([...seen]).toEqual(expect.arrayContaining(["a", "button", "button[switch]", "button[tab]", "a[tab]", "select", "div[tabpanel]"]));
+  expect([...seen]).toEqual(expect.arrayContaining(["a", "button", "li[treeitem]", "li[option]", "button[tab]", "a[tab]", "summary", "div[tabpanel]"]));
 });
 
 test("every row of the references table, and every cell in it, shows the pointer: the row opens the reference", async ({ page, app }) => {

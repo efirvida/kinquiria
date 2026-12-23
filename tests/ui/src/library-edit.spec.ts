@@ -26,7 +26,7 @@ async function openInDock(page: Page, title: string) {
 /** Opens the editor from the reference's "…", in the dock or in the reference window. */
 async function edit(page: Page, where: Locator) {
   await where.getByRole("button", { name: "More for this reference" }).click();
-  await page.getByRole("menuitem", { name: "Edit metadata…" }).click();
+  await page.getByRole("menuitem", { name: /^Edit metadata…/ }).click();
 }
 const editor = (page: Page) => page.getByRole("dialog", { name: "Edit metadata", exact: true });
 const markOf = (page: Page, field: string) => editor(page).locator(`[data-prov="${field}"]`);
@@ -157,7 +157,7 @@ test("edit metadata: a DOI another reference holds is refused naming the holder,
   await expect(refusal).toContainText("Not saved.");
   await expect(refusal).toContainText("10.5555/thesis.1");
   await expect(refusal).toContainText("already belongs to");
-  await expect(refusal).toContainText("Nothing was saved.");
+  await expect(refusal).toContainText("The same work would be kept twice.");
   const holder = await refOf(app, ADAPTIVE);
   await expect(refusal.getByRole("link", { name: `Open ${holder}` })).toBeVisible();
   await expect(dialog).toBeVisible();

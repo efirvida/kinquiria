@@ -40,22 +40,24 @@ export function FolderField({
   };
   if (!isDesktop())
     return (
-      <input
-        className="input lb-full"
-        id={id}
-        type="text"
-        aria-label={t`Folder`}
-        placeholder={empty}
-        value={typed}
-        data-autofocus={autofocus ? "" : undefined}
-        onChange={(event) => setTyped(event.target.value)}
-        onBlur={() => typed.trim() !== value && onChange(typed.trim())}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter") return;
-          event.preventDefault();
-          onChange(typed.trim());
-        }}
-      />
+      <span className="lb-folder">
+        <input
+          className="input lb-full"
+          id={id}
+          type="text"
+          aria-label={t`Folder`}
+          placeholder={empty}
+          value={typed}
+          data-autofocus={autofocus ? "" : undefined}
+          onChange={(event) => setTyped(event.target.value)}
+          onBlur={() => typed.trim() !== value && onChange(typed.trim())}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            onChange(typed.trim());
+          }}
+        />
+      </span>
     );
   return (
     <>

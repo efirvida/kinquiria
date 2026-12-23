@@ -33,7 +33,7 @@ async function act(page: Page, title: string, name: string) {
   // The button shows on the row under the pointer, and on the selected one.
   await rowOf(page, title).hover();
   await rowOf(page, title).getByRole("button", { name: "More for this document" }).click();
-  await page.getByRole("menuitem", { name, exact: true }).click();
+  await page.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
 }
 const chooser = (page: Page) => page.getByRole("dialog", { name: "Add to a library", exact: true });
 

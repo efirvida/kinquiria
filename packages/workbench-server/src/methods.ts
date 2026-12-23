@@ -458,6 +458,8 @@ const fullTextsTask = object(
       object({ qualifiedRef: nonEmpty(), title: str(), url: nonEmpty(), reason: str() }),
     ),
     error: str(),
+    /** It failed because the network is off for this project. */
+    offline: lit(true),
   },
 );
 /** Asking the databases for what a library's references lack (ADR-0010 decision 2), one reference after another. */
@@ -477,6 +479,8 @@ const enrichmentTask = object(
       current: array(str()),
     }),
     error: str(),
+    /** It failed because the network is off for this project. */
+    offline: lit(true),
   },
 );
 /** Vectors for a library's search index (settings.index.embed): the model download and the embedding run. */

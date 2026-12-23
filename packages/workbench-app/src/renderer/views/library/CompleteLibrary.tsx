@@ -55,8 +55,8 @@ export function CompleteLibrary({
   const [asked, setAsked] = useState(false);
 
   const running = details.running !== undefined || texts.running !== undefined;
-  const offline = [details.refusal, texts.refusal].some(
-    (refusal) => refusal?.code === "network_not_granted",
+  const offline = [details, texts].some(
+    ({ task, refusal }) => task?.offline === true || refusal?.code === "network_not_granted",
   );
   const refused = [details.refusal, texts.refusal].find((refusal) => refusal !== undefined);
   const stopped = [details.task, texts.task].some((task) => task?.state === "cancelled");
@@ -148,6 +148,7 @@ export function CompleteLibrary({
         <label className="lb-step" key={id}>
           <input
             type="checkbox"
+            data-autofocus=""
             checked={chosen.has(id)}
             onChange={(event) => {
               const next = new Set(chosen);
@@ -237,7 +238,6 @@ export function CompleteLibrary({
               className="btn btn-primary"
               type="button"
               id="fta-start"
-              data-autofocus=""
               disabled={chosen.size === 0}
               onClick={() => void start()}
             >

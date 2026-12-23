@@ -152,12 +152,13 @@ export function createEnrichmentService(options: {
       }
       publish(id, { state: entry.controller.signal.aborted ? "cancelled" : "done" });
     } catch (error) {
+      const offline = error instanceof MethodError && error.code === "network_not_granted";
       publish(id, {
         state: "failed",
-        error:
-          error instanceof MethodError && error.code === "network_not_granted"
-            ? "This build cannot reach the network, so nothing was looked up."
-            : safeMessage(error, "enriching the references failed"),
+        error: offline
+          ? "This build cannot reach the network, so nothing was looked up."
+          : safeMessage(error, "enriching the references failed"),
+        ...(offline ? { offline } : {}),
       });
     }
   }

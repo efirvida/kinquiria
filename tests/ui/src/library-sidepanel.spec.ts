@@ -8,8 +8,7 @@ test("the panel has its sections in one order on every Library page, and each sa
   await seedPanelCounts(app);
   for (const route of ["", "/bibliometrics", "/manage", "/import", "/imports", "/keywords"]) {
     await openApp(page, app, `#/library${route}`);
-    const names = await side(page).locator(".section-label, summary > .label").allTextContents();
-    expect(names.map((name) => name.trim()), route).toEqual(["Libraries", "Vocabulary", "Imports", "Discover", "Saved searches"]);
+    await expect(side(page).locator(".panel-section:not([hidden]) > .section-label"), route).toHaveText([/^Libraries/, /^Vocabulary/, /^Imports/, /^Discover/, /^Saved searches/]);
     const tree = side(page).getByRole("tree", { name: "Libraries and collections", exact: true });
     for (const name of [/^All libraries/, /^Thesis/, /^Lab shared/]) await expect(tree.getByRole("treeitem", { name })).toBeVisible();
   }
@@ -22,7 +21,7 @@ test("the add menu brings a reference, a .bib file or a folder", async ({ page, 
   await add.click();
   await expect(add).toHaveAttribute("aria-expanded", "true");
   const menu = page.getByRole("menu", { name: "Add to the library", exact: true });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Add a reference…", "Import a .bib file…", "Import a folder of PDFs…"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Add a reference…", "Import a .bib file…", "Import a folder of PDFs…", "Manage libraries…"]);
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await add.click();

@@ -14,7 +14,7 @@ const dock = (page: Page) => page.getByRole("complementary", { name: "Dock", exa
 const thesisRow = (page: Page, title: string) => grid(page).locator('tr[data-ref^="thesis:"]').filter({ hasText: title });
 async function edit(page: Page) {
   await dock(page).getByRole("button", { name: "More for this reference" }).click();
-  await page.getByRole("menuitem", { name: "Edit metadata…" }).click();
+  await page.getByRole("menuitem", { name: /^Edit metadata…/ }).click();
 }
 type Rpc = { call(method: string, params: object): Promise<unknown> };
 const documentsOf = async (app: Rpc, form: string) =>

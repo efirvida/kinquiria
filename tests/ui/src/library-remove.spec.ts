@@ -21,7 +21,7 @@ const inboxRow = (page: Page, title: string) => inboxTable(page).getByRole("row"
 /** Chooses a row of the reference's "…", in the dock or in the reference window. */
 async function act(page: Page, where: Locator, name: string) {
   await where.getByRole("button", { name: "More for this reference" }).click();
-  await page.getByRole("menuitem", { name, exact: true }).click();
+  await page.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
 }
 const confirmation = (page: Page) => page.getByRole("alertdialog");
 
@@ -194,7 +194,7 @@ test("Discard: a confirmation, Esc does not close it, and the document leaves Do
   const discard = async () => {
     await inboxRow(page, WAVE).click();
     await dock(page).getByRole("button", { name: "More for this document" }).click();
-    await page.getByRole("menuitem", { name: "Discard…", exact: true }).click();
+    await page.getByRole("menuitem", { name: /^Discard…/ }).click();
   };
   await discard();
   const dialog = confirmation(page);

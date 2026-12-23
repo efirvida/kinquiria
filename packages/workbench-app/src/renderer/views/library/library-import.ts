@@ -19,10 +19,10 @@ export type InboxCounts = Readonly<Record<Readiness | "waiting", number>>;
  * what was read is all that is known, and the person may type the rest.
  */
 export function readiness(row: InboxRow): Readiness {
+  // Taken out of a library: it goes back as the reference it was, whatever another library holds.
+  if (row.excludedFrom !== undefined) return "ready";
   if (row.heldBy !== undefined) return "confirm";
-  return row.outcome === "identified" || row.excludedFrom !== undefined || typedByHand(row)
-    ? "ready"
-    : "incomplete";
+  return row.outcome === "identified" || typedByHand(row) ? "ready" : "incomplete";
 }
 
 /** The person typed something, and the work can be cited: it has its title, its authors and its year. */
@@ -113,7 +113,7 @@ export function stateOf(
   library: (id: string) => string,
 ): { readonly label: string; readonly icon: IconName; readonly tone: Tone; readonly why: string } {
   const kind = readiness(row);
-  if (row.heldBy !== undefined) {
+  if (kind === "confirm" && row.heldBy !== undefined) {
     const name = library(row.heldBy.qualifiedRef.split(":")[0] ?? "");
     const scheme = row.heldBy.scheme.toUpperCase();
     return {

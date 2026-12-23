@@ -56,6 +56,7 @@ test("without a network grant the pass fails and says why, instead of finding no
     const done = await finished(taskId, "full_texts");
     assert.equal(done.state, "failed");
     assert.match(done.error ?? "", /cannot reach the network/);
+    assert.equal(done.offline, true);
   }));
 
 test("a pass can be cancelled; tasks.list shows it with the folder imports", () =>

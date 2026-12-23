@@ -578,7 +578,11 @@ export function InboxSummary({
         </p>
         {row.state === "waiting" && (
           <div id="ref-question">
-            {row.heldBy !== undefined ? (
+            {from !== undefined ? (
+              <p className="note-caption">
+                {t`Adding it back to ${library} restores its edits, keywords and notes.`}
+              </p>
+            ) : row.heldBy !== undefined ? (
               <SameIdentifier
                 row={row}
                 held={row.heldBy}
@@ -586,10 +590,6 @@ export function InboxSummary({
                 onAdd={onAdd}
                 onDiscard={onDiscard}
               />
-            ) : from !== undefined ? (
-              <p className="note-caption">
-                {t`Adding it back to ${library} restores its edits, keywords and notes.`}
-              </p>
             ) : (
               readiness(row) === "incomplete" && (
                 <div className="lb-state">

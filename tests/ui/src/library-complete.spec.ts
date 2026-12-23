@@ -42,19 +42,20 @@ test("a pass goes through the references, says what it found, and the library sh
     await expect(dialog(page)).toContainText("Finished.", { timeout: 25_000 });
     await expect(dialog(page)).toContainText(/\d+ completed/);
     await dialog(page).getByRole("button", { name: "Close" }).last().click();
-    const { rows } = (await app.call("library.sources", { libraryId: "thesis", enrichment: "pending" })) as { rows: object[] };
-    expect(rows).toHaveLength(0);
+    expect(((await app.call("library.enrichments.preview", { libraryId: "thesis" })) as { lookable: number }).lookable).toBe(0);
   } finally {
     await app.close();
   }
 });
 
-test("one reference is completed when it is opened, or by its menu, and says when no source knows it", async ({ page }) => {
+test("one reference is completed by its menu, and says when no source knows it", async ({ page }) => {
   const app = await startWithSources("nothing");
   try {
     await openApp(page, app);
     await row(page, "Adaptive mesh refinement").click();
-    await expect(dock(page)).toContainText(/No source|not found|does not know/i, { timeout: 20_000 });
+    await dock(page).getByRole("button", { name: "More for this reference" }).click();
+    await page.getByRole("menuitem", { name: /^Complete this reference/ }).click();
+    await expect(dock(page)).toContainText("No source knows this reference.");
   } finally {
     await app.close();
   }

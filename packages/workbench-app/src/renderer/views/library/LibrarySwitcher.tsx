@@ -101,8 +101,10 @@ export function LibrarySwitcher({
       ? kinds.data.byKind.rows.filter((row) => row.count > 0)
       : undefined;
   const number = (value: number | undefined) => (value === undefined ? "—" : i18n.number(value));
-  const aggregateCount = path.every((location) => location.sourceCount !== undefined)
-    ? path.reduce((total, location) => total + (location.sourceCount ?? 0), 0)
+  // What the References table lists: a library that cannot be read adds nothing.
+  const read = path.filter((location) => location.status === "ok");
+  const aggregateCount = read.every((location) => location.sourceCount !== undefined)
+    ? read.reduce((total, location) => total + (location.sourceCount ?? 0), 0)
     : undefined;
   const showSelection = REFERENCE_ROUTES.has(route);
   const rovingKey = !showSelection || selected === null ? "all" : `${selected}/${workKind ?? ""}`;
