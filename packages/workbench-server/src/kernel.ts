@@ -20,6 +20,7 @@ import type {
   Completion,
   Kernel,
   KernelHost,
+  RunFiles,
   RunHooks,
   RunReport,
   VariableDetail,
@@ -151,6 +152,8 @@ interface WorkerLine {
   readonly execution_count?: number | null;
   readonly dropped?: { readonly stdout?: number; readonly stderr?: number };
   readonly cap_bytes?: number;
+  /** What the cell opened, or null when the kernel could not say. */
+  readonly files?: RunFiles | null;
   readonly error?: { readonly ename?: string; readonly evalue?: string } | string | null;
   readonly usage?: {
     readonly wall_s?: number;
@@ -477,6 +480,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       wallSeconds: Number(usage.wall_s ?? 0),
       cpuSeconds: Number(usage.cpu_s ?? 0),
       peakRssKb: Number(usage.peak_rss_kb ?? 0),
+      ...(line.files === undefined || line.files === null ? {} : { files: line.files }),
     };
     options.onCell?.({
       wallSeconds: last.wallSeconds,

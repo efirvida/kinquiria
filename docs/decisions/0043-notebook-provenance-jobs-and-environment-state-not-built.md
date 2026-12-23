@@ -107,3 +107,16 @@ ADR-0033 decision 3.
 3. Sample values in a drawn, unavailable element must not look like measurements; the unavailable state says in words that nothing was measured.
 
 Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## Note (2026-12-18): the files a run read and wrote are built
+
+The first item of the acceptance review is built (all-records F1). Decisions, each reversible:
+
+- **How they are seen.** An audit hook (PEP 578) installed in the ipykernel process records Python's `open` events and the destination of `os.rename`/`os.replace`. Nothing is wrapped and no cell source changes. The kernel starts watching before each cell and reads the list when the cell ends, whether it succeeded, failed or was interrupted. A cancelled run keeps no record, as it keeps no use.
+- **What is kept.** Only paths inside the project (resolved, so a link out of the project is outside), stored relative to it with `/`. Never the interpreter's own folders (`sys.prefix`, `site-packages`, the standard library) and never `__pycache__`. Each file appears once per role; an open that can change the file (write, append, create, truncate, update) is `written`, any other is `read`. Size and modification time are read when the run ends; a file that was not there has neither. The list holds 100 files; `dropped` counts the rest.
+- **Where it is stored.** `run.files` of the cell's `metadata.kinquiria.run`, `{ via: "python-audit-hook", entries, dropped? }`, beside the run's use; the `notebook.run.done` event carries it. A kernel that does not observe files (or a run stored before this note) has no `files`, and the cell says "files read and written not recorded".
+- **Limits, said in the record.** `via` names the way the files were seen, and the group's title says what it cannot see: a file that a subprocess or native code opens is not listed. A hash of content is not taken (a large data file would be read twice); size and time say whether a file changed.
+- **The interface.** `notebook.html` draws the group; `notebook-run-files.html` (an agent draft, not reviewed by the owner) draws what it does not: the size and time in a file's title, the way the files were seen in the group's title, a run that opened none ("no project files read or written"), a file that was not there, and a cut list ("and N more not listed"). Its parity rows are the same shell rows as `notebook`.
+
+Not checked: the exclusion of an interpreter that lives inside the project (the pixi environments of ADR-0061 are inside the project folder in some layouts) against a real environment; Windows.
+

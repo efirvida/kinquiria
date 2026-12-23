@@ -124,3 +124,34 @@ export async function seedNotebookKeysParity(app: LibraryApp): Promise<void> {
   ]);
   await writeFile(join(app.fixture.projectDir, "analysis", "fatigue-sn-fit.ipynb"), `${JSON.stringify(keys, null, 1)}\n`);
 }
+
+/**
+ * The notebook of notebook-run-files.html: three code cells, each with the run it stored (ADR-0043) and the files that run opened:
+ * files read and written, none, and a file that was not there with the list cut. `coupon-cleaning.ipynb` is the other notebook of the side list.
+ */
+export async function seedNotebookRunFilesParity(app: LibraryApp): Promise<void> {
+  await seedNotebookParity(app);
+  const run = (wallSeconds: number, cpuSeconds: number, files: object, peakRssKb = 98304) => ({
+    kinquiria: { run: { wallSeconds, cpuSeconds, peakRssKb, environment: "fatigue-fe · e7f3a91c", files } },
+  });
+  const via = "python-audit-hook";
+  const files = notebook([
+    md("intro", "# S–N fit, bonded single-lap coupons\n\nBatches B1–B3, load ratio *R* = 0.1, room temperature. Tests that were aborted before any damage was recorded (`cycles = 0`) are left out of the fit and kept in the file.\n"),
+    code(
+      "load",
+      1,
+      'coupons = pd.read_csv("data/coupons.csv")\ncoupons.describe().to_json("fit-params.json")',
+      [{ output_type: "stream", name: "stdout", text: ["(48, 7)"] }],
+      run(0.3, 0.2, { via, entries: [{ path: "data/coupons.csv", role: "read", bytes: 3174, mtime: "2026-12-18T09:14:02Z" }, { path: "fit-params.json", role: "written", bytes: 412, mtime: "2026-12-18T09:31:40Z" }] }),
+    ),
+    code("count", 2, "n = len(coupons)\nprint(n)", [{ output_type: "stream", name: "stdout", text: ["48"] }], run(0.1, 0.1, { via, entries: [] })),
+    code(
+      "batches",
+      3,
+      'for path in sorted(glob("data/*.csv")):\n    frames.append(pd.read_csv(path))\ntry:\n    pd.read_csv("data/coupons_b4.csv")\nexcept FileNotFoundError:\n    print("B4 is not there yet")',
+      [{ output_type: "stream", name: "stdout", text: ["B4 is not there yet"] }],
+      run(0.4, 0.2, { via, dropped: 27, entries: [{ path: "data/coupons.csv", role: "read", bytes: 3174, mtime: "2026-12-18T09:14:02Z" }, { path: "data/coupons_b3.csv", role: "read", bytes: 2867, mtime: "2026-12-17T16:02:11Z" }, { path: "data/coupons_b4.csv", role: "read" }] }, 86016),
+    ),
+  ]);
+  await writeFile(join(app.fixture.projectDir, "analysis", "fatigue-sn-fit.ipynb"), `${JSON.stringify(files, null, 1)}\n`);
+}

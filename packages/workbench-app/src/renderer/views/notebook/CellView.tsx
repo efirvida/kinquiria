@@ -18,11 +18,12 @@ import { isAgentCell } from "./chrome";
 import { headingLevel, outputsHidden } from "./collapse";
 import { highlightPython, linesOf } from "./highlight";
 import type { Keeping } from "./keeping";
+import { fileSize } from "./keeping";
 import { NoteDialog, type NoteSubject } from "./NoteDialog";
 import { Outputs } from "./Outputs";
 import type { Completions, RunHow } from "./python";
 import { ReferenceDialog } from "./ReferenceDialog";
-import { duration, runOf, type StoredRun, usageText } from "./runrecord";
+import { duration, FILES_SEEN, type RunFile, runOf, type StoredRun, usageText } from "./runrecord";
 import { StdinField } from "./StdinField";
 import type { Phase, Row, RunInfo } from "./types";
 
@@ -102,6 +103,12 @@ function GutterState({
   );
 }
 
+/** What a file was when its run ended: its size and time, or that it was not there. */
+const fileTitle = (file: RunFile): string =>
+  file.bytes === undefined
+    ? "The file was not there when the run ended"
+    : `${fileSize(file.bytes)}${file.mtime === undefined ? "" : `, modified ${file.mtime}`}`;
+
 /** The Run, its environment and its usage, then the files it touched: drawn, with what is not recorded said so (ADR-0043). */
 function RunMeta({
   outcome,
@@ -168,13 +175,35 @@ function RunMeta({
         )}
       </div>
       {full && (
-        <fieldset className="touched" aria-label="Files this run touched">
-          <span
-            className="touch"
-            title={reason(`the files cell ${number} read and wrote are not recorded`)}
-          >
-            files read and written not recorded
-          </span>
+        <fieldset
+          className="touched"
+          aria-label="Files this run touched"
+          title={stored?.files === undefined ? undefined : FILES_SEEN[stored.files.via]}
+        >
+          {stored?.files === undefined ? (
+            <span
+              className="touch"
+              title={reason(`the files cell ${number} read and wrote are not recorded`)}
+            >
+              files read and written not recorded
+            </span>
+          ) : (
+            <>
+              {stored.files.entries.map((file) => (
+                <span className="touch" key={`${file.role}:${file.path}`} title={fileTitle(file)}>
+                  <Icon name="file" />
+                  <code>{file.path}</code>
+                  <span className="touch-role">{file.role}</span>
+                </span>
+              ))}
+              {stored.files.entries.length === 0 && (
+                <span className="touch">no project files read or written</span>
+              )}
+              {stored.files.dropped !== undefined && (
+                <span className="touch">and {stored.files.dropped} more not listed</span>
+              )}
+            </>
+          )}
         </fieldset>
       )}
     </>

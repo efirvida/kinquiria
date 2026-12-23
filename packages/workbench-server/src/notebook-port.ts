@@ -86,6 +86,7 @@ export function createNotebookPort(service: Service): NotebookPort {
                 wallSeconds: ended.report.wallSeconds,
                 cpuSeconds: ended.report.cpuSeconds,
                 peakRssKb: ended.report.peakRssKb,
+                ...(ended.report.files === undefined ? {} : { files: ended.report.files }),
                 ...(current.kernel.environment === undefined
                   ? {}
                   : { environment: current.kernel.environment }),

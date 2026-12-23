@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -807,6 +807,102 @@ describe("python kernel: a real ipykernel behind the worker (ADR-0064)", {
     const [, busy] = seen;
     assert.ok((busy?.cpuSeconds ?? 0) > 0.05, `cpu is measured (${busy?.cpuSeconds})`);
     assert.ok((busy?.peakRssKb ?? 0) > 10_000, "peak RSS is the kernel process's");
+  });
+});
+
+describe("python kernel: the files a run read and wrote (ADR-0043)", {
+  skip: availability.ok ? false : availability.reason,
+}, () => {
+  const filesOf = (kernel: DisposableKernel) => kernel.lastRun?.()?.files;
+  const project = (name: string): string => {
+    const folder = join(dir, name);
+    mkdirSync(folder, { recursive: true });
+    return realpathSync(folder);
+  };
+
+  it("lists the project files a cell read and wrote, relative to the project, and nothing outside it", async () => {
+    const root = project("files-basic");
+    const outside = join(dir, "files-basic-outside.txt");
+    writeFileSync(outside, "not the project's");
+    writeFileSync(join(root, "data.csv"), "a,b\n1,2\n");
+    const kernel = make({ cwd: root });
+    await collect(
+      kernel,
+      [
+        "import json, os",
+        "open('data.csv').read()",
+        "os.makedirs('sub', exist_ok=True)",
+        "open('sub/out.txt', 'w').write('hello')",
+        `open(${JSON.stringify(outside)}).read()`,
+      ].join("\n"),
+    );
+    const files = filesOf(kernel);
+    assert.equal(files?.via, "python-audit-hook");
+    assert.deepEqual(
+      files?.entries.map(({ path, role, bytes }) => ({ path, role, bytes })),
+      [
+        { path: "data.csv", role: "read", bytes: 8 },
+        { path: "sub/out.txt", role: "written", bytes: 5 },
+      ],
+    );
+    assert.match(files?.entries[0]?.mtime ?? "", /^\d{4}-\d\d-\d\dT/);
+  });
+
+  it("records a failed run, a file that is not there, and a directory the cell moved into", async () => {
+    const root = project("files-failed");
+    mkdirSync(join(root, "deep"), { recursive: true });
+    const kernel = make({ cwd: root });
+    const outputs = await collect(
+      kernel,
+      [
+        "import os",
+        "os.chdir('deep')",
+        "open('later.txt', 'w').write('x')",
+        "open('absent.csv')",
+      ].join("\n"),
+    );
+    assert.ok(outputs.some((output) => output.output_type === "error"));
+    assert.deepEqual(
+      filesOf(kernel)?.entries.map(({ path, role, bytes }) => ({ path, role, bytes })),
+      [
+        { path: "deep/later.txt", role: "written", bytes: 1 },
+        { path: "deep/absent.csv", role: "read", bytes: undefined },
+      ],
+    );
+  });
+
+  it("starts each cell from nothing, and leaves out the interpreter's caches", async () => {
+    const root = project("files-fresh");
+    writeFileSync(join(root, "helper.py"), "VALUE = 1\n");
+    const kernel = make({ cwd: root });
+    await collect(kernel, "import helper");
+    assert.deepEqual(
+      filesOf(kernel)?.entries.map(({ path, role }) => ({ path, role })),
+      [{ path: "helper.py", role: "read" }],
+      "the module is read; its __pycache__ is not listed",
+    );
+    await collect(kernel, "1 + 1");
+    assert.deepEqual(filesOf(kernel)?.entries, []);
+  });
+
+  it("says what it cannot see: a subprocess's reads are not in the list, and the list says how it was seen", async () => {
+    const root = project("files-subprocess");
+    writeFileSync(join(root, "seen-by-cat.txt"), "x");
+    const kernel = make({ cwd: root });
+    await collect(
+      kernel,
+      "import subprocess\nsubprocess.run(['cat', 'seen-by-cat.txt'], check=True)",
+    );
+    assert.deepEqual(filesOf(kernel)?.entries, []);
+    assert.equal(filesOf(kernel)?.via, "python-audit-hook");
+  });
+
+  it("keeps a bounded list and counts what it left out", async () => {
+    const root = project("files-many");
+    const kernel = make({ cwd: root });
+    await collect(kernel, "for n in range(130):\n    open(f'f{n}.txt', 'w').write('x')");
+    assert.equal(filesOf(kernel)?.entries.length, 100);
+    assert.equal(filesOf(kernel)?.dropped, 30);
   });
 });
 

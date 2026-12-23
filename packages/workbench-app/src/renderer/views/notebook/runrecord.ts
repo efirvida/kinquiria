@@ -1,10 +1,32 @@
 import type { NbCell } from "./types";
 
-/** What a finished run reports: its count and what it cost (ADR-0044 decision 5). */
+/** One project file a run opened (ADR-0043); `bytes` and `mtime` are absent for a file that was not there. */
+export interface RunFile {
+  readonly path: string;
+  readonly role: "read" | "written";
+  readonly bytes?: number;
+  readonly mtime?: string;
+}
+
+/** The files of a run and how they were seen; `dropped` counts the ones the list leaves out. */
+export interface RunFiles {
+  readonly via: "python-audit-hook";
+  readonly entries: readonly RunFile[];
+  readonly dropped?: number;
+}
+
+/** What a finished run reports: its count, what it cost (ADR-0044 decision 5) and the files it opened (ADR-0043). */
 export interface RunRecord {
   executionCount?: number;
   usage: { wallSeconds: number; cpuSeconds: number; peakRssKb: number };
+  files?: RunFiles;
 }
+
+/** What each way of seeing files cannot see, in words: said with the files, never left out. */
+export const FILES_SEEN: Record<RunFiles["via"], string> = {
+  "python-audit-hook":
+    "Seen through Python's open() in the kernel: a file that a subprocess or native code opens is not listed.",
+};
 
 /** What a cell keeps of its last run, in `metadata.kinquiria.run`. */
 export interface StoredRun {
@@ -13,6 +35,8 @@ export interface StoredRun {
   peakRssKb: number;
   /** Where it ran, said as it is: `host toolchain only` for the local kernel (ADR-0043). */
   environment?: string;
+  /** The project files the run read and wrote; absent when its kernel did not say. */
+  files?: RunFiles;
 }
 
 const object = (value: unknown): Record<string, unknown> | undefined =>
@@ -27,6 +51,7 @@ export function withRun(cell: NbCell, record: RunRecord, environment: string | u
   const run: StoredRun = {
     ...record.usage,
     ...(environment === undefined ? {} : { environment }),
+    ...(record.files === undefined ? {} : { files: record.files }),
   };
   return {
     ...cell,
@@ -38,17 +63,38 @@ export function withRun(cell: NbCell, record: RunRecord, environment: string | u
 const finite = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
+/** The files a run stored, or nothing when the file holds something this version does not know. */
+function filesOf(value: unknown): RunFiles | undefined {
+  const files = object(value);
+  if (files?.via !== "python-audit-hook" || !Array.isArray(files.entries)) return undefined;
+  const entries: RunFile[] = [];
+  for (const raw of files.entries) {
+    const entry = object(raw);
+    if (typeof entry?.path !== "string" || (entry.role !== "read" && entry.role !== "written"))
+      return undefined;
+    entries.push({
+      path: entry.path,
+      role: entry.role,
+      ...(finite(entry.bytes) ? { bytes: entry.bytes } : {}),
+      ...(typeof entry.mtime === "string" ? { mtime: entry.mtime } : {}),
+    });
+  }
+  return { via: files.via, entries, ...(finite(files.dropped) ? { dropped: files.dropped } : {}) };
+}
+
 /** The run a cell stores, or nothing when it has none or the file holds something else. */
 export function runOf(cell: NbCell): StoredRun | undefined {
   const run = object(object(cell.metadata?.kinquiria)?.run);
   if (run === undefined) return undefined;
   if (!finite(run.wallSeconds) || !finite(run.cpuSeconds) || !finite(run.peakRssKb))
     return undefined;
+  const files = filesOf(run.files);
   return {
     wallSeconds: run.wallSeconds,
     cpuSeconds: run.cpuSeconds,
     peakRssKb: run.peakRssKb,
     ...(typeof run.environment === "string" ? { environment: run.environment } : {}),
+    ...(files === undefined ? {} : { files }),
   };
 }
 

@@ -109,6 +109,30 @@ export interface RunReport {
   readonly wallSeconds: number;
   readonly cpuSeconds: number;
   readonly peakRssKb: number;
+  /** The project files the run read and wrote, when the kernel observes them (ADR-0043); absent when it does not. */
+  readonly files?: RunFiles;
+}
+
+/** One project file a run opened: its path relative to the project (`/` separated), and what the run did with it. */
+export interface RunFile {
+  readonly path: string;
+  /** `written` is any open that can change the file (write, append, create, truncate, update); the rest are `read`. */
+  readonly role: "read" | "written";
+  /** Size and modification time when the run ended; absent when the file was not there (a read that failed). */
+  readonly bytes?: number;
+  readonly mtime?: string;
+}
+
+/**
+ * What a kernel saw of a run's files, and how it saw it. `python-audit-hook` is Python's own `open` events in
+ * the kernel process: files a subprocess or native code opens are not seen, and this record says so.
+ */
+export interface RunFiles {
+  readonly via: "python-audit-hook";
+  /** In the order the run first touched them, at most 100. */
+  readonly entries: readonly RunFile[];
+  /** How many more distinct files the run touched than the list holds. */
+  readonly dropped?: number;
 }
 
 /**
