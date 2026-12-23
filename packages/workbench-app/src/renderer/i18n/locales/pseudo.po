@@ -5050,8 +5050,12 @@ msgstr ""
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/RunDetails.tsx
-#: src/renderer/views/scripts/dialogs.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
+msgid "Run"
+msgstr ""
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgctxt "the number of a run"
 msgid "Run"
 msgstr ""
 

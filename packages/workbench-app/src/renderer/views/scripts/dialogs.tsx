@@ -125,7 +125,7 @@ export function RunsDialog({ path, onClose }: { path: string; onClose(): void })
             <thead>
               <tr>
                 <th scope="col">
-                  <Trans>Run</Trans>
+                  <Trans context="the number of a run">Run</Trans>
                 </th>
                 <th scope="col">
                   <Trans>What</Trans>

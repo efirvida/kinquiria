@@ -5050,10 +5050,14 @@ msgstr "filas"
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/RunDetails.tsx
-#: src/renderer/views/scripts/dialogs.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Run"
 msgstr "Ejecutar"
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgctxt "the number of a run"
+msgid "Run"
+msgstr "N.º"
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Run {cell} of {name}?"
