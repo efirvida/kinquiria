@@ -265,7 +265,7 @@ for (const pair of screens) {
     const app = sources !== undefined ? await startWithSources(sources) : discoverState === undefined ? shared : await startDiscoverParityApp();
     if (sources !== undefined) extraApps.push({ close: () => app.close(), release: () => {} });
     if (discoverState !== undefined) {
-      extraApps.push(app as { close(): Promise<void>; release(): void });
+      extraApps.push(app as unknown as { close(): Promise<void>; release(): void });
       seedDiscover(app, undefined, true);
       await seedPanelCounts(app);
       await seedInboxParity(app);

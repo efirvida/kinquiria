@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import { bindConcept, loadCatalogState } from "../../../packages/library/dist/index.js";
 import { normalizeKeyword } from "../../../packages/library/dist/keywords.js";
@@ -52,6 +52,11 @@ test("keywords choices import gate, keyboard, persistence and cross-work recogni
   expect(run.keys.length).toBe(9);
 });
 
+/** The Keywords of the reference in the dock are a section that opens. */
+async function openKeywords(page: Page) {
+  await page.getByRole("complementary", { name: "Dock", exact: true }).locator("summary", { hasText: "Keywords" }).click();
+}
+
 test("library keywords choices are the project selection and a preferred term does not select its variants", async ({ page, app }) => {
   await writeFile(join(app.fixture.projectDir, "choices.bib"), "@article{choice, title={Project keyword choices}, doi={10.5555/keywordchoices}, abstract={A fixture abstract.}, keywords={fatigue; fatigue-alias; C++; café; models}}\n");
   // S14: the file is read into the inbox; the promotion admits the document, and its source id is what the project keeps.
@@ -65,6 +70,7 @@ test("library keywords choices are the project selection and a preferred term do
   await openApp(page, app);
   await page.getByRole("searchbox", { name: "Search your references" }).fill("Project keyword choices");
   await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
+  await openKeywords(page);
   const list = page.locator("#kw-list");
   // Binding a preferred term does not put its variants in the project: only a person's choice, or a citation, does.
   await expect(list.locator("span.chip-selected")).toHaveCount(0);
@@ -77,6 +83,7 @@ test("library keywords choices are the project selection and a preferred term do
   await page.reload();
   await page.getByRole("searchbox", { name: "Search your references" }).fill("Project keyword choices");
   await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
+  await openKeywords(page);
   await expect(list.locator("span.chip-selected")).toHaveCount(2);
   // A change from elsewhere refreshes this mounted picker through keywords.changed.
   await app.call("keywords.selection.add", { items: [{ libraryId: "thesis", kind: "keyword", id: normalizeKeyword("models") }] });
@@ -113,6 +120,7 @@ test("keywords visual evidence app and mockup in both themes", async ({ page, ap
     await page.evaluate(() => { location.hash = "#/library"; });
     await page.getByRole("searchbox", { name: "Search your references" }).fill("Rainflow counting");
     await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
+    await openKeywords(page);
     await expect(page.locator("#kw-list")).toBeVisible();
     await mockup.goto(`${server.origin}/mockups/library.html?theme=${info.project.name}`);
     await mockup.evaluate(() => document.fonts.ready);

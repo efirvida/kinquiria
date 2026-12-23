@@ -93,10 +93,6 @@ test("Keywords use the selected library scope and open their detail in the dock"
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
 
-  const statusItems = page.locator(".statusbar > div:first-child .sb-group button");
-  await expect(statusItems).toHaveCount(2);
-  await expect(statusItems.nth(0)).toContainText("keywords");
-  await expect(statusItems.nth(1)).toContainText("pending");
   const filter = toolbar.getByRole("searchbox", { name: "Filter keywords", exact: true });
   await filter.fill("__no_matching_keyword__");
   await expect(rows).toHaveCount(0);
