@@ -76,6 +76,7 @@
         <div class="convo" tabindex="0" role="region" aria-label="Comparison"><div class="col rv-col">
           <p class="claim-statement">Rainflow counting predicts block-spectrum life of bonded joints within a factor of 2.</p>
           <p>They <b>disagree on one question of three</b>. Neither reading saw the other, nor the agent's reasons.</p>
+          <div class="msg-actions"><a class="btn btn-sm" href="reviewer-panel.html#new">Take it to a panel…</a></div>
           <div class="tbl is-free"><table class="table is-wrap rv-table" aria-label="The two readings side by side"><colgroup><col class="rv-q"><col><col></colgroup><thead><tr><th scope="col">Question</th><th scope="col">First reading</th><th scope="col">Second reading</th></tr></thead><tbody><tr><th scope="row">Is the passage there?<span class="st st-sm is-on">Agree</span></th><td><p class="rv-out"><span class="dot s-supported"></span>Yes</p><p class="meta">Found on page 5, as cited.</p></td><td><p class="rv-out"><span class="dot s-supported"></span>Yes</p><p class="meta">Found on page 5, as cited.</p></td></tr><tr><th scope="row">Does it support the claim?<span class="st st-sm ag-lost">Disagree</span></th><td><p class="rv-out"><span class="dot s-supported"></span>Yes</p><blockquote class=quote>“predicted lives fall within a factor of 1.9 of the tests”</blockquote><p class="meta">The figure covers all 18 specimens of the block spectrum.</p></td><td><p class="rv-out"><span class="dot s-refuted"></span>No</p><blockquote class=quote>“except for the two highest load blocks, which were excluded”</blockquote><p class="meta">With the excluded blocks the factor is 3.4. The claim does not say they were left out.</p></td></tr><tr><th scope="row">Is the method sound?<span class="st st-sm is-on">Agree</span></th><td><p class="rv-out"><span class="dot s-inconclusive"></span>Cannot tell</p><p class="meta">The counting threshold is not reported.</p></td><td><p class="rv-out"><span class="dot s-inconclusive"></span>Cannot tell</p><p class="meta">Three specimens per block is too few to say.</p></td></tr><tr><th scope="row">Was the result repeated?</th><td><p class="rv-out"><span class="dot s-notrun"></span>Not checked</p><p class="meta"></p></td><td><p class="rv-out"><span class="dot s-notrun"></span>Not checked</p><p class="meta"></p></td></tr></tbody></table></div>
           <p class="callout is-tight"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Where they agree they can still both be wrong: both read the same three sources. You decide.</span></p>
           <div class="ag-flow" data-flow="review"><section class="proposal" aria-labelledby="checks-title" data-card="checks" hidden>
@@ -84,16 +85,16 @@
               
               <div class="card-actions"><button class="btn btn-primary" type="button" data-said="Recorded 6 checks on <a class='cite' href='ledger.html'>C-011</a>">Accept</button><button class="btn" type="button" data-said="Rejected. Nothing was recorded.">Reject</button></div>
             </section></div>
-          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span><span class="meta">models, what each reading saw</span></summary><dl class="ab-dl"><dt>First reading</dt><dd>Opus 5.5, Tuesday 16:22, 4 min</dd><dt>Second reading</dt><dd>Fable 5.1, Tuesday 16:22, 5 min</dd><dt>Compared by</dt><dd>Sonnet 5.5</dd><dt>Both saw</dt><dd>The claim (version 4), its scope, and Haverkamp 2018, Duarte 2023 and Moreau 2017</dd></dl></details>
+          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span><span class="meta">models, what each reading saw</span></summary><dl class="ab-dl"><dt>First reading</dt><dd>Opus 5.5, Tuesday 16:22, 4 min</dd><dt>Second reading</dt><dd>Fable 5.1, Tuesday 16:22, 5 min</dd><dt>Both saw</dt><dd>The claim (version 4), its scope, and Haverkamp 2018, Duarte 2023 and Moreau 2017</dd></dl></details>
         </div></div>
       </section>
-      <section class="session" id="view-code" aria-label="How the code was checked" hidden>
-        <header class="s-head"><div class="col rv-col"><div class="s-row"><a class="btn btn-ghost btn-icon btn-sm" href="agent.html#code" aria-label="Back to the session" title="Back to the session"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></a><div class="s-title-wrap"><h1 class="s-title">How this code was checked</h1><p class="s-sub">Basquin S–N fit, in <code>code/sn-fit</code></p></div></div></div></header>
-        <div class="convo" tabindex="0" role="region" aria-label="Checks of the code"><div class="col rv-col">
-          <p>Three separate answers. A good review of the code does not make its result right.</p>
-          <div class="tbl is-free"><table class="table is-wrap rv-table is-code" aria-label="Checks of the code"><colgroup><col class="rv-q"><col></colgroup><tbody><tr><th scope="row">What ran?</th><td><p class="rv-out"><span class="dot s-supported"></span>6 tests passed</p><p class="meta"><code>python -m pytest -q tests/</code>, today 11:09, 0.4 s</p></td></tr><tr><th scope="row">Was the result repeated?</th><td><p class="rv-out"><span class="dot s-notrun"></span>Not checked</p><p class="meta">Nobody has run it a second time.</p></td></tr><tr><th scope="row">Was the code reviewed?</th><td><p class="rv-out"><span class="dot s-supported"></span>Yes, nothing open</p><p class="meta">2 files read by a separate pass, today 11:08</p></td></tr></tbody></table></div>
-          <div class="msg-actions"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Run it again and compare</button></div>
-          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span><span class="meta">versions and fingerprints</span></summary><dl class="ab-dl"><dt>Repository</dt><dd><code>code/sn-fit</code>, branch <code>feat/basquin-fit</code></dd><dt>Version before</dt><dd><code>4be1d07a</code></dd><dt>Version that ran</dt><dd><code>c91f3e52</code></dd><dt>Environment</dt><dd>fatigue-fe, <code>3f9c1a7e</code></dd><dt>Review</dt><dd><code>9c2e41f0</code>, for the version that ran</dd></dl></details>
+      <section class="session" id="view-calc" aria-label="How the calculation was checked" hidden>
+        <header class="s-head"><div class="col rv-col"><div class="s-row"><a class="btn btn-ghost btn-icon btn-sm" href="agent.html#analysis" aria-label="Back to the session" title="Back to the session"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></a><div class="s-title-wrap"><h1 class="s-title">How this calculation was checked</h1><p class="s-sub">Basquin S–N fit, <code>analysis/sn_fit.py</code></p></div></div></div></header>
+        <div class="convo" tabindex="0" role="region" aria-label="Checks of the calculation"><div class="col rv-col">
+          <p>Each question has its own answer. One good answer does not make the result right.</p>
+          <div class="tbl is-free"><table class="table is-wrap rv-table is-code" aria-label="Checks of the calculation"><colgroup><col class="rv-q"><col></colgroup><tbody><tr><th scope="row">What ran?</th><td><p class="rv-out"><span class="dot s-supported"></span>The fit, without errors</p><p class="meta">In the environment fatigue-fe, today 11:09, 0.4 s</p></td></tr><tr><th scope="row">Was the result repeated?</th><td><p class="rv-out"><span class="dot s-notrun"></span>Not checked</p><p class="meta">Nobody has run it a second time.</p></td></tr><tr><th scope="row">Does it give a known case?</th><td><p class="rv-out"><span class="dot s-supported"></span>Yes, within 1 %</p><p class="meta">Table 3 of Okonkwo 2019, 6 stress levels</p></td></tr><tr><th scope="row">Do the units agree?</th><td><p class="rv-out"><span class="dot s-supported"></span>Yes</p><p class="meta">Megapascals in, cycles out</p></td></tr><tr><th scope="row">Did someone else read it?</th><td><p class="rv-out"><span class="dot s-supported"></span>One second look, nothing open</p><p class="meta">Today 11:08. It is one opinion.</p></td></tr></tbody></table></div>
+          <div class="msg-actions"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Run it again and compare</button><a class="btn btn-sm" href="reviewer-panel.html#new">Have it reviewed…</a></div>
+          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span><span class="meta">versions and fingerprints</span></summary><dl class="ab-dl"><dt>File</dt><dd><code>analysis/sn_fit.py</code></dd><dt>Version that ran</dt><dd><code>c91f3e52</code></dd><dt>Environment</dt><dd>fatigue-fe, <code>3f9c1a7e</code></dd><dt>Review</dt><dd><code>9c2e41f0</code>, for the version that ran</dd></dl></details>
         </div></div>
       </section>
     </main>
@@ -105,14 +106,14 @@
 </div>
 
 <script>
-/* Mockup only: a page opened from a session. The comparison of an independent review; #code shows how a piece of code was checked. */
+/* Mockup only: a page opened from a session. The comparison of an independent review; #calculation shows how a calculation was checked. */
 (function () {
   AgentUI.flow(document.querySelector('[data-flow="review"]'))('checks');
   function fromHash() {
-    var code = location.hash === '#code';
+    var code = location.hash === '#calculation';
     document.getElementById('view-claim').hidden = code;
-    document.getElementById('view-code').hidden = !code;
-    AgentPanel.select(code ? 'code' : 'review');
+    document.getElementById('view-calc').hidden = !code;
+    AgentPanel.select(code ? 'analysis' : 'review');
   }
   window.addEventListener('hashchange', fromHash);
   fromHash();

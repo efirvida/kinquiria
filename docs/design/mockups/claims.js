@@ -143,7 +143,7 @@
       (c.draft ? '<section class="' + (c.draft === 'agent' ? 'proposal' : 'card') + '" aria-label="Draft">' + (c.draft === 'agent' ? '<div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">this claim</span></div>' : '') + '<p class="lg-draft-note">Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are.</p><div class="card-actions"><button class="btn btn-primary" type="button" data-accept>Accept</button><button class="btn" type="button" data-reject>' + (c.draft === 'agent' ? 'Reject' : 'Discard') + '</button></div></section>' : '') +
       '<section aria-label="Evidence"><h2 class="ref-label">Evidence</h2>' + evidence(c) + '</section>' +
       '<section aria-label="Checks"><div class="lg-sec"><h2 class="ref-label">Checks</h2><div class="menu-anchor"><button class="btn btn-sm" type="button" id="do" aria-haspopup="menu" aria-expanded="false" aria-controls="do-menu">Check' + icon('chevron-down').replace('class="i"', 'class="i i-sm"') + '</button><div class="menu" id="do-menu" role="menu" aria-label="Check" hidden>' +
-      item('search', 'Look for the passages again', 'data-again') + item('pencil', 'Record what you checked…', 'data-check') + '<button class="menu-item" type="button" role="menuitem" ' + (offline ? 'aria-disabled="true"' : 'data-ask') + '>' + '<svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">Ask the agent to check it</span></button>' + (offline ? '<p class="menu-note">No model is connected. The rest works without one.</p>' : '') + '</div></div></div>' + checks(c) + '</section>' +
+      item('search', 'Look for the passages again', 'data-again') + item('pencil', 'Record what you checked…', 'data-check') + '<button class="menu-item" type="button" role="menuitem" ' + (offline ? 'aria-disabled="true"' : 'data-ask') + '>' + '<svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">Have it reviewed…</span></button>' + (offline ? '<p class="menu-note">No model is connected. The rest works without one.</p>' : '') + '</div></div></div>' + checks(c) + '</section>' +
       '<div class="lg-folds">' + findings(c) + fold('used', 'Used in', c.used ? String(c.used.length) : 'nowhere yet', '<ul class="lg-hist">' + (c.used || []).map(function (u) { return '<li>' + u + '</li>'; }).join('') + '</ul>') + history(c) + '</div>';
     AgentUI.menu('opts');
     AgentUI.menu('do');
@@ -210,7 +210,7 @@
     else if ('reject' in d) { CLAIMS.splice(CLAIMS.indexOf(c), 1); state.selected = ''; refresh(); }
     else if ('edit' in d) openEdit(c);
     else if ('check' in d) check.open();
-    else if ('ask' in d) { $('review-asked').hidden = false; $('agent-says').textContent = 'I am having ' + c.id + ' read twice, separately. What they find will come back here for you to record.'; tab('panel-agent'); }
+    else if ('ask' in d) location.href = 'reviewer-panel.html#new';
     else if ('again' in d) { delete c.stale; c.outs[0] = c.choose ? 'i' : c.ev.length ? 'p' : 'n'; if (c.why && !c.choose) c.why[0] = ''; refresh(); }
     else if ('place' in d) { delete c.choose; c.outs[0] = 'p'; c.why[0] = 'You chose page ' + d.place + '.'; refresh(); }
     else if ('retract' in d) openRetract(d.retract);

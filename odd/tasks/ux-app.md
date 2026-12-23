@@ -28,6 +28,6 @@ Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.
 
 ## Roles and reviews
 
-- **Decided on 2026-12-23:** ADR-0078 (seven roles), ADR-0079 (the panel) and the end of code sessions (ADR-0077). U6 and U8 follow the mockups changed for them.
+- **Decided on 2026-12-23:** ADR-0078 (seven roles), ADR-0079 (the panel) and the end of code sessions (ADR-0077). U6 and U8 follow the mockups changed for them: `agent.html` (no code sessions), `agent-review.html`, `reviewer-panel.html` (new) and `settings-models.html` (seven kinds of work; the server still has twelve, `WORK_KINDS`).
 - **Open:** how the analyst works (ADR-0077), when to delegate (ADR-0078 decision 7), the voice of the writer (ADR-0080, proposed).
 - **Defect:** the model chosen in Settings for writing, checking claims, method review and comparing reviews never reaches the delegated work (`packages/harness/extensions/delegation.js` uses the conversation's model). It must be applied.
