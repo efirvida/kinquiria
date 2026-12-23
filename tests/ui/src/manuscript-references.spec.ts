@@ -214,9 +214,8 @@ test("a part of a manuscript has no preamble: the action is drawn and says why i
   const tree = page.getByRole("tree", { name: "Project files" });
   mkdirSync(join(app.fixture.projectDir, "manuscript", "sections"), { recursive: true });
   writeFileSync(join(app.fixture.projectDir, "manuscript", "sections", "part.tex"), "\\section{Part}\n\\kqtable{R-6a2fd1b8}\n");
-  await page.getByRole("button", { name: "Refresh" }).click();
-  await tree.getByRole("treeitem", { name: /^manuscript/ }).click();
-  await tree.getByRole("treeitem", { name: /^sections/ }).click();
+  await tree.getByRole("treeitem", { name: /^manuscript( |$)/ }).click();
+  await tree.getByRole("treeitem", { name: /^sections( |$)/ }).click();
   await tree.getByRole("treeitem", { name: /^part\.tex/ }).click();
   const action = page.getByRole("button", { name: "Add the line to the preamble" });
   await expect(action).toHaveAttribute("aria-disabled", "true");

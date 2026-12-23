@@ -225,7 +225,7 @@ export const cell = (page: Page, row: number, col: number) => page.locator(`.gri
 export const head = (page: Page, name: string) => page.locator(".grid-wrap thead th[data-col]").filter({ hasText: name });
 /** Chooses a row of the open menu, and one of its submenu when `sub` names it. */
 export async function choose(page: Page, label: string, sub?: string): Promise<void> {
-  const row = (within: string, name: string) => page.locator(`${within} .menu-item`).filter({ has: page.getByText(name, { exact: true }) }).first();
+  const row = (within: string, name: string) => page.locator(`${within} .menu-item`).filter({ has: page.locator(".grow").getByText(name, { exact: true }) }).first();
   await row(".fx-menu:not(.is-sub)", label).click();
   if (sub !== undefined) await row(".fx-menu.is-sub", sub).click();
 }

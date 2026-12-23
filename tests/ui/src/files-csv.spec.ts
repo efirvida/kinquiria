@@ -69,7 +69,7 @@ test("Text edits the same buffer: a change there shows in the table, and Esc can
   await expect(dot(page)).toHaveCount(0);
 
   await mode(page, "Text").click();
-  const editor = page.getByRole("textbox", { name: "table.csv", exact: true });
+  const editor = page.getByRole("textbox", { name: "table.csv as text" });
   await editor.waitFor({ state: "attached" });
   await editor.focus();
   await page.keyboard.press("Control+Home");
@@ -219,11 +219,11 @@ test("a filter hides rows and says how many; it takes values or a comparison, an
   await expect(rows(page)).toHaveCount(2);
   await expect(cell(page, 0, 1)).toHaveText("cy");
 
-  // The filter of one column goes on its own; an edit still lands in its row.
+  // An edit lands in its row, which leaves with it when it is no longer one of the values; the filter of one column goes on its own.
   await typeIn(page, cell(page, 1, 1), "DEE");
   await menu(page, head(page, "score"), "Filter…");
   await score.getByRole("button", { name: "Clear" }).click();
-  await expect(rows(page)).toHaveCount(4);
+  await expect(rows(page)).toHaveCount(3);
   await save(page);
   expect(readFileSync(file, "utf8")).toBe(SHEET.replace("dee", "DEE"));
 });
@@ -287,12 +287,12 @@ test("find and replace: count, case, whole cell, regular expression, replace one
   await page.keyboard.press("Enter");
   await expect(bar).toContainText("2 of 3");
   const how = async (option: string) => {
-    await bar.getByRole("button", { name: "How to look for it" }).click();
+    await bar.getByRole("button", { name: "Options" }).click();
     await choose(page, option);
   };
-  await how("Match case");
+  await how("Same capitals");
   await expect(bar).toContainText("of 2");
-  await how("Match case");
+  await how("Same capitals");
   await how("Regular expression");
   await find.fill("^a(n+)a?$");
   await expect(bar).toContainText("of 3");
@@ -402,6 +402,8 @@ test("a chart of the rows the table shows: it counts what it leaves out, follows
   await expect(caption).toHaveText("Mean stress for each batch. n = 3. All 3 rows are drawn. The filter hides 3 more.");
 
   await axis(page, "Kind", "Surface");
+  await expect(chart.getByRole("heading")).toHaveText("Choose a column for Y");
+  await axis(page, "Y", "cycles");
   await page.getByRole("button", { name: "Show the rows as points in 3D" }).click();
   await expect(pick("Kind").locator("option:checked")).toHaveText("Points");
   await expect(pick("Z").locator("option:checked")).not.toHaveText("None");

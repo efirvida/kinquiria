@@ -65,7 +65,7 @@ test("New folder: nested names make every folder, which opens selected; Esc canc
   await input.fill("analysis/figs");
   await input.press("Enter");
   expect(statSync(join(dir, "analysis/figs")).isDirectory()).toBe(true);
-  await expect(row(page, "figs")).toHaveAttribute("aria-selected", "true");
+  await expect(row(page, "figs")).toBeFocused();
   await expect(row(page, "figs")).toHaveAttribute("aria-expanded", "true");
   await expect(row(page, "analysis")).toHaveAttribute("aria-expanded", "true");
 
@@ -126,5 +126,5 @@ test("the folder's context menu has New file… and New folder…", async ({ pag
   await input.fill("raw");
   await input.press("Enter");
   expect(statSync(join(dir, "data/raw")).isDirectory()).toBe(true);
-  await expect(row(page, "raw")).toHaveAttribute("aria-selected", "true");
+  await expect(row(page, "raw")).toBeFocused();
 });

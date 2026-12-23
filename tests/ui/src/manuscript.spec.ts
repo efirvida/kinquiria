@@ -133,8 +133,8 @@ test("a conflict shows the warning card and keeps the person's text, and passes 
   await page.keyboard.press("Control+s");
   const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
   await expect(card).toBeVisible();
-  await expect(card.getByRole("button", { name: "Reload theirs" })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Keep mine (overwrite)" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Use the other version" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Keep mine" })).toBeVisible();
   expect((await lines(page)).join("\n")).toContain(" mine");
   await checkScreen(page, seen, info, "manuscript-conflict");
 });
@@ -270,7 +270,7 @@ test("an outside write and then a save asks what to do; Keep mine overwrites", a
   await expect(card).toBeVisible();
   expect(disk(app), "nothing is overwritten before the person chooses").toBe(theirs);
 
-  await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
+  await card.getByRole("button", { name: "Keep mine" }).click();
   await expect(card).toHaveCount(0);
   await expect(unsaved(page)).toHaveCount(0);
   expect(disk(app)).toContain("% mine");
@@ -287,7 +287,7 @@ test("an outside write and then a save asks what to do; Reload theirs replaces t
   writeDisk(app, theirs);
   await page.keyboard.press("Control+s");
   const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
-  await card.getByRole("button", { name: "Reload theirs" }).click();
+  await card.getByRole("button", { name: "Use the other version" }).click();
   await expect(card).toHaveCount(0);
   await expect(shown(page)).toContainText("% theirs");
   await expect(shown(page)).not.toContainText("% mine");
@@ -389,7 +389,7 @@ test("the outline moves the editor by keyboard: arrows move along it, Enter goes
   // The caret is at the start of the line of `\section{Methods}`; the status bar says where it is.
   const row = disk(app).split("\n").indexOf("\\section{Methods}") + 1;
   expect(row).toBeGreaterThan(0);
-  await expect(page.getByRole("contentinfo", { name: "Status bar" }).getByRole("button", { name: `Ln ${row}, Col 1` })).toBeVisible();
+  await expect(page.getByRole("contentinfo", { name: "Status bar" }).getByText(`Ln ${row}, Col 1 · LaTeX`, { exact: true })).toBeVisible();
 });
 
 test("several files are open as tabs, each keeps its own text, and a bibliography opens as text", async ({
@@ -404,8 +404,8 @@ test("several files are open as tabs, each keeps its own text, and a bibliograph
   const tree = page.getByRole("tree", { name: "Project files" });
   await expect(tabs.getByRole("tab")).toHaveText([/main\.tex/]);
 
-  await tree.getByRole("treeitem", { name: /^manuscript\// }).click();
-  await tree.getByRole("treeitem", { name: /^sections\// }).click();
+  await tree.getByRole("treeitem", { name: /^manuscript( |$)/ }).click();
+  await tree.getByRole("treeitem", { name: /^sections( |$)/ }).click();
   await tree.getByRole("treeitem", { name: "results.tex" }).click();
   await expect(tabs.getByRole("tab")).toHaveText([/main\.tex/, /results\.tex/]);
   const results = page.getByRole("textbox", { name: "results.tex source" });
@@ -433,11 +433,10 @@ test("several files are open as tabs, each keeps its own text, and a bibliograph
 test("the status bar follows the cursor and says what has no data behind it", async ({ page, app }) => {
   await openManuscript(page, app);
   const bar = page.getByRole("contentinfo", { name: "Status bar" });
-  await expect(bar.getByRole("button", { name: "Ln 1, Col 1" })).toBeVisible();
+  await expect(bar.getByText("Ln 1, Col 1 · LaTeX", { exact: true })).toBeVisible();
   await source(page).focus();
   await page.keyboard.press("Control+End");
-  await expect(bar.getByRole("button", { name: /^Ln \d+, Col \d+$/ })).not.toHaveText("Ln 1, Col 1");
-  await expect(bar.getByRole("button", { name: "LaTeX" })).toBeVisible();
+  await expect(bar.getByText(/^Ln \d+, Col \d+ · LaTeX$/)).not.toHaveText("Ln 1, Col 1 · LaTeX");
   // No LTeX+ is installed in this project's computer: the item says so and leads to where it is set up (the states with it: manuscript-grammar.spec.ts).
   await expect(bar.getByRole("link", { name: "grammar: not installed" })).toHaveAttribute("href", "#/settings/latex");
   await expect(bar.getByRole("button", { name: /agent proposals? pending/ })).toBeVisible();
@@ -538,7 +537,7 @@ test("in the real app a conflict reaches the renderer with its code and revision
       writeFileSync(join(fixture.projectDir, FILE), `${readFileSync(join(fixture.projectDir, FILE), "utf8")}% theirs\n`);
       await page.keyboard.press("Control+s");
       const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
-      await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
+      await card.getByRole("button", { name: "Keep mine" }).click();
       await expect(card).toHaveCount(0);
       expect(readFileSync(join(fixture.projectDir, FILE), "utf8")).toContain("% mine");
       expect(readFileSync(join(fixture.projectDir, FILE), "utf8")).not.toContain("% theirs");

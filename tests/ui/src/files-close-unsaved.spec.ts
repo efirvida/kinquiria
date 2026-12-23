@@ -83,7 +83,7 @@ test("Delete on a dirty tab asks; Cancel, the corner Close and Escape leave the 
   await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Save changes to beta-notes.txt?");
   // The page's controls, and nothing else: the corner Close, Don’t save, Cancel, Save; Cancel has the focus.
   await expect(dialog.getByRole("button")).toHaveText(["", "Don’t save", "Cancel", "Save"]);
-  await expect(dialog.getByRole("button", { name: "Close", exact: true })).toHaveAttribute("title", "Close (Esc)");
+  await expect(dialog.getByRole("button", { name: "Close", exact: true })).toHaveAttribute("title", "Close");
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await expect(dialog.getByRole("list")).toHaveCount(0);
 
@@ -250,7 +250,7 @@ test("in the desktop app, switching project and closing the window ask first (#m
   try {
     const page = await app.firstWindow();
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
-    await expect(page.getByRole("status")).toContainText("Connected");
+    await expect(page.getByRole("navigation", { name: "Activities" })).toBeVisible({ timeout: 30_000 });
     await page.evaluate(() => { location.hash = "#/files"; });
     await open(page, "alpha-notes.txt");
     await open(page, "beta-notes.txt");

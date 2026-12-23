@@ -2,8 +2,8 @@
   - link "Welcome screen" [disabled]
   - text: Kinquiria
   - link "project" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 1 waiting"'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -12,82 +12,58 @@
     - /url: "#/files"
   - link "Library":
     - /url: "#/library"
-  - link "Maps and notes":
+  - link "Notes":
     - /url: "#/map"
-  - link "Notebooks":
+  - link "Analysis":
     - /url: "#/notebook"
-  - link "Ledger":
+  - link "Claims":
     - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Files side panel":
   - heading "Files" [level=2]
-  - button "New file"
-  - button "New folder"
-  - button "Refresh"
-  - text: project
+  - button "New"
+  - button "More for files"
   - tree "Project files":
-    - treeitem "analysis/" [level=1]
-    - treeitem "bin/" [level=1]
-    - treeitem "data/ modified" [level=1]:
-      - text: data/
-      - img "modified"
-    - treeitem "figures/" [expanded] [level=1]
+    - treeitem "analysis" [level=1]
+    - treeitem "bin" [level=1]
+    - treeitem "data has changed files" [level=1]:
+      - text: ""
+      - img "has changed files"
+    - treeitem "figures" [expanded] [level=1]
     - treeitem "curve.svg" [level=2]
     - treeitem "setup.png" [level=2] [selected]
-    - treeitem "libs/" [level=1]
-    - treeitem "manuscript/" [level=1]
-    - treeitem "maps/" [level=1]
-    - treeitem "notes/ modified" [level=1]:
-      - text: notes/
-      - img "modified"
-    - treeitem "papers/" [level=1]
-  - text: Modified 0 New 0
+    - treeitem "libs" [level=1]
+    - treeitem "manuscript" [level=1]
+    - treeitem "maps" [level=1]
+    - treeitem "notes has changed files" [level=1]:
+      - text: ""
+      - img "has changed files"
+    - treeitem "papers" [level=1]
 - main "File viewer":
+  - heading "figures/setup.png" [level=1]
   - tablist "Open files":
     - tab "setup.png Close setup.png" [selected]:
-      - text: setup.png
+      - text: ""
       - img "Close setup.png"
+  - button "More for this file"
   - tabpanel "setup.png Close setup.png":
-    - heading "figures/setup.png" [level=1]
-    - paragraph: /image\/png ·\d+ B/
-    - button "Copy path"
-    - figure:
-      - img "setup.png"
+    - img "setup.png"
 - complementary "Dock":
   - tablist "Dock panels":
-    - tab "Agent" [selected]
-    - tab "Review"
-    - tab "Claim"
-  - tabpanel "Agent":
-    - heading "Check setup.png" [level=2]
-    - button "Session options" [disabled]
-    - article "Agent proposal":
-      - text: Agent proposes
-      - paragraph: Agent proposals on data files are not available yet.
-      - button "Accept" [disabled]
-      - button "Reject" [disabled]
-      - button "Discuss" [disabled]
-    - text: Message the agent
-    - textbox "Message the agent" [disabled]:
-      - /placeholder: Message the agent. Type @ to mention a file, claim or reference.
-    - text: Model
-    - combobox "Model" [disabled]:
-      - option "No session" [disabled] [selected]
-    - text: Thinking level
-    - combobox "Thinking level" [disabled]:
-      - option "No session" [disabled] [selected]
-    - button "Send message" [disabled]
-    - paragraph: Enter to send · Shift+Enter for a new line
+    - tab "Agent"
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - paragraph: setup.png
+    - term: Place
+    - definition: figures/setup.png
+    - term: Size
+    - definition: /1 × 1, \d+ B/
+    - term: Changed
+    - definition: /today, \d+:\d+/
   - button "Hide dock"
 - contentinfo "Status bar":
-  - status "Connected · protocol 1 · project"
-  - button "0 changed"
-  - button "No kernel" [disabled]
-  - button "No environment" [disabled]
-  - button "0 running" [disabled]
-  - 'button "Sandbox: not reported" [disabled]'
+  - status: Connected · protocol 1 · project
+  - text: PNG

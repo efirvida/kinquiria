@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
@@ -333,7 +333,7 @@ test("the facts of the open file are in Details, and the status bar says one thi
   await openFile(page, "data/coupons.csv");
   const dock = page.getByRole("complementary", { name: "Dock" });
   await expect(dock.getByRole("tab")).toHaveText(["Agent", "Details"]);
-  await expect(dock.getByRole("heading", { name: "coupons.csv" })).toBeVisible();
+  await expect(dock.getByText("coupons.csv", { exact: true })).toBeVisible();
   await expect(dock.locator("dt")).toHaveText(["Place", "Size", "Text", "Changed", "Empty cells"]);
   await expect(dock).toContainText("data/coupons.csv");
   await expect(dock).toContainText("6 rows, 4 columns");
@@ -359,7 +359,7 @@ test("a file with only one thing to do has it in its menu: open as text and back
   await ask.getByRole("radio", { name: /^Text/ }).check();
   await ask.getByRole("button", { name: "Save", exact: true }).click();
   await expect(ask).toHaveCount(0);
-  expect(await app.call("project.viewers.get", {})).toMatchObject({ viewers: { "*.csv": "text" } });
+  expect(readFileSync(join(app.fixture.projectDir, ".kinquiria/project.yaml"), "utf8")).toMatch(/glob: "?\*\.csv"?\s+viewer: text/);
   // Another file of the same kind opens by the rule.
   writeFileSync(join(app.fixture.projectDir, "data/other.csv"), CSV);
   await expect(item(page, "other.csv")).toBeVisible({ timeout: 10_000 });
@@ -416,8 +416,8 @@ test("modified and new files carry an icon and a name, not only colour", async (
   await openApp(page, app, "#/files");
   await item(page, "notes").click();
   await item(page, "data").click();
-  await expect(item(page, "readme.md").getByRole("img", { name: "Changed since the last snapshot" })).toBeVisible();
-  await expect(item(page, "new-notes.txt").getByRole("img", { name: "New, not yet in a snapshot" })).toBeVisible();
+  await expect(item(page, "readme.md").getByRole("img", { name: "changed", exact: true })).toBeVisible();
+  await expect(item(page, "new-notes.txt").getByRole("img", { name: "new", exact: true })).toBeVisible();
   await expect(item(page, "coupons.csv").getByRole("img")).toHaveCount(0);
   // Shape tells them apart too: a filled dot and a ring.
   const shapes = await page.evaluate(() => ({
@@ -473,7 +473,7 @@ test("the menu of a tab closes the others and the ones to its right, and shows t
   await openFiles(page, "notes/readme.md", "data/coupons.csv", "figures/setup.png", "figures/curve.svg");
   const tabs = viewer(page).getByRole("tablist", { name: "Open files" }).getByRole("tab");
   await fileTab(page, "setup.png").click({ button: "right" });
-  await expect(rowsOf(page)).toHaveText(["CloseCtrl+W", "Close the others", "Close to the right", "Open in", "Open as", "Show in the tree", "Copy pathCtrl+Alt+C"].filter((row) => row !== "Open as"));
+  await expect(rowsOf(page)).toHaveText(["CloseCtrl+W", "Close the others", "Close to the right", "Open in", "Open as", "Show in the tree", "Copy pathCtrl+Alt+C"]);
   await choose(page, "Close to the right");
   await expect(tabs).toHaveCount(3);
   await item(page, "figures").click();
@@ -522,7 +522,7 @@ test("a folder opens its menu from Shift+F10, the Menu key and a right-click", a
 
   await item(page, "data").focus();
   await page.keyboard.press("Shift+F10");
-  await expect(menu).toHaveAccessibleName("data/");
+  await expect(menu).toHaveAccessibleName("data");
   await expect(rowsOf(page)).toHaveText([
     "New file…",
     "New folder…",

@@ -62,7 +62,7 @@ test("leaving Notebooks for another activity and coming back keeps the open note
   await typeInNotebook(page, "\n# KEPT");
   await page.getByRole("link", { name: "Library", exact: true }).click();
   await expect(page.getByRole("tablist", { name: "Open notebooks" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Notebooks", exact: true }).click();
+  await page.getByRole("link", { name: "Analysis", exact: true }).click();
   await expect(page.getByRole("tablist", { name: "Open notebooks" }).getByRole("img", { name: "Unsaved changes" })).toBeVisible();
   await expect(page.getByText("# KEPT")).toBeVisible();
   const disk = readFileSync(join(app.fixture.projectDir, "analysis", "coupon-cleaning.ipynb"), "utf8");
@@ -81,7 +81,7 @@ test("a run still going when the Notebooks view is left goes on, and its outputs
   await expect(page.getByRole("button", { name: "Cancel run" })).toBeVisible();
   await page.getByRole("link", { name: "Library", exact: true }).click();
   release();
-  await page.getByRole("link", { name: "Notebooks", exact: true }).click();
+  await page.getByRole("link", { name: "Analysis", exact: true }).click();
   await expect(page.getByRole("group", { name: "Output of cell 2" })).toContainText("finished");
   await expect(page.getByRole("button", { name: "Cancel run" })).toHaveCount(0);
 });
@@ -92,7 +92,7 @@ test("leaving Maps for another activity and coming back keeps the open map and i
   const nodes = await page.locator(".react-flow__node").count();
   await editMap(page);
   await page.getByRole("link", { name: "Library", exact: true }).click();
-  await page.getByRole("link", { name: "Maps and notes", exact: true }).click();
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
   await expect(page.locator(".react-flow__node")).toHaveCount(nodes + 1);
   await expect(unsaved(page)).toBeVisible();
 });
@@ -139,7 +139,7 @@ async function launch(): Promise<Desktop> {
   });
   const page = await app.firstWindow();
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
-  await expect(page.getByRole("status")).toContainText("Connected");
+  await expect(page.getByRole("navigation", { name: "Activities" })).toBeVisible({ timeout: 30_000 });
   return { app, page, projectDir, dir };
 }
 const closeWindow = (app: ElectronApplication) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
