@@ -121,6 +121,23 @@ describe("the environments", () => {
     assert.equal(status.default, undefined);
   });
 
+  it("say that pixi is gone when the program they had found is not there any more", async () => {
+    const root = mkdtempSync(join(dir, "gone-"));
+    const program = join(root, "pixi");
+    writeFileSync(program, "");
+    const environments = createEnvironments({
+      dataDir: join(root, "data"),
+      projectDir: root,
+      home: join(root, "home"),
+      env: { KINQUIRIA_PIXI: program },
+      platform: "linux",
+      exec: fakePixi().exec,
+    });
+    assert.equal((await environments.status()).pixi.found, true);
+    rmSync(program);
+    assert.equal((await environments.status()).pixi.found, false);
+  });
+
   it("are created from the packages asked for plus the kernel, and the first becomes the default", async () => {
     const fake = fakePixi();
     const root = mkdtempSync(join(dir, "create-"));

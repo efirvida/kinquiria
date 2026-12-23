@@ -131,7 +131,7 @@ export function EnvironmentForm({
           </span>
         </div>
         <p className="meta">
-          {last !== undefined && last !== "" && <>{last} </>}
+          {last !== undefined && last !== "" && <>{/[.!?…]$/.test(last) ? last : `${last}.`} </>}
           <Trans>You can go on working.</Trans>
         </p>
         <div className="dialog-actions">

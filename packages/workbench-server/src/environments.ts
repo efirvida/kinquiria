@@ -197,7 +197,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
   const interpreterOf = (name: string) => pythonPath(prefixOf(name), platform);
 
   async function locatePixi(force = false): Promise<PixiInfo> {
-    if (pixiInfo?.found === true && !force) return pixiInfo;
+    // Looked for again when the program it found is not there any more.
+    if (pixiInfo?.found === true && !force && existsSync(pixiInfo.path ?? "")) return pixiInfo;
     pixiInfo = await findPixi({ env, home, platform, exec });
     return pixiInfo;
   }

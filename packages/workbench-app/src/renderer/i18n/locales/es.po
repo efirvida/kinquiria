@@ -1014,6 +1014,7 @@ msgstr "Límites y fuentes de paquetes…"
 msgid "Line numbers"
 msgstr "Números de línea"
 
+#: src/renderer/App.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Loading…"
@@ -1207,6 +1208,7 @@ msgstr "Nota"
 msgid "Note created:"
 msgstr "Nota creada:"
 
+#: src/renderer/App.tsx
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Notebook"
 msgstr "Cuaderno"
@@ -2068,7 +2070,6 @@ msgid "With icons only, the name shows when you point at one."
 msgstr "Solo con iconos, el nombre aparece al señalar uno."
 
 #: src/renderer/shell/ForYou.tsx
-#: src/renderer/views/agent/AskBox.tsx
 msgid "Working"
 msgstr "En curso"
 

@@ -1014,6 +1014,7 @@ msgstr ""
 msgid "Line numbers"
 msgstr ""
 
+#: src/renderer/App.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Loading…"
@@ -1207,6 +1208,7 @@ msgstr ""
 msgid "Note created:"
 msgstr ""
 
+#: src/renderer/App.tsx
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Notebook"
 msgstr ""
@@ -2068,7 +2070,6 @@ msgid "With icons only, the name shows when you point at one."
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
-#: src/renderer/views/agent/AskBox.tsx
 msgid "Working"
 msgstr ""
 
