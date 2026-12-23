@@ -53,13 +53,13 @@ export function endedIn(outcome: Outcome, seconds: number): string {
 
 export type Whereabouts = "idle" | "running" | "stopped" | "none";
 
-/** What the kernel does now: it runs, it waits, it is stopped, or there is none. A kernel that does not say whether it runs waits. */
+/** What the kernel does now: it runs, it waits, it is stopped, or there is none. A kernel that has not started yet waits. */
 export const whereabouts = (kernel: KernelInfo | undefined, running: boolean): Whereabouts =>
   kernel?.available !== true
     ? "none"
     : running
       ? "running"
-      : kernel.running === false
+      : kernel.ended === true
         ? "stopped"
         : "idle";
 

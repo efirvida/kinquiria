@@ -4,10 +4,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   app,
   BrowserWindow,
+  ClipboardItem,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
   MessageChannelMain,
+  nativeImage,
   protocol,
   session,
   shell,
@@ -58,6 +61,8 @@ const rendererIndex = resolve(import.meta.dirname, "../renderer/index.html");
 const icon = resolve(import.meta.dirname, "../../assets/icon.png");
 const preload = resolve(import.meta.dirname, "../preload/preload.cjs");
 const serverEntry = fileURLToPath(import.meta.resolve("@kinquiria/workbench-server/utility-entry"));
+/** The longest picture that is copied, in characters of base64: about 48 MB of PNG. */
+const MAX_COPIED_IMAGE = 64 * 1024 * 1024;
 
 async function start(): Promise<void> {
   await app.whenReady();
@@ -171,6 +176,19 @@ async function start(): Promise<void> {
     const percent = (params as { percent?: unknown } | undefined)?.percent;
     if (![85, 100, 115, 130, 150].includes(percent as number)) return false;
     window.webContents.setZoomFactor((percent as number) / 100);
+    return true;
+  });
+
+  // A figure the person copies as an image: the page has no permission of its own for the clipboard.
+  ipcMain.handle("clipboard.writeImage", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const png = (params as { png?: unknown } | undefined)?.png;
+    if (typeof png !== "string" || png.length > MAX_COPIED_IMAGE) return false;
+    const image = nativeImage.createFromBuffer(Buffer.from(png, "base64"));
+    if (image.isEmpty()) return false;
+    await clipboard.write([
+      new ClipboardItem({ "image/png": new Blob([new Uint8Array(image.toPNG())]) }),
+    ]);
     return true;
   });
 

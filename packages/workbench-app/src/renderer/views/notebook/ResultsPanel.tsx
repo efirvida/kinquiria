@@ -7,6 +7,7 @@ import { useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { size } from "../environments/format";
 import type { Plot } from "./plots";
+import { numericColumns } from "./table";
 import type { Whereabouts } from "./words";
 
 /** One variable looked at: a table of its first rows, or its text. */
@@ -32,8 +33,10 @@ function VariableDetail({ path, name }: { path: string; name: string }) {
         : []),
     size(data.size),
   ];
+  // The first column names the rows: it is never drawn as a number.
+  const numeric = numericColumns(table?.rows ?? []).map((is, at) => is && at > 0);
   return (
-    <section className="var-detail" aria-label={t`The selected variable`}>
+    <>
       <div className="dock-sec-head">
         <h3 className="mono">{name}</h3>
         <span className="meta">{facts.join(", ")}</span>
@@ -46,7 +49,7 @@ function VariableDetail({ path, name }: { path: string; name: string }) {
                 <tr>
                   {table.columns.map((column, at) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: columns have no identity but their place
-                    <th key={at} scope="col">
+                    <th key={at} scope="col" className={numeric[at] ? "r" : undefined}>
                       {at === 0 && column === "" ? (
                         <span className="sr-only">
                           <Trans>Row</Trans>
@@ -70,7 +73,9 @@ function VariableDetail({ path, name }: { path: string; name: string }) {
                         </th>
                       ) : (
                         // biome-ignore lint/suspicious/noArrayIndexKey: as above
-                        <td key={column}>{value}</td>
+                        <td key={column} className={numeric[column] ? "r" : undefined}>
+                          {value}
+                        </td>
                       ),
                     )}
                   </tr>
@@ -84,7 +89,7 @@ function VariableDetail({ path, name }: { path: string; name: string }) {
         </>
       )}
       {text !== undefined && <pre className="out-text">{text}</pre>}
-    </section>
+    </>
   );
 }
 
@@ -174,24 +179,22 @@ export function ResultsPanel({
               <Trans>Variables</Trans>
             </h2>
             <span className="grow" />
-            {all.length > 0 && (
-              <button
-                className="btn btn-ghost btn-icon btn-sm"
-                type="button"
-                aria-label={t`Search variables`}
-                title={t`Search variables`}
-                aria-expanded={finding}
-                aria-controls="an-find"
-                onClick={() => {
-                  setQuery("");
-                  setFinding(!finding);
-                }}
-              >
-                <Icon name="search" />
-              </button>
-            )}
+            <button
+              className="btn btn-ghost btn-icon btn-sm"
+              type="button"
+              aria-label={t`Search variables`}
+              title={t`Search variables`}
+              aria-expanded={finding}
+              aria-controls="an-find"
+              onClick={() => {
+                setQuery("");
+                setFinding(!finding);
+              }}
+            >
+              <Icon name="search" />
+            </button>
           </div>
-          <div className="field an-find" id="an-find" hidden={!finding || all.length === 0}>
+          <div className="field an-find" id="an-find" hidden={!finding}>
             <Icon name="search" />
             <label className="sr-only" htmlFor="var-q">
               <Trans>Search variables</Trans>
@@ -207,53 +210,53 @@ export function ResultsPanel({
             />
           </div>
           {rows.length > 0 && (
-            <div className="tbl">
-              <table className="table var-table" aria-label={t`Variables`}>
-                <colgroup>
-                  <col />
-                  <col />
-                  <col />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th scope="col">
-                      <Trans>Name</Trans>
-                    </th>
-                    <th scope="col">
-                      <Trans>Type</Trans>
-                    </th>
-                    <th scope="col" className="r">
-                      <Trans>Value</Trans>
-                    </th>
+            <table className="table var-table" aria-label={t`Variables`}>
+              <colgroup>
+                <col />
+                <col />
+                <col />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <Trans>Name</Trans>
+                  </th>
+                  <th scope="col">
+                    <Trans>Type</Trans>
+                  </th>
+                  <th scope="col" className="r">
+                    <Trans>Value</Trans>
+                  </th>
+                </tr>
+              </thead>
+              <tbody ref={body}>
+                {rows.map((row) => (
+                  <tr
+                    key={row.name}
+                    tabIndex={0}
+                    aria-selected={row.name === picked}
+                    onClick={() => setChosen(row.name)}
+                    onKeyDown={(event) => onRowKey(event, row.name)}
+                  >
+                    <td className="mono">{row.name}</td>
+                    <td>{row.type}</td>
+                    <td className="r mono trunc" title={row.summary}>
+                      {row.summary}
+                    </td>
                   </tr>
-                </thead>
-                <tbody ref={body}>
-                  {rows.map((row) => (
-                    <tr
-                      key={row.name}
-                      tabIndex={0}
-                      aria-selected={row.name === picked}
-                      onClick={() => setChosen(row.name)}
-                      onKeyDown={(event) => onRowKey(event, row.name)}
-                    >
-                      <td className="mono">{row.name}</td>
-                      <td>{row.type}</td>
-                      <td className="r mono trunc" title={row.summary}>
-                        {row.summary}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           )}
           {none !== undefined && <p className="meta an-none">{none}</p>}
-          {path !== undefined && picked !== undefined && (
-            <VariableDetail path={path} name={picked} />
-          )}
+          <section className="var-detail" aria-label={t`The selected variable`}>
+            {path !== undefined && picked !== undefined && rows.length > 0 && (
+              <VariableDetail path={path} name={picked} />
+            )}
+          </section>
         </div>
         {plots.length > 0 && (
-          <details className="ref-fold" id="nb-plots" open>
+          <details className="ref-fold" id="nb-plots">
             <summary>
               <Icon name="chevron-right" size="sm" className="twisty" />
               <span className="label">

@@ -16,9 +16,11 @@ export function useNotebookSession(enabled: boolean) {
   // Before the project has an environment, the place shows the form that makes one (ADR-0050); "Not now" shows the notebook.
   const [notNow, setNotNow] = useState(false);
   const needsEnvironment = doc.kernel?.needsEnvironment === true;
+  // A notebook that is still being read says nothing of the environment: the answer of the person stands.
+  const hasEnvironment = doc.kernel !== undefined && !needsEnvironment;
   useEffect(() => {
-    if (!needsEnvironment) setNotNow(false);
-  }, [needsEnvironment]);
+    if (hasEnvironment) setNotNow(false);
+  }, [hasEnvironment]);
   const propose = useCallback((shown: boolean) => setNotNow(!shown), []);
   const proposing = doc.notebook !== undefined && needsEnvironment && !notNow;
   return { doc, runs, asking, proposing, propose };

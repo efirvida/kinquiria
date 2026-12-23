@@ -1,4 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 /** A question another control puts in the box for the person to send ("Explain this"); a new object each time it is asked. */
@@ -26,7 +26,6 @@ export function AskBox({
   /** Resolves true when the message was taken, so that the box can be emptied. */
   onSend(text: string): Promise<boolean>;
 }) {
-  const { t } = useLingui();
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
@@ -72,7 +71,7 @@ export function AskBox({
         <div className="composer-bar">
           <span className="meta">{about}</span>
           <button className="btn btn-sm btn-primary send" type="submit" disabled={busy || sending}>
-            {busy ? t`Working` : t`Send`}
+            <Trans>Send</Trans>
           </button>
         </div>
       </div>

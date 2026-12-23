@@ -4,6 +4,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
+import { useDockDefault } from "../../ui/panels";
 import { Tabs } from "../../ui/Tabs";
 import { PlaceAgent } from "../agent/PlaceAgent";
 import { shortVersion } from "../notebook/words";
@@ -14,6 +15,7 @@ import { takeWanted } from "./wanted";
 
 /** The environments code runs in, inside Analysis (environments.html): the list in the side panel, and the chosen one in the middle. */
 export function EnvironmentsShell() {
+  useDockDefault(380);
   const { t } = useLingui();
   const status = useRequest("environments.status", {});
   const { reload } = status;
@@ -46,7 +48,9 @@ export function EnvironmentsShell() {
     choose(to.name);
     (list.current?.children[at + by] as HTMLElement | undefined)?.focus();
   };
-  const showForm = making || (status.data !== undefined && environments.length === 0);
+  // The environment that is being made is in the list already: its place shows how far it is, as the form does.
+  const unfinished = chosen?.ready === false && status.data?.creating?.name === chosen.name;
+  const showForm = making || unfinished || (status.data !== undefined && environments.length === 0);
   const name = chosen?.name ?? "";
   const base = environments.find((env) => env.isDefault)?.name;
   return (
@@ -123,11 +127,11 @@ export function EnvironmentsShell() {
       <main
         className="main an-main"
         aria-label={
-          showForm
-            ? t`New environment`
-            : chosen === undefined
-              ? t`Environments`
-              : t`Environment ${name}`
+          chosen !== undefined
+            ? t`Environment ${name}`
+            : showForm
+              ? t`New environment`
+              : t`Environments`
         }
       >
         {showForm ? (

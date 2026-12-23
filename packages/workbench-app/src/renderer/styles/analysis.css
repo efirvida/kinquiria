@@ -8,6 +8,10 @@
 .dock:where(:not(.an-dock)) .ref-fold { border-top: 1px solid var(--border); padding: var(--s-2) 0; }
 .dock:where(:not(.an-dock)) .dock-sec-head { margin-bottom: 6px; }
 .menu:where(:not(.an-menu)) > .menu-note { max-width: none; padding: 4px var(--s-2) 2px; }
+.an-menu > .menu-note { white-space: normal; }
+/* workbench.css gives every dialog 440 px; this place's are the mockup's 460 and 760. */
+.an-dialog.modal { width: min(460px, calc(100vw - 2 * var(--s-6))); }
+.an-dialog.modal.is-wide { width: min(760px, calc(100vw - 2 * var(--s-6))); }
 /* The line above the content as this place draws it; the sheet of the text editor draws it its own way. */
 :where(.an-main, .an-dock, .an-dialog, .first-env) .notice { margin: 0; border-color: var(--border); border-radius: var(--radius-control); background: var(--surface); }
 :where(.an-main, .an-dock, .an-dialog, .first-env) .notice.is-warn { border-color: var(--inconclusive); background: var(--inconclusive-soft); }
@@ -40,8 +44,13 @@
 pre.src { display: block; }
 /* A long line wraps, as it does in the editor: the mockup's lines never overflow, a cell's can. */
 .an-main .src .line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* workbench.css sets the headings of every `.md` (agent replies, notes); a text cell keeps the mockup's (notebook.css `.cell-md h1`). */
-.cell-md .md h1 { margin: 0; font-size: 22px; line-height: 1.3; }
+/* workbench.css sets the headings of every `.md` (agent replies, notes); a text cell keeps the mockup's 24 px for a second level, and steps from it. */
+.cell-md .md :is(h1, h2, h3, h4, h5, h6) { margin: 0; line-height: var(--leading-read); }
+.cell-md .md h1 { font-size: 26px; line-height: 1.3; }
+.cell-md .md h2 { font-size: 24px; }
+.cell-md .md h3 { font-size: 20px; }
+.cell-md .md h4 { font-size: 17px; }
+.cell-md .md :is(h5, h6) { font-size: 15px; }
 .nb-image { display: block; max-width: 100%; height: auto; }
 .plot > .nb-image { margin: 0 auto; }
 .out-one { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }

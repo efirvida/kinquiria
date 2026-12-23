@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./Icon";
 
 export interface MenuItem {
@@ -165,7 +166,8 @@ export function ContextMenu({
     }
   };
   if (look === "actions")
-    return (
+    // At the end of the page: a menu belongs to no region, and no region cuts it.
+    return createPortal(
       // The keys are handled on the menu, where they bubble up from the focused row.
       <div
         ref={menu}
@@ -184,7 +186,8 @@ export function ContextMenu({
             onDone={() => onClose(true)}
           />
         ))}
-      </div>
+      </div>,
+      document.body,
     );
   return (
     // The keys are handled on the menu, where they bubble up from the focused row.
@@ -382,11 +385,13 @@ function ActionRow({
         onClick={() => {
           if (row.blocked !== undefined) return;
           if (row.children !== undefined) {
-            onOpen(open ? undefined : row.label);
+            // The pointer that comes to press it has opened it already: pressing never closes it.
+            onOpen(row.label);
             return;
           }
-          row.run?.();
+          // The menu gives the focus back first, so that what the row does can take it somewhere else.
           onDone();
+          row.run?.();
         }}
         onPointerEnter={() => onOpen(row.children === undefined ? undefined : row.label)}
       >

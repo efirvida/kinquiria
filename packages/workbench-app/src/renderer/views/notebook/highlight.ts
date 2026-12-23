@@ -79,7 +79,15 @@ export function highlightPython(source: string): Piece[] {
     const word = /^[A-Za-z_]\w*/.exec(rest);
     if (word) {
       const name = word[0];
-      const cls = KEYWORDS.has(name) ? "k" : afterDef ? "f" : BUILTINS.has(name) ? "b" : undefined;
+      // A method that is called (`np.log10(`) is written as a function; one that is only named is not.
+      const called = source[at - 1] === "." && source[at + name.length] === "(";
+      const cls = KEYWORDS.has(name)
+        ? "k"
+        : afterDef || called
+          ? "f"
+          : BUILTINS.has(name)
+            ? "b"
+            : undefined;
       afterDef = name === "def" || name === "class";
       push(name, cls);
       at += name.length;

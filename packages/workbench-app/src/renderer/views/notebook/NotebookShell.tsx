@@ -1,12 +1,14 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { go, goFile, HREF } from "../../route";
 import { ContextMenu } from "../../ui/ContextMenu";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
+import { useDockDefault } from "../../ui/panels";
 import { usePublishStatus } from "../../ui/viewStatus";
 import type { Draft } from "../agent/AskBox";
 import { cellNumber, type Offer } from "../agent/remember-rows";
@@ -51,7 +53,7 @@ import {
   toggleOutputs,
   widen,
 } from "./collapse";
-import { copyImage, isImage, outputData } from "./copyout";
+import { copyImage, type ImageClipboard, isImage, outputData } from "./copyout";
 import { createNotebook } from "./create";
 import { FirstEnvironment } from "./FirstEnvironment";
 import { type KernelAsk, KernelDialog } from "./KernelDialog";
@@ -200,6 +202,7 @@ export function NotebookShell({
   };
   const [createFailure, setCreateFailure] = useState<string>();
   const bridge = useBridge();
+  useDockDefault(380);
   const { reload: reloadFiles } = doc.files;
   const { open: openDoc } = doc;
   /** The '+' of the side list: a new notebook, listed and open in a tab. */
@@ -683,6 +686,15 @@ export function NotebookShell({
   const [offer, setOffer] = useState<Offer>();
   const askedCell =
     offer !== undefined && offer.notebook === doc.path ? cellNumber(offer) : undefined;
+  // The cell that the agent asks about is shown, unless the person is writing in another one.
+  const askedKey = askedCell === undefined ? undefined : doc.rows[askedCell - 1]?.key;
+  useEffect(() => {
+    if (askedKey === undefined || document.activeElement?.closest(".src-host") != null) return;
+    setSelection(single(askedKey));
+    requestAnimationFrame(() =>
+      document.querySelector(".an-main .cell.is-selected")?.scrollIntoView({ block: "nearest" }),
+    );
+  }, [askedKey]);
   const onMenu = useCallback((key: string, at: MenuPlace, output?: number) => {
     // The menu takes the focus, and with it the cursor of the cell being written.
     caretAt.current = caret.current?.();
@@ -820,7 +832,9 @@ export function NotebookShell({
       keep: () => at !== undefined && void artifacts.keep(index, at),
       note: () => make("note"),
       reference: () => make("reference"),
-      copyImage: () => one !== undefined && void copyImage(one).catch(() => undefined),
+      copyImage: () =>
+        one !== undefined &&
+        void copyImage(one, bridge as unknown as ImageClipboard).catch(() => undefined),
       copyData: () => one !== undefined && void copyText(outputData(one)),
       ask: (what) => key !== undefined && askAbout(key, what),
     };
@@ -984,7 +998,7 @@ export function NotebookShell({
             ? t`Create an environment`
             : doc.path === undefined
               ? t`Notebook`
-              : t`Notebook ${notebookName(doc.path)}`}
+              : notebookName(doc.path)}
         </h1>
         {!proposing && doc.tabs.length > 0 && (
           <OpenNotebooks
@@ -1168,69 +1182,76 @@ export function NotebookShell({
           }}
         />
       )}
-      {asked !== undefined && doc.path !== undefined && (
-        <KernelDialog
-          ask={asked}
-          path={doc.path}
-          running={runs.running}
-          onCancel={() => {
-            moveTo.current = undefined;
-            setAsked(undefined);
-          }}
-          onConfirm={(never) => void confirmKernel(asked, never)}
-        />
-      )}
-      {showKeys && <KeysDialog onClose={() => setShowKeys(false)} />}
-      {making !== undefined &&
-        makingRow !== undefined &&
-        doc.path !== undefined &&
-        (making.kind === "note" ? (
-          <NoteDialog
-            notebook={doc.path}
-            cellIndex={makingIndex}
-            ranAt={runOf(makingRow.cell)?.at}
-            subject={subject}
-            keep={keepOutput}
-            onCancel={() => setMaking(undefined)}
-            onMade={doneMaking}
-          />
-        ) : (
-          <ReferenceDialog
-            notebook={doc.path}
-            cellIndex={makingIndex}
-            output={making.output ?? 0}
-            what={subject.kind === "output" && subject.what === "table" ? "table" : "figure"}
-            keep={keepOutput}
-            onCancel={() => setMaking(undefined)}
-            onMade={doneMaking}
-          />
-        ))}
-      {leaving !== undefined && (
-        <Modal title={t`Leave without saving?`} alert onCancel={() => setLeaving(undefined)}>
-          <p className="dialog-message">
-            <Trans>{leavingName} has changes that are not saved. Closing it discards them.</Trans>
-          </p>
-          <div className="dialog-actions">
-            <button
-              className="btn"
-              type="button"
-              data-autofocus
-              onClick={() => setLeaving(undefined)}
-            >
-              <Trans>Keep editing</Trans>
-            </button>
-            <button
-              className="btn btn-primary"
-              type="button"
-              onClick={() => {
-                closeTab(leaving);
-                setLeaving(undefined);
+      {createPortal(
+        <>
+          {asked !== undefined && doc.path !== undefined && (
+            <KernelDialog
+              ask={asked}
+              path={doc.path}
+              running={runs.running}
+              onCancel={() => {
+                moveTo.current = undefined;
+                setAsked(undefined);
               }}
-            >
-              <Trans>Discard changes</Trans>
-            </button>
-          </div>
-        </Modal>
+              onConfirm={(never) => void confirmKernel(asked, never)}
+            />
+          )}
+          {showKeys && <KeysDialog onClose={() => setShowKeys(false)} />}
+          {making !== undefined &&
+            makingRow !== undefined &&
+            doc.path !== undefined &&
+            (making.kind === "note" ? (
+              <NoteDialog
+                notebook={doc.path}
+                cellIndex={makingIndex}
+                ranAt={runOf(makingRow.cell)?.at}
+                subject={subject}
+                keep={keepOutput}
+                onCancel={() => setMaking(undefined)}
+                onMade={doneMaking}
+              />
+            ) : (
+              <ReferenceDialog
+                notebook={doc.path}
+                cellIndex={makingIndex}
+                output={making.output ?? 0}
+                what={subject.kind === "output" && subject.what === "table" ? "table" : "figure"}
+                keep={keepOutput}
+                onCancel={() => setMaking(undefined)}
+                onMade={doneMaking}
+              />
+            ))}
+          {leaving !== undefined && (
+            <Modal title={t`Leave without saving?`} alert onCancel={() => setLeaving(undefined)}>
+              <p className="dialog-message">
+                <Trans>
+                  {leavingName} has changes that are not saved. Closing it discards them.
+                </Trans>
+              </p>
+              <div className="dialog-actions">
+                <button
+                  className="btn"
+                  type="button"
+                  data-autofocus
+                  onClick={() => setLeaving(undefined)}
+                >
+                  <Trans>Keep editing</Trans>
+                </button>
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  onClick={() => {
+                    closeTab(leaving);
+                    setLeaving(undefined);
+                  }}
+                >
+                  <Trans>Discard changes</Trans>
+                </button>
+              </div>
+            </Modal>
+          )}
+        </>,
+        document.body,
       )}
     </>
   );
