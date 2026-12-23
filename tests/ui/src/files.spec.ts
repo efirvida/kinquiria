@@ -6,6 +6,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { layoutPath } from "@kinquiria/workbench-server";
 import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { checkCss } from "./checks.ts";
+import { choose, fileTab, openFiles, treeOf, treeRow } from "./files-parity.ts";
 import { root } from "./fixtures.ts";
 import {
   APP_ROUTE,
@@ -76,23 +77,14 @@ async function seeded(app: LibraryApp, options: { git: boolean } = { git: true }
   if (options.git) commitThenChange(dir);
 }
 
-const tree = (page: Page) => page.getByRole("tree", { name: "Project files" });
-const item = (page: Page, name: string): Locator =>
-  tree(page).getByRole("treeitem", { name: new RegExp(`^${name.replace(/[.]/g, "\\.")}`) });
-/** A tree item's whole accessible name: its label, and the marker's name when it has one. */
-const named = (label: string) => new RegExp(`^${label.replace(/[.]/g, "\\.")}( modified| new)?$`);
+const tree = treeOf;
+const item = treeRow;
+/** A tree item's whole accessible name: its label, and what its mark says when it has one. */
+const named = (label: string) => new RegExp(`^${label.replace(/[.]/g, "\\.")}( .*)?$`);
 const viewer = (page: Page) => page.getByRole("main", { name: "File viewer" });
-
-/** Expand a dir and open a file in it, by clicking. */
-async function openFile(page: Page, dirs: string[], file: string): Promise<void> {
-  for (const dir of dirs) {
-    const row = item(page, dir);
-    if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
-    await expect(row).toHaveAttribute("aria-expanded", "true");
-  }
-  await item(page, file).click();
-  await expect(viewer(page).getByRole("tab", { name: file, selected: true })).toBeVisible();
-}
+const openFile = (page: Page, path: string) => openFiles(page, path);
+/** The rows of the open menu, or of its submenu: what they say, their key and nothing else. */
+const rowsOf = (page: Page, sub = false) => page.locator(`.fx-menu${sub ? ".is-sub" : ":not(.is-sub)"} .menu-item`);
 
 /** The checks every Files screen must pass, in both themes. */
 async function checkScreen(page: Page, seen: Watch, info: TestInfo, name: string) {
@@ -155,10 +147,10 @@ test("the tree with a CSV shows only the data and passes every check", async ({
   await seeded(app);
   const seen = await watch(page, app.origin);
   await openApp(page, app, "#/files");
-  await openFile(page, ["data/"], "coupons.csv");
+  await openFile(page, "data/coupons.csv");
   await expect(item(page, "new-notes.txt")).toBeVisible();
   await expect(page.getByRole("table", { name: "Column summary" })).toHaveCount(0);
-  await expect(page.locator(".sheet-host .jss_worksheet")).toBeVisible();
+  await expect(page.getByRole("grid", { name: "coupons.csv" })).toBeVisible();
   await checkScreen(page, seen, info, "files-csv");
 });
 
@@ -166,7 +158,7 @@ test("an image tab passes every check", async ({ page, app }, info) => {
   await seeded(app);
   const seen = await watch(page, app.origin);
   await openApp(page, app, "#/files");
-  await openFile(page, ["figures/"], "setup.png");
+  await openFile(page, "figures/setup.png");
   await expect(viewer(page).getByRole("img", { name: "setup.png", exact: true })).toBeVisible();
   await checkScreen(page, seen, info, "files-image");
 });
@@ -238,35 +230,35 @@ test("the tree follows the WAI-ARIA keys: arrows, Home, End and Enter", async ({
   const focused = page.locator(":focus");
 
   // Only dirs carry aria-expanded; files carry none.
-  await expect(item(page, "data/")).toHaveAttribute("aria-expanded", "false");
-  await item(page, "data/").click();
+  await expect(item(page, "data")).toHaveAttribute("aria-expanded", "false");
+  await item(page, "data").click();
   await expect(item(page, "coupons.csv")).not.toHaveAttribute("aria-expanded", /.*/);
-  await item(page, "data/").click(); // collapse again
+  await item(page, "data").click(); // collapse again
 
-  await item(page, "bin/").focus();
-  await expect(focused).toHaveAccessibleName(named("bin/"));
+  await item(page, "bin").focus();
+  await expect(focused).toHaveAccessibleName(named("bin"));
   await page.keyboard.press("ArrowDown");
-  await expect(focused).toHaveAccessibleName(named("data/"));
+  await expect(focused).toHaveAccessibleName(named("data"));
   await page.keyboard.press("ArrowRight"); // expands
-  await expect(item(page, "data/")).toHaveAttribute("aria-expanded", "true");
-  await expect(focused).toHaveAccessibleName(named("data/"));
+  await expect(item(page, "data")).toHaveAttribute("aria-expanded", "true");
+  await expect(focused).toHaveAccessibleName(named("data"));
   await page.keyboard.press("ArrowRight"); // enters
-  await expect(focused).toHaveAccessibleName(named("raw/"));
+  await expect(focused).toHaveAccessibleName(named("raw"));
   await page.keyboard.press("ArrowDown");
   await expect(focused).toHaveAccessibleName(named("coupons.csv"));
   await page.keyboard.press("ArrowLeft"); // from a file: to the parent
-  await expect(focused).toHaveAccessibleName(named("data/"));
+  await expect(focused).toHaveAccessibleName(named("data"));
   await page.keyboard.press("ArrowLeft"); // collapses
-  await expect(item(page, "data/")).toHaveAttribute("aria-expanded", "false");
+  await expect(item(page, "data")).toHaveAttribute("aria-expanded", "false");
   // The last entry is the last folder of the fixture: the descriptor is in the hidden folder, which the tree never lists.
   await page.keyboard.press("End");
-  await expect(focused).toHaveAccessibleName(named("papers/"));
+  await expect(focused).toHaveAccessibleName(named("papers"));
   await page.keyboard.press("Home");
   // Home lands on the first entry, whatever the fixture adds; then step to bin/.
   await expect(tree(page).getByRole("treeitem").first()).toBeFocused();
-  await item(page, "bin/").focus();
+  await item(page, "bin").focus();
   await page.keyboard.press("Enter"); // a dir: toggles
-  await expect(item(page, "bin/")).toHaveAttribute("aria-expanded", "true");
+  await expect(item(page, "bin")).toHaveAttribute("aria-expanded", "true");
   await expect(item(page, "blob.bin")).toBeVisible(); // the dir is read before its children show
   await page.keyboard.press("ArrowDown");
   await expect(focused).toHaveAccessibleName(named("blob.bin"));
@@ -282,7 +274,7 @@ test("the application's folder, with the project's notes in it, is not in the Fi
   const dir = app.fixture.projectDir;
   expect(existsSync(layoutPath(dir, "notes", "reading-okonkwo.md")), "the fixture note is in the application's folder").toBe(true);
   await openApp(page, app, "#/files");
-  await expect(item(page, "notes/")).toBeVisible(); // the person's own folder of that name is theirs
+  await expect(item(page, "notes")).toBeVisible(); // the person's own folder of that name is theirs
   await expect(item(page, ".kinquiria")).toHaveCount(0);
   await expect(item(page, "reading-okonkwo")).toHaveCount(0);
 });
@@ -291,20 +283,19 @@ test("each kind of file opens in its own viewer", async ({ page, app }) => {
   await seeded(app);
   await openApp(page, app, "#/files");
 
-  await openFile(page, ["notes/"], "readme.md");
+  await openFile(page, "notes/readme.md");
   const panel = viewer(page).getByRole("tabpanel");
   await expect(panel).toContainText("First version.");
-  await expect(panel).not.toContainText("This file is longer"); // not truncated
+  await expect(panel.getByRole("textbox", { name: "readme.md as a page" })).toBeVisible();
 
-  await openFile(page, ["data/"], "coupons.csv");
-  await expect(
-    viewer(page).getByRole("group", { name: /^coupons\.csv, rows 1 to 6 of 6$/ }),
-  ).toBeVisible();
+  await openFile(page, "data/coupons.csv");
+  await expect(panel.getByRole("grid", { name: "coupons.csv" })).toBeVisible();
+  await expect(viewer(page).locator(".viewer-foot")).toHaveText("6 rows");
 
-  await openFile(page, ["figures/"], "setup.png");
+  await openFile(page, "figures/setup.png");
   const png = viewer(page).getByRole("img", { name: "setup.png", exact: true });
   await expect(png).toHaveAttribute("src", /^data:image\/png;base64,/);
-  await openFile(page, [], "curve.svg");
+  await openFile(page, "figures/curve.svg");
   await expect(viewer(page).getByRole("img", { name: "curve.svg", exact: true })).toHaveAttribute(
     "src",
     /^data:image\/svg\+xml/,
@@ -312,111 +303,121 @@ test("each kind of file opens in its own viewer", async ({ page, app }) => {
   // SVG never goes inline: none of the file's own <svg> is in the page.
   await expect(viewer(page).locator('svg[viewBox="0 0 10 10"]')).toHaveCount(0);
 
-  await openFile(page, ["papers/"], "new-a.pdf");
-  await expect(panel).toContainText("PDF");
-  await expect(panel).toContainText("Open in reader — not yet available");
-  await expect(panel.getByRole("button", { name: /Open in reader/ })).toBeDisabled();
+  // The fixture's PDF is not a real one: the viewer says so, and the reader is one click away.
+  await openFile(page, "papers/new-a.pdf");
+  await expect(viewer(page).getByRole("button", { name: "Open in the reader" })).toBeVisible();
 
-  await openFile(page, ["bin/"], "blob.bin");
-  await expect(panel).toContainText("8 B");
-  await expect(panel.getByRole("button", { name: /^(?!Copy path|Open in system application)/ })).toHaveCount(0);
+  await openFile(page, "bin/blob.bin");
+  await expect(panel.getByRole("heading", { name: "This file has no viewer" })).toBeVisible();
+  await expect(panel).toContainText("blob.bin, 8 B. The application of your system may open it.");
   await expect(panel.getByRole("img")).toHaveCount(0);
 });
 
-test("a text up to the 2 MB edit limit opens editable; above it, read-only with the reason", async ({ page, app }) => {
+test("a text up to the 2 MB edit limit opens editable; above it, read only with the reason", async ({ page, app }) => {
   await seeded(app);
   writeFileSync(join(app.fixture.projectDir, "notes/long.txt"), `${"x".repeat(100)}\n`.repeat(6_000));
   writeFileSync(join(app.fixture.projectDir, "notes/huge.txt"), `${"y".repeat(100)}\n`.repeat(25_000));
   await openApp(page, app, "#/files");
-  await item(page, "notes/").click();
-  await item(page, "long.txt").click();
+  const reason = viewer(page).getByRole("status").filter({ hasText: "Read only." });
+  await openFile(page, "notes/long.txt");
   await expect(viewer(page).getByRole("textbox", { name: "long.txt", exact: true })).toBeAttached();
-  await expect(viewer(page).getByRole("status").filter({ hasText: "Read-only" })).toHaveCount(0);
-  await item(page, "huge.txt").click();
-  await expect(viewer(page).getByRole("textbox", { name: "huge.txt, read-only" })).toBeAttached();
-  await expect(viewer(page).getByRole("status").filter({ hasText: "Read-only: too large to edit" })).toBeVisible();
+  await expect(reason).toHaveCount(0);
+  await openFile(page, "notes/huge.txt");
+  await expect(viewer(page).getByRole("textbox", { name: "huge.txt, read only" })).toBeAttached();
+  await expect(reason).toContainText("Files over 2 MB open for reading. You can search and copy.");
 });
 
-test("the CSV table shows only the data: no summary rows, no filter row", async ({ page, app }) => {
+test("the facts of the open file are in Details, and the status bar says one thing", async ({ page, app }) => {
   await seeded(app);
   await openApp(page, app, "#/files");
-  await openFile(page, ["data/"], "coupons.csv");
-  await expect(viewer(page)).toContainText("Rows 1–6 of 6");
-
-  // The summary (spread, type, missing, min, max) is gone, and nothing of it is left in the page.
-  await expect(viewer(page).getByRole("table", { name: "Column summary" })).toHaveCount(0);
-  for (const name of ["spread", "type", "missing", "min", "max"])
-    await expect(viewer(page).getByRole("rowheader", { name, exact: true })).toHaveCount(0);
-  await expect(viewer(page).locator(".summary, .sum-strip, .spark")).toHaveCount(0);
-  await expect(page.getByText("column summary", { exact: false })).toHaveCount(0);
-
-  // The grid's filter row takes no room under the heads.
-  const filterCell = viewer(page).locator(".sheet-host td.jss_column_filter").first();
-  expect((await filterCell.boundingBox())?.height ?? 0).toBeLessThan(1);
-
-  // The missing cell is empty in the grid, and the heads are the file's.
-  await expect(viewer(page).locator('.sheet-host tbody td[data-x="2"][data-y="2"]')).toHaveText("");
-  await expect(viewer(page).locator(".sheet-host thead tr:first-child td[data-x]")).toHaveText(["sample", "batch", "stress_mpa", "cycles"]);
-});
-
-test("Find in table keeps the rows that match and counts them", async ({ page, app }) => {
-  await seeded(app);
-  await openApp(page, app, "#/files");
-  await openFile(page, ["data/"], "coupons.csv");
-  const find = viewer(page).getByRole("searchbox", { name: "Find in table" });
-  await find.fill("b2");
-  await expect(viewer(page)).toContainText("2 of 6 rows match");
-  await expect(viewer(page).locator(".sheet-host tbody tr:visible")).toHaveCount(2);
-  await find.fill("");
-  await expect(viewer(page).locator(".sheet-host tbody tr:visible")).toHaveCount(6);
-});
-
-test("the controls the mockup draws are there, and those without a method say so", async ({
-  page,
-  app,
-}) => {
-  await seeded(app);
-  await openApp(page, app, "#/files");
-  await openFile(page, ["data/"], "coupons.csv");
-  const panel = page.getByRole("complementary", { name: "Files side panel" });
-  // New file and New folder have their methods now (files-create.spec.ts).
-  await expect(panel.getByRole("button", { name: "New file" })).not.toHaveAttribute("aria-disabled", "true");
-  await expect(panel.getByRole("button", { name: "New folder" })).not.toHaveAttribute("aria-disabled", "true");
-  await expect(panel.getByRole("button", { name: "Refresh" })).not.toHaveAttribute("aria-disabled", "true");
-  await expect(viewer(page).getByRole("button", { name: "Open in notebook" })).toHaveAttribute(
-    "title",
-    /not yet available/,
-  );
-
-  // Copy path copies the project path of the open file.
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await viewer(page).getByRole("button", { name: "Copy path" }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("data/coupons.csv");
-
-  // The dock: Agent, Review and Claim; the agent has no proposal on a data file yet.
+  await openFile(page, "data/coupons.csv");
   const dock = page.getByRole("complementary", { name: "Dock" });
-  await expect(dock.getByRole("tab")).toHaveText(["Agent", "Review", "Claim"]);
-  await expect(dock.getByRole("heading", { level: 2, name: "Check coupons.csv" })).toBeVisible();
-  for (const name of ["Accept", "Reject", "Discuss", "Send message"])
-    await expect(dock.getByRole("button", { name })).toHaveAttribute("title", /not yet available/);
-  await dock.getByRole("tab", { name: "Review" }).click();
-  await expect(dock).toContainText("Review: not yet available");
+  await expect(dock.getByRole("tab")).toHaveText(["Agent", "Details"]);
+  await expect(dock.getByRole("heading", { name: "coupons.csv" })).toBeVisible();
+  await expect(dock.locator("dt")).toHaveText(["Place", "Size", "Text", "Changed", "Empty cells"]);
+  await expect(dock).toContainText("data/coupons.csv");
+  await expect(dock).toContainText("6 rows, 4 columns");
+  await expect(dock).toContainText("UTF-8, comma, LF");
+  await expect(dock).toContainText("1, shown as NA");
+  await expect(page.getByRole("contentinfo", { name: "Status bar" })).toContainText("6 × 4 · CSV");
+  await dock.getByRole("tab", { name: "Agent" }).click();
+  await expect(dock).toContainText("Ask about this file, or ask for a change. Changes come back as suggestions.");
+});
 
-  // The status bar says what the open file is.
-  const bar = page.getByRole("contentinfo", { name: "Status bar" });
-  await expect(bar.getByRole("button", { name: "6 × 4" })).toBeVisible();
-  await expect(bar.getByRole("button", { name: "UTF-8" })).toBeVisible();
-  await expect(bar.getByRole("button", { name: "CSV" })).toBeVisible();
-  await expect(bar.getByRole("button", { name: /^\d+ changed$/ })).toBeVisible();
+test("a file with only one thing to do has it in its menu: open as text and back, and a rule that is kept for its kind", async ({ page, app }) => {
+  await seeded(app);
+  await openApp(page, app, "#/files");
+  await openFile(page, "data/coupons.csv");
+  await item(page, "coupons.csv").click({ button: "right" });
+  await choose(page, "Open as", "Text");
+  await expect(viewer(page).getByRole("textbox", { name: "coupons.csv", exact: true })).toBeAttached();
+  await fileTab(page, "coupons.csv").click({ button: "right" });
+  await choose(page, "Open as", "Always open .csv files as…");
+  const ask = page.getByRole("dialog", { name: "Always open .csv files as" });
+  await expect(ask).toContainText("For every file of this kind in this project.");
+  await expect(ask.getByRole("radio")).toHaveCount(2);
+  await ask.getByRole("radio", { name: /^Text/ }).check();
+  await ask.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(ask).toHaveCount(0);
+  expect(await app.call("project.viewers.get", {})).toMatchObject({ viewers: { "*.csv": "text" } });
+  // Another file of the same kind opens by the rule.
+  writeFileSync(join(app.fixture.projectDir, "data/other.csv"), CSV);
+  await expect(item(page, "other.csv")).toBeVisible({ timeout: 10_000 });
+  await openFile(page, "data/other.csv");
+  await expect(viewer(page).getByRole("textbox", { name: "other.csv", exact: true })).toBeAttached();
+});
+
+test("Only changed files shows what git says changed, folders and all; hidden files show on request", async ({ page, app }) => {
+  await seeded(app);
+  writeFileSync(join(app.fixture.projectDir, ".hidden-note"), "x\n");
+  await openApp(page, app, "#/files");
+  await expect(item(page, "bin")).toBeVisible();
+  const more = page.getByRole("button", { name: "More for files" });
+  await more.click();
+  await choose(page, "Only changed files");
+  await expect(item(page, "bin")).toHaveCount(0);
+  await expect(item(page, "readme.md")).toBeVisible();
+  await expect(item(page, "new-notes.txt")).toBeVisible();
+  await more.click();
+  await choose(page, "Only changed files");
+  await expect(item(page, "bin")).toBeVisible();
+  await expect(item(page, ".hidden-note")).toHaveCount(0);
+  await more.click();
+  await choose(page, "Hidden and generated files");
+  await expect(item(page, ".hidden-note")).toBeVisible();
+  await more.click();
+  await choose(page, "Fold all folders");
+  await expect(item(page, "readme.md")).toHaveCount(0);
+});
+
+test("Search in files finds a text, with its options, and opens the file on the line", async ({ page, app }) => {
+  await seeded(app);
+  mkdirSync(join(app.fixture.projectDir, "data"), { recursive: true });
+  writeFileSync(join(app.fixture.projectDir, "data/log.txt"), "one\ntwo Resin\nthree resinous\n");
+  await openApp(page, app, "#/files");
+  await page.keyboard.press("Control+Shift+f");
+  const box = page.getByRole("searchbox", { name: "Search in files" });
+  await expect(box).toBeFocused();
+  await box.fill("resin");
+  const panel = page.getByRole("complementary", { name: "Files side panel" });
+  await expect(panel).toContainText("2 matches in 1 file");
+  await panel.getByRole("button", { name: "Search options" }).click();
+  await choose(page, "Match case");
+  await expect(panel).toContainText("1 match in 1 file");
+  await panel.locator(".fx-hit").first().click();
+  await expect(viewer(page).getByRole("textbox", { name: "log.txt", exact: true })).toBeAttached();
+  await expect(page.getByRole("contentinfo", { name: "Status bar" })).toContainText("Ln 3, Col");
+  await panel.getByRole("button", { name: "Back to the files" }).click();
+  await expect(tree(page)).toBeVisible();
 });
 
 test("modified and new files carry an icon and a name, not only colour", async ({ page, app }) => {
   await seeded(app);
   await openApp(page, app, "#/files");
-  await item(page, "notes/").click();
-  await item(page, "data/").click();
-  await expect(item(page, "readme.md").getByRole("img", { name: "modified" })).toBeVisible();
-  await expect(item(page, "new-notes.txt").getByRole("img", { name: "new" })).toBeVisible();
+  await item(page, "notes").click();
+  await item(page, "data").click();
+  await expect(item(page, "readme.md").getByRole("img", { name: "Changed since the last snapshot" })).toBeVisible();
+  await expect(item(page, "new-notes.txt").getByRole("img", { name: "New, not yet in a snapshot" })).toBeVisible();
   await expect(item(page, "coupons.csv").getByRole("img")).toHaveCount(0);
   // Shape tells them apart too: a filled dot and a ring.
   const shapes = await page.evaluate(() => ({
@@ -429,43 +430,64 @@ test("modified and new files carry an icon and a name, not only colour", async (
 test("a project with no VCS shows no markers and no error", async ({ page, app }) => {
   await seeded(app, { git: false });
   await openApp(page, app, "#/files");
-  await item(page, "notes/").click();
+  await item(page, "notes").click();
   await expect(item(page, "readme.md")).toBeVisible();
   await expect(tree(page).getByRole("img")).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByText("Modified", { exact: true })).toHaveCount(0);
 });
 
-test("tabs roll their tabindex, close with their mark, and close with Ctrl+W", async ({
-  page,
-  app,
-}) => {
+test("tabs roll their tabindex, close with their mark, with the middle button and with Ctrl+W", async ({ page, app }) => {
   await seeded(app);
   await openApp(page, app, "#/files");
-  await openFile(page, ["notes/"], "readme.md");
-  await openFile(page, ["data/"], "coupons.csv");
-  await openFile(page, ["figures/"], "setup.png");
+  await openFiles(page, "notes/readme.md", "data/coupons.csv", "figures/setup.png", "figures/curve.svg");
 
   const tabs = viewer(page).getByRole("tablist", { name: "Open files" });
-  await expect(tabs.getByRole("tab")).toHaveCount(3);
+  await expect(tabs.getByRole("tab")).toHaveCount(4);
   await expect(tabs.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
-  await tabs.getByRole("tab", { name: "setup.png" }).focus();
+  await fileTab(page, "curve.svg").focus();
   await page.keyboard.press("ArrowLeft");
-  await expect(tabs.getByRole("tab", { name: "coupons.csv", selected: true })).toBeFocused();
+  await expect(fileTab(page, "setup.png")).toBeFocused();
   await page.keyboard.press("Home");
-  await expect(tabs.getByRole("tab", { name: "readme.md", selected: true })).toBeFocused();
+  await expect(fileTab(page, "readme.md")).toBeFocused();
+  await expect(fileTab(page, "readme.md")).toHaveAttribute("aria-selected", "true");
 
   await page.keyboard.press("Control+w");
+  await expect(tabs.getByRole("tab")).toHaveCount(3);
+  await fileTab(page, "curve.svg").click({ button: "middle" });
   await expect(tabs.getByRole("tab")).toHaveCount(2);
-  await expect(tabs.getByRole("tab", { name: "readme.md" })).toHaveCount(0);
 
-  await tabs.getByRole("tab", { name: "setup.png" }).locator(".tab-close").click(); // the pointer mark
+  // Only the tab being read has the mark that closes it; it is named inside its tab.
+  await fileTab(page, "setup.png").click();
+  await expect(tabs.locator(".tab-close")).toHaveCount(1);
+  await tabs.getByRole("img", { name: "Close setup.png" }).click();
   await expect(tabs.getByRole("tab")).toHaveCount(1);
-  await expect(tabs.getByRole("tab", { name: "coupons.csv", selected: true })).toBeVisible();
-
-  await tabs.getByRole("tab", { name: "coupons.csv" }).getByRole("img", { name: "Close coupons.csv" }).click(); // the mark is named inside its tab
-  await expect(tabs.getByRole("tab")).toHaveCount(0);
+  await tabs.getByRole("img", { name: "Close coupons.csv" }).click();
+  await expect(tabs).toHaveCount(0);
   await expect(viewer(page)).toContainText("Open a file from the tree");
+});
+
+test("the menu of a tab closes the others and the ones to its right, and shows the file in the tree", async ({ page, app }) => {
+  await seeded(app);
+  await openApp(page, app, "#/files");
+  await openFiles(page, "notes/readme.md", "data/coupons.csv", "figures/setup.png", "figures/curve.svg");
+  const tabs = viewer(page).getByRole("tablist", { name: "Open files" }).getByRole("tab");
+  await fileTab(page, "setup.png").click({ button: "right" });
+  await expect(rowsOf(page)).toHaveText(["CloseCtrl+W", "Close the others", "Close to the right", "Open in", "Open as", "Show in the tree", "Copy pathCtrl+Alt+C"].filter((row) => row !== "Open as"));
+  await choose(page, "Close to the right");
+  await expect(tabs).toHaveCount(3);
+  await item(page, "figures").click();
+  await expect(item(page, "setup.png")).toHaveCount(0);
+  await fileTab(page, "setup.png").click({ button: "right" });
+  await choose(page, "Show in the tree");
+  await expect(item(page, "setup.png")).toBeFocused();
+  await fileTab(page, "setup.png").click({ button: "right" });
+  await choose(page, "Close the others");
+  await expect(tabs).toHaveCount(1);
+  await fileTab(page, "setup.png").click({ button: "right" });
+  const others = rowsOf(page).filter({ hasText: "Close the others" });
+  await expect(others).toHaveAttribute("aria-disabled", "true");
+  await expect(others).toHaveAttribute("title", "No other file is open.");
 });
 
 test("a file written during the test appears through files.changed, and open tabs refresh", async ({
@@ -474,7 +496,7 @@ test("a file written during the test appears through files.changed, and open tab
 }) => {
   await seeded(app);
   await openApp(page, app, "#/files");
-  await openFile(page, ["notes/"], "readme.md");
+  await openFile(page, "notes/readme.md");
   await expect(viewer(page).getByRole("tabpanel")).toContainText("Second line.");
 
   writeFileSync(join(app.fixture.projectDir, "notes/added-later.md"), "added later\n");
@@ -496,55 +518,53 @@ test("a folder opens its menu from Shift+F10, the Menu key and a right-click", a
 }) => {
   await seeded(app);
   await openApp(page, app, "#/files");
-  const menu = page.getByRole("menu", { name: "File tree, folder" });
+  const menu = page.locator(".fx-menu");
 
-  await item(page, "data/").focus();
+  await item(page, "data").focus();
   await page.keyboard.press("Shift+F10");
-  await expect(menu).toBeVisible();
-  await expect(menu.getByRole("menuitem")).toHaveText([
-    "OpenEnter",
-    "Reveal in file manager",
-    "Copy pathCtrl+Alt+C",
+  await expect(menu).toHaveAccessibleName("data/");
+  await expect(rowsOf(page)).toHaveText([
     "New file…",
     "New folder…",
-    "Rename…F2",
     "Import PDFs into library…",
+    "Rename…F2",
+    "Copy pathCtrl+Alt+C",
+    "Show in the file manager",
     "Delete…Del",
   ]);
-  await expect(menu.getByRole("menuitem").first()).toBeFocused();
-  // A row that is not built is still reached by the arrows, so that its reason can be read.
-  await page.keyboard.press("ArrowDown");
-  await expect(menu.getByRole("menuitem", { name: "Reveal in file manager" })).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(menu.getByRole("menuitem", { name: "Copy path" })).toBeFocused();
+  await expect(rowsOf(page).first()).toBeFocused();
+  // A row that cannot work here is still reached by the arrows, so that its reason can be read.
+  for (let n = 0; n < 5; n++) await page.keyboard.press("ArrowDown");
+  const show = rowsOf(page).filter({ hasText: "Show in the file manager" });
+  await expect(show).toBeFocused();
+  await expect(show).toHaveAttribute("title", "Only the desktop application can do this.");
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
-  await expect(item(page, "data/")).toBeFocused();
+  await expect(item(page, "data")).toBeFocused();
 
   await page.keyboard.press("ContextMenu");
   await expect(menu).toBeVisible();
   await page.keyboard.press("Escape");
 
-  await item(page, "data/").click({ button: "right" });
+  await item(page, "data").click({ button: "right" });
   await expect(menu).toBeVisible();
   await page.mouse.click(700, 500); // outside
   await expect(menu).toBeHidden();
 
   // A file has its own menu, with no import.
-  await item(page, "notes/").click();
+  await item(page, "notes").click();
   await item(page, "readme.md").focus();
   await page.keyboard.press("Shift+F10");
-  await expect(page.getByRole("menu", { name: "File tree, file" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: /^Import PDFs/ })).toHaveCount(0);
+  await expect(rowsOf(page)).toHaveText(["Open in", "Open as", "Rename…F2", "Duplicate", "Copy or show", "Ask the agent", "Delete…Del"]);
 });
 
 test("the folder menu copies the path", async ({ page, app }) => {
   await seeded(app);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await openApp(page, app, "#/files");
-  await item(page, "data/").click();
-  await item(page, "raw/").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Copy path" }).click();
+  await item(page, "data").click();
+  await item(page, "raw").click({ button: "right" });
+  await choose(page, "Copy path");
   await expect(page.getByRole("menu")).toBeHidden();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("data/raw");
 });
@@ -555,8 +575,8 @@ test("Import PDFs into library… lands on the import screen with the folder fil
 }) => {
   await seeded(app);
   await openApp(page, app, "#/files");
-  await item(page, "papers/").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Import PDFs into library…" }).click();
+  await item(page, "papers").click({ button: "right" });
+  await choose(page, "Import PDFs into library…");
   await expect(page).toHaveURL(/#\/library\/import$/);
   await expect(page.getByRole("heading", { name: "Import a folder of PDFs" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Folder" })).toHaveValue("papers");

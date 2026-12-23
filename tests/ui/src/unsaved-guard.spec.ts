@@ -185,11 +185,11 @@ test("a text file unsaved: going to another view by a rail link does not make th
     expect(await alive(app)).toBe(1);
     await ask(page).getByRole("button", { name: "Cancel" }).click();
     expect(readFileSync(join(projectDir, "notes.txt"), "utf8")).toBe("notes line\n");
-    // Don't save lets the window go, and writes nothing.
+    // Don’t save lets the window go, and writes nothing.
     await closeWindow(app);
     const ended = app.waitForEvent("close");
     // The window goes while the click is still being reported: that is the answer working.
-    await ask(page).getByRole("button", { name: "Don't save" }).click().catch(() => undefined);
+    await ask(page).getByRole("button", { name: "Don’t save" }).click().catch(() => undefined);
     await ended;
     expect(readFileSync(join(projectDir, "notes.txt"), "utf8")).toBe("notes line\n");
   });
@@ -289,9 +289,9 @@ test("a text file, a notebook and a map unsaved together are one question that l
 
     await switchProject(page);
     const dialog = ask(page);
-    await expect(dialog).toHaveAccessibleName("3 files have unsaved changes");
+    await expect(dialog).toHaveAccessibleName("3 files have changes that are not saved");
     await expect(dialog.getByRole("list", { name: "Files with unsaved changes" }).getByRole("listitem")).toHaveText(["notes.txt", NOTEBOOK, MAP]);
-    await expect(dialog.getByRole("button")).toHaveText(["", "Don't save", "Cancel", "Save all"]);
+    await expect(dialog.getByRole("button")).toHaveText(["", "Don’t save", "Cancel", "Save all"]);
     await dialog.getByRole("button", { name: "Cancel" }).click();
 
     // A save that fails in one of them: the question stays, names that one, and nothing is dropped.

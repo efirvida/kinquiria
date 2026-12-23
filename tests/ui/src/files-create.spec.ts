@@ -1,10 +1,16 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { choose, fileTab, treeRow } from "./files-parity.ts";
 import { openApp, test } from "./library-app.ts";
 
-const tree = (page: Page) => page.getByRole("tree", { name: "Project files" });
-const row = (page: Page, name: RegExp) => tree(page).getByRole("treeitem", { name });
+const row = treeRow;
+/** "New" in the head of the side panel, and one of its rows. */
+const start = async (page: Page, what: "New file…" | "New folder…") => {
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await choose(page, what);
+};
+const field = (page: Page) => page.locator(".fx-name input");
 
 test("New file: the row opens under the chosen folder, Enter creates it and it opens in its viewer", async ({
   page,
@@ -14,17 +20,17 @@ test("New file: the row opens under the chosen folder, Enter creates it and it o
   mkdirSync(join(dir, "data"), { recursive: true });
   writeFileSync(join(dir, "data/coupons.csv"), "a,b\n1,2\n");
   await openApp(page, app, "#/files");
-  await row(page, /^data\//).click();
-  await expect(row(page, /^coupons\.csv/)).toBeVisible();
+  await row(page, "data").click();
+  await expect(row(page, "coupons.csv")).toBeVisible();
 
-  await page.getByRole("button", { name: "New file" }).click();
-  const input = page.getByRole("textbox", { name: "New file name" });
+  await start(page, "New file…");
+  const input = field(page);
   await expect(input).toBeFocused();
   await input.fill("notes.md");
   await input.press("Enter");
 
-  await expect(row(page, /^notes\.md/)).toBeVisible();
-  await expect(page.getByRole("tab", { name: /^notes\.md/ })).toHaveAttribute(
+  await expect(row(page, "notes.md")).toBeVisible();
+  await expect(fileTab(page, "notes.md")).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -37,10 +43,10 @@ test("New file at the root, with an extension no viewer knows, opens as text", a
   app,
 }) => {
   await openApp(page, app, "#/files");
-  await page.getByRole("button", { name: "New file" }).click();
-  await page.getByRole("textbox", { name: "New file name" }).fill("run.xyz");
+  await start(page, "New file…");
+  await field(page).fill("run.xyz");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("tab", { name: /^run\.xyz/ })).toHaveAttribute(
+  await expect(fileTab(page, "run.xyz")).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -54,18 +60,18 @@ test("New folder: nested names make every folder, which opens selected; Esc canc
 }) => {
   const dir = app.fixture.projectDir;
   await openApp(page, app, "#/files");
-  await page.getByRole("button", { name: "New folder" }).click();
-  const input = page.getByRole("textbox", { name: "New folder name" });
+  await start(page, "New folder…");
+  const input = field(page);
   await input.fill("analysis/figs");
   await input.press("Enter");
   expect(statSync(join(dir, "analysis/figs")).isDirectory()).toBe(true);
-  await expect(row(page, /^figs\//)).toHaveAttribute("aria-selected", "true");
-  await expect(row(page, /^figs\//)).toHaveAttribute("aria-expanded", "true");
-  await expect(row(page, /^analysis\//)).toHaveAttribute("aria-expanded", "true");
+  await expect(row(page, "figs")).toHaveAttribute("aria-selected", "true");
+  await expect(row(page, "figs")).toHaveAttribute("aria-expanded", "true");
+  await expect(row(page, "analysis")).toHaveAttribute("aria-expanded", "true");
 
   // Esc cancels: nothing is created.
-  await page.getByRole("button", { name: "New folder" }).click();
-  const again = page.getByRole("textbox", { name: "New folder name" });
+  await start(page, "New folder…");
+  const again = field(page);
   await again.fill("never");
   await again.press("Escape");
   await expect(again).toHaveCount(0);
@@ -80,9 +86,9 @@ test("an existing name, a name outside the project and .git are refused in words
   mkdirSync(join(dir, "data"), { recursive: true });
   writeFileSync(join(dir, "data/coupons.csv"), "keep\n");
   await openApp(page, app, "#/files");
-  await row(page, /^data\//).click();
-  await page.getByRole("button", { name: "New file" }).click();
-  const input = page.getByRole("textbox", { name: "New file name" });
+  await row(page, "data").click();
+  await start(page, "New file…");
+  const input = field(page);
   await input.fill("coupons.csv");
   await input.press("Enter");
   await expect(page.getByRole("alert").filter({ hasText: "already exists in data/" })).toBeVisible();
@@ -93,7 +99,7 @@ test("an existing name, a name outside the project and .git are refused in words
   for (const [typed, reason] of [
     ["../out.txt", "cannot contain"],
     ["/etc/x", "absolute path"],
-    ["", "Type a name"],
+    ["", "Write a name"],
   ] as const) {
     await input.fill(typed);
     await input.press("Enter");
@@ -101,8 +107,8 @@ test("an existing name, a name outside the project and .git are refused in words
   }
   await input.press("Escape");
 
-  await page.getByRole("button", { name: "New folder" }).click();
-  const folder = page.getByRole("textbox", { name: "New folder name" });
+  await start(page, "New folder…");
+  const folder = field(page);
   await folder.fill("a/.git");
   await folder.press("Enter");
   await expect(page.getByRole("alert").filter({ hasText: ".git" })).toBeVisible();
@@ -114,11 +120,11 @@ test("the folder's context menu has New file… and New folder…", async ({ pag
   const dir = app.fixture.projectDir;
   mkdirSync(join(dir, "data"), { recursive: true });
   await openApp(page, app, "#/files");
-  await row(page, /^data\//).click({ button: "right" });
-  await page.getByRole("menuitem", { name: "New folder…" }).click();
-  const input = page.getByRole("textbox", { name: "New folder name" });
+  await row(page, "data").click({ button: "right" });
+  await choose(page, "New folder…");
+  const input = field(page);
   await input.fill("raw");
   await input.press("Enter");
   expect(statSync(join(dir, "data/raw")).isDirectory()).toBe(true);
-  await expect(row(page, /^raw\//)).toHaveAttribute("aria-selected", "true");
+  await expect(row(page, "raw")).toHaveAttribute("aria-selected", "true");
 });

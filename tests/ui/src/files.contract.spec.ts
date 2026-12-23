@@ -42,12 +42,12 @@ test("every request the Files view makes honours the protocol, and none names an
   // A walk of the view: expand, open each kind, change a file, close a tab.
   await openApp(page, app, "#/files");
   const tree = page.getByRole("tree", { name: "Project files" });
-  await tree.getByRole("treeitem", { name: "data/" }).click();
+  await tree.getByRole("treeitem", { name: /^data( |$)/ }).click();
   for (const name of ["t.csv", "t.txt", "t.bin"]) {
     await tree.getByRole("treeitem", { name: new RegExp(`^${name.replace(".", "\\.")}`) }).click();
-    await expect(page.getByRole("tab", { name, selected: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: new RegExp(`^${name}`), selected: true })).toBeVisible();
   }
-  await tree.getByRole("treeitem", { name: "figures/" }).click();
+  await tree.getByRole("treeitem", { name: /^figures( |$)/ }).click();
   await tree.getByRole("treeitem", { name: /^t\.svg/ }).click();
   await expect(page.getByRole("img", { name: "t.svg" })).toBeVisible();
   writeFileSync(join(dir, "data/later.txt"), "later\n");

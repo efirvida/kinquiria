@@ -33,7 +33,7 @@ test("files in folders of any name are listed by their views, without configurat
   expect(listed.files.map((file) => file.path)).toContain("text/paper/main.tex");
 
   await openApp(page, app, "#/files");
-  await tree(page, "Project files").getByRole("treeitem", { name: /^raw\// }).click();
+  await tree(page, "Project files").getByRole("treeitem", { name: /^raw/ }).click();
   await expect(tree(page, "Project files").getByRole("treeitem", { name: /^obs\.csv/ })).toBeVisible();
   if (process.env.BT_OUT) await page.screenshot({ path: join(process.env.BT_OUT, `files-${info.project.name}.png`) });
 });
