@@ -12,11 +12,15 @@ const ADAPTIVE = "Adaptive mesh refinement for wave propagation"; // thesis, key
 const grid = (page: Page) => page.getByRole("grid", { name: /^References in/ });
 const dock = (page: Page) => page.getByRole("complementary", { name: "Dock", exact: true });
 const thesisRow = (page: Page, title: string) => grid(page).locator('tr[data-ref^="thesis:"]').filter({ hasText: title });
+async function edit(page: Page) {
+  await dock(page).getByRole("button", { name: "More for this reference" }).click();
+  await page.getByRole("menuitem", { name: /^Edit metadata…/ }).click();
+}
 type Rpc = { call(method: string, params: object): Promise<unknown> };
 const documentsOf = async (app: Rpc, form: string) =>
   ((await app.call("keywords.documents", { libraryId: "thesis", normalForms: [form] })) as { documents: { qualifiedRef: string; title: string; origin: string }[] }).documents;
 
-test("manual keywords, typed or attached, list their references in the Keywords dock and count in bibliometrics", async ({ page, app }, info) => {
+test("manual keywords, typed or attached, list their references in the Keywords dock and count in bibliometrics", async ({ page, app }) => {
   const heldBefore = await documentsOf(app, "meshe");
   expect(heldBefore.length).toBeGreaterThan(0);
   expect(heldBefore.every((doc) => doc.origin === "declared")).toBe(true);
@@ -24,14 +28,13 @@ test("manual keywords, typed or attached, list their references in the Keywords 
   await openApp(page, app);
   const row = thesisRow(page, NO_KEYWORDS);
   await row.click();
-  await row.press("Enter");
-  await dock(page).getByRole("button", { name: "Edit metadata", exact: true }).click();
+  await edit(page);
   const dialog = page.getByRole("dialog", { name: "Edit metadata", exact: true });
   const field = dialog.getByRole("combobox", { name: "Keywords", exact: true });
   await field.fill("meshes"); // held by another reference: attached
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await dock(page).getByRole("button", { name: "Edit metadata", exact: true }).click();
+  await edit(page);
   await field.fill("weld seam"); // brand new
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -52,7 +55,6 @@ test("manual keywords, typed or attached, list their references in the Keywords 
     await expect(documents).toContainText(title);
     if (label === "meshes") await expect(documents).toContainText(ADAPTIVE);
   }
-  await page.screenshot({ path: info.outputPath("app-manual-keyword-dock.png") });
 
   // Bibliometrics: the keyword table counts them (one library, the thesis).
   const tables = (await app.call("library.bibliometrics", { libraryId: "thesis" })) as { byKeyword: { rows: { key: string; count: number }[] } };
@@ -60,6 +62,6 @@ test("manual keywords, typed or attached, list their references in the Keywords 
   expect(counts.get("weld seam")).toBe(1);
   expect(counts.get("meshe")).toBe(attached.length);
   await page.goto(`${app.origin}/index.html#/library/bibliometrics`);
-  await expect(page.locator("#scope-note")).toContainText("selected works");
+  await expect(page.locator("#scope-note")).toContainText("works from");
   await expect(page.getByText(/weld seam/i).first()).toBeVisible();
 });

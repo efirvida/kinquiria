@@ -191,6 +191,18 @@ async function start(): Promise<void> {
     return true;
   });
 
+  // The folder of a library, shown in the file manager: it is only revealed there, never opened or run.
+  ipcMain.handle("shell.showFolder", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const path = (params as { path?: unknown } | undefined)?.path;
+    const { isAbsolute } = await import("node:path");
+    if (typeof path !== "string" || !isAbsolute(path)) return false;
+    const { stat } = await import("node:fs/promises");
+    if (!(await stat(path).catch(() => undefined))?.isDirectory()) return false;
+    shell.showItemInFolder(path);
+    return true;
+  });
+
   /** The absolute path of a project path that exists inside the project, or undefined (never a link out of it). */
   const insideProject = async (params: unknown): Promise<string | undefined> => {
     const path = (params as { path?: unknown } | undefined)?.path;

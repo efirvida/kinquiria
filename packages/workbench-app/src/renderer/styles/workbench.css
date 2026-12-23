@@ -10,21 +10,8 @@ a.btn { text-decoration: none; }
 /* The main area's panel fills what the tab bar leaves. */
 .tab-fill { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .tab-fill > .mgr, .tab-fill > .imp { flex: 1; }
-
-/* Table columns, in place of the mockups' inline widths (the page's CSP allows none). */
-.col-author { width: 112px; }
-.col-year { width: 56px; }
-.col-library { width: 124px; }
-.col-pdf { width: 92px; }
-.col-search { width: 120px; }
-.col-name { width: 112px; }
-.col-count { width: 72px; }
-.col-state { width: 92px; }
-.col-position { width: 148px; }
-.col-actions { width: 72px; }
-.col-file { width: 140px; }
-.col-outcome { width: 168px; }
-.col-act { width: 168px; }
+/* Where a toolbar draws the panel its button opens: it takes no place of its own. */
+.lb-slot { display: contents; }
 
 /* The selected row of the grid is marked by tint and by a ring while it has focus. */
 .table tbody tr[aria-selected="true"] { background: var(--primary-soft); }
@@ -102,6 +89,8 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 /* A submenu opens to the right of its row. */
 .ctx-menu .cm-host { position: relative; }
 .ctx-menu .menu.cm-submenu { position: absolute; left: calc(100% + 3px); top: -5px; right: auto; z-index: 2; display: block; width: max-content; min-width: 196px; }
+.ctx-menu .menu.cm-submenu.is-left { left: auto; right: calc(100% + 3px); }
+.ctx-menu .cm-submenu.has-icons .menu-item:not(.has-ico) { padding-left: calc(var(--s-2) + 16px + var(--s-2)); }
 .ctx-menu .cm-host.is-up > .menu.cm-submenu { top: auto; bottom: -5px; }
 
 
@@ -151,7 +140,6 @@ fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 .dq-line .grow { flex: 1; }
 .src .note { margin-top: var(--s-1); }
 .src .expand { padding-top: var(--s-2); }
-.col-found-id { width: 220px; }
 .pstat { list-style: none; margin: 0; padding: var(--s-2) var(--s-3); display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); }
 .pstat li { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-sm); }
 .pstat .pname { font-weight: 500; }

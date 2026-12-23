@@ -1,11 +1,13 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useRef, useState } from "react";
 import { messageOf, refusalOf, useBridge } from "../../bridge/bridge";
 import { Icon, type IconName } from "../../ui/Icon";
 import type { EditField } from "./library-import";
+import { providerName } from "./types";
 
 /* The DOI fill (docs/design/mockups/imports-inbox.js): the DOI's shape, the line under the DOI, and the button's titles. */
 export const DOI_SHAPE = /^10\.\d{4,9}\/\S+$/;
-const NO_GRANT = "Unavailable: this build has no network grant; online lookup is unavailable";
 
 /** The lookup's field names (the library model's, imports.lookupDoi) as the editor's fields. */
 const RECORD_FIELDS: Readonly<Record<string, EditField>> = {
@@ -64,6 +66,7 @@ export function useDoiFill({
   /** A refresh proposes its changes: how many wait for a decision, and the two ways to decide them all. */
   updates?: { count: number; decided: boolean; acceptAll(): void; keepAll(): void };
 }) {
+  const { t } = useLingui();
   const bridge = useBridge();
   const [fill, setFill] = useState<FillState>({ state: "idle", doi: "" });
   /** Set once a lookup is refused for want of a network grant: the build has no online lookup at all. */
@@ -77,33 +80,31 @@ export function useDoiFill({
   /** The line under the DOI: what the control is doing, what came back, or why it cannot ask. */
   const fillNote = (): { cls: string; icon: IconName; text: ReactNode } | undefined => {
     const shownDoi = <code>{fill.doi}</code>;
+    const answered = providerName(fill.provider ?? "crossref");
     if (shown === "busy")
       return {
         cls: "",
         icon: "clock",
         text: (
-          <>
+          <Trans>
             Asking Crossref, then OpenAlex, for DOI {shownDoi}. The fields stay as they are until an
             answer arrives.
-          </>
+          </Trans>
         ),
       };
     if (shown === "done" && refresh && updates !== undefined) {
-      const answered = fill.provider === "openalex" ? "OpenAlex" : "Crossref";
       if (updates.count > 0)
         return {
           cls: "is-warn",
           icon: "refresh",
           text: (
             <>
-              {updates.count === 1 ? "1 field was" : `${updates.count} fields were`} updated from
-              the record for DOI {shownDoi}. Accept each change or keep the previous value; Save is
-              off until every one is decided.{" "}
+              {t`${plural(updates.count, { one: "# field was", other: "# fields were" })} updated from the record for DOI ${fill.doi}. Accept each change or keep the previous value; Save is off until every one is decided.`}{" "}
               <button className="btn btn-ghost btn-sm" type="button" onClick={updates.acceptAll}>
-                Accept all
+                <Trans>Accept all</Trans>
               </button>
               <button className="btn btn-ghost btn-sm" type="button" onClick={updates.keepAll}>
-                Keep all previous
+                <Trans>Keep all previous</Trans>
               </button>
             </>
           ),
@@ -112,16 +113,16 @@ export function useDoiFill({
         ? {
             cls: "is-ok",
             icon: "check-circle",
-            text: "Every update is decided. Nothing is saved until you press Save.",
+            text: t`Every update is decided. Nothing is saved until you press Save.`,
           }
         : {
             cls: "is-ok",
             icon: "check-circle",
             text: (
-              <>
+              <Trans>
                 {answered} answered for DOI {shownDoi}. Nothing differs from what the reference
                 already holds.
-              </>
+              </Trans>
             ),
           };
     }
@@ -130,12 +131,10 @@ export function useDoiFill({
         cls: "is-ok",
         icon: "check-circle",
         text: (
-          <>
-            {fill.provider === "openalex" ? "OpenAlex" : "Crossref"} answered for DOI {shownDoi}.
-            Every field it knows is marked From the record found
-            {refresh ? ", except the ones you typed" : ""}; the ones it does not know were left as
-            they were.
-          </>
+          <Trans>
+            {answered} answered for DOI {shownDoi}. Every field it knows is marked From the record
+            found; the ones you typed and the ones it does not know were left as they were.
+          </Trans>
         ),
       };
     if (shown === "nothing")
@@ -143,21 +142,21 @@ export function useDoiFill({
         cls: "is-warn",
         icon: "alert",
         text: (
-          <>
+          <Trans>
             Nothing was found for DOI {shownDoi}: Crossref does not know it and OpenAlex does not
             either. Nothing was changed.
-          </>
+          </Trans>
         ),
       };
     if (shown === "unavailable")
       return {
         cls: "",
         icon: "lock",
-        text: "Unavailable: this build has no network grant; online lookup is unavailable. The fields stay as they are.",
+        text: t`The network is off for this project, so nothing was looked up.`,
       };
     if (shown === "failed") return { cls: "is-warn", icon: "alert", text: fill.message ?? "" };
     if (!doiShaped)
-      return { cls: "", icon: "info", text: "Fill is off until the DOI field holds a DOI." };
+      return { cls: "", icon: "info", text: t`Fill is off until the DOI field holds a DOI.` };
     return undefined;
   };
   const note = fillNote();
@@ -206,12 +205,12 @@ export function useDoiFill({
       aria-describedby="ed-fill-msg"
       title={
         noGrant
-          ? NO_GRANT
+          ? t`The network is off for this project, so nothing was looked up.`
           : doiShaped
             ? refresh
-              ? "Ask Crossref and OpenAlex again; the fields you typed stay"
-              : "Ask Crossref and OpenAlex for every field this DOI knows"
-            : "Fill is off until the DOI field holds a DOI"
+              ? t`Ask Crossref and OpenAlex again; the fields you typed stay`
+              : t`Ask Crossref and OpenAlex for every field this DOI knows`
+            : t`Fill is off until the DOI field holds a DOI`
       }
       disabled={shown === "busy" || noGrant || !doiShaped}
       {...(noGrant ? { "aria-disabled": "true" } : {})}
@@ -219,7 +218,11 @@ export function useDoiFill({
     >
       <Icon name={refresh ? "refresh" : "download"} />
       <span id="ed-fill-label">
-        {shown === "busy" ? "Asking…" : refresh ? "Refresh from the DOI" : "Fill the other fields"}
+        {shown === "busy"
+          ? t`Asking…`
+          : refresh
+            ? t`Refresh from the DOI`
+            : t`Fill the other fields`}
       </span>
     </button>
   );

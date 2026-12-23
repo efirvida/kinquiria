@@ -60,6 +60,8 @@ export interface FolderImportReport {
   readonly files: readonly FolderImportFile[];
   /** Listed files that are not PDFs; they are never read, so nothing is silently dropped. */
   readonly nonPdf: number;
+  /** Their paths inside the folder, in order. */
+  readonly leftOut: readonly string[];
   /** True when the signal stopped the run before every PDF was reached. */
   readonly cancelled: boolean;
 }
@@ -131,7 +133,8 @@ export async function importPdfFolder(input: {
   counters.seed("I", idsOnDisk(root, IMPORT_DIRECTORY));
   const listed = await deps.listFiles(input.folder);
   const paths = [...listed].filter((path) => extname(path).toLowerCase() === ".pdf").sort();
-  const nonPdf = listed.length - paths.length;
+  const leftOut = [...listed].filter((path) => extname(path).toLowerCase() !== ".pdf").sort();
+  const nonPdf = leftOut.length;
   input.onStart?.({ total: paths.length, nonPdf });
   let cancelled = false;
   for (const [position, path] of paths.entries()) {
@@ -304,7 +307,7 @@ export async function importPdfFolder(input: {
       counts: { ...counts },
     });
   }
-  return { counts, files, nonPdf, cancelled };
+  return { counts, files, nonPdf, leftOut, cancelled };
 }
 
 // ------------------------------------------------------------------ people's decisions (#209)

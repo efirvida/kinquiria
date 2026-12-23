@@ -1,5 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { messageOf, refusalOf, useBridge, useRequest } from "../../bridge/bridge";
 import { goReference, HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
@@ -27,16 +29,17 @@ import {
   typedFields,
 } from "./library-edit";
 import {
+  EDIT_FIELDS,
   type EditField,
   editsFrom,
   formValues,
   fromOf,
   kindOf,
   provenanceOf,
-  TYPE_OPTIONS,
+  typeOptions,
   whenOf,
 } from "./library-import";
-import type { InboxRow, Location, SourceDetail } from "./types";
+import { type InboxRow, type Location, nameOf, type SourceDetail } from "./types";
 
 const NO_LOCATIONS: readonly Location[] = [];
 
@@ -65,27 +68,32 @@ export function keywordChoices(
   });
 }
 
-/** The mockup's field rows, in its order: the label, the control's classes and whether the row spans the form. */
-export const ROWS: readonly {
+interface Row {
   readonly name: EditField;
   readonly label: string;
   readonly control: "input" | "mono" | "short" | "textarea" | "keywords" | "type";
-}[] = [
-  { name: "title", label: "Title", control: "input" },
-  { name: "authors", label: "Authors", control: "input" },
-  { name: "year", label: "Year", control: "short" },
-  { name: "venue", label: "Venue", control: "input" },
-  { name: "doi", label: "DOI", control: "mono" },
-  { name: "issn", label: "ISSN", control: "mono" },
-  { name: "isbn", label: "ISBN", control: "mono" },
-  { name: "url", label: "URL", control: "mono" },
-  { name: "abstract", label: "Abstract", control: "textarea" },
-  { name: "keywords", label: "Keywords", control: "keywords" },
-  { name: "volume", label: "Volume", control: "short" },
-  { name: "pages", label: "Pages", control: "short" },
-  { name: "publisher", label: "Publisher", control: "input" },
-  { name: "type", label: "Type", control: "type" },
-];
+}
+
+/** The mockup's field rows, in its order: the label, the control's classes and whether the row spans the form. */
+function useRows(): readonly Row[] {
+  const { t } = useLingui();
+  return [
+    { name: "title", label: t`Title`, control: "input" },
+    { name: "authors", label: t`Authors`, control: "input" },
+    { name: "year", label: t`Year`, control: "short" },
+    { name: "venue", label: t`Venue`, control: "input" },
+    { name: "doi", label: "DOI", control: "mono" },
+    { name: "issn", label: "ISSN", control: "mono" },
+    { name: "isbn", label: "ISBN", control: "mono" },
+    { name: "url", label: "URL", control: "mono" },
+    { name: "abstract", label: t`Abstract`, control: "textarea" },
+    { name: "keywords", label: t`Keywords`, control: "keywords" },
+    { name: "volume", label: t`Volume`, control: "short" },
+    { name: "pages", label: t`Pages`, control: "short" },
+    { name: "publisher", label: t`Publisher`, control: "input" },
+    { name: "type", label: t`Type`, control: "type" },
+  ];
+}
 
 /** The control of one field row, as the mockup draws it: one component for the inbox's editor and the accepted reference's. */
 function FieldControl({
@@ -97,7 +105,7 @@ function FieldControl({
   autoFocus,
   disabled,
 }: {
-  field: (typeof ROWS)[number];
+  field: Row;
   value: string;
   onChange(value: string): void;
   keywords: {
@@ -112,6 +120,7 @@ function FieldControl({
   disabled?: boolean;
 }) {
   const id = `ed-${field.name}-in`;
+  const types = typeOptions();
   switch (field.control) {
     case "textarea":
       return (
@@ -135,12 +144,15 @@ function FieldControl({
           disabled={disabled === true}
           onChange={(e) => onChange(e.target.value)}
         >
-          {TYPE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-          {!TYPE_OPTIONS.some((option) => option.value === value) && (
+          {/* A stored type keeps its own value, and takes the place of the choice that reads the same. */}
+          {types
+            .filter((option) => option.value === value || option.label !== kindOf(value))
+            .map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          {!types.some((option) => option.value === value) && (
             <option value={value}>{kindOf(value)}</option>
           )}
         </select>
@@ -211,6 +223,8 @@ export type EditorLayout = "dialog" | "inline";
 function EditorFrame({
   layout,
   accepted,
+  title,
+  saveLabel,
   note,
   busy,
   onCancel,
@@ -222,6 +236,8 @@ function EditorFrame({
   layout: EditorLayout;
   /** An accepted reference's editor (Clear, keywords only grow) or a waiting document's. */
   accepted: boolean;
+  title?: string;
+  saveLabel?: string;
   note: ReactNode;
   busy: boolean;
   onCancel(): void;
@@ -232,6 +248,8 @@ function EditorFrame({
   saveOff?: string;
   children: ReactNode;
 }) {
+  const { t } = useLingui();
+  const name = title ?? t`Edit metadata`;
   const heading = useRef<HTMLHeadingElement>(null);
   const inline = layout === "inline";
   useEffect(() => {
@@ -241,7 +259,7 @@ function EditorFrame({
   const actions = (
     <>
       <button className="btn" type="button" id="ed-cancel" onClick={onCancel}>
-        Cancel
+        <Trans>Cancel</Trans>
       </button>
       {noSave !== true && (
         <button
@@ -252,7 +270,7 @@ function EditorFrame({
           {...(saveOff === undefined ? {} : { title: saveOff })}
           {...(inline ? { form: "ed-form" } : {})}
         >
-          Save
+          {saveLabel ?? t`Save`}
         </button>
       )}
     </>
@@ -264,15 +282,16 @@ function EditorFrame({
     </form>
   );
   if (!inline)
-    return (
+    return createPortal(
       <Modal
-        title="Edit metadata"
+        title={name}
         className={`edit-ref${accepted ? " is-accepted" : ""}`}
         header={{ icon: <Icon name="pencil" size="lg" />, note }}
         onCancel={onCancel}
       >
         {form}
-      </Modal>
+      </Modal>,
+      document.body,
     );
   return (
     <>
@@ -280,14 +299,14 @@ function EditorFrame({
       <div
         className="dock-scroll ref-scroll rd-edit"
         role="region"
-        aria-label="Edit metadata"
+        aria-label={name}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
         tabIndex={0}
       >
         <section className={`edit-ref is-inline${accepted ? " is-accepted" : ""}`}>
           <div className="ed-head">
             <h3 className="ref-label" id="ed-title" tabIndex={-1} ref={heading}>
-              Edit metadata
+              {name}
             </h3>
             <p className="dialog-note" id="ed-note">
               {note}
@@ -318,7 +337,7 @@ function EditRow({
   onUse,
   off,
 }: {
-  field: (typeof ROWS)[number];
+  field: Row;
   layout: EditorLayout;
   control: ReactNode;
   mark: ReactNode;
@@ -328,6 +347,7 @@ function EditRow({
   /** The field is being cleared: the passage cannot go in it. */
   off?: boolean;
 }) {
+  const { t } = useLingui();
   const label = (
     <label className="field-label" htmlFor={`ed-${field.name}-in`}>
       {field.label}
@@ -347,8 +367,10 @@ function EditRow({
             aria-label={selectionLabel(field.label)}
             title={
               picked === ""
-                ? "Select text in the PDF first"
-                : `${adds ? "Add the selected text to" : "Put the selected text in"} ${field.label}`
+                ? t`Select text in the PDF first`
+                : adds
+                  ? t`Add the selected text to ${field.label}`
+                  : t`Put the selected text in ${field.label}`
             }
             disabled={unavailable}
             aria-disabled={unavailable}
@@ -434,7 +456,7 @@ function withRecord(
   return { values, filled };
 }
 
-/** A refusal of imports.update: a duplicate names the record it collides with; anything else is shown as said. */
+/** A refusal of what was typed: a duplicate names the record it collides with; anything else is shown as said. */
 type Refusal =
   | {
       readonly kind: "duplicate";
@@ -445,39 +467,54 @@ type Refusal =
     }
   | { readonly kind: "other"; readonly message: string };
 
-/** `DOI <value> already belongs to <library> as <ref>`, the message imports.update gives for a duplicate. */
-const DUPLICATE = /^(DOI|ISBN) (\S+) already belongs to (.+) as (\S+)$/;
-
 function refusalFrom(failure: unknown): Refusal {
-  const message = messageOf(failure);
-  const match = refusalOf(failure).code === "duplicate" ? DUPLICATE.exec(message) : null;
-  if (match === null) return { kind: "other", message };
-  const [, field = "", value = "", library = "", ref = ""] = match;
-  return { kind: "duplicate", field: field === "DOI" ? "DOI" : "ISBN", value, library, ref };
+  const refusal = editRefusalFrom(refusalOf(failure).code, messageOf(failure));
+  return refusal.kind === "duplicate"
+    ? refusal
+    : { kind: "other", message: "message" in refusal ? refusal.message : messageOf(failure) };
 }
 
+type Edits = Methods["imports.update"]["params"]["fields"];
+
 /**
- * The reference editor for one document waiting for a library (docs/design/mockups/imports-inbox.html, `#edit-ref`).
- * Save sends only the changed fields to imports.update. A refusal from the server is shown here and the dialog stays
- * open, so nothing typed is lost.
+ * The editor of a reference that is in no library yet: a waiting document (imports-inbox.html `#edit-ref`) or a new one
+ * typed by hand. `onSave` gets only the changed fields. A refusal is shown here and the editor stays open, so nothing
+ * typed is lost.
  */
-export function ReferenceEditor({
-  row,
-  layout = "dialog",
-  onSaved,
+function DraftEditor({
+  initial,
+  libraryId,
+  layout,
+  title,
+  saveLabel,
+  note,
+  top,
+  provenance,
+  onSave,
   onCancel,
   onDiscard,
 }: {
-  row: InboxRow;
-  layout?: EditorLayout;
-  onSaved(): void;
+  initial: Record<EditField, string>;
+  /** The library whose keywords are suggested. */
+  libraryId: string;
+  layout: EditorLayout;
+  title?: string;
+  saveLabel?: string;
+  note: ReactNode;
+  /** What stands over the fields. */
+  top?: ReactNode;
+  provenance(
+    field: EditField,
+    current: string,
+  ): { state: "typed" | "read" | "none"; label: string };
+  onSave(edits: Edits): Promise<void>;
   onCancel(): void;
   /** Discards the document (the refusal of a held DOI offers it); the caller confirms first. */
-  onDiscard?(): void;
+  onDiscard?: (() => void) | undefined;
 }) {
-  const bridge = useBridge();
+  const { t } = useLingui();
+  const rows = useRows();
   const picked = usePdfSelection(layout === "inline");
-  const initial = formValues(row);
   const [form, setForm] = useState<Form>({ values: initial, filled: {} });
   const [refusal, setRefusal] = useState<Refusal>();
   const [busy, setBusy] = useState(false);
@@ -486,22 +523,8 @@ export function ReferenceEditor({
     refresh: false,
     onRecord: (found) => setForm((previous) => withRecord(previous, found, initial)),
   });
-  const source = fromOf(row);
   // The keyword list of the document's library, read the way the Keywords view reads it (the same hook as the term editor).
-  const libraries = useRequest("library.libraries", {});
-  const path = useMemo<readonly Location[]>(
-    () => libraries.data?.path ?? NO_LOCATIONS,
-    [libraries.data],
-  );
-  const keyword = useKeywordLibrary(path, row.libraryId).state;
-  const keywordItems = useMemo(
-    () => keywordChoices(keyword.index, keyword.concepts, keyword.provenance),
-    [keyword.index, keyword.concepts, keyword.provenance],
-  );
-  const keywordsUnavailable =
-    keyword.error !== undefined ||
-    keyword.conceptsError !== undefined ||
-    libraries.error !== undefined;
+  const keywords = useKeywordChoices(libraryId);
 
   const setField = (name: EditField, value: string) =>
     setForm((previous) => ({ ...previous, values: { ...previous.values, [name]: value } }));
@@ -516,11 +539,7 @@ export function ReferenceEditor({
     setBusy(true);
     setRefusal(undefined);
     try {
-      await bridge.request("imports.update", {
-        id: row.id,
-        fields: edits as Methods["imports.update"]["params"]["fields"],
-      });
-      onSaved();
+      await onSave(edits as Edits);
     } catch (failure) {
       const next = refusalFrom(failure);
       setRefusal(next);
@@ -538,65 +557,31 @@ export function ReferenceEditor({
       busy={busy}
       onCancel={onCancel}
       onSubmit={(event) => void save(event)}
-      note={
-        <>
-          Imported {whenOf(row.importedAt)} from {source}. Fields you type are marked as typed; the
-          file itself is not changed.
-        </>
-      }
+      note={note}
+      {...(title === undefined ? {} : { title })}
+      {...(saveLabel === undefined ? {} : { saveLabel })}
     >
       <>
-        {refusal?.kind === "duplicate" && (
-          <div className="notice is-error" id="ed-refusal" role="alert">
-            <Icon name="x-circle" />
-            <div>
-              <p>
-                <b>Not saved.</b> {refusal.field} <code>{refusal.value}</code> already belongs to{" "}
-                <b>{refusal.library}</b>, as <code>{refusal.ref}</code>. The same work would be kept
-                twice, so this document is refused here.
-              </p>
-              <div className="refusal-actions">
-                {refusal.ref.includes(":") && (
-                  <a
-                    className="btn btn-sm"
-                    href={HREF.library}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      goReference(refusal.ref);
-                    }}
-                  >
-                    Open {refusal.ref}
-                  </a>
-                )}
-                <button className="btn btn-sm" type="button" id="ed-discard" onClick={onDiscard}>
-                  Discard this document
-                </button>
-              </div>
-            </div>
-          </div>
+        {refusal !== undefined && (
+          <RefusalNotice refusal={refusal}>
+            {onDiscard !== undefined && (
+              <button className="btn btn-sm" type="button" id="ed-discard" onClick={onDiscard}>
+                <Trans>Discard this document</Trans>
+              </button>
+            )}
+          </RefusalNotice>
         )}
-        {refusal?.kind === "other" && (
-          <div className="notice is-error" role="alert">
-            <Icon name="x-circle" />
-            <div>
-              <p>
-                <b>Not saved.</b> {refusal.message}
-              </p>
-            </div>
-          </div>
-        )}
+        {top}
         <div className="ed-grid">
-          {ROWS.map((field) => {
+          {rows.map((field) => {
             const current = form.values[field.name];
             const filled = form.filled[field.name];
             const prov =
               filled !== undefined && current === filled
-                ? { state: "read" as const, label: "From the record found" }
-                : provenanceOf(row, field.name, current, initial[field.name]);
+                ? { state: "read" as const, label: t`From the record found` }
+                : provenance(field.name, current);
             const set = (value: string) => {
-              if (field.name === "doi") {
-                doiFill.reset();
-              }
+              if (field.name === "doi") doiFill.reset();
               setField(field.name, value);
             };
             const control = (
@@ -604,7 +589,7 @@ export function ReferenceEditor({
                 field={field}
                 value={current}
                 onChange={set}
-                keywords={{ items: keywordItems, unavailable: keywordsUnavailable }}
+                keywords={keywords}
                 {...(field.name === "doi" ? { describedBy: "ed-fill-msg" } : {})}
                 {...(field.name === "title" ? { autoFocus: true } : {})}
               />
@@ -637,9 +622,191 @@ export function ReferenceEditor({
   );
 }
 
-/** The keywords line of an accepted reference: the ones it has stay (the mockup's words). */
-const KEYWORDS_HINT =
-  "Keywords can be added here, including ones other references already have; the ones the source declares stay. Separate new ones with commas or semicolons.";
+/** Why what was typed is not saved; a record that already holds the identifier is linked. */
+function RefusalNotice({ refusal, children }: { refusal: EditRefusal; children?: ReactNode }) {
+  return (
+    <div className="notice is-error" id="ed-refusal" role="alert">
+      <Icon name="x-circle" />
+      <div>
+        {refusal.kind === "duplicate" ? (
+          <>
+            <p>
+              <Trans>
+                <b>Not saved.</b> {refusal.field} <code>{refusal.value}</code> already belongs to{" "}
+                <b>{refusal.library}</b>, as <code>{refusal.ref}</code>. The same work would be kept
+                twice.
+              </Trans>
+            </p>
+            <div className="refusal-actions">
+              {refusal.ref.includes(":") && (
+                <a
+                  className="btn btn-sm"
+                  href={HREF.library}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    goReference(refusal.ref);
+                  }}
+                >
+                  <Trans>Open {refusal.ref}</Trans>
+                </a>
+              )}
+              {children}
+            </div>
+          </>
+        ) : refusal.kind === "keyword" ? (
+          <p>
+            <Trans>
+              <b>Not saved.</b> The keyword <code>{refusal.keyword}</code> is already held by the
+              library. A keyword is a declared label and cannot be attached to a second reference
+              from here. Nothing was saved, not even the other changes.
+            </Trans>
+          </p>
+        ) : (
+          <p>
+            <Trans>
+              <b>Not saved.</b> {refusal.message}
+            </Trans>
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The keywords a library has, as the keyword field suggests them. */
+function useKeywordChoices(libraryId: string) {
+  const libraries = useRequest("library.libraries", {});
+  const path = useMemo<readonly Location[]>(
+    () => libraries.data?.path ?? NO_LOCATIONS,
+    [libraries.data],
+  );
+  const { index, concepts, provenance, error, conceptsError } = useKeywordLibrary(
+    path,
+    libraryId,
+  ).state;
+  const items = useMemo(
+    () => keywordChoices(index, concepts, provenance),
+    [index, concepts, provenance],
+  );
+  return {
+    items,
+    unavailable:
+      error !== undefined || conceptsError !== undefined || libraries.error !== undefined,
+  };
+}
+
+/** The reference editor for one document waiting for a library: Save sends the changed fields to imports.update. */
+export function ReferenceEditor({
+  row,
+  layout = "dialog",
+  onSaved,
+  onCancel,
+  onDiscard,
+}: {
+  row: InboxRow;
+  layout?: EditorLayout;
+  onSaved(): void;
+  onCancel(): void;
+  onDiscard?(): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [initial] = useState(() => formValues(row));
+  const at = whenOf(row.importedAt);
+  const source = fromOf(row);
+  return (
+    <DraftEditor
+      initial={initial}
+      libraryId={row.libraryId}
+      layout={layout}
+      note={t`Imported ${at} from ${source}. Fields you type are marked as typed; the file itself is not changed.`}
+      provenance={(field, current) => provenanceOf(row, field, current, initial[field])}
+      onSave={async (fields) => {
+        await bridge.request("imports.update", { id: row.id, fields });
+        onSaved();
+      }}
+      onCancel={onCancel}
+      onDiscard={onDiscard}
+    />
+  );
+}
+
+const EMPTY = Object.fromEntries(
+  EDIT_FIELDS.map((field) => [field, field === "type" ? "unknown" : ""]),
+) as Record<EditField, string>;
+
+/** A reference nobody could find, typed by hand and added to a library ("Type it yourself…"). */
+export function NewReferenceEditor({
+  libraries,
+  libraryId,
+  onLibrary,
+  onAdded,
+  onCancel,
+}: {
+  libraries: readonly Location[];
+  libraryId: string;
+  onLibrary(libraryId: string): void;
+  onAdded(ref: string): void;
+  onCancel(): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  return (
+    <DraftEditor
+      initial={EMPTY}
+      libraryId={libraryId}
+      layout="dialog"
+      title={t`Add a reference`}
+      saveLabel={t`Add`}
+      note={t`What you type is marked as typed by you.`}
+      top={
+        <div className="lb-field">
+          <label htmlFor="add-to">
+            <Trans>Add to</Trans>
+          </label>
+          <LibrarySelect id="add-to" libraries={libraries} value={libraryId} onChange={onLibrary} />
+        </div>
+      }
+      provenance={(field, current) =>
+        current === EMPTY[field]
+          ? { state: "none", label: t`Empty` }
+          : { state: "typed", label: t`Typed by you` }
+      }
+      onSave={async (fields) =>
+        onAdded((await bridge.request("library.reference.add", { libraryId, fields })).qualifiedRef)
+      }
+      onCancel={onCancel}
+    />
+  );
+}
+
+/** The libraries a reference can go into, as one field. */
+export function LibrarySelect({
+  id,
+  libraries,
+  value,
+  onChange,
+}: {
+  id: string;
+  libraries: readonly Location[];
+  value: string;
+  onChange(libraryId: string): void;
+}) {
+  return (
+    <select
+      className="select"
+      id={id}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {libraries.map((library) => (
+        <option key={library.id} value={library.id}>
+          {nameOf(library)}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 /**
  * The reference editor for a reference already in a library (ADR-0057; docs/design/mockups/reference-editor.js, opened by
@@ -659,6 +826,7 @@ export function AcceptedReferenceEditor({
   onCancel(): void;
 }) {
   const detail = useRequest("library.source", { qualifiedRef });
+  const note = useEditNote();
   if (detail.error !== undefined)
     return (
       <EditorFrame
@@ -666,7 +834,7 @@ export function AcceptedReferenceEditor({
         accepted
         busy={false}
         noSave
-        note={EDIT_NOTE}
+        note={note}
         onCancel={onCancel}
         onSubmit={(event) => event.preventDefault()}
       >
@@ -682,8 +850,10 @@ export function AcceptedReferenceEditor({
   );
 }
 
-const EDIT_NOTE =
-  "What you change here is your own assertion, laid over what was read from the file and the records. The original stays in the history; nothing is overwritten.";
+function useEditNote(): string {
+  const { t } = useLingui();
+  return t`What you change here is your own assertion, laid over what was read from the file and the records. The original stays in the history; nothing is overwritten.`;
+}
 
 function AcceptedForm({
   detail,
@@ -696,6 +866,9 @@ function AcceptedForm({
   onSaved(): void;
   onCancel(): void;
 }) {
+  const { t } = useLingui();
+  const rows = useRows();
+  const note = useEditNote();
   const bridge = useBridge();
   const picked = usePdfSelection(layout === "inline");
   const loaded = useMemo(() => loadedValues(detail), [detail]);
@@ -710,20 +883,7 @@ function AcceptedForm({
   const [decided, setDecided] = useState(false);
   const [refusal, setRefusal] = useState<EditRefusal>();
   const [busy, setBusy] = useState(false);
-  const libraries = useRequest("library.libraries", {});
-  const path = useMemo<readonly Location[]>(
-    () => libraries.data?.path ?? NO_LOCATIONS,
-    [libraries.data],
-  );
-  const keyword = useKeywordLibrary(path, detail.libraryId).state;
-  const keywordItems = useMemo(
-    () => keywordChoices(keyword.index, keyword.concepts, keyword.provenance),
-    [keyword.index, keyword.concepts, keyword.provenance],
-  );
-  const keywordsUnavailable =
-    keyword.error !== undefined ||
-    keyword.conceptsError !== undefined ||
-    libraries.error !== undefined;
+  const choices = useKeywordChoices(detail.libraryId);
 
   /** Accepting keeps the new value; keeping the previous puts the old one back. */
   const decide = (names: readonly EditField[], accept: boolean) => {
@@ -826,61 +986,22 @@ function AcceptedForm({
       layout={layout}
       accepted
       busy={busy}
-      note={EDIT_NOTE}
+      note={note}
       onCancel={onCancel}
       onSubmit={(event) => void save(event)}
       {...(Object.keys(pending).length > 0
-        ? { saveOff: "Accept or keep the previous value of each updated field first" }
+        ? { saveOff: t`Accept or keep the previous value of each updated field first` }
         : {})}
     >
       <>
-        {refusal !== undefined && (
-          <div className="notice is-error" id="ed-refusal" role="alert">
-            <Icon name="x-circle" />
-            <div>
-              {refusal.kind === "duplicate" ? (
-                <>
-                  <p>
-                    <b>Not saved.</b> {refusal.field} <code>{refusal.value}</code> already belongs
-                    to <b>{refusal.library}</b>, as <code>{refusal.ref}</code>. The same work would
-                    be kept twice, so this edit is refused. Nothing was saved.
-                  </p>
-                  {refusal.ref.includes(":") && (
-                    <div className="refusal-actions">
-                      <a
-                        className="btn btn-sm"
-                        href={HREF.library}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          goReference(refusal.ref);
-                        }}
-                      >
-                        Open {refusal.ref}
-                      </a>
-                    </div>
-                  )}
-                </>
-              ) : refusal.kind === "keyword" ? (
-                <p>
-                  <b>Not saved.</b> The keyword <code>{refusal.keyword}</code> is already held by
-                  the library. A keyword is a declared label and cannot be attached to a second
-                  reference from here. Nothing was saved, not even the other changes.
-                </p>
-              ) : (
-                <p>
-                  <b>Not saved.</b> {refusal.message}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
+        {refusal !== undefined && <RefusalNotice refusal={refusal} />}
         <div className="ed-grid">
-          {ROWS.map((field) => {
+          {rows.map((field) => {
             const name = field.name;
             const isCleared = cleared.has(name);
             const mark =
               !isCleared && filled[name] !== undefined && values[name] === filled[name]
-                ? { state: "read" as const, label: "From the record found" }
+                ? { state: "read" as const, label: t`From the record found` }
                 : markOf(name, loaded[name], values[name], isCleared, typed.has(name));
             const clearable = CLEARABLE.includes(name) && (loaded[name] !== "" || isCleared);
             const change = (value: string) => {
@@ -893,10 +1014,9 @@ function AcceptedForm({
                 value={values[name]}
                 onChange={change}
                 keywords={{
-                  items: keywordItems,
-                  unavailable: keywordsUnavailable,
+                  ...choices,
                   held,
-                  hint: KEYWORDS_HINT,
+                  hint: t`Keywords can be added here, including ones other references already have; the ones the source declares stay. Separate new ones with commas or semicolons.`,
                 }}
                 disabled={isCleared}
                 {...(name === "doi" ? { describedBy: "ed-fill-msg" } : {})}
@@ -928,28 +1048,28 @@ function AcceptedForm({
                       <>
                         <span className="chip is-pending">
                           <Icon name="refresh" />
-                          Update proposed
+                          <Trans>Update proposed</Trans>
                         </span>
                         <span className="meta ed-was">
-                          {pending[name] === "" ? "Was empty" : `Was: ${pending[name]}`}
+                          {pending[name] === "" ? t`Was empty` : t`Was: ${pending[name]}`}
                         </span>
                         <button
                           className="btn btn-sm"
                           type="button"
                           data-accept={name}
-                          aria-label={`Accept the new ${field.label}`}
+                          aria-label={t`Accept the new ${field.label}`}
                           onClick={() => decide([name], true)}
                         >
-                          Accept
+                          <Trans>Accept</Trans>
                         </button>
                         <button
                           className="btn btn-ghost btn-sm"
                           type="button"
                           data-reject={name}
-                          aria-label={`Keep the previous ${field.label}`}
+                          aria-label={t`Keep the previous ${field.label}`}
                           onClick={() => decide([name], false)}
                         >
-                          Keep previous
+                          <Trans>Keep previous</Trans>
                         </button>
                       </>
                     ) : (
@@ -960,10 +1080,10 @@ function AcceptedForm({
                         className="btn btn-ghost btn-sm ed-clear"
                         type="button"
                         data-clear={name}
-                        aria-label={`${isCleared ? "Keep" : "Clear"} ${field.label}`}
+                        aria-label={isCleared ? t`Keep ${field.label}` : t`Clear ${field.label}`}
                         onClick={() => toggleClear(name)}
                       >
-                        {isCleared ? "Keep" : "Clear"}
+                        {isCleared ? t`Keep` : t`Clear`}
                       </button>
                     )}
                   </>

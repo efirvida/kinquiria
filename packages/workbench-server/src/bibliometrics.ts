@@ -7,7 +7,7 @@ import type {
   qualifyRef,
   selectDashboard,
 } from "@kinquiria/library";
-import { mergeProjectCatalogs } from "@kinquiria/library";
+import { exportVOSviewerJSON, groupByLinks, mergeProjectCatalogs } from "@kinquiria/library";
 import { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";
 import { InvalidParams, MethodError } from "./errors.js";
 import { type Infer, type Schema, validate } from "./schema.js";
@@ -18,6 +18,7 @@ type Read = (libraryId: string) => {
   readonly state: CatalogState;
   readonly invalidRecords: number;
 };
+type ProjectNetworkParams = Infer<(typeof BIBLIOMETRIC_METHODS)["project.network"]["params"]>;
 type ProjectRead = () => readonly {
   readonly libraryId: string;
   readonly read: () => { readonly state: CatalogState; readonly invalidRecords: number };
@@ -166,6 +167,52 @@ export function createBibliometricsService(
     }
     return { libraryId: "", sourceId: id, qualifiedRef: id };
   };
+  const networkOf = (raw: ProjectNetworkParams) => {
+    params(BIBLIOMETRIC_METHODS["project.network"].params, raw);
+    const ctx = project(raw);
+    if (compute.selectDashboard(ctx.merged.state, ctx.opts).sources.length > 1000)
+      throw new MethodError(
+        "rejected",
+        "network selection exceeds 1000 works; narrow the selection",
+      );
+    return {
+      ctx,
+      result: compute.dashboardNetwork(ctx.merged.state, { ...ctx.opts, kind: raw.kind }),
+    };
+  };
+  /** The mean year and the mean citations of the works behind an item, over the works that state one. */
+  const meansOf = (raw: ProjectNetworkParams, ctx: ReturnType<typeof project>) => {
+    // A network is drawn over at most 1000 works: two pages.
+    const rows = [0, 500].flatMap(
+      (offset) =>
+        compute.dashboardWorks(ctx.merged.state, { ...ctx.opts, offset, limit: 500 }).rows,
+    );
+    const holds = (row: (typeof rows)[number], id: string) =>
+      raw.kind === "keyword-cooccurrence"
+        ? row.keywords.includes(id)
+        : raw.kind !== "coauthorship"
+          ? row.sourceId === id
+          : raw.entity === "organisation"
+            ? row.institutions.includes(id)
+            : raw.entity === "country"
+              ? row.countries.includes(id)
+              : row.authorIds.includes(id);
+    const mean = (values: readonly (number | undefined)[]) => {
+      const known = values.filter((value) => value !== undefined);
+      return known.length === 0
+        ? undefined
+        : known.reduce((sum, value) => sum + value, 0) / known.length;
+    };
+    return (id: string) => {
+      const works = rows.filter((row) => holds(row, id));
+      const meanYear = mean(works.map((row) => row.year));
+      const meanCitations = mean(works.map((row) => row.citation?.count));
+      return {
+        ...(meanYear === undefined ? {} : { meanYear }),
+        ...(meanCitations === undefined ? {} : { meanCitations }),
+      };
+    };
+  };
   return {
     projectSummary(raw: Infer<(typeof BIBLIOMETRIC_METHODS)["project.bibliometrics"]["params"]>) {
       params(BIBLIOMETRIC_METHODS["project.bibliometrics"].params, raw);
@@ -209,15 +256,13 @@ export function createBibliometricsService(
         })),
       });
     },
-    projectNetwork(raw: Infer<(typeof BIBLIOMETRIC_METHODS)["project.network"]["params"]>) {
-      params(BIBLIOMETRIC_METHODS["project.network"].params, raw);
-      const ctx = project(raw);
-      if (compute.selectDashboard(ctx.merged.state, ctx.opts).sources.length > 1000)
-        throw new MethodError(
-          "rejected",
-          "network selection exceeds 1000 works; narrow the selection",
-        );
-      const result = compute.dashboardNetwork(ctx.merged.state, { ...ctx.opts, kind: raw.kind });
+    projectNetwork(raw: ProjectNetworkParams) {
+      const { ctx, result } = networkOf(raw);
+      const groups = groupByLinks(
+        result.visualization.items.map((item) => item.id),
+        result.visualization.links,
+      );
+      const means = meansOf(raw, ctx);
       const sourceAttribution = (item: (typeof result.network.items)[number]) =>
         item.id.includes("::S-") ? mapProjectSource(item.id, ctx) : {};
       const documentNodes = result.network.items.map((item) => ({
@@ -226,6 +271,8 @@ export function createBibliometricsService(
       }));
       const displayNodes = result.visualization.items.map((item) => ({
         ...item,
+        cluster: groups.get(item.id) ?? 0,
+        ...means(item.id),
         ...sourceAttribution(item),
       }));
       const invalidRecords = ctx.entries.reduce((total, entry) => total + entry.invalidRecords, 0);
@@ -239,6 +286,9 @@ export function createBibliometricsService(
         visualization: { ...result.visualization, items: displayNodes },
         attribution: projectAttributions(ctx, new Set(result.network.items.map((item) => item.id))),
       });
+    },
+    projectNetworkVOSviewer(raw: ProjectNetworkParams) {
+      return boundedResponse({ text: exportVOSviewerJSON(networkOf(raw).result.network) });
     },
     bibliometrics(p: Infer<(typeof BIBLIOMETRIC_METHODS)["library.bibliometrics"]["params"]>) {
       params(BIBLIOMETRIC_METHODS["library.bibliometrics"].params, p);

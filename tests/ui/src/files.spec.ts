@@ -580,5 +580,5 @@ test("Import PDFs into library… lands on the import screen with the folder fil
   await expect(page).toHaveURL(/#\/library\/import$/);
   await expect(page.getByRole("heading", { name: "Import a folder of PDFs" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Folder" })).toHaveValue("papers");
-  await expect(page.getByTestId("precount")).toContainText("6");
+  await expect(page.getByText(/^6 PDFs found, subfolders included\./)).toBeVisible();
 });

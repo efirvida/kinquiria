@@ -1,4 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { msg } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
 import type { EditField } from "./library-import";
 import type { SourceDetail } from "./types";
 
@@ -46,8 +49,6 @@ export const CLEARABLE: readonly EditField[] = [
   "type",
 ];
 
-export const READ_ONLY_REASON = "Read-only library: nothing can be edited here";
-
 /*
  * Use the selected text (the editor inline in the reader's dock, docs/design/mockups/reader.html): the passage the person
  * selected in the PDF goes into a field in one click, the same as copy and paste. A single-value field takes it in
@@ -80,7 +81,8 @@ export function applySelection(field: EditField, current: string, passage: strin
 }
 
 /** The accessible name of the button that puts the passage in a field. */
-export const selectionLabel = (label: string): string => `Use the selected text as ${label}`;
+export const selectionLabel = (label: string): string =>
+  i18n._(msg`Use the selected text as ${{ label }}`);
 
 /** What the editor shows for a field the person has not changed: the reference as `library.source` reads it. */
 export function loadedValues(detail: SourceDetail): Record<EditField, string> {
@@ -198,19 +200,19 @@ export function markOf(
   cleared: boolean,
   typed: boolean,
 ): Mark {
-  if (cleared) return { state: "cleared", label: "Cleared when you save" };
+  if (cleared) return { state: "cleared", label: i18n._(msg`Cleared when you save`) };
   if (field === "keywords")
     return current.trim() === ""
-      ? { state: "read", label: "From the record" }
-      : { state: "typed", label: "Typed by you" };
+      ? { state: "read", label: i18n._(msg`From the record`) }
+      : { state: "typed", label: i18n._(msg`Typed by you`) };
   if (current !== loaded)
     return current.trim() === ""
-      ? { state: "kept", label: "Not changed: use Clear to remove it" }
-      : { state: "typed", label: "Typed by you" };
-  if (typed) return { state: "typed", label: "Typed by you" };
+      ? { state: "kept", label: i18n._(msg`Not changed: use Clear to remove it`) }
+      : { state: "typed", label: i18n._(msg`Typed by you`) };
+  if (typed) return { state: "typed", label: i18n._(msg`Typed by you`) };
   if (loaded !== "" && !(field === "type" && loaded === "unknown"))
-    return { state: "read", label: "From the record" };
-  return { state: "none", label: "Not read" };
+    return { state: "read", label: i18n._(msg`From the record`) };
+  return { state: "none", label: i18n._(msg`Not read`) };
 }
 
 /**

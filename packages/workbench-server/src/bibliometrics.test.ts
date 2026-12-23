@@ -192,6 +192,35 @@ test("project aggregate reads only YAML-selected libraries and reports unavailab
     }
   }));
 
+test("the items to draw say their group, their mean year and their citations, and the network goes to VOSviewer", () =>
+  withDashboardHarness(async ({ call }) => {
+    const works = (await call("project.bibliometrics.works", { limit: 500 })).rows;
+    const people = await call("project.network", { kind: "coauthorship", entity: "author" });
+    assert.ok(people.visualization.items.length > 0);
+    for (const item of people.visualization.items) {
+      assert.ok((item.cluster ?? 0) >= 1, item.id);
+      const years = works
+        .filter((row) => row.authorIds.includes(item.id))
+        .flatMap((row) => (row.year === undefined ? [] : [row.year]));
+      assert.equal(
+        item.meanYear,
+        years.length === 0 ? undefined : years.reduce((a, b) => a + b, 0) / years.length,
+        item.id,
+      );
+    }
+    const cited = await call("project.network", { kind: "citation" });
+    for (const item of cited.visualization.items)
+      assert.equal(
+        item.meanCitations,
+        works.find((row) => row.qualifiedRef === item.qualifiedRef)?.citation?.count,
+        item.id,
+      );
+    const file = JSON.parse((await call("project.network.vosviewer", { kind: "citation" })).text);
+    assert.equal(file.network.items.length, cited.network.items.length);
+    assert.equal(file.network.links.length, cited.network.links.length);
+    assert.equal(file.config.description, cited.network.description);
+  }));
+
 test("project pagination is global and equal local collection ids remain library-scoped", () =>
   withDashboardHarness(async ({ fixture, call }) => {
     const all = await call("project.bibliometrics.works", { limit: 500 });
@@ -631,6 +660,7 @@ test("public snapshot responses carry qualified refs, provider-specific counts a
           qualifiedRef: "thesis:S-0002",
           title: "A discontinuous Galerkin scheme for conservation laws",
           count: 9,
+          year: 2020,
           asOf: "2025-06-01",
           descriptorId: "D-0004",
         },
@@ -639,6 +669,7 @@ test("public snapshot responses carry qualified refs, provider-specific counts a
           qualifiedRef: "thesis:S-0001",
           title: "Adaptive mesh refinement for wave propagation",
           count: 0,
+          year: 2019,
           asOf: "2026-01-01",
           descriptorId: "D-0002",
         },

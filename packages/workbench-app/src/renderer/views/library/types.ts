@@ -31,3 +31,17 @@ export const isReadOnly = (location: Location): boolean => location.policy?.read
 /** What the import may write to: readable, and not marked read-only in the path. */
 export const isWritable = (location: Location): boolean =>
   location.status === "ok" && !isReadOnly(location);
+
+const PROVIDERS: Record<string, string> = {
+  crossref: "Crossref",
+  openalex: "OpenAlex",
+  datacite: "DataCite",
+  pubmed: "PubMed",
+  europepmc: "Europe PMC",
+  arxiv: "arXiv",
+  unpaywall: "Unpaywall",
+  semanticscholar: "Semantic Scholar",
+  core: "CORE",
+};
+/** A source as it calls itself; an unknown one keeps its id. */
+export const providerName = (id: string): string => PROVIDERS[id.toLowerCase()] ?? id;

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { judge, recordExpansion, recordRun, writeSessionConstraints } from "../../../packages/harness/dist/index.js";
 import { ingestProviderJson } from "../../../packages/library/dist/index.js";
-import { type LibraryApp, seedDiscover, startLibraryApp } from "./library-app.ts";
+import { type LibraryApp, seedDiscover, startLibraryApp, openSavedSearches } from "./library-app.ts";
 
 /**
  * The states discover.html draws for a search in progress, its session criteria and the run's Details (T13/T14), as the app reaches them.
@@ -96,6 +96,7 @@ export async function driveDiscoverParity(page: Page, app: LibraryApp, state: Di
     await page.getByRole("tab", { name: /Build the query/ }).click();
     await buildQuery();
     await app.call("discover.saved.save", { name: "bonded joints · fatigue", query: '"mesh"', providers: ["openalex", "crossref", "semanticscholar"] });
+    await openSavedSearches(page);
     await page.getByRole("list", { name: "Saved searches", exact: true }).getByRole("button", { name: /^bonded joints/ }).click();
     await expect(page.locator("#prog")).toBeVisible();
   } else if (state === "discover progress expand" || state === "discover cancelled expand") {

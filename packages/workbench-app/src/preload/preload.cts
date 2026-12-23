@@ -86,6 +86,7 @@ const bridge: WorkbenchBridge = {
     if ((method as string) === "shell.openExternal" ||
       (method as string) === "shell.openPath" ||
       (method as string) === "shell.showPath" ||
+      (method as string) === "shell.showFolder" ||
       (method as string) === "appearance.setZoom" ||
       // Closing the window with unsaved text: the page reports a count and answers main's question (main/window-close.ts).
       (method as string) === "window.unsaved" ||

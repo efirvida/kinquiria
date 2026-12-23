@@ -24,7 +24,7 @@ import { KEYWORD_INFERENCE_METHODS } from "./keyword-inference-methods.js";
 import { KEYWORD_PROVENANCE_METHODS } from "./keyword-provenance-methods.js";
 import { KEYWORD_SELECTION_METHODS } from "./keyword-selection-methods.js";
 import { KEYWORD_VARIANTS_METHODS } from "./keyword-variants-methods.js";
-import { LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
+import { claimStates, LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
 import { LIBRARY_COPY_METHODS } from "./library-copy-methods.js";
 import { PROJECT_METHODS, projectSession } from "./methods/project.js";
 import {
@@ -177,6 +177,8 @@ const inboxDocument = object(
     /** The entry's key in its .bib file; a PDF has none. */
     entryKey: nonEmpty(),
     identifiedBy: object({ scheme: nonEmpty(), value: nonEmpty() }),
+    /** A reference of the project's libraries that already has the DOI or ISBN of this waiting document. */
+    heldBy: object({ scheme: oneOf(["doi", "isbn"]), qualifiedRef: nonEmpty() }),
     /** Set when the document is a library reference a person excluded: promoting it into that library restores it. */
     excludedFrom: object(
       {
@@ -231,7 +233,15 @@ const sourceRow = object(
   {
     /** The latest citation count a provider stated; absent when none did. */
     citedBy: int(),
+    /** The day the reference entered its library. */
+    added: str(),
+    /** A database or a file says the work is retracted (ADR-0020). */
+    retracted: bool(),
+    /** How many claims rest on the reference; present when it was asked for (`includeClaims`) and there are some. */
+    claims: int(),
     firstAuthor: str(),
+    /** How many authors the reference states. */
+    authorCount: int(),
     year: int(),
     venue: str(),
     importedFrom: str(),
@@ -326,6 +336,10 @@ const sourceDetail = object({
       /** The kind of work (`unknown` when none is recorded) and the day the source entered the library. */
       workKind: nonEmpty(),
       added: str(),
+      /** The file or the source it came from when it entered the library. */
+      importedFrom: str(),
+      /** What the sources state about a retraction; absent when none stated anything. */
+      retraction: object({ reported: bool(), by: array(nonEmpty()), asOf: str() }),
       volume: str(),
       pages: str(),
       publisher: str(),
@@ -380,11 +394,14 @@ const folderImportTask = object(
     result: object({
       counts,
       nonPdf: int(),
+      /** The first of them, by path inside the folder. */
+      leftOut: array(nonEmpty()),
       cancelled: bool(),
       files: array(
         object(
           { path: str(), status: importStatus, reason: str() },
-          { sourceId: str(), pendingId: str() },
+          /** `documentId`: the document to review the file waits as. */
+          { sourceId: str(), pendingId: str(), documentId: nonEmpty() },
         ),
       ),
     }),
@@ -441,6 +458,8 @@ const fullTextsTask = object(
       object({ qualifiedRef: nonEmpty(), title: str(), url: nonEmpty(), reason: str() }),
     ),
     error: str(),
+    /** It failed because the network is off for this project. */
+    offline: lit(true),
   },
 );
 /** Asking the databases for what a library's references lack (ADR-0010 decision 2), one reference after another. */
@@ -460,6 +479,8 @@ const enrichmentTask = object(
       current: array(str()),
     }),
     error: str(),
+    /** It failed because the network is off for this project. */
+    offline: lit(true),
   },
 );
 /** Vectors for a library's search index (settings.index.embed): the model download and the embedding run. */
@@ -1576,10 +1597,74 @@ export const METHODS = {
         offset: int(),
         limit: int(),
         includeKeywords: bool(),
+        includeClaims: bool(),
         workKind: nonEmpty(),
+        yearFrom: int(),
+        yearTo: int(),
+        searchable,
+        /** References that carry one of these keywords, whatever the case and the accents. */
+        keywords: array(nonEmpty()),
+        /** References assigned to a theme of a library's taxonomy. */
+        theme: object({ libraryId, themeId: nonEmpty() }),
+        usedInClaim: bool(),
+        retracted: bool(),
+        notEnriched: bool(),
+        /** Without it, the rows keep the order of the path and of each library. A row without the value is last. */
+        sort: object({
+          by: oneOf([
+            "title",
+            "author",
+            "year",
+            "venue",
+            "text",
+            "library",
+            "citedBy",
+            "claims",
+            "files",
+            "added",
+          ]),
+          order: oneOf(["asc", "desc"]),
+        }),
       },
     ),
     result: object({ total: int(), rows: array(sourceRow) }),
+  },
+  /**
+   * What finds a reference to add: a DOI, an arXiv number, an ISBN, a link that holds one of them, or a title.
+   * `known`: a library of the project's path has it already. `nothing_found`: no source knows it. A source that
+   * cannot be asked is an error, never an empty answer (ADR-0005). Nothing is written.
+   */
+  "library.reference.find": {
+    params: object({ text: nonEmpty() }),
+    result: object(
+      { status: oneOf(["found", "known", "nothing_found"]), fields: inboxFields },
+      {
+        provider: oneOf(["crossref", "openalex"]),
+        known: object({ qualifiedRef: nonEmpty(), libraryName: str(), title: str() }),
+      },
+    ),
+  },
+  /**
+   * Add one reference to a library with these fields, through the admission every document takes. A DOI or an ISBN
+   * another record holds is refused (`duplicate`); a read-only library refuses (`read_only_library`).
+   */
+  "library.reference.add": {
+    params: object({ libraryId, fields: inboxFields }),
+    result: object({ libraryId, sourceId: nonEmpty(), qualifiedRef: nonEmpty() }),
+  },
+  /** Where the project uses a reference: claims that rest on it, maps that name it, manuscripts that cite it. */
+  "library.source.uses": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({
+      claims: array(object({ id: nonEmpty(), text: str(), states: claimStates })),
+      maps: array(nonEmpty()),
+      manuscripts: array(nonEmpty()),
+    }),
+  },
+  /** A reference as a citation: its text (APA), its BibTeX entry, and the key a manuscript cites it by. */
+  "library.source.citation": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({ key: nonEmpty(), text: nonEmpty(), bibtex: nonEmpty() }),
   },
   "library.source": {
     params: object({ qualifiedRef: nonEmpty() }),
@@ -1665,6 +1750,19 @@ export const METHODS = {
     params: object({ root: nonEmpty() }),
     result: object({ id: nonEmpty(), name: str() }),
   },
+  /** What a folder a person chose holds: a library that can be added, or PDFs without one. Nothing is written. */
+  "library.inspect": {
+    params: object({ root: nonEmpty() }),
+    result: object(
+      { library: bool(), pdfs: bool() },
+      { id: nonEmpty(), name: str(), sourceCount: int() },
+    ),
+  },
+  /** How much of the project rests on a library: the claims and the manuscripts that cite its references. */
+  "library.uses": {
+    params: object({ libraryId }),
+    result: object({ claims: int(), manuscripts: int() }),
+  },
   "library.unregister": {
     params: object({ id: nonEmpty() }),
     result: object({ id: nonEmpty() }),
@@ -1690,7 +1788,8 @@ export const METHODS = {
   },
   "import.folder.preview": {
     params: object({ folder: nonEmpty(), libraryId }),
-    result: object({ pdfs: int(), nonPdf: int(), alreadyKnown: int() }),
+    /** `online`: whether the DOIs the files say can be looked up. */
+    result: object({ pdfs: int(), nonPdf: int(), alreadyKnown: int(), online: bool() }),
   },
   "import.folder.start": {
     params: object({ folder: nonEmpty(), libraryId, lookupOnline: bool() }),

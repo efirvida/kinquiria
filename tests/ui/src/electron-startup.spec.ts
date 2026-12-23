@@ -190,17 +190,18 @@ test("startup Electron descriptor: library metadata and locations update, resear
     await clickOpenFolder(page);
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await page.evaluate(() => { location.hash = "#/library/manage"; });
-    await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
+    const libraries = page.getByRole("listbox", { name: "Libraries, in order" });
+    await libraries.getByRole("option", { name: /Thesis/ }).click();
     const yaml = join(fixture.projectDir, ".kinquiria", "project.yaml");
     const original = await readFile(yaml, "utf8");
     // This real file appears after activation; the next real library mutation must synchronize locations.
     await mkdir(layoutPath(fixture.projectDir, "notes"), { recursive: true });
     const research = "A research assertion that belongs only in its own note.";
     await writeFile(layoutPath(fixture.projectDir, "notes", "probe.md"), research);
-    await page.getByRole("button", { name: "Rename Thesis…", exact: true }).click();
-    await page.getByRole("textbox", { name: "New name", exact: true }).fill("Startup renamed library");
+    await page.keyboard.press("F2");
+    await page.getByRole("dialog", { name: "Rename library" }).getByRole("textbox", { name: "Name" }).fill("Startup renamed library");
     await page.getByRole("button", { name: "Rename", exact: true }).click();
-    await expect(page.getByRole("table", { name: "Registered libraries", exact: true })).toContainText("Startup renamed library");
+    await expect(libraries).toContainText("Startup renamed library");
     // ADR-0025 decision 5: the descriptor keeps the person's authored library selection and names. The rename
     // changes the library's own manifest; the descriptor stays true to what the person wrote.
     const renamed = await readFile(yaml, "utf8");
@@ -209,10 +210,12 @@ test("startup Electron descriptor: library metadata and locations update, resear
     expect(renamed).toMatch(new RegExp(`notes:\\s+path: ${layoutRelative("notes").replace(/\./g, "\\.")}`));
     expect(renamed).not.toContain(research);
     expect(await readFile(layoutPath(fixture.projectDir, "notes", "probe.md"), "utf8")).toBe(research);
-    await page.getByRole("button", { name: "New library…", exact: true }).click();
-    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Startup created library");
-    await page.getByRole("button", { name: "Create library", exact: true }).click();
-    await expect(page.getByRole("table", { name: "Registered libraries", exact: true })).toContainText("Startup created library");
+    await page.getByRole("button", { name: "Add library", exact: true }).click();
+    await page.getByRole("menuitem", { name: "New library…" }).click();
+    const made = page.getByRole("dialog", { name: "New library" });
+    await made.getByRole("textbox", { name: "Name" }).fill("Startup created library");
+    await made.getByRole("button", { name: "Create" }).click();
+    await expect(libraries).toContainText("Startup created library");
     expect(await readFile(yaml, "utf8")).toMatch(/name: Startup created library/);
     expect(await readFile(yaml, "utf8")).toMatch(/root:/);
   } finally {

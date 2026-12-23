@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
@@ -22,14 +22,14 @@ export function Composer({
   placeholder,
   focus,
 }: {
+  /** What the message is about, over the box. */
+  about?: ReactNode;
   disabled: boolean;
   /** The open session answers from the person's sources (ADR-0029): the box is "Ask your sources". */
   grounded?: boolean;
   dock?: boolean;
   /** The kind of the open session: the Agent view's composer draws agent.html's model bar for it. */
   kind?: Kind;
-  /** What the message is about, drawn as a chip over the box (the open file of Files). */
-  about?: string;
   placeholder?: string;
   /** Put the caret in the box; a new object asks again. */
   focus?: object | undefined;
@@ -77,14 +77,7 @@ export function Composer({
   return (
     <div className={dock ? "composer" : "s-composer"}>
       <div className="col">
-        {about !== undefined && (
-          <p className="fx-about">
-            <span className="chip">
-              <Icon name="target" />
-              <span className="trunc">{about}</span>
-            </span>
-          </p>
-        )}
+        {about}
         <div className="composer-box">
           <label className="sr-only" htmlFor={id}>
             {grounded ? "Ask your sources" : "Message the agent"}

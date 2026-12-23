@@ -5,17 +5,13 @@ import { useEvent, useRequest } from "../../bridge/bridge";
 import { goReference } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
-import {
-  AddToLibrary,
-  DiscardDialog,
-  InboxSummary,
-  type ResultLine,
-  ResultText,
-} from "../library/ImportsInbox";
+import { AddToLibrary, DiscardDialog, type ResultLine, ResultText } from "../library/AddToLibrary";
+import { InboxSummary } from "../library/ImportsInbox";
 import { promotedRef, whenOf } from "../library/library-import";
-import { ReferenceBody, useEditMetadata, useRemoveReferenceOf } from "../library/ReferenceDock";
+import { ReferenceBody } from "../library/ReferenceDock";
 import { ReferenceEditor } from "../library/ReferenceEditor";
 import type { Location } from "../library/types";
+import { useReferenceActions } from "../library/useReferenceActions";
 import { excerpt, pageLabel } from "./anchor";
 import { ColourDot, colourOf } from "./HighlightColours";
 import { closePdf } from "./openPdfs";
@@ -96,16 +92,12 @@ function useWaitingDocument(id: string | undefined) {
         <>
           {adding && (
             <AddToLibrary
-              row={row}
+              rows={[row]}
               path={path}
-              onAdded={(added) => {
-                setLine(added);
+              onDone={(results) => {
+                setLine(results[row.id]);
                 setAdding(false);
                 inbox.reload();
-              }}
-              onRefused={(refused) => {
-                setLine(refused);
-                setAdding(false);
               }}
               onCancel={() => setAdding(false)}
             />
@@ -157,11 +149,10 @@ export function ReaderReference({
 
   const qualifiedRef = target !== undefined && "ref" in target ? target.ref : undefined;
   // The metadata editor is drawn in this tab, beside the PDF (reader.html): no dialog, so text can be copied from the PDF.
-  const edit = useEditMetadata(qualifiedRef, "inline");
-  const remove = useRemoveReferenceOf(qualifiedRef, edit, "ref-remove", "edit-readonly-note");
+  const actions = useReferenceActions("inline");
   const waiting = useWaitingDocument(inboxIdOf(target));
 
-  if (qualifiedRef !== undefined && edit.editing) return <>{edit.editor}</>;
+  if (qualifiedRef !== undefined && actions.editor) return <>{actions.editor}</>;
   if (waiting.row !== undefined && waiting.editing)
     return (
       <>
@@ -185,9 +176,9 @@ export function ReaderReference({
   return (
     <>
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region */}
-      <div className="dock-scroll ref-scroll rd-reference" tabIndex={0}>
+      <div className="dock-scroll ref-scroll rd-reference lb-dock" tabIndex={0}>
         {qualifiedRef !== undefined ? (
-          <ReferenceBody qualifiedRef={qualifiedRef} />
+          <ReferenceBody qualifiedRef={qualifiedRef} actions={actions} inReader />
         ) : waiting.row !== undefined ? (
           <InboxSummary row={waiting.row} path={waiting.path} />
         ) : (
@@ -206,11 +197,7 @@ export function ReaderReference({
         )}
       </div>
       <div className={`dock-foot${waiting.row === undefined ? "" : " is-document"}`}>
-        {remove.notice}
-        {waiting.row === undefined
-          ? edit.button("ref-edit", "edit-readonly-note")
-          : waiting.buttons}
-        {waiting.row === undefined && remove.menu}
+        {waiting.row !== undefined && waiting.buttons}
         <button
           className="btn btn-ghost btn-ask"
           type="button"
@@ -219,10 +206,9 @@ export function ReaderReference({
           <Icon name="sparkle" />
           Ask the agent about this
         </button>
-        {edit.note("edit-readonly-note")}
         {waiting.result}
       </div>
-      {remove.dialog}
+      {actions.dialogs}
       {waiting.dialogs(target)}
     </>
   );

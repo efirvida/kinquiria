@@ -96,17 +96,19 @@ export const go = (route: Route): void => {
 };
 
 /**
- * The folder the Files view hands to the import screen. The route is a bare hash, so the folder
- * travels here; the import screen reads it when it opens and then clears it.
+ * A new import of a folder of PDFs, asked for from another place: a menu, or the Files view, which names the folder. The
+ * route is a bare hash, so the request travels here; the import page takes it when it opens, or when the event says so.
  */
-let importFolder: string | undefined;
-export const goImport = (folder: string): void => {
-  importFolder = folder;
+let importAsked: { folder: string } | undefined;
+export const goImport = (folder = ""): void => {
+  importAsked = { folder };
   go("import");
+  window.dispatchEvent(new Event("kinquiria-import"));
 };
-export const pendingImportFolder = (): string | undefined => importFolder;
-export const clearImportFolder = (): void => {
-  importFolder = undefined;
+export const takeImportAsked = (): { folder: string } | undefined => {
+  const asked = importAsked;
+  importAsked = undefined;
+  return asked;
 };
 
 /** The file the Manuscripts entry opens in Files: the project's main manuscript, else the first `.tex` file. */
@@ -134,7 +136,7 @@ export const takePendingFile = (): string | undefined => {
 
 /** Pending cross-view handoffs are workspace-local, never carried into another project. */
 export const resetProjectNavigation = (): void => {
-  importFolder = undefined;
+  importAsked = undefined;
   pendingFile = undefined;
   pendingReference = undefined;
 };

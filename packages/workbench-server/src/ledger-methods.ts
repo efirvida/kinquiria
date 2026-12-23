@@ -10,7 +10,8 @@ const DIMENSIONS = [
 const dimension = oneOf(DIMENSIONS);
 const outcome = oneOf(["pass", "fail", "inconclusive", "not_run"]);
 const outcomes = object({ pass: int(), fail: int(), inconclusive: int(), not_run: int() });
-const states = object({
+/** One outcome per check dimension of a claim; there is no overall score (ADR-0001). */
+export const claimStates = object({
   "locator-validity": outcome,
   "semantic-support": outcome,
   "execution-reproduction": outcome,
@@ -22,7 +23,7 @@ const claimRow = {
   text: str(),
   status: oneOf(["promoted", "draft"]),
   revision: int(),
-  states,
+  states: claimStates,
   supporting: int(),
   refuting: int(),
   findings: object({ open: int(), total: int() }),

@@ -98,12 +98,16 @@ const readCalls: Calls = [
   ["project.bibliometrics", {}],
   ["project.bibliometrics.works", { limit: 5 }],
   ["project.network", { kind: "cocitation" }],
+  ["project.network.vosviewer", { kind: "cocitation" }],
   ["library.bibliometrics", { libraryId: "thesis" }],
   ["library.bibliometrics.works", { libraryId: "thesis", limit: 5 }],
   ["library.network", { libraryId: "thesis", kind: "cocitation" }],
   ["library.sources", { libraryId: "thesis", filter: "mesh", offset: 0, limit: 5 }],
   ["library.source", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.history", { qualifiedRef: "thesis:S-0001" }],
+  ["library.source.uses", { qualifiedRef: "thesis:S-0001" }],
+  ["library.source.citation", { qualifiedRef: "thesis:S-0001" }],
+  ["library.reference.find", { text: "10.5555/thesis.1" }],
   ["library.retrieve", { query: "wave" }],
   ["import.folder.preview", { folder: "papers", libraryId: "thesis" }],
   ["files.tree", { dir: "papers", includeHidden: true }],
@@ -777,6 +781,10 @@ test("every method's real response and every emitted event pass the protocol val
           fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url)),
           join(root, "refs.bib"),
         );
+        await exercise("library.reference.add", {
+          libraryId: "thesis",
+          fields: { title: "Added by hand", authors: [], keywords: [] },
+        });
         const inbox = (await exercise("library.importFile", {
           path: "refs.bib",
           libraryId: "thesis",
@@ -846,6 +854,8 @@ test("every method's real response and every emitted event pass the protocol val
         });
         await exercise("library.create", { id: "scratch", name: "Scratch", root: "libs/scratch" });
         await exercise("library.register", { root: "libs/scratch" });
+        await exercise("library.inspect", { root: "libs/scratch" });
+        await exercise("library.uses", { libraryId: "thesis" });
         await exercise("library.copy", {
           qualifiedRef: "thesis:S-0001",
           targetLibraryId: "scratch",

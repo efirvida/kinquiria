@@ -1,324 +1,517 @@
-import { Icon, type IconName } from "../../ui/Icon";
-import { StatusLabel, type Tone } from "../../ui/StatusLabel";
-import { unavailable } from "../../ui/Unavailable";
-import { ORDER, OUTCOMES, progressLine } from "./outcomes";
-import { type Location, nameOf, type Task } from "./types";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { messageOf, refusalOf, useBridge } from "../../bridge/bridge";
+import { goReference, HREF } from "../../route";
+import { Fold } from "../../ui/Fold";
+import { Icon } from "../../ui/Icon";
+import { StatusLabel } from "../../ui/StatusLabel";
+import { readerHref } from "../reader/target";
+import { libraryNameIn } from "./AddToLibrary";
+import { FolderField } from "./FolderField";
+import { type FileGroup, type FileRow, groupCounts, identification } from "./folder-import";
+import { InboxDialogs, type InboxState, SameIdentifier } from "./ImportsInbox";
+import { DockScroll } from "./LibraryDock";
+import { fileName } from "./library-import";
+import { inboxReaderTarget } from "./library-remove";
+import type { Location, Task } from "./types";
+import type { FolderImportState } from "./useFolderImport";
 
-export interface Preview {
-  pdfs: number;
-  nonPdf: number;
-  alreadyKnown: number;
+const folderOf = (task: Task) => (task.folder.endsWith("/") ? task.folder : `${task.folder}/`);
+
+/** Import a folder of PDFs (folder-import.html): one stage at a time. */
+export function ImportMain({
+  state,
+  inbox,
+  path,
+}: {
+  state: FolderImportState;
+  inbox: InboxState;
+  path: readonly Location[];
+}) {
+  return (
+    <>
+      <header className="imp-head">
+        <h1>
+          <Trans>Import a folder of PDFs</Trans>
+        </h1>
+      </header>
+      {state.stage === "setup" ? (
+        <Setup state={state} />
+      ) : state.stage === "progress" ? (
+        <Progress state={state} />
+      ) : (
+        <Result state={state} />
+      )}
+      <InboxDialogs inbox={inbox} path={path} />
+    </>
+  );
 }
 
-export function FolderImport({
-  folder,
-  canChoose,
-  destinationNote,
-  destinations,
-  destination,
-  preview,
-  previewError,
-  startError,
-  busy,
-  onFolder,
-  onChoose,
-  onDestination,
-  onStart,
-}: {
-  folder: string;
-  /** Only Electron can show a native dialog. */
-  canChoose: boolean;
-  destinationNote: string;
-  destinations: readonly Location[];
-  destination: string;
-  preview: Preview | undefined;
-  previewError: string | undefined;
-  startError: string | undefined;
-  busy: boolean;
-  onFolder(value: string): void;
-  onChoose(): void;
-  onDestination(id: string): void;
-  onStart(): void;
-}) {
-  const where = folder.trim() === "" ? "the folder" : `${folder.trim().replace(/\/$/, "")}/`;
+const Problem = ({ text }: { text: string | undefined }) =>
+  text === undefined ? null : (
+    <p className="notice is-error" role="alert">
+      <Icon name="alert" />
+      {text}
+    </p>
+  );
+
+function Setup({ state }: { state: FolderImportState }) {
+  const { t } = useLingui();
+  const { preview, error, folder } = state;
   return (
-    <section className="card stage" aria-labelledby="setup-title">
-      <div className="stage-head">
-        <span className="stage-num" aria-hidden="true">
-          1
+    <section className="lb-stage" id="stage-setup" aria-label={t`Folder to import`}>
+      <div className="lb-field">
+        <span id="folder-label">
+          <Trans>Folder</Trans>
         </span>
-        <h2 id="setup-title">Setup</h2>
+        <FolderField
+          key={folder}
+          id="folder"
+          value={folder}
+          empty={t`No folder chosen`}
+          onChange={state.setFolder}
+        />
       </div>
-      <dl className="form-grid">
-        <dt id="folder-label">Folder</dt>
-        <dd>
-          <div className="row">
-            <input
-              className="input"
-              id="folder"
-              type="text"
-              aria-labelledby="folder-label"
-              placeholder="papers/"
-              value={folder}
-              readOnly={canChoose}
-              onChange={(event) => onFolder(event.target.value)}
-            />
-            <button
-              className="btn"
-              type="button"
-              onClick={canChoose ? onChoose : undefined}
-              {...(canChoose
-                ? {}
-                : unavailable("The native folder chooser is unavailable in this environment"))}
-            >
-              <Icon name="folder-open" />
-              Choose folder…
-            </button>
-          </div>
-          <p className="note">
-            <Icon name="info" />
-            <span>Subfolders are included. Symbolic links are not followed.</span>
-          </p>
-        </dd>
-        <dt id="dest-label">Destination library</dt>
-        <dd>
-          <div className="row">
-            <select
-              className="select"
-              id="dest"
-              aria-labelledby="dest-label"
-              value={destination}
-              onChange={(event) => onDestination(event.target.value)}
-            >
-              {destinations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {nameOf(location)}
-                </option>
-              ))}
-            </select>
-            <span className="meta">first writable library in the path</span>
-          </div>
-          <p className="note">
-            <Icon name="info" />
-            <span>{destinationNote}</span>
-          </p>
-        </dd>
-        <dt id="doi-label">Look up DOIs online</dt>
-        <dd>
-          <div className="row">
-            <button
-              className="switch"
-              type="button"
-              role="switch"
-              aria-checked="false"
-              aria-labelledby="doi-label"
-              {...unavailable("Look up DOIs online needs a network grant, and this build has none")}
-            />
-            <StatusLabel tone="off" icon="link-off">
-              Off
-            </StatusLabel>
-            <span className="chip">
-              <Icon name="lock" />
-              Needs a network grant
-            </span>
-          </div>
-          <p className="note">
-            <Icon name="info" />
-            <span>
-              While this is off, a DOI found in a PDF is kept and not resolved. The file is then{" "}
-              <i>From PDF header</i> or <i>Kept as file only</i>, and the reason says why.
-            </span>
-          </p>
-        </dd>
-      </dl>
-      {previewError !== undefined && (
-        <p className="notice is-error" role="alert">
+      {preview !== undefined && error === undefined && (
+        <p className="lb-count">
+          <b>{t`${plural(preview.pdfs, { one: "# PDF", other: "# PDFs" })}`}</b>{" "}
+          {t`found, subfolders included.`}
+          {preview.alreadyKnown > 0 &&
+            ` ${t`${plural(preview.alreadyKnown, { one: "# is already in a library.", other: "# are already in a library." })}`}`}
+          {preview.nonPdf > 0 &&
+            ` ${t`${plural(preview.nonPdf, { one: "# other file is not a PDF and stays out.", other: "# other files are not PDFs and stay out." })}`}`}
+        </p>
+      )}
+      <p className="muted" id="setup-note">
+        <Trans>
+          The documents wait in Documents to review, where you choose a library for each. The PDFs
+          in your folder are not moved or changed.
+        </Trans>
+      </p>
+      {preview?.online === false && (
+        <p className="lb-warn" id="setup-offline">
           <Icon name="alert" />
-          {previewError}
+          <Trans>
+            The network is off for this project: what the files say is kept, and nothing is looked
+            up. You can complete them later.
+          </Trans>
         </p>
       )}
-      {preview !== undefined && previewError === undefined && (
-        <p className="precount" data-testid="precount">
-          <span>
-            <b>{preview.pdfs}</b> {preview.pdfs === 1 ? "PDF" : "PDFs"} found in{" "}
-            <code>{where}</code> and its subfolders
-          </span>
-          <span>
-            <b>{preview.alreadyKnown}</b> already in the library, by content hash
-          </span>
-          <span>
-            <b>{preview.nonPdf}</b> other{" "}
-            {preview.nonPdf === 1 ? "file is not a PDF" : "files are not PDFs"} and{" "}
-            {preview.nonPdf === 1 ? "is" : "are"} skipped
-          </span>
-        </p>
-      )}
-      {startError !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {startError}
-        </p>
-      )}
-      <div className="stage-actions">
+      <Problem text={error} />
+      <div className="lb-acts">
         <button
           className="btn btn-primary"
           type="button"
-          disabled={busy || folder.trim() === "" || destination === ""}
-          onClick={onStart}
+          id="import-start"
+          disabled={preview === undefined || preview.pdfs === 0 || error !== undefined}
+          onClick={state.start}
         >
-          <Icon name="arrow-right" />
-          Start import
+          <Trans>Start import</Trans>
         </button>
       </div>
     </section>
   );
 }
 
-const STATE_WORDS: Record<Task["state"], string> = {
-  queued: "Waiting to start",
-  running: "Running in the background",
-  done: "Done",
-  failed: "Stopped with an error",
-  cancelled: "Cancelled",
-};
-
-const STATE_TONE: Record<Task["state"], Tone> = {
-  queued: "on",
-  running: "on",
-  done: "on",
-  failed: "error",
-  cancelled: "off",
-};
-const STATE_ICON: Record<Task["state"], IconName> = {
-  queued: "clock",
-  running: "clock",
-  done: "check-circle",
-  failed: "x-circle",
-  cancelled: "minus-circle",
-};
-
-export function ImportProgress({
-  task,
-  onCancel,
-  onResume,
-  canResume,
-}: {
-  task: Task;
-  onCancel(): void;
-  onResume(): void;
-  canResume: boolean;
-}) {
-  const progress = task.progress;
+function Progress({ state }: { state: FolderImportState }) {
+  const { t } = useLingui();
+  const { task } = state;
+  if (task === undefined) return null;
+  const { progress } = task;
   const total = progress?.total ?? 0;
   const done = progress?.done ?? 0;
-  const active = task.state === "queued" || task.state === "running";
-  const counts = task.result?.counts ?? progress?.counts;
-  const fileCount = progressLine(task.state, progress);
-  const current = active ? progress?.current : undefined;
-  const folder = task.folder.endsWith("/") ? task.folder : `${task.folder}/`;
+  const stopped = task.state === "cancelled" || task.state === "failed";
+  const index = stopped ? done : (progress?.current?.index ?? Math.min(done + 1, total));
+  const title =
+    progress === undefined && !stopped
+      ? t`Waiting to start`
+      : stopped
+        ? t`Stopped after file ${index} of ${total}`
+        : t`File ${index} of ${total}`;
+  const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+  const folder = folderOf(task);
+  const counts = progress?.counts;
+  const parts: string[] = [];
+  if (counts !== undefined) {
+    const incomplete = counts.identified_from_header + counts.unidentified;
+    if (counts.identified > 0)
+      parts.push(t`${plural(counts.identified, { one: "# ready", other: "# ready" })}`);
+    if (incomplete > 0)
+      parts.push(t`${plural(incomplete, { one: "# incomplete", other: "# incomplete" })}`);
+    if (counts.failed > 0)
+      parts.push(t`${plural(counts.failed, { one: "# not read", other: "# not read" })}`);
+    if (counts.skipped_known > 0)
+      parts.push(
+        t`${plural(counts.skipped_known, { one: "# already in a library", other: "# already in a library" })}`,
+      );
+  }
   return (
-    <section className="card stage" aria-labelledby="progress-title">
-      <div className="stage-head">
-        <span className="stage-num" aria-hidden="true">
-          2
-        </span>
-        <h2 id="progress-title">Progress</h2>
-        <span className="meta">
-          <StatusLabel tone={STATE_TONE[task.state]} icon={STATE_ICON[task.state]}>
-            {STATE_WORDS[task.state]}
-          </StatusLabel>
-        </span>
-      </div>
+    <section className="lb-stage" id="stage-progress" aria-label={t`Progress`}>
       <div className="prog-top">
-        <b data-testid="file-count">{fileCount}</b>
-        <span className="meta">{total > 0 ? `${Math.round((done / total) * 100)} %` : ""}</span>
+        <b id="prog-title">{title}</b>
+        <span className="meta">{total > 0 && `${percent} %`}</span>
       </div>
       <span
         className="progress"
         role="progressbar"
-        aria-label={`Importing ${folder}`}
+        aria-label={t`Importing ${folder}`}
         aria-valuemin={0}
-        aria-valuemax={Math.max(total, 1)}
-        aria-valuenow={done}
-        aria-valuetext={fileCount}
+        aria-valuemax={total}
+        aria-valuenow={index}
+        aria-valuetext={title}
       >
-        <span style={{ width: `${total > 0 ? Math.round((done / total) * 100) : 0}%` }} />
+        <span style={{ width: `${percent}%` }} />
       </span>
-      {current !== undefined && (
-        <p className="current-file">
+      {!stopped && progress?.current !== undefined && (
+        <p className="current-file" id="prog-file">
           <Icon name="file-text" />
-          <span>Reading</span>
-          <code>{current.path}</code>
+          <span>
+            <Trans>Reading</Trans>
+          </span>
+          <span className="trunc">{progress.current.path}</span>
         </p>
       )}
-      {task.error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {task.error}
-        </p>
-      )}
-      <dl className="counts" aria-label="Running counts">
-        {ORDER.map((outcome) => (
-          <div key={outcome}>
-            <dt>
-              <StatusLabel tone={OUTCOMES[outcome].tone} icon={OUTCOMES[outcome].icon}>
-                {OUTCOMES[outcome].words}
-              </StatusLabel>
-            </dt>
-            <dd>{counts?.[outcome] ?? 0}</dd>
-          </div>
-        ))}
-      </dl>
-      {active ? (
-        <div className="stage-actions">
-          <button className="btn" type="button" disabled>
-            <Icon name="refresh" />
-            Resume
-          </button>
-          <button className="btn" type="button" onClick={onCancel}>
-            <Icon name="x" />
-            Cancel
-          </button>
-        </div>
-      ) : null}
-      <p className="note">
-        <Icon name="info" />
-        <span>
-          <b>Cancel</b> stops after the current file. What was imported stays, because records are
-          append-only. <b>Resume</b> runs the import again: files already imported come back as{" "}
-          <i>Already in the library</i>, so nothing is duplicated. The task lives in the server, so
-          reloading the window keeps it.
-        </span>
+      <Problem text={task.error ?? state.error} />
+      <p className="muted" id="prog-note">
+        {stopped ? (
+          t`What was read stays. Going on starts at file ${Math.min(done + 1, total)}, and nothing is added twice.`
+        ) : (
+          <>
+            {parts.length > 0 && `${parts.join(", ")}. `}
+            <Trans>
+              You can leave this page: it goes on, and <b>For you</b> shows how far it is.
+            </Trans>
+          </>
+        )}
       </p>
-      {!active && (
-        <>
-          <p className="meta" id="progress-done-label">
-            When the import is finished
-          </p>
-          {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it */}
-          <div
-            className="stage-actions"
-            id="progress-done-actions"
-            role="group"
-            aria-labelledby="progress-done-label"
+      <div className="lb-acts">
+        {stopped ? (
+          <button
+            className="btn btn-primary"
+            type="button"
+            id="import-resume"
+            onClick={state.again}
           >
-            <button
-              className="btn"
-              type="button"
-              disabled={task.state === "done" || !canResume}
-              title={task.state === "done" ? "The import is finished" : undefined}
-              onClick={onResume}
-            >
-              <Icon name="refresh" />
-              Resume
-            </button>
-            <button className="btn" type="button" disabled title="The import is finished">
-              <Icon name="x" />
-              Cancel
-            </button>
-          </div>
-        </>
-      )}
+            <Trans>Go on</Trans>
+          </button>
+        ) : (
+          <button className="btn" type="button" id="import-cancel" onClick={state.stop}>
+            <Trans>Stop</Trans>
+          </button>
+        )}
+        <a className="btn" href={HREF.imports}>
+          <Trans>See the documents so far</Trans>
+        </a>
+      </div>
     </section>
+  );
+}
+
+function Result({ state }: { state: FolderImportState }) {
+  const { t } = useLingui();
+  const [group, setGroup] = useState<FileGroup | "">("");
+  const body = useRef<HTMLTableSectionElement>(null);
+  const { rows, selected, task } = state;
+  const counts = groupCounts(rows);
+  const waiting = rows.filter((row) => row.document !== undefined).length;
+  const shown = rows.filter((row) => group === "" || row.group === group);
+  const { leftOut = [], nonPdf = 0 } = task?.result ?? {};
+  const groups = [
+    ["", t`All`, rows.length],
+    ["ready", t`Ready`, counts.ready],
+    ["confirm", t`To confirm`, counts.confirm],
+    ["incomplete", t`Incomplete`, counts.incomplete],
+    ["failed", t`Not read`, counts.failed],
+    ["known", t`Already in a library`, counts.known],
+  ] as const;
+  const onKeyDown = (event: KeyboardEvent) => {
+    const at = shown.findIndex((row) => row.file.path === selected?.file.path);
+    const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: shown.length - 1 }[event.key];
+    const row = next === undefined ? undefined : shown[next];
+    if (row === undefined || next === undefined) return;
+    event.preventDefault();
+    state.select(row.file.path);
+    body.current?.rows[next]?.focus();
+  };
+  return (
+    <section className="lb-stage is-wide" id="stage-review" aria-label={t`Result`}>
+      <div className="lb-result">
+        <p>
+          <b>{t`${plural(waiting, { one: "# document", other: "# documents" })}`}</b>{" "}
+          {t`${plural(waiting, { one: "waits in Documents to review.", other: "wait in Documents to review." })}`}{" "}
+          <Trans>Every file has a row here.</Trans>
+        </p>
+        <a className="btn btn-primary" href={HREF.imports}>
+          <Trans>Go to Documents to review</Trans>
+        </a>
+      </div>
+      <div className="toolbar lb-flat" role="toolbar" aria-label={t`Files`}>
+        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div (folder-import.html) */}
+        <div className="seg" role="group" aria-label={t`Show`}>
+          {groups.map(([id, label, count]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={group === id}
+              onClick={() => {
+                setGroup(id);
+                const first = rows.find((row) => id === "" || row.group === id);
+                state.select(first?.file.path);
+              }}
+            >
+              {label} <span className="tnum">{count}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <table
+        className="table is-two-line rev"
+        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the table as a grid whose rows are selected with the keys
+        role="grid"
+        aria-label={t`One row per file`}
+      >
+        <colgroup>
+          <col />
+          <col style={{ width: 180 }} />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">{t`File`}</th>
+            <th scope="col">{t`Result`}</th>
+          </tr>
+        </thead>
+        <tbody ref={body} onKeyDown={onKeyDown}>
+          {shown.map((row, index) => {
+            const isSelected = row.file.path === selected?.file.path;
+            return (
+              <tr
+                key={row.file.path}
+                aria-selected={isSelected}
+                tabIndex={isSelected || (selected === undefined && index === 0) ? 0 : -1}
+                onClick={() => state.select(row.file.path)}
+                onFocus={() => state.select(row.file.path)}
+              >
+                <td>
+                  <span className="cell-title" title={row.file.path}>
+                    {row.file.path}
+                  </span>
+                  <span className="cell-meta" title={row.meta}>
+                    {row.meta}
+                  </span>
+                </td>
+                <td>
+                  <StatusLabel tone={row.tone} icon={row.icon}>
+                    {row.label}
+                  </StatusLabel>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {nonPdf > 0 && (
+        <Fold label={t`Left out: not PDFs`} end={<span className="meta">{nonPdf}</span>}>
+          <p className="muted lb-wrap">
+            {leftOut.join(", ")}
+            {nonPdf > leftOut.length && t`, and ${nonPdf - leftOut.length} more`}
+          </p>
+        </Fold>
+      )}
+      <Problem text={state.error} />
+    </section>
+  );
+}
+
+/** The dock's Details of the selected file: what it is, and what it still needs from the person. */
+export function ImportDetails({
+  state,
+  inbox,
+  path,
+}: {
+  state: FolderImportState;
+  inbox: InboxState;
+  path: readonly Location[];
+}) {
+  const { t } = useLingui();
+  const row = state.selected;
+  if (row === undefined || state.task === undefined)
+    return (
+      <p className="muted lb-pad" id="file-none">
+        <Trans>Select a file of the result to see it here.</Trans>
+      </p>
+    );
+  const { document, file } = row;
+  const target = document === undefined ? undefined : inboxReaderTarget(document);
+  return (
+    <DockScroll label={t`Selected file`}>
+      <section className="ref-sec">
+        <div className="ref-kind">
+          <span className="chip">
+            <Icon name="file-text" />
+            PDF
+          </span>
+        </div>
+        <h2 className="ref-title lb-wrap">{fileName(file.path)}</h2>
+        <p className="ref-line lb-wrap">{`${folderOf(state.task)}${file.path}`}</p>
+        <FileState
+          key={file.path}
+          row={row}
+          state={state}
+          inbox={inbox}
+          nameIn={libraryNameIn(path)}
+        />
+        {target !== undefined && (
+          <div className="ref-actions">
+            <a className="btn" href={readerHref(target)}>
+              <Icon name="book-open" />
+              <Trans>Open PDF</Trans>
+            </a>
+          </div>
+        )}
+      </section>
+    </DockScroll>
+  );
+}
+
+function FileState({
+  row,
+  state,
+  inbox,
+  nameIn,
+}: {
+  row: FileRow;
+  state: FolderImportState;
+  inbox: InboxState;
+  nameIn(id: string): string;
+}) {
+  const { document, file } = row;
+  if (row.group === "failed")
+    return (
+      <div className="lb-state is-bad">
+        <p>
+          <Icon name="x-circle" />
+          <span>
+            <b>
+              <Trans>Not read.</Trans>
+            </b>{" "}
+            {file.reason}
+          </span>
+        </p>
+        <button className="btn btn-sm" type="button" id="file-retry" onClick={state.again}>
+          <Icon name="refresh" />
+          <Trans>Try again</Trans>
+        </button>
+      </div>
+    );
+  if (document === undefined) {
+    const libraryId = state.task?.libraryId;
+    return (
+      <p className="lb-gap">
+        {row.meta}.{" "}
+        {file.sourceId !== undefined && libraryId !== undefined && (
+          <a
+            href={HREF.library}
+            onClick={(event) => {
+              event.preventDefault();
+              goReference(`${libraryId}:${file.sourceId}`);
+            }}
+          >
+            <Trans>Open that reference</Trans>
+          </a>
+        )}
+      </p>
+    );
+  }
+  if (document.heldBy !== undefined)
+    return (
+      <SameIdentifier
+        row={document}
+        held={document.heldBy}
+        nameIn={nameIn}
+        onAdd={() => inbox.open("add", [document.id])}
+        onDiscard={() => inbox.open("discard", [document.id])}
+      />
+    );
+  if (row.group === "incomplete")
+    return (
+      <>
+        {(document.fields.title ?? "") !== "" && <p className="lb-gap">{row.meta}</p>}
+        <Identify documentId={document.id} onFound={state.reload} />
+      </>
+    );
+  return <p className="lb-gap">{row.meta}</p>;
+}
+
+/** Says which work a file is, by its DOI or its title. A DOI is looked up; a title is kept as typed. */
+function Identify({ documentId, onFound }: { documentId: string; onFound(): void }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const field = useId();
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<{ text: string; wrong: boolean }>();
+  const find = async () => {
+    const what = identification(value);
+    if ("wrong" in what) return setSaid({ text: what.wrong, wrong: true });
+    setBusy(true);
+    setSaid(undefined);
+    const keep = (fields: object) => bridge.request("imports.update", { id: documentId, fields });
+    try {
+      if ("title" in what) {
+        await keep(what);
+        setSaid({ text: t`The title is kept as you typed it.`, wrong: false });
+      } else {
+        const answer = await bridge
+          .request("imports.lookupDoi", { doi: what.doi })
+          .catch((failure) => {
+            if (refusalOf(failure).code !== "network_not_granted") throw failure;
+            return undefined;
+          });
+        await keep(answer?.status === "found" ? answer.fields : what);
+        if (answer === undefined)
+          setSaid({
+            text: t`The network is off for this project, so nothing was looked up.`,
+            wrong: false,
+          });
+        else if (answer.status !== "found")
+          setSaid({ text: t`No source knows this DOI. It is kept as you typed it.`, wrong: false });
+      }
+      onFound();
+    } catch (failure) {
+      setSaid({ text: messageOf(failure), wrong: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <label className="field-label lb-gap" htmlFor={field}>
+        <Trans>DOI or title</Trans>
+      </label>
+      <div className="lb-find">
+        <input
+          className="input"
+          id={field}
+          value={value}
+          aria-describedby={`${field}-msg`}
+          aria-invalid={said?.wrong === true}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => event.key === "Enter" && void find()}
+        />
+        <button className="btn" type="button" disabled={busy} onClick={() => void find()}>
+          <Trans>Find</Trans>
+        </button>
+      </div>
+      {said !== undefined && (
+        <p
+          className={said.wrong ? "field-msg" : "meta"}
+          id={`${field}-msg`}
+          role={said.wrong ? "alert" : "status"}
+        >
+          {said.text}
+        </p>
+      )}
+    </>
   );
 }

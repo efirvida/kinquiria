@@ -410,6 +410,20 @@ export class ClaimBook {
     return { rows, truncated };
   }
 
+  /** The admitted claims that rest on each source, by source id: an evidence link of the claim points at the source. */
+  claimsBySource(): ReadonlyMap<string, readonly string[]> {
+    const bySource = new Map<string, Set<string>>();
+    for (const entity of this.ledger.indexedEntities()) {
+      if (entity.kind !== "evidence-link") continue;
+      const link = this.content("evidence-link", entity.id)?.record;
+      const target = link?.target;
+      if (typeof link?.claimId !== "string" || !isRecord(target)) continue;
+      if (target.kind !== "source" || typeof target.id !== "string") continue;
+      bySource.set(target.id, (bySource.get(target.id) ?? new Set()).add(link.claimId));
+    }
+    return new Map([...bySource].map(([source, claims]) => [source, [...claims].sort()]));
+  }
+
   /** Every entity of the ledger by kind. */
   kinds(): Record<string, number> {
     const counts: Record<string, number> = {};

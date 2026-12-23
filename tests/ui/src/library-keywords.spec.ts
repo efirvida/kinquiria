@@ -7,7 +7,7 @@ test("Keywords use the selected library scope and open their detail in the dock"
 
   const side = page.getByRole("complementary", { name: "Library side panel", exact: true });
   // The side panel order of every Library screen (library-sidepanel.js): Libraries, Vocabulary, Imports, Discover, Saved searches.
-  await expect(side.locator(".panel-section:not([hidden]) > .section-label")).toHaveText(["Libraries", "Vocabulary", "Imports", "Discover", "Saved searches"]);
+  await expect(side.locator(".panel-section:not([hidden]) > .section-label")).toHaveText([/^Libraries/, /^Vocabulary/, /^Imports/, /^Discover/, /^Saved searches/]);
   const vocabulary = side.getByRole("navigation", { name: "Vocabulary", exact: true });
   await expect(vocabulary.getByRole("link")).toHaveText([/^Keywords/, /^Review queue/, /^Taxonomy/, /^Vocabulary map$/]);
   const keywordsLink = vocabulary.getByRole("link", { name: /Keywords/ });
@@ -21,7 +21,7 @@ test("Keywords use the selected library scope and open their detail in the dock"
   await expect(vocabulary.getByRole("link", { name: "Vocabulary map", exact: true })).toHaveAttribute("href", "#/library/vocabulary-map");
 
   const tree = side.getByRole("tree", { name: "Libraries and collections", exact: true });
-  const allLibraries = tree.getByRole("treeitem", { name: /All libraries in the path/ });
+  const allLibraries = tree.getByRole("treeitem", { name: /^All libraries/ });
   // Keywords does not mark a scope: a library row opens References with that scope.
   await expect(allLibraries).toHaveAttribute("aria-selected", "false");
   const table = main.getByRole("table", { name: "Keywords in All libraries in the path", exact: true });
@@ -93,10 +93,6 @@ test("Keywords use the selected library scope and open their detail in the dock"
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
 
-  const statusItems = page.locator(".statusbar > div:first-child .sb-group button");
-  await expect(statusItems).toHaveCount(2);
-  await expect(statusItems.nth(0)).toContainText("keywords");
-  await expect(statusItems.nth(1)).toContainText("pending");
   const filter = toolbar.getByRole("searchbox", { name: "Filter keywords", exact: true });
   await filter.fill("__no_matching_keyword__");
   await expect(rows).toHaveCount(0);
@@ -105,15 +101,6 @@ test("Keywords use the selected library scope and open their detail in the dock"
 
   await dock.getByRole("tab", { name: "Review", exact: true }).click();
   await expect(dock.getByText("The mockup draws this tab without a panel. Proposals are reviewed in the review queue.", { exact: true })).toBeVisible();
-});
-
-test("Keywords status support does not change the References library status", async ({ page, app }) => {
-  await openApp(page, app, "#/library");
-  const statusItems = page.locator(".statusbar > div:first-child .sb-group button");
-  await expect(statusItems).toHaveCount(2);
-  await expect(statusItems.first()).toContainText("records");
-  await expect(statusItems.last()).toContainText("without year");
-  await expect(statusItems.first()).not.toHaveAttribute("aria-disabled", "true");
 });
 
 test("Keywords rows select like a desktop list and make several keywords one preferred term", async ({ page, app }) => {

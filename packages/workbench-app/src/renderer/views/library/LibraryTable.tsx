@@ -1,72 +1,123 @@
-import { type KeyboardEvent, useRef, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { ContextMenu, type MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
 import { StatusLabel } from "../../ui/StatusLabel";
-import { unavailable } from "../../ui/Unavailable";
 import { readerHref } from "../reader/target";
 import { ReferenceModal } from "./ReferenceModal";
+import {
+  COLUMNS,
+  type Column,
+  nextSort,
+  type Sort,
+  type SortKey,
+  tableWidth,
+} from "./reference-filters";
 import { TypedChip } from "./TypedChip";
 import type { Searchable, SourceRow } from "./types";
 
-export const SEARCHABLE: Record<
-  Searchable,
-  { words: string; tone: "on" | "off"; icon: "file-text" | "file" }
-> = {
-  full_text: { words: "Full text", tone: "on", icon: "file-text" },
-  abstract_only: { words: "Abstract only", tone: "off", icon: "file" },
-  not_indexed: { words: "Not indexed", tone: "off", icon: "file" },
+const SEARCHABLE_LOOK: Record<Searchable, { tone: "on" | "off"; icon: "file-text" | "file" }> = {
+  full_text: { tone: "on", icon: "file-text" },
+  abstract_only: { tone: "off", icon: "file" },
+  not_indexed: { tone: "off", icon: "file" },
 };
 
-/** The paperclip's words: `2 attachments: PDF, XML`, as library.html writes them. */
-export const attachmentsLabel = (row: Pick<SourceRow, "attachments">): string =>
-  `${row.attachments.length} ${row.attachments.length === 1 ? "attachment" : "attachments"}: ${row.attachments
-    .map((file) => file.kind.toUpperCase())
-    .join(", ")}`;
+/** What a person can do with the reference that is selected; the same rows and keys everywhere it is shown. */
+export interface RowActions {
+  items(ref: string): readonly MenuItem[];
+  edit(ref: string): void;
+  remove(ref: string): void;
+  /** Copies its citation as text. */
+  cite(ref: string): void;
+}
 
+/** The titles of the columns, as the table and the Columns and Order menus call them. */
+export function useColumnLabels(): Record<SortKey, string> {
+  const { t } = useLingui();
+  return {
+    title: t`Title`,
+    author: t`Author`,
+    year: t`Year`,
+    venue: t`Venue`,
+    text: t`Text`,
+    library: t`Library`,
+    citedBy: t`Cited by`,
+    claims: t`Claims`,
+    files: t`Files`,
+    added: t`Added`,
+  };
+}
+
+/** The references table of library.html: a grid ordered by a click on a column, with the title the widest one. */
 export function LibraryTable({
   title,
-  allLibraries,
   rows,
-  total,
-  filter,
   selected,
-  onFilter,
+  columns,
+  sort,
+  actions,
+  busy,
+  onSort,
   onSelect,
-  onOpen,
-  onShowMore,
-  onGetFullTexts,
-  onEnrich,
-  error,
+  onMore,
+  children,
 }: {
   title: string;
-  allLibraries: boolean;
   rows: readonly SourceRow[];
-  total: number;
-  filter: string;
   selected: string | undefined;
-  onFilter(value: string): void;
+  columns: readonly Column[];
+  sort: Sort;
+  actions: RowActions;
+  /** The rows answer the previous question; the new ones are being read. */
+  busy: boolean;
+  onSort(sort: Sort): void;
   onSelect(ref: string): void;
-  onOpen(ref: string): void;
-  onShowMore?: () => void;
-  /** Get full texts: look for the full text of every reference that has none (library.html). */
-  onGetFullTexts?: () => void;
-  /** Enrich references: ask the databases for what every reference lacks (library-enrichment.html). */
-  onEnrich?: () => void;
-  error?: string | undefined;
+  /** Read the next rows; absent when every row is here. */
+  onMore: (() => void) | undefined;
+  /** Under the rows: nothing matches, or the list could not be read. */
+  children?: ReactNode;
 }) {
+  const { t, i18n } = useLingui();
+  const labels = useColumnLabels();
+  const scroller = useRef<HTMLElement>(null);
   const body = useRef<HTMLTableSectionElement>(null);
-  const current = rows.find((row) => row.qualifiedRef === selected) ?? rows[0];
-  const filterLabel = allLibraries ? "Filter all libraries in the path" : "Filter this library";
+  const end = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{ ref: string; x: number; y: number }>();
+  // The reference opened without a PDF to read: its details, larger.
+  const [details, setDetails] = useState<string>();
+  const shown = COLUMNS.filter(({ id }) => columns.includes(id));
+  const roving = rows.some((row) => row.qualifiedRef === selected)
+    ? selected
+    : rows[0]?.qualifiedRef;
 
-  // A double click opens the reference: the PDF in the reader when it has one, its metadata in a modal when it has none.
-  const [metadata, setMetadata] = useState<string>();
-  const openTwice = (row: SourceRow) => {
-    const pdf = row.attachments.find((file) => file.kind === "pdf");
-    if (pdf === undefined) setMetadata(row.qualifiedRef);
-    else window.location.hash = readerHref({ ref: row.qualifiedRef });
+  // The next rows are read before the person reaches the last one.
+  const more = useRef(onMore);
+  useEffect(() => {
+    more.current = onMore;
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: with more rows the end may still be in sight
+  useEffect(() => {
+    if (!end.current || !scroller.current) return;
+    const watch = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) more.current?.();
+      },
+      { root: scroller.current, rootMargin: "600px" },
+    );
+    watch.observe(end.current);
+    return () => watch.disconnect();
+  }, [rows.length]);
+
+  const open = (row: SourceRow) => {
+    if (row.attachments.some((file) => file.kind === "pdf"))
+      window.location.hash = readerHref({ ref: row.qualifiedRef });
+    else setDetails(row.qualifiedRef);
   };
+  const rowOf = (ref: string) =>
+    body.current?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(ref)}"]`);
 
-  const move = (event: KeyboardEvent<HTMLTableRowElement>, row: SourceRow) => {
-    const index = rows.findIndex((candidate) => candidate.qualifiedRef === row.qualifiedRef);
+  const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: SourceRow) => {
+    const index = rows.indexOf(row);
     const target =
       event.key === "ArrowDown"
         ? rows[index + 1]
@@ -77,239 +128,175 @@ export function LibraryTable({
             : event.key === "End"
               ? rows.at(-1)
               : undefined;
-    if (event.key === "Enter" || event.key === " ") {
+    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
       event.preventDefault();
-      onOpen(row.qualifiedRef);
-    } else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
-      event.preventDefault();
-      if (!target) return;
+      if (target === undefined) return;
       onSelect(target.qualifiedRef);
-      body.current
-        ?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(target.qualifiedRef)}"]`)
-        ?.focus();
+      rowOf(target.qualifiedRef)?.focus();
+    } else if (event.key === " ") {
+      event.preventDefault();
+      onSelect(row.qualifiedRef);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      onSelect(row.qualifiedRef);
+      open(row);
+    } else if (event.key.toLowerCase() === "e" && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      onSelect(row.qualifiedRef);
+      actions.edit(row.qualifiedRef);
+    } else if (event.key.toLowerCase() === "c" && (event.ctrlKey || event.metaKey)) {
+      // Selected text is copied as everywhere; with none, the citation is.
+      if (window.getSelection()?.toString() !== "") return;
+      event.preventDefault();
+      actions.cite(row.qualifiedRef);
+    } else if (event.key === "Delete") {
+      event.preventDefault();
+      onSelect(row.qualifiedRef);
+      actions.remove(row.qualifiedRef);
+    } else if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+      event.preventDefault();
+      const at = event.currentTarget.getBoundingClientRect();
+      onSelect(row.qualifiedRef);
+      setMenu({ ref: row.qualifiedRef, x: at.left + 24, y: at.bottom });
     }
   };
 
+  const words: Record<Searchable, string> = {
+    full_text: t`Full text`,
+    abstract_only: t`Abstract only`,
+    not_indexed: t`Not searchable yet`,
+  };
+  const author = (row: SourceRow) =>
+    row.firstAuthor === undefined
+      ? "—"
+      : (row.authorCount ?? 1) > 1
+        ? t`${row.firstAuthor} et al.`
+        : row.firstAuthor;
+  const cell = (row: SourceRow, column: Column): ReactNode => {
+    switch (column) {
+      case "author":
+        return author(row);
+      case "year":
+        return row.year ?? "—";
+      case "venue":
+        return row.venue ?? "—";
+      case "text":
+        return (
+          <StatusLabel {...SEARCHABLE_LOOK[row.searchable]}>{words[row.searchable]}</StatusLabel>
+        );
+      case "library":
+        return row.libraryName;
+      case "citedBy":
+        return row.citedBy === undefined ? "—" : i18n.number(row.citedBy);
+      case "claims":
+        return row.claims ?? "—";
+      case "files":
+        return row.attachments.length === 0 ? "—" : row.attachments.length;
+      case "added":
+        return row.added?.slice(0, 10) ?? "—";
+    }
+  };
+  const heading = (by: SortKey, right?: boolean) => (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard orders the table from the "…" menu (library.html)
+    <th
+      key={by}
+      scope="col"
+      className={right === true ? "r" : undefined}
+      aria-sort={sort.by === by ? (sort.order === "asc" ? "ascending" : "descending") : undefined}
+      onClick={() => onSort(nextSort(sort, by))}
+    >
+      {labels[by]}
+    </th>
+  );
+
   return (
     <>
-      <div className="toolbar" role="toolbar" aria-label="Library filters">
-        <div className="field">
-          <Icon name="search" />
-          <input
-            className="input"
-            type="search"
-            placeholder={filterLabel}
-            aria-label={filterLabel}
-            value={filter}
-            onChange={(event) => onFilter(event.target.value)}
-          />
-        </div>
-        <button
-          className="chip"
-          type="button"
-          {...unavailable("Publication-year filtering has no library.sources server option")}
-        >
-          <Icon name="filter" />
-          {rows.some((row) => row.year !== undefined)
-            ? `${Math.min(...rows.flatMap((row) => (row.year === undefined ? [] : [row.year])))}–${Math.max(...rows.flatMap((row) => (row.year === undefined ? [] : [row.year])))}`
-            : "—"}
-          <Icon name="x" />
-        </button>
-        <button
-          className="chip"
-          type="button"
-          {...unavailable("Attachment filtering has no library.sources server option")}
-        >
-          <Icon name="paperclip" />
-          Has attachments
-        </button>
-        <button
-          className="chip"
-          type="button"
-          {...unavailable("Searchability filtering has no library.sources server option")}
-        >
-          <Icon name="search" />
-          Searchable: abstract only
-        </button>
-        <button
-          className="chip"
-          type="button"
-          {...unavailable("Reference claim bindings have no server method")}
-        >
-          <Icon name="target" />
-          Has claims
-        </button>
-        <span className="grow" />
-        <span className="meta tnum" title={`${rows.length} of ${total} shown`}>
-          {rows.length === total ? `${total}` : `${rows.length} of ${total}`}
-        </span>
-        <button
-          className="btn btn-sm btn-ghost btn-icon"
-          type="button"
-          aria-label="Sort: year"
-          {...unavailable("Year sorting has no library.sources server option")}
-        >
-          <Icon name="sort" />
-        </button>
-        {onGetFullTexts !== undefined && (
-          <button
-            className="btn btn-sm btn-ghost btn-icon"
-            type="button"
-            aria-haspopup="dialog"
-            aria-label="Get full texts…"
-            title="Get full texts: look for the full text of every reference that has none"
-            onClick={onGetFullTexts}
-          >
-            <Icon name="download" />
-          </button>
-        )}
-        {onEnrich !== undefined && (
-          <button
-            className="btn btn-sm btn-ghost btn-icon"
-            type="button"
-            aria-haspopup="dialog"
-            aria-label="Enrich references…"
-            title="Enrich references: ask the databases for what every reference lacks"
-            onClick={onEnrich}
-          >
-            <Icon name="refresh" />
-          </button>
-        )}
-      </div>
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region */}
-      <section className="table-scroll" aria-label="References" tabIndex={0}>
-        {error !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {error}
-          </p>
-        )}
+      <section className="table-scroll" aria-label={t`References`} tabIndex={0} ref={scroller}>
         {/* A grid: rows are selected with the arrow keys and opened with Enter. */}
-        {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a grid of references selected with the arrow keys */}
-        <table className="table" role="grid" aria-label={`References in ${title}`}>
+        <table
+          className="table"
+          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the table as a grid whose rows are selected with the keys
+          role="grid"
+          aria-label={t`References in ${title}`}
+          aria-busy={busy}
+          style={{ minWidth: tableWidth(columns) }}
+        >
           <colgroup>
             <col />
-            <col className="col-library" />
-            <col className="col-author" />
-            <col className="col-year" />
-            <col style={{ width: 92 }} />
-            <col style={{ width: 62 }} />
-            <col className="col-pdf" />
-            <col className="col-search" />
-            <col style={{ width: 52 }} />
+            {shown.map(({ id, width }) => (
+              <col key={id} style={{ width }} />
+            ))}
           </colgroup>
           <thead>
             <tr>
-              <th scope="col">Title</th>
-              <th scope="col">Library</th>
-              <th scope="col">First author</th>
-              <th scope="col" className="r">
-                Year
-              </th>
-              <th scope="col">Venue</th>
-              <th scope="col" className="r">
-                Cited by
-              </th>
-              <th scope="col" className="r" aria-label="Attachments" title="Attachments">
-                <Icon name="paperclip" />
-              </th>
-              <th scope="col">Searchable</th>
-              <th scope="col" className="r">
-                Claims
-              </th>
+              {heading("title")}
+              {shown.map(({ id, r }) => heading(id, r))}
             </tr>
           </thead>
           <tbody ref={body}>
-            {rows.map((row) => {
-              const state = SEARCHABLE[row.searchable];
-              const isSelected = row.qualifiedRef === current?.qualifiedRef;
-              return (
-                <tr
-                  key={row.qualifiedRef}
-                  data-ref={row.qualifiedRef}
-                  aria-selected={isSelected}
-                  tabIndex={isSelected ? 0 : -1}
-                  onClick={() => onOpen(row.qualifiedRef)}
-                  onDoubleClick={() => openTwice(row)}
-                  onKeyDown={(event) => move(event, row)}
-                  onFocus={() => onSelect(row.qualifiedRef)}
-                >
-                  {row.typed === undefined ? (
-                    <td className="cell-title" data-work-kind={row.workKind} title={row.title}>
+            {rows.map((row) => (
+              <tr
+                key={row.qualifiedRef}
+                data-ref={row.qualifiedRef}
+                aria-selected={row.qualifiedRef === selected}
+                tabIndex={row.qualifiedRef === roving ? 0 : -1}
+                onClick={() => onSelect(row.qualifiedRef)}
+                onDoubleClick={() => open(row)}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  onSelect(row.qualifiedRef);
+                  setMenu({ ref: row.qualifiedRef, x: event.clientX, y: event.clientY });
+                }}
+                onKeyDown={(event) => onKeyDown(event, row)}
+              >
+                <td data-work-kind={row.workKind}>
+                  <div className="cell-lead">
+                    <span className="cell-title" title={row.title}>
                       {row.title}
-                    </td>
-                  ) : (
-                    <td data-work-kind={row.workKind}>
-                      <div className="cell-lead">
-                        <span className="cell-title" title={row.title}>
-                          {row.title}
-                        </span>
-                        <TypedChip typed={row.typed} icon />
-                      </div>
-                    </td>
-                  )}
-                  <td title={row.libraryId}>
-                    <span className="chip lib-chip" title={row.libraryId}>
-                      {row.libraryName}
                     </span>
-                  </td>
-                  <td>{row.firstAuthor ?? ""}</td>
-                  <td className="r">{row.year ?? ""}</td>
-                  <td title={row.venue}>{row.venue ?? "—"}</td>
-                  <td
-                    className="r"
-                    {...unavailable("Citation counts are not exposed by library.sources")}
-                  >
-                    —
-                  </td>
-                  <td className="r">
-                    {row.attachments.length > 0 && (
+                    {row.typed !== undefined && <TypedChip typed={row.typed} icon />}
+                    {row.retracted === true && (
                       <span
-                        className="att"
-                        role="img"
-                        aria-label={attachmentsLabel(row)}
-                        title={attachmentsLabel(row)}
+                        className="chip chip-inconclusive lb-mark"
+                        title={t`A source reports a retraction.`}
                       >
-                        <Icon name="paperclip" />
-                        {row.attachments.length}
+                        <Icon name="alert" />
+                        {t`Retraction reported`}
                       </span>
                     )}
-                  </td>
-                  <td>
-                    <StatusLabel tone={state.tone} icon={state.icon}>
-                      {state.words}
-                    </StatusLabel>
-                  </td>
+                  </div>
+                </td>
+                {shown.map(({ id, r }) => (
                   <td
-                    className="r faint"
-                    {...unavailable("Reference claim counts have no server method")}
+                    key={id}
+                    className={r === true ? "r" : undefined}
+                    title={id === "venue" ? row.venue : id === "author" ? author(row) : undefined}
                   >
-                    —
+                    {cell(row, id)}
                   </td>
-                </tr>
-              );
-            })}
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
-        {rows.length === 0 && (
-          <p className="empty">
-            {filter === ""
-              ? allLibraries
-                ? "No references in these libraries yet."
-                : "No references in this library yet."
-              : "Nothing matches this filter."}
-          </p>
-        )}
-        {onShowMore && rows.length < total && (
-          <p className="more">
-            <button className="btn btn-sm" type="button" onClick={onShowMore}>
-              Show more
-            </button>
-          </p>
-        )}
+        {children}
+        {onMore !== undefined && <div ref={end} aria-hidden="true" />}
       </section>
-      {metadata !== undefined && (
-        <ReferenceModal qualifiedRef={metadata} onClose={() => setMetadata(undefined)} />
+      {menu !== undefined && (
+        <ContextMenu
+          label={t`This reference`}
+          x={menu.x}
+          y={menu.y}
+          items={actions.items(menu.ref)}
+          onClose={(restore) => {
+            setMenu(undefined);
+            if (restore) rowOf(menu.ref)?.focus();
+          }}
+        />
+      )}
+      {details !== undefined && (
+        <ReferenceModal qualifiedRef={details} onClose={() => setDetails(undefined)} />
       )}
     </>
   );

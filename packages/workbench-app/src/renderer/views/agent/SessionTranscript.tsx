@@ -19,8 +19,9 @@ export function SessionTranscript({
 }: {
   sessionId: string;
   children?: ReactNode;
-  /** What the next message is about, and the words of the empty box (see `Composer`). */
-  about?: string;
+  /** What the next message is about, over the message box. */
+  about?: ReactNode;
+  /** The words of the empty box, and when to put the caret in it (see `Composer`). */
   placeholder?: string;
   focus?: object | undefined;
   /** What the agent is sent for what the person typed. */
@@ -82,7 +83,7 @@ export function SessionTranscript({
       </section>
       <Composer
         dock
-        {...(about === undefined ? {} : { about })}
+        about={about}
         {...(placeholder === undefined ? {} : { placeholder })}
         focus={focus}
         disabled={!session}

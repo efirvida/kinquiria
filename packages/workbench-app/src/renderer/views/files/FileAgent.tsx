@@ -72,8 +72,14 @@ export function FileAgent({
   const { t } = useLingui();
   const part = agent.part?.path === path ? agent.part?.text : undefined;
   const name = path === undefined ? undefined : baseName(path);
-  const about =
-    name === undefined ? {} : { about: part === undefined ? name : t`${name}, the selected text` };
+  const about = name !== undefined && (
+    <p className="fx-about">
+      <span className="chip">
+        <Icon name="target" />
+        <span className="trunc">{part === undefined ? name : t`${name}, the selected text`}</span>
+      </span>
+    </p>
+  );
   const placeholder = t`Ask about this. Type @ to mention a file, a claim or a reference.`;
   const sessionId = path === undefined ? undefined : agent.sessions[path];
   const failure = agent.failure !== undefined && (
@@ -87,7 +93,7 @@ export function FileAgent({
       <SessionTranscript
         key={sessionId}
         sessionId={sessionId}
-        {...about}
+        about={about}
         placeholder={placeholder}
         focus={agent.focus}
         prompt={(text) => promptFor(path, part, text)}
@@ -107,7 +113,7 @@ export function FileAgent({
       </div>
       <Composer
         dock
-        {...about}
+        about={about}
         placeholder={placeholder}
         focus={agent.focus}
         disabled={path === undefined}

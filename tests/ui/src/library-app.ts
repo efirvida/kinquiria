@@ -424,3 +424,8 @@ export async function openApp(page: Page, app: LibraryApp, route = "#/library"):
     .filter({ hasText: /^Connected/ })
     .waitFor();
 }
+
+/** The saved searches are a closed section of the side panel until a person opens it. */
+export async function openSavedSearches(page: Page): Promise<void> {
+  await page.getByRole("complementary", { name: "Library side panel" }).locator("summary", { hasText: "Saved searches" }).click();
+}

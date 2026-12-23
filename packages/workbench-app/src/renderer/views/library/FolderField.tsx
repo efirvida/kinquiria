@@ -1,0 +1,85 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useState } from "react";
+import { messageOf, useBridge } from "../../bridge/bridge";
+import { desktop, isDesktop } from "../../bridge/native";
+import { Icon } from "../../ui/Icon";
+
+/**
+ * A folder of the person: its path and the button that opens the system's dialog. A browser has no such dialog, so there
+ * the path is typed.
+ */
+export function FolderField({
+  id,
+  value,
+  empty,
+  button,
+  autofocus = false,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  /** What is shown while no folder was chosen. */
+  empty: string;
+  /** "Choose folder…" when left out. */
+  button?: string;
+  autofocus?: boolean;
+  onChange(folder: string): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [error, setError] = useState<string>();
+  const [typed, setTyped] = useState(value);
+  const choose = async () => {
+    try {
+      const chosen = await desktop(bridge).request("dialog.chooseFolder", {});
+      setError(undefined);
+      if (chosen !== null) onChange(chosen);
+    } catch (failure) {
+      setError(messageOf(failure));
+    }
+  };
+  if (!isDesktop())
+    return (
+      <span className="lb-folder">
+        <input
+          className="input lb-full"
+          id={id}
+          type="text"
+          aria-label={t`Folder`}
+          placeholder={empty}
+          value={typed}
+          data-autofocus={autofocus ? "" : undefined}
+          onChange={(event) => setTyped(event.target.value)}
+          onBlur={() => typed.trim() !== value && onChange(typed.trim())}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            onChange(typed.trim());
+          }}
+        />
+      </span>
+    );
+  return (
+    <>
+      <span className="lb-folder">
+        <span className="trunc" id={id} title={value}>
+          {value === "" ? empty : value}
+        </span>
+        <button
+          className="btn btn-sm"
+          type="button"
+          data-autofocus={autofocus ? "" : undefined}
+          onClick={() => void choose()}
+        >
+          {button ?? <Trans>Choose folder…</Trans>}
+        </button>
+      </span>
+      {error !== undefined && (
+        <p className="notice is-error" role="alert">
+          <Icon name="alert" />
+          {error}
+        </p>
+      )}
+    </>
+  );
+}

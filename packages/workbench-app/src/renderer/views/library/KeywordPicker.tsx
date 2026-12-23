@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
@@ -176,6 +178,7 @@ function RecognitionPicker({
   workKey,
   discover = false,
 }: KeywordRecognitionProps) {
+  const { t } = useLingui();
   const bridge = useBridge();
   const recognition = useRequest("keywords.recognise", labels.length ? { labels } : null);
   const [pressed, setPressed] = useState<string[]>([]);
@@ -200,10 +203,10 @@ function RecognitionPicker({
     error ??
     recognition.error ??
     (labels.length === 0
-      ? "The providers gave no keywords for this work."
+      ? t`The providers gave no keywords for this work.`
       : !enabled
-        ? "Import the work to choose its keywords for the project."
-        : "Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.");
+        ? t`Import the work to choose its keywords for the project.`
+        : t`Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.`);
   const add = async () => {
     setBusy(true);
     setError(undefined);
@@ -229,7 +232,7 @@ function RecognitionPicker({
       <ul
         className="keywords kw-pick"
         id="kw-list"
-        aria-label={discover ? "Keywords of this work" : "Keywords"}
+        aria-label={discover ? t`Keywords of this work` : t`Keywords`}
       >
         {[...new Set(labels)].map((label) => {
           const match = known.get(label);
@@ -240,8 +243,8 @@ function RecognitionPicker({
                   className="chip chip-selected"
                   title={
                     match.by === "concept"
-                      ? `A concept of the vocabulary: ${match.concept}`
-                      : "In the project’s keywords"
+                      ? t`A concept of the vocabulary: ${match.concept}`
+                      : t`In the project’s keywords`
                   }
                 >
                   <Icon name="check" />
@@ -253,7 +256,7 @@ function RecognitionPicker({
                   type="button"
                   aria-pressed={chosen.includes(label)}
                   disabled={!enabled || busy}
-                  title={enabled ? "Choose for the project’s keywords" : undefined}
+                  title={enabled ? t`Choose for the project’s keywords` : undefined}
                   onClick={() =>
                     setPressed((current) =>
                       current.includes(label)
@@ -278,7 +281,9 @@ function RecognitionPicker({
           disabled={!enabled || chosen.length === 0 || busy}
           onClick={() => void add()}
         >
-          {chosen.length ? `Add ${chosen.length} to project keywords` : "Add to project keywords"}
+          {chosen.length
+            ? t`${plural(chosen.length, { one: "Add # to project keywords", other: "Add # to project keywords" })}`
+            : t`Add to project keywords`}
         </button>
         <span className="meta" id="kw-note">
           {note}

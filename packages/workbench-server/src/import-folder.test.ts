@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
@@ -26,6 +26,7 @@ test("import.folder.preview counts PDFs, other files and known content without w
         pdfs: 6,
         nonPdf: 1,
         alreadyKnown: 1,
+        online: false,
       },
     );
     // A read-only library can be previewed: nothing is written.
@@ -35,6 +36,7 @@ test("import.folder.preview counts PDFs, other files and known content without w
         pdfs: 6,
         nonPdf: 1,
         alreadyKnown: 0,
+        online: false,
       },
     );
     assert.equal(JSON.stringify(loadCatalogState(fixture.thesisRoot).state), before);
@@ -54,7 +56,7 @@ test("import.folder.preview counts PDFs, other files and known content without w
     );
   }));
 
-test("import.folder.start refuses a read-only library and any online lookup", () =>
+test("import.folder.start refuses a read-only library, and an online lookup while the network is off", () =>
   withHarness(async ({ call, raw }) => {
     assert.equal(
       errorOf(
@@ -144,6 +146,15 @@ test("a folder import reports progress after each file, in order, and survives i
     );
     assert.equal(done.result?.cancelled, false);
     assert.equal(done.result?.nonPdf, 1);
+    assert.equal(done.result?.leftOut.length, 1);
+    // A file that was read says which document it waits as; the others wait nowhere.
+    const waiting = (await call("imports.list", {})).documents;
+    for (const file of done.result?.files ?? [])
+      assert.equal(
+        waiting.find((row) => row.id === file.documentId)?.source.endsWith(file.path) ?? false,
+        file.status === "unidentified",
+        file.path,
+      );
 
     const updates = events
       .filter((e) => e.event === "task.updated")
@@ -472,3 +483,69 @@ test("a re-import of the same folder does not duplicate a waiting document, and 
       again.result?.files.map((f) => f.path),
     );
   }));
+
+/** A one-page PDF whose text is one line. */
+function pdfSaying(line: string): string {
+  const stream = `BT /F1 12 Tf 72 720 Td (${line}) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let body = "%PDF-1.4\n";
+  const offsets = objects.map((object, index) => {
+    const at = body.length;
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return at;
+  });
+  const xref = body.length;
+  const rows = offsets.map((at) => `${String(at).padStart(10, "0")} 00000 n \n`).join("");
+  return `${body}xref\n0 6\n0000000000 65535 f \n${rows}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+}
+
+test("with the network on, the DOI a file says is looked up and its document is found", () => {
+  const asked: string[] = [];
+  const http = {
+    get: async (url: string) => {
+      asked.push(url);
+      return {
+        status: 200,
+        headers: {},
+        body: JSON.stringify({
+          message: {
+            title: ["Fatigue of bonded joints"],
+            DOI: "10.5555/found.1",
+            type: "journal-article",
+            author: [{ family: "Okonkwo", given: "A." }],
+            issued: { "date-parts": [[2019]] },
+          },
+        }),
+      };
+    },
+  };
+  return withHarness(
+    async ({ call, finished, fixture }) => {
+      mkdirSync(join(fixture.projectDir, "found"));
+      writeFileSync(
+        join(fixture.projectDir, "found", "a.pdf"),
+        pdfSaying("Fatigue doi 10.5555/found.1 end"),
+      );
+      const preview = await call("import.folder.preview", { folder: "found", libraryId: "thesis" });
+      assert.equal(preview.online, true);
+      const { taskId } = await call("import.folder.start", {
+        folder: "found",
+        libraryId: "thesis",
+        lookupOnline: true,
+      });
+      const done = await finished(taskId);
+      assert.deepEqual(done.result?.counts, counts({ identified: 1 }));
+      const [row] = (await call("imports.list", {})).documents;
+      assert.equal(row?.outcome, "identified");
+      assert.equal(row?.fields.title, "Fatigue of bonded joints");
+      assert.equal(asked.length, 1);
+    },
+    { http },
+  );
+});

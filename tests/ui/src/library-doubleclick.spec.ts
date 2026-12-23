@@ -1,13 +1,15 @@
 import { expect } from "@playwright/test";
 import { openApp, test } from "./library-app.ts";
 
-test("double click on a reference: the reader when it has a PDF, the metadata modal when it has none", async ({ page, app }) => {
+test("double click on a reference: the reader when it has a PDF, the reference window when it has none", async ({ page, app }) => {
   await openApp(page, app);
   const grid = page.getByRole("grid", { name: /^References in/ });
-  const withPdf = grid.getByRole("row").filter({ has: page.locator(".att") }).first();
-  const without = grid.getByRole("row").filter({ hasNot: page.locator(".att") }).filter({ has: page.locator("td.cell-title, td[data-work-kind]") }).first();
+  const { rows } = (await app.call("library.sources", { libraryId: "thesis", limit: 100 })) as { rows: { qualifiedRef: string; attachments: { kind: string }[] }[] };
+  const rowOf = (pdf: boolean) => grid.locator(`tr[data-ref="${rows.find((row) => row.attachments.some(({ kind }) => kind === "pdf") === pdf)?.qualifiedRef}"]`);
+  const withPdf = rowOf(true);
+  const without = rowOf(false);
 
-  // No PDF: a double click opens the metadata in a modal; its corner Close button dismisses it.
+  // No PDF: a double click opens the reference in a window; its corner Close button dismisses it.
   await without.dblclick();
   const modal = page.locator(".ref-modal");
   await expect(modal).toBeVisible();

@@ -1,204 +1,109 @@
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { root } from "./fixtures.ts";
-import { startServer } from "./server.ts";
 import { type LibraryApp, openApp, test, watch } from "./library-app.ts";
+import { startWithSources } from "./library-parity.ts";
 
-async function importPapers(page: Page, app: LibraryApp) {
+/* Importing a folder of PDFs (folder-import.html): what the folder holds, how far the reading is, and one row per file. */
+
+const files = (page: Page) => page.getByRole("grid", { name: "One row per file" });
+const dock = (page: Page) => page.getByRole("complementary", { name: "Dock" });
+const folder = (page: Page) => page.getByRole("textbox", { name: "Folder", exact: true });
+const start = (page: Page) => page.getByRole("button", { name: "Start import", exact: true });
+async function begin(page: Page, app: LibraryApp, name: string): Promise<void> {
   await openApp(page, app, "#/library/import");
-  await page.getByRole("textbox", { name: "Folder", exact: true }).fill("papers");
-  await page.getByRole("button", { name: "Start import" }).click();
-  const review = page.getByRole("table", { name: "One row per file" });
-  await expect(review).toBeVisible({ timeout: 60_000 });
-  return review;
+  await folder(page).fill(name);
+  await page.keyboard.press("Enter");
+  await start(page).click();
 }
 
-const rowOf = (review: ReturnType<Page["getByRole"]>, name: RegExp) =>
-  review.getByRole("row").filter({ hasText: name }).first();
-
-test("the progress names the file being read, and a reloaded window finds the import from its task row", async ({ page, app }) => {
+test("the page says what the folder holds before anything is read", async ({ page, app }) => {
   const seen = await watch(page, app.origin);
-  await app.bigFolder("big", 40);
   await openApp(page, app, "#/library/import");
-  await page.getByRole("textbox", { name: "Folder", exact: true }).fill("big");
-  await page.getByRole("button", { name: "Start import" }).click();
-  await expect(page.locator(".current-file")).toContainText(/^Reading\s*copy-\d+\.pdf$/);
-  await expect(page.getByTestId("file-count")).toHaveText(/^File \d+ of 40$/);
-  const bar = page.getByRole("contentinfo", { name: "Status bar" });
-  await expect(bar).toContainText(/Importing big\/ · file \d+ of 40/);
-  await expect(page.getByRole("main", { name: "Import" }).getByText("Not yet available")).toHaveCount(0);
-  await expect(page.getByRole("table", { name: "One row per file" })).toBeVisible({ timeout: 120_000 });
-  // The task row carries its folder and library: the window remembers nothing of the run.
+  await expect(start(page)).toBeDisabled();
+  await folder(page).fill("papers");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/^6 PDFs found, subfolders included\./)).toContainText("1 other file is not a PDF and stays out.");
+  await expect(page.getByText(/^The network is off for this project: what the files say is kept/)).toBeVisible();
+  await expect(start(page)).toBeEnabled();
+  await folder(page).fill("nowhere");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(start(page)).toBeDisabled();
+  expect(seen.errors).toEqual([]);
+});
+
+test("the result has a row for every file, its groups filter it, and nothing enters a library by itself", async ({ page, app }) => {
+  await begin(page, app, "papers");
+  await expect(files(page)).toBeVisible({ timeout: 60_000 });
+  await expect(files(page).getByRole("row")).toHaveCount(7);
+  await expect(files(page).getByRole("row", { name: /broken\.pdf/ })).toContainText("Not read");
+  await expect(files(page).getByRole("row", { name: /known\.pdf/ })).toContainText("Already in a library");
+  await expect(page.getByRole("region", { name: "Result" })).toContainText("4 documents wait in Documents to review.");
+  const show = page.getByRole("toolbar", { name: "Files" });
+  await show.getByRole("button", { name: /^Not read/ }).click();
+  await expect(files(page).getByRole("row")).toHaveCount(2);
+  await expect(dock(page).getByRole("heading", { level: 2, name: "broken.pdf" })).toBeVisible();
+  await expect(dock(page).getByRole("button", { name: "Try again" })).toBeVisible();
+  await show.getByRole("button", { name: /^All/ }).click();
+  await expect(files(page).getByRole("row")).toHaveCount(7);
+  // The arrows move through the files, and the dock follows.
+  await files(page).getByRole("row", { selected: true }).focus();
+  const first = await dock(page).getByRole("heading", { level: 2 }).textContent();
+  await page.keyboard.press("ArrowDown");
+  await expect(dock(page).getByRole("heading", { level: 2 })).not.toHaveText(first ?? "");
+  const { documents } = (await app.call("imports.list", {})) as { documents: { state: string }[] };
+  expect(documents.filter(({ state }) => state === "waiting")).toHaveLength(4);
+  await page.getByRole("link", { name: "Go to Documents to review" }).click();
+  await expect(page.getByRole("grid", { name: "Documents waiting for a library" }).getByRole("row")).toHaveCount(5);
+});
+
+test("Stop keeps what was read, Go on finishes it, and a reloaded window finds the import again", async ({ page, app }) => {
+  await app.bigFolder("big", 60);
+  await begin(page, app, "big");
+  const progress = page.getByRole("region", { name: "Progress" });
+  await expect(progress).toContainText(/File \d+ of 60/);
+  await progress.getByRole("button", { name: "Stop" }).click();
+  await expect(progress).toContainText(/Stopped after file \d+ of 60/, { timeout: 60_000 });
+  await expect(progress).toContainText("nothing is added twice");
   await page.reload({ waitUntil: "load" });
-  await expect(page.getByRole("heading", { name: "Progress" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("textbox", { name: "Folder", exact: true })).toHaveValue("big");
-  await expect(page.getByRole("combobox", { name: "Destination library" })).toHaveValue("thesis");
-  await expect(page.getByTestId("file-count")).toHaveText("40 of 40 files read");
-  await expect(bar).toContainText("Imported big/ · 40 of 40 files read");
-  // folder-import.html, "When the import is finished": Resume and Cancel are drawn disabled, with the reason as title.
-  const finished = page.getByRole("group", { name: "When the import is finished" });
-  await expect(finished.getByRole("button", { name: "Resume" })).toBeDisabled();
-  await expect(finished.getByRole("button", { name: "Resume" })).toHaveAttribute("title", "The import is finished");
-  await expect(finished.getByRole("button", { name: "Cancel" })).toBeDisabled();
-  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.includes("import.run")))).toEqual([]);
-  expect(seen.forbidden).toEqual([]);
+  await expect(progress).toContainText(/Stopped after file \d+ of 60/);
+  await progress.getByRole("button", { name: "Go on" }).click();
+  await expect(files(page).getByRole("row")).toHaveCount(61, { timeout: 60_000 });
+  const { documents } = (await app.call("imports.list", {})) as { documents: { source: string }[] };
+  expect(new Set(documents.map(({ source }) => source)).size).toBe(documents.length);
 });
 
-test("the Progress card in flight names the file in a code span and is the card folder-import.html draws, in this theme", async ({ page, app, browser }, info) => {
-  await app.bigFolder("big", 200);
-  await openApp(page, app, "#/library/import");
-  await page.getByRole("textbox", { name: "Folder", exact: true }).fill("big");
-  await page.getByRole("button", { name: "Start import" }).click();
-  const card = page.getByRole("region", { name: "Progress" });
-  await expect(card.locator(".current-file code")).toHaveText(/^copy-\d+\.pdf$/);
-  // The picture is taken first: the run is short, and what is looked at is the card in flight.
-  const output = join(root, "tests/ui/test-results/folder-import-progress");
-  mkdirSync(output, { recursive: true });
-  await card.screenshot({ path: join(output, `app-${info.project.name}.png`) });
-  await expect(card.locator(".current-file span")).toHaveText("Reading");
-  await expect(card.getByRole("progressbar", { name: "Importing big/" })).toHaveAttribute("aria-valuetext", /^File \d+ of 200$/);
-  await expect(card.locator("dl.counts")).toBeVisible();
-  const server = await startServer();
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
-  try {
-    const mockup = await context.newPage();
-    await mockup.goto(`${server.origin}/mockups/folder-import.html`);
-    await mockup.evaluate((theme) => { document.documentElement.dataset.theme = theme; }, info.project.name);
-    await mockup.evaluate(() => document.fonts.ready);
-    const drawn = mockup.getByRole("region", { name: "Progress" });
-    await expect(drawn.locator(".current-file span")).toHaveText("Reading");
-    await expect(drawn.locator(".current-file code")).toBeVisible();
-    await drawn.screenshot({ path: join(output, `mockup-${info.project.name}.png`) });
-  } finally {
-    await context.close();
-    await server.close();
-  }
-  await expect(page.getByRole("table", { name: "One row per file" })).toBeVisible({ timeout: 120_000 });
-});
-
-test("Look up DOIs online is drawn unavailable with its reason and cannot be switched on in this build", async ({ page, app }, info) => {
-  await openApp(page, app, "#/library/import");
-  const toggle = page.getByRole("switch", { name: "Look up DOIs online" });
-  await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-checked", "false");
-  await expect(toggle).toHaveAttribute("aria-disabled", "true");
-  await expect(toggle).toHaveAttribute("title", /network grant/);
-  await expect(page.getByText("Needs a network grant", { exact: true })).toBeVisible();
-  await toggle.click({ force: true });
-  await expect(toggle).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByRole("alert")).toHaveCount(0);
-  await page.screenshot({ path: `test-results/screenshots/${info.project.name}/folder-import-doi-switch.png` });
-});
-
-// S14: a folder import keeps every PDF in the documents to review and admits no source, so the server never returns
-// a candidate or a source id for a file; the mockup (folder-import.html) predates that. Needs the owner's mockup (T63/T65).
-test.fixme("a person picks a candidate for an ambiguous file, once", async ({ page, app }) => {
-  const seen = await watch(page, app.origin);
-  const review = await importPapers(page, app);
-  const row = rowOf(review, /twin\/notes\.pdf/);
-  await expect(row).toContainText("Needs a decision");
-  const candidates = review.getByRole("list", { name: "Candidates" });
-  await expect(candidates.getByRole("listitem").first()).toBeVisible();
-  const count = await candidates.getByRole("listitem").count();
-  await expect(row).toContainText(`${count} ${count === 1 ? "candidate" : "candidates"}, below`);
-  const before = await app.call("library.sources", { libraryId: "thesis" }) as { total: number };
-  await candidates.getByRole("button", { name: "Use this candidate" }).first().click();
-  await expect(review.getByRole("status").filter({ hasText: /^Decided by you/ })).toContainText("candidate 1");
-  await expect(row).toContainText("Identified");
-  await expect(row).toContainText("Decided by you");
-  // The decision is a person's action; it survives a reload and cannot be taken twice.
-  await page.reload({ waitUntil: "load" });
-  const again = page.getByRole("table", { name: "One row per file" });
-  await expect(rowOf(again, /twin\/notes\.pdf/)).toContainText("Decided by you");
-  await again.getByRole("button", { name: "Use this candidate" }).first().click();
-  await expect(again.getByRole("status").filter({ hasText: /Already decided by you/ })).toContainText("The choice cannot be changed here.");
-  expect(((await app.call("library.sources", { libraryId: "thesis" })) as { total: number }).total).toBeGreaterThanOrEqual(before.total);
-  expect(seen.forbidden).toEqual([]);
-});
-
-// S14: a folder import keeps every PDF in the documents to review and admits no source, so the server never returns
-// a candidate or a source id for a file; the mockup (folder-import.html) predates that. Needs the owner's mockup (T63/T65).
-test.fixme("keeping an ambiguous file as a new source adds that file alone", async ({ page, app }) => {
-  const review = await importPapers(page, app);
-  const row = rowOf(review, /twin\/notes\.pdf/);
-  const before = ((await app.call("library.sources", { libraryId: "thesis" })) as { total: number }).total;
-  await review.getByRole("button", { name: "Keep as a new source" }).click();
-  // folder-import.html: the file reads Identified and links to the new source.
-  await expect(row).toContainText("Identified");
-  await expect(row.getByRole("link", { name: /^thesis:S-\d+$/ })).toBeVisible();
-  await expect(review.getByRole("status").filter({ hasText: /kept as a new source/ })).toBeVisible();
-  expect(((await app.call("library.sources", { libraryId: "thesis" })) as { total: number }).total).toBe(before + 1);
-});
-
-// S14: a folder import keeps every PDF in the documents to review and admits no source, so the server never returns
-// a candidate or a source id for a file; the mockup (folder-import.html) predates that. Needs the owner's mockup (T63/T65).
-test.fixme("a typed DOI or title is kept as typed, marked as not resolved, and a malformed DOI is refused", async ({ page, app }) => {
-  const review = await importPapers(page, app);
-  const row = rowOf(review, /new-a\.pdf/);
-  await expect(row).toContainText("Kept as file only");
-  const field = row.getByRole("textbox", { name: /DOI or title for new-a\.pdf/ });
-  // Refusals say why, in words, and change nothing.
-  await row.getByRole("button", { name: "Identify" }).click();
-  await expect(review.getByRole("alert").filter({ hasText: "Nothing typed." })).toBeVisible();
+test("with the network off a DOI and a title are kept as typed, and half a DOI is refused", async ({ page, app }) => {
+  await begin(page, app, "papers");
+  await expect(files(page)).toBeVisible({ timeout: 60_000 });
+  await files(page).getByRole("row", { name: /Incomplete/ }).first().click();
+  const field = dock(page).getByRole("textbox", { name: "DOI or title" });
+  const find = dock(page).getByRole("button", { name: "Find", exact: true });
   await field.fill("10.12");
-  await field.press("Enter");
-  await expect(review.getByRole("alert").filter({ hasText: /not a valid DOI/ })).toBeVisible();
-  await expect(field).toHaveAttribute("aria-invalid", "true");
-  await expect(row.getByText("Typed by you · not resolved")).toHaveCount(0);
-  // A valid DOI is stored unresolved, with its mark.
-  await field.fill("10.1234/abcd.5678");
-  await row.getByRole("button", { name: "Identify" }).click();
-  await expect(row.getByText("Typed by you · not resolved")).toBeVisible();
-  await expect(row).toContainText("Typed by you: DOI 10.1234/abcd.5678. Nothing was looked up.");
-  const detail = review.getByRole("row").filter({ hasText: /Typed identification of new-a\.pdf/ });
-  await expect(detail).toContainText("What you typed is kept as written.");
-  // Once typed, the field does not take a second value.
-  await field.fill("10.1234/other");
-  await field.press("Enter");
-  await expect(review.getByRole("alert").filter({ hasText: /Already decided: you typed this on/ })).toBeVisible();
-  // The mark survives a reload, read from the source and not remembered by the window.
-  await page.reload({ waitUntil: "load" });
-  const again = rowOf(page.getByRole("table", { name: "One row per file" }), /new-a\.pdf/);
-  await expect(again.getByText("Typed by you · not resolved")).toBeVisible();
+  await find.click();
+  await expect(dock(page).getByRole("alert")).toContainText("This is not a full DOI.");
+  await field.fill("10.5555/typed.1");
+  await find.click();
+  await expect(dock(page).getByRole("status")).toContainText("The network is off for this project, so nothing was looked up.");
+  const kept = async () => ((await app.call("imports.list", {})) as { documents: { fields: { doi?: string; title?: string }; typed: string[] }[] }).documents;
+  expect((await kept()).filter(({ fields }) => fields.doi === "10.5555/typed.1")).toHaveLength(1);
+  await field.fill("Fatigue of bonded joints");
+  await find.click();
+  await expect.poll(async () => (await kept()).filter(({ fields, typed }) => fields.title === "Fatigue of bonded joints" && typed.includes("title")).length).toBe(1);
 });
 
-// S14: a folder import keeps every PDF in the documents to review and admits no source, so the server never returns
-// a candidate or a source id for a file; the mockup (folder-import.html) predates that. Needs the owner's mockup (T63/T65).
-test.fixme("a typed title is stored as a title, not as a DOI", async ({ page, app }) => {
-  const review = await importPapers(page, app);
-  const row = rowOf(review, /new-b\.pdf/);
-  await row.getByRole("textbox", { name: /DOI or title for new-b\.pdf/ }).fill("Fatigue of bonded joints");
-  await row.getByRole("button", { name: "Identify" }).click();
-  await expect(row).toContainText("Typed by you: title “Fatigue of bonded joints”. Nothing was looked up.");
-  await expect(row.getByText("Typed by you · not resolved")).toBeVisible();
-});
-
-// S14: a folder import keeps every PDF in the documents to review and admits no source, so the server never returns
-// a candidate or a source id for a file; the mockup (folder-import.html) predates that. Needs the owner's mockup (T63/T65).
-test.fixme("a typed DOI carries its mark in the references table and in the reference's detail", async ({ page, app }) => {
-  const review = await importPapers(page, app);
-  const row = rowOf(review, /new-a\.pdf/);
-  const field = row.getByRole("textbox", { name: /DOI or title for new-a\.pdf/ });
-  await field.fill("10.1234/abcd.5678");
-  await field.press("Enter");
-  await expect(row.getByText("Typed by you · not resolved")).toBeVisible();
-  // Reload: the window has forgotten the value, so the second one reaches the server and is refused there.
-  await page.reload({ waitUntil: "load" });
-  const again = rowOf(page.getByRole("table", { name: "One row per file" }), /new-a\.pdf/);
-  await expect(again.getByText("Typed by you · not resolved")).toBeVisible();
-  // The references table: an icon-only chip after the title, named and explained in words.
-  await page.evaluate(() => {
-    location.hash = "#/library";
-  });
-  const mark = page.getByRole("grid", { name: /^References in/ }).getByRole("img", { name: "Typed by you" });
-  await expect(mark).toHaveCount(1);
-  await expect(mark).toHaveAttribute("title", "Typed by you: the DOI was not looked up.");
-  await mark.click();
-  // The detail: the full chip beside the DOI, and the line under the fields.
-  const dock = page.getByRole("complementary", { name: "Dock", exact: true });
-  await expect(dock.locator(".typed-chip")).toHaveText("Typed by you");
-  await expect(dock.locator(".note-caption").filter({ hasText: "Nothing was looked up." })).toHaveText(
-    /^Typed by you on \d{4}-\d{2}-\d{2}\. Nothing was looked up\.$/,
-  );
+test("with the network on, the DOI typed for a file brings what the sources know of it", async ({ page }) => {
+  const app = await startWithSources("answer");
+  try {
+    await begin(page, app, "papers");
+    await expect(files(page)).toBeVisible({ timeout: 60_000 });
+    const row = files(page).getByRole("row", { name: /Incomplete/ }).first();
+    const name = (await row.locator(".cell-title").textContent()) ?? "";
+    await row.click();
+    await dock(page).getByRole("textbox", { name: "DOI or title" }).fill("10.5555/typed.1");
+    await dock(page).getByRole("button", { name: "Find", exact: true }).click();
+    await expect(files(page).getByRole("row", { name })).toContainText("Ready");
+    await expect(files(page).getByRole("row", { name })).toContainText(/Costa.* and Ribeiro/);
+  } finally {
+    await app.close();
+  }
 });
