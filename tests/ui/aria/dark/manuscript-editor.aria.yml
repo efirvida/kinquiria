@@ -35,74 +35,51 @@
     - treeitem "papers" [level=1]
   - region "Outline":
     - text: ""
-    - list "Outline of main.tex":
+    - list "Outline":
       - listitem:
-        - button "Introduction"
+        - button "1 Introduction"
       - listitem:
-        - button "Methods"
+        - button "2 Methods"
       - listitem:
-        - button "Results"
+        - button "3 Results"
 - main "File viewer":
   - heading "manuscript/main.tex" [level=1]
   - tablist "Open files":
     - tab "main.tex Close main.tex" [selected]:
       - text: ""
       - img "Close main.tex"
-  - group "Mode":
-    - button "Code" [pressed]
-    - button "Visual" [disabled]
-  - button "Build"
-  - button "More for this file"
+  - button "Not built yet"
+  - button "More for this manuscript"
   - tabpanel "main.tex Close main.tex":
     - region "LaTeX source":
-      - text: main.tex
-      - button "Comment on the selection" [disabled]
-      - button "Note on the selection" [disabled]
-      - group "Editing mode":
-        - button "Editing" [pressed]
-        - button "Suggesting" [disabled]
       - code:
         - textbox "main.tex source"
     - region "PDF preview":
-      - text: main.pdf Synced to line 1
-      - paragraph: No PDF yet. Build asks the server to compile main.tex.
+      - heading "No PDF yet" [level=2]
+      - paragraph: It is made the first time the manuscript is built.
 - complementary "Dock":
   - tablist "Dock panels":
-    - tab "Build"
-    - tab "Proposals" [selected]
-    - tab "Comments"
     - tab "Agent"
-  - tabpanel "Proposals":
-    - heading "Proposals" [level=2]
-    - text: 2 open
-    - article "Agent proposal":
-      - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …/
-      - deletion: Joints fail
-      - insertion: Bonded joints fail
-      - text: by cumulative…
+    - tab "Details"
+    - tab "Review 2" [selected]
+  - tabpanel "Review 2":
+    - article "The agent suggests a change":
+      - text: The agent suggests line 8
+      - deletion: Joints
+      - insertion: Bonded joints
       - paragraph: Say which joints.
-      - text: "Evidence Claims and runs: not yet available"
       - button "Accept"
       - button "Reject"
-      - button "Discuss" [disabled]
-    - article "Agent proposal":
-      - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …The mean life/
+    - article "A suggestion of the agent for an older text":
+      - text: /The agent suggests line \d+/
       - deletion: was long
       - insertion: rose markedly
-      - text: .…
-      - paragraph: The result sentence says nothing measurable.
-      - text: "Evidence Claims and runs: not yet available"
-      - status: "Stale: the file changed since it was proposed"
-      - button "Accept" [disabled]
-      - button "Reject"
-      - button "Discuss" [disabled]
+      - paragraph: "Out of date: the file changed after this suggestion, so it cannot be accepted as it is."
   - button "Hide dock"
 - contentinfo "Status bar":
   - status: Connected · protocol 1 · project
-  - button "no build yet"
-  - button "2 agent proposals pending"
-  - 'link "grammar: not installed"':
+  - link "No spelling check":
     - /url: "#/settings/latex"
-  - text: Ln 1, Col 1 · LaTeX
+  - button "Ln 1, Col 1 · LaTeX"
 - alert
 - alert

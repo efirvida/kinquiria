@@ -82,23 +82,19 @@ test("every request and event of a walk through the manuscript viewer honours th
   await page.keyboard.type(" again");
   writeFileSync(path, `${readFileSync(path, "utf8")}% theirs\n`);
   await page.keyboard.press("Control+s");
-  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
+  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the application" });
   await card.getByRole("button", { name: "Keep mine" }).click();
   await expect(card).toHaveCount(0);
 
-  // Reject the stale proposal and accept the other, then build.
+  // Reject one suggestion, then build: there is no LaTeX on the server's PATH.
   const dock = page.getByRole("complementary", { name: "Dock" });
-  const cards = dock.getByRole("article", { name: "Agent proposal" });
+  const cards = dock.getByRole("article");
   await expect(cards).toHaveCount(2);
-  await cards.first().getByRole("button", { name: "Reject" }).click();
-  await page
-    .getByRole("alertdialog")
-    .getByRole("button", { name: "Reject proposal" })
-    .click();
-  await expect(cards).toHaveCount(1);
-  await dock.getByRole("tab", { name: "Build" }).click();
-  // No LaTeX is on the server's PATH, so the dock offers the Settings link instead of Build PDF; the head's Build asks the server.
-  await page.getByRole("button", { name: "Build", exact: true }).click();
+  await cards.last().click();
+  await cards.last().getByRole("button", { name: "Reject" }).click();
+  await expect(dock.getByText("Rejected. The text did not change.")).toBeVisible();
+  await page.keyboard.press("Control+Alt+b");
+  await expect.poll(() => log.exchanges.some((one) => one.method === "manuscript.build")).toBe(true);
   await expect(
     page.getByRole("region", { name: "PDF preview" }).getByRole("heading", { name: "No PDF yet" }),
   ).toBeVisible();
@@ -106,7 +102,7 @@ test("every request and event of a walk through the manuscript viewer honours th
 
   const methods = new Set(log.exchanges.map((exchange) => exchange.method));
   // The viewer reads and saves through the document service (`files.read2`, `files.write`), and `manuscript.list` names the
-  // main manuscript for the redirect; proposals, decisions and builds stay the manuscript's.
+  // main manuscript for the redirect; suggestions, decisions and builds stay the manuscript's.
   for (const expected of [
     "manuscript.list",
     "files.read2",

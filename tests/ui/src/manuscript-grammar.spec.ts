@@ -2,9 +2,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { installFakeLtex } from "../../../packages/workbench-server/test-fixtures/install-fake-ltex.mjs";
-import { root } from "./fixtures.ts";
 import { fakeLatexmk } from "./manuscript-build-fake.ts";
-import { seedReferencesParity } from "./manuscript-parity.ts";
+import { openState, panel, seedReferencesParity, statusBar as status } from "./manuscript-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 
 /**
@@ -15,7 +14,6 @@ import { type LibraryApp, openApp, test } from "./library-app.ts";
 const source = (page: Page) => page.getByRole("textbox", { name: "main.tex source" });
 const ltexHome = (app: LibraryApp) => join(dirname(app.fixture.registry), "tools", "ltex-plus");
 const SAMPLE = "\nWe ran a tset of the code. The results shows it is stable.\n";
-const MOCKUP = readFileSync(join(root, "docs/design/mockups/context-menus.html"), "utf8");
 
 async function open(page: Page, app: LibraryApp, options: { installed?: boolean; args?: string[] } = {}) {
   if (options.installed !== false) installFakeLtex(ltexHome(app), { args: options.args ?? [] });
@@ -30,7 +28,6 @@ const type = async (page: Page, text = SAMPLE) => {
   await page.keyboard.press("Control+End");
   await page.keyboard.type(text);
 };
-const status = (page: Page) => page.getByRole("contentinfo", { name: "Status bar" });
 const squiggles = (page: Page) => page.locator(".monaco-editor .squiggly-warning");
 /** Whether the editor shows `needle`, wherever the long lines wrap and however the spaces are written. */
 const lineText = async (page: Page, needle: string) =>
@@ -46,11 +43,11 @@ async function rightClickFinding(page: Page) {
 test("the text being typed, saved or not, is checked: squiggles are drawn and the status bar counts them", async ({ page, app }) => {
   await open(page, app);
   await type(page);
-  await expect(status(page).getByRole("button", { name: /2 grammar/ })).toBeVisible({ timeout: 30_000 });
+  await expect(status(page).getByRole("button", { name: "2 in spelling and grammar" })).toBeVisible({ timeout: 30_000 });
   await expect(squiggles(page)).toHaveCount(2);
   // The text was never saved: the file on disk has none of it.
   expect(readFileSync(projectFile(app, "manuscript", "main.tex"), "utf8")).not.toContain("tset");
-  await expect(status(page).getByRole("button", { name: /2 grammar/ })).toHaveAttribute("title", "Grammar and spelling findings (LTeX+)");
+  await expect(status(page).getByRole("button", { name: "2 in spelling and grammar" })).toHaveAttribute("title", "Spelling and grammar");
   // The squiggle is the mockup's: a 1.5px wave in the inconclusive colour.
   const wave = await squiggles(page).first().evaluate((node) => {
     const style = getComputedStyle(node);
@@ -62,10 +59,9 @@ test("the text being typed, saved or not, is checked: squiggles are drawn and th
 
 test("the status bar says it is checking until LTeX+ answers (the first check starts it), then counts", async ({ page, app }) => {
   await open(page, app, { args: ["--start-ms", "2500"] });
-  await expect(status(page).getByRole("button", { name: "grammar: checking" })).toBeVisible();
-  await expect(status(page).getByRole("button", { name: "grammar: checking" })).toHaveAttribute("title", /takes about ten seconds/);
+  await expect(status(page).getByText("Checking the spelling…")).toBeVisible();
   await type(page);
-  await expect(status(page).getByRole("button", { name: /2 grammar/ })).toBeVisible({ timeout: 30_000 });
+  await expect(status(page).getByRole("button", { name: "2 in spelling and grammar" })).toBeVisible({ timeout: 30_000 });
 });
 
 test("a finding's tooltip is the mockup's: the message, the fix and Ignore this rule as buttons, the source under them", async ({ page, app }) => {
@@ -76,7 +72,7 @@ test("a finding's tooltip is the mockup's: the message, the fix and Ignore this 
   await page.mouse.move((box?.x ?? 0) + 6, (box?.y ?? 0) + 8);
   const tip = page.getByRole("tooltip");
   await expect(tip.locator(".cm-diagnosticText")).toHaveText("'tset': Possible spelling mistake found.");
-  await expect(tip.getByRole("button")).toHaveText(["test", "Ignore this rule"]);
+  await expect(tip.getByRole("button")).toHaveText(["test", "Ignore this rule in the project"]);
   await expect(tip.locator(".cm-diagnosticSource")).toHaveText("LTeX+ · MORFOLOGIK_RULE_EN_US");
   // The same markup and order as manuscript-editor.js's tooltip (read from the running mockup in the shots spec): text, actions, source.
   expect(await tip.locator("li > *").evaluateAll((nodes) => nodes.map((n) => n.className))).toEqual(["cm-diagnosticText", "cm-diagnosticAction", "cm-diagnosticAction", "cm-diagnosticSource"]);
@@ -107,7 +103,7 @@ test("the tooltip's Ignore this rule stops the rule in the project", async ({ pa
   await page.mouse.move((box?.x ?? 0) + 6, (box?.y ?? 0) + 8);
   const tip = page.getByRole("tooltip");
   await expect(tip.locator(".cm-diagnosticSource")).toContainText("LTeX+ · ");
-  await tip.getByRole("button", { name: "Action: Ignore this rule." }).click();
+  await tip.getByRole("button", { name: "Action: Ignore this rule in the project." }).click();
   await expect(squiggles(page)).toHaveCount(1, { timeout: 30_000 });
   expect(Object.values(JSON.parse(readFileSync(projectFile(app, ".kinquiria", "grammar.json"), "utf8")).ignoredRules).flat()).toHaveLength(1);
 });
@@ -115,53 +111,29 @@ test("the tooltip's Ignore this rule stops the rule in the project", async ({ pa
 test("typing is never held up by a check, and only the newest text's findings are drawn", async ({ page, app }) => {
   await open(page, app, { args: ["--check-ms", "1500"] });
   await type(page, "\nwords ");
-  await expect(status(page).getByRole("button", { name: /grammar/ })).toBeVisible();
   const started = Date.now();
   await page.keyboard.type("and more words while a check may be running, typed at once");
   expect(Date.now() - started).toBeLessThan(5000);
   await expect.poll(() => lineText(page, "typed at once")).toBe(true);
   await page.keyboard.type(" a tset");
-  await expect(status(page).getByRole("button", { name: /1 grammar/ })).toBeVisible({ timeout: 30_000 });
+  await expect(status(page).getByRole("button", { name: "1 in spelling and grammar" })).toBeVisible({ timeout: 30_000 });
   await expect(squiggles(page)).toHaveCount(1);
 });
 
-test("on a finding the menu is the 'on a grammar finding' card: the replacements apply as one undoable edit", async ({ page, app }) => {
+test("on a mistake the menu starts with what to write instead, and applies it as one undo", async ({ page, app }) => {
+  // The rows are compared with the page in manuscript-context-menu.spec.ts.
   await open(page, app);
   await type(page);
   await expect(squiggles(page)).toHaveCount(2, { timeout: 30_000 });
   await rightClickFinding(page);
-  const menu = page.getByRole("menu", { name: "Editor, grammar finding" });
-  await expect(menu).toBeVisible();
-  // One reading for both: the app's menu and the card of the mockup, with what differs by content (the note, the suggestions) masked.
-  const read = (nodes: Element[]) =>
-    nodes.map((n) => {
-      if (n.matches(".menu-sep")) return "separator";
-      if (n.matches(".menu-note")) return "note";
-      if (n.classList.contains("is-lead")) return "lead";
-      const copy = n.cloneNode(true) as HTMLElement;
-      const hint = copy.querySelector(".hint")?.textContent ?? "";
-      for (const part of copy.querySelectorAll(".hint, svg")) part.remove();
-      return `${copy.textContent?.trim()} | ${hint} | ${n.getAttribute("aria-haspopup") ?? ""}`;
-    });
-  const shown = await menu.locator(".menu-item, .menu-sep, .menu-note").evaluateAll(read);
-  const mockup = await page.context().newPage();
-  await mockup.setContent(MOCKUP, { waitUntil: "domcontentloaded" });
-  const drawn = await mockup
-    .locator("article.cm-card", { has: mockup.locator("h2", { hasText: "on a grammar finding" }) })
-    .locator(".cm-menu")
-    .locator(".menu-item, .menu-sep, .menu-note")
-    .evaluateAll(read);
-  await mockup.close();
-  expect(drawn.slice(0, 4)).toEqual(["note", "lead", "lead", "separator"]);
-  expect(shown).toEqual(drawn);
-  expect(await menu.locator(".menu-note").innerText()).toBe("'tset': Possible spelling mistake found.");
-  expect(await menu.locator(".is-lead").allInnerTexts()).toEqual(["test", "set"]);
+  const menu = page.getByRole("menu", { name: "Spelling: “tset”" });
+  await expect(menu.getByRole("menuitem").locator("b")).toHaveText(["test", "set"]);
   await menu.getByRole("menuitem", { name: "test", exact: true }).click();
   await expect.poll(() => lineText(page, "We ran a test of the code")).toBe(true);
   expect(await lineText(page, "tset")).toBe(false);
-  await expect(page.getByRole("menu", { name: "Editor, grammar finding" })).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
   await expect(source(page)).toBeFocused();
-  await expect(status(page).getByRole("button", { name: /1 grammar/ })).toBeVisible({ timeout: 30_000 });
+  await expect(status(page).getByRole("button", { name: "1 in spelling and grammar" })).toBeVisible({ timeout: 30_000 });
   await page.keyboard.press("Control+z");
   expect(await lineText(page, "We ran a tset of the code")).toBe(true);
 });
@@ -171,19 +143,19 @@ test("Add to dictionary keeps the word in the project and stops reporting it; Ig
   await type(page);
   await expect(squiggles(page)).toHaveCount(2, { timeout: 30_000 });
   await rightClickFinding(page);
-  await page.getByRole("menu", { name: "Editor, grammar finding" }).getByRole("menuitem", { name: "Add to dictionary" }).click();
-  await expect(status(page).getByRole("button", { name: /1 grammar/ })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("menuitem", { name: "Add to the dictionary" }).click();
+  await expect(status(page).getByRole("button", { name: "1 in spelling and grammar" })).toBeVisible({ timeout: 30_000 });
   await expect(squiggles(page)).toHaveCount(1);
   const saved = JSON.parse(readFileSync(projectFile(app, ".kinquiria", "grammar.json"), "utf8"));
   expect(saved.dictionary).toEqual({ "en-US": ["tset"] });
   // The remaining finding is a grammar one: its menu offers the dictionary only for a single word, the rule always.
   await rightClickFinding(page);
-  const menu = page.getByRole("menu", { name: "Editor, grammar finding" });
-  await expect(menu.getByRole("menuitem", { name: "Add to dictionary" })).toHaveAttribute("aria-disabled", "true");
-  await expect(menu.getByRole("menuitem", { name: "Add to dictionary" })).toHaveAttribute("title", /more than one word/);
-  await menu.getByRole("menuitem", { name: "Ignore this rule" }).click();
-  await expect(status(page).getByRole("button", { name: /0 grammar/ })).toBeVisible({ timeout: 30_000 });
-  await expect(squiggles(page)).toHaveCount(0);
+  const menu = page.getByRole("menu", { name: "Grammar: “results shows”" });
+  await expect(menu.getByRole("menuitem", { name: "Add to the dictionary" })).toHaveAttribute("aria-disabled", "true");
+  await expect(menu.getByRole("menuitem", { name: "Add to the dictionary" })).toHaveAttribute("title", "The dictionary takes one word, and this is more than one.");
+  await menu.getByRole("menuitem", { name: "Ignore this rule in the project" }).click();
+  await expect(squiggles(page)).toHaveCount(0, { timeout: 30_000 });
+  await expect(status(page).getByRole("button", { name: /in spelling and grammar/ })).toHaveCount(0);
   expect(JSON.parse(readFileSync(projectFile(app, ".kinquiria", "grammar.json"), "utf8")).ignoredRules).toEqual({ "en-US": ["SUBJECT_VERB_AGREEMENT"] });
 });
 
@@ -206,25 +178,38 @@ test("Ctrl+. offers the replacements, the dictionary and the rule at the caret, 
   await expect.poll(() => lineText(page, "We ran a test of the code")).toBe(true);
 });
 
-test("a manuscript with LTeX+ not installed is not checked: the status item says so and leads to Settings", async ({ page, app }) => {
+test("the count opens the Writing list, and a row of it goes to its line", async ({ page, app }) => {
+  await openState(page, app, "writing");
+  const rows = panel(page).locator(".fx-row");
+  await expect(rows).toHaveText([/^main\.tex:16“results shows”: write results show$/]);
+  await rows.first().click();
+  await expect(status(page).getByTitle("Place in the text and kind of file")).toHaveText(/^Ln 16,/);
+  await expect(panel(page)).toBeVisible();
+});
+
+test("without the checker the status bar says so and leads to Settings", async ({ page, app }) => {
   await open(page, app, { installed: false });
   await type(page);
-  const item = status(page).getByRole("link", { name: "grammar: not installed" });
+  const item = status(page).getByRole("link", { name: "No spelling check" });
   await expect(item).toBeVisible({ timeout: 30_000 });
-  await expect(item).toHaveAttribute("href", "#/settings/latex");
-  await expect(item).toHaveAttribute("title", /not installed.*Settings/);
+  await expect(item).toHaveAttribute("title", "The checker is not installed. Set it up in Settings, Writing.");
   await expect(squiggles(page)).toHaveCount(0);
   await item.click();
+  await expect(page).toHaveURL(/#\/settings\/latex$/);
   await expect(page.getByRole("heading", { name: "Grammar and spelling" })).toBeVisible();
 });
 
-test("a checker that cannot run is said so, and writing goes on", async ({ page, app }) => {
+test("a checker that stopped is said so, writing goes on, and one press starts it again", async ({ page, app }) => {
   await open(page, app, { args: ["--die-at-start"] });
   await type(page);
-  const item = status(page).getByRole("button", { name: "grammar: stopped" });
+  const item = status(page).getByRole("button", { name: "Spelling check stopped" });
   await expect(item).toBeVisible({ timeout: 30_000 });
-  await expect(item).toHaveAttribute("title", /^LTeX\+ stopped and is not checking this manuscript: /);
+  await expect(item).toHaveAttribute("title", /^The checker ended( \d+ times in a row)?\. Press to start it again\.$/);
   await expect(squiggles(page)).toHaveCount(0);
   await page.keyboard.type(" still typing");
   await expect.poll(() => lineText(page, "still typing")).toBe(true);
+  installFakeLtex(ltexHome(app), { args: [] });
+  await item.click();
+  await expect(status(page).getByRole("button", { name: "2 in spelling and grammar" })).toBeVisible({ timeout: 30_000 });
+  await expect(squiggles(page)).toHaveCount(2);
 });

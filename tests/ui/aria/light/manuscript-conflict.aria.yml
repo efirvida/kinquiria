@@ -35,13 +35,13 @@
     - treeitem "papers" [level=1]
   - region "Outline":
     - text: ""
-    - list "Outline of main.tex":
+    - list "Outline":
       - listitem:
-        - button "Introduction"
+        - button "1 Introduction"
       - listitem:
-        - button "Methods"
+        - button "2 Methods"
       - listitem:
-        - button "Results"
+        - button "3 Results"
 - main "File viewer":
   - heading "manuscript/main.tex" [level=1]
   - tablist "Open files":
@@ -49,12 +49,8 @@
       - text: ""
       - img "Unsaved changes"
       - img "Close main.tex"
-  - group "Mode":
-    - button "Code" [pressed]
-    - button "Visual" [disabled]
-  - button "Build"
-  - button "Save"
-  - button "More for this file"
+  - button "Build paused"
+  - button "More for this manuscript"
   - tabpanel "main.tex Unsaved changes Close main.tex":
     - alert "The file changed outside the application":
       - heading "The file changed outside the application" [level=2]
@@ -62,55 +58,33 @@
       - button "Use the other version"
       - button "Keep mine"
     - region "LaTeX source":
-      - text: main.tex
-      - button "Comment on the selection" [disabled]
-      - button "Note on the selection" [disabled]
-      - group "Editing mode":
-        - button "Editing" [pressed]
-        - button "Suggesting" [disabled]
       - code:
         - textbox "main.tex source"
     - region "PDF preview":
-      - text: /main\.pdf Synced to line \d+/
-      - paragraph: No PDF yet. Build asks the server to compile main.tex.
+      - heading "No PDF yet" [level=2]
+      - paragraph: Nothing is built until you choose a version.
 - complementary "Dock":
   - tablist "Dock panels":
-    - tab "Build"
-    - tab "Proposals" [selected]
-    - tab "Comments"
     - tab "Agent"
-  - tabpanel "Proposals":
-    - heading "Proposals" [level=2]
-    - text: 2 open
-    - article "Agent proposal":
-      - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …/
-      - deletion: Joints fail
-      - insertion: Bonded joints fail
-      - text: by cumulative…
-      - paragraph: Say which joints.
-      - text: "Evidence Claims and runs: not yet available"
-      - status: "Stale: the file changed since it was proposed"
-      - button "Accept" [disabled]
+    - tab "Details"
+    - tab "Review 2" [selected]
+  - tabpanel "Review 2":
+    - article "A suggestion of the agent for an older text":
+      - text: The agent suggests line 8
+      - deletion: Joints
+      - insertion: Bonded joints
+      - paragraph: "Out of date: the file changed after this suggestion, so it cannot be accepted as it is."
       - button "Reject"
-      - button "Discuss" [disabled]
-    - article "Agent proposal":
-      - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …The mean life/
+    - article "A suggestion of the agent for an older text":
+      - text: /The agent suggests line \d+/
       - deletion: was long
       - insertion: rose markedly
-      - text: .…
-      - paragraph: The result sentence says nothing measurable.
-      - text: "Evidence Claims and runs: not yet available"
-      - status: "Stale: the file changed since it was proposed"
-      - button "Accept" [disabled]
-      - button "Reject"
-      - button "Discuss" [disabled]
+      - paragraph: "Out of date: the file changed after this suggestion, so it cannot be accepted as it is."
   - button "Hide dock"
 - contentinfo "Status bar":
   - status: Connected · protocol 1 · project
-  - button "no build yet"
-  - button "2 agent proposals pending"
-  - 'link "grammar: not installed"':
+  - link "No spelling check":
     - /url: "#/settings/latex"
-  - text: /Ln \d+, Col 6 · LaTeX/
+  - button /Ln \d+, Col 6 · LaTeX/
 - alert
 - alert

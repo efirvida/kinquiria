@@ -2,264 +2,270 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { binOf, fakeLatexmk } from "./manuscript-build-fake.ts";
-import { chooseInsert, openInsertSubmenu, seedReferencesParity } from "./manuscript-parity.ts";
+import { button, choose, openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
+import { binOf, fakeLatexmk } from "./manuscript-build-fake.ts";
+import { buildState, caret, dock, openState, seedReferencesParity, source, typed, words } from "./manuscript-parity.ts";
 
 /**
- * Using references in the editor (files-manuscript-references.html, ADR-0068 decisions 3, 8, 9): the Insert menu and its four
- * pickers, what choosing writes, the line that inputs the definitions. The project has a kept PNG and SVG figure, one changed and
- * one gone, a kept table and a too long one, admitted values and a drifted one, and passages.
+ * Putting what the project keeps into the text (files-manuscript.html #insert-citation and the others, #complete, #first-use,
+ * #line-missing; ADR-0068 decisions 3, 8 and 9): the window of Insert, the lists that open after a macro, and the line that
+ * defines the macros. The project has a kept PNG and SVG figure, one changed and one gone, a kept table and a too long one,
+ * accepted values and one changed by hand, and passages.
  */
-const source = (page: Page) => page.getByRole("textbox", { name: "main.tex source" });
-const shown = (page: Page) => page.locator(".monaco-editor .view-lines");
-const lines = async (page: Page) =>
-  (
-    await page.locator(".monaco-editor .view-lines .view-line").evaluateAll((nodes) =>
-      nodes
-        .map((node) => ({ top: Number.parseFloat((node as HTMLElement).style.top), text: node.textContent ?? "" }))
-        .sort((a, b) => a.top - b.top)
-        .map((line) => line.text),
-    )
-  ).map((line) => line.replace(/\u00a0/g, " "));
-/** The editor's text with its white space removed: wrapped lines and no-break spaces do not matter to what is asked. */
-const flat = async (page: Page) => (await lines(page)).join("").replace(/\s+/g, "");
-const has = (text: string) => text.replace(/\s+/g, "");
+const FILE = "manuscript/main.tex";
+const disk = (app: LibraryApp) => readFileSync(join(app.fixture.projectDir, FILE), "utf8");
 
 async function open(page: Page, app: LibraryApp) {
   await seedReferencesParity(app);
   await fakeLatexmk(app, "built");
   await openApp(page, app, "#/manuscript");
   await source(page).waitFor({ state: "attached" });
-  await expect(shown(page)).toContainText("Fatigue life of bonded joints");
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText("Fatigue life of bonded joints");
+  await source(page).focus();
+  await page.keyboard.press("Control+End");
+}
+/**
+ * A line of its own to type in, drawn before anything goes on it: Monaco closes a brace by itself only on a line whose colours are
+ * worked out, which is at the next frame. A person never types within it; Playwright does.
+ */
+async function newLine(page: Page) {
+  await page.keyboard.press("Enter");
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+/** Opens the window of Insert at the caret, by the menu of the text. */
+async function insert(page: Page, row: string) {
+  await source(page).focus();
+  await page.keyboard.press("Shift+F10");
+  await choose(page, "Insert", row);
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor();
+  return dialog;
 }
 
-const picker = (page: Page, item: string) => chooseInsert(page, item, { atCaret: true });
-
-test("Insert is the submenu of the editor's context menu, with the five items of context-menus.html; citation and label say they are not available yet", async ({ page, app }) => {
+test("the figures: the ones that can go in first, the others with the reason, and the text that will be written", async ({ page, app }) => {
   await open(page, app);
-  await openInsertSubmenu(page);
-  const items = page.getByRole("menuitem");
-  for (const name of ["Citation from the library…", "Reference to a label…", "Value from the ledger…", "Figure from an artifact…", "Table from a run…"])
-    await expect(items.filter({ hasText: name })).toHaveCount(1);
-  await expect(items.filter({ hasText: "Passage from a source" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Insert" })).toHaveCount(0);
-  await expect(items.filter({ hasText: /^Citation/ })).toHaveAttribute("aria-disabled", "true");
-  await expect(items.filter({ hasText: /^Reference to a label/ })).toHaveAttribute("aria-disabled", "true");
-  await page.keyboard.press("Escape");
-});
-
-test("the figure picker lists the kept figures with their states, the SVG insertable, and says what it will write", async ({ page, app }) => {
-  await open(page, app);
-  await picker(page, "Figure from an artifact…");
-  const box = page.getByRole("group", { name: "Figure from an artifact" });
-  await expect(box.getByRole("status")).toHaveText("4 kept figures. 2 can be inserted.");
-  const rows = box.getByRole("option");
+  const dialog = await insert(page, "Figure…");
+  await expect(dialog.getByRole("heading", { name: "Insert a figure" })).toBeVisible();
+  const rows = dialog.getByRole("option");
   await expect(rows).toHaveCount(4);
   const by = (title: string) => rows.filter({ hasText: title });
-  await expect(by("Cycles to failure by batch")).not.toHaveAttribute("aria-disabled", "true");
-  await expect(by("Cycles to failure by batch")).toContainText("Kept");
-  await expect(by("S–N curve")).not.toHaveAttribute("aria-disabled", "true");
-  await expect(by("S–N curve")).toContainText("Kept, SVG");
-  await expect(by("S–N curve")).toContainText("converts it to an image at 300 ppi");
+  await expect(by("S–N curve")).toContainText("An SVG file: the build makes an image of it at 300 ppi");
   await expect(by("Residuals against fitted life")).toHaveAttribute("aria-disabled", "true");
-  await expect(by("Residuals against fitted life")).toContainText("Changed since kept");
-  await expect(by("Residuals against fitted life")).toContainText("In the PDF: ?? R-8b04d6e1: changed since kept");
+  await expect(by("Residuals against fitted life")).toContainText("It changed since it was kept. Keep it again in the notebook");
   await expect(by("Coupon thickness")).toHaveAttribute("aria-disabled", "true");
-  await expect(by("Coupon thickness")).toContainText("File missing");
-  // The rows come in the order of their ids; the keyboard starts on the first that can be inserted, and the text is that row's.
-  await expect(box.getByLabel("What is inserted")).toContainText("\\kqfigure[width=.9\\linewidth]{R-1d77f0a4}");
-  await box.getByRole("combobox").press("ArrowDown");
-  await expect(box.getByLabel("What is inserted")).toContainText("\\kqfigure[width=.9\\linewidth]{R-3f9a1c72}");
-  // The filter narrows the list and the text follows the row the keyboard is on.
-  await box.getByRole("combobox").fill("S–N");
+  await expect(by("Coupon thickness")).toContainText("Its file is missing");
+  await dialog.getByText("What goes into the text").click();
+  await expect(dialog.locator("pre")).toContainText("\\kqfigure[width=.9\\linewidth]{R-1d77f0a4}");
+  const search = dialog.getByRole("combobox");
+  await search.press("ArrowDown");
+  await expect(dialog.locator("pre")).toContainText("{R-3f9a1c72}");
+  // The arrows pass over what cannot go in.
+  await search.press("ArrowDown");
+  await expect(dialog.locator("pre")).toContainText("{R-3f9a1c72}");
+  await search.fill("S–N");
   await expect(rows).toHaveCount(1);
-  await expect(box.getByLabel("What is inserted")).toContainText("\\kqfigure[width=.9\\linewidth]{R-1d77f0a4}");
+  await expect(dialog.locator("pre")).toContainText("{R-1d77f0a4}");
+  await search.fill("nothing like this");
+  await expect(dialog.getByText("Nothing found.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Insert" })).toBeDisabled();
 });
 
-test("choosing a figure writes the block at the cursor and the definitions line in the preamble, as one undo; then the notice says so", async ({ page, app }) => {
+test("a figure goes in at the cursor and the line that defines it into the preamble, as one undo; the notice says so", async ({ page, app }) => {
   await open(page, app);
-  await source(page).focus();
-  await page.keyboard.press("Control+End");
-  await picker(page, "Figure from an artifact…");
-  await page.getByRole("group", { name: "Figure from an artifact" }).getByRole("combobox").press("Enter");
-  await expect(page.getByRole("group", { name: "Figure from an artifact" })).toHaveCount(0);
-  await expect.poll(() => flat(page)).toContain(has("\\kqfigure[width=.9\\linewidth]{R-1d77f0a4}"));
-  const text = await flat(page);
-  expect(text).toContain(has("\\caption{\\kqcaption{R-1d77f0a4}}\\label{fig:R-1d77f0a4}"));
-  // The definitions line is in the preamble: after \documentclass, before \begin{document}; the block is at the end.
-  const at = text.indexOf(has("\\input{kq-generated/references}"));
+  const dialog = await insert(page, "Figure…");
+  await dialog.getByRole("option").filter({ hasText: "S–N curve" }).waitFor();
+  await dialog.getByRole("combobox").press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(source(page)).toBeFocused();
+  await expect.poll(() => typed(page)).toContain("\\caption{\\kqcaption{R-1d77f0a4}}\\label{fig:R-1d77f0a4}");
+  const text = await typed(page);
+  const at = text.indexOf("\\input{kq-generated/references}");
   expect(at).toBeGreaterThan(text.indexOf("\\documentclass{article}"));
   expect(at).toBeLessThan(text.indexOf("\\begin{document}"));
-  expect(text.indexOf("\\begin{figure}")).toBeGreaterThan(text.indexOf("\\end{document}"));
-  const notice = page.getByRole("status").filter({ hasText: "Added" });
-  await expect(notice).toContainText("\\input{kq-generated/references} to the preamble, line 2. It defines the reference macros, and the build writes that file.");
-  // One undo takes back the block and the preamble line together.
-  await source(page).focus();
+  const notice = page.getByRole("status").filter({ hasText: "was added to the preamble" });
+  await expect(notice).toHaveText(/^Line 2 was added to the preamble\. Figures, tables and values need it\./);
   await page.keyboard.press("Control+z");
-  await expect.poll(() => flat(page)).not.toContain("\\kqfigure");
-  expect(await flat(page)).not.toContain("kq-generated/references");
+  await expect.poll(() => typed(page)).not.toContain("\\kqfigure");
+  expect(await typed(page)).not.toContain("kq-generated/references");
 });
 
-test("a second insertion does not add the line again", async ({ page, app }) => {
+test("the line is added once, and the file that is saved has it with the value and the table", async ({ page, app }) => {
   await open(page, app);
-  await source(page).focus();
-  await page.keyboard.press("Control+End");
-  await picker(page, "Value from the ledger…");
-  await page.getByRole("group", { name: "Value from the ledger" }).getByRole("combobox").press("Enter");
-  await expect.poll(() => flat(page)).toContain("\\kqvalue{C-004/");
-  await picker(page, "Value from the ledger…");
-  await page.getByRole("group", { name: "Value from the ledger" }).getByRole("combobox").press("Enter");
-  const text = (await lines(page)).join("\n");
-  expect(text.match(/kq-generated\/references/g)?.length).toBe(1);
-});
-
-test("the table and value pickers: counts, states, reasons in the build's words", async ({ page, app }) => {
-  await open(page, app);
-  await picker(page, "Table from a run…");
-  let box = page.getByRole("group", { name: "Table from a run" });
-  await expect(box.getByRole("status")).toHaveText("2 kept tables. 1 can be inserted.");
-  await expect(box.getByRole("option", { name: /Residuals of the S–N fit/ })).toContainText("the table has 46 rows below the header and the limit is 40");
-  await expect(box.getByRole("option", { name: /Basquin/ })).toContainText("3 rows, 4 columns");
-  await page.keyboard.press("Escape");
-  await expect(box).toHaveCount(0);
-
-  await picker(page, "Value from the ledger…");
-  box = page.getByRole("group", { name: "Value from the ledger" });
-  await expect(box.getByRole("status")).toHaveText("4 values. 3 can be inserted.");
-  await expect(box.getByRole("option", { name: /C-004\/mean/ })).toContainText("231400");
-  await expect(box.getByRole("option", { name: /C-007\/interface_count/ })).toContainText("Drifted");
-  await expect(box.getByRole("option", { name: /C-007\/interface_count/ })).toContainText("?? C-007/interface_count: drifted: claims/C-007.json differs from its admitted revision");
-  await page.keyboard.press("Escape");
-  await expect(box).toHaveCount(0);
-});
-
-test("what is written is what the build's file holds: the saved file has the block and the line", async ({ page, app }) => {
-  await open(page, app);
-  await source(page).focus();
-  await page.keyboard.press("Control+End");
-  await picker(page, "Table from a run…");
-  await page.getByRole("group", { name: "Table from a run" }).getByRole("combobox").press("Enter");
+  let dialog = await insert(page, "Value…");
+  await expect(dialog.getByRole("option")).toHaveCount(4);
+  await expect(dialog.getByRole("option", { name: /C-004\/mean/ })).toContainText("231\u202f400");
+  await expect(dialog.getByRole("option", { name: /C-007\/interface_count/ })).toHaveAttribute("aria-disabled", "true");
+  await dialog.getByRole("option", { name: /C-004\/mean/ }).click();
+  await dialog.getByRole("button", { name: "Insert" }).click();
+  await expect.poll(() => typed(page)).toContain("\\kqvalue{C-004/mean}");
+  // After a value the menu is the one of the value: the table goes on a line of its own.
+  await page.keyboard.press("Enter");
+  dialog = await insert(page, "Table…");
+  await expect(dialog.getByRole("option", { name: /Residuals of the S–N fit/ })).toContainText("46 rows, and 40 is the most a page takes. It is not cut, so it cannot go in");
+  await expect(dialog.getByRole("option", { name: /Basquin/ })).toContainText("3 rows, 4 columns");
+  await dialog.getByRole("combobox").press("Enter");
   await page.keyboard.press("Control+s");
-  await expect.poll(() => readFileSync(join(app.fixture.projectDir, "manuscript/main.tex"), "utf8")).toContain("\\kqtable{R-6a2fd1b8}");
-  const saved = readFileSync(join(app.fixture.projectDir, "manuscript/main.tex"), "utf8");
-  expect(saved).toContain("\\caption{\\kqcaption{R-6a2fd1b8}}\\label{tab:R-6a2fd1b8}");
-  expect(saved).toContain("\\input{kq-generated/references}");
+  await expect.poll(() => disk(app)).toContain("\\kqtable{R-6a2fd1b8}");
+  expect(disk(app)).toContain("\\caption{\\kqcaption{R-6a2fd1b8}}\\label{tab:R-6a2fd1b8}");
+  expect(disk(app).match(/kq-generated\/references/g)).toHaveLength(1);
 });
 
-test("after \\kqfigure{ the editor lists the kept figures, the ones that cannot be used drawn and passed over; Enter writes the id", async ({ page, app }) => {
+test("a citation, a passage and a label go in from the same window; Ctrl+Alt+C opens the citations", async ({ page, app }) => {
+  await openState(page, app, "review");
+  await caret(page, 25);
+  await page.keyboard.press("Control+Alt+c");
+  let dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Insert a citation" })).toBeVisible();
+  await dialog.getByRole("combobox").fill("block loading");
+  await expect(dialog.getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect.poll(() => typed(page)).toContain("\\cite{haverkamp2018}");
+  dialog = await insert(page, "Reference to a label…");
+  // The labels of the other files of the manuscript are there too, with their file.
+  await expect(dialog.getByRole("option", { name: /tab:fit/ })).toContainText("Table, results.tex line 4");
+  await dialog.getByRole("combobox").fill("miner");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => typed(page)).toContain("\\cite{haverkamp2018}\\eqref{eq:miner}");
+  dialog = await insert(page, "Passage from a source…");
+  await dialog.getByRole("option").first().waitFor();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => typed(page)).toContain("\\eqref{eq:miner}\\kqcite{R-b7d2e905}");
+});
+
+test("Choose another value puts the new name in the place of the old one", async ({ page, app }) => {
+  await openState(page, app, "review");
+  await words(page, "C-004/mean").click({ button: "right" });
+  await choose(page, "Choose another value…");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("option", { name: /C-004\/n/ }).click();
+  await dialog.getByRole("button", { name: "Insert" }).click();
+  await caret(page, 15, 50);
+  await expect.poll(() => typed(page)).toMatch(/roseto\\kqvalue\{C-004\/n48\}cycles/);
+});
+
+const LISTS = {
+  figure: "Figures you kept",
+  table: "Tables you kept",
+  value: "Values of your accepted claims",
+  passage: "Passages you noted",
+};
+
+test("after \\kqfigure{ the kept figures are listed, the ones that cannot go in passed over; Enter writes the name", async ({ page, app }) => {
   await open(page, app);
-  await source(page).focus();
-  await page.keyboard.press("Control+End");
-  await page.keyboard.type("\n\\kqfigure{");
-  const list = page.getByRole("listbox", { name: "Kept figures of the project" });
+  await newLine(page);
+  await page.keyboard.type("\\kqfigure{");
+  const list = page.getByRole("listbox", { name: LISTS.figure });
   await expect(list.getByRole("option")).toHaveCount(4);
   await expect(list.getByRole("option", { name: /R-1d77f0a4/ })).toHaveAttribute("aria-selected", "true");
-  await expect(list.getByRole("option", { name: /R-8b04d6e1/ })).toContainText("Changed since kept");
   await expect(list.getByRole("option", { name: /R-8b04d6e1/ })).toHaveAttribute("aria-disabled", "true");
-  await expect(list.getByRole("option", { name: /R-c52e7a90/ })).toContainText("File missing");
-  // ArrowDown goes to the other row that can be used, not to the ones that cannot.
+  await expect(list.getByRole("option", { name: /R-c52e7a90/ })).toContainText("Its file is missing");
   await page.keyboard.press("ArrowDown");
   await expect(list.getByRole("option", { name: /R-3f9a1c72/ })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowDown");
+  await expect(list.getByRole("option", { name: /R-1d77f0a4/ })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Enter");
   await expect(list).toHaveCount(0);
-  await expect.poll(() => flat(page)).toContain("\\kqfigure{R-3f9a1c72}");
+  await expect.poll(() => typed(page)).toContain("\\kqfigure{R-1d77f0a4}");
 });
 
-test("after \\kqvalue{ the list is of admitted values with their value; a drifted one is drawn with its state", async ({ page, app }) => {
+test("after \\kqvalue{ the list has the accepted values, narrows with what is typed, and Tab writes the one left", async ({ page, app }) => {
   await open(page, app);
-  await source(page).focus();
-  await page.keyboard.press("Control+End");
-  await page.keyboard.type("\n\\kqvalue{C-0");
-  const list = page.getByRole("listbox", { name: "Admitted values of the ledger" });
+  await newLine(page);
+  await page.keyboard.type("\\kqvalue{C-0");
+  const list = page.getByRole("listbox", { name: LISTS.value });
   await expect(list.getByRole("option")).toHaveCount(4);
   await expect(list.getByRole("option", { name: /C-004\/mean/ })).toContainText("231400");
-  await expect(list.getByRole("option", { name: /C-007\/interface_count/ })).toContainText("Drifted");
+  await expect(list.getByRole("option", { name: /C-007\/interface_count/ })).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.type("04/n");
   await expect(list.getByRole("option")).toHaveCount(1);
   await page.keyboard.press("Tab");
-  await expect.poll(() => flat(page)).toContain("\\kqvalue{C-004/n}");
+  await expect.poll(() => typed(page)).toContain("\\kqvalue{C-004/n}");
+  await expect(list).toHaveCount(0);
+});
+
+test("a list whose answer comes late is still the one of the text there is then, and one written from it does not open again", async ({ page, app }) => {
+  await open(page, app);
+  // Every answer of the references waits, so the list is asked for while the person goes on typing.
+  await page.route("**/rpc", async (route) => {
+    if (route.request().postDataJSON()?.method === "manuscript.references") await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
+  await newLine(page);
+  await page.keyboard.type("\\kqvalue{C-004/n");
+  const list = page.getByRole("listbox", { name: LISTS.value });
+  await expect(list.getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(1000);
+  await expect(list).toHaveCount(0);
+  await expect.poll(() => typed(page)).toContain("\\kqvalue{C-004/n}");
 });
 
 test("after \\kqtable{, \\kqcaption{ and \\kqcite{ the lists are of tables, of figures and tables, and of passages", async ({ page, app }) => {
   await open(page, app);
-  await source(page).focus();
-  await page.keyboard.press("Control+End");
-  await page.keyboard.type("\n\\kqtable{");
-  await expect(page.getByRole("listbox", { name: "Kept tables of the project" }).getByRole("option")).toHaveCount(2);
+  const options = () => page.locator(".cite-pop").getByRole("option");
+  await newLine(page);
+  await page.keyboard.type("\\kqtable{");
+  await expect(page.getByRole("listbox", { name: LISTS.table }).getByRole("option")).toHaveCount(2);
   await page.keyboard.press("Escape");
-  await page.keyboard.type("R-6a2fd1b8}\n\\kqcaption{");
-  await expect(page.getByRole("listbox", { name: "Kept figures of the project" }).getByRole("option")).toHaveCount(6);
+  await expect(options()).toHaveCount(0);
+  await page.keyboard.type("R-6a2fd1b8");
+  await page.keyboard.press("End");
+  await newLine(page);
+  await page.keyboard.type("\\kqcaption{");
+  await expect(options()).toHaveCount(6);
   await page.keyboard.press("Escape");
-  await page.keyboard.type("R-6a2fd1b8}\n\\kqcite{");
-  await expect(page.getByRole("listbox", { name: "Kept passages of the project" }).getByRole("option")).toHaveCount(3);
+  await page.keyboard.type("R-6a2fd1b8");
+  await page.keyboard.press("End");
+  await newLine(page);
+  await page.keyboard.type("\\kqcite{");
+  await expect(page.getByRole("listbox", { name: LISTS.passage }).getByRole("option")).toHaveCount(3);
 });
 
-test("the line missing: a macro typed in a manuscript that does not input the definitions says so, and the action adds the line in one edit", async ({ page, app }) => {
+test("a macro in a text without the line says so, and one press adds it", async ({ page, app }) => {
   await open(page, app);
-  await source(page).focus();
-  await page.keyboard.press("Control+End");
-  await page.keyboard.type("\n\\kqfigure{R-3f9a1c72}");
-  const pane = page.getByRole("region", { name: "LaTeX source" });
-  const notice = pane.getByRole("status").filter({ hasText: "The reference definitions are not input" });
-  await expect(notice).toContainText("main.tex uses \\kqfigure but does not input kq-generated/references. Until it does, LaTeX stops with “Undefined control sequence”.");
-  await notice.getByRole("button", { name: "Add the line to the preamble" }).click();
+  await newLine(page);
+  await page.keyboard.type("\\kqfigure{R-3f9a1c72}");
+  const notice = page.getByRole("status").filter({ hasText: "The line that defines figures, tables and values is missing" });
+  await notice.getByRole("button", { name: "Add the line" }).click();
   await expect(notice).toHaveCount(0);
-  await expect(pane.getByRole("status").filter({ hasText: "to the preamble, line 2" })).toBeVisible();
-  expect(await flat(page)).toContain(has("\\documentclass{article}\\input{kq-generated/references}\\title"));
+  await expect(page.getByText("Line 2 was added to the preamble.")).toBeVisible();
+  expect(await typed(page)).toContain("\\documentclass{article}\\input{kq-generated/references}\\title");
+  await button(page, "OK").click();
+  await expect(page.getByText("Line 2 was added to the preamble.")).toHaveCount(0);
 });
 
-test("a part of a manuscript has no preamble: the action is drawn and says why it cannot act", async ({ page, app }) => {
+test("a part of a manuscript has no preamble: the button is there and says where the line goes", async ({ page, app }) => {
   await open(page, app);
-  const tree = page.getByRole("tree", { name: "Project files" });
-  mkdirSync(join(app.fixture.projectDir, "manuscript", "sections"), { recursive: true });
-  writeFileSync(join(app.fixture.projectDir, "manuscript", "sections", "part.tex"), "\\section{Part}\n\\kqtable{R-6a2fd1b8}\n");
-  await tree.getByRole("treeitem", { name: /^manuscript( |$)/ }).click();
-  await tree.getByRole("treeitem", { name: /^sections( |$)/ }).click();
-  await tree.getByRole("treeitem", { name: /^part\.tex/ }).click();
-  const action = page.getByRole("button", { name: "Add the line to the preamble" });
-  await expect(action).toHaveAttribute("aria-disabled", "true");
-  await expect(action).toHaveAttribute("title", /no \\begin\{document\}/);
+  mkdirSync(join(app.fixture.projectDir, "manuscript/sections"), { recursive: true });
+  writeFileSync(join(app.fixture.projectDir, "manuscript/sections/part.tex"), "\\section{Part}\n\\kqtable{R-6a2fd1b8}\n");
+  await openFiles(page, "manuscript/sections/part.tex");
+  await expect(button(page, "Add the line")).toHaveAttribute("aria-disabled", "true");
+  await expect(button(page, "Add the line")).toHaveAttribute("title", "This file is a part and has no preamble. The line goes into the main file.");
 });
 
-const onMachine = (name: string): string | undefined => {
-  const found = spawnSync("sh", ["-c", `command -v ${name}`], { encoding: "utf8" }).stdout.trim();
-  return found === "" ? undefined : found;
-};
-const realTools = onMachine("pdflatex") && onMachine("bibtex") ? undefined : "pdflatex and bibtex are not installed on this machine";
+const onMachine = (name: string): string | undefined =>
+  spawnSync("sh", ["-c", `command -v ${name}`], { encoding: "utf8" }).stdout.trim() || undefined;
+const missing = onMachine("pdflatex") && onMachine("bibtex") ? undefined : "pdflatex and bibtex are not installed on this machine";
 
-test("end to end with this machine's pdflatex: insert a figure with the picker, save, Build: nothing unresolved, the caption is in the PDF", { tag: "@real" }, async ({ page, app }) => {
-  test.skip(realTools !== undefined, realTools);
+test("with the LaTeX of this computer a figure that was inserted is in the PDF, which was built by itself", { tag: "@real" }, async ({ page, app }) => {
+  test.skip(missing !== undefined, missing);
   test.setTimeout(150_000);
   const bin = binOf(app);
   mkdirSync(bin, { recursive: true });
   for (const name of ["pdflatex", "bibtex"]) symlinkSync(onMachine(name) as string, join(bin, name));
   await seedReferencesParity(app);
-  writeFileSync(
-    join(app.fixture.projectDir, "manuscript", "main.tex"),
-    "\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\nResults.\n\\end{document}\n",
-  );
+  writeFileSync(join(app.fixture.projectDir, FILE), "\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\nResults.\n\\end{document}\n");
   await openApp(page, app, "#/manuscript");
   await source(page).waitFor({ state: "attached" });
-  await expect(shown(page)).toContainText("Results.");
-  await source(page).focus();
-  // The end of the line "Results.", inside the document.
-  await page.keyboard.press("Control+Home");
-  for (let line = 1; line < 4; line++) await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("End");
-  await picker(page, "Figure from an artifact…");
-  const box = page.getByRole("group", { name: "Figure from an artifact" });
-  await box.getByRole("combobox").fill("Cycles to failure");
-  await box.getByRole("combobox").press("Enter");
-  await expect.poll(() => flat(page)).toContain(has("\\kqfigure[width=.9\\linewidth]{R-3f9a1c72}"));
-  await page.keyboard.press("Control+s");
-  await expect.poll(() => readFileSync(join(app.fixture.projectDir, "manuscript/main.tex"), "utf8")).toContain("\\input{kq-generated/references}");
-  const dock = page.getByRole("complementary", { name: "Dock" });
-  await dock.getByRole("tab", { name: "Build" }).click();
-  await page.getByRole("main", { name: "File viewer" }).getByRole("button", { name: /^Build/ }).first().click();
-  await expect(dock.locator(".dock-head .chip")).toHaveText("Succeeded", { timeout: 120_000 });
-  await expect(dock.getByRole("heading", { name: /^Not resolved/ })).toHaveCount(0);
-  const pdf = page.getByRole("region", { name: "PDF preview" });
-  await expect(pdf.locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 30_000 });
-  await expect(pdf.locator(".rd-text").first()).toContainText("Cycles to failure by batch, B1–B3", { timeout: 30_000 });
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText("Results.");
+  await caret(page, 4, 9);
+  const dialog = await insert(page, "Figure…");
+  await dialog.getByRole("combobox").fill("Cycles to failure");
+  await expect(dialog.getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(buildState(page)).toHaveText("PDF up to date", { timeout: 120_000 });
+  expect(disk(app)).toContain("\\input{kq-generated/references}");
+  await expect(page.getByRole("region", { name: "PDF preview" }).locator(".rd-text").first()).toContainText("Cycles to failure by batch, B1–B3", { timeout: 30_000 });
+  await expect(dock(page)).toBeVisible();
 });

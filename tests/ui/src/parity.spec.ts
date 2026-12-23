@@ -1,6 +1,5 @@
 import { STARTUP_PARITY_STATES } from "./startup-parity.ts";
-import { execFileSync } from "node:child_process";
-import { appendFileSync, copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
@@ -17,9 +16,8 @@ import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
-import { driveReferencesState, type FilesManuscriptState, type GrammarParityState, openManuscriptParity, REFERENCES_STATES, type ReferencesState, seedManuscriptParity, seedReferencesParity, seedUnresolvedParity } from "./manuscript-parity.ts";
-import { type BuildParityState, driveBuildState, release } from "./manuscript-build-fake.ts";
-import { fakeLatexmk } from "./manuscript-build-fake.ts";
+import { MANUSCRIPT_SCREENS, seedManuscript } from "./manuscript-parity.ts";
+import { fakeLatexmk, release } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
 import { ENRICHMENT_STATES, type EnrichmentState, enrichFirstReference, startEnrichmentApp } from "./enrichment-parity.ts";
 import { DISCOVER_STATES, type DiscoverState, driveDiscoverParity, seedDiscover, startDiscoverParityApp } from "./discover-parity.ts";
@@ -74,19 +72,8 @@ const screens = [
   { screen: "discover busy", mockup: "discover.html", route: "#/discover/build", mockupHash: "#busy" },
   { screen: "discover criteria", mockup: "discover.html", route: "#/discover", mockupHash: "#criteria" },
   { screen: "discover details", mockup: "discover.html", route: "#/discover", mockupHash: "#details" },
-  // The manuscript as a viewer inside Files (files-manuscript.html, ADR-0060 U2): the dock on Proposals, the \cite{ list open, and the other dock tabs.
-  // The Manuscript route is retired (U8): its page, manuscript.html, stays a mockup until the owner retires it, and is no longer compared.
-  { screen: "files manuscript", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#proposals" },
-  { screen: "files manuscript complete", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#complete" },
-  { screen: "files manuscript comments", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#comments" },
-  { screen: "files manuscript build", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#build" },
-  // The build states (files-manuscript-build.html): a build that failed, was stopped at its limit, had no toolchain, is running, and worked.
-  ...(["failed", "timeout", "unavailable", "building", "built", "built-unresolved", "built-notes"] as const).map((state) => ({ screen: `files manuscript build ${state}`, mockup: "files-manuscript-build.html", route: "#/files", mockupHash: `#${state}` })),
-  // Using references in the editor (files-manuscript-references.html, an agent draft): the Insert submenu of the context menu, its three pickers, an inserted figure, the completion, the line added to the preamble and the line missing.
-  ...REFERENCES_STATES.map((state) => ({ screen: `files manuscript references ${state}`, mockup: "files-manuscript-references.html", route: "#/files", mockupHash: `#${state}` })),
-  { screen: "files manuscript agent", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#agent" },
-  // The grammar item of the status bar in the states files-manuscript.html does not draw (files-manuscript-grammar.html, an agent draft; "found" is files-manuscript.html's own).
-  ...(["clean", "checking", "not-installed", "stopped"] as const).map((state) => ({ screen: `files manuscript grammar ${state}`, mockup: "files-manuscript-grammar.html", route: "#/files", mockupHash: `#${state}` })),
+  // The manuscript inside Files (files-manuscript.html): manuscript-parity.ts has the states and how a person reaches them.
+  ...MANUSCRIPT_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
   { screen: "map", mockup: "map.html", route: "#/map" },
   // The note pane after a person presses Editing, and the dialog of "+" (map-notes.html, an agent draft for the owner's review, L7).
   { screen: "map notes editing", mockup: "map-notes.html", route: "#/map", mockupHash: "#editing" },
@@ -142,17 +129,6 @@ const screens = [
   ...["library-chart", "ledger", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
 ];
 const output = join(root, "tests/ui/test-results");
-/** files.html draws "5 changed" (3 modified, 2 new) and the legend with them: a git project with that many changes. */
-async function seedFilesChanges(dir: string, notes = ["batch-notes.txt", "spectrum-notes.txt", "results-notes.txt"]): Promise<void> {
-  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: dir, stdio: "ignore", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } });
-  for (const name of notes) writeFileSync(join(dir, name), "first\n");
-  git("init", "-q");
-  git("add", "-A");
-  git("commit", "-q", "-m", "first");
-  for (const name of notes) appendFileSync(join(dir, name), "second\n");
-  for (const name of ["sn-curve.txt", "fractograph-notes.txt"]) writeFileSync(join(dir, name), "new\n");
-}
-
 interface Result { screen: string; theme: string; status: string; missing: number; extra: number; unavailable: number; honestUnavailable: HonestUnavailable[]; differences: Difference[]; error?: string }
 
 function report(): void {
@@ -306,18 +282,10 @@ for (const pair of screens) {
     if (pair.screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, pair.screen.endsWith("large") ? "large" : pair.screen.endsWith("classics") ? "classics" : "default");
     if (pair.screen.startsWith("Settings latex")) await seedLatexParity(app, pair.screen === "Settings latex" || pair.screen.startsWith("Settings latex grammar") ? "found" : pair.screen === "Settings latex managed" ? "managed" : "none");
     if (pair.screen === "Settings latex grammar installed") await seedGrammarParity(app);
-    const grammarState = pair.screen.startsWith("files manuscript grammar ") ? (pair.screen.split(" ")[3] as GrammarParityState) : undefined;
-    const filesManuscript: FilesManuscriptState | undefined = pair.screen.startsWith("files manuscript") ? (pair.screen.startsWith("files manuscript references") || grammarState !== undefined ? "proposals" : ((pair.screen.split(" ")[2] ?? "proposals") as FilesManuscriptState)) : undefined;
-    const referencesState = pair.screen.startsWith("files manuscript references ") ? (pair.screen.split(" ")[3] as ReferencesState) : undefined;
-    if (filesManuscript !== undefined) {
-      await seedManuscriptParity(app, grammarState);
-      // Every state but #unavailable has a LaTeX tool on the server's PATH (a stand-in latexmk); with none the Build panel says so on its own.
-      if (pair.screen !== "files manuscript build unavailable") await fakeLatexmk(app, "built");
-      // files-manuscript.html draws "5 changed" (3 modified, 2 new) in the status bar and the legend: a git project with that many changes.
-      await seedFilesChanges(app.fixture.projectDir);
-      if (pair.screen === "files manuscript build built-unresolved") await seedUnresolvedParity(app);
-      // The references the pickers list live in artifacts/, notes/ and a library's ledger: only these screens have them.
-      if (referencesState !== undefined) await seedReferencesParity(app);
+    const manuscriptScreen = MANUSCRIPT_SCREENS.find(({ screen }) => screen === pair.screen);
+    if (manuscriptScreen !== undefined) {
+      await seedManuscript(app, manuscriptScreen.seed);
+      if (!manuscriptScreen.noTool) await fakeLatexmk(app, "built");
     }
     // reader.html reads a PDF: the project holds one (a two-page fixture).
     if (pair.screen === "reader") {
@@ -359,7 +327,7 @@ for (const pair of screens) {
       // PARITY_HEIGHT makes both pages tall, so a long page is photographed whole.
       if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: 1440, height: Number(process.env.PARITY_HEIGHT) });
       if (pair.screen === "agent-dock-grounded") await startGroundedFromTheDock(page);
-      if (filesScreen !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
+      if (filesScreen !== undefined || manuscriptScreen !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       await filesScreen?.prepare?.(page, app);
       // files.html opens its dock on Review, which holds the suggestions of the agent and is not built: the two pages are compared on Details.
       if (filesScreen?.mockup === "files.html") await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
@@ -429,11 +397,8 @@ for (const pair of screens) {
         await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2 })).toBeVisible();
       } else if (filesScreen !== undefined) {
         await filesScreen.open(page, app);
-      } else if (filesManuscript !== undefined) {
-        await openManuscriptParity(page, filesManuscript, grammarState ?? "found");
-        const buildState = pair.screen.startsWith("files manuscript build ") ? (pair.screen.split(" ")[3] as BuildParityState) : undefined;
-        if (buildState !== undefined) await driveBuildState(page, app, buildState);
-        if (referencesState !== undefined) await driveReferencesState(page, app, referencesState);
+      } else if (manuscriptScreen !== undefined) {
+        await manuscriptScreen.open(page, app);
       } else if (pair.screen === "reader") {
         await expect(page.locator('.rd-slot[data-page="1"] .rd-text')).toContainText("Fatigue tests");
         // The mockup is on page 2 with one highlight selected: a person goes to page 2, marks a passage and opens its row.
@@ -638,11 +603,8 @@ for (const pair of screens) {
       const actual = await inventory(page, infoResult.projectName, { ...allMockupSymbols(), ...mock.symbols });
       const differences = compare(mock.items, actual.items, result.honestUnavailable);
       result.unavailable = result.honestUnavailable.length;
-      // The build states of files-manuscript-build.html share the page's host chrome (tabs, comment gutters, the splitters) with files-manuscript.html#build:
-      // they take that screen's allowances, none of their own. Each state shows a subset of them, so unused ones are not stale there.
       // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
-      // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : enrichmentState !== undefined ? "library" : pair.screen;
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : enrichmentState !== undefined ? "library" : pair.screen;
       const checked = applyAllowlist(allowanceScreen, differences, allowlist);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;
@@ -657,8 +619,8 @@ for (const pair of screens) {
       if (result.status === "error") result.error = error instanceof Error ? error.message : String(error);
       throw error;
     } finally {
-      // The running build of files-manuscript-build.html#building is held by a stand-in until it is let go.
-      if (pair.screen === "files manuscript build building") await release(app);
+      // The running build of files-manuscript.html#building is held by a stand-in until it is let go.
+      if (pair.screen === "files manuscript building") await release(app);
       mkdirSync(info.outputDir, { recursive: true });
       writeFileSync(info.outputPath("parity-result.json"), JSON.stringify(result));
       await context.close();
