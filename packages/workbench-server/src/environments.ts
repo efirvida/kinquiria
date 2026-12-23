@@ -28,7 +28,12 @@ export interface ExecResult {
 export type Exec = (
   command: string,
   args: readonly string[],
-  options?: { readonly cwd?: string; readonly onLine?: (line: string) => void },
+  options?: {
+    readonly cwd?: string;
+    readonly onLine?: (line: string) => void;
+    /** Ends the program when it is raised. */
+    readonly signal?: AbortSignal;
+  },
 ) => Promise<ExecResult>;
 
 /** Runs a program with an argument list; each output line is passed on as it arrives. */
@@ -37,6 +42,7 @@ export const run: Exec = (command, args, options = {}) =>
     const child = spawn(command, [...args], {
       ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
       stdio: ["ignore", "pipe", "pipe"],
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
     });
     let stdout = "";
     let stderr = "";
@@ -104,6 +110,8 @@ export interface EnvironmentSummary {
   /** The first 8 characters of the sha256 of `pixi.lock`. */
   readonly lockDigest?: string;
   readonly createdAt?: string;
+  /** When its exact versions last changed: the time of `pixi.lock`. */
+  readonly changedAt?: string;
   readonly sizeBytes?: number;
   /** What the person asked for, as they typed it. */
   readonly requested: readonly string[];
@@ -163,6 +171,8 @@ async function fetchJson(url: string): Promise<unknown> {
   return (await answer.json()) as unknown;
 }
 
+/** What the person reads when they stopped an installation themselves. */
+const CANCELLED = "the installation was cancelled";
 /** The most packages one search answers with. */
 export const FOUND_LIMIT = 20;
 
@@ -178,6 +188,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
   const root = join(options.dataDir, "environments");
   const defaultFile = layoutPath(options.projectDir, "environment");
   let creating: Creation | undefined;
+  /** Raised to stop the installation that is going on. */
+  let stopping: AbortController | undefined;
   let pixiInfo: PixiInfo | undefined;
 
   const dirOf = (name: string) => join(root, name);
@@ -241,8 +253,11 @@ export function createEnvironments(options: EnvironmentsOptions) {
     const ready = existsSync(python);
     const meta = readMeta(name);
     let lockDigest: string | undefined;
+    let changedAt: string | undefined;
     try {
-      lockDigest = sha8(readFileSync(join(dirOf(name), "pixi.lock")));
+      const lock = join(dirOf(name), "pixi.lock");
+      lockDigest = sha8(readFileSync(lock));
+      changedAt = statSync(lock).mtime.toISOString();
     } catch {
       lockDigest = undefined;
     }
@@ -255,6 +270,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
       ...(pythonVersion === undefined ? {} : { pythonVersion }),
       ...(lockDigest === undefined ? {} : { lockDigest }),
       ...(meta.createdAt === undefined ? {} : { createdAt: meta.createdAt }),
+      ...(changedAt === undefined ? {} : { changedAt }),
       ...(withSize && ready ? { sizeBytes: sizeOf(dirOf(name)) } : {}),
       requested: meta.requested ?? [],
     };
@@ -354,20 +370,25 @@ export function createEnvironments(options: EnvironmentsOptions) {
       creating = { name, phase, lines: lines.slice(-6) };
       options.changed?.();
     };
+    stopping = new AbortController();
+    const { signal } = stopping;
     advance("preparing");
     const directory = dirOf(name);
     try {
       await mkdir(directory, { recursive: true });
       const init = await exec(pixi.path, ["init", "--channel", "conda-forge", directory], {
         onLine: (line) => advance("preparing", line),
+        signal,
       });
+      if (signal.aborted) throw new Error(CANCELLED);
       if (init.code !== 0) throw new Error(tail(init));
       advance("installing");
       const add = await exec(
         pixi.path,
         ["add", "--manifest-path", join(directory, "pixi.toml"), ...packages],
-        { onLine: (line) => advance("installing", line) },
+        { onLine: (line) => advance("installing", line), signal },
       );
+      if (signal.aborted) throw new Error(CANCELLED);
       if (add.code !== 0) throw new Error(tail(add));
       advance("finishing");
       if (!existsSync(interpreterOf(name)))
@@ -383,6 +404,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
       throw new MethodError("rejected", error instanceof Error ? error.message : String(error));
     } finally {
       creating = undefined;
+      stopping = undefined;
       options.changed?.();
     }
   }
@@ -586,6 +608,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
       creating = { name, phase, lines: lines.slice(-6) };
       options.changed?.();
     };
+    stopping = new AbortController();
+    const { signal } = stopping;
     advance("preparing");
     const manifest = join(dirOf(name), "pixi.toml");
     const lock = join(dirOf(name), "pixi.lock");
@@ -600,7 +624,9 @@ export function createEnvironments(options: EnvironmentsOptions) {
       advance("installing");
       const result = await exec(pixi.path, ["add", "--manifest-path", manifest, ...asked], {
         onLine: (line) => advance("installing", line),
+        signal,
       });
+      if (signal.aborted) throw new Error(CANCELLED);
       if (result.code !== 0) throw new Error(tail(result));
       advance("finishing");
       const meta = readMeta(name);
@@ -622,11 +648,31 @@ export function createEnvironments(options: EnvironmentsOptions) {
       throw new MethodError("rejected", error instanceof Error ? error.message : String(error));
     } finally {
       creating = undefined;
+      stopping = undefined;
       options.changed?.();
     }
   }
 
+  /** Stops the installation that is going on: what it began is undone, and whoever asked for it is told so. */
+  function cancel(): boolean {
+    if (stopping === undefined) return false;
+    stopping.abort();
+    return true;
+  }
+
+  /** What was asked for, as `pixi.toml` says it. */
+  async function manifest(name: string): Promise<string> {
+    if (!NAME.test(name)) throw new MethodError("not_found", "no such environment");
+    try {
+      return await readFile(join(dirOf(name), "pixi.toml"), "utf8");
+    } catch {
+      throw new MethodError("not_found", "no such environment");
+    }
+  }
+
   return {
+    cancel,
+    manifest,
     locatePixi,
     status,
     list,

@@ -56,6 +56,12 @@ export interface Kernel {
   lastRun?(): RunReport | undefined;
   /** What can follow the cursor, from the names the kernel holds; empty and `busy` while a cell runs. */
   complete?(source: string, cursor: number): Promise<CompleteAnswer>;
+  /** What the name at the cursor is: its signature and its documentation, from the kernel (Jupyter's Shift+Tab). */
+  help?(source: string, cursor: number): Promise<HelpAnswer>;
+  /** Whether there is a process now, since when, and why the last one stopped. Absent: nothing is known of it. */
+  process?(): KernelProcess;
+  /** Stops the process and frees its memory; the next cell starts a new one. False when there was none. */
+  shutdown?(): boolean;
   /** The names the kernel holds now (never starts it, and never runs a person's code). */
   variables?(): Promise<VariablesAnswer>;
   /** A look at one variable: a table for frames, series and arrays, else its text. */
@@ -80,6 +86,18 @@ export interface CompleteAnswer {
   /** The offset where the text the completion replaces begins. */
   readonly from: number;
   readonly busy?: boolean;
+}
+export interface HelpAnswer {
+  readonly found: boolean;
+  readonly text?: string;
+  readonly busy?: boolean;
+}
+export interface KernelProcess {
+  readonly running: boolean;
+  /** When the variables it holds began: its start, or its last restart. */
+  readonly startedAt?: string;
+  /** It stopped by itself because nobody used it, after this long (ADR-0053 decision 1). */
+  readonly stopped?: { readonly why: "idle"; readonly afterSeconds: number };
 }
 export interface VariableRow {
   readonly name: string;
@@ -211,6 +229,8 @@ export interface NotebookServiceOptions {
   readonly kernelGate?: () => KernelGate;
   /** The clock, for what is written with a time; default the system's. */
   readonly now?: () => Date;
+  /** After how long without use a kernel stops, as the settings say now (ADR-0053). */
+  readonly idleSeconds?: () => number | undefined;
   readonly changed: (path: string, revision: string) => void;
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
@@ -354,7 +374,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
       return {
         notebook,
         revision: revisionOf(bytes),
-        kernel: kernelInfo(),
+        kernel: kernelInfo(confine(params.path).rel),
       };
     });
   }
@@ -499,7 +519,17 @@ export function createNotebookService(options: NotebookServiceOptions) {
   }
 
   /** What the Kernel card says now: the gate is asked each time, so a new environment shows at once. */
-  function kernelInfo(): Methods["notebook.read"]["result"]["kernel"] {
+  /** What the running kernels were started in: the default environment can change under a kernel that goes on. */
+  const startedIn = new Map<string, KernelDescription>();
+  /** A kernel started, restarted or stopped: what the process runs in is what the gate says at its start. */
+  function noteProcess(rel: string): void {
+    const running = kernelOf(rel)?.process?.().running === true;
+    const described = options.kernelGate?.().description;
+    if (!running) startedIn.delete(rel);
+    else if (!startedIn.has(rel) && described !== undefined) startedIn.set(rel, described);
+  }
+
+  function kernelInfo(rel?: string): Methods["notebook.read"]["result"]["kernel"] {
     if (language === undefined)
       return { available: false, reason: options.kernelUnavailableReason ?? NO_KERNEL_REASON };
     const gate = options.kernelGate?.();
@@ -509,7 +539,30 @@ export function createNotebookService(options: NotebookServiceOptions) {
         reason: gate.reason,
         ...(gate.needsEnvironment === true ? { needsEnvironment: true } : {}),
       };
-    return { available: true, language, ...(gate?.description ?? options.kernelDescription ?? {}) };
+    const active = rel === undefined ? undefined : (kernel ?? perNotebook.get(rel));
+    const process = active?.process?.();
+    const idleSeconds = options.idleSeconds?.();
+    return {
+      available: true,
+      language,
+      ...((rel === undefined ? undefined : startedIn.get(rel)) ??
+        gate?.description ??
+        options.kernelDescription ??
+        {}),
+      // A host that keeps kernels and has none for this notebook has no process: that is known, not guessed.
+      ...(process === undefined
+        ? kernels === undefined || kernel !== undefined
+          ? {}
+          : { running: false }
+        : {
+            running: process.running,
+            ...(process.startedAt === undefined ? {} : { startedAt: process.startedAt }),
+            ...(process.stopped === undefined
+              ? {}
+              : { stoppedAfterSeconds: process.stopped.afterSeconds }),
+          }),
+      ...(idleSeconds === undefined ? {} : { idleSeconds }),
+    };
   }
 
   function save(
@@ -724,6 +777,15 @@ export function createNotebookService(options: NotebookServiceOptions) {
     return { restarted: kernels?.restart?.(rel) ?? false };
   }
 
+  /** Cancel the notebook's runs and stop its process: the memory is free, and the next run starts a new kernel. */
+  function shutdown(
+    params: Methods["notebook.shutdown"]["params"],
+  ): Methods["notebook.shutdown"]["result"] {
+    const { rel } = confine(params.path);
+    for (const entry of runs.values()) if (entry.path === rel) entry.controller.abort();
+    return { stopped: (kernel ?? perNotebook.get(rel))?.shutdown?.() ?? false };
+  }
+
   /** The watcher saw these project paths change: announce the `.ipynb` ones that are new to us. */
   async function noteChanged(paths: readonly string[]): Promise<void> {
     for (const path of paths) {
@@ -769,6 +831,22 @@ export function createNotebookService(options: NotebookServiceOptions) {
         })),
         from: answer.from,
         ...(answer.busy === true ? { busy: true } : {}),
+      };
+    });
+  }
+
+  /** What the name at the cursor is: the kernel's answer, nothing when there is no kernel or it is busy. */
+  function help(
+    params: Methods["notebook.help"]["params"],
+  ): Promise<Methods["notebook.help"]["result"]> {
+    return domainAsync(async () => {
+      const { rel } = confine(params.path);
+      const active = kernelInfo().available ? kernelOf(rel) : undefined;
+      const answer = await active?.help?.(params.source, params.cursor);
+      return {
+        found: answer?.found ?? false,
+        ...(answer?.text === undefined ? {} : { text: answer.text }),
+        ...(answer?.busy === true ? { busy: true } : {}),
       };
     });
   }
@@ -834,7 +912,10 @@ export function createNotebookService(options: NotebookServiceOptions) {
     cancel,
     input,
     restart,
+    shutdown,
+    noteProcess,
     complete,
+    help,
     variables,
     variable,
     keepOutput,

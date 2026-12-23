@@ -540,6 +540,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.environments ?? {}),
     changed: () => emit({ event: "environments.changed", data: {} }),
   });
+  /** A notebook's kernel started, restarted or stopped (by itself, when nobody used it): the views ask again. */
+  const kernelChanged = (path: string): void => {
+    notebook.noteProcess(path);
+    emit({ event: "notebook.kernel", data: { path } });
+  };
   // The host's Python is a stop-gap for tests and development (ADR-0044 amendment): asked for with a fixed
   // interpreter in the options or KINQUIRIA_PYTHON_KERNEL=host. Otherwise the kernel runs in the default environment
   // and, with none, says so and does not fall back to the host.
@@ -571,6 +576,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
                 ...options.pythonKernel,
                 cwd: options.projectDir,
                 limits: () => notebookLimits(),
+                onProcess: kernelChanged,
               }),
             };
           })()
@@ -580,6 +586,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
               python: () => environments.defaultEnvironment()?.python,
               cwd: options.projectDir,
               limits: () => notebookLimits(),
+              onProcess: kernelChanged,
             }),
             gate: (): KernelGate => {
               const chosen = environments.defaultEnvironment();
@@ -619,6 +626,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
             sandboxed: false,
           },
         }),
+    ...(hosted?.kernels === undefined ? {} : { idleSeconds: () => notebookLimits().idleSeconds }),
     changed: (path, revision) => emit({ event: "notebook.changed", data: { path, revision } }),
     output: (runId, cellId, output) =>
       emit({ event: "notebook.output", data: { runId, cellId, output } }),
@@ -1066,6 +1074,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.cancel": (params) => notebook.cancel(params),
     "notebook.input": (params) => notebook.input(params),
     "notebook.restart": (params) => notebook.restart(params),
+    "notebook.shutdown": (params) => notebook.shutdown(params),
+    "notebook.help": (params) => notebook.help(params),
     "notebook.complete": (params) => notebook.complete(params),
     "notebook.variables": (params) => notebook.variables(params),
     "notebook.variable": (params) => notebook.variable(params),
@@ -1104,6 +1114,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         await environments.setDefault(params.name);
         return await environments.status();
       }),
+    "environments.cancel": () => ({ cancelled: environments.cancel() }),
+    "environments.manifest": (params) =>
+      domainAsync(async () => ({ text: await environments.manifest(params.name) })),
     "environments.packages": (params) =>
       domainAsync(async () => ({ packages: await environments.packages(params.name) })),
     "notebook.permissions.list": () => ({ permissions: notebookPermissions.list() }),

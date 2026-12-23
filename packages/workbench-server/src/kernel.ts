@@ -18,8 +18,10 @@ import type { NbOutput } from "./ipynb.js";
 import type {
   CompleteAnswer,
   Completion,
+  HelpAnswer,
   Kernel,
   KernelHost,
+  KernelProcess,
   RunFiles,
   RunHooks,
   RunReport,
@@ -60,6 +62,8 @@ export interface PythonKernelOptions extends PythonKernelRequest {
   readonly cwd: string;
   readonly env?: Readonly<Record<string, string>>;
   readonly onCell?: (usage: CellUsage) => void;
+  /** The process started, restarted or stopped, for whatever reason: `process()` says which. */
+  readonly onProcess?: () => void;
   /** The worker script to run. For tests that point it elsewhere; a host never sets it. */
   readonly workerPath?: string;
   /** Ceiling on a worker's start before its first cell. Default 60 s; tests inject a small one. */
@@ -293,6 +297,9 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
   const gate = new Gate();
   let session: Session | undefined;
   let idle: NodeJS.Timeout | undefined;
+  /** When the namespace the cells share began, and why there is none after a stop that somebody should hear about. */
+  let startedAt: string | undefined;
+  let stopped: KernelProcess["stopped"];
 
   const disarm = (): void => {
     if (idle !== undefined) clearTimeout(idle);
@@ -303,10 +310,18 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     disarm();
     const current = session;
     session = undefined;
+    startedAt = undefined;
     if (current !== undefined) {
       signalGroup(current.child, "SIGKILL");
       killKernel(current.kernelPid);
+      options.onProcess?.();
     }
+  };
+
+  /** Nobody used it for the time the person set (ADR-0053 decision 1): it stops, and the notebook says so. */
+  const stopIdle = (): void => {
+    stopped = { why: "idle", afterSeconds: idleLimitMs() / 1000 };
+    stop();
   };
 
   /** An idle process is a resource nobody is using: it goes away, and the next cell starts a new one. */
@@ -314,7 +329,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     disarm();
     const idleMs = idleLimitMs();
     if (session === undefined || idleMs <= 0 || idleMs === Number.POSITIVE_INFINITY) return;
-    idle = setTimeout(stop, idleMs);
+    idle = setTimeout(stopIdle, idleMs);
     idle.unref();
   };
 
@@ -359,7 +374,9 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       if (signal !== null || code !== 0) killKernel(started.kernelPid);
       if (session === started) {
         session = undefined;
+        startedAt = undefined;
         disarm();
+        options.onProcess?.();
       }
       finish(signal !== null ? `signal ${signal}` : `code ${code}`);
     });
@@ -374,6 +391,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       started.stderrTail = (started.stderrTail + chunk).slice(-STDERR_TAIL_BYTES);
     });
     session = started;
+    stopped = undefined;
     return started;
   };
 
@@ -448,6 +466,8 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     if (ready !== undefined) {
       current.isReady = true;
       current.kernelPid = ready.kernelPid;
+      startedAt = new Date().toISOString();
+      options.onProcess?.();
       return undefined;
     }
     if (outcome.kind === "exited") {
@@ -755,6 +775,15 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     };
   };
 
+  /** What a name at the cursor is, as Jupyter's Shift+Tab says it: the kernel's own inspection, with no code run. */
+  const help = async (source: string, cursor: number): Promise<HelpAnswer> => {
+    const answer = await ask({ op: "help", code: source, pos: cursor }, true);
+    if (answer.state !== "ok")
+      return { found: false, ...(answer.state === "busy" ? { busy: true } : {}) };
+    const text = answer.body.text;
+    return typeof text === "string" && text !== "" ? { found: true, text } : { found: false };
+  };
+
   const variables = async (): Promise<VariablesAnswer> => {
     const answer = await ask({ op: "variables" }, false);
     if (!("body" in answer))
@@ -817,7 +846,10 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       } catch {
         restarted = false;
       }
-      if (!restarted) stop();
+      if (restarted) {
+        startedAt = new Date().toISOString();
+        options.onProcess?.();
+      } else stop();
     } finally {
       release();
       if (session !== undefined) arm();
@@ -830,14 +862,28 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     lastRun: () => last,
     restart,
     complete,
+    help,
     variables,
     inspect,
+    process: () => ({
+      running: session?.isReady === true,
+      ...(startedAt === undefined ? {} : { startedAt }),
+      ...(stopped === undefined ? {} : { stopped }),
+    }),
+    shutdown() {
+      stopped = undefined;
+      const had = session !== undefined;
+      stop();
+      return had;
+    },
     dispose: stop,
   };
 }
 
 /** One local Python kernel per notebook path, made on first use; each stops itself when idle. */
-export function createPythonKernelHost(options: PythonKernelOptions): KernelHost {
+export function createPythonKernelHost(
+  options: Omit<PythonKernelOptions, "onProcess"> & { readonly onProcess?: (path: string) => void },
+): KernelHost {
   const made = new Map<string, DisposableKernel>();
   return {
     /** Stops the notebook's process, so its next cell starts a fresh namespace; false when it never had a kernel. */
@@ -851,7 +897,11 @@ export function createPythonKernelHost(options: PythonKernelOptions): KernelHost
     kernelFor(path) {
       let kernel = made.get(path);
       if (kernel === undefined) {
-        kernel = createPythonKernel(options);
+        const { onProcess, ...rest } = options;
+        kernel = createPythonKernel({
+          ...rest,
+          ...(onProcess === undefined ? {} : { onProcess: () => onProcess(path) }),
+        });
         made.set(path, kernel);
       }
       return kernel;

@@ -85,6 +85,11 @@ const needsKernel = (name: string) =>
     "environments.setDefault",
     "environments.packages",
     "environments.changed",
+    "environments.cancel",
+    "environments.manifest",
+    "notebook.kernel",
+    "notebook.shutdown",
+    "notebook.help",
   ].includes(name);
 // What only a refresh that reaches a provider writes: the contract run is offline, so citations.test.ts emits it
 // with a faked provider and checks it against validateEvent.
@@ -1124,6 +1129,8 @@ test("every notebook method's real response and every notebook event pass the pr
     await exercise("notebook.input", { runId, value: "Ada" });
     await exercise("notebook.cancel", { runId });
     await exercise("notebook.restart", { path: fixture.notebook });
+    await exercise("notebook.shutdown", { path: fixture.notebook });
+    await exercise("notebook.help", { path: fixture.notebook, source: "print", cursor: 5 });
     await exercise("notebook.complete", { path: fixture.notebook, source: "pri", cursor: 3 });
     await exercise("notebook.variables", { path: fixture.notebook });
     await exercise("notebook.variable", { path: fixture.notebook, name: "x" });
@@ -1155,7 +1162,12 @@ test("every notebook method's real response and every notebook event pass the pr
       [...new Set(events.map((event) => event.event))].sort(),
       // A save is also a `files.changed` with the new revision (ADR-0060: one place announces a change).
       Object.keys(EVENTS)
-        .filter((name) => name.startsWith("notebook.") || name === "files.changed")
+        .filter(
+          (name) =>
+            // An injected kernel has no process to announce: environments.test.ts hears `notebook.kernel` from a real one.
+            (name.startsWith("notebook.") && name !== "notebook.kernel") ||
+            name === "files.changed",
+        )
         .sort(),
       "every notebook event is emitted",
     );

@@ -994,6 +994,7 @@ test("read reports the real reason there is no kernel, and the language when the
       assert.deepEqual((await service.read({ path: NB })).kernel, {
         available: true,
         language: "python",
+        running: false,
       });
     }),
   ));

@@ -7,6 +7,7 @@ One process for the notebook's lifetime. It starts the environment's ipykernel w
   requests (one JSON object per line on standard input)
     {"id", "code"}                       run a cell
     {"id", "op": "complete", "code", "pos"}
+    {"id", "op": "help", "code", "pos"}  what the name at the cursor is (Shift+Tab)
     {"id", "op": "variables"}
     {"id", "op": "inspect", "name"}
     {"id", "op": "restart"}              restart_kernel: the namespace is lost
@@ -36,6 +37,7 @@ import importlib.util  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import queue  # noqa: E402
+import re  # noqa: E402
 import sys  # noqa: E402
 import threading  # noqa: E402
 import time  # noqa: E402
@@ -45,6 +47,7 @@ STARTUP_SECONDS = 60
 QUESTION_SECONDS = 4.0
 POLL = 0.02
 MAX_COMPLETIONS = 60
+MAX_HELP_CHARS = 20000
 
 PROTOCOL = None
 REQUESTS = queue.Queue()
@@ -510,6 +513,15 @@ class Bridge:
         start = content.get("cursor_start")
         return {"completions": items, "from": start if isinstance(start, int) else pos, "engine": "ipykernel"}
 
+    def help(self, code, pos):
+        """The kernel's own inspect_request, as plain text: signature and docstring, and nothing of the person's runs."""
+        self.ensure()
+        content = self.request(lambda: self.kc.inspect(code, pos, 0))
+        if not content or content.get("status") != "ok" or not content.get("found"):
+            return {"text": ""}
+        text = str((content.get("data") or {}).get("text/plain") or "")
+        return {"text": re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", text)[:MAX_HELP_CHARS]}
+
     # a cell
 
     def usage(self, wall, cpu_before):
@@ -731,6 +743,14 @@ def handle(line, bridge):
             reply({"id": identifier, **bridge.complete(code, max(0, min(pos, len(code))))})
         except Exception as exc:  # noqa: BLE001 - completion is a courtesy and never breaks the kernel.
             reply({"id": identifier, "completions": [], "from": pos, "engine": f"failed: {type(exc).__name__}"})
+        return
+    if operation == "help":
+        try:
+            code = str(request.get("code", ""))
+            pos = int(request.get("pos", len(code)))
+            reply({"id": identifier, **bridge.help(code, max(0, min(pos, len(code))))})
+        except Exception:  # noqa: BLE001 - help is a courtesy and never breaks the kernel.
+            reply({"id": identifier, "text": ""})
         return
     if operation == "variables":
         found = None
