@@ -59,6 +59,7 @@ export {
   resolveAffiliation,
   unbindKeywordConcept,
 } from "./curation-tools.js";
+export type { WorkRoute } from "./delegation/routes.js";
 export * from "./discover-doi.js";
 export * from "./discover-expand.js";
 export * from "./discover-import.js";

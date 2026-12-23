@@ -14,11 +14,13 @@ import {
   validateWriterReport,
 } from "@kinquiria/core";
 import { lensBrief, loadLenses } from "../lenses.js";
+import { PANEL_MAX } from "./routes.js";
 import type { LaunchRequest, Posture, RunResult, SubagentRuntime, Thinking } from "./runtime.js";
 
 const validators = {
   scout: validateScoutReport,
-  worker: validateWorkerReport,
+  reader: validateWorkerReport,
+  analyst: validateWorkerReport,
   writer: validateWriterReport,
   verifier: validateVerifierReport,
   critic: validateCriticReport,
@@ -49,6 +51,10 @@ interface PanelRequest {
   lenses?: readonly string[];
   subjects: readonly RevisionRef[];
   models: readonly string[];
+  thinking?: Thinking;
+  /** Absent: the first reviewer's model. */
+  judgeModel?: string;
+  judgeThinking?: Thinking;
   cwd: string;
   personApprovedOverride?: boolean;
 }
@@ -102,7 +108,9 @@ export class DelegationService {
     const dir = this.directory();
     const token = randomUUID();
     const reportPath = join(dir, `${token}.report.json`);
-    const auditPath = ["worker", "writer", "verifier", "critic"].includes(request.posture)
+    const auditPath = ["reader", "analyst", "writer", "verifier", "critic"].includes(
+      request.posture,
+    )
       ? join(dir, `${token}.thinking.jsonl`)
       : undefined;
     const run = await this.runtime.launch({
@@ -204,8 +212,8 @@ export class DelegationService {
   }
 
   async panel(request: PanelRequest): Promise<RunResult> {
-    if (request.models.length < 2 || request.models.length > 4)
-      throw new Error("panel needs 2 to 4 models");
+    if (request.models.length < 2 || request.models.length > PANEL_MAX)
+      throw new Error(`panel needs 2 to ${PANEL_MAX} models`);
     if (!["verifier", "critic"].includes(request.posture))
       throw new Error("panel posture must be verifier or critic");
     if (!request.subjects.length || request.subjects.some((s) => !s.id || !s.kind || !s.revision))
@@ -222,7 +230,7 @@ export class DelegationService {
           brief: `${brief}\nIndependent reviewer R${index + 1}.`,
           model,
           personApprovedOverride: request.personApprovedOverride === true,
-          thinking: "medium",
+          thinking: request.thinking ?? "medium",
           context: "fresh",
           background: true,
           cwd: request.cwd,
@@ -303,9 +311,9 @@ export class DelegationService {
       }
       const launched = await this.delegate({
         posture: "judge",
-        model: state.request.models[0] as string,
+        model: state.request.judgeModel ?? (state.request.models[0] as string),
         brief: `Compare these blind reviewer reports by file, R1 through R${state.files.length} in order: ${JSON.stringify(state.files)}. Map every subject/dimension, agreements, attributed disagreements, possible correlated error and limitations. No verdict.`,
-        thinking: "medium",
+        thinking: state.request.judgeThinking ?? "medium",
         context: "fresh",
         background: true,
         cwd: state.request.cwd,

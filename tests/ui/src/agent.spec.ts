@@ -208,7 +208,7 @@ test.describe("with a scripted agent", () => {
     await expect(turn.locator(".msg-head")).toHaveCount(1);
     await expect(turn).toContainText("library_retrieve · 3 passages from 2 sources");
     // The mockups draw a finished task as its name and how long it took; "background" belongs to a running one.
-    await expect(turn).toContainText(/Literature search\s*0:00/);
+    await expect(turn).toContainText(/Searching\s*0:00/);
     await expect(composer(page)).toHaveValue("");
 
     const tool = convo(page).locator("details.trace:not(.is-subagent)");

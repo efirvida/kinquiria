@@ -10,20 +10,18 @@ import { Head, levels, Section, useSettings } from "./shared";
 
 type Row = Methods["routing.get"]["result"]["rows"][number];
 type Model = NonNullable<Row["model"]["value"]>;
-const descriptions = [
-  "The agent you talk to; plans, hands work off and asks before it acts.",
-  "Read-only search of the literature, the library and the ledger; returns pointers.",
-  "Bounded extraction or computation on declared files; no verdict.",
-  "Drafts synthesis from the ledger without adding new claims.",
-  "Adversarial check of claims against sources, per dimension and revision.",
-  "Read-only methodological assessment under a declared domain profile.",
-  "Compares the independent reviews; maps agreements and disagreements, no verdict.",
-  "Reads the code and the project to answer questions; changes nothing.",
-  "Edits files and runs the tests in the sandbox, then fixes what fails.",
-  "Checks the change against its task and the test results.",
-  "Reads the change from several angles; reports findings and edits nothing.",
-  "Two reviewers who do not see each other judge the change; their opinions are compared.",
-];
+const descriptions: Record<Row["kind"], string> = {
+  conversation: "The agent you talk to; plans, hands work off and asks before it acts.",
+  searching: "Finds sources; changes nothing",
+  reading: "Takes data out of papers and files; runs nothing",
+  analysis: "Writes and runs calculations and scripts",
+  writing: "Drafts and rewrites text",
+  reviewing: "Reads claims, data or a manuscript as a specialist",
+  judging: "Weighs what the reviewers still dispute",
+};
+const SAME = "Same as the agent";
+/** As many reviewers as a panel takes (ADR-0079). */
+const MOST = 5;
 const modelKey = (m: Model | null) => (m ? JSON.stringify([m.provider, m.id]) : "");
 export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
   const bridge = useBridge();
@@ -32,7 +30,6 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
   const providers = useRequest("providers.list", {});
   // Plugins finish loading after the window opens; their providers arrive as an event.
   useEvent("providers.changed", () => providers.reload());
-  const [code, setCode] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const connected = providers.data?.providers.some((p) => p.status === "Connected") === true;
@@ -57,14 +54,14 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
       setBusy(false);
     }
   };
-  const choose = (row: Row, second = false) => {
-    const field = second ? row.secondModel : row.model;
+  const choose = (row: Row) => {
+    const field = row.model;
     const selected = field.value;
     return (
       <>
         <select
           className="select"
-          aria-label={`${second ? "Second reviewer model" : "Model"} for ${row.label.toLowerCase()}`}
+          aria-label={`Model for ${row.label.toLowerCase()}`}
           title={!connected ? "Not available: connect a provider to choose a model" : undefined}
           value={modelKey(selected)}
           disabled={!connected || busy || request.loading}
@@ -73,11 +70,15 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
             const model = found
               ? { provider: found.provider, id: found.id, family: found.family }
               : null;
-            void update(row.kind, second ? { secondModel: model } : { model });
+            void update(row.kind, { model });
           }}
         >
           <option value="">
-            {connected ? "Choose a model" : "Connect a provider to use the agent"}
+            {!connected
+              ? "Connect a provider to use the agent"
+              : row.kind === "conversation"
+                ? "Choose a model"
+                : SAME}
           </option>
           {selected && !models.some((m) => modelKey(m) === modelKey(selected)) && (
             <option value={modelKey(selected)}>
@@ -97,6 +98,47 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
           </span>
         )}
       </>
+    );
+  };
+  /** The models that review or judge, each on its own. */
+  const several = (row: Row) => {
+    const chosen = row.models.value;
+    const name = row.label.toLowerCase();
+    const nameOf = (one: (typeof chosen)[number]) =>
+      models.find((m) => modelKey(m) === modelKey(one))?.name ?? one.id;
+    return (
+      <details>
+        <summary>
+          {chosen.length === 0 ? SAME : chosen.map(nameOf).join(", ")}
+          {row.models.overridden && <span className="tag tag-over">overridden</span>}
+        </summary>
+        <div role="group" aria-label={`Models for ${name}`}>
+          {models.map((m) => {
+            const on = chosen.some((one) => modelKey(one) === modelKey(m));
+            const one = { provider: m.provider, id: m.id, family: m.family };
+            return (
+              <div key={modelKey(m)}>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={busy || request.loading || (!on && chosen.length >= MOST)}
+                    onChange={() =>
+                      void update(row.kind, {
+                        models: on
+                          ? chosen.filter((other) => modelKey(other) !== modelKey(m))
+                          : [...chosen, one],
+                      })
+                    }
+                  />{" "}
+                  {m.name} ({m.providerName})
+                </label>
+              </div>
+            );
+          })}
+        </div>
+        {row.warning !== undefined && <p className="warn-note">{row.warning}</p>}
+      </details>
     );
   };
   return (
@@ -149,7 +191,7 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
       )}
       <Section
         title="Tasks"
-        description="The agent hands each kind of work to the model you choose here. “May raise” says whether a task can raise its own thinking for one run, with a reason that is recorded."
+        description="What the agent uses when it hands work to a helper. Until you change them, all use the agent’s model."
       >
         <div className="tbl">
           <table className="table tall settings-routing" aria-label="Model and thinking per task">
@@ -157,30 +199,23 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
               <col className="routing-task" />
               <col className="routing-model" />
               <col className="routing-thinking" />
-              <col className="routing-raise" />
-              <col className="routing-panel" />
               <col />
             </colgroup>
             <thead>
               <tr>
-                {["Task", "Model", "Default thinking", "May raise", "Panel size", "Note"].map(
-                  (h) => (
-                    <th scope="col" key={h}>
-                      {h}
-                    </th>
-                  ),
-                )}
+                {["Kind of work", "Model", "Thinking", "Note"].map((h) => (
+                  <th scope="col" key={h}>
+                    {h}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, i) => (
+              {rows.map((row) => (
                 <RoutingRow
                   key={row.kind}
                   row={row}
-                  index={i}
-                  code={code}
-                  setCode={setCode}
-                  choose={choose}
+                  choose={["reviewing", "judging"].includes(row.kind) ? several : choose}
                   connected={connected}
                   busy={busy || request.loading}
                   ceiling={ceiling}
@@ -219,49 +254,6 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
           </div>
         </div>
       </Section>
-      <Section
-        title="Blind panels"
-        description="Verification, method review and independent code judgment can run as a panel whose members review without seeing each other. Members from different model families make different mistakes, so that is what we recommend."
-      >
-        <div className="card panel-rows">
-          {rows
-            .filter((r) =>
-              ["verification", "method_review", "independent_code_review"].includes(r.kind),
-            )
-            .map((row) => (
-              <div className="panel-row" key={row.kind}>
-                <p className="row-title">{row.label} panel</p>
-                <div>
-                  <div className="members">
-                    <span className="chip">{row.model.value?.id ?? "Not selected"}</span>
-                    <span className="plus" aria-hidden="true">
-                      +
-                    </span>
-                    <span className="chip">{row.secondModel.value?.id ?? "Not selected"}</span>
-                  </div>
-                  <p className="fam">
-                    {row.model.value && row.secondModel.value
-                      ? `${row.model.value.family === row.secondModel.value.family ? "1 model family" : "2 model families"}`
-                      : "No panel configured"}
-                  </p>
-                </div>
-                <button
-                  className="btn btn-ghost btn-sm"
-                  type="button"
-                  {...unavailable("The panel member editor has not been implemented")}
-                >
-                  Change members…
-                </button>
-                {row.warning && (
-                  <p className="warn-note">
-                    <Icon name="alert" />
-                    <span>{row.warning}</span>
-                  </p>
-                )}
-              </div>
-            ))}
-        </div>
-      </Section>
       <Section title="Usage this month">
         <div className="card usage" role="table" aria-label="Tokens and cost per task">
           <div className="usage-row usage-head" role="row">
@@ -278,13 +270,12 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
           </div>
           {[
             "Conversation",
-            "Literature search",
-            "Extraction",
+            "Searching",
+            "Reading",
+            "Analysis",
             "Writing",
-            "Verification (panel)",
-            "Method review (panel)",
-            "Comparison of reviews",
-            "Code (all kinds)",
+            "Reviewing",
+            "Judging",
             "Total",
           ].map((label) => (
             <div className="usage-row" role="row" key={label}>
@@ -308,9 +299,6 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
 }
 function RoutingRow({
   row,
-  index,
-  code,
-  setCode,
   choose,
   connected,
   busy,
@@ -318,129 +306,58 @@ function RoutingRow({
   update,
 }: {
   row: Row;
-  index: number;
-  code: boolean;
-  setCode(value: boolean): void;
-  choose(row: Row, second?: boolean): React.ReactNode;
+  choose(row: Row): React.ReactNode;
   connected: boolean;
   busy: boolean;
-  ceiling: Row["thinking"]["value"];
+  ceiling: NonNullable<Row["thinking"]["value"]>;
   update(
     kind: Row["kind"],
     change: Omit<Methods["routing.set"]["params"], "scope" | "kind">,
   ): Promise<void>;
 }) {
+  const over = row.model.overridden || row.models.overridden || row.thinking.overridden;
   return (
-    <>
-      {index === 7 && (
-        <tr className="tool-group">
-          <td colSpan={6} className="grp">
-            <button
-              className="group-toggle"
-              type="button"
-              aria-expanded={code}
-              aria-controls="settings-code-exploration settings-code-writing settings-code-verification settings-code-review settings-independent-code-review"
-              onClick={() => setCode(!code)}
-            >
-              <Icon name="chevron-down" size="sm" />
-              Code
-              <span className="meta">
-                5 kinds of work, used by code sessions. Collapsed by default; open here.
-              </span>
-            </button>
-          </td>
-        </tr>
-      )}
-      <tr
-        id={`settings-${row.kind.replaceAll("_", "-")}`}
-        hidden={row.group === "Code" && !code}
-        className={row.model.overridden || row.thinking.overridden ? "is-over" : undefined}
-      >
-        <td>
-          <span className="cell-title">{row.label}</span>
-          <span className="sub">{descriptions[index]}</span>
-        </td>
-        <td>{choose(row)}</td>
-        <td>
-          <select
-            className="select"
-            aria-label={`Thinking for ${row.label.toLowerCase()}`}
-            title={
-              !connected
-                ? "Not available: connect a provider to configure task thinking"
-                : undefined
-            }
-            value={row.thinking.value}
-            disabled={!connected || busy}
-            onChange={(e) =>
-              void update(row.kind, { thinking: e.target.value as Row["thinking"]["value"] })
-            }
-          >
-            {levels.map((l, i) => (
-              <option key={l} value={l} disabled={i > levels.indexOf(ceiling)}>
-                {l}
-                {i > levels.indexOf(ceiling) ? " (above ceiling)" : ""}
-              </option>
-            ))}
-          </select>
-        </td>
-        <td>
-          {index === 0 ? (
-            "—"
-          ) : (
-            <span className={[1, 6, 7].includes(index) ? "no-text" : "ok-text"}>
-              <Icon name={[1, 6, 7].includes(index) ? "minus-circle" : "check"} />
-              {[1, 6, 7].includes(index) ? "No" : "Yes"}
-            </span>
-          )}
-        </td>
-        <td>
-          {[4, 5].includes(index) ? (
-            <select
-              className="select"
-              aria-label={`Panel size for ${row.label.toLowerCase()}`}
-              defaultValue="2"
-              {...unavailable("Panel-size configuration has no server method")}
-              disabled
-            >
-              <option value="1">1 (no panel)</option>
-              <option value="2">panel of 2</option>
-              <option value="3">panel of 3</option>
-            </select>
-          ) : index === 11 ? (
-            "panel of 2"
-          ) : (
-            "—"
-          )}
-        </td>
-        <td className="muted note">
-          {
-            [
-              "Also set per message in the composer.",
-              "No thinking raise: it only points.",
-              "Runs shell commands in the sandbox.",
-              "Default: Claude Sonnet 5.5, medium.",
-              "Blind panel; members on the panel line below.",
-              "Blind panel; members on the panel line below.",
-              "Reads only the panel files.",
-              "No thinking raise: it only reads.",
-              "Runs commands in the sandbox.",
-              "Default: Claude Sonnet 5.5.",
-              "Findings only.",
-              "Second reviewer on the panel line below.",
-            ][index]
+    <tr id={`settings-${row.kind}`} className={over ? "is-over" : undefined}>
+      <td>
+        <span className="cell-title">{row.label}</span>
+        <span className="sub">{descriptions[row.kind]}</span>
+      </td>
+      <td>{choose(row)}</td>
+      <td>
+        <select
+          className="select"
+          aria-label={`Thinking for ${row.label.toLowerCase()}`}
+          title={
+            !connected ? "Not available: connect a provider to configure task thinking" : undefined
           }
-          {(row.model.overridden || row.thinking.overridden) && (
-            <button
-              className="btn btn-ghost btn-sm"
-              type="button"
-              onClick={() => void update(row.kind, { reset: true })}
-            >
-              Reset
-            </button>
-          )}
-        </td>
-      </tr>
-    </>
+          value={row.thinking.value ?? ""}
+          disabled={!connected || busy}
+          onChange={(e) => {
+            const value = levels.find((level) => level === e.target.value) ?? null;
+            void update(row.kind, { thinking: value });
+          }}
+        >
+          {row.kind !== "conversation" && <option value="">{SAME}</option>}
+          {levels.map((l, i) => (
+            <option key={l} value={l} disabled={i > levels.indexOf(ceiling)}>
+              {l}
+              {i > levels.indexOf(ceiling) ? " (above ceiling)" : ""}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td className="muted">
+        {row.kind === "conversation" && "Also set per message in the composer."}
+        {over && (
+          <button
+            className="btn btn-ghost btn-sm"
+            type="button"
+            onClick={() => void update(row.kind, { reset: true })}
+          >
+            Reset
+          </button>
+        )}
+      </td>
+    </tr>
   );
 }

@@ -283,3 +283,26 @@ test("Settings tools: the environments link opens the Environments view", async 
   await expect(page).toHaveURL(/#\/environments$/);
   await expect(page.getByRole("navigation", { name: "Activities" }).getByRole("link", { name: "Environments", exact: true })).toHaveAttribute("aria-current", "page");
 });
+
+test("Models with providers: each kind of work takes its own model, reviewing takes several, and the choices stay", async ({ page, app }) => {
+  const rows = async () => (await app.call("routing.get", { scope: "project" }) as { rows: { kind: string; models: { value: { id: string }[] }; model: { value: { id: string } | null } }[] }).rows;
+  await openApp(page, app, "#/settings/models");
+  const reading = page.getByRole("combobox", { name: "Model for reading", exact: true });
+  await expect(reading).toBeEnabled();
+  await expect(reading.locator("option").first()).toHaveText("Same as the agent");
+  await reading.selectOption({ index: 1 });
+  await expect.poll(async () => (await rows()).find(({ kind }) => kind === "reading")?.model.value !== null).toBe(true);
+  await page.locator("#settings-reviewing summary").click();
+  const reviewers = page.getByRole("group", { name: "Models for reviewing", exact: true }).getByRole("checkbox");
+  for (const index of [0, 1]) {
+    await reviewers.nth(index).click();
+    await expect(reviewers.nth(index)).toBeChecked();
+  }
+  await expect.poll(async () => (await rows()).find(({ kind }) => kind === "reviewing")?.models.value.length).toBe(2);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
+  if (process.env.MODELS_SHOT) await page.screenshot({ path: `${process.env.MODELS_SHOT}/${test.info().project.name}.png`, fullPage: true });
+  await page.reload();
+  await expect(reading).not.toHaveValue("");
+  await expect(page.locator("#settings-reviewing summary")).not.toContainText("Same as the agent");
+});

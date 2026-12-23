@@ -166,7 +166,7 @@ test("a scripted run streams ordered items and the transcript matches them", () 
         label: (items[3] as { label: string }).label,
         state: (items[3] as { state: string }).state,
       },
-      { label: "Literature search", state: "done" },
+      { label: "Searching", state: "done" },
     );
     assert.equal(
       (items[4] as { text: string }).text,
@@ -305,7 +305,7 @@ test("words that merely contain a hidden name stay readable", () =>
   ));
 
 test("no payload names a worker, a posture or the harness", () => {
-  const agents = ["scout", "worker", "verifier", "critic", "judge", "writer", "planner"];
+  const agents = ["scout", "reader", "analyst", "verifier", "critic", "judge", "writer", "planner"];
   const script: AgentScript = {
     version: 1,
     steps: [
@@ -365,11 +365,13 @@ test("no payload names a worker, a posture or the harness", () => {
     assert.equal(work.length, agents.length);
     const labels = new Set(work.map((item) => (item as { label: string }).label));
     assert.deepEqual([...labels].sort(), [
+      "Analysis",
       "Background work",
-      "Independent review",
-      "Literature search",
+      "Judging",
+      "Reading",
+      "Reviewing",
+      "Searching",
       "Writing",
-      "Writing and testing code",
     ]);
     const everything = JSON.stringify([
       rig.events,

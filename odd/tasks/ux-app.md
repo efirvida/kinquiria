@@ -23,13 +23,13 @@ Rules: `CLAUDE.md`, ADR-0075 (nothing drawn that is not built), ADR-0076 (every 
   With U6: `agent.contract.spec.ts:170` (no agent) must also expect the lists that *For you* reads (`environments.status`, `imports.list`, `manuscript.proposals`, `vocabulary.proposals.list`).
 - [ ] U7. Reader; Notes and maps.
 - [ ] U8. Settings and Welcome; pixi downloaded after a confirmation.
-- [ ] U9. Discover as one page (ADR-0074). Keep every function of the present builder (`views/discover/query.ts`, `useBuild.ts`): groups, NOT, fields, text, expansion, sources, plan loaded from the agent. New: vocabulary panel, themes with those below, words unticked, entry from Vocabulary (U4 makes the links).
+- [ ] U9. Discover as one page (ADR-0074). Keep every function of the present builder (`views/discover/query.ts`, `useBuild.ts`): groups, NOT, fields, text, expansion, sources, plan loaded from the agent. New: vocabulary panel, themes with those below, words unticked, entry from Vocabulary (U4 makes the links). `discover.spec.ts` still expects the older shell and side panel (*Relevance* in the status bar, the *Keywords* link, *Saved mesh*, the snapshots): bring it to the new page here.
 - [ ] U10. One menu component (`ui/Menu.tsx`, `ui/MenuButton.tsx`, and the two looks and the second `MenuButton` of `ui/ContextMenu.tsx`); the mockups replaced are deleted; full UI suite; merge into `main`.
 
 Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.
 
 ## Roles and reviews
 
-- **Decided on 2026-12-23:** ADR-0078 (seven roles), ADR-0079 (the panel) and the end of code sessions (ADR-0077). U6 and U8 follow the mockups changed for them: `agent.html` (no code sessions), `agent-review.html`, `reviewer-panel.html` (new) and `settings-models.html` (seven kinds of work; the server still has twelve, `WORK_KINDS`).
+- **Decided on 2026-12-23:** ADR-0078 (seven roles), ADR-0079 (the panel) and the end of code sessions (ADR-0077). U6 and U8 follow the mockups changed for them: `agent.html` (no code sessions), `agent-review.html`, `reviewer-panel.html` (new) and `settings-models.html` (seven kinds of work, as the server has them now).
 - **Open:** how the analyst works (ADR-0077), when to delegate (ADR-0078 decision 7), the voice of the writer (ADR-0080, proposed).
-- **Defect:** the model chosen in Settings for writing, checking claims, method review and comparing reviews never reaches the delegated work (`packages/harness/extensions/delegation.js` uses the conversation's model). It must be applied.
+- **Done:** the models and thinking of Settings reach the delegated work (`packages/harness/src/delegation/routes.ts`); a chosen model out of reach blocks that work with its reason. `views/settings/Models.tsx` works with the seven rows but keeps its old look: U8 rebuilds it. A panel still has one judge: only the first model of *Judging* is used until ADR-0079 is built.

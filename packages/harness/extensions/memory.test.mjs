@@ -23,7 +23,7 @@ test("blind postures never get memory; the others list it and load the extension
     assert.ok(!front(blind, "extensions").includes("../extensions/memory.js"), `${blind} loads memory`);
   }
   // The scout's charter is read-only (ADR-0012): it reads memory and never saves.
-  const expected = { scout: ["memory_search", "memory_get"], worker: MEMORY, writer: MEMORY };
+  const expected = { scout: ["memory_search", "memory_get"], reader: MEMORY, analyst: MEMORY, writer: MEMORY };
   for (const [posture, names] of Object.entries(expected)) {
     assert.deepEqual(toolsOf(posture).filter((n) => n.startsWith("memory_")), names, posture);
     assert.ok(front(posture, "extensions").includes("../extensions/memory.js"), `${posture} does not load memory`);

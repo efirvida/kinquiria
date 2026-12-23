@@ -19,6 +19,7 @@ import type {
   PiDriver,
   SdkDriverOptions,
 } from "@kinquiria/driver";
+import type { WorkRoute } from "@kinquiria/harness";
 import {
   type GroundedPort,
   type GroundedScope,
@@ -78,6 +79,69 @@ export function routeOf<R extends { kind: string; model: { value: unknown } }>(
   return task?.model.value ? task : rows.find((row) => row.kind === "conversation");
 }
 
+type Rows = ReturnType<ReturnType<typeof createRoutingService>["get"]>["rows"];
+const rowOf = (rows: Rows, kind: WorkKind): Rows[number] =>
+  rows.find((row) => row.kind === kind) as Rows[number];
+const chosenOf = (row: Rows[number]) =>
+  row.models.value.length > 0
+    ? row.models.value
+    : row.model.value === null
+      ? []
+      : [row.model.value];
+
+/** The harness runs as an extension of this process and asks for what the person chose through these. */
+const setPort = (name: string, port: unknown): void => {
+  (globalThis as Record<symbol, unknown>)[Symbol.for(name)] = port;
+};
+
+/** Every connected provider that a row of Settings names, with what the driver needs to use it. */
+function reachable(
+  options: Pick<Parameters<typeof configuredAgent>[0], "providers" | "routing" | "credentials">,
+  conversation: Rows[number]["models"]["value"][number]["provider"],
+) {
+  const models = options.routing.get({ scope: "project" }).rows.flatMap(chosenOf);
+  const providers = new Set<string>();
+  const credentials: Record<string, string> = {};
+  const endpoints: { provider: string; models: string[]; baseUrl: string }[] = [];
+  let subscription = false;
+  for (const id of new Set([conversation, ...models.map(({ provider }) => provider)])) {
+    const provider = options.providers.configured(id);
+    if (provider === undefined) continue;
+    providers.add(id);
+    if (provider.authMethod === "subscription") subscription = true;
+    const key = options.credentials.get(`provider:${id}`);
+    if (key !== undefined) credentials[id] = key;
+    if (provider.baseUrl)
+      endpoints.push({
+        provider: id,
+        models: models.filter((m) => m.provider === id).map((m) => m.id),
+        baseUrl: provider.baseUrl,
+      });
+  }
+  return { providers, credentials, endpoints, subscription };
+}
+
+/** What a helper of this kind of work runs with. A chosen model out of reach blocks the work; none takes its place. */
+export function delegatedWork(
+  routing: ReturnType<ReturnType<typeof createRoutingService>["get"]>,
+  kind: string,
+  reached: ReadonlySet<string>,
+): WorkRoute {
+  const row = routing.rows.find((one) => one.kind === kind);
+  const chosen = row === undefined ? [] : chosenOf(row);
+  const missing = chosen.find(({ provider }) => !reached.has(provider));
+  return {
+    models: chosen.map(({ provider, id }) => `${provider}/${id}`),
+    ...(row?.thinking.value ? { thinking: row.thinking.value } : {}),
+    ceiling: routing.ceiling.value,
+    ...(missing === undefined
+      ? {}
+      : {
+          blocked: `The model chosen in Settings for ${row?.label.toLowerCase()}, ${missing.id}, cannot be used in this session: connect ${missing.provider} and open a new session, or choose another model there.`,
+        }),
+  };
+}
+
 /** Configuration is read at session creation, not startup. Existing runs keep their model.
  * Credential values go only to the driver auth seam; no prompt, transcript or record sees them.
  */
@@ -106,7 +170,6 @@ export function configuredAgent(options: {
       if (!model) throw new Error("Choose a conversation model in Settings.");
       const provider = options.providers.configured(model.provider);
       if (!provider) throw new Error("Connect the routed provider first.");
-      const key = options.credentials.get(`provider:${model.provider}`);
       const { SdkDriver } = await import("@kinquiria/driver");
       // The research tools, skills and orchestrator prompt are a Pi package of ours, loaded like any plugin.
       // Delegation runs on pi-subagents, pinned (ADR-0012) and installed with the app.
@@ -118,28 +181,25 @@ export function configuredAgent(options: {
         dirname(fileURLToPath(import.meta.resolve("@kinquiria/harness"))),
         "..",
       );
-      // The model chosen for literature work screens search results, one independent call per work. It is
-      // used only when this session can reach its provider: the same one, or one with a key we hold.
-      const screenRoute = options.routing
-        .get({ scope: "project" })
-        .rows.find((row) => row.kind === "literature_search");
-      const screenModel = screenRoute?.model.value ?? undefined;
-      const screenProvider = screenModel
-        ? options.providers.configured(screenModel.provider)
-        : undefined;
-      const screenKey = screenModel
-        ? options.credentials.get(`provider:${screenModel.provider}`)
-        : undefined;
-      const sameProvider = screenModel?.provider === model.provider;
-      const canReachScreen =
-        screenModel !== undefined &&
-        screenProvider !== undefined &&
-        (sameProvider || screenKey !== undefined);
-      const screening = canReachScreen
-        ? { provider: screenModel.provider, id: screenModel.id }
-        : undefined;
-      (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.screening-model")] = () =>
-        screening;
+      // Work handed to a helper runs with the model of its own row (ADR-0078 decision 5). What this session can
+      // reach is fixed as it opens: a provider connected later serves the sessions opened after it.
+      const reach = reachable(options, model.provider);
+      setPort(
+        "kinquiria.delegated-work",
+        (kind: string): WorkRoute =>
+          delegatedWork(options.routing.get({ scope: "project" }), kind, reach.providers),
+      );
+      // The model chosen for searching also screens the results, one independent call per work. When this session
+      // cannot reach it, the conversation's does.
+      setPort("kinquiria.screening-model", () => {
+        const { model: chosen } = rowOf(
+          options.routing.get({ scope: "project" }).rows,
+          "searching",
+        );
+        return chosen.value !== null && reach.providers.has(chosen.value.provider)
+          ? { provider: chosen.value.provider, id: chosen.value.id }
+          : undefined;
+      });
       return SdkDriver.create({
         cwd: options.projectDir,
         agentDir: join(options.dataDir, "pi"),
@@ -147,19 +207,16 @@ export function configuredAgent(options: {
         harnessPackage,
         subagentsPackage,
         extensions: [...options.plugins()],
-        thinkingLevel: route.thinking.value,
-        // The account sign-in file serves the providers that use one; the host's API keys serve the others,
-        // the conversation's and the one chosen for literature work, and are never written to that file.
-        ...(provider.authMethod === "subscription"
-          ? { subscription: { authPath: options.subscriptionsPath } }
-          : {}),
-        credentials: {
-          ...(key === undefined ? {} : { [model.provider]: key }),
-          ...(canReachScreen && !sameProvider && screenKey !== undefined
-            ? { [screenModel.provider]: screenKey }
-            : {}),
-        },
+        thinkingLevel:
+          route.thinking.value ??
+          rowOf(options.routing.get({ scope: "project" }).rows, "conversation").thinking.value ??
+          "medium",
+        // The account sign-in file serves the providers that use one; the host's API keys serve the others and
+        // are never written to that file.
+        ...(reach.subscription ? { subscription: { authPath: options.subscriptionsPath } } : {}),
+        credentials: reach.credentials,
         ...(provider.baseUrl ? { endpoint: { baseUrl: provider.baseUrl } } : {}),
+        otherEndpoints: reach.endpoints,
         ...(session ? { session } : {}),
         ...(options.notebookPort === undefined && grounded === undefined
           ? {}
@@ -216,12 +273,13 @@ export function parseAgentScript(text: string): AgentScript {
 
 /** What a delegated piece of work is called in the UI, keyed by the worker the harness chose. */
 const WORK_LABELS: Record<string, string> = {
-  scout: "Literature search",
-  critic: "Independent review",
-  verifier: "Independent review",
-  judge: "Independent review",
+  scout: "Searching",
+  reader: "Reading",
+  analyst: "Analysis",
   writer: "Writing",
-  worker: "Writing and testing code",
+  critic: "Reviewing",
+  verifier: "Reviewing",
+  judge: "Judging",
 };
 const FALLBACK_LABEL = "Background work";
 

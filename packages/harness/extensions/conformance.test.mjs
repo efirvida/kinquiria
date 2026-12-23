@@ -9,7 +9,7 @@ import { DelegationService, tokenCap } from "../dist/delegation/service.js";
 import { PiSubagentsRuntime } from "../dist/delegation/pi-subagents.js";
 import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
 const base = { ok: true, artifactIds: [], claimIds: [], derivationIds: [], checksRun: [], checksFailed: [] };
-const req = { posture: "worker", brief: "bounded", model: "p/m", thinking: "low", background: false, context: "fresh", cwd: "/tmp" };
+const req = { posture: "analyst", brief: "bounded", model: "p/m", thinking: "low", background: false, context: "fresh", cwd: "/tmp" };
 const review = { ...base, judgements: [{ subject: { kind: "claim", id: "C", revision: "r" }, dimension: "semantic-support", outcome: "pass", reason: "source", limitations: [] }], separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" } };
 function scratch(t) { const root = mkdtempSync(join(tmpdir(), "gs-conformance-")); t.after(() => rmSync(root, { recursive: true, force: true })); return root; }
 test("every agent contains one complete valid JSON report example", () => {
@@ -17,7 +17,8 @@ test("every agent contains one complete valid JSON report example", () => {
     const text = readFileSync(new URL(`../agents/${posture}.md`, import.meta.url), "utf8");
     const examples = [...text.matchAll(/```json\n([\s\S]*?)\n```/g)];
     assert.equal(examples.length, 1, posture);
-    const validator = c[`validate${posture[0].toUpperCase()}${posture.slice(1)}Report`];
+    const name = ["reader", "analyst"].includes(posture) ? "worker" : posture;
+    const validator = c[`validate${name[0].toUpperCase()}${name.slice(1)}Report`];
     assert.deepEqual(validator(JSON.parse(examples[0][1])), [], posture);
     assert.match(text, /Required fields:/);
   }
@@ -110,17 +111,17 @@ test("repair questions retain the public owned id and forward replies to the con
 test("adapter sends every exact posture schema and resumes without spawn; caps reported tokens", async t => {
   scratch(t); const calls = []; const handlers = new Map(); let tokens = 0;
   const events = { on: (n,f) => { handlers.set(n,f); return () => handlers.delete(n); }, emit: (n,p) => { calls.push(p); handlers.get(`subagents:rpc:v1:reply:${p.requestId}`)({ version: 1, requestId: p.requestId, success: true, data: p.method === "spawn" || p.method === "resume" ? { details: { runId: p.method === "resume" ? "resumed" : p.params.agent } } : p.method === "status" ? { details: { totalTokens: tokens } } : {} }); } };
-  const runtime = new PiSubagentsRuntime(events, async (name) => name === "bg_wait" ? { details: { completions: [{ runId: "worker", success: true, results: [{ structuredOutput: base }] }] } } : { details: { pending: [] } });
+  const runtime = new PiSubagentsRuntime(events, async (name) => name === "bg_wait" ? { details: { completions: [{ runId: "reader", success: true, results: [{ structuredOutput: base }] }] } } : { details: { pending: [] } });
   t.after(() => runtime.dispose());
   for (const posture of Object.keys(c.SUBAGENT_REPORT_SCHEMAS)) await runtime.launch({ ...req, posture, tokenCap: 10 });
   for (const call of calls.filter(x => x.method === "spawn")) assert.deepEqual(call.params.outputSchema, c.SUBAGENT_REPORT_SCHEMAS[call.params.agent]);
-  assert.equal((await runtime.repair("worker", [{ path: "$.nextStep", message: "nonempty" }], "/tmp/repair.json")).runId, "resumed");
-  assert.equal(calls.filter(x => x.method === "spawn").length, 6);
-  assert.equal(calls.find(x => x.method === "resume").params.id, "worker");
+  assert.equal((await runtime.repair("reader", [{ path: "$.nextStep", message: "nonempty" }], "/tmp/repair.json")).runId, "resumed");
+  assert.equal(calls.filter(x => x.method === "spawn").length, 7);
+  assert.equal(calls.find(x => x.method === "resume").params.id, "reader");
   tokens = 10;
-  const failed = await runtime.wait("worker");
+  const failed = await runtime.wait("reader");
   assert.equal(failed.status, "failed"); assert.match(failed.reason, /token cap 10/);
-  assert.ok(calls.some(x => x.method === "stop" && x.params.id === "worker"));
+  assert.ok(calls.some(x => x.method === "stop" && x.params.id === "reader"));
 });
 
 // capability_call (#242): which tools a model can reach without them being declared.

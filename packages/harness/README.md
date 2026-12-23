@@ -37,16 +37,16 @@ Always-visible tools (not capability search):
 
 | Tool | Input and result |
 | --- | --- |
-| `delegate` | `posture` scout/worker/writer/verifier/critic, self-contained `brief`, `thinking` low/medium/high, boolean `background`, optional `model`; validated report or run id. Every launch is fresh. |
+| `delegate` | `posture` scout/reader/analyst/writer/verifier/critic, self-contained `brief`, `thinking` low/medium/high, boolean `background`, optional `model` (in the application, the one of Settings); validated report or run id. Every launch is fresh. |
 | `delegate_wait` | `runId`; report, pending state or child's question and request id. For a paused panel, wait on its returned `panelId` after answering the child. |
 | `delegate_reply` | `runId`, `requestId`, `message`; answers only that pending owned child question. |
-| `review_panel` | verifier/critic `posture`, `brief`, `subjects` revision refs, 2–4 `models`; parallel blind reviews saved to files, then judge's comparison and paths, bounded to 6000 bytes on completion (roughly 1.5k tokens). Never pass author rationale or parent transcript. |
+| `review_panel` | verifier/critic `posture`, `brief`, `subjects` revision refs, 2–5 `models` (in the application, the reviewers of Settings); parallel blind reviews saved to files, then judge's comparison and paths, bounded to 6000 bytes on completion (roughly 1.5k tokens). Never pass author rationale or parent transcript. |
 | `code_delegate` | `repo`, `researchDir`, `brief`, optional `timeoutMs` and `grounding` (`ledgerRoot`, `libraryRoot`, `notesDir`, `proposalsRoot`, relative to `researchDir`). The gentle-pi process also loads the read-only grounding pack (`extensions/grounding.js`: `workspace_search`, `workspace_read`, `library_retrieve`, `ledger_lineage`, `ledger_findings`, `discovery_search`, plus `propose_change`), bound to the research directory, and a grounding brief appended to its system prompt: take equations, parameters and methods from the sources, cite the source and locator, and say "not found in the project's sources" instead of guessing; separate gentle-pi subprocess; exit code, timeout flag, handoff path and changed paths. Canonical git root must be separate from research, neither inside it nor containing it. Changed paths include pre-existing dirty/untracked files and are not authorship proof. A returned handoff path is a requested output, not proof that a failing child wrote it. |
 | `ledger_record_checks` | `workspace`, `ledgerRoot`, 1–160 `checks`; one person-confirmation dialog for the entire batch, then the existing atomic ledger transaction API. No UI/decline means no write. Reviews stay separate. |
 
 Child reports use the peer's native structured-output channel, followed by strict posture validation. The current generic object schema does not guarantee posture conformance; invalid reports remain failures, not silently repaired data. The child thinking configuration is a unique standalone `GS_CHILD_CONFIG` line inside the native task envelope, which may prepend output instructions.
 
-Children have least-privilege tool lists and do not delegate. Only worker/writer/verifier/critic load `raise_thinking`; the tool requires a reason and appends our audit, collected into report `thinkingRaised`. Runtime launch metadata and child assertions are not escalation evidence. These permissions are not an OS sandbox.
+Children have least-privilege tool lists and do not delegate. Only reader/analyst/writer/verifier/critic load `raise_thinking`; the tool requires a reason and appends our audit, collected into report `thinkingRaised`. Runtime launch metadata and child assertions are not escalation evidence. These permissions are not an OS sandbox.
 
 `/draft` uses writer → blind fidelity panel → judge → person; `/audit-claim` reviews one revision → judge → confirmed checks; `/lit-review` delegates domain work. See [agents](docs/agents.md) and [prompts](docs/prompts.md).
 
@@ -152,7 +152,8 @@ Delegate by task kind (ADR-0012), not estimated difficulty: posture tasks go to 
 | Posture | Intended charter |
 | --- | --- |
 | `scout` | Bounded read-only exploration with traceable evidence |
-| `worker` | Bounded writing/computation within authorized surfaces and resources |
+| `reader` | Data out of papers and files, each value with its quotation; no shell |
+| `analyst` | Bounded calculations and scripts within authorized surfaces and resources |
 | `verifier` | Scoped checks with recorded procedure, context/exposure and limitations |
 | `writer` | Synthesis without introducing unsupported new claims |
 | `critic` | Domain methodological assessment, distinct from locator checks and reproduction |

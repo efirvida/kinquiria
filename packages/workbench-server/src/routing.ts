@@ -1,28 +1,21 @@
-import { type Methods, THINKING_LEVELS, WORK_KINDS } from "./methods.js";
+import { type Methods, THINKING_LEVELS, WORK_KINDS, type WorkKind } from "./methods.js";
 import type { SettingsStore } from "./settings.js";
 
-const LABELS = [
-  "Conversation",
-  "Literature search",
-  "Extraction",
-  "Writing",
-  "Verification",
-  "Method review",
-  "Comparison of reviews",
-  "Code exploration",
-  "Writing and testing code",
-  "Code verification",
-  "Code review",
-  "Independent code judgment",
-];
+const LABELS: Record<WorkKind, string> = {
+  conversation: "Conversation",
+  searching: "Searching",
+  reading: "Reading",
+  analysis: "Analysis",
+  writing: "Writing",
+  reviewing: "Reviewing",
+  judging: "Judging",
+};
+type Result = Methods["routing.get"]["result"];
 
 export function createRoutingService(store: SettingsStore) {
-  const get = ({
-    scope = "project",
-  }: Methods["routing.get"]["params"] = {}): Methods["routing.get"]["result"] => {
+  const get = ({ scope = "project" }: Methods["routing.get"]["params"] = {}): Result => {
     const { user, project } = store.effective(scope);
-    const ceiling = store.get({ scope }).values
-      .thinkingCeiling as Methods["routing.get"]["result"]["ceiling"];
+    const ceiling = store.get({ scope }).values.thinkingCeiling as Result["ceiling"];
     // A value is "overridden" only when this project's choice differs from the defaults it sits on.
     // With no default for a model there is nothing to differ from, so a project's own choice is just its choice.
     const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -38,32 +31,34 @@ export function createRoutingService(store: SettingsStore) {
         (hasDefault || userValue !== undefined) &&
         !same(projectValue, userValue ?? fallback),
     });
+    type Thinking = Result["rows"][number]["thinking"]["value"];
     return {
       scope,
       ceiling,
-      codeCollapsed: true,
-      rows: WORK_KINDS.map((kind, i) => {
+      rows: WORK_KINDS.map((kind) => {
         const u = user.routing[kind];
         const p = project.routing[kind];
         const model = mark(p?.model, u?.model, null, false);
-        const secondModel = mark(p?.secondModel, u?.secondModel, null, false);
-        const thinking = mark(p?.thinking, u?.thinking, "medium" as const);
-        if (THINKING_LEVELS.indexOf(thinking.value) > THINKING_LEVELS.indexOf(ceiling.value))
+        const models = mark(p?.models, u?.models, [], false);
+        const thinking = mark<Thinking>(
+          p?.thinking,
+          u?.thinking,
+          kind === "conversation" ? "medium" : null,
+        );
+        if (
+          thinking.value !== null &&
+          THINKING_LEVELS.indexOf(thinking.value) > THINKING_LEVELS.indexOf(ceiling.value)
+        )
           thinking.value = ceiling.value;
-        const sameFamily =
-          model.value &&
-          secondModel.value &&
-          model.value.family.toLowerCase() === secondModel.value.family.toLowerCase();
+        const families = new Set(models.value.map(({ family }) => family.toLowerCase()));
         return {
           kind,
-          label: LABELS[i] ?? kind,
-          group: i >= 7 ? ("Code" as const) : ("Research" as const),
+          label: LABELS[kind],
           model,
           thinking,
-          secondModel,
-          ...(sameFamily &&
-          ["verification", "method_review", "independent_code_review"].includes(kind)
-            ? { warning: "Both reviewers share the same model family and may share blind spots." }
+          models,
+          ...(models.value.length > 1 && families.size === 1
+            ? { warning: "They are from the same family and may miss the same things." }
             : {}),
         };
       }),

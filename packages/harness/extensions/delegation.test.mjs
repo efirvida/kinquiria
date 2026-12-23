@@ -140,7 +140,7 @@ test("offline scout child searches, reads packets, independently screens and rea
 const base = () => ({ ok: true, artifactIds: [], claimIds: [], derivationIds: [], checksRun: [], checksFailed: [] });
 const review = () => ({ ...base(), judgements: [{ subject: { kind: "claim", id: "C-1", revision: "sha256:a" }, dimension: "semantic-support", outcome: "pass", reason: "quote", limitations: [] }], separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" } });
 const judge = () => ({ ...base(), items: [{ subject: { kind: "claim", id: "C-1", revision: "sha256:a" }, dimension: "semantic-support", agreements: ["R1 and R2: pass"], disagreements: [], possibleCorrelatedError: ["same evidence"], limitations: [] }] });
-const launch = { posture: "worker", brief: "bounded task", model: "p/m", thinking: "low", background: true, context: "fresh", cwd: "/tmp" };
+const launch = { posture: "analyst", brief: "bounded task", model: "p/m", thinking: "low", background: true, context: "fresh", cwd: "/tmp" };
 
 function bus() { const e = new EventEmitter(); return { emit: (n, p) => e.emit(n, p), on: (n, f) => { e.on(n, f); return () => e.off(n, f); }, count: () => e.eventNames().length }; }
 
@@ -154,7 +154,7 @@ test("adapter fails clearly without the pinned peer, without leaking its tools",
 test("all four native delegation tools name the install command when the peer is absent", async () => {
   const tools = [];
   delegation({ registerTool: t => tools.push(t), on: () => {}, events: bus() });
-  const params = [{ posture: "worker", brief: "x", thinking: "low", background: true }, { runId: "unknown" }, { runId: "unknown", requestId: "q", message: "x" }, { posture: "verifier", brief: "x", subjects: [review().judgements[0].subject], models: ["a", "b"] }];
+  const params = [{ posture: "analyst", brief: "x", thinking: "low", background: true }, { runId: "unknown" }, { runId: "unknown", requestId: "q", message: "x" }, { posture: "verifier", brief: "x", subjects: [review().judgements[0].subject], models: ["a", "b"] }];
   const root = mkdtempSync(join(tmpdir(), "gs-missing-peer-test-"));
   try {
     const replies = await Promise.all(tools.slice(0, 4).map((tool, i) => tool.execute("t", params[i], undefined, undefined, { cwd: root })));
@@ -230,7 +230,7 @@ test("blind panel launches all reviewers before waiting, saves validated files, 
     assert.ok(calls[2].brief.includes(result.files[0]));
     assert.equal(JSON.parse(readFileSync(result.files[0], "utf8")).separation.exposure, "blind");
     assert.ok(JSON.stringify(result).length <= 6000);
-    await assert.rejects(service.panel({ posture: "verifier", brief: "x", subjects: [], models: ["a"], cwd: root }), /2 to 4/);
+    await assert.rejects(service.panel({ posture: "verifier", brief: "x", subjects: [], models: ["a"], cwd: root }), /2 to 5/);
     runtime.wait = async () => ({ status: "completed", report: { ...review(), judgements: [{ ...review().judgements[0], subject: { kind: "claim", id: "C-1", revision: "wrong" } }] } });
     const failed = await service.panel({ posture: "verifier", brief: "x", subjects: [{ kind: "claim", id: "C-1", revision: "sha256:a" }], models: ["a", "b"], cwd: root });
     assert.equal(failed.status, "failed"); assert.match(JSON.stringify(failed.failures), /revision/);
@@ -295,7 +295,7 @@ test("orchestrator has exact always-visible tools and prompt invariants", () => 
   const prompt = hooks.before_agent_start({ systemPrompt: "base" }).systemPrompt;
   assert.ok(prompt.startsWith("base")); assert.ok(prompt.includes(ORCHESTRATOR_PROMPT)); assert.ok(prompt.includes(CONVERSATION_PROMPT));
   assert.match(CONVERSATION_PROMPT, /never name tools/); assert.match(CONVERSATION_PROMPT, /never ask permission to read/);
-  for (const s of ["scout", "worker", "writer", "verifier", "critic", "judge", "task kind", "conversation", "planning", "synthesis", "direct ledger queries", "no posture", "on demand", "final writing", "low", "medium", "high", "research_id", "question", "content_hash", "Never pass the author's rationale", "person"]) assert.ok(prompt.includes(s), s);
+  for (const s of ["scout", "reader", "analyst", "writer", "verifier", "critic", "judge", "task kind", "conversation", "planning", "synthesis", "direct ledger queries", "no posture", "on demand", "final writing", "low", "medium", "high", "research_id", "question", "content_hash", "Never pass the author's rationale", "person"]) assert.ok(prompt.includes(s), s);
 });
 
 test("a relaunch override takes effect only when a person confirms it in the UI", async () => {
@@ -345,4 +345,53 @@ test("delegate defaults to the parent session's model, and the orchestrator prom
   const { parentModel } = await import("../dist/delegation/override.js");
   assert.equal(parentModel({ model: { provider: "nan", id: "glm5.3-flash" } }), "nan/glm5.3-flash");
   assert.equal(parentModel({}), undefined);
+});
+
+const PORT = Symbol.for("kinquiria.delegated-work");
+/** The delegation tools over a runtime that only notes what it was asked to launch, with these choices of the person. */
+async function delegated(routes, call) {
+  const events = bus(); const spawned = []; const tools = new Map();
+  events.on("subagents:rpc:v1:request", p => { if (p.method === "spawn") spawned.push(p.params); events.emit(`subagents:rpc:v1:reply:${p.requestId}`, { version: 1, requestId: p.requestId, success: true, data: p.method === "spawn" ? { details: { runId: `r${spawned.length}` } } : {} }); });
+  globalThis[PORT] = kind => ({ models: [], ceiling: "high", ...routes[kind] });
+  const hooks = {};
+  try {
+    delegation({ registerTool: t => tools.set(t.name, t), on: (n, f) => { hooks[n] = f; }, events, getActiveTools: () => ["delegate"], setActiveTools: () => {} });
+    const reply = await call(tools);
+    return { spawned, tools, reply };
+  } finally { hooks.session_shutdown?.(); delete globalThis[PORT]; }
+}
+const ctx = { cwd: "/tmp", hasUI: false, model: { provider: "p", id: "agent" } };
+const ask = (posture, extra = {}) => tools => tools.get("delegate").execute("t", { posture, brief: `task for ${posture}`, thinking: "low", background: true, ...extra }, undefined, undefined, ctx);
+
+test("delegated work runs with the model and thinking of its row in Settings, and the model cannot choose another", async () => {
+  const { spawned, tools } = await delegated({ writing: { models: ["q/pen"], thinking: "high" } }, ask("writer", { model: "p/other" }));
+  assert.equal(spawned[0].model, "q/pen:high");
+  assert.ok(!("model" in tools.get("delegate").parameters.properties));
+  assert.ok(!("models" in tools.get("review_panel").parameters.properties));
+});
+
+test("each role takes its own row; with none chosen it uses the agent's model, and the ceiling holds", async () => {
+  const kinds = { scout: "searching", reader: "reading", analyst: "analysis", writer: "writing", verifier: "reviewing", critic: "reviewing" };
+  for (const [posture, kind] of Object.entries(kinds)) {
+    const { spawned } = await delegated({ [kind]: { models: [`q/${kind}`] } }, ask(posture));
+    assert.equal(spawned[0].model, `q/${kind}:low`, posture);
+  }
+  assert.equal((await delegated({}, ask("reader"))).spawned[0].model, "p/agent:low");
+  const low = { models: [], ceiling: "low" };
+  assert.equal((await delegated({ searching: low, writing: low }, ask("writer", { thinking: "high" }))).spawned[0].model, "p/agent:low");
+});
+
+test("a chosen model that cannot be used blocks the work with the reason, and nothing is launched", async () => {
+  const { spawned, reply } = await delegated({ reading: { models: ["q/away"], blocked: "connect q" } }, ask("reader"));
+  assert.equal(spawned.length, 0); assert.equal(reply.isError, true); assert.equal(reply.details.reason, "connect q");
+  const other = await delegated({ searching: { models: ["q/away"], blocked: "connect q" } }, ask("writer"));
+  assert.equal(other.spawned[0].model, "p/agent:low", "other work goes on");
+});
+
+test("a panel uses the reviewers of Settings, or the agent's model twice", async () => {
+  const { panelModels } = await import("../dist/delegation/routes.js");
+  assert.deepEqual(panelModels(["a/1", "b/2", "c/3"], "p/agent"), ["a/1", "b/2", "c/3"]);
+  assert.deepEqual(panelModels(["a/1"], "p/agent"), ["a/1", "a/1"]);
+  assert.deepEqual(panelModels([], "p/agent"), ["p/agent", "p/agent"]);
+  assert.deepEqual(panelModels([], undefined), []);
 });

@@ -187,24 +187,30 @@ export class SdkDriver extends SessionDriver {
       allowModelNetwork: false,
       refreshOnCreate: false,
     });
-    if (options.endpoint) {
-      modelRuntime.registerProvider(options.model.provider, {
-        baseUrl: options.endpoint.baseUrl,
+    const register = (
+      provider: string,
+      ids: readonly string[],
+      endpoint: { baseUrl: string; contextWindow?: number },
+    ) =>
+      modelRuntime.registerProvider(provider, {
+        baseUrl: endpoint.baseUrl,
         api: "openai-completions",
-        apiKey: options.credentials?.[options.model.provider] ?? "local-no-key",
-        models: [
-          {
-            id: options.model.id,
-            name: options.model.id,
-            reasoning: true,
-            input: ["text"],
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-            contextWindow: options.endpoint.contextWindow ?? 32768,
-            maxTokens: 4096,
-          },
-        ],
+        apiKey: options.credentials?.[provider] ?? "local-no-key",
+        models: [...new Set(ids)].map((id) => ({
+          id,
+          name: id,
+          reasoning: true,
+          input: ["text" as const],
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+          contextWindow: endpoint.contextWindow ?? 32768,
+          maxTokens: 4096,
+        })),
       });
-    }
+    const { model, endpoint, otherEndpoints = [] } = options;
+    const beside = otherEndpoints.find(({ provider }) => provider === model.provider)?.models ?? [];
+    if (endpoint) register(model.provider, [model.id, ...beside], endpoint);
+    for (const other of otherEndpoints)
+      if (other.provider !== model.provider) register(other.provider, other.models, other);
     const extensions = [
       ...new Set(
         [...(options.extensions ?? []), options.harnessPackage, options.subagentsPackage].filter(

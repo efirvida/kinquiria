@@ -63,6 +63,8 @@ export interface SdkDriverOptions {
   thinkingLevel?: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
   /** An explicitly configured OpenAI-compatible model; no catalog lookup or network discovery. */
   endpoint?: { baseUrl: string; contextWindow?: number };
+  /** Models of other OpenAI-compatible endpoints that work handed to a helper may use. */
+  otherEndpoints?: readonly { provider: string; models: readonly string[]; baseUrl: string }[];
   /** Local installed package directories or extension files; never installed by the driver. */
   extensions?: string[];
   harnessPackage?: string;

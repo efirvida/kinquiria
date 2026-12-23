@@ -89,11 +89,9 @@
 .settings-main .method .never { margin-top: var(--s-3); }
 .settings-main .mono-input { font-family: var(--font-mono); }
 .settings-main .keybox .fields { grid-template-columns: minmax(0, 1fr); }
-.settings-main .routing-task { width: 25%; }
-.settings-main .routing-model { width: 19%; }
-.settings-main .routing-thinking { width: 14%; }
-.settings-main .routing-raise { width: 11%; }
-.settings-main .routing-panel { width: 13%; }
+.settings-main .routing-task { width: 32%; }
+.settings-main .routing-model { width: 28%; }
+.settings-main .routing-thinking { width: 20%; }
 .settings-main .connector-name { width: 18%; }
 .settings-main .connector-access { width: 10%; }
 .settings-main .connector-state { width: 15%; }

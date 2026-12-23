@@ -22,7 +22,7 @@ const AGENTS = readdirSync(join(root, "agents")).filter((n) => n.endsWith(".md")
 const WRITE_TOOLS = ["edit", "write", "bash", "powershell", "ledger_promote_draft", "ledger_retract_source", "library_import_run", "discovery_acquire_fulltext", "discovery_credentials", "evidence_extract_claims"];
 
 test("the package ships the scout and verifier agents, and no README the subagent loader could read as an agent", () => {
-  assert.deepEqual(AGENTS.sort(), ["critic.md", "judge.md", "scout.md", "verifier.md", "worker.md", "writer.md"]);
+  assert.deepEqual(AGENTS.sort(), ["analyst.md", "critic.md", "judge.md", "reader.md", "scout.md", "verifier.md", "writer.md"]);
 });
 
 test("each agent has a name equal to its file, a routing description, and a declared tool list", () => {
@@ -39,6 +39,11 @@ test("scout and verifier cannot write: no edit, shell, ledger or library write t
     const tools = frontmatter(read("agents", file)).fields.tools.split(",").map((t) => t.trim());
     for (const tool of tools) assert.ok(!WRITE_TOOLS.includes(tool), `${file} grants ${tool}`);
   }
+});
+
+test("the helper that reads whole papers has no shell; only the analyst has one (ADR-0078)", () => {
+  const shell = AGENTS.filter((file) => frontmatter(read("agents", file)).fields.tools.split(",").some((t) => t.trim() === "bash"));
+  assert.deepEqual(shell, ["analyst.md"]);
 });
 
 test("the scout asks for the scout report and a path:line on every finding; it never returns content", () => {
@@ -63,7 +68,7 @@ test("postures have isolated context, default thinking and explicit child-only e
     assert.equal(fields.defaultContext, "fresh");
     assert.equal(fields.inheritProjectContext, "false");
     assert.ok(!fields.tools.split(",").map(t => t.trim()).includes("subagent"));
-    const raises = /worker|writer|verifier|critic/.test(fields.name);
+    const raises = /reader|analyst|writer|verifier|critic/.test(fields.name);
     assert.equal(fields.tools.includes("raise_thinking"), raises);
     assert.ok(body.includes("blockedReason"));
   }

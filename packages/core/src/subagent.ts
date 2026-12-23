@@ -231,7 +231,8 @@ export const JUDGE_REPORT_SCHEMA = reportSchema({
 });
 export const SUBAGENT_REPORT_SCHEMAS = {
   scout: SCOUT_REPORT_SCHEMA,
-  worker: WORKER_REPORT_SCHEMA,
+  reader: WORKER_REPORT_SCHEMA,
+  analyst: WORKER_REPORT_SCHEMA,
   writer: WRITER_REPORT_SCHEMA,
   verifier: VERIFIER_REPORT_SCHEMA,
   critic: CRITIC_REPORT_SCHEMA,

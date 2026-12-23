@@ -9,7 +9,8 @@ peer. Definitions are never vendored from the peer. See [installation](../README
 | Posture | Charter | Default thinking | Authority |
 | --- | --- | --- | --- |
 | scout | Bounded exploration; returns `path:line` pointers | low | Read-only |
-| worker | Bounded extraction/computation on a declared surface | low | Only brief-authorized finite shell commands; no record changes |
+| reader | Data out of papers and files, each value with its quotation and place | low | Read-only; no shell |
+| analyst | Bounded calculations and scripts on a declared surface | low | Only brief-authorized finite shell commands; no record changes |
 | writer | Ledger-grounded synthesis, no new claims | medium | Writes only through `writing_build` from packages/writing |
 | verifier | Evidence checks per dimension/revision | medium | Read-only |
 | critic | Methodological assessment per dimension/revision | medium | Read-only |
@@ -17,7 +18,7 @@ peer. Definitions are never vendored from the peer. See [installation](../README
 
 No child has delegation tools. Fresh context is explicit on every launch;
 project/global instructions and skill inheritance are disabled. These are tool
-allowlists and prompt constraints, **not an operating-system sandbox**. A worker's
+allowlists and prompt constraints, **not an operating-system sandbox**. The analyst's
 shell must run only commands explicitly granted in its brief.
 
 The orchestrator keeps conversation, planning, synthesis, direct ledger queries,
@@ -32,7 +33,7 @@ allowed edit paths/entity types (never `.`), output contract, integrity policy,
 input paths and `content_hash` values, resource/network permissions and review
 profile. No whole ledger dump, parent transcript, or unprovenanced claims.
 
-Core validators bound reports to 8000 UTF-8 bytes. Worker uses the base id-only
+Core validators bound reports to 8000 UTF-8 bytes. Reader and analyst use the base id-only
 report. Writer adds `usedClaimIds`, `introducedNoNewClaims: true` and `ungrounded`;
 unsupported requested content is reported, not fabricated. Verifier judges each
 subject revision/dimension; critic uses the same shape restricted to
@@ -40,14 +41,24 @@ subject revision/dimension; critic uses the same shape restricted to
 `disagreements`, `possibleCorrelatedError` and `limitations`; it has no verdict.
 `ok` means task completion, never scientific validity.
 
-Worker/writer/verifier/critic load the child-only `raise_thinking` extension.
+Reader/analyst/writer/verifier/critic load the child-only `raise_thinking` extension.
 It only raises within `GS_MAX_THINKING` (default medium) and needs a reason. The
 adapter collects `thinkingRaised` from our JSONL audit file, discarding child
 assertions and the peer's launch-level metadata. Scout and judge cannot raise.
 
+## Models
+
+In the application the person chooses the models: each posture runs with the row of
+its kind of work in Settings (ADR-0078), read when the work is handed over. The host
+gives the choices through `globalThis[Symbol.for("kinquiria.delegated-work")]`
+(`src/delegation/routes.ts`). `delegate` and `review_panel` then have no model
+parameter. A row without a model uses the session's; a chosen model out of reach
+blocks the work with a reason, and none takes its place. In plain Pi, without that
+port, the caller names the models.
+
 ## Panels and child questions
 
-`review_panel` takes verifier/critic, a brief, pinned subject refs and 2–4 model
+`review_panel` takes verifier/critic, a brief, pinned subject refs and 2–5 model
 ids. Reviewers launch in parallel with fresh context and the same brief only.
 Never pass author rationale, previous reviews, or the parent transcript. Their
 reports must declare blind exposure and contain the requested subject revisions.

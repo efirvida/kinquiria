@@ -37,7 +37,7 @@ You talk to one **orchestrator**, and it delegates every task that matches a pos
 
 The orchestrator itself only converses, plans, synthesizes and queries the ledger ([ADR-0012](docs/decisions/0012-orchestrator-postures-and-subagent-runtime.md)).
 
-For a claim that matters, `review_panel` runs two to four blind reviewers, on different models where available. The `judge` then maps where they agree and disagree, and each review stays in the ledger as its own check. Code work goes to [gentle-pi](https://github.com/Gentleman-Programming/gentle-shell) as a separate Pi process in its own repository. A review finding stays `addressed` until a different reviewer passes a later revision (`ledger_findings`).
+For a claim that matters, `review_panel` runs two to five blind reviewers, on different models where available. The `judge` then maps where they agree and disagree, and each review stays in the ledger as its own check. Code work goes to [gentle-pi](https://github.com/Gentleman-Programming/gentle-shell) as a separate Pi process in its own repository. A review finding stays `addressed` until a different reviewer passes a later revision (`ledger_findings`).
 
 The package loads **its capabilities as tools, but declares only two to the model** (`capability_search` and `capability_describe`), plus the delegation tools. A capability's tool appears when the model describes that capability, so the model's context stays small. Anything that changes the scientific record (promoting a claim, retracting a source, joining keywords into a concept, accepting a candidate, recording checks) asks a person first: the agent can ask, it cannot decide. Provider keys are typed by a person into a dialog or set in the environment, never passed through the model.
 

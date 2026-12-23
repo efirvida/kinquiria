@@ -1,6 +1,6 @@
 import type { ReportThinking } from "@kinquiria/core";
 
-export type Posture = "scout" | "worker" | "writer" | "verifier" | "critic" | "judge";
+export type Posture = "scout" | "reader" | "analyst" | "writer" | "verifier" | "critic" | "judge";
 export type Thinking = ReportThinking;
 export interface LaunchRequest {
   posture: Posture;

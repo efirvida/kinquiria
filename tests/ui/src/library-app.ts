@@ -235,7 +235,7 @@ export async function startLibraryApp(
     await seed("settings.set", { scope: "project", key: "notifications.quietHours", value: { enabled: true, start: "22:00", end: "07:00", days: [1,2,3,4,5] } });
     await seed("settings.set", { scope: "project", key: "notifications.longTaskMinutes", value: 5 });
     await seed("settings.set", { scope: "user", key: "sources.contactEmail", value: "researcher@lab.example" });
-    for (const kind of ["writing", "code_verification"]) await seed("routing.set", { scope: "project", kind, model: { provider: "anthropic", id: "claude-opus", family: "claude" } });
+    for (const kind of ["writing", "analysis"]) await seed("routing.set", { scope: "project", kind, model: { provider: "anthropic", id: "claude-opus", family: "claude" } });
   }
   const http = await serveHttp(server, { staticDir: rendererDir, token });
   let counter = 0;
@@ -294,7 +294,7 @@ export const test = base.extend<{
   ltex: [undefined, { option: true }],
   app: async ({ agent, kernel, environments, tectonic, ltex }, use, info) => {
     const app = await startLibraryApp({
-      settingsParity: info.title.startsWith("parity Settings"),
+      settingsParity: info.title.startsWith("parity Settings") || info.title.startsWith("Models with providers"),
       pluginsOnline: info.title.startsWith("Provider plugins"),
       // The Analysis place runs its notebooks in an environment of the fake pixi, whose interpreter is a real process (fake-python.ts).
       ...(/^parity (environments|notebook)/.test(info.title) ? { environments: true as const } : {}),

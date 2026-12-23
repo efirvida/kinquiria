@@ -1226,19 +1226,15 @@ const sessionRef = { sessionId: nonEmpty() };
  * Changes affect new runs. Unsupported backing features return `not_available`, never success.
  */
 export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+/** What the agent does, one setting each (ADR-0078). `reviewing` and `judging` take several models. */
 export const WORK_KINDS = [
   "conversation",
-  "literature_search",
-  "extraction",
+  "searching",
+  "reading",
+  "analysis",
   "writing",
-  "verification",
-  "method_review",
-  "review_comparison",
-  "code_exploration",
-  "code_writing",
-  "code_verification",
-  "code_review",
-  "independent_code_review",
+  "reviewing",
+  "judging",
 ] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 /** Endpoints the person runs or names; every other provider comes from the model library (Pi) catalog. */
@@ -1328,16 +1324,16 @@ const settingsResult = object({ scope, values: record(marked(settingValue)) });
 const routingResult = object({
   scope,
   ceiling: marked(thinking),
-  codeCollapsed: lit(true),
   rows: array(
     object(
       {
         kind: oneOf(WORK_KINDS),
         label: str(),
-        group: oneOf(["Research", "Code"]),
         model: marked(nullable(model)),
-        thinking: marked(thinking),
-        secondModel: marked(nullable(model)),
+        /** Null: the same as the agent. */
+        thinking: marked(nullable(thinking)),
+        /** The models of `reviewing` and `judging`, in order; empty for the others and when none is chosen. */
+        models: marked(array(model)),
       },
       { warning: str() },
     ),
@@ -1522,7 +1518,7 @@ export const METHODS = {
   "routing.set": {
     params: object(
       { scope, kind: oneOf(WORK_KINDS) },
-      { model: nullable(model), secondModel: nullable(model), thinking, reset: bool() },
+      { model: nullable(model), models: array(model), thinking: nullable(thinking), reset: bool() },
     ),
     result: routingResult,
   },

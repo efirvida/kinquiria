@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23
 **Status:** Accepted as a starting point, to be adjusted by results (owner, 2026-12-23), except decision 7, which waits for its measurement. The owner asked for a review of every role because the screens of *Agent* and *Settings* depend on it (2026-12-23). Changed the same day: a first draft removed the judge, and the owner asked for the opposite, several reviewers and several judges ([ADR-0079](0079-an-important-result-is-reviewed-by-a-panel.md)).
-**Implementation:** none.
+**Implementation:** partial. Built: decisions 4, 5 and 8 (seven kinds of work, applied to delegated work, older choices moved) and the split of `worker` into `reader` and `analyst`. Not built: `verifier` and `critic` as one reviewer, the new lenses, several judges (ADR-0079), decision 7.
 **Supersedes:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 2 (the list of postures); [ADR-0013](0013-desktop-workbench.md) decision 21, the kinds of work
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0019](0019-systematic-review-as-ledger-records.md), [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md), [ADR-0023](0023-pre-submission-readiness.md), [ADR-0077](0077-an-analysis-role-instead-of-a-programming-agent.md)
 
