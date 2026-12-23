@@ -45,4 +45,3 @@
 .links { display: flex; flex-direction: column; gap: 1px; margin: var(--s-3) var(--s-2) 0; }
 .link-btn { display: flex; align-items: flex-start; gap: var(--s-2); min-height: 28px; padding: 5px var(--s-2); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--primary); font-size: var(--text-md); text-align: left; }
 .link-btn:hover { background: var(--sunken); color: var(--primary-hover); }
-.hero .mark { width: 96px; height: 96px; }

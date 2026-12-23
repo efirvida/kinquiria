@@ -1,5 +1,7 @@
 /* Welcome screen: no project open. Loaded after mockup.css. */
 
+/* Before a project is open there is one column of content: it fits a narrow window too. */
+.app:has(> .welcome) { min-width: 0; }
 .welcome { min-height: 0; overflow: auto; display: flex; background: var(--paper); }
 .welcome-inner {
   width: 100%; max-width: 1000px; margin: auto; padding: var(--s-8) var(--s-6);
@@ -8,9 +10,10 @@
 
 /* Hero */
 .hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.hero .mark { width: 96px; height: 96px; }
 .hero .lockup-lg { margin-top: var(--s-4); font-size: 28px; line-height: 1.2; }
 .tagline { margin-top: var(--s-2); font-size: var(--text-xl); color: var(--ink-muted); }
-.hero-actions { display: flex; gap: var(--s-3); margin-top: var(--s-6); }
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3); margin-top: var(--s-6); }
 
 /* Two columns: recents and first-run checklist */
 .welcome-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-6); align-items: start; }
@@ -51,6 +54,17 @@ a.recent-row { text-decoration: none; }
 .step-body .tag { margin-left: var(--s-1); vertical-align: 1px; }
 .step-progress { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
 .step-action { margin-top: var(--s-2); }
+
+@media (max-width: 900px) {
+  .welcome-grid { grid-template-columns: minmax(0, 1fr); }
+}
+/* A low window: a smaller mark and less air, so that nothing scrolls while it can fit. */
+@media (max-height: 840px) {
+  .welcome-inner { padding-block: var(--s-5); gap: var(--s-6); }
+  .hero .mark { width: 64px; height: 64px; }
+  .hero .lockup-lg { margin-top: var(--s-2); }
+  .hero-actions { margin-top: var(--s-4); }
+}
 
 /* Getting ready: one row for each thing (setup-items.js). What is missing is in view; what is ready is folded. */
 .welcome-grid [hidden] { display: none; }

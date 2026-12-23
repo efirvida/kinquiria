@@ -23,6 +23,7 @@ Rules: `CLAUDE.md`, ADR-0075 (nothing drawn that is not built), ADR-0076 (every 
   With U6: `agent.contract.spec.ts:170` (no agent) must also expect the lists that *For you* reads (`environments.status`, `imports.list`, `manuscript.proposals`, `vocabulary.proposals.list`).
 - [ ] U7. Reader; Notes and maps.
 - [ ] U8. Settings and Welcome; pixi downloaded after a confirmation.
+  Welcome first (owner, 2026-12-23: it showed scroll bars that should not exist). The window itself never scrolls; Welcome does not scroll at 1280 × 720 or 960 × 700 with up to five projects. A test holds both. With U8: the baselines of `settings.spec.ts` and `settings.spec.ts:277`.
 - [ ] U9. Discover as one page (ADR-0074). Keep every function of the present builder (`views/discover/query.ts`, `useBuild.ts`): groups, NOT, fields, text, expansion, sources, plan loaded from the agent. New: vocabulary panel, themes with those below, words unticked, entry from Vocabulary (U4 makes the links). `discover.spec.ts` still expects the older shell and side panel (*Relevance* in the status bar, the *Keywords* link, *Saved mesh*, the snapshots): bring it to the new page here.
 - [ ] U10. One menu component (`ui/Menu.tsx`, `ui/MenuButton.tsx`, and the two looks and the second `MenuButton` of `ui/ContextMenu.tsx`); the mockups replaced are deleted; full UI suite; merge into `main`.
 

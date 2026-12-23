@@ -53,7 +53,8 @@ a { color: var(--primary); }
 .app {
   display: grid;
   grid-template-rows: var(--titlebar-h) minmax(0, 1fr) var(--statusbar-h);
-  width: 100vw; height: 100vh; min-width: 1280px; overflow: hidden;
+  /* It holds what is placed outside the flow (.sr-only), so that the window itself never scrolls. */
+  position: relative; width: 100%; height: 100vh; min-width: 1280px; overflow: hidden;
 }
 .workbench {
   display: grid;
