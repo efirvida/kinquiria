@@ -25,6 +25,9 @@
 - complementary "Analysis side panel":
   - heading "Analysis" [level=2]
   - button "New"
+  - text: Scripts
+  - paragraph: This project has no scripts yet.
+  - list "Scripts"
   - text: Notebooks
   - list "Notebooks":
     - listitem:
@@ -65,12 +68,12 @@
   - tablist "Dock panels":
     - tab "Agent"
     - tab "Results" [selected]
-  - button "Hide dock"
   - tabpanel "Results":
     - region "Results of the kernel":
       - heading "Variables" [level=2]
       - button "Search variables"
       - paragraph: There is no kernel, so there are no variables.
       - region "The selected variable"
+  - button "Hide dock"
 - contentinfo "Status bar":
   - status: Connected · protocol 1 · project
