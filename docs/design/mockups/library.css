@@ -24,6 +24,8 @@
 
 /* The toolbar carries five filters, so its search field is narrower than elsewhere */
 .toolbar .field { width: 128px; flex: none; }
+.toolbar:has(#lib-filter) .field { width: 280px; }
+#lib-more-menu { right: 0; left: auto; }
 .chip-icon { padding: 0 5px; }
 .table .lib-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

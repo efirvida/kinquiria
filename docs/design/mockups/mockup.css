@@ -975,3 +975,14 @@ input[type="button"], input[type="submit"] { cursor: pointer; }
 }
 .rail-btn.is-agent { color: var(--agent); }
 .rail-btn .i { width: 20px; height: 20px; }
+
+/* Simpler shell (ux review 2026-12-23): the rail names its places; secondary sections start folded. */
+.workbench:has(> .activitybar.has-labels) { --activitybar-w: 76px; }
+.activitybar.has-labels .act { width: 68px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; text-decoration: none; }
+details.is-folded > summary, .ref-fold > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; min-height: 28px; }
+details.is-folded > summary .label, .ref-fold > summary .label { flex: 1; }
+details[open] > summary .twisty { transform: rotate(90deg); }
+.ref-fold { border-top: 1px solid var(--border); padding: var(--s-2) 0; }
+.ref-fold > summary .label { font-weight: 600; }
+.ref-line { color: var(--ink-muted); margin-top: var(--s-2); }
+.ref-actions { display: flex; gap: var(--s-2); margin-top: var(--s-3); }

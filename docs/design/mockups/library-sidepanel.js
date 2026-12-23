@@ -17,6 +17,8 @@
             <button class="menu-item" type="button" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a reference…</button>
             <button class="menu-item" type="button" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Import a .bib file…</button>
             <a class="menu-item" role="menuitem" href="folder-import.html"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import a folder of PDFs…</a>
+            <div class="menu-sep" role="separator"></div>
+            <a class="menu-item" role="menuitem" href="library-manager.html#libraries"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Manage libraries…</a>
           </div>
         </div>
       </div>
@@ -24,7 +26,7 @@
         <div class="panel-section">
           <div class="section-label">Libraries</div>
           <ul class="tree" role="tree" aria-label="Libraries and collections">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-selected="true" tabindex="0" data-scope="all" data-total="1296"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">All libraries in the path</span><span class="trail"><span class="badge-count">1,296</span></span></li>
+            <li class="tree-row" role="treeitem" aria-level="1" aria-selected="true" tabindex="0" data-scope="all" data-total="1296"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">All libraries</span><span class="trail"><span class="badge-count">1,296</span></span></li>
             <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" aria-selected="false" tabindex="-1" data-scope="thesis" data-total="214"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">thesis</span><span class="trail"><span class="badge-count">214</span></span></li>
             <!-- Example document kinds, using Bibliometrics' classification and labels. Only present kinds appear.
                  While loading: one unavailable child labelled “Loading document types…”.
@@ -38,38 +40,39 @@
             <li class="tree-row literature-collection" role="treeitem" aria-level="2" aria-selected="false" tabindex="-1" data-scope="group-shared" data-work-kind="book" data-total="82" hidden><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Book</span><span class="trail"><span class="badge-count">82</span></span></li>
           </ul>
         </div>
-        <div class="panel-section">
-          <div class="section-label">Vocabulary</div>
+        <details class="panel-section is-folded">
+          <summary class="section-label"><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Vocabulary</span><span class="chip chip-selected" title="16 proposals wait for a person">16</span></summary>
           <nav class="tree" aria-label="Vocabulary">
             <a class="tree-row" href="keywords.html"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span class="label">Keywords</span><span class="trail"><span class="badge-count" title="318 keywords">318</span></span></a>
             <a class="tree-row" href="keyword-review.html"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">Review queue</span><span class="trail"><span class="chip chip-selected" title="16 proposals wait for a person">16</span></span></a>
             <a class="tree-row" href="taxonomy.html"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg><span class="label">Taxonomy</span><span class="trail"><span class="badge-count" title="9 themes">9</span></span></a>
             <a class="tree-row" href="vocabulary-map.html"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg><span class="label">Vocabulary map</span></a>
           </nav>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Imports</div>
+        </details>
+        <details class="panel-section is-folded">
+          <summary class="section-label"><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Imports</span><span class="chip chip-selected" title="14 documents wait for a person to add them to a library">14</span></summary>
           <nav class="tree" aria-label="Imports">
             <a class="tree-row" href="imports-inbox.html"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">Documents to review</span><span class="trail"><span class="chip chip-selected" title="14 documents wait for a person to add them to a library">14</span></span></a>
           </nav>
-        </div>
+        </details>
         <div class="panel-section">
           <div class="section-label">Discover</div>
           <nav class="tree" aria-label="Discover">
             <a class="tree-row" href="discover.html"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg><span class="label">Search literature</span></a>
           </nav>
         </div>
-        <div class="panel-section">
-          <div class="section-label">Saved searches</div>
+        <details class="panel-section is-folded">
+          <summary class="section-label"><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Saved searches</span><span class="chip chip-selected" title="3 new results since the last visit">3 new</span></summary>
           <ul class="tree" aria-label="Saved searches">
             <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">cohesive zone fatigue, 2019+</span><span class="trail"><span class="chip chip-selected" title="3 new results since the last visit">3 new</span></span></li>
             <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">scarf repair, review articles</span><span class="trail"><span class="badge-count">17</span></span></li>
             <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">rainflow counting joints</span><span class="trail"><span class="badge-count">9</span></span></li>
             <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">adhesive ageing standards</span><span class="trail"><span class="badge-count">24</span></span></li>
           </ul>
-        </div>
+        </details>
       </div>
 `;
+  aside.querySelectorAll('details').forEach((d) => { const cur = { keywords: 'keywords.html', review: 'keyword-review.html', taxonomy: 'taxonomy.html', 'vocabulary-map': 'vocabulary-map.html', imports: 'imports-inbox.html' }[aside.dataset.current]; if (cur && d.querySelector(`[href="${cur}"]`)) d.open = true; });
   /* The icons this panel draws, so a page need not carry them: only the ones the page's own sprite lacks are added. */
   const ICONS = {
     'bookmark': '<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/>',
