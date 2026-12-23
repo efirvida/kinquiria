@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { expect } from "@playwright/test";
+import { root } from "./fixtures.ts";
 import type { LibraryApp } from "./library-app.ts";
 
 const lines = (text: string): string[] => text.match(/[^\n]*\n|[^\n]+/g) ?? [];
@@ -13,8 +16,24 @@ const ROWS = [
 ];
 /** What pandas writes for `coupons.head()`: an index column with an empty header, then the columns. */
 const DATAFRAME = `<table border="1" class="dataframe"><thead><tr style="text-align: right;"><th></th>${COLUMNS.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${ROWS.map((row, i) => `<tr><th>${i}</th>${row.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-const PLAIN = ["(48, 7)"].join("\n");
-const SN_PLOT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 250"><title>S–N curve of 46 coupons, log–log</title><line x1="74" y1="40" x2="455" y2="173" stroke="#888" stroke-width="2"/></svg>';
+/** The figure that notebook.html draws, with its own title: 46 coupons and the line of the fit. */
+const SN_PLOT = readFileSync(join(root, "docs/design/mockups/notebook.html"), "utf8")
+  .match(/<svg viewBox="0 0 540 250"[\s\S]*?<\/svg>/)![0]
+  .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="540" height="250" font-family="sans-serif" font-size="11" fill="#444" stroke-width="1" ')
+  .replaceAll('class="grid"', 'stroke="#ddd"').replaceAll('class="frame"', 'stroke="#888"').replaceAll('class="band"', 'fill="#0b665c" fill-opacity="0.12"')
+  .replaceAll('class="fit"', 'stroke="#0b665c" stroke-width="2"').replaceAll('class="pt"', 'fill="none" stroke="#333"').replaceAll(/class="axis(-title)?"/g, "");
+
+/** The notebook of the mockup, from the project folder. */
+export const FIT_PATH = "analysis/fatigue-sn-fit.ipynb";
+
+/** What a run left with its cell (ADR-0043), today at that hour. */
+const record = (hour: number, minute: number, wallSeconds: number, cpuSeconds: number, megabytes: number, entries: object[] = []) => {
+  const at = new Date();
+  at.setHours(hour, minute, 0, 0);
+  return { kinquiria: { run: { wallSeconds, cpuSeconds, peakRssKb: megabytes * 1024, environment: "fatigue-fe", python: "3.12.4", lockfile: "e7f3a91c", at: at.toISOString(), files: { via: "python-audit-hook", entries } } } };
+};
+const read = (path: string) => ({ path, role: "read", bytes: 3174, mtime: "2026-12-18T09:14:02Z" });
+const written = (path: string) => ({ path, role: "written", bytes: 412, mtime: "2026-12-18T09:31:40Z" });
 
 const md = (id: string, text: string) => ({ cell_type: "markdown", id, metadata: {}, source: lines(text) });
 const code = (id: string, count: number | null, text: string, outputs: object[] = [], metadata: object = {}) => ({ cell_type: "code", id, metadata, execution_count: count, source: lines(text), outputs });
@@ -26,42 +45,46 @@ const notebook = (cells: object[]) => ({
 });
 
 const FIT = notebook([
-  md("intro", "# S–N fit, bonded single-lap coupons\n\nBatches B1–B3, load ratio *R* = 0.1, room temperature. Tests that were aborted before any damage was recorded (`cycles = 0`) are left out of the fit and kept in the file.\n"),
+  md("intro", "## S–N fit, bonded single-lap coupons\n\nBatches B1–B3, load ratio *R* = 0.1, room temperature. Tests that were aborted before any damage was recorded (`cycles = 0`) are left out of the fit and kept in the file.\n"),
   code(
     "load",
     1,
     'import pandas as pd\nimport numpy as np\n\ncoupons = pd.read_csv("data/coupons.csv")\nprint(coupons.shape)\ncoupons.head()',
     [
-      { output_type: "stream", name: "stdout", text: lines(`${PLAIN}\n`) },
+      { output_type: "stream", name: "stdout", text: ["(48, 7)\n"] },
       { output_type: "execute_result", execution_count: 1, metadata: {}, data: { "text/plain": lines("   coupon_id batch ..."), "text/html": lines(DATAFRAME) } },
     ],
+    record(11, 2, 0.3, 0.2, 96, [read("data/coupons.csv")]),
   ),
   code(
     "fit",
     2,
-    'valid = coupons[coupons["cycles"] > 0]            # drops the 2 aborted tests\nlogN, logS = np.log10(valid["cycles"]), np.log10(valid["stress_max_mpa"])\nb, logA = np.polyfit(logN, logS, 1)               # Basquin: S = A * N**b\nr2 = np.corrcoef(logN, logS)[0, 1] ** 2\nprint(f"b = {b:.3f}   A = {10**logA:.1f} MPa   R² = {r2:.3f}   n = {len(valid)}")',
+    'valid = coupons[coupons["cycles"] > 0]   # drops the 2 aborted tests\nlogN = np.log10(valid["cycles"])\nlogS = np.log10(valid["stress_max_mpa"])\nb, logA = np.polyfit(logN, logS, 1)      # Basquin: S = A * N**b\nr2 = np.corrcoef(logN, logS)[0, 1] ** 2\nprint(f"b = {b:.3f}  A = {10**logA:.1f} MPa  R² = {r2:.3f}")\nn = np.logspace(3.2, 6.4)\nax = valid.plot.scatter("cycles", "stress_max_mpa", loglog=True)\nax.plot(n, 10**logA * n**b, color="k")',
     [
-      { output_type: "stream", name: "stdout", text: ["b = -0.088   A = 125.9 MPa   R² = 0.883   n = 46\n"] },
+      { output_type: "stream", name: "stdout", text: ["b = -0.088  A = 125.9 MPa  R² = 0.883\n"] },
       { output_type: "display_data", metadata: {}, data: { "image/svg+xml": lines(SN_PLOT), "text/plain": ["S–N curve of 46 coupons, log–log"] } },
     ],
+    record(11, 31, 1.2, 1.1, 212, [written("fit-params.json"), written("residuals.csv"), written("sn-curve.svg")]),
   ),
   code(
     "batches",
     3,
-    'import pandas as pd\n\n# Batch B4 was tested after the fit was frozen. It joins the fit once its file exists.\nBATCHES = ["B1", "B2", "B3", "B4"]\n\nframes = []\nfor batch in BATCHES:\n    path = f"data/coupons_{batch.lower()}.csv"\n    if batch == "B4":\n        print("B4 requested:", path)\n        # the lab export that writes this file has not run yet\n        frames.append(pd.read_csv(path))',
+    '# Batch B4 was tested later. It joins once its file exists.\nBATCHES = ["B1", "B2", "B3", "B4"]\n\nframes = []\nfor batch in BATCHES:\n    path = f"data/coupons_{batch.lower()}.csv"\n    if batch == "B4":\n        print("B4 requested:", path)\n        # the lab export that writes this file has not run yet\n        frames.append(pd.read_csv(path))',
     [
+      { output_type: "stream", name: "stdout", text: ["B4 requested: data/coupons_b4.csv\n"] },
       {
         output_type: "error",
         ename: "FileNotFoundError",
-        evalue: "[Errno 2] No such file or directory: 'data/coupons_b4.csv'",
-        traceback: ["---------------------------------------------------------------------------", "FileNotFoundError                         Traceback (most recent call last)", "Cell In[3], line 12", "FileNotFoundError: [Errno 2] No such file or directory: 'data/coupons_b4.csv'"],
+        evalue: "no such file: 'data/coupons_b4.csv'",
+        traceback: ["FileNotFoundError                         Traceback (most recent call last)", "Cell In[3], line 10", "FileNotFoundError: no such file: 'data/coupons_b4.csv'"],
       },
     ],
+    record(11, 33, 0.4, 0.2, 84, [{ path: "data/coupons_b4.csv", role: "read" }]),
   ),
   code(
     "bootstrap",
     null,
-    "# Bootstrap the 95 % interval of b: 1000 resamples of the 46 valid coupons\nx, y = logN.to_numpy(), logS.to_numpy()\nidx = np.random.default_rng(7).integers(0, len(x), (1000, len(x)))\nslopes = [np.polyfit(x[i], y[i], 1)[0] for i in idx]\nnp.percentile(slopes, [2.5, 97.5]).round(3)",
+    "# 95 % interval of b: 1000 resamples of the 46 valid coupons\nx, y = logN.to_numpy(), logS.to_numpy()\nidx = np.random.default_rng(7).integers(0, len(x), (1000, len(x)))\nslopes = [np.polyfit(x[i], y[i], 1)[0] for i in idx]\nnp.percentile(slopes, [2.5, 97.5]).round(3)",
     [],
     { kinquiria: { origin: "agent" } },
   ),
@@ -82,76 +105,57 @@ export async function seedNotebookParity(app: LibraryApp): Promise<void> {
 }
 
 /**
- * The notebook of notebook-dock.html: two code cells, the second being the one the person edits. The dock's mockup
- * draws no Markdown cell, no failed cell and no agent cell, so the project's notebook holds none either.
+ * What notebook.html shows of a kernel at work: its environment made by the fake pixi, a kernel that holds the variables, and the figure of
+ * cell 2 kept. The server runs the cell and the file stays as it was: outputs are the view's to write.
  */
-export async function seedNotebookDockParity(app: LibraryApp): Promise<void> {
-  const analysis = join(app.fixture.projectDir, "analysis");
-  await rm(join(analysis, "coupons.ipynb"), { force: true });
-  await mkdir(analysis, { recursive: true });
-  const dock = notebook([
-    code("load", 1, 'import pandas as pd\nimport numpy as np\n\ncoupons = pd.read_csv("data/coupons.csv")\ncoupons.head()', []),
-    code(
-      "fit",
-      2,
-      'valid = coupons[coupons["cycles"] > 0]\nlogN = np.log10(valid["cycles"])\nb, logA = np.polyfit(logN, logN, 1)',
-      [{ output_type: "stream", name: "stdout", text: ["b = -0.088   A = 125.9 MPa   R² = 0.883   n = 46\n"] }],
-    ),
-  ]);
-  await writeFile(join(analysis, "fatigue-sn-fit.ipynb"), `${JSON.stringify(dock, null, 1)}\n`);
+export async function startNotebookParity(app: LibraryApp, { keep = true }: { keep?: boolean } = {}): Promise<void> {
+  const path = FIT_PATH;
+  await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
+  if (keep) await app.call("notebook.keepOutput", { path, cellIndex: 2, output: 1 });
+  await app.call("notebook.run", { path, cellId: "fit" });
+  await expect.poll(async () => ((await app.call("notebook.variables", { path })) as { variables: unknown[] }).variables.length, { timeout: 20_000 }).toBeGreaterThan(0);
 }
 
-/**
- * The notebook of notebook-keys.html: a collapsed heading with its two cells, the heading of the S–N fit, a code cell whose output is
- * hidden (`outputs_hidden`) and a Markdown cell. `coupon-cleaning.ipynb` is the other notebook of the side list, as in notebook.html.
- */
-export async function seedNotebookKeysParity(app: LibraryApp): Promise<void> {
+/** Puts one notebook in the place of fatigue-sn-fit.ipynb. */
+const replaceFit = async (app: LibraryApp, cells: object[]) => {
   await seedNotebookParity(app);
-  const keys = notebook([
-    { ...md("prep", "# Data preparation"), metadata: { heading_collapsed: true } },
-    // The cell the agent wrote, not yet run, is under the collapsed heading: the side panel, the rail and the status bar count it.
-    code("p1", null, 'coupons = pd.read_csv("data/coupons.csv")', [], { kinquiria: { origin: "agent" } }),
-    md("p2", "Aborted tests are left out."),
-    md("fit-head", "# S–N fit"),
+  await writeFile(join(app.fixture.projectDir, "analysis", "fatigue-sn-fit.ipynb"), `${JSON.stringify(notebook(cells), null, 1)}\n`);
+};
+
+/** The notebook of notebook-keys.html: a folded heading with its two cells, the heading of the S–N fit, a code cell whose output is hidden and a text cell. */
+export async function seedNotebookKeysParity(app: LibraryApp): Promise<void> {
+  await replaceFit(app, [
+    { ...md("prep", "## Data preparation"), metadata: { heading_collapsed: true } },
+    code("p1", 1, 'coupons = pd.read_csv("data/coupons.csv")', [], record(11, 2, 0.3, 0.2, 96)),
+    md("p2", "Two tests were aborted."),
+    md("fit-head", "## S–N fit"),
     code(
       "fit",
       2,
-      'b, logA = np.polyfit(logN, logS, 1)\nprint(f"b = {b:.3f}   R² = {r2:.3f}")',
-      [{ output_type: "stream", name: "stdout", text: ["b = -0.088   R² = 0.883\n"] }],
-      { jupyter: { outputs_hidden: true } },
+      'b, logA = np.polyfit(logN, logS, 1)\nprint(f"b = {b:.3f}  R² = {r2:.3f}")',
+      [{ output_type: "stream", name: "stdout", text: ["b = -0.088  R² = 0.883\n"] }],
+      { ...record(11, 31, 1.2, 1.1, 212, [written("fit-params.json")]), jupyter: { outputs_hidden: true } },
     ),
     md("side", "The fit leaves out the **aborted** tests."),
   ]);
-  await writeFile(join(app.fixture.projectDir, "analysis", "fatigue-sn-fit.ipynb"), `${JSON.stringify(keys, null, 1)}\n`);
 }
 
-/**
- * The notebook of notebook-run-files.html: three code cells, each with the run it stored (ADR-0043) and the files that run opened:
- * files read and written, none, and a file that was not there with the list cut. `coupon-cleaning.ipynb` is the other notebook of the side list.
- */
-export async function seedNotebookRunFilesParity(app: LibraryApp): Promise<void> {
-  await seedNotebookParity(app);
-  const run = (wallSeconds: number, cpuSeconds: number, files: object, peakRssKb = 98304) => ({
-    kinquiria: { run: { wallSeconds, cpuSeconds, peakRssKb, environment: "fatigue-fe · e7f3a91c", files } },
-  });
-  const via = "python-audit-hook";
-  const files = notebook([
-    md("intro", "# S–N fit, bonded single-lap coupons\n\nBatches B1–B3, load ratio *R* = 0.1, room temperature. Tests that were aborted before any damage was recorded (`cycles = 0`) are left out of the fit and kept in the file.\n"),
-    code(
-      "load",
-      1,
-      'coupons = pd.read_csv("data/coupons.csv")\ncoupons.describe().to_json("fit-params.json")',
-      [{ output_type: "stream", name: "stdout", text: ["(48, 7)"] }],
-      run(0.3, 0.2, { via, entries: [{ path: "data/coupons.csv", role: "read", bytes: 3174, mtime: "2026-12-18T09:14:02Z" }, { path: "fit-params.json", role: "written", bytes: 412, mtime: "2026-12-18T09:31:40Z" }] }),
-    ),
-    code("count", 2, "n = len(coupons)\nprint(n)", [{ output_type: "stream", name: "stdout", text: ["48"] }], run(0.1, 0.1, { via, entries: [] })),
-    code(
-      "batches",
-      3,
-      'for path in sorted(glob("data/*.csv")):\n    frames.append(pd.read_csv(path))\ntry:\n    pd.read_csv("data/coupons_b4.csv")\nexcept FileNotFoundError:\n    print("B4 is not there yet")',
-      [{ output_type: "stream", name: "stdout", text: ["B4 is not there yet"] }],
-      run(0.4, 0.2, { via, dropped: 27, entries: [{ path: "data/coupons.csv", role: "read", bytes: 3174, mtime: "2026-12-18T09:14:02Z" }, { path: "data/coupons_b3.csv", role: "read", bytes: 2867, mtime: "2026-12-17T16:02:11Z" }, { path: "data/coupons_b4.csv", role: "read" }] }, 86016),
-    ),
+/** The notebook of notebook-output.html: a cell that asks, coloured text, a long output, formatted text, a module that is missing and a cell that did not run. */
+export async function seedNotebookOutputParity(app: LibraryApp): Promise<void> {
+  const text = (name: "stdout" | "stderr", value: string) => ({ output_type: "stream", name, text: lines(value) });
+  await replaceFit(app, [
+    code("ask", null, 'name = input("Operator initials: ")\nprint(f"batch logged by {name}")'),
+    code("colour", 4, 'from tqdm import tqdm\nfor size in tqdm([2, 1, 0.5, 0.25]):\n    solve(size)\nprint("[green]B1[/] fitted", "[red]B4[/] file missing")', [
+      text("stdout", "\u001b[32mB1\u001b[0m fitted \u001b[31mB4\u001b[0m file missing\n\u001b[1mfit\u001b[0m   \u001b[34mn = 46\u001b[0m   \u001b[4mR² = 0.883\u001b[0m\n"),
+      text("stderr", "\u001b[1mWarning\u001b[0m  np.find_common_type is deprecated\n"),
+    ], record(11, 50, 8.1, 7.9, 310)),
+    code("long", 5, 'for step in range(40000):\n    print("step", step, "residual", relax())', [text("stdout", Array.from({ length: 40_000 }, (_, step) => `step ${String(step + 1).padStart(4)}   residual ${(0.4 * 0.93 ** (step + 1)).toFixed(4)}\n`).join(""))], record(11, 51, 31, 30, 120)),
+    code("rich", 6, 'from IPython.display import Markdown\ndisplay(Markdown("**Basquin:** $S = A\\\\,N^b$ with *b* = -0.088"))\nfig.show()', [
+      { output_type: "display_data", metadata: {}, data: { "text/markdown": ["**Basquin:** $S = A\\,N^b$ with *b* = -0.088"], "text/plain": ["<IPython.core.display.Markdown object>"] } },
+    ], record(11, 52, 0.3, 0.2, 131)),
+    code("missing", 7, 'import meshio\nmesh = meshio.read("data/scarf.msh")', [
+      { output_type: "error", ename: "ModuleNotFoundError", evalue: "No module named 'meshio'", traceback: ["ModuleNotFoundError                       Traceback (most recent call last)", "Cell In[7], line 1", "ModuleNotFoundError: No module named 'meshio'"] },
+    ], record(11, 53, 0.1, 0.1, 131)),
+    code("last", null, "solve(0.125)"),
   ]);
-  await writeFile(join(app.fixture.projectDir, "analysis", "fatigue-sn-fit.ipynb"), `${JSON.stringify(files, null, 1)}\n`);
 }

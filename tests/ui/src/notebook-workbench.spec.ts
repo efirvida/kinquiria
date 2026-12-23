@@ -1,7 +1,9 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { fakeKernel, openApp, test, watch } from "./library-app.ts";
+import { dock } from "./analysis-parity.ts";
+import { cellMenu, choose } from "./notebook-cells.ts";
 import { seedNotebookParity } from "./notebook-parity.ts";
 import { layoutPath, layoutRelative } from "@kinquiria/workbench-server";
 
@@ -39,7 +41,7 @@ const kernel = {
   },
 };
 
-const CELL = /^(Code|Markdown|Raw) cell/;
+const CELL = /^(Code|Text|Plain text) cell/;
 const cell = (page: Page, n: number) => page.getByRole("region", { name: CELL }).nth(n - 1);
 
 test.describe("working in a notebook", () => {
@@ -51,7 +53,7 @@ test.describe("working in a notebook", () => {
     // From the cell itself, without opening its editor.
     await cell(page, 2).focus();
     await page.keyboard.press("Control+Enter");
-    await expect(cell(page, 2).getByRole("status").filter({ hasText: "Succeeded" })).toBeVisible();
+    await expect(cell(page, 2).getByLabel("Output of cell 2")).toContainText("reading coupons");
     await expect(cell(page, 2)).toBeFocused();
     // From inside the editor, and on to the next cell.
     await cell(page, 2).focus();
@@ -65,17 +67,6 @@ test.describe("working in a notebook", () => {
     await page.keyboard.press("Shift+Enter");
     await expect(page.getByRole("region", { name: CELL })).toHaveCount(4);
     await expect(cell(page, 4).getByRole("textbox", { name: "Python source" })).toBeFocused();
-  });
-
-  test("a code cell shows its line numbers, read and edited", async ({ page, app }) => {
-    await openApp(page, app, "#/notebook");
-    const source = cell(page, 3);
-    await expect(source.locator("pre.src .ln")).toHaveText(["1", "2", "3"].slice(0, await source.locator("pre.src .line").count()));
-    await source.focus();
-    await page.keyboard.press("Enter");
-    await expect(source.locator(".line-numbers").first()).toHaveText("1");
-    // The numbers are the editor's, not text to copy.
-    await expect(source.locator("pre.src")).toHaveCount(0);
   });
 
   test("the editor offers the kernel's names as the person types, and Tab takes one", async ({ page, app }) => {
@@ -96,29 +87,34 @@ test.describe("working in a notebook", () => {
     await expect(cell(page, 2)).toBeFocused();
   });
 
-  test("the dock lists the kernel's variables, looks at one, and keeps the Agent, Review and Claim tabs", async ({ page, app }) => {
+  test("the dock lists the kernel's variables, finds one, looks at it, and has the agent beside it", async ({ page, app }) => {
     const seen = await watch(page, app.origin);
     await openApp(page, app, "#/notebook");
     const tabs = page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab");
-    await expect(tabs).toHaveText(["Variables", "Agent", "Review", "Claim"]);
-    await expect(page.getByRole("tab", { name: "Variables" })).toHaveAttribute("aria-selected", "true");
-    const table = page.getByRole("table", { name: "Variables in the kernel" });
+    await expect(tabs).toHaveText([/^Agent/, "Results"]);
+    await expect(dock(page).getByRole("tab", { name: "Results" })).toHaveAttribute("aria-selected", "true");
+    const table = dock(page).getByRole("table", { name: "Variables" });
     await expect(table.locator("tbody tr")).toHaveCount(3);
     await expect(table.getByRole("row", { name: /coupons DataFrame 48 × 7/ })).toBeVisible();
-    await expect(table.getByRole("row", { name: /b float64 -0\.0878 8 B/ })).toBeVisible();
-    // The search narrows the list.
-    await page.getByRole("searchbox", { name: "Search variables" }).fill("lab");
+    // The search opens with its button and narrows the list; without a match it says so.
+    const find = dock(page).getByRole("button", { name: "Search variables" });
+    await find.click();
+    const box = dock(page).getByRole("searchbox", { name: "Search variables" });
+    await expect(box).toBeFocused();
+    await box.fill("lab");
     await expect(table.locator("tbody tr")).toHaveCount(1);
-    await page.getByRole("searchbox", { name: "Search variables" }).fill("");
+    await box.fill("zzz");
+    await expect(dock(page).getByText("No variable matches “zzz”.")).toBeVisible();
+    await find.click();
+    await expect(table.locator("tbody tr")).toHaveCount(3);
     // A look at one: the first rows of a frame, or the text of a value.
     await table.getByRole("row", { name: /coupons/ }).click();
     const look = page.getByRole("table", { name: "First rows of coupons" });
     await expect(look.getByRole("columnheader", { name: "coupon_id" })).toBeVisible();
     await expect(look.getByRole("cell", { name: "BJ-B1-01" })).toBeVisible();
-    await table.getByRole("row", { name: /label/ }).click();
-    await expect(page.getByRole("heading", { name: "label" })).toBeVisible();
-    await tabs.filter({ hasText: "Review" }).click();
-    await expect(page.getByRole("tabpanel", { name: "Review" })).toContainText("not yet available");
+    await table.getByRole("row", { name: /label/ }).focus();
+    await page.keyboard.press("Enter");
+    await expect(dock(page).getByRole("heading", { name: "label" })).toBeVisible();
     expect(seen.errors, "console and uncaught errors").toEqual([]);
   });
 });
@@ -129,7 +125,7 @@ test.describe("making notes and keeping outputs", () => {
   async function open(page: Page, app: Parameters<typeof openApp>[1]) {
     await seedNotebookParity(app);
     await openApp(page, app, "#/notebook");
-    await page.getByRole("tree", { name: "Notebooks", exact: true }).getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
+    await page.getByRole("list", { name: "Notebooks", exact: true }).getByRole("link", { name: /^fatigue-sn-fit/ }).click();
     await expect(page.getByRole("region", { name: CELL })).toHaveCount(5);
   }
   const project = (app: { fixture: { projectDir: string } }, path: string) => join(app.fixture.projectDir, path);
@@ -137,113 +133,104 @@ test.describe("making notes and keeping outputs", () => {
   test("a note from a cell is a Markdown file that names the notebook, the cell and the run, with the code", async ({ page, app }) => {
     await open(page, app);
     await cell(page, 3).focus();
-    await cell(page, 3).getByRole("button", { name: "Make a note from this cell" }).click();
-    const dialog = page.getByRole("group", { name: "Make a note from this cell" });
+    await cellMenu(page, 3, "Make a note…");
+    const dialog = page.getByRole("dialog", { name: "New note" });
+    await expect(dialog).toContainText("About cell 3, run at ");
     await expect(dialog.getByLabel("Title")).toHaveValue("fatigue-sn-fit, cell 3");
-    await expect(dialog.locator("code")).toHaveText("notes/fatigue-sn-fit-cell-3.md");
     await dialog.getByLabel("Title").fill("Basquin fit");
-    await dialog.getByLabel("Note").fill("b = −0.088.");
+    await dialog.getByLabel("Note", { exact: true }).fill("b = −0.088.");
     await dialog.getByPlaceholder("Add a tag").fill("fatigue");
     await page.keyboard.press("Enter");
     await expect(dialog.getByText("fatigue", { exact: true })).toBeVisible();
     await dialog.getByRole("button", { name: "Create note" }).click();
-    // The mockup's line: the title as a link, where it lives, its file, and Open note.
-    const saved = page.getByRole("status").filter({ hasText: "Created Basquin fit in Notes" });
-    await expect(saved).toContainText(`, ${layoutRelative("notes", "basquin-fit.md")}.`);
-    await expect(saved.getByRole("link", { name: "Basquin fit" })).toBeVisible();
-    await expect(saved.getByRole("link", { name: "Open note" })).toBeVisible();
+    // The line under the cell: the title is a link to it in Notes.
+    const saved = cell(page, 3).getByRole("status").filter({ hasText: "Note created: Basquin fit" });
+    await expect(saved.getByRole("link", { name: "Basquin fit" })).toHaveAttribute("href", "#/map");
     expect(existsSync(project(app, "notes")), "no notes folder at the project's root").toBe(false);
     const text = readFileSync(project(app, layoutRelative("notes", "basquin-fit.md")), "utf8");
     expect(text).toMatch(/^---\nid: R-[0-9a-f]{8}\ntype: cell\ntitle: "Basquin fit"\ntags: \["fatigue"\]\n/);
     expect(text).toContain('anchor: {"cell":"fit","notebook":"analysis/fatigue-sn-fit.ipynb","run":2}');
     expect(text).toContain("b = −0.088.");
-    expect(text).toContain("```python\nvalid = coupons[");
+    expect(text).toContain("```python\n");
   });
 
-  test("a free note has no anchor, and Cancel makes nothing", async ({ page, app }) => {
+  test("Cancel makes no note", async ({ page, app }) => {
     await open(page, app);
     await cell(page, 3).focus();
-    await cell(page, 3).getByRole("button", { name: "Make a note from this cell" }).click();
-    await page.getByRole("group", { name: "Make a note from this cell" }).getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByRole("group", { name: "Make a note from this cell" })).toHaveCount(0);
-    await cell(page, 3).getByRole("button", { name: "Make a note from this cell" }).click();
-    const dialog = page.getByRole("group", { name: "Make a note from this cell" });
-    await dialog.getByRole("combobox", { name: "Where it lives" }).selectOption("free");
-    await dialog.getByLabel("Title").fill("A free thought");
-    await dialog.getByRole("button", { name: "Create note" }).click();
-    await expect(page.getByRole("status").filter({ hasText: layoutRelative("notes", "a-free-thought.md") })).toBeVisible();
-    expect(readFileSync(project(app, layoutRelative("notes", "a-free-thought.md")), "utf8")).toMatch(/\ntype: note\n[\s\S]*\nanchor: \{\}\n/);
+    await cellMenu(page, 3, "Make a note…");
+    await page.getByRole("dialog", { name: "New note" }).getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(cell(page, 3).getByRole("status").filter({ hasText: "Note created" })).toHaveCount(0);
   });
 
-  test("a figure is kept as a file with its hash, shows where it came from, and a note embeds it where it is", async ({ page, app }) => {
+  test("a figure is kept as a file with its hash, and a note of it embeds the file where it is", async ({ page, app }) => {
     await open(page, app);
-    const figure = cell(page, 3);
-    const captured = figure.getByRole("group", { name: "Outputs captured with this run" });
-    const keep = captured.getByRole("button", { name: /^Keep as artifact: fatigue-sn-fit-cell-3-output-2\.svg$/ });
-    await expect(keep).toBeEnabled();
-    await expect(captured.locator(".captured-hash").first()).toHaveText(/^[0-9a-f]{8}$/);
-    await keep.click();
-    const kept = figure.getByRole("group", { name: "Kept as artifact: fatigue-sn-fit-cell-3-output-2.svg" });
-    await expect(kept).toBeVisible();
-    await expect(figure.getByRole("status").filter({ hasText: "Kept fatigue-sn-fit-cell-3-output-2.svg as an artifact." })).toBeVisible();
-    await expect(kept.locator(".captured-hash")).toHaveText(/^[0-9a-f]{8}$/);
+    // The actions of an output show on the selected cell, and under the pointer.
+    await cell(page, 3).focus();
+    const actions = cell(page, 3).getByRole("group", { name: "Actions for this figure" });
+    await actions.getByRole("button", { name: "Keep" }).click();
+    await expect(actions.getByRole("status")).toHaveText("Kept");
+    await expect(actions.getByRole("button", { name: "Keep" })).toHaveCount(0);
     // The file is in the project, next to a sidecar that says what it is and where it came from.
-    expect(existsSync(project(app, "artifacts/fatigue-sn-fit-cell-3-output-2.svg"))).toBe(true);
-    const sidecar = JSON.parse(readFileSync(layoutPath(app.fixture.projectDir, "keptOutputRecords", "fatigue-sn-fit-cell-3-output-2.svg.artifact.json"), "utf8"));
+    const file = "fatigue-sn-fit-cell-3-output-2.svg";
+    expect(existsSync(project(app, `artifacts/${file}`))).toBe(true);
+    const sidecar = JSON.parse(readFileSync(layoutPath(app.fixture.projectDir, "keptOutputRecords", `${file}.artifact.json`), "utf8"));
     expect(sidecar).toMatchObject({ kind: "figure", mime: "image/svg+xml", source: { notebook: "analysis/fatigue-sn-fit.ipynb", cellId: "fit", output: 1 } });
     expect(sidecar.hash).toMatch(/^sha256:[0-9a-f]{64}$/);
-    // It is no longer offered, and a note from the figure embeds the kept file.
-    await expect(keep).toHaveCount(0);
-    await figure.getByRole("button", { name: "Make a note from this figure" }).click();
-    await page.getByRole("group", { name: "Make a note from this figure" }).getByRole("button", { name: "Create note" }).click();
+    await actions.getByRole("button", { name: "Make a note" }).click();
+    const dialog = page.getByRole("dialog", { name: "New note" });
+    await expect(dialog).toContainText("The figure is kept with it.");
+    await dialog.getByLabel("Title").fill("S–N figure");
+    await dialog.getByRole("button", { name: "Create note" }).click();
     // The line sits under the figure it was made from, inside its output.
-    await expect(figure.getByRole("group", { name: /^Output of cell/ }).getByRole("status").filter({ hasText: layoutRelative("notes", "fatigue-sn-fit-cell-3-figure.md") })).toBeVisible();
-    const note = readFileSync(project(app, layoutRelative("notes", "fatigue-sn-fit-cell-3-figure.md")), "utf8");
+    await expect(cell(page, 3).getByLabel("Output of cell 3").getByRole("status").filter({ hasText: "Note created: S–N figure" })).toBeVisible();
+    const note = readFileSync(project(app, layoutRelative("notes", "s-n-figure.md")), "utf8");
     expect(note).toContain("type: figure");
-    expect(note).toContain('"artifact":"artifacts/fatigue-sn-fit-cell-3-output-2.svg"');
-    expect(note).toContain(`![fatigue-sn-fit, cell 3 figure](${posix.relative(layoutRelative("notes"), layoutRelative("keptOutputs", "fatigue-sn-fit-cell-3-output-2.svg"))})`);
+    expect(note).toContain(`"artifact":"artifacts/${file}"`);
+    expect(note).toContain(`(${posix.relative(layoutRelative("notes"), layoutRelative("keptOutputs", file))})`);
   });
 
-  test("a reference is made from a kept figure only, with its source, and lives in Notes (ADR-0063)", async ({ page, app }) => {
+  test("a figure that changed since it was kept says so, and the new one can be kept too", async ({ page, app }) => {
     await open(page, app);
-    const figure = cell(page, 3);
-    const make = figure.getByRole("button", { name: "Make a reference from this figure" });
-    // Not kept yet: drawn, and says why.
-    await expect(make).toHaveAttribute("aria-disabled", "true");
-    await expect(make).toHaveAttribute("title", /needs the output kept as an artifact first/);
-    await figure.getByRole("button", { name: /^Keep as artifact: fatigue-sn-fit-cell-3-output-2\.svg$/ }).click();
-    await expect(make).not.toHaveAttribute("aria-disabled", "true");
-    // Cancel makes nothing.
-    await make.click();
-    const dialog = page.getByRole("group", { name: "Make a reference from this figure" });
+    await cell(page, 3).focus();
+    const output = cell(page, 3).getByLabel("Output of cell 3");
+    await output.getByRole("button", { name: "Keep", exact: true }).click();
+    await expect(output.getByText("Kept", { exact: true })).toBeVisible();
+    // Another figure in its place, from another run.
+    const path = project(app, "analysis/fatigue-sn-fit.ipynb");
+    const text = readFileSync(path, "utf8");
+    writeFileSync(path, text.replace(/<svg /, '<svg data-other=\\"1\\" '));
+    await expect(output.getByText("The output changed since you kept it.")).toBeVisible({ timeout: 10_000 });
+    await output.getByRole("button", { name: "Keep this one too" }).click();
+    await expect(output.getByText("The output changed since you kept it.")).toHaveCount(0);
+  });
+
+  test("a reference is made from the menu of a figure, with the kept file as its source (ADR-0063)", async ({ page, app }) => {
+    await open(page, app);
+    await cell(page, 3).locator(".plot").click({ button: "right" });
+    await choose(page, "Make a reference…");
+    const dialog = page.getByRole("dialog", { name: "Make a reference from this figure" });
     await expect(dialog).toContainText("becomes a reference in Notes");
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(dialog).toHaveCount(0);
-    await make.click();
-    await expect(dialog.getByLabel("Source")).toHaveValue(/^fatigue-sn-fit-cell-3-output-2\.svg · .*[0-9a-f]{8}$/);
-    await expect(dialog.getByLabel("Source")).toHaveAttribute("readonly", "");
     await dialog.getByLabel("Title").fill("S–N curve of the coupons");
     await dialog.getByRole("button", { name: "Create reference" }).click();
-    const saved = page.getByRole("status").filter({ hasText: "Created S–N curve of the coupons in Notes" });
-    await expect(saved).toBeVisible();
-    await expect(saved.getByRole("link", { name: "Open reference" })).toBeVisible();
-    // A note with no words of the person's, anchored on the kept file: a figure reference.
+    await expect(page.getByRole("status").filter({ hasText: "Reference created: S–N curve of the coupons" })).toBeVisible();
     const text = readFileSync(project(app, layoutRelative("notes", "s-n-curve-of-the-coupons.md")), "utf8");
     expect(text).toMatch(/^---\nid: R-[0-9a-f]{8}\ntype: figure\ntitle: "S–N curve of the coupons"\n/);
     expect(text).toContain('"artifact":"artifacts/fatigue-sn-fit-cell-3-output-2.svg"');
     expect(text).toMatch(/"hash":"sha256:[0-9a-f]{64}"/);
   });
 
-  test("an unsaved notebook cannot keep an output, and says why", async ({ page, app }) => {
+  test("keeping from a notebook with changes saves it first", async ({ page, app }) => {
     await open(page, app);
     await cell(page, 2).focus();
     await page.keyboard.press("Enter");
     await expect(cell(page, 2).getByRole("textbox", { name: "Python source" })).toBeFocused();
     await page.keyboard.type("x = 1");
-    const keep = cell(page, 3).getByRole("button", { name: /^Keep as artifact:/ });
-    await expect(keep).toHaveAttribute("aria-disabled", "true");
-    await expect(keep).toHaveAttribute("title", /save the notebook first/);
-    await page.keyboard.press("Control+s");
-    await expect(cell(page, 3).getByRole("button", { name: /^Keep as artifact:/ })).toHaveAttribute("title", /^Keep /);
+    await expect(page.locator(".mod-dot")).toHaveCount(1);
+    await cell(page, 3).focus();
+    const actions = cell(page, 3).getByRole("group", { name: "Actions for this figure" });
+    await actions.getByRole("button", { name: "Keep" }).click();
+    await expect(actions.getByRole("status")).toHaveText("Kept");
+    await expect(page.locator(".mod-dot")).toHaveCount(0);
   });
 });

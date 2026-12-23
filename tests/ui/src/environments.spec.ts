@@ -1,264 +1,261 @@
 import { AxeBuilder } from "@axe-core/playwright";
+import { rmSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { openApp, test, watch } from "./library-app.ts";
+import { type LibraryApp, openApp, test, watch } from "./library-app.ts";
+import { toolbar } from "./notebook-cells.ts";
 
 /**
- * The environments notebooks run in (ADR-0048, ADR-0050): a notebook with none offers to create one
- * (notebook-first-use.html), and the Environments screen (environments.html) lists what pixi made. A pixi that
- * needs no network stands in for the real one; the real one was driven by hand over a copy of p1.
+ * The environments notebooks run in (ADR-0048, ADR-0050, ADR-0061): a project with none offers to create one (notebook-first-use.html), and
+ * the Environments page (environments.html) lists what pixi made and adds packages to it. A pixi that needs no network stands in for the
+ * real one.
  */
-const proposal = (page: Page) => page.getByRole("group", { name: "Create an environment to run this notebook?" });
-const kernelCard = (page: Page) => page.getByRole("region", { name: "Kernel" });
-const bar = (page: Page) => page.getByRole("contentinfo");
+const first = (page: Page) => page.getByRole("group", { name: "Create an environment to run code" });
+const packages = (page: Page) => page.getByRole("table", { name: "Installed packages" }).locator("tbody tr");
+type Env = { name: string; requested: string[]; lockDigest: string; ready: boolean };
+const status = async (app: LibraryApp) => (await app.call("environments.status", {})) as { default?: string; environments: Env[]; creating?: unknown };
+const more = async (page: Page, row: string) => {
+  await page.getByRole("main").getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: row }).click();
+};
 
-test.describe("a notebook with no environment", () => {
+test.describe("a project with no environment", () => {
   test.use({ environments: true });
 
-  test("offers to create one instead of showing cells that cannot run", async ({ page, app }) => {
+  test("offers to create one before it shows cells that cannot run", async ({ page, app }) => {
     const seen = await watch(page, app.origin);
     await openApp(page, app, "#/notebook");
     await expect(page.getByRole("main", { name: "Create an environment" })).toBeVisible();
-    await expect(proposal(page).getByText("This notebook has no environment yet.", { exact: false })).toBeVisible();
-    // The kernel card says what is missing; the notebook's controls are drawn and say why they do not act.
-    await expect(kernelCard(page)).toContainText("No environment");
-    await expect(kernelCard(page)).toContainText("None yet");
-    await expect(kernelCard(page)).toContainText("Created with the environment");
-    await expect(kernelCard(page)).toContainText("Environment only, no OS sandbox");
-    for (const name of ["Interrupt", "Restart"]) {
-      const button = kernelCard(page).getByRole("button", { name });
-      await expect(button).toBeDisabled();
-      await expect(button).toHaveAttribute("title", "No environment: create one first");
-    }
-    await expect(bar(page)).toContainText("no environment");
-    await expect(bar(page)).toContainText("Python not available");
-    await expect(bar(page)).toContainText("Environment only");
-    // The proposal: the kernel's package is required, the others are the person's; nothing is downloaded yet.
-    const kernel = proposal(page).getByRole("checkbox", { name: /ipykernel/ });
+    await expect(first(page)).toContainText("This project has none yet. Nothing is downloaded until you press Create.");
+    // The kernel's package is required, the others are the person's.
+    const kernel = first(page).getByRole("checkbox", { name: /ipykernel/ });
     await expect(kernel).toBeChecked();
     await expect(kernel).toBeDisabled();
-    for (const name of ["python", "pandas", "matplotlib"]) await expect(proposal(page).getByRole("checkbox", { name: new RegExp(`^${name}`) })).toBeChecked();
-    for (const name of ["numpy", "scipy"]) await expect(proposal(page).getByRole("checkbox", { name: new RegExp(`^${name}`) })).not.toBeChecked();
-    await expect(proposal(page).getByRole("searchbox", { name: "Add a package from conda-forge" })).toBeDisabled();
-    await expect(proposal(page).getByRole("checkbox", { name: /default environment/ })).toBeChecked();
+    for (const name of ["python", "pandas", "matplotlib"]) await expect(first(page).getByRole("checkbox", { name: new RegExp(`^${name}`) })).toBeChecked();
+    for (const name of ["numpy", "scipy"]) await expect(first(page).getByRole("checkbox", { name: new RegExp(`^${name}`) })).not.toBeChecked();
+    await expect(first(page).getByRole("checkbox", { name: /by default/ })).toBeChecked();
     expect(seen.errors, "console and uncaught errors").toEqual([]);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => v.id)).toEqual([]);
   });
 
-  test("creates the one the person chose, runs through the notebook and says so everywhere", async ({ page, app }) => {
+  test("creates the one the person chose and the notebook runs in it", async ({ page, app }) => {
     await openApp(page, app, "#/notebook");
-    await proposal(page).getByLabel("Environment name").fill("fatigue-fe");
-    await proposal(page).getByRole("checkbox", { name: /^pandas/ }).uncheck();
-    await proposal(page).getByRole("checkbox", { name: /^scipy/ }).check();
-    await proposal(page).getByRole("button", { name: "Create environment" }).click();
-    // The proposal gives way to the notebook; the Kernel card now names the environment, its Python and its lock.
+    await first(page).getByLabel("Name").fill("fatigue-fe");
+    await first(page).getByRole("checkbox", { name: /^pandas/ }).uncheck();
+    await first(page).getByRole("checkbox", { name: /^scipy/ }).check();
+    // A package that is not in the list is looked for and added to it.
+    await first(page).getByRole("combobox", { name: "Add a package" }).fill("meshio");
+    await page.keyboard.press("Enter");
+    await expect(first(page).getByRole("checkbox", { name: "meshio" })).toBeChecked();
+    await first(page).getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByRole("main", { name: /^Notebook / })).toBeVisible();
-    await expect(kernelCard(page)).toContainText("fatigue-fe");
-    await expect(kernelCard(page)).toContainText("3.12.4");
-    await expect(kernelCard(page).locator("dd.mono")).toHaveText(/^[0-9a-f]{8}$/);
-    await expect(bar(page)).toContainText(/env fatigue-fe [0-9a-f]{8}/);
-    await expect(bar(page)).toContainText("Python 3.12.4");
-    // What was asked reached pixi: the kernel's package, then the person's choices.
-    const status = (await app.call("environments.status", {})) as { default?: string; environments: { name: string; requested: string[] }[] };
-    expect(status.default).toBe("fatigue-fe");
-    expect(status.environments[0]?.requested).toEqual(["ipykernel", "python", "matplotlib", "scipy"]);
+    await expect(toolbar(page)).toContainText("fatigue-fe · idle");
+    const made = await status(app);
+    expect(made.default).toBe("fatigue-fe");
+    expect(made.environments[0]?.requested).toEqual(["ipykernel", "python=3.12", "matplotlib", "scipy", "meshio"]);
     // A reload still has it: it is on disk, and the project's default is a file of the project.
     await page.reload();
     await openApp(page, app, "#/notebook");
-    await expect(kernelCard(page)).toContainText("fatigue-fe");
+    await expect(toolbar(page)).toContainText("fatigue-fe");
   });
 
-  test("says what pixi said when it cannot make the environment, and makes nothing", async ({ page, app }) => {
+  test("Not now leaves it: the notebook opens, says that cells cannot run and offers it again", async ({ page, app }) => {
     await openApp(page, app, "#/notebook");
-    await proposal(page).getByRole("button", { name: "Create environment" }).click();
+    await first(page).getByRole("button", { name: "Not now" }).click();
     await expect(page.getByRole("main", { name: /^Notebook / })).toBeVisible();
+    await expect(toolbar(page)).toContainText("no environment");
+    await expect(toolbar(page).getByRole("button", { name: "Run all" })).toBeDisabled();
+    const notice = page.getByRole("region", { name: "About this notebook" });
+    await expect(notice).toContainText("You can read and write, but cells cannot run yet.");
+    await page.getByRole("region", { name: /^Code cell/ }).first().getByRole("button", { name: "Run cell" }).click();
+    await expect(page.getByRole("region", { name: /^Code cell/ }).first().getByRole("status")).toContainText("This cell did not run");
+    await notice.getByRole("link", { name: "Create an environment…" }).click();
+    await expect(first(page)).toBeVisible();
   });
 
-  test("is left alone by Not now: the notebook shows, and a run says there is no environment", async ({ page, app }) => {
+  test("the Environments page has the form when there is none", async ({ page, app }) => {
+    await openApp(page, app, "#/environments");
+    await expect(page.getByRole("complementary", { name: "Environments side panel" })).toContainText("There is no environment yet.");
+    await expect(page.getByRole("group", { name: "New environment" }).getByRole("button", { name: "Create", exact: true })).toBeEnabled();
+  });
+
+  test("without pixi it says so and Create waits; once pixi is there, the form is ready", async ({ page, app }) => {
+    rmSync(app.pixiPath);
     await openApp(page, app, "#/notebook");
-    await proposal(page).getByRole("button", { name: "Not now" }).click();
-    await expect(page.getByRole("main", { name: /^Notebook / })).toBeVisible();
-    await expect(page.getByRole("toolbar", { name: "Notebook actions" })).toContainText("no environment");
-    await page.getByRole("region", { name: /^Code cell/ }).first().getByRole("button", { name: "Run cell" }).first().click();
-    await expect(page.getByRole("region", { name: /^Code cell/ }).first().getByRole("status")).toContainText("No kernel");
+    await expect(first(page).getByRole("alert")).toContainText("pixi");
+    await expect(first(page).getByRole("button", { name: "Create", exact: true })).toBeDisabled();
   });
 });
 
 test.describe("a failing install", () => {
   test.use({ environments: { failAdd: "error: no match for `nosuchpackage`" } });
 
-  test("says why, stays on the proposal and leaves nothing behind", async ({ page, app }) => {
+  test("says why, keeps what was chosen and leaves nothing behind", async ({ page, app }) => {
     await openApp(page, app, "#/notebook");
-    await proposal(page).getByRole("button", { name: "Create environment" }).click();
-    await expect(proposal(page).getByRole("alert")).toContainText("no match for `nosuchpackage`");
-    await expect(proposal(page).getByRole("button", { name: "Create environment" })).toBeEnabled();
-    const status = (await app.call("environments.status", {})) as { environments: unknown[]; default?: string };
-    expect(status.environments).toEqual([]);
-    expect(status.default).toBeUndefined();
+    await first(page).getByRole("checkbox", { name: /^scipy/ }).check();
+    await first(page).getByRole("button", { name: "Create", exact: true }).click();
+    await expect(first(page).getByRole("alert")).toContainText("The environment was not made");
+    await expect(first(page).getByRole("alert")).toContainText("no match for `nosuchpackage`");
+    await expect(first(page).getByRole("checkbox", { name: /^scipy/ })).toBeChecked();
+    await expect(first(page).getByRole("button", { name: "Create", exact: true })).toBeEnabled();
+    const left = await status(app);
+    expect(left.environments).toEqual([]);
+    expect(left.default).toBeUndefined();
   });
 });
 
-test.describe("the Environments screen", () => {
+test.describe("while an environment is made", () => {
+  test.use({ environments: { delayMs: 60_000 } });
+
+  test("the page says what pixi does, wherever the person looks, and Cancel leaves nothing", async ({ page, app }) => {
+    await openApp(page, app, "#/notebook");
+    await first(page).getByLabel("Name").fill("slow");
+    await first(page).getByRole("button", { name: "Create", exact: true }).click();
+    const making = page.getByRole("group", { name: "Creating slow" });
+    await expect(making).toContainText("You can go on working.");
+    await openApp(page, app, "#/environments");
+    await expect(making).toBeVisible();
+    await making.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("group", { name: "New environment" })).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect.poll(async () => (await status(app)).environments).toEqual([]);
+  });
+});
+
+test.describe("the Environments page", () => {
   test.use({ environments: true });
 
-  test("lists what was made, its packages and the controls that have no method yet", async ({ page, app }) => {
-    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
+  test("lists what was made, its packages and its details", async ({ page, app }) => {
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
+    const seen = await watch(page, app.origin);
     await openApp(page, app, "#/environments");
-    const list = page.getByRole("listbox", { name: "Environments" });
-    await expect(list.getByRole("option", { name: /fatigue-fe/ })).toHaveAttribute("aria-selected", "true");
-    await expect(list).toContainText("Python 3.12.4 · default");
+    const option = page.getByRole("listbox", { name: "Environments" }).getByRole("option", { name: /fatigue-fe/ });
+    await expect(option).toHaveAttribute("aria-selected", "true");
+    await expect(option).toContainText("Python 3.12");
+    await expect(option).toContainText("default");
     const main = page.getByRole("main", { name: "Environment fatigue-fe" });
     await expect(main.getByRole("heading", { level: 1, name: "fatigue-fe" })).toBeVisible();
-    await expect(main.getByText(/^locked/)).toBeVisible();
-    await expect(main.getByRole("tab", { name: /^Packages/ })).toContainText("15");
-    // Ten at first, then all; the search and the channel filter narrow what is listed.
-    const rows = page.locator("#pkg-body tr");
-    await expect(rows).toHaveCount(10);
-    await expect(page.locator("#pkg-count")).toHaveText("Showing 10 of 15");
-    await main.getByRole("button", { name: /Show all 15 packages/ }).click();
-    await expect(rows).toHaveCount(15);
+    await expect(main).toContainText("15 packages");
+    // Ten at first, then all; the search narrows what is listed.
+    await expect(packages(page)).toHaveCount(10);
+    await main.getByRole("button", { name: "Show all 15" }).click();
+    await expect(packages(page)).toHaveCount(15);
+    await expect(packages(page).filter({ hasText: "pyvista" })).toContainText("PyPI");
     await main.getByRole("searchbox", { name: "Search packages" }).fill("numpy");
-    await expect(rows).toHaveCount(1);
-    await main.getByRole("searchbox", { name: "Search packages" }).fill("");
-    await main.getByRole("group", { name: "Channel" }).getByRole("button", { name: "pypi" }).click();
-    await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toContainText("pyvista");
-    await expect(rows.first()).toContainText("pypi");
-    // What no method serves yet is drawn and says why.
-    const control = page.getByRole("button", { name: "Check for updates" });
-    await expect(control).toHaveAttribute("aria-disabled", "true");
-    await expect(control).toHaveAttribute("title", /not yet available/);
-    // Adding a package is built: its button is live and puts the cursor in the search.
-    await expect(main.getByRole("button", { name: "Add package…" })).toBeEnabled();
-    await main.getByRole("button", { name: "Add package…" }).click();
-    await expect(main.getByRole("searchbox", { name: "Search packages" })).toBeFocused();
-    await expect(bar(page)).toContainText(/fatigue-fe [0-9a-f]{8}/);
-    await expect(bar(page)).toContainText("env install idle");
+    await expect(packages(page)).toHaveCount(1);
+    await main.getByRole("searchbox", { name: "Search packages" }).fill("no-such-name-anywhere");
+    await expect(main.getByRole("status")).toHaveText("No package has this name, here or on the network.");
+    // The details, by the keyboard: what was asked for and every version are the files' own text.
+    await main.getByRole("tab", { name: "Packages" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(main.getByRole("tab", { name: "Details" })).toBeFocused();
+    await expect(main).toContainText("Ready. Every version is written down, so it can be made again.");
+    await expect(main).toContainText("pixi, from conda-forge (14) and PyPI (1)");
+    await main.getByText("What was asked for", { exact: true }).click();
+    await expect(main.getByLabel("pixi.toml")).toContainText('python = "*"');
+    await main.getByText("Every version", { exact: true }).click();
+    await expect(main.getByLabel("pixi.lock")).toContainText("pyvista");
+    expect(seen.errors, "console and uncaught errors").toEqual([]);
   });
 
-  test("makes a second environment from the form and chooses the default among several", async ({ page, app }) => {
-    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
+  test("makes a second environment and chooses the default among several", async ({ page, app }) => {
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
     await openApp(page, app, "#/environments");
-    const main = page.getByRole("main", { name: "Environment fatigue-fe" });
-    // The only environment is the default: the button is there and says so.
-    await expect(main.getByText("Default", { exact: true })).toBeVisible();
-    await expect(main.getByRole("button", { name: "Make default" })).toBeDisabled();
-    await page.getByRole("button", { name: "New environment" }).click();
-    const form = page.getByRole("group", { name: "Create a new environment?" });
-    await expect(page.getByRole("listbox", { name: "Environments" }).getByRole("option", { selected: true })).toContainText("New, not created");
-    await expect(form.getByLabel("Environment name")).toHaveValue("fatigue-fe-2");
-    await expect(form.getByRole("checkbox", { name: /default environment/ })).not.toBeChecked();
-    await form.getByLabel("Environment name").fill("stats");
-    await form.getByRole("button", { name: "Create environment" }).click();
+    // The only environment is the default: the row of the menu is there and says so.
+    await page.getByRole("main").getByRole("button", { name: "More actions" }).click();
+    await expect(page.getByRole("menuitem", { name: "Use it by default" })).toHaveAttribute("title", "It is the default already");
+    await page.getByRole("menuitem", { name: "New environment…" }).click();
+    const form = page.getByRole("group", { name: "New environment" });
+    await expect(form.getByLabel("Name")).toHaveValue("fatigue-fe-2");
+    await expect(form.getByRole("checkbox", { name: /by default/ })).not.toBeChecked();
+    await form.getByLabel("Name").fill("stats");
+    await form.getByRole("button", { name: "Create", exact: true }).click();
     // It exists, is chosen, and the default is still the first.
     const second = page.getByRole("main", { name: "Environment stats" });
     await expect(second).toBeVisible();
     await expect(second.getByText("Default", { exact: true })).toHaveCount(0);
-    await second.getByRole("button", { name: "Make default" }).click();
+    await more(page, "Use it by default");
     await expect(second.getByText("Default", { exact: true })).toBeVisible();
-    const status = (await app.call("environments.status", {})) as { default?: string };
-    expect(status.default).toBe("stats");
+    expect((await status(app)).default).toBe("stats");
     // Cancel leaves the list as it was.
     await page.getByRole("button", { name: "New environment" }).click();
-    await page.getByRole("group", { name: "Create a new environment?" }).getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByRole("main", { name: "Environment stats" })).toBeVisible();
+    await form.getByRole("button", { name: "Cancel" }).click();
+    await expect(second).toBeVisible();
   });
 
-  test("is reached from the activity bar and from Settings", async ({ page, app }) => {
-    await openApp(page, app, "#/settings/tools");
-    await page.getByRole("navigation", { name: "Settings sections" }).getByRole("link", { name: "Environments" }).click();
+  test("is reached from a notebook, and goes back to it", async ({ page, app }) => {
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
+    await openApp(page, app, "#/notebook");
+    await toolbar(page).getByTitle("Where this runs").click();
+    await page.getByRole("menuitem", { name: "Manage environments…" }).click();
     await expect(page).toHaveURL(/#\/environments$/);
     await expect(page.getByRole("complementary", { name: "Environments side panel" })).toBeVisible();
-    await page.getByRole("navigation", { name: "Activities" }).getByRole("link", { name: "Notebooks" }).click();
-    await page.getByRole("navigation", { name: "Activities" }).getByRole("link", { name: "Environments" }).click();
-    await expect(page).toHaveURL(/#\/environments$/);
-  });
-
-  test("says there is none, and why, before anything is made", async ({ page, app }) => {
-    await openApp(page, app, "#/environments");
-    await expect(page.getByRole("main", { name: "Environments" })).toContainText("There is no environment to show");
-    await expect(page.getByRole("complementary", { name: "Environments side panel" })).toContainText("No environment yet");
+    await page.getByRole("link", { name: "Back to Analysis" }).click();
+    await expect(page.getByRole("main", { name: /^Notebook / })).toBeVisible();
   });
 });
 
 test.describe("adding a package", () => {
   test.use({ environments: { delayMs: 1200 } });
 
-  const found = (page: Page) => page.getByRole("region", { name: "On conda-forge" });
+  const found = (page: Page) => page.getByRole("region", { name: "Not installed" });
   const confirm = (page: Page) => page.getByRole("group", { name: /^Add .* to fatigue-fe\?$/ });
+  const search = (page: Page) => page.getByRole("searchbox", { name: "Search packages" });
 
-  test("searches the installed list and conda-forge, asks before adding, and the table gains the package", async ({ page, app }) => {
-    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
+  test("one search looks here and on the network; it asks before adding, and the table gains the package", async ({ page, app }) => {
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
     const seen = await watch(page, app.origin);
     await openApp(page, app, "#/environments");
-    const main = page.getByRole("main", { name: "Environment fatigue-fe" });
-    const search = main.getByRole("searchbox", { name: "Search packages" });
-    // An installed match shows in the installed table, as before; conda-forge lists only what is not installed.
-    await search.fill("numpy");
-    await expect(page.locator("#pkg-body tr")).toHaveCount(1);
-    await expect(found(page)).toBeVisible();
-    await expect(found(page).getByRole("row", { name: /^numpy / })).toHaveCount(0);
-    // No installed match: the row says so, and conda-forge answers with its rows (3 for meshio).
-    await search.fill("meshio");
-    await expect(page.locator("#pkg-body")).toContainText("No installed package matches “meshio”.");
-    await expect(page.locator("#pkg-count")).toHaveText("Showing 0 of 15");
-    await expect(found(page).getByRole("heading", { name: /On conda-forge/ })).toContainText("3");
-    const table = found(page).getByRole("table", { name: "Packages on conda-forge" });
-    await expect(table.getByRole("columnheader")).toHaveText(["Name", "Latest", "Summary", "Actions"]);
+    // The button puts the cursor in the search.
+    await page.getByRole("button", { name: "Add a package" }).click();
+    await expect(search(page)).toBeFocused();
+    // An installed match shows in the installed table; the network lists only what is not installed.
+    await search(page).fill("numpy");
+    await expect(packages(page)).toHaveCount(1);
+    await search(page).fill("meshio");
+    const table = found(page).getByRole("table", { name: "Packages you can add" });
+    await expect(table.locator("tbody tr")).toHaveCount(3);
     await expect(table.getByRole("row", { name: /^meshio 5\.3\.5 I\/O for many mesh formats/ })).toBeVisible();
-    // Nothing is asked of pixi to add until the person confirms.
-    const add = table.getByRole("button", { name: "Add meshio to fatigue-fe" });
-    await expect(add).not.toHaveAttribute("aria-expanded", /.*/);
+    // Nothing is asked of pixi to add until the person agrees.
+    const add = table.getByRole("button", { name: "Add meshio", exact: true });
     await add.click();
-    await expect(add).toHaveAttribute("aria-expanded", "true");
-    const dialog = confirm(page);
-    await expect(dialog.getByRole("heading", { name: "Add meshio to fatigue-fe?" })).toBeVisible();
-    await expect(dialog).toContainText("pixi.toml · dependencies");
-    await expect(dialog.locator(".diff")).toContainText('python = "*"');
-    await expect(dialog.locator(".diff ins")).toHaveText('meshio = "*"');
-    await expect(dialog.locator(".sizes")).toContainText("Not estimated");
-    await expect(dialog).toContainText("Adding re-solves the environment and writes a new pixi.lock.");
-    // Cancel leaves everything as it was.
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(add).not.toHaveAttribute("aria-expanded", /.*/);
-    const digest = async () => ((await app.call("environments.status", {})) as { environments: { lockDigest: string; requested: string[] }[] }).environments[0];
-    const before = await digest();
-    // Add: the status line follows pixi, the status bar says an install runs, then the table has the package.
+    await expect(confirm(page)).toContainText("Runs you already made keep the record of the versions they used.");
+    await confirm(page).getByRole("button", { name: "Cancel" }).click();
+    await expect(confirm(page)).toHaveCount(0);
+    const before = (await status(app)).environments[0];
     await add.click();
-    await dialog.getByRole("button", { name: "Add package" }).click();
-    await expect(dialog.getByRole("status")).toContainText("Installing");
-    await expect(dialog.getByRole("status")).toContainText("Solving the environment");
-    await expect(bar(page)).toContainText("env installing");
-    await expect(dialog).toHaveCount(0);
-    await expect(bar(page)).toContainText("env install idle");
-    const after = await digest();
+    await confirm(page).getByRole("button", { name: "Add", exact: true }).click();
+    await expect(found(page).getByRole("status")).toContainText("Adding meshio. You can go on working.");
+    // Installed now: it is in the first table and no longer offered.
+    await expect(packages(page)).toHaveCount(1);
+    await expect(packages(page).first()).toContainText("meshio");
+    await expect(packages(page).first()).toContainText("5.3.5");
+    await expect(found(page).getByRole("row", { name: /^meshio 5/ })).toHaveCount(0);
+    const after = (await status(app)).environments[0];
     expect(after?.lockDigest).not.toBe(before?.lockDigest);
     expect(after?.requested).toContain("meshio=*");
-    // Installed now: it is no longer offered, and the lock digest in the status bar moved.
-    await expect(found(page).getByRole("row", { name: /^meshio 5/ })).toHaveCount(0);
-    await expect(bar(page)).toContainText(after?.lockDigest ?? "?");
-    // ...and the installed table, refreshed, has it (the tab count and the table's own count follow).
-    await expect(main.getByRole("tab", { name: /^Packages/ })).toContainText("16");
-    await expect(page.locator("#pkg-body tr")).toHaveCount(1);
-    await expect(page.locator("#pkg-body tr").first()).toContainText("meshio");
-    await expect(page.locator("#pkg-body tr").first()).toContainText("5.3.5");
     expect(seen.errors, "console and uncaught errors").toEqual([]);
   });
 
-  test("says what pixi said when the package cannot be added, and the environment stays as it was", async ({ page, app }) => {
-    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
+  test("says what pixi said when it cannot be added, and Cancel stops it; the environment stays as it was", async ({ page, app }) => {
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
     await openApp(page, app, "#/environments");
-    const before = (await app.call("environments.status", {})) as { environments: { lockDigest: string }[] };
-    await page.getByRole("main", { name: "Environment fatigue-fe" }).getByRole("searchbox", { name: "Search packages" }).fill("nosuchpackage");
-    await found(page).getByRole("button", { name: "Add nosuchpackage to fatigue-fe" }).click();
-    await confirm(page).getByRole("button", { name: "Add package" }).click();
-    await expect(confirm(page).getByRole("alert")).toContainText("No candidates were found for nosuchpackage");
-    await expect(confirm(page).getByRole("button", { name: "Add package" })).toBeEnabled();
-    const after = (await app.call("environments.status", {})) as { environments: { lockDigest: string; ready: boolean }[]; creating?: unknown };
-    expect(after.environments[0]?.lockDigest).toBe(before.environments[0]?.lockDigest);
+    const before = (await status(app)).environments[0];
+    await search(page).fill("nosuchpackage");
+    await found(page).getByRole("button", { name: "Add nosuchpackage" }).click();
+    await confirm(page).getByRole("button", { name: "Add", exact: true }).click();
+    await expect(found(page).getByRole("alert")).toContainText("The package was not added");
+    await expect(found(page).getByRole("alert")).toContainText("No candidates were found for nosuchpackage");
+    app.pixi.delayMs = 60_000;
+    await search(page).fill("meshio");
+    await found(page).getByRole("button", { name: "Add meshio", exact: true }).click();
+    await confirm(page).getByRole("button", { name: "Add", exact: true }).click();
+    await found(page).getByRole("status").getByRole("button", { name: "Cancel" }).click();
+    await expect(found(page).getByRole("status")).toHaveCount(0);
+    await expect(found(page).getByRole("alert")).toHaveCount(0);
+    const after = await status(app);
+    expect(after.environments[0]?.lockDigest).toBe(before?.lockDigest);
     expect(after.environments[0]?.ready).toBe(true);
     expect(after.creating).toBeUndefined();
-    await expect(bar(page)).toContainText("env install idle");
   });
 });

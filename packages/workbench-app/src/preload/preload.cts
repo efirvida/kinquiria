@@ -88,6 +88,8 @@ const bridge: WorkbenchBridge = {
       (method as string) === "shell.showPath" ||
       (method as string) === "shell.showFolder" ||
       (method as string) === "appearance.setZoom" ||
+      // A picture for another program: the page itself may not write to the clipboard.
+      (method as string) === "clipboard.writeImage" ||
       // Closing the window with unsaved text: the page reports a count and answers main's question (main/window-close.ts).
       (method as string) === "window.unsaved" ||
       (method as string) === "window.close" ||

@@ -1,14 +1,15 @@
 /* What a running cell's output adds to notebook.css: coloured text, the answer to input(), Markdown and SVG outputs. Tokens only. */
 
-/* ANSI colours: eight roles from the palette, never a colour of their own, so both themes keep contrast. */
+/* ANSI colours: eight roles from the palette, so both themes keep contrast; red and white follow the editor scheme when it states its own. */
+:root { --ansi-red: var(--refuted); --ansi-white: var(--ink-faint); }
 .ansi-fg-0 { color: var(--ink-muted); }
-.ansi-fg-1 { color: var(--refuted); }
+.ansi-fg-1 { color: var(--ansi-red); }
 .ansi-fg-2 { color: var(--supported); }
 .ansi-fg-3 { color: var(--author-5); }
 .ansi-fg-4 { color: var(--author-2); }
 .ansi-fg-5 { color: var(--author-4); }
 .ansi-fg-6 { color: color-mix(in srgb, var(--author-2) 55%, var(--supported)); }
-.ansi-fg-7 { color: var(--ink-faint); }
+.ansi-fg-7 { color: var(--ansi-white); }
 .ansi-bg-0, .ansi-bg-1, .ansi-bg-2, .ansi-bg-3, .ansi-bg-4, .ansi-bg-5, .ansi-bg-6, .ansi-bg-7 { border-radius: 2px; }
 .ansi-bg-0 { background: color-mix(in srgb, var(--ink-muted) 25%, transparent); }
 .ansi-bg-1 { background: color-mix(in srgb, var(--refuted) 22%, transparent); }

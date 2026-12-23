@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { fakeKernel, type LibraryApp, openApp, test } from "./library-app.ts";
+import { closeMark } from "./notebook-cells.ts";
 import { seedNotebookParity } from "./notebook-parity.ts";
 
 /**
@@ -14,7 +15,7 @@ const reporting = {
   lastRun: () => ({ executionCount: 7, wallSeconds: 1.5, cpuSeconds: 1, peakRssKb: 2048 }),
 };
 
-const CELL = /^(Code|Markdown|Raw) cell/;
+const CELL = /^(Code|Text|Plain text) cell/;
 const cell = (page: Page, n: number) => page.getByRole("region", { name: CELL }).nth(n - 1);
 const disk = (app: LibraryApp) =>
   JSON.parse(readFileSync(join(app.fixture.projectDir, app.fixture.notebook), "utf8")) as {
@@ -31,10 +32,15 @@ test.describe("a run's count and use", () => {
     await openApp(page, app, "#/notebook");
     await expect(page.getByRole("region", { name: CELL })).toHaveCount(3);
     await cell(page, 2).getByRole("button", { name: "Run cell" }).first().click();
-    await expect(cell(page, 2).getByRole("status").filter({ hasText: "Succeeded" })).toBeVisible();
     await expect(cell(page, 2).locator(".count")).toHaveText("[7]");
-    await expect(cell(page, 2).locator(".cell-usage")).toHaveText("1.5 s · 1.0 s CPU · 2 MiB peak");
-    await expect(cell(page, 2).locator(".cell-state")).toContainText("1.5 s");
+    const time = cell(page, 2).getByRole("button", { name: "Finished in 1.5 s. Run details" });
+    await expect(time).toHaveAttribute("aria-expanded", "false");
+    await time.click();
+    const details = cell(page, 2).getByRole("group", { name: "Run details of cell 2" });
+    await expect(details).toContainText("1.5 s, 1.0 s of processor, 2 MB of memory");
+    await expect(details).toContainText("by you");
+    await time.click();
+    await expect(details).toHaveCount(0);
     await expect(cell(page, 2)).toHaveAccessibleName(/run 7/);
 
     // The run saved itself (ADR-0051): the file holds the count and the use, and nothing else changed in the cell.
@@ -49,12 +55,15 @@ test.describe("a run's count and use", () => {
     await page.reload();
     await openApp(page, app, "#/notebook");
     await expect(cell(page, 2)).toHaveAccessibleName(/run 7/);
-    await expect(cell(page, 2).locator(".cell-usage")).toHaveText("1.5 s · 1.0 s CPU · 2 MiB peak");
-    await expect(page.getByRole("toolbar", { name: "Notebook actions" })).toContainText(
-      "2 of 2 code cells run",
-    );
+    await time.click();
+    await expect(details).toContainText("1.5 s, 1.0 s of processor, 2 MB of memory");
   });
 });
+
+const closeTab = async (page: Page, name: string) => {
+  await page.getByRole("tab", { name: new RegExp(`^${name}`) }).hover();
+  await closeMark(page, name).click();
+};
 
 const touching = {
   ...fakeKernel,
@@ -78,20 +87,20 @@ const touching = {
 test.describe("the files a run read and wrote (ADR-0043)", () => {
   test.use({ kernel: touching });
 
-  test("are listed under the cell with their role, say what they cannot see, are saved with the file and come back after a reload", async ({
+  test("are listed in the details of the run, say what they cannot see, are saved with the file and come back after a reload", async ({
     page,
     app,
   }) => {
     await openApp(page, app, "#/notebook");
     await cell(page, 2).getByRole("button", { name: "Run cell" }).first().click();
-    const files = cell(page, 2).getByRole("group", { name: "Files this run touched" });
-    await expect(files.locator(".touch")).toHaveCount(4);
-    await expect(files.locator(".touch").nth(0)).toHaveText("data/coupons.csvread");
-    await expect(files.locator(".touch").nth(0)).toHaveAttribute("title", "3.1 KiB, modified 2026-12-18T09:14:02Z");
-    await expect(files.locator(".touch").nth(1)).toHaveText("fit-params.jsonwritten");
-    await expect(files.locator(".touch").nth(2)).toHaveAttribute("title", "The file was not there when the run ended");
-    await expect(files.locator(".touch").nth(3)).toHaveText("and 4 more not listed");
-    await expect(files).toHaveAttribute("title", /subprocess or native code/);
+    const time = cell(page, 2).getByRole("button", { name: /Run details$/ });
+    await time.click();
+    const details = cell(page, 2).getByRole("group", { name: "Run details of cell 2" });
+    const read = details.locator("dd").filter({ hasText: "coupons.csv" });
+    await expect(read.locator(".files > span")).toHaveText(["data/coupons.csv", "data/missing.csv"]);
+    await expect(read.getByTitle("The file was not there when the run ended")).toHaveText("data/missing.csv");
+    await expect(details.locator("dd").filter({ hasText: "fit-params.json" })).toHaveText("fit-params.json");
+    await expect(details).toContainText("4 more files are not listed. A file that another program opens is not seen here.");
 
     await expect
       .poll(() => disk(app).cells.find((c) => c.id === "load")?.metadata)
@@ -99,9 +108,8 @@ test.describe("the files a run read and wrote (ADR-0043)", () => {
 
     await page.reload();
     await openApp(page, app, "#/notebook");
-    await expect(
-      cell(page, 2).getByRole("group", { name: "Files this run touched" }).locator(".touch"),
-    ).toHaveCount(4);
+    await time.click();
+    await expect(details.locator(".files > span")).toHaveCount(3);
   });
 });
 
@@ -111,21 +119,21 @@ test("the open notebooks come back after a reload, the shown one still shown", a
 }) => {
   await seedNotebookParity(app);
   await openApp(page, app, "#/notebook");
-  const tree = page.getByRole("tree", { name: "Notebooks", exact: true });
-  await tree.getByRole("treeitem", { name: /^coupon-cleaning/ }).click();
-  await tree.getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
+  const tree = page.getByRole("list", { name: "Notebooks", exact: true });
+  await tree.getByRole("link", { name: /^coupon-cleaning/ }).click();
+  await tree.getByRole("link", { name: /^fatigue-sn-fit/ }).click();
   await expect(page.getByRole("tab", { name: /^fatigue-sn-fit\.ipynb/ })).toHaveAttribute(
     "aria-selected",
     "true",
   );
   await page.getByRole("tab", { name: /^coupon-cleaning\.ipynb/ }).click();
-  await page.getByRole("img", { name: "Close fatigue-sn-fit.ipynb" }).click();
-  await tree.getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
+  await closeTab(page, "fatigue-sn-fit.ipynb");
+  await tree.getByRole("link", { name: /^fatigue-sn-fit/ }).click();
   await page.getByRole("tab", { name: /^coupon-cleaning\.ipynb/ }).click();
 
   await page.reload();
   await openApp(page, app, "#/notebook");
-  await expect(page.getByRole("tablist", { name: "Open notebooks" }).getByRole("tab")).toHaveCount(2);
+  await expect(page.getByRole("tablist", { name: "Open files" }).getByRole("tab")).toHaveCount(2);
   await expect(page.getByRole("tab", { name: /^coupon-cleaning\.ipynb/ })).toHaveAttribute(
     "aria-selected",
     "true",
@@ -135,12 +143,12 @@ test("the open notebooks come back after a reload, the shown one still shown", a
 test("a notebook that is closed stays closed after a reload", async ({ page, app }) => {
   await seedNotebookParity(app);
   await openApp(page, app, "#/notebook");
-  await expect(page.getByRole("tablist", { name: "Open notebooks" }).getByRole("tab")).toHaveCount(1);
-  const only = await page.getByRole("tablist", { name: "Open notebooks" }).getByRole("tab").innerText();
+  await expect(page.getByRole("tablist", { name: "Open files" }).getByRole("tab")).toHaveCount(1);
+  const only = await page.getByRole("tablist", { name: "Open files" }).getByRole("tab").innerText();
   const name = only.trim().replace(/\s+/g, " ");
-  await page.getByRole("img", { name: `Close ${name.split(" ")[0]}` }).click();
-  await expect(page.getByRole("tablist", { name: "Open notebooks" }).getByRole("tab")).toHaveCount(0);
+  await closeTab(page, name.split(" ")[0]!);
+  await expect(page.getByRole("tablist", { name: "Open files" }).getByRole("tab")).toHaveCount(0);
   await page.reload();
   await openApp(page, app, "#/notebook");
-  await expect(page.getByRole("tablist", { name: "Open notebooks" }).getByRole("tab")).toHaveCount(0);
+  await expect(page.getByRole("tablist", { name: "Open files" }).getByRole("tab")).toHaveCount(0);
 });

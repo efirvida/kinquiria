@@ -40,7 +40,8 @@ export type Command =
   | "headingRight"
   | "collapseAll"
   | "expandAll"
-  | "sideBySide";
+  | "sideBySide"
+  | "scrollOutputs";
 
 export interface Stroke {
   key: string;
@@ -98,6 +99,7 @@ const SHIFTED: Record<string, Command> = {
   m: "merge",
   l: "lineNumbers",
   r: "sideBySide",
+  o: "scrollOutputs",
 };
 
 const CHORDS: Record<string, Command> = { d: "delete", i: "interrupt", "0": "restart" };

@@ -29,7 +29,7 @@ const raising: Kernel = {
   },
 };
 
-const CELL = /^(Code|Markdown|Raw) cell/;
+const CELL = /^(Code|Text|Plain text) cell/;
 const SOURCE = ["a = 1", "b = 2", "RAISE = c", "d = 4", "e = 5"];
 
 function seed(app: LibraryApp) {
@@ -59,8 +59,8 @@ async function failed(page: Page, app: LibraryApp, theme: string) {
   const cell = page.getByRole("region", { name: CELL });
   await expect(cell).toHaveCount(1);
   await cell.getByRole("button", { name: "Run cell" }).first().click();
-  const output = cell.getByRole("group", { name: "Output of cell 1" });
-  await expect(output.locator(".out-text.is-error")).toContainText("at cell line 3");
+  const output = cell.getByLabel("Output of cell 1");
+  await expect(output.locator(".out-text.is-error")).toContainText("at line 3 of this cell");
   return { cell, go: output.getByRole("button", { name: "Go to line 3" }) };
 }
 
@@ -81,14 +81,12 @@ test.describe("with a kernel that names the line", () => {
 
   test("Go to line N selects that line in the cell's editor, by mouse", async ({ page, app }, info) => {
     const { cell, go } = await failed(page, app, info.project.name);
-    await expect(go).not.toHaveAttribute("aria-disabled", "true");
-    await page.screenshot({ path: `/tmp/gl/before-${info.project.name}.png`, fullPage: true });
+    await expect(go).toBeEnabled();
     await go.click();
     const editor = cell.getByRole("textbox", { name: "Python source" });
     await expect(editor).toBeFocused();
     await expect.poll(() => selected(page)).toBe("RAISE = c");
     await expect(cell.locator(".cursor").first()).toBeAttached();
-    await page.screenshot({ path: `/tmp/gl/after-${info.project.name}.png`, fullPage: true });
   });
 
   test("Go to line N works from the keyboard", async ({ page, app }, info) => {
@@ -104,8 +102,8 @@ test.describe("with a kernel that names the line", () => {
     const editor = await openEditor(cell);
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type("x = 1");
-    await expect(go).toHaveAttribute("aria-disabled", "true");
-    await expect(go).toHaveAttribute("title", "Not available: the cell was edited since this run");
+    await expect(go).toBeDisabled();
+    await expect(go).toHaveAttribute("title", "The cell changed since this run");
     // A click on it does nothing: the editor keeps its text and the selection stays where the person put it.
     await go.click({ force: true });
     await expect.poll(() => selected(page)).toBe("");

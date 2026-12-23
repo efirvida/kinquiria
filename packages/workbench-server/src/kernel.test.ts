@@ -150,6 +150,16 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
     assert.ok((byName.x?.size ?? 0) > 0);
   });
 
+  it("says what a function is, from the kernel's own inspection, without its colours", async () => {
+    const kernel = make({ cwd: dir });
+    await collect(kernel, 'def grow(size, by=2):\n    """Makes it bigger."""\n');
+    const answer = await kernel.help?.("grow(", 5);
+    assert.equal(answer?.found, true);
+    assert.match(answer?.text ?? "", /grow\(size, by=2\)/);
+    assert.match(answer?.text ?? "", /Makes it bigger/);
+    assert.equal((answer?.text ?? "").includes("\u001b"), false);
+  });
+
   it("completes from the names the kernel holds, and says where the replaced text begins", async () => {
     const kernel = make({ cwd: dir });
     await collect(kernel, "import math\nmeasurements = [1, 2]");
@@ -400,6 +410,64 @@ describe("python kernel: results, limits and lifecycle", {
     assert.equal(failure.ename, "KernelError");
     assert.match(failure.evalue, /died.*SIGSEGV/s);
     assert.equal(text(await collect(kernel, "print('lost' in globals())"), "stdout"), "False\n");
+  });
+});
+
+/** A worker of the protocol only, with no ipykernel: it says it is ready, ends every cell and restarts. */
+const bareWorker = (): string => {
+  const path = join(dir, "bare-worker.py");
+  writeFileSync(
+    path,
+    [
+      "import json, sys",
+      "say = lambda body: print(json.dumps(body), flush=True)",
+      "say({'ready': True})",
+      "for line in sys.stdin:",
+      "    asked = json.loads(line)",
+      "    op, told = asked.get('op'), {'id': asked.get('id')}",
+      "    if op == 'restart': say({**told, 'restarted': True})",
+      "    elif op == 'help': say({**told, 'text': 'len(obj, /)' if asked['code'].startswith('len') else ''})",
+      "    else: say({**told, 'done': True, 'execution_count': 1, 'usage': {}})",
+      "",
+    ].join("\n"),
+  );
+  return path;
+};
+
+describe("python kernel: what is known of its process", () => {
+  it("says since when it runs, that it stopped by itself and after how long, and starts again", async () => {
+    const heard: unknown[] = [];
+    const kernel: DisposableKernel = make({
+      cwd: dir,
+      idleSeconds: 0.3,
+      workerPath: bareWorker(),
+      onProcess: () => heard.push(kernel.process?.()),
+    });
+    assert.deepEqual(kernel.process?.(), { running: false });
+    await collect(kernel, "x = 1");
+    const live = kernel.process?.();
+    assert.equal(live?.running, true);
+    assert.match(live?.startedAt ?? "", /^\d{4}-/);
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    const stopped = { running: false, ended: true, stopped: { why: "idle", afterSeconds: 0.3 } };
+    assert.deepEqual(kernel.process?.(), stopped);
+    assert.deepEqual(heard, [live, stopped], "told once for the start and once for the stop");
+    await collect(kernel, "x = 1");
+    assert.equal(kernel.process?.().stopped, undefined);
+  });
+
+  it("is stopped by the person: no process, no reason to announce, and false when there was none", async () => {
+    const kernel = make({ cwd: dir, workerPath: bareWorker() });
+    assert.equal(kernel.shutdown?.(), false);
+    await collect(kernel, "x = 1");
+    assert.equal(kernel.shutdown?.(), true);
+    assert.deepEqual(kernel.process?.(), { running: false, ended: true });
+  });
+
+  it("answers what the name at the cursor is, and that it knows nothing of another", async () => {
+    const kernel = make({ cwd: dir, workerPath: bareWorker() });
+    assert.deepEqual(await kernel.help?.("len(", 4), { found: true, text: "len(obj, /)" });
+    assert.deepEqual(await kernel.help?.("nope", 4), { found: false });
   });
 });
 

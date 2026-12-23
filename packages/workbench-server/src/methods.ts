@@ -523,6 +523,8 @@ const environmentSummary = object(
     pythonVersion: nonEmpty(),
     lockDigest: nonEmpty(),
     createdAt: nonEmpty(),
+    // When its exact versions last changed (the time of pixi.lock).
+    changedAt: nonEmpty(),
     sizeBytes: num(),
   },
 );
@@ -2453,7 +2455,8 @@ export const METHODS = {
         notebooks: array(
           object(
             { path: nonEmpty(), cells: int(), revision },
-            { language: nonEmpty(), problem: str() },
+            // `agentCells`: how many code cells the agent wrote and nobody has run, when there are any.
+            { language: nonEmpty(), problem: str(), agentCells: int() },
           ),
         ),
       },
@@ -2475,6 +2478,13 @@ export const METHODS = {
           lockfile: nonEmpty(),
           sandboxed: bool(),
           needsEnvironment: bool(),
+          // Its process: whether there is one, since when, and that the last one stopped by itself after this long
+          // without use; `ended` says that one ran and there is none now (ADR-0053 decision 1). Absent when the kernel cannot say.
+          running: bool(),
+          startedAt: str(),
+          stoppedAfterSeconds: num(),
+          ended: bool(),
+          idleSeconds: num(),
         },
       ),
     }),
@@ -2530,6 +2540,13 @@ export const METHODS = {
     params: object({ name: nonEmpty(), packages: array(nonEmpty()) }),
     result: environmentsResult,
   },
+  // Stops the installation that is going on; false when there is none. What was asked for then ends as a refusal.
+  "environments.cancel": { params: empty, result: object({ cancelled: bool() }) },
+  // What was asked for, as pixi.toml says it.
+  "environments.manifest": {
+    params: object({ name: nonEmpty() }),
+    result: object({ text: str() }),
+  },
   "environments.packages": {
     params: object({ name: nonEmpty() }),
     result: object({
@@ -2548,6 +2565,11 @@ export const METHODS = {
       },
       { busy: bool() },
     ),
+  },
+  // What the name at the cursor is (Jupyter's Shift+Tab): signature and documentation, as the kernel writes them.
+  "notebook.help": {
+    params: object({ path: nonEmpty(), source: str(), cursor: int() }),
+    result: object({ found: bool() }, { text: str(), busy: bool() }),
   },
   // The names the kernel holds now; a kernel that never ran has none.
   "notebook.variables": {
@@ -2652,6 +2674,11 @@ export const METHODS = {
   "notebook.restart": {
     params: object({ path: nonEmpty() }),
     result: object({ restarted: bool() }),
+  },
+  // Cancels the notebook's runs and stops its kernel, so its memory is free; false when it had none.
+  "notebook.shutdown": {
+    params: object({ path: nonEmpty() }),
+    result: object({ stopped: bool() }),
   },
   // What the person chose to stop being asked about (ADR-0052); granted only by an answer to a confirmation.
   "notebook.permissions.list": {
@@ -2763,6 +2790,8 @@ export const EVENTS = {
   "notebook.changed": object({ path: nonEmpty(), revision }),
   /** An environment began, advanced or finished being created or changed, or the default changed: read `environments.status`. */
   "environments.changed": object({}),
+  // A notebook's kernel started, restarted or stopped: `notebook.read` says how it is now.
+  "notebook.kernel": object({ path: nonEmpty() }),
   ...LEDGER_EVENTS,
   // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
   // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`

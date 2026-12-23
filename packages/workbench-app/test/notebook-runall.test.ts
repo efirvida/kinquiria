@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { runCount } from "../src/renderer/views/notebook/chrome.ts";
 import { cellsToRun, runAll } from "../src/renderer/views/notebook/runAll.ts";
 import type { Phase, Row } from "../src/renderer/views/notebook/types.ts";
 
@@ -96,16 +95,5 @@ describe("running them", () => {
   });
   it("a notebook with nothing to run ends done with none run", async () => {
     assert.deepEqual(await harness([markdown("m")]).run(), { ran: 0, end: "done" });
-  });
-});
-
-describe("the count in the toolbar", () => {
-  it("counts a cell whose run ended in this session, even one that printed nothing", () => {
-    const rows = [code("a", "1"), code("b", "2"), markdown("m")];
-    assert.deepEqual(runCount(rows), { run: 0, code: 2 });
-    assert.deepEqual(
-      runCount(rows, (row) => row.key === "a"),
-      { run: 1, code: 2 },
-    );
   });
 });

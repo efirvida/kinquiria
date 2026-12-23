@@ -22,6 +22,10 @@ export interface RunInfo {
   runId?: string;
   received: number;
   message?: string;
+  /** The kernel is busy with a cell asked for before this one. */
+  waiting?: boolean;
+  /** When this run's turn came (`Date.now()`), to say how long it has been going. */
+  since?: number;
   /** The cell called `input()` or `getpass()` and waits for an answer. */
   input?: { prompt: string; password: boolean } | undefined;
 }

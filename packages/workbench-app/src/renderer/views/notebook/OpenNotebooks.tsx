@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import type { KeyboardEvent } from "react";
 import { Icon } from "../../ui/Icon";
 import { panelId, tabId } from "../../ui/Tabs";
@@ -26,6 +27,7 @@ export function OpenNotebooks({
   /** Whether the notebook has changes that are not saved: its tab says so, as the Save button used to. */
   isDirty(path: string): boolean;
 }) {
+  const { t } = useLingui();
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // The focused tab is the one the key acts on; `active` may lag a render behind fast key repeats.
     const focused = paths.findIndex((path) => tabId(PREFIX, path) === document.activeElement?.id);
@@ -54,7 +56,7 @@ export function OpenNotebooks({
 
   return (
     // The keys are handled on the tablist, where they bubble up from the focused tab.
-    <div className="tabbar" role="tablist" aria-label="Open notebooks" onKeyDown={onKeyDown}>
+    <div className="tabbar" role="tablist" aria-label={t`Open files`} onKeyDown={onKeyDown}>
       {paths.map((path) => {
         const name = baseName(path);
         return (
@@ -65,26 +67,26 @@ export function OpenNotebooks({
             key={path}
             id={tabId(PREFIX, path)}
             title={path}
+            aria-description={isDirty(path) ? t`Unsaved changes` : undefined}
+            aria-keyshortcuts="Delete"
             aria-selected={path === active}
             aria-controls={path === active ? notebookPanelId(path) : undefined}
             tabIndex={path === active ? 0 : -1}
             onClick={() => onSelect(path)}
           >
             <Icon name="notebook" />
-            {name}{" "}
+            <span className="tab-name">{name}</span>{" "}
             {isDirty(path) && (
               <span
                 className="mod-dot"
-                title="Unsaved changes"
-                role="img"
-                aria-label="Unsaved changes"
+                title={t`Unsaved changes. Ctrl+S saves; every run saves first`}
               />
             )}
-            {/* biome-ignore lint/a11y/useKeyWithClickEvents: for the pointer only, as the mockup draws it (a button cannot live inside a tab); the keyboard closes with Delete on the tab */}
+            {/* For the pointer only (a button cannot live inside a tab): the keyboard closes with Delete on the tab. */}
             <span
               className="tab-close"
-              role="img"
-              aria-label={`Close ${name}`}
+              aria-hidden="true"
+              title={t`Close ${name}`}
               onClick={(event) => {
                 event.stopPropagation();
                 onClose(path);

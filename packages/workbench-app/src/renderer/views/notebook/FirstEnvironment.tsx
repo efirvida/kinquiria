@@ -1,7 +1,8 @@
+import { useLingui } from "@lingui/react/macro";
 import { EnvironmentForm } from "../environments/EnvironmentForm";
 import { suggestedName } from "./envname";
 
-/** What a notebook shows when there is no environment (notebook-first-use.html). */
+/** What Analysis shows before the project has an environment (notebook-first-use.html). */
 export function FirstEnvironment({
   project,
   onNotNow,
@@ -9,17 +10,18 @@ export function FirstEnvironment({
   project: string | undefined;
   onNotNow(): void;
 }) {
+  const { t } = useLingui();
   return (
-    <div className="nb-scroll">
-      <EnvironmentForm
-        title="Create an environment to run this notebook?"
-        note="This notebook has no environment yet. Choose the packages you need. Nothing is downloaded until you confirm."
-        footnote="Installs with pixi into the app data folder. No administrator rights needed. You can create more environments later; this one stays the default."
-        initialName={suggestedName(project)}
-        initialMakeDefault
-        cancelLabel="Not now"
-        onCancel={onNotNow}
-      />
+    <div className="env-scroll">
+      <div className="first-env-screen">
+        <EnvironmentForm
+          title={t`Create an environment to run code`}
+          note={t`An environment is Python with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create.`}
+          initialName={suggestedName(project)}
+          cancelLabel={t`Not now`}
+          onCancel={onNotNow}
+        />
+      </div>
     </div>
   );
 }

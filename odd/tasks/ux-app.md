@@ -15,16 +15,16 @@ Rules: `CLAUDE.md`, ADR-0075 (nothing drawn that is not built), ADR-0076 (every 
 - [x] U0. Shell: side bar, status bar, *For you*, Ctrl+K, language, names in the side bar.
 - [x] U1. Files: tree, text, table and chart, media, leaving dialog.
 - [ ] U2. The manuscript inside Files.
-- [ ] U3. Library: table, reference, libraries, imports, bibliometrics.
+- [x] U3. Library: table, reference, libraries, imports, bibliometrics.
 - [ ] U4. Vocabulary: keywords, review, taxonomy, map, old projects.
-- [ ] U5. Analysis: notebooks and environments, one place. Scripts (ADR-0073) after it.
-  After U5 is merged: ANSI red in notebook outputs is magenta `#ff00ff` in the scheme `black` (ADR-0065, amendment of 2026-12-23).
+  With U4: `library-review-queue.spec.ts` and `library-taxonomy.spec.ts` still expect counts in the status bar, and "Move" in *Move to…* lies under the next row's actions.
+- [x] U5. Analysis: notebooks and environments, one place. Scripts (ADR-0073) after it.
 - [ ] U6. Agent and its dock; Claims.
   With U6: `agent.contract.spec.ts:170` (no agent) must also expect the lists that *For you* reads (`environments.status`, `imports.list`, `manuscript.proposals`, `vocabulary.proposals.list`).
 - [ ] U7. Reader; Notes and maps.
 - [ ] U8. Settings and Welcome; pixi downloaded after a confirmation.
 - [ ] U9. Discover as one page (ADR-0074). Keep every function of the present builder (`views/discover/query.ts`, `useBuild.ts`): groups, NOT, fields, text, expansion, sources, plan loaded from the agent. New: vocabulary panel, themes with those below, words unticked, entry from Vocabulary (U4 makes the links).
-- [ ] U10. The mockups replaced are deleted; full UI suite; merge into `main`.
+- [ ] U10. One menu component (`ui/Menu.tsx`, `ui/MenuButton.tsx`, and the two looks and the second `MenuButton` of `ui/ContextMenu.tsx`); the mockups replaced are deleted; full UI suite; merge into `main`.
 
 Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.
 

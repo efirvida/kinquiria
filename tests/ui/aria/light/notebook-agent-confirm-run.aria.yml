@@ -2,8 +2,8 @@
   - link "Welcome screen" [disabled]
   - text: Kinquiria
   - link "project" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 2 waiting"'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -12,14 +12,12 @@
     - /url: "#/files"
   - link "Library":
     - /url: "#/library"
-  - link "Maps and notes":
+  - link "Notes":
     - /url: "#/map"
-  - link "Notebooks":
+  - link "Analysis":
     - /url: "#/notebook"
-  - link "Ledger":
+  - link "Claims":
     - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -47,25 +45,14 @@
       - text: You
       - time: /\d+:\d+/
       - paragraph: Run the bootstrap
-      - group "Run the agent’s cell in analysis/fatigue-sn-fit.ipynb?":
-        - heading "Run the agent’s cell in analysis/fatigue-sn-fit.ipynb?" [level=3]:
-          - text: ""
-          - code: analysis/fatigue-sn-fit.ipynb
-          - text: ""
-        - paragraph: Needs your confirmation. The agent asks to run this cell in project; it does not run until you allow it.
-        - 'group "The code this confirmation asks to run: cell 4, five lines"': "/# Bootstrap the \\d+ % interval of b: \\d+ resamples of the \\d+ valid coupons x, y = logN\\.to_numpy\\(\\), logS\\.to_numpy\\(\\) idx = np\\.random\\.default_rng\\(7\\)\\.integers\\(0, len\\(x\\), \\(\\d+, len\\(x\\)\\)\\) slopes = \\[np\\.polyfit\\(x\\[i\\], y\\[i\\], 1\\)\\[0\\] for i in idx\\] np\\.percentile\\(slopes, \\[2\\.5, \\d+\\.\\d+\\]\\)\\.round\\(3\\)/"
-        - checkbox "Don’t ask again"
-        - text: Don’t ask again
-        - radiogroup "Where running cells is remembered":
-          - radio "This notebook" [disabled]
-          - text: This notebook
-          - radio "This project" [disabled]
-          - text: This project
-          - radio "Everywhere" [disabled]
-          - text: Everywhere
+      - group "Run cell 4 of fatigue-sn-fit?":
+        - heading "Run cell 4 of fatigue-sn-fit?" [level=3]
+        - paragraph: It runs with your own permissions.
+        - group "The code that would run": "/# Bootstrap the \\d+ % interval of b: \\d+ resamples of the \\d+ valid coupons x, y = logN\\.to_numpy\\(\\), logS\\.to_numpy\\(\\) idx = np\\.random\\.default_rng\\(7\\)\\.integers\\(0, len\\(x\\), \\(\\d+, len\\(x\\)\\)\\) slopes = \\[np\\.polyfit\\(x\\[i\\], y\\[i\\], 1\\)\\[0\\] for i in idx\\] np\\.percentile\\(slopes, \\[2\\.5, \\d+\\.\\d+\\]\\)\\.round\\(3\\)/"
+        - checkbox "Don’t ask again to run cells"
+        - text: Don’t ask again to run cells
         - button "Deny"
-        - button "Allow run"
-      - paragraph: "Edits and runs are remembered separately: allowing one does not allow the other."
+        - button "Allow"
     - text: Message the agent
     - textbox "Message the agent"
     - text: Agent · no model chosen Model
@@ -79,9 +66,4 @@
     - button "Send message" [disabled]
     - paragraph: Enter sends. Shift+Enter makes a new line.
 - contentinfo "Status bar":
-  - status "Connected · protocol 1 · project"
-  - button "1 session · 1 running"
-  - button "No kernel" [disabled]
-  - button "No environment" [disabled]
-  - button "0 running" [disabled]
-  - 'button "Sandbox: not reported" [disabled]'
+  - status: Connected · protocol 1 · project

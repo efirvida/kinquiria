@@ -43,11 +43,9 @@ describe("the line an error names", () => {
 });
 
 describe("whether Go to line can act", () => {
-  it("can when the line is in the cell", () => assert.equal(gotoBlocked(3, 3), undefined));
-  it("says the cell was edited when the line is gone", () =>
-    assert.equal(gotoBlocked(4, 3), "the cell was edited since this run"));
-  it("says the error names no line", () =>
-    assert.equal(gotoBlocked(undefined, 3), "the error does not name a line"));
+  it("can when the line is in the cell", () => assert.equal(gotoBlocked(3, 3), false));
+  it("cannot when the line is gone", () => assert.equal(gotoBlocked(4, 3), true));
+  it("cannot when the error names no line", () => assert.equal(gotoBlocked(undefined, 3), true));
 });
 
 describe("the traceback under an error's headline", () => {

@@ -37,3 +37,9 @@ export function editorCompletions(answer: Completions | undefined):
     })),
   };
 }
+
+/** What the kernel says of the name at a cursor; nothing found, or its text as it writes it. */
+export interface HelpAnswer {
+  found: boolean;
+  text?: string;
+}

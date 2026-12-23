@@ -50,15 +50,16 @@ export function tableOf(
     }),
   );
   if (head.length === 0 && rows.length === 0) return undefined;
-  const width = Math.max(...rows.map((row) => row.cells.length), 0);
-  const numeric = Array.from(
-    { length: width },
-    (_, at) =>
-      rows.length > 0 &&
-      rows.every((row) => {
-        const value = row.cells[at];
-        return value !== undefined && NUMBER.test(value);
-      }),
+  return { head, rows, numeric: numericColumns(rows.map((row) => row.cells)) };
+}
+
+/** Which columns hold only numbers, so they are drawn to the right. */
+export function numericColumns(rows: readonly (readonly string[])[]): boolean[] {
+  const width = Math.max(...rows.map((row) => row.length), 0);
+  return Array.from({ length: width }, (_, at) =>
+    rows.every((row) => {
+      const value = row[at];
+      return value !== undefined && NUMBER.test(value);
+    }),
   );
-  return { head, rows, numeric };
 }

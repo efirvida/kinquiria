@@ -17,12 +17,17 @@ The mockups in `docs/design/mockups/` were redrawn on 2026-12-23 to be simpler. 
 ## Your worktree
 Work only in the worktree and branch named in your task. Commit there in small steps, conventional commits, no attribution line of any kind. No push, no network, no other branch or worktree, no `git stash`. Do not start other agents. Shared files (`App.tsx`, `route.ts`, `ui/`, `shell/`, `app.css`, `parity.spec.ts`, `parity-allowlist.json`, `*.po`): change only what your area needs, since others edit them too.
 
-## Checks (the computer is shared by several of you: `--workers=1`, name the specs, no full UI suite)
+## Checks (the computer is shared by several of you: two workers at most, name the specs, no full UI suite)
 - `npx tsc --build`, `npx biome ci packages --diagnostic-level=error`, the unit tests of the packages you touched.
 - In `parity.spec.ts`, point your screens at the new pages and states, and drop the entries of the pages listed as replaced in the review. `pnpm --filter @kinquiria/ui-tests exec playwright test src/parity.spec.ts --grep "<your screens>" --workers=1` passes in both themes.
 - Your area's own specs pass; update those that describe the old page, and add a journey for each new behaviour. Refresh only your aria baselines, and read the difference.
 - Take the application and the mockup side by side at 1440 × 900, light and dark, at rest and in the main states; **look** at every picture and fix what differs. Also once with `?lang=es`: nothing cut.
 - Limit every command to about two minutes; run a long one in the background and split it.
+
+- `parity.spec.ts` spreads over workers only with `--fully-parallel`: use `--fully-parallel --workers=2`, never more.
+- Write test output and pictures to your folder in the scratchpad, not to the worktree: the disk of `/home` is nearly full.
+- Menus: `ui/MenuButton.tsx` and `ui/ContextMenu.tsx`. Do not add another menu component; pressing a row that opens a submenu never closes it.
+- An effect never returns what a DOM call returns (`scrollIntoView` gives a promise): use braces.
 
 ## Report (short, plain facts)
 What was built, by page. What is not drawn, with its record. What differs from the mockup in look, all of it. What you chose where records or mockups disagree. What was moved or removed. Which checks ran, with their numbers, and which did not. Where the pictures are.

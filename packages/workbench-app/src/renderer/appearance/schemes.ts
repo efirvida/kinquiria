@@ -37,6 +37,8 @@ export interface Scheme {
   focus?: string;
   /** Colours of Monaco that this scheme states itself, over the ones `monacoTheme` derives. */
   monaco?: Record<string, string>;
+  /** The red and the white of a terminal, for the coloured text of a cell's output, when the scheme states its own. */
+  terminal?: { red: string; white: string };
 }
 
 /** The token roles of ADR decision 5 that a scheme colours, in the order of the ADR's table 1. */
@@ -128,6 +130,7 @@ export const SCHEMES: readonly Scheme[] = [
       "scrollbarSlider.hoverBackground": "#fa2a1b",
       "scrollbarSlider.activeBackground": "#62fa1b",
     },
+    terminal: { red: "#ff00ff", white: "#ffffff" },
   }),
   make("hc-dark", "High contrast dark", "dark", true, true, {
     bg: "#000000",
@@ -315,7 +318,8 @@ export function lowestToken(scheme: Scheme): number {
   return Math.min(...TOKEN_ROLES.map((role) => contrast(scheme[role], scheme.bg)));
 }
 
-export type Resolved = Required<Omit<Scheme, "monaco">> & Pick<Scheme, "monaco">;
+export type Resolved = Required<Omit<Scheme, "monaco" | "terminal">> &
+  Pick<Scheme, "monaco" | "terminal">;
 
 /** A scheme with every colour of decision 5 filled: what a classic does not state follows from its own tokens. */
 export function resolve(scheme: Scheme): Resolved {
@@ -444,5 +448,8 @@ export function schemeProperties(scheme: Scheme): Record<string, string> {
     "--syn-comment": scheme.comment,
     "--code-bg": scheme.bg,
     "--code-fg": scheme.text,
+    ...(scheme.terminal === undefined
+      ? {}
+      : { "--ansi-red": scheme.terminal.red, "--ansi-white": scheme.terminal.white }),
   };
 }

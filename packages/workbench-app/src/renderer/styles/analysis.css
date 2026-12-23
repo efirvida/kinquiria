@@ -1,0 +1,77 @@
+/*
+ * The Analysis place: what the mockups' sheets (analysis.css, notebook*.css, environments.css, imported before this one) do not need for a
+ * static page. Tokens only; no colours of its own.
+ */
+
+/* ---------- analysis.css also says how the docks, notes and lines of this place look: elsewhere they stay as they were. ---------- */
+.dock:where(:not(.an-dock)) .dock-scroll { gap: var(--s-3); }
+.dock:where(:not(.an-dock)) .ref-fold { border-top: 1px solid var(--border); padding: var(--s-2) 0; }
+.dock:where(:not(.an-dock)) .dock-sec-head { margin-bottom: 6px; }
+.menu:where(:not(.an-menu)) > .menu-note { max-width: none; padding: 4px var(--s-2) 2px; }
+.an-menu > .menu-note { white-space: normal; }
+/* workbench.css gives every dialog 440 px; this place's are the mockup's 460 and 760. */
+.an-dialog.modal { width: min(460px, calc(100vw - 2 * var(--s-6))); }
+.an-dialog.modal.is-wide { width: min(760px, calc(100vw - 2 * var(--s-6))); }
+/* The line above the content as this place draws it; the sheet of the text editor draws it its own way. */
+:where(.an-main, .an-dock, .an-dialog, .first-env) .notice { margin: 0; border-color: var(--border); border-radius: var(--radius-control); background: var(--surface); }
+:where(.an-main, .an-dock, .an-dialog, .first-env) .notice.is-warn { border-color: var(--inconclusive); background: var(--inconclusive-soft); }
+:where(.an-main, .an-dock, .an-dialog, .first-env) .notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); }
+
+/* ---------- The code being written: the shared editor (Monaco, ADR-0060 Q1), as tall as its text ---------- */
+.src-wrap { position: relative; }
+.src-host { display: flex; flex-direction: column; min-width: 0; min-height: 43px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--sunken); }
+.src-host:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
+/* The host's colour shows through (an agent's cell is tinted), and the editor draws no focus ring of its own. */
+.src-host .ed-monaco.is-cell { flex: none; min-width: 0; }
+.src-host .monaco-editor, .src-host .monaco-editor .monaco-editor-background, .src-host .monaco-editor .margin { background-color: transparent; outline: none; }
+.src-host .monaco-editor .margin { box-shadow: inset -1px 0 0 var(--border); }
+.src-host .monaco-editor .current-line { border-width: 1px 0; }
+.cell.is-agent .src-host { background: var(--agent-soft); border-color: color-mix(in srgb, var(--agent) 35%, var(--border)); }
+.fn-help.is-all { max-height: 320px; overflow: auto; }
+
+/* The text of a text cell while it is written, in the reading face. */
+.nb-md {
+  display: block; width: 100%; max-width: var(--read-measure); resize: vertical;
+  padding: var(--s-1) var(--s-2); border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: transparent; color: var(--ink);
+  font-family: var(--font-serif); font-size: var(--read-size); line-height: var(--leading-read);
+}
+.nb-md:focus-visible { outline: none; border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+
+/* ---------- Cells ---------- */
+.nb { max-width: none; }
+/* discover.css names its source list `.src` too and lays it out as a flex column; a cell's source is a plain block. */
+pre.src { display: block; }
+/* A long line wraps, as it does in the editor: the mockup's lines never overflow, a cell's can. */
+.an-main .src .line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* workbench.css sets the headings of every `.md` (agent replies, notes); a text cell keeps the mockup's 24 px for a second level, and steps from it. */
+.cell-md .md :is(h1, h2, h3, h4, h5, h6) { margin: 0; line-height: var(--leading-read); }
+.cell-md .md h1 { font-size: 26px; line-height: 1.3; }
+.cell-md .md h2 { font-size: 24px; }
+.cell-md .md h3 { font-size: 20px; }
+.cell-md .md h4 { font-size: 17px; }
+.cell-md .md :is(h5, h6) { font-size: 15px; }
+.nb-image { display: block; max-width: 100%; height: auto; }
+.plot > .nb-image { margin: 0 auto; }
+.out-one { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+
+/* ADR-0065 decision 3: the editor font size sets `--code-size`, and the line is the size times 1.5 (`--code-line`, 21 px at
+   the default 14 px). The mockups state 21 px; these rules keep the same value at the default and follow the size elsewhere. */
+/* Before the setting is read: 14 px × 1.5. */
+:root { --code-line: 21px; }
+.src, .out-text, .complete, .stdin-prompt { line-height: var(--code-line, 21px); }
+
+/* ---------- Column widths, which the mockups set in the markup and the CSP does not allow here ---------- */
+.var-table col:nth-child(2) { width: 96px; }
+.var-table col:nth-child(3) { width: 110px; }
+.pkg-table col:nth-child(2) { width: 130px; }
+.pkg-table col:nth-child(3) { width: 140px; }
+.pkg-table col:nth-child(4) { width: 100px; }
+.found-table col:nth-child(1) { width: 150px; }
+.found-table col:nth-child(2) { width: 90px; }
+.found-table col:nth-child(4) { width: 110px; }
+.found-table col:nth-child(5) { width: 80px; }
+/* "Añadir…" is wider than "Add…". */
+:lang(es) .found-table col:nth-child(5) { width: 100px; }
+
+.ask-card .diff .ctx { display: block; color: var(--ink); }

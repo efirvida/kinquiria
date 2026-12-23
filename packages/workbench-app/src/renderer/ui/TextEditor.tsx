@@ -312,7 +312,7 @@ export function TextEditor(props: TextEditorProps) {
         // The empty last line of a file that ends in a newline is a line like the others (the dimmed number fails the contrast rule).
         renderFinalNewline: "on",
         lineNumbersMinChars: cell ? 3 : 6,
-        lineDecorationsWidth: cell ? 12 : 8,
+        lineDecorationsWidth: cell ? 4 : 8,
         glyphMargin: false,
         folding: true,
         foldingStrategy: "auto",

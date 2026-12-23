@@ -123,6 +123,11 @@ describe("the schemes of ADR-0065", () => {
     );
   });
 
+  it("black gives the coloured text of outputs its own red and white; the others leave the theme's", () => {
+    assert.equal(schemeProperties(schemeOf("black") as never)["--ansi-red"], "#ff00ff");
+    assert.equal(schemeProperties(schemeOf("hc-dark") as never)["--ansi-red"], undefined);
+  });
+
   it("black keeps the owner's own colours for the marks, the minimap and the scroll bar", () => {
     const { colors } = monacoTheme(schemeOf("black") as never);
     assert.deepEqual(

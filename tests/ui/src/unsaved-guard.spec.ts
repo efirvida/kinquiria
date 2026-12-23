@@ -30,7 +30,8 @@ const gated: Kernel = {
 };
 test.use({ kernel: gated });
 
-const unsaved = (page: Page) => page.getByRole("img", { name: "Unsaved changes" });
+/** The mark of a notebook's tab; a map says it in its bar. */
+const unsaved = (page: Page) => page.locator(".tab .mod-dot").or(page.getByRole("img", { name: "Unsaved changes" }));
 const ask = (page: Page) => page.getByRole("alertdialog");
 const cell = (page: Page) => page.getByRole("region", { name: /^Code cell/ }).first();
 const NOTEBOOK = "analysis/study.ipynb";
@@ -55,35 +56,35 @@ async function editMap(page: Page) {
 
 // --- Leaving the view for another one on the rail, in the browser ---
 
-test("leaving Notebooks for another activity and coming back keeps the open notebook and its unsaved cells", async ({ page, app }) => {
+test("leaving Analysis for another activity and coming back keeps the open notebook and its unsaved cells", async ({ page, app }) => {
   await seedNotebookParity(app);
   await openApp(page, app, "#/notebook");
   await expect(cell(page)).toBeVisible();
   await typeInNotebook(page, "\n# KEPT");
   await page.getByRole("link", { name: "Library", exact: true }).click();
-  await expect(page.getByRole("tablist", { name: "Open notebooks" })).toHaveCount(0);
+  await expect(page.getByRole("tablist", { name: "Open files" })).toHaveCount(0);
   await page.getByRole("link", { name: "Analysis", exact: true }).click();
-  await expect(page.getByRole("tablist", { name: "Open notebooks" }).getByRole("img", { name: "Unsaved changes" })).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "Open files" }).locator(".mod-dot")).toBeVisible();
   await expect(page.getByText("# KEPT")).toBeVisible();
   const disk = readFileSync(join(app.fixture.projectDir, "analysis", "coupon-cleaning.ipynb"), "utf8");
   expect(disk).not.toContain("# KEPT");
 });
 
-test("a run still going when the Notebooks view is left goes on, and its outputs are there when the view is shown again", async ({ page, app }) => {
+test("a run still going when the Analysis place is left goes on, and its outputs are there when the view is shown again", async ({ page, app }) => {
   await seedNotebookParity(app);
   await openApp(page, app, "#/notebook");
-  const second = page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1);
+  const second = page.getByRole("region", { name: /^(Code|Text|Plain text) cell/ }).nth(1);
   const editor = await openEditor(second);
   await expect(editor).toBeFocused();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("\n# GATE");
   await second.getByRole("button", { name: "Run cell" }).first().click();
-  await expect(page.getByRole("button", { name: "Cancel run" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Interrupt kernel" })).toBeEnabled();
   await page.getByRole("link", { name: "Library", exact: true }).click();
   release();
   await page.getByRole("link", { name: "Analysis", exact: true }).click();
-  await expect(page.getByRole("group", { name: "Output of cell 2" })).toContainText("finished");
-  await expect(page.getByRole("button", { name: "Cancel run" })).toHaveCount(0);
+  await expect(page.getByLabel("Output of cell 2")).toContainText("finished");
+  await expect(page.getByRole("button", { name: "Interrupt kernel" })).toBeDisabled();
 });
 
 test("leaving Maps for another activity and coming back keeps the open map and its unsaved edit", async ({ page, app }) => {

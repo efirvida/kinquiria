@@ -150,7 +150,16 @@ export function applySize(size: number): void {
   root.setProperty("--code-line", `${size * 1.5}px`);
 }
 
-const OWN = ["--syn-cmd", "--syn-math", "--syn-brace", "--syn-comment", "--code-bg", "--code-fg"];
+const OWN = [
+  "--syn-cmd",
+  "--syn-math",
+  "--syn-brace",
+  "--syn-comment",
+  "--code-bg",
+  "--code-fg",
+  "--ansi-red",
+  "--ansi-white",
+];
 /**
  * The scheme's colours for code outside Monaco. A scheme made for the other mode would put dark ink on a dark panel
  * (the agent's code blocks sit on the theme's own surface), so those properties follow the scheme only when it is made

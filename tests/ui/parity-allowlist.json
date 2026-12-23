@@ -1065,857 +1065,24 @@
   },
   {
     "screen": "notebook",
-    "item": "button \"Open outputs\" in complementary \"Notebooks side panel\" > region \"Jobs\" {\"disabled\":true} icons=[\"i-folder-open\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
-    "reason": "No server method lists jobs, so the Jobs card draws no job and the Open outputs of a finished job has nothing to open; the card says so in words."
-  },
-  {
-    "screen": "notebook",
-    "item": "table \"First five rows of coupons\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0033-map-and-notebook-agent-proposals-claims-and-backlinks-not-built.md#decision",
-    "reason": "A stored table output has no caption, so its accessible name carries data the app cannot have."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Make a note from this table\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #\" {\"disabled\":true} icons=[\"i-pencil\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Make a note from this cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {\"disabled\":true} icons=[\"i-pencil\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Make a note from this figure\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {\"disabled\":true} icons=[\"i-pencil\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Keep as artifact: fit-params.json\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {\"disabled\":true} icons=[\"i-pin\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
-    "reason": "The files a run wrote are not recorded, so no Keep as artifact is drawn for a file the project does not have; the group says so in words."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Keep as artifact: residuals.csv\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {\"disabled\":true} icons=[\"i-pin\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
-    "reason": "The files a run wrote are not recorded, so no Keep as artifact is drawn for a file the project does not have; the group says so in words."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Go to line #\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, failed\" {\"disabled\":true} icons=[\"i-corner-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
-    "reason": "Go to line is built (ADR-0044 decision 4): the mockup draws it unavailable, the app enables it when the traceback names a line of the cell."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Open the Agent panel, # cell waiting\" in complementary \"Dock, collapsed\" {} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Open the Variables panel\" in complementary \"Dock, collapsed\" {} icons=[\"i-table\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Open the Agent panel\" in complementary \"Dock, collapsed\" {} icons=[\"i-sparkle\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+    "reason": "Owner-approved splitter: Workbench layout says that the side panel and the dock can be made wider."
   },
   {
     "screen": "notebook",
     "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies the dock (resizable, 340–800 px)."
-  },
-  {
-    "screen": "notebook",
-    "item": "table \"Table output of cell #\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0033-map-and-notebook-agent-proposals-claims-and-backlinks-not-built.md#decision",
-    "reason": "A stored table output has no caption, so the app names it by its cell."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Make a note from this table\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #\" {} icons=[\"i-pencil\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Keep as artifact: fatigue-sn-fit-cell-#-output-#.csv\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #\" {} icons=[\"i-pin\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Make a note from this cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-pencil\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Make a note from this figure\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-pencil\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Keep as artifact: fatigue-sn-fit-cell-#-output-#.svg\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-pin\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Go to line #\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, failed\" {} icons=[\"i-corner-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
-    "reason": "Go to line is built (ADR-0044 decision 4): the mockup draws it unavailable, the app enables it when the traceback names a line of the cell."
-  },
-  {
-    "screen": "notebook",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Notebooks side panel\\\" in page {} icons=[]\",\"main \\\"Notebook fatigue-sn-fit\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Notebooks side panel\\\" in page {} icons=[]\",\"main \\\"Notebook fatigue-sn-fit\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"Open outputs\" in complementary \"Notebooks side panel\" > region \"Jobs\" {\"disabled\":true} icons=[\"i-folder-open\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
-    "reason": "No server method lists jobs, so the Jobs card draws no job and the Open outputs of a finished job has nothing to open; the card says so in words."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "textbox \"Environment name\" in main \"Create an environment\" {\"disabled\":true} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "checkbox \"Make this the default environment for this <project>\" in main \"Create an environment\" {\"disabled\":true,\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"Not now\" in main \"Create an environment\" {\"disabled\":true} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"Create environment\" in main \"Create an environment\" {\"disabled\":true} icons=[\"i-download\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"Open the Agent panel, # cell waiting\" in complementary \"Dock, collapsed\" {} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The dock's count is data: the mockup's notebook has one cell waiting, the project's has none."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"i-box\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"Open the Variables panel\" in complementary \"Dock, collapsed\" {} icons=[\"i-table\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"Open the Agent panel\" in complementary \"Dock, collapsed\" {} icons=[\"i-sparkle\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies the dock (resizable, 340–800 px)."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "textbox \"Environment name\" in main \"Create an environment\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "checkbox \"Make this the default environment for this <project>\" in main \"Create an environment\" {\"checked\":\"true\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"Not now\" in main \"Create an environment\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"Create environment\" in main \"Create an environment\" {} icons=[\"i-download\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"i-lock\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Notebooks side panel\\\" in page {} icons=[]\",\"main \\\"Create an environment\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Notebooks side panel\\\" in page {} icons=[]\",\"main \\\"Create an environment\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "ordering in contentinfo \"Status bar\": [\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {} icons=[\\\"i-cpu\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {} icons=[\\\"i-box\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {\\\"expanded\\\":false} icons=[\\\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {\\\"disabled\\\":true} icons=[]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {} icons=[\\\"i-box\\\"]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
-  },
-  {
-    "screen": "notebook-first-use",
-    "item": "ordering in contentinfo \"Status bar\": [\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {} icons=[\\\"i-cpu\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {} icons=[\\\"i-box\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {\\\"expanded\\\":false} icons=[\\\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {\\\"disabled\\\":true} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "button \"Open outputs\" in complementary \"Notebooks side panel\" > region \"Jobs\" {\"disabled\":true} icons=[\"i-folder-open\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
-    "reason": "No server method lists jobs, so the Jobs card draws no job and the Open outputs of a finished job has nothing to open; the card says so in words."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "tab \"fatigue-sn-fit.ipynb Close fatigue-sn-fit.ipynb\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open notebooks\" {\"selected\":true} icons=[\"i-notebook\",\"i-x\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "listbox \"Completions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The completions list is the editor's own popup, drawn inside the cell's editor (decision 3)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "tab \"Agent #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The Agent tab counts the cells the agent wrote and nobody has run; the project's notebook has none (data)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The status bar's agent-cell item is data of the mockup's notebook."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies the dock (resizable, 340–800 px)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "tab \"fatigue-sn-fit.ipynb Unsaved changes Close fatigue-sn-fit.ipynb\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open notebooks\" {\"selected\":true} icons=[\"i-notebook\",\"i-x\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-play\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "button \"Move cell up\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-arrow-up\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "button \"Move cell down\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {\"disabled\":true} icons=[\"i-arrow-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "button \"Duplicate cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-copy\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "button \"Make a note from this cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-pencil\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "button \"Delete cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-trash\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "tab \"Agent\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-sparkle\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The Agent tab counts the cells the agent wrote and nobody has run; the project's notebook has none (data)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "ordering in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\": [\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"textbox \\\"Python source\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "ordering in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\": [\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"textbox \\\"Python source\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"Open outputs\" in complementary \"Notebooks side panel\" > region \"Jobs\" {\"disabled\":true} icons=[\"i-folder-open\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
-    "reason": "No server method lists jobs, so the Jobs card draws no job and the Open outputs of a finished job has nothing to open; the card says so in words."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "tab \"fatigue-sn-fit.ipynb Close fatigue-sn-fit.ipynb\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open notebooks\" {\"selected\":true} icons=[\"i-notebook\",\"i-x\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "tab \"Agent #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The Agent tab counts the cells the agent wrote and nobody has run; the project's notebook has none (data)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The status bar's agent-cell item is data of the mockup's notebook."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies the dock (resizable, 340–800 px)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "tab \"fatigue-sn-fit.ipynb Unsaved changes Close fatigue-sn-fit.ipynb\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open notebooks\" {\"selected\":true} icons=[\"i-notebook\",\"i-x\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-play\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"Move cell up\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-arrow-up\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"Move cell down\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {\"disabled\":true} icons=[\"i-arrow-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"Duplicate cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-copy\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"Make a note from this cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-pencil\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"Delete cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-trash\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "tab \"Agent\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-sparkle\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The Agent tab counts the cells the agent wrote and nobody has run; the project's notebook has none (data)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "textbox \"Message the agent\" in complementary \"Dock\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The Agent tab's panel starts a code session about the notebook with the first message (decision 1), so the dock draws the composer, its model choice and Send; the mockup draws the finished turn only."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "combobox \"Model\" in complementary \"Dock\" {\"disabled\":true,\"expanded\":false} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The Agent tab's panel starts a code session about the notebook with the first message (decision 1), so the dock draws the composer, its model choice and Send; the mockup draws the finished turn only."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"Send message\" in complementary \"Dock\" {} icons=[\"i-arrow-up\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The Agent tab's panel starts a code session about the notebook with the first message (decision 1), so the dock draws the composer, its model choice and Send; the mockup draws the finished turn only."
-  },
-  {
-    "screen": "environments",
-    "item": "link \"Used by # runs\" in main \"Environment fatigue-fe\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "How many runs used an environment is not recorded; the header says so in words."
-  },
-  {
-    "screen": "environments",
-    "item": "button \"Check for updates\" in main \"Environment fatigue-fe\" {} icons=[\"i-refresh\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws it live; no server method exists, so it is drawn unavailable."
-  },
-  {
-    "screen": "environments",
-    "item": "button \"Accept\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-check\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments",
-    "item": "button \"Reject\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments",
-    "item": "button \"Discuss\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments",
-    "item": "heading \"Create environment ‘julia-ode’?\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments",
-    "item": "list \"\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments",
-    "item": "button \"Cancel\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments",
-    "item": "button \"Create environment\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-download\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+    "reason": "Owner-approved splitter: Workbench layout says that the side panel and the dock can be made wider."
   },
   {
     "screen": "environments",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "environments",
-    "item": "button \"Check for updates\" in main \"Environment fatigue-fe\" {\"disabled\":true} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws it live; no server method exists, so it is drawn unavailable."
-  },
-  {
-    "screen": "environments",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-cpu\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The bar draws its own kernel placeholder; the Environments mockup has none."
-  },
-  {
-    "screen": "environments-add",
-    "item": "link \"Used by # runs\" in main \"Environment fatigue-fe\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "How many runs used an environment is not recorded; the header says so in words."
-  },
-  {
-    "screen": "environments-add",
-    "item": "button \"Check for updates\" in main \"Environment fatigue-fe\" {} icons=[\"i-refresh\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws it live; no server method exists, so it is drawn unavailable."
-  },
-  {
-    "screen": "environments-add",
-    "item": "button \"Accept\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-check\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments-add",
-    "item": "button \"Reject\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments-add",
-    "item": "button \"Discuss\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments-add",
-    "item": "heading \"Create environment ‘julia-ode’?\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments-add",
-    "item": "list \"\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments-add",
-    "item": "button \"Cancel\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments-add",
-    "item": "button \"Create environment\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-download\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
-  },
-  {
-    "screen": "environments-add",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "environments-add",
-    "item": "button \"Check for updates\" in main \"Environment fatigue-fe\" {\"disabled\":true} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws it live; no server method exists, so it is drawn unavailable."
-  },
-  {
-    "screen": "environments-add",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-cpu\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The bar draws its own kernel placeholder; the Environments mockup has none."
-  },
-  {
-    "screen": "environments-new",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "environments-new",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-cpu\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The bar draws its own kernel placeholder; the Environments mockup has none."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Restart and run all\" in main \"Notebook fatigue-sn-fit\" {\"disabled\":true} icons=[\"i-corner-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
-  },
-  {
-    "screen": "notebook",
-    "item": "button \"Restart and clear outputs\" in main \"Notebook fatigue-sn-fit\" {\"disabled\":true} icons=[\"i-eye-off\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "button \"Restart and run all\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-corner-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
-  },
-  {
-    "screen": "notebook-dock",
-    "item": "button \"Restart and clear outputs\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-eye-off\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"Restart and run all\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-corner-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "button \"Restart and clear outputs\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-eye-off\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
-  },
-  {
-    "screen": "notebook-keys",
-    "item": "button \"Open outputs\" in complementary \"Notebooks side panel\" > region \"Jobs\" {\"disabled\":true} icons=[\"i-folder-open\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
-    "reason": "No server method lists jobs, so the Jobs card draws no job and the Open outputs of a finished job has nothing to open; the card says so in words."
-  },
-  {
-    "screen": "notebook-keys",
-    "item": "button \"Make a note from this cell\" in main \"Notebook fatigue-sn-fit\" > region \"Markdown cell, selected\" {\"disabled\":true} icons=[\"i-pencil\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook-keys",
-    "item": "button \"Open the Agent panel, # cell waiting\" in complementary \"Dock, collapsed\" {} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-keys",
-    "item": "button \"Open the Variables panel\" in complementary \"Dock, collapsed\" {} icons=[\"i-table\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-keys",
-    "item": "button \"Open the Agent panel\" in complementary \"Dock, collapsed\" {} icons=[\"i-sparkle\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-keys",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "notebook-keys",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies the dock (resizable, 340–800 px)."
-  },
-  {
-    "screen": "notebook-keys",
-    "item": "button \"Make a note from this cell\" in main \"Notebook fatigue-sn-fit\" > region \"Markdown cell, selected\" {} icons=[\"i-pencil\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook-keys",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Notebooks side panel\\\" in page {} icons=[]\",\"main \\\"Notebook fatigue-sn-fit\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"button \\\"Close\\\" in page {} icons=[\\\"i-x\\\"]\",\"heading \\\"Restart the kernel?\\\" in page {\\\"level\\\":2} icons=[]\",\"checkbox \\\"Do not ask me again\\\" in page {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"button \\\"Cancel\\\" in page {} icons=[]\",\"button \\\"Restart\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-keys",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Notebooks side panel\\\" in page {} icons=[]\",\"main \\\"Notebook fatigue-sn-fit\\\" in page {} icons=[]\",\"button \\\"Close\\\" in page {} icons=[\\\"i-x\\\"]\",\"heading \\\"Restart the kernel?\\\" in page {\\\"level\\\":2} icons=[]\",\"checkbox \\\"Do not ask me again\\\" in page {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"button \\\"Cancel\\\" in page {} icons=[]\",\"button \\\"Restart\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
+    "reason": "Owner-approved splitter: Workbench layout says that the side panel and the dock can be made wider."
   },
   {
     "screen": "files manuscript",
@@ -2807,20 +1974,6 @@
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
-    "screen": "environments",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "environments-add",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "keyword-review",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
@@ -2828,21 +1981,7 @@
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
-    "screen": "notebook-keys",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "agent",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "notebook-first-use",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2884,21 +2023,7 @@
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
-    "screen": "environments-new",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "taxonomy",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "notebook-dock",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2926,21 +2051,7 @@
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
-    "screen": "notebook",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "Settings notifications",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "agent-dock-grounded",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -3001,111 +2112,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "listbox \"Completions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#q1-decided-monaco-in-notebook-cells-owner-2026-11-25",
-    "reason": "The completions list is the shared editor's own widget (Monaco, ADR-0060 Q1), drawn over the cell; the mockup draws the CodeMirror popup."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "listbox \"Suggest\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#q1-decided-monaco-in-notebook-cells-owner-2026-11-25",
-    "reason": "The completions list is the shared editor's own widget (Monaco, ADR-0060 Q1); it names itself Suggest, where the mockup's popup is Completions."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "ordering in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\": [\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"textbox \\\"Python source\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#q1-decided-monaco-in-notebook-cells-owner-2026-11-25",
-    "reason": "The mockup draws the cell being edited without its tools; the app shows them, as the cell is selected and edited (data and state), as ADR-0062 allows for notebook-dock."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "ordering in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\": [\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"textbox \\\"Python source\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#q1-decided-monaco-in-notebook-cells-owner-2026-11-25",
-    "reason": "The mockup draws the cell being edited without its tools; the app shows them, as the cell is selected and edited (data and state), as ADR-0062 allows for notebook-dock."
-  },
-  {
-    "screen": "notebook-run-files",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "notebook-run-files",
-    "item": "button \"Open outputs\" in complementary \"Notebooks side panel\" > region \"Jobs\" {\"disabled\":true} icons=[\"i-folder-open\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
-    "reason": "No server method lists jobs, so the Jobs card draws no job and the Open outputs of a finished job has nothing to open; the card says so in words."
-  },
-  {
-    "screen": "notebook-run-files",
-    "item": "button \"Make a note from this cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {\"disabled\":true} icons=[\"i-pencil\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook-run-files",
-    "item": "button \"Open the Variables panel\" in complementary \"Dock, collapsed\" {} icons=[\"i-table\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-run-files",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "notebook-run-files",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies the dock (resizable, 340–800 px)."
-  },
-  {
-    "screen": "notebook-run-files",
-    "item": "button \"Restart and run all\" in main \"Notebook fatigue-sn-fit\" {\"disabled\":true} icons=[\"i-corner-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
-  },
-  {
-    "screen": "notebook-run-files",
-    "item": "button \"Restart and clear outputs\" in main \"Notebook fatigue-sn-fit\" {\"disabled\":true} icons=[\"i-eye-off\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
-  },
-  {
-    "screen": "notebook-run-files",
-    "item": "button \"Make a note from this cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-pencil\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
-  },
-  {
-    "screen": "notebook-run-files",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Notebooks side panel\\\" in page {} icons=[]\",\"main \\\"Notebook fatigue-sn-fit\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
-  },
-  {
-    "screen": "notebook-run-files",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Notebooks side panel\\\" in page {} icons=[]\",\"main \\\"Notebook fatigue-sn-fit\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
   },
   {
     "screen": "ledger",
@@ -5402,5 +4408,1069 @@
     "kind": "missing",
     "adr": "docs/decisions/0005-canonical-bibliographic-ingestion.md#identity-and-admission",
     "reason": "Not built: no method merges two references of a library; ADR-0005 resolves identity before a work is admitted."
+  },
+  {
+    "screen": "notebook",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notebook",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notebook",
+    "item": "list \"Scripts\" in complementary \"Analysis side panel\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0073-analysis-scripts-beside-notebooks.md#decision-1",
+    "reason": "Not built: scripts come in the next unit of the place Analysis."
+  },
+  {
+    "screen": "notebook",
+    "item": "tab \"fit_sn.py\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0073-analysis-scripts-beside-notebooks.md#decision-1",
+    "reason": "Not built: scripts come in the next unit of the place Analysis."
+  },
+  {
+    "screen": "notebook",
+    "item": "tab \"fatigue-sn-fit.ipynb\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-notebook\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
+  },
+  {
+    "screen": "notebook",
+    "item": "region \"Text cell\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook.html and notebook-keys.html disagree on a heading: the application follows notebook-keys.html, where a heading can be folded and its cell says so."
+  },
+  {
+    "screen": "notebook",
+    "item": "heading \"S–N fit, bonded single-lap coupons\" in main \"Notebook fatigue-sn-fit\" > region \"Text cell\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook.html and notebook-keys.html disagree on a heading: the application follows notebook-keys.html, where a heading can be folded and its cell says so."
+  },
+  {
+    "screen": "notebook",
+    "item": "table \"First five rows of coupons\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup names the table by its sample data; the application knows only the cell that printed it."
+  },
+  {
+    "screen": "notebook",
+    "item": "link \"claim C-#\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "Not built: a claim does not say which kept output it uses."
+  },
+  {
+    "screen": "notebook",
+    "item": "link \"Fatigue limit, GFRP laminate\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, written by the agent, not run\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "Not built: a cell says that the agent wrote it, not in which session."
+  },
+  {
+    "screen": "notebook",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "notebook",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notebook",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notebook",
+    "item": "tab \"fatigue-sn-fit.ipynb\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-notebook\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
+  },
+  {
+    "screen": "notebook",
+    "item": "region \"Text cell, heading\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook.html and notebook-keys.html disagree on a heading: the application follows notebook-keys.html, where a heading can be folded and its cell says so."
+  },
+  {
+    "screen": "notebook",
+    "item": "button \"Fold this section\" in main \"Notebook fatigue-sn-fit\" > region \"Text cell, heading\" {\"expanded\":true} icons=[\"i-chevron-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook.html and notebook-keys.html disagree on a heading: the application follows notebook-keys.html, where a heading can be folded and its cell says so."
+  },
+  {
+    "screen": "notebook",
+    "item": "heading \"S–N fit, bonded single-lap coupons\" in main \"Notebook fatigue-sn-fit\" > region \"Text cell, heading\" {\"level\":2} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook.html and notebook-keys.html disagree on a heading: the application follows notebook-keys.html, where a heading can be folded and its cell says so."
+  },
+  {
+    "screen": "notebook",
+    "item": "table \"Table of cell #\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup names the table by its sample data; the application knows only the cell that printed it."
+  },
+  {
+    "screen": "notebook",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps the button that hides it, in its tab strip."
+  },
+  {
+    "screen": "notebook ask",
+    "item": "link \"Fatigue limit, GFRP laminate\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, written by the agent, not run, selected\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "Not built: a cell says that the agent wrote it, not in which session."
+  },
+  {
+    "screen": "notebook ask",
+    "item": "button \"Send\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "notebook ask",
+    "item": "button \"Send\" in complementary \"Dock\" {\"disabled\":true} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "notebook ask-edit",
+    "item": "link \"Fatigue limit, GFRP laminate\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, written by the agent, not run, selected\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "Not built: a cell says that the agent wrote it, not in which session."
+  },
+  {
+    "screen": "notebook ask-edit",
+    "item": "button \"Send\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "notebook ask-edit",
+    "item": "button \"Send\" in complementary \"Dock\" {\"disabled\":true} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "notebook blank",
+    "item": "tab \"fit_sn.py\" in main \"Notebook Untitled\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0073-analysis-scripts-beside-notebooks.md#decision-1",
+    "reason": "Not built: scripts come in the next unit of the place Analysis."
+  },
+  {
+    "screen": "notebook blank",
+    "item": "tab \"Untitled.ipynb\" in main \"Notebook Untitled\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-notebook\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
+  },
+  {
+    "screen": "notebook blank",
+    "item": "button \"Run all\" in main \"Notebook Untitled\" {} icons=[\"i-play\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "An empty notebook has no code to run, and the button waits."
+  },
+  {
+    "screen": "notebook blank",
+    "item": "tab \"fatigue-sn-fit.ipynb\" in main \"Notebook Untitled\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-notebook\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The notebook opened before the new one keeps its tab; the mockup shows the new one alone."
+  },
+  {
+    "screen": "notebook blank",
+    "item": "tab \"Untitled.ipynb\" in main \"Notebook Untitled\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-notebook\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The tab keeps its close mark for the pointer, as it had; the mockup closes with the keyboard only."
+  },
+  {
+    "screen": "notebook blank",
+    "item": "button \"Run all\" in main \"Notebook Untitled\" {\"disabled\":true} icons=[\"i-play\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "An empty notebook has no code to run, and the button waits."
+  },
+  {
+    "screen": "notebook complete",
+    "item": "listbox \"Completions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The list of completions is the one of the editor (Monaco), which names it."
+  },
+  {
+    "screen": "notebook complete",
+    "item": "listbox \"Suggest\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The list of completions is the one of the editor (Monaco), which names it."
+  },
+  {
+    "screen": "notebook details",
+    "item": "button \"Keep fit-params.json\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
+    "reason": "Not built: an output of a cell can be kept; a file that a run wrote cannot yet."
+  },
+  {
+    "screen": "notebook details",
+    "item": "button \"Keep residuals.csv\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
+    "reason": "Not built: an output of a cell can be kept; a file that a run wrote cannot yet."
+  },
+  {
+    "screen": "notebook details",
+    "item": "button \"Compare…\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
+    "reason": "Not built: only the last run of a cell is kept, so there is no list of runs and nothing to compare with."
+  },
+  {
+    "screen": "notebook first-use",
+    "item": "button \"Python\" in main \"Create an environment\" {\"pressed\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "notebook first-use",
+    "item": "button \"R\" in main \"Create an environment\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "notebook first-use",
+    "item": "button \"Julia\" in main \"Create an environment\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "notebook first-use",
+    "item": "searchbox \"Add a package\" in main \"Create an environment\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The field offers the names found on conda-forge, so it is a combobox."
+  },
+  {
+    "screen": "notebook first-use",
+    "item": "link \"Not now\" in main \"Create an environment\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
+  },
+  {
+    "screen": "notebook first-use",
+    "item": "combobox \"Add a package\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The field offers the names found on conda-forge, so it is a combobox."
+  },
+  {
+    "screen": "notebook first-use",
+    "item": "button \"Not now\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
+  },
+  {
+    "screen": "notebook menu-more",
+    "item": "menuitem \"Runs of this notebook…\" in menu \"More\" {} icons=[\"i-history\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
+    "reason": "Not built: only the last run of a cell is kept, so there is no list of runs and nothing to compare with."
+  },
+  {
+    "screen": "notebook menu-more",
+    "item": "menuitem \"Open in JupyterLab\" in menu \"More\" {} icons=[\"i-external\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "Not built: no method opens JupyterLab with the environment of the notebook."
+  },
+  {
+    "screen": "notebook menu-new",
+    "item": "menuitem \"New script Ctrl+Alt+N\" in menu \"New\" {} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0073-analysis-scripts-beside-notebooks.md#decision-1",
+    "reason": "Not built: scripts come in the next unit of the place Analysis."
+  },
+  {
+    "screen": "notebook menu-run",
+    "item": "menuitem \"Run this cell as a job…\" in menu \"Ways to run\" {} icons=[\"i-clock\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision-4",
+    "reason": "Not built: a run cannot be sent to a job of its own yet."
+  },
+  {
+    "screen": "notebook no-environment",
+    "item": "button \"Restart kernel\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-refresh\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Without an environment there is no kernel to restart, and the button waits."
+  },
+  {
+    "screen": "notebook no-environment",
+    "item": "button \"Restart kernel\" in main \"Notebook fatigue-sn-fit\" {\"disabled\":true} icons=[\"i-refresh\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Without an environment there is no kernel to restart, and the button waits."
+  },
+  {
+    "screen": "notebook note",
+    "item": "textbox \"\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The labels of the mockup do not reach two of its fields; here the title has its name, and the tags offer the vocabulary of the project."
+  },
+  {
+    "screen": "notebook note",
+    "item": "textbox \"Tags\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The labels of the mockup do not reach two of its fields; here the title has its name, and the tags offer the vocabulary of the project."
+  },
+  {
+    "screen": "notebook note",
+    "item": "textbox \"Title\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The labels of the mockup do not reach two of its fields; here the title has its name, and the tags offer the vocabulary of the project."
+  },
+  {
+    "screen": "notebook note",
+    "item": "combobox \"Tags\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The labels of the mockup do not reach two of its fields; here the title has its name, and the tags offer the vocabulary of the project."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Run all\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-play\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The cell that asks for input is running, so the kernel is at work and Run all waits; the mockup draws the toolbar at rest."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Interrupt kernel\" in main \"Notebook fatigue-sn-fit\" {\"disabled\":true} icons=[\"i-stop\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The cell that asks for input is running, so the kernel is at work and Run all waits; the mockup draws the toolbar at rest."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"fatigue-fe · idle\" in main \"Notebook fatigue-sn-fit\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The cell that asks for input is running, so the kernel is at work and Run all waits; the mockup draws the toolbar at rest."
+  },
+  {
+    "screen": "notebook output",
+    "item": "region \"Code cell #, run #, coloured text\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, coloured text\" {} icons=[\"i-play\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, coloured text\" {\"expanded\":false} icons=[\"i-check\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "region \"Code cell #, run #, long output\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, long output\" {} icons=[\"i-play\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Finished in # s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, long output\" {\"expanded\":false} icons=[\"i-check\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "region \"Code cell #, run #, formatted text and a figure, selected\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-play\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {\"expanded\":false} icons=[\"i-check\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Cell actions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Keep\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-pin\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Make a note\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-pencil\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Keep this one too\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The figure that changed since it was kept is tried in notebook-workbench.spec.ts; the sample of this page has none."
+  },
+  {
+    "screen": "notebook output",
+    "item": "heading \"This cell did not run\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, not run\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: nothing compares the packages of an environment with its list of versions, so no run is refused for it."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Repair the environment…\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, not run\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: nothing compares the packages of an environment with its list of versions, so no run is refused for it."
+  },
+  {
+    "screen": "notebook output",
+    "item": "table \"Variables\" in complementary \"Dock\" > region \"Results of the kernel\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The kernel holds no variables until its first cell ends."
+  },
+  {
+    "screen": "notebook output",
+    "item": "columnheader \"Name\" in complementary \"Dock\" > region \"Results of the kernel\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The kernel holds no variables until its first cell ends."
+  },
+  {
+    "screen": "notebook output",
+    "item": "columnheader \"Type\" in complementary \"Dock\" > region \"Results of the kernel\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The kernel holds no variables until its first cell ends."
+  },
+  {
+    "screen": "notebook output",
+    "item": "columnheader \"Value\" in complementary \"Dock\" > region \"Results of the kernel\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The kernel holds no variables until its first cell ends."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Run all\" in main \"Notebook fatigue-sn-fit\" {\"disabled\":true} icons=[\"i-play\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The cell that asks for input is running, so the kernel is at work and Run all waits; the mockup draws the toolbar at rest."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Interrupt kernel\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-stop\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The cell that asks for input is running, so the kernel is at work and Run all waits; the mockup draws the toolbar at rest."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"fatigue-fe · running\" in main \"Notebook fatigue-sn-fit\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The cell that asks for input is running, so the kernel is at work and Run all waits; the mockup draws the toolbar at rest."
+  },
+  {
+    "screen": "notebook output",
+    "item": "region \"Code cell #, run #\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {} icons=[\"i-play\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {\"expanded\":false} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Finished in # s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {\"expanded\":false} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "region \"Code cell #, run #, selected\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[\"i-play\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {\"expanded\":false} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "button \"Cell actions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+  },
+  {
+    "screen": "notebook output",
+    "item": "link \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"i-clock\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The cell that asks is running, and the status bar says what runs (decision 6)."
+  },
+  {
+    "screen": "notebook running",
+    "item": "button \"Run all\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-play\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "Cells are running, so Run all waits, as it did; the mockup draws the button at rest."
+  },
+  {
+    "screen": "notebook running",
+    "item": "region \"Code cell #, run #, selected\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it is running."
+  },
+  {
+    "screen": "notebook running",
+    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[\"i-play\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it is running."
+  },
+  {
+    "screen": "notebook running",
+    "item": "button \"Cell actions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it is running."
+  },
+  {
+    "screen": "notebook running",
+    "item": "region \"Code cell #, run #, failed\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it is running."
+  },
+  {
+    "screen": "notebook running",
+    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, failed\" {} icons=[\"i-play\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it is running."
+  },
+  {
+    "screen": "notebook running",
+    "item": "button \"Run all\" in main \"Notebook fatigue-sn-fit\" {\"disabled\":true} icons=[\"i-play\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "Cells are running, so Run all waits, as it did; the mockup draws the button at rest."
+  },
+  {
+    "screen": "notebook running",
+    "item": "region \"Code cell #, running, selected\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it is running."
+  },
+  {
+    "screen": "notebook running",
+    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, running, selected\" {} icons=[\"i-play\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it is running."
+  },
+  {
+    "screen": "notebook running",
+    "item": "button \"Cell actions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, running, selected\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it is running."
+  },
+  {
+    "screen": "notebook running",
+    "item": "region \"Code cell #, waiting\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it waits."
+  },
+  {
+    "screen": "notebook running",
+    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, waiting\" {} icons=[\"i-play\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it waits."
+  },
+  {
+    "screen": "notebook running",
+    "item": "button \"Go to line #\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, waiting\" {} icons=[\"i-corner-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it waits."
+  },
+  {
+    "screen": "notebook running",
+    "item": "button \"Ask the agent to fix it\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, waiting\" {} icons=[\"i-sparkle\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it waits."
+  },
+  {
+    "screen": "environments",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "environments",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "environments",
+    "item": "tab \"Used by\" in main \"Environment fatigue-fe\" > tablist \"About this environment\" {\"selected\":false} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: which notebooks and claims use an environment is not recorded."
+  },
+  {
+    "screen": "environments",
+    "item": "tab \"Agent\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-sparkle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
+  },
+  {
+    "screen": "environments",
+    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-list-checks\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
+  },
+  {
+    "screen": "environments",
+    "item": "region \"Suggestions\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Accept\" in complementary \"Dock\" > region \"Suggestions\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Reject\" in complementary \"Dock\" > region \"Suggestions\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "environments",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "environments",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "environments",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout says that the side panel and the dock can be made wider."
+  },
+  {
+    "screen": "environments",
+    "item": "tab \"Agent\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-sparkle\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
+  },
+  {
+    "screen": "environments",
+    "item": "region \"Conversation with the agent\" in complementary \"Dock\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
+  },
+  {
+    "screen": "environments",
+    "item": "textbox \"Ask the agent\" in complementary \"Dock\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Send\" in complementary \"Dock\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps the button that hides it, in its tab strip."
+  },
+  {
+    "screen": "environments failed",
+    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments failed",
+    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments failed",
+    "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments failed",
+    "item": "searchbox \"Add a package\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The field offers the names found on conda-forge, so it is a combobox."
+  },
+  {
+    "screen": "environments failed",
+    "item": "link \"Cancel\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
+  },
+  {
+    "screen": "environments failed",
+    "item": "combobox \"Add a package\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The field offers the names found on conda-forge, so it is a combobox."
+  },
+  {
+    "screen": "environments failed",
+    "item": "button \"Cancel\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
+  },
+  {
+    "screen": "environments installing",
+    "item": "heading \"Creating fatigue-#\" in main \"Environment fatigue-fe\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The name is the one the form proposes; the sample of the mockup has another."
+  },
+  {
+    "screen": "environments installing",
+    "item": "heading \"Creating fatigue-fe-#\" in main \"Environment fatigue-fe\" {\"level\":2} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The name is the one the form proposes; the sample of the mockup has another."
+  },
+  {
+    "screen": "environments new",
+    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments new",
+    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments new",
+    "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments new",
+    "item": "searchbox \"Add a package\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The field offers the names found on conda-forge, so it is a combobox."
+  },
+  {
+    "screen": "environments new",
+    "item": "link \"Cancel\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
+  },
+  {
+    "screen": "environments new",
+    "item": "combobox \"Add a package\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The field offers the names found on conda-forge, so it is a combobox."
+  },
+  {
+    "screen": "environments new",
+    "item": "button \"Cancel\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
+  },
+  {
+    "screen": "environments offline",
+    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments offline",
+    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments offline",
+    "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments offline",
+    "item": "searchbox \"Add a package\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The field offers the names found on conda-forge, so it is a combobox."
+  },
+  {
+    "screen": "environments offline",
+    "item": "link \"Cancel\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
+  },
+  {
+    "screen": "environments offline",
+    "item": "combobox \"Add a package\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The field offers the names found on conda-forge, so it is a combobox."
+  },
+  {
+    "screen": "environments offline",
+    "item": "button \"Cancel\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "searchbox \"Add a package\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The field offers the names found on conda-forge, so it is a combobox."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "heading \"One more download, the first time\" in main \"Environment fatigue-fe\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-23-the-application-can-download-pixi",
+    "reason": "Not built: the application cannot download pixi yet; the page says how to install it, and Create waits."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "link \"Cancel\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "button \"Download pixi and create\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-23-the-application-can-download-pixi",
+    "reason": "Not built: the application cannot download pixi yet; the page says how to install it, and Create waits."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "combobox \"Add a package\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The field offers the names found on conda-forge, so it is a combobox."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "heading \"pixi is not on this computer\" in main \"Environment fatigue-fe\" {\"level\":3} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-23-the-application-can-download-pixi",
+    "reason": "Not built: the application cannot download pixi yet; the page says how to install it, and Create waits."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "button \"Cancel\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
+    "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "button \"Create\" in main \"Environment fatigue-fe\" {\"disabled\":true} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-23-the-application-can-download-pixi",
+    "reason": "Not built: the application cannot download pixi yet; the page says how to install it, and Create waits."
   }
 ]

@@ -117,7 +117,7 @@ test.describe("packaged app", { tag: "@real" }, () => {
         await expect(firstUse).toBeVisible({ timeout: 30_000 });
         info.annotations.push({ type: "notebook, no environment", description: (await page.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 500) });
         await firstUse.click();
-        await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ })).toHaveCount(3, { timeout: 30_000 });
+        await expect(page.getByRole("region", { name: /^(Code|Text|Plain text) cell/ })).toHaveCount(3, { timeout: 30_000 });
       });
 
       const fonts = await test.step("IBM Plex is loaded from the package", async () => {

@@ -1,49 +1,54 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
-import { slug } from "./noteslug";
+import { Modal } from "../../ui/Modal";
+import { clock } from "./when";
 
 /** What a note is made from: a cell, or one output of a cell. */
 export type NoteSubject =
   | { kind: "cell" }
-  | { kind: "output"; output: number; what: "figure" | "table" | "output"; artifact?: string };
+  | { kind: "output"; output: number; what: "figure" | "table" | "output" };
 
 /**
- * Making a note from a cell or an output (notebook-note-artifact.html): its title, the person's words, its tags
- * (from the vocabulary and the notes already made) and where it lives. The note is a Markdown file in `notes/` that
- * says which notebook, cell and run it came from; making it is not a claim and adds nothing to the ledger.
+ * Making a note from a cell or an output (notebook.html#note): its title, the person's words and its tags (from the vocabulary and the
+ * notes already made). The note is a Markdown file in `notes/` that says which notebook, cell and run it came from; a figure or a table
+ * is kept with it. Making it is not a claim and adds nothing to the ledger. A note about nothing in particular is made in Notes.
  */
 export function NoteDialog({
   notebook,
   cellIndex,
-  run,
+  ranAt,
   subject,
-  project,
+  keep,
   onCancel,
   onMade,
 }: {
   notebook: string;
   cellIndex: number;
-  /** The run count of the cell, when it has run. */
-  run: number | null;
+  /** When the cell ran (ISO), if it is known. */
+  ranAt: string | undefined;
   subject: NoteSubject;
-  project: string | undefined;
+  /** Keeps the figure or the table, or finds it kept already: the name of the kept file. */
+  keep(output: number): Promise<string | undefined>;
   onCancel(): void;
   onMade(made: { title: string; path: string }): void;
 }) {
+  const { t } = useLingui();
   const bridge = useBridge();
   const id = useId();
   const name = notebook.replace(/^.*\//, "").replace(/\.ipynb$/i, "");
-  const thing = subject.kind === "cell" ? "cell" : subject.what;
-  const [title, setTitle] = useState(
-    subject.kind === "cell"
-      ? `${name}, cell ${cellIndex + 1}`
-      : `${name}, cell ${cellIndex + 1} ${subject.what}`,
+  const number = cellIndex + 1;
+  const [title, setTitle] = useState(() =>
+    subject.kind === "cell" || subject.what === "output"
+      ? t`${name}, cell ${number}`
+      : subject.what === "figure"
+        ? t`${name}, figure of cell ${number}`
+        : t`${name}, table of cell ${number}`,
   );
   const [text, setText] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [typing, setTyping] = useState("");
-  const [where, setWhere] = useState<"cell" | "free">("cell");
   const [failure, setFailure] = useState<string>();
   const [working, setWorking] = useState(false);
   const suggestions = useRequest("notes.tagSuggestions", {});
@@ -60,25 +65,22 @@ export function NoteDialog({
     setWorking(true);
     setFailure(undefined);
     try {
+      const artifact =
+        subject.kind === "output" && subject.what !== "output"
+          ? await keep(subject.output)
+          : undefined;
       const made = await bridge.request("references.create", {
         from: "notebook",
         title,
         text,
         tags: typing.trim() === "" ? tags : [...tags, typing.trim()],
-        ...(where === "free"
-          ? {}
-          : {
-              anchor: {
-                notebook,
-                cellIndex,
-                ...(subject.kind === "output"
-                  ? {
-                      output: subject.output,
-                      ...(subject.artifact === undefined ? {} : { artifact: subject.artifact }),
-                    }
-                  : {}),
-              },
-            }),
+        anchor: {
+          notebook,
+          cellIndex,
+          ...(subject.kind === "output"
+            ? { output: subject.output, ...(artifact === undefined ? {} : { artifact }) }
+            : {}),
+        },
       });
       onMade({ title: title.trim(), path: made.path });
     } catch (error) {
@@ -87,31 +89,33 @@ export function NoteDialog({
     }
   };
 
+  const place = cellIndex + 1;
+  const at = ranAt === undefined ? undefined : clock(new Date(ranAt));
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the mockup draws the dialog as a section with role="group"
-    <section className="dialog is-inline" role="group" aria-labelledby={`${id}-title`}>
-      <div className="dialog-head">
-        <Icon name="pencil" size="lg" />
-        <div>
-          <h3 className="dialog-title" id={`${id}-title`}>
-            Make a note from this {thing}
-          </h3>
-          <p className="dialog-note">
-            {subject.kind === "cell"
-              ? "The cell’s source becomes a code block of a new note in "
-              : `The ${thing} becomes part of a new note in `}
-            Notes{project === undefined ? "" : ` · ${project}`}, saved as{" "}
-            <code>notes/{slug(title, "note")}.md</code>. Edit it freely.
-          </p>
-        </div>
-      </div>
+    <Modal title={t`New note`} className="an-dialog" onCancel={onCancel}>
+      <p className="dialog-note">
+        {subject.kind === "cell"
+          ? at === undefined
+            ? t`About cell ${place}.`
+            : t`About cell ${place}, run at ${at}.`
+          : subject.what === "output"
+            ? t`About the output of cell ${place}.`
+            : subject.what === "figure"
+              ? at === undefined
+                ? t`About the figure of cell ${place}. The figure is kept with it.`
+                : t`About the figure of cell ${place}, run at ${at}. The figure is kept with it.`
+              : at === undefined
+                ? t`About the table of cell ${place}. The table is kept with it.`
+                : t`About the table of cell ${place}, run at ${at}. The table is kept with it.`}
+      </p>
       <div className="dialog-field">
         <label className="field-label" htmlFor={`${id}-name`}>
-          Title
+          <Trans>Title</Trans>
         </label>
         <input
           className="input"
           id={`${id}-name`}
+          data-autofocus
           value={title}
           disabled={working}
           onChange={(event) => setTitle(event.target.value)}
@@ -119,12 +123,12 @@ export function NoteDialog({
       </div>
       <div className="dialog-field">
         <label className="field-label" htmlFor={`${id}-text`}>
-          Note
+          <Trans>Note</Trans>
         </label>
         <textarea
           className="textarea"
           id={`${id}-text`}
-          rows={3}
+          rows={4}
           value={text}
           disabled={working}
           onChange={(event) => setText(event.target.value)}
@@ -132,7 +136,7 @@ export function NoteDialog({
       </div>
       <div className="dialog-field">
         <label className="field-label" htmlFor={`${id}-tag`}>
-          Tags
+          <Trans>Tags</Trans>
         </label>
         <div className="tag-edit">
           {tags.map((tag) => (
@@ -141,7 +145,7 @@ export function NoteDialog({
               <button
                 className="tag-x"
                 type="button"
-                aria-label={`Remove tag ${tag}`}
+                aria-label={t`Remove tag ${tag}`}
                 disabled={working}
                 onClick={() => setTags(tags.filter((other) => other !== tag))}
               >
@@ -152,7 +156,7 @@ export function NoteDialog({
           <input
             className="tag-input"
             id={`${id}-tag`}
-            placeholder="Add a tag"
+            placeholder={t`Add a tag`}
             list={`${id}-tags`}
             autoComplete="off"
             value={typing}
@@ -171,29 +175,7 @@ export function NoteDialog({
             ))}
           </datalist>
         </div>
-        <p className="field-help">Tags come from your vocabulary and your notes.</p>
       </div>
-      <div className="dialog-field">
-        <label className="field-label" htmlFor={`${id}-where`}>
-          Where it lives
-        </label>
-        <select
-          className="select"
-          id={`${id}-where`}
-          value={where}
-          disabled={working}
-          onChange={(event) => setWhere(event.target.value as "cell" | "free")}
-        >
-          <option value="cell">
-            {`On a notebook cell · ${name} · cell ${cellIndex + 1}${run === null ? "" : ` · Run ${run}`}`}
-          </option>
-          <option value="free">Free note</option>
-        </select>
-      </div>
-      <p className="dialog-note">
-        The note records the notebook, the cell and the run. Making it is not a claim: nothing is
-        added to the ledger.
-      </p>
       {failure !== undefined && (
         <p className="notice is-error" role="alert">
           <Icon name="alert" />
@@ -202,7 +184,7 @@ export function NoteDialog({
       )}
       <div className="dialog-actions">
         <button className="btn" type="button" disabled={working} onClick={onCancel}>
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
         <button
           className="btn btn-primary"
@@ -210,9 +192,9 @@ export function NoteDialog({
           disabled={working || title.trim() === ""}
           onClick={() => void create()}
         >
-          Create note
+          <Trans>Create note</Trans>
         </button>
       </div>
-    </section>
+    </Modal>
   );
 }

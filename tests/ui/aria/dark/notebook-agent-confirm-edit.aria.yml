@@ -2,8 +2,8 @@
   - link "Welcome screen" [disabled]
   - text: Kinquiria
   - link "project" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 2 waiting"'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -12,14 +12,12 @@
     - /url: "#/files"
   - link "Library":
     - /url: "#/library"
-  - link "Maps and notes":
+  - link "Notes":
     - /url: "#/map"
-  - link "Notebooks":
+  - link "Analysis":
     - /url: "#/notebook"
-  - link "Ledger":
+  - link "Claims":
     - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -47,13 +45,10 @@
       - text: You
       - time: /\d+:\d+/
       - paragraph: Run the bootstrap
-      - group "Change cell 4 of analysis/fatigue-sn-fit.ipynb?":
-        - heading "Change cell 4 of analysis/fatigue-sn-fit.ipynb?" [level=3]:
-          - text: ""
-          - code: analysis/fatigue-sn-fit.ipynb
-          - text: ""
-        - paragraph: Needs your confirmation. The agent proposes this change; the cell is not touched until you allow it.
-        - 'group "The change this confirmation asks for: two lines replaced in cell 4"':
+      - group "Change cell 4 of fatigue-sn-fit?":
+        - heading "Change cell 4 of fatigue-sn-fit?" [level=3]
+        - paragraph: 2 lines change. The cell does not run.
+        - group "The change":
           - text: /# Bootstrap the \d+ % interval of b:/
           - deletion: /\d+/
           - text: "/resamples of the \\d+ valid coupons # Bootstrap the \\d+ % interval of b:/"
@@ -63,18 +58,10 @@
           - text: ", len(x))) idx = np.random.default_rng(7).integers(0, len(x), ("
           - insertion: /\d+/
           - text: ", len(x)))"
-        - checkbox "Don’t ask again"
-        - text: Don’t ask again
-        - radiogroup "Where editing cells is remembered":
-          - radio "This notebook" [disabled]
-          - text: This notebook
-          - radio "This project" [disabled]
-          - text: This project
-          - radio "Everywhere" [disabled]
-          - text: Everywhere
+        - checkbox "Don’t ask again to change cells"
+        - text: Don’t ask again to change cells
         - button "Deny"
-        - button "Allow edit"
-      - paragraph: "Edits and runs are remembered separately: allowing one does not allow the other."
+        - button "Allow"
     - text: Message the agent
     - textbox "Message the agent"
     - text: Agent · no model chosen Model
@@ -88,9 +75,4 @@
     - button "Send message" [disabled]
     - paragraph: Enter sends. Shift+Enter makes a new line.
 - contentinfo "Status bar":
-  - status "Connected · protocol 1 · project"
-  - button "1 session · 1 running"
-  - button "No kernel" [disabled]
-  - button "No environment" [disabled]
-  - button "0 running" [disabled]
-  - 'button "Sandbox: not reported" [disabled]'
+  - status: Connected · protocol 1 · project

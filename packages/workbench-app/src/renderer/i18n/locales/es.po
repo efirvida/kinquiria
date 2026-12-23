@@ -65,6 +65,11 @@ msgstr "{0, plural, one {# cita} other {# citas}}"
 msgid "{0, plural, one {# claim} other {# claims}}"
 msgstr "{0, plural, one {# afirmación} other {# afirmaciones}}"
 
+#. placeholder {0}: shape[1] ?? 0
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "{0, plural, one {# column} other {# columns}}"
+msgstr "{0, plural, one {# columna} other {# columnas}}"
+
 #. placeholder {0}: coverage?.droppedItems ?? 0
 #. placeholder {1}: coverage?.droppedLinks ?? 0
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -112,6 +117,11 @@ msgstr "{0, plural, one {# sin leer} other {# sin leer}}"
 msgid "{0, plural, one {# other file is not a PDF and stays out.} other {# other files are not PDFs and stay out.}}"
 msgstr "{0, plural, one {# archivo más no es PDF y queda fuera.} other {# archivos más no son PDF y quedan fuera.}}"
 
+#. placeholder {0}: outputs.length
+#: src/renderer/views/notebook/CellView.tsx
+msgid "{0, plural, one {# output hidden} other {# outputs hidden}}"
+msgstr "{0, plural, one {# salida oculta} other {# salidas ocultas}}"
+
 #. placeholder {0}: detail.fullText.pages
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "{0, plural, one {# page} other {# pages}}"
@@ -146,6 +156,16 @@ msgstr "{0, plural, one {# referencia} other {# referencias}}"
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "{0, plural, one {# replaced} other {# replaced}}"
 msgstr "{0, plural, one {# reemplazado} other {# reemplazados}}"
+
+#. placeholder {0}: shape[0] ?? 0
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "{0, plural, one {# row} other {# rows}}"
+msgstr "{0, plural, one {# fila} other {# filas}}"
+
+#. placeholder {0}: Math.round(seconds)
+#: src/renderer/views/notebook/words.ts
+msgid "{0, plural, one {# second} other {# seconds}}"
+msgstr "{0, plural, one {# segundo} other {# segundos}}"
 
 #. placeholder {0}: data.selectedWorks
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -326,6 +346,14 @@ msgstr "{answered} respondió para el DOI {shownDoi}. No hay diferencias con lo 
 msgid "{at} of {count}"
 msgstr "{at} de {count}"
 
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "{at}, by the agent"
+msgstr "{at}, por el agente"
+
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "{at}, by you"
+msgstr "{at}, por ti"
+
 #: src/renderer/viewers/index.ts
 msgid "{cards, plural, one {# card} other {# cards}}"
 msgstr "{cards, plural, one {# tarjeta} other {# tarjetas}}"
@@ -337,6 +365,10 @@ msgstr "{cells, plural, one {# celda} other {# celdas}}"
 #: src/renderer/viewers/csv/useTableFacts.ts
 msgid "{cells}, shown as NA"
 msgstr "{cells}, se muestran como NA"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "{changed, plural, one {# line changes.} other {# lines change.}}"
+msgstr "{changed, plural, one {Cambia # línea.} other {Cambian # líneas.}}"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{chosen, plural, one {# cell selected} other {# cells selected}}"
@@ -359,6 +391,10 @@ msgstr "{colour}, media"
 msgid "{columns, plural, one {# column} other {# columns}}"
 msgstr "{columns, plural, one {# columna} other {# columnas}}"
 
+#: src/renderer/views/notebook/words.ts
+msgid "{count, plural, =0 {This notebook has no variables. The text and the outputs stay.} one {The # variable of this notebook is lost. The text and the outputs stay.} other {The # variables of this notebook are lost. The text and the outputs stay.}}"
+msgstr "{count, plural, =0 {Este cuaderno no tiene variables. El texto y las salidas se quedan.} one {Se pierde la variable de este cuaderno. El texto y las salidas se quedan.} other {Se pierden las # variables de este cuaderno. El texto y las salidas se quedan.}}"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{count, plural, one {# cannot be looked up} other {# cannot be looked up}}"
 msgstr "{count, plural, one {# no se puede buscar} other {# no se pueden buscar}}"
@@ -371,13 +407,25 @@ msgstr "{count, plural, one {# archivo tiene} other {# archivos tienen}} cambios
 msgid "{count, plural, one {# line} other {# lines}}"
 msgstr "{count, plural, one {# línea} other {# líneas}}"
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "{count, plural, one {# package} other {# packages}}"
+msgstr "{count, plural, one {# paquete} other {# paquetes}}"
+
 #: src/renderer/shell/useForYou.ts
 msgid "{count, plural, one {# suggestion} other {# suggestions}} in {file}"
 msgstr "{count, plural, one {# sugerencia} other {# sugerencias}} en {file}"
 
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "{count} more lines."
+msgstr "{count} líneas más."
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{done} of {total}"
 msgstr "{done} de {total}"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "{ended}. Run details"
+msgstr "{ended}. Detalles de la ejecución"
 
 #: src/renderer/views/library/library-import.ts
 msgid "{first} and {second}"
@@ -395,6 +443,14 @@ msgstr "{groups}. Los mismos datos dan siempre los mismos grupos."
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{hiddenCols, plural, one {# column hidden} other {# columns hidden}}"
 msgstr "{hiddenCols, plural, one {# columna oculta} other {# columnas ocultas}}"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "{hiding, plural, one {# cell hidden} other {# cells hidden}}"
+msgstr "{hiding, plural, one {# celda oculta} other {# celdas ocultas}}"
+
+#: src/renderer/views/notebook/words.ts
+msgid "{hours, plural, one {# hour} other {# hours}}"
+msgstr "{hours, plural, one {# hora} other {# horas}}"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "{incomplete, plural, one {# incomplete} other {# incomplete}}"
@@ -421,6 +477,22 @@ msgstr "{keywords} de {works} obras; {0} sin ninguna. Una obra puede tener varia
 msgid "{known, plural, one {# was already here.} other {# were already here.}}"
 msgstr "{known, plural, one {# ya estaba aquí.} other {# ya estaban aquí.}}"
 
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "{language} in the environment <0>{name}</0>, since {since}. The code runs with your own permissions, and stops by itself after {idle} without use."
+msgstr "{language} en el entorno <0>{name}</0>, desde {since}. El código se ejecuta con tus permisos, y el kernel se para solo tras {idle} sin uso."
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "{language} in the environment <0>{name}</0>. The code runs with your own permissions, and stops by itself after {idle} without use."
+msgstr "{language} en el entorno <0>{name}</0>. El código se ejecuta con tus permisos, y el kernel se para solo tras {idle} sin uso."
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "{language}. The code runs with your own permissions, and stops by itself after {idle} without use."
+msgstr "{language}. El código se ejecuta con tus permisos, y el kernel se para solo tras {idle} sin uso."
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "{leavingName} has changes that are not saved. Closing it discards them."
+msgstr "{leavingName} tiene cambios sin guardar. Si lo cierras, se descartan."
+
 #. placeholder {0}: i18n.number(drawn.missing)
 #. placeholder {1}: i18n.number(drawn.notNumbers)
 #: src/renderer/viewers/csv/CsvChart.tsx
@@ -443,6 +515,14 @@ msgstr "{links, plural, one {# enlace} other {# enlaces}}"
 msgid "{LISTED} of {total} works. <0>See all in References</0>"
 msgstr "{LISTED} de {total} obras. <0>Ver todas en Referencias</0>"
 
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "{lost} It starts again by itself with the next run."
+msgstr "{lost} Arranca solo con la siguiente ejecución."
+
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "{lost} Then all cells run from the first line."
+msgstr "{lost} Después se ejecutan todas las celdas desde el principio."
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "{manuscripts, plural, one {# manuscript} other {# manuscripts}}"
 msgstr "{manuscripts, plural, one {# manuscrito} other {# manuscritos}}"
@@ -450,6 +530,14 @@ msgstr "{manuscripts, plural, one {# manuscrito} other {# manuscritos}}"
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}"
 msgstr "{matches, plural, one {# resultado} other {# resultados}} en {files, plural, one {# archivo} other {# archivos}}"
+
+#: src/renderer/views/notebook/words.ts
+msgid "{minutes, plural, one {# minute} other {# minutes}}"
+msgstr "{minutes, plural, one {# minuto} other {# minutos}}"
+
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "{more} more files are not listed."
+msgstr "Hay {more} archivos más que no se muestran."
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{n, plural, one {# new result since the last visit} other {# new results since the last visit}}"
@@ -474,6 +562,10 @@ msgstr "{name} se puede cambiar desde este proyecto."
 #: src/renderer/views/library/useLibraryManager.ts
 msgid "{name} is in this project."
 msgstr "{name} está en este proyecto."
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "{name} is not in the kernel any more."
+msgstr "{name} ya no está en el kernel."
 
 #. placeholder {0}: to + 1
 #: src/renderer/views/library/useLibraryManager.ts
@@ -516,6 +608,15 @@ msgstr "{name}, {count, plural, one {# referencia.} other {# referencias.}}"
 msgid "{name}, {size}. The application of your system may open it."
 msgstr "{name}, {size}. Quizá la aplicación de tu sistema pueda abrirlo."
 
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "{name}, cell {number}"
+msgstr "{name}, celda {number}"
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+#: src/renderer/views/notebook/ReferenceDialog.tsx
+msgid "{name}, figure of cell {number}"
+msgstr "{name}, figura de la celda {number}"
+
 #. placeholder {0}: Math.min(page, pages)
 #: src/renderer/viewers/pdf/PdfViewer.tsx
 msgid "{name}, page {0} of {pages}"
@@ -526,6 +627,11 @@ msgstr "{name}, página {0} de {pages}"
 #: src/renderer/viewers/shared/text/TextBody.tsx
 msgid "{name}, read only"
 msgstr "{name}, solo lectura"
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+#: src/renderer/views/notebook/ReferenceDialog.tsx
+msgid "{name}, table of cell {number}"
+msgstr "{name}, tabla de la celda {number}"
 
 #: src/renderer/views/files/FileAgent.tsx
 msgid "{name}, the selected text"
@@ -539,6 +645,10 @@ msgstr "{name}: {0} veces"
 #: src/renderer/views/library/BibliometricsCountries.tsx
 msgid "{name}: none known"
 msgstr "{name}: ninguna conocida"
+
+#: src/renderer/views/notebook/NotebookDock.tsx
+msgid "{notRun, plural, one {# cell of the agent has not run} other {# cells of the agent have not run}}"
+msgstr "{notRun, plural, one {# celda del agente sin ejecutar} other {# celdas del agente sin ejecutar}}"
 
 #: src/renderer/viewers/pdf/PdfViewer.tsx
 msgid "{pages, plural, one {# page} other {# pages}}"
@@ -600,6 +710,10 @@ msgstr "{total, plural, one {# obra} other {# obras}} de la selección"
 msgid "{total, plural, one {# work} other {# works}} of this selection"
 msgstr "{total, plural, one {# obra} other {# obras}} de esta selección"
 
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "{total} in the application’s folder, shared by all your projects."
+msgstr "{total} en la carpeta de la aplicación, compartidos por todos tus proyectos."
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "{venues} of {works} have one"
 msgstr "{venues} de {works} tienen una"
@@ -621,9 +735,17 @@ msgstr "{waiting, plural, one {# cosa te espera.} other {# cosas te esperan.}} {
 msgid "{waiting, plural, one {waits in Documents to review.} other {wait in Documents to review.}}"
 msgstr "{waiting, plural, one {espera en Documentos por revisar.} other {esperan en Documentos por revisar.}}"
 
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "{waitingCells, plural, one {Cell {busyCell} is running, # is waiting} other {Cell {busyCell} is running, # are waiting}}"
+msgstr "{waitingCells, plural, one {Se ejecuta la celda {busyCell}, # espera} other {Se ejecuta la celda {busyCell}, # esperan}}"
+
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{waitingDocuments, plural, one {# document waits for a person to add it to a library} other {# documents wait for a person to add them to a library}}"
 msgstr "{waitingDocuments, plural, one {# documento espera a que alguien lo añada a una biblioteca} other {# documentos esperan a que alguien los añada a una biblioteca}}"
+
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "{wall}, {processor} of processor, {held} of memory"
+msgstr "{wall}, {processor} de procesador, {held} de memoria"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "{who} filled: {fields}."
@@ -665,6 +787,11 @@ msgstr "{y}, media"
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "{z} against {x} and {y}"
 msgstr "{z} frente a {x} y {y}"
+
+#. placeholder {0}: env.lockDigest
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "<0>{0}</0>, the mark that each run keeps"
+msgstr "<0>{0}</0>, la marca que guarda cada ejecución"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "<0>{hiddenRows, plural, one {# row hidden} other {# rows hidden}}</0> by the filter"
@@ -736,6 +863,10 @@ msgstr "<0>Redes de referencias.</0> Usan las referencias guardadas de cada obra
 msgid "1 cell holds more than one row; the number in brackets says how many."
 msgstr "1 celda tiene más de una fila; el número entre paréntesis dice cuántas."
 
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "1 more line."
+msgstr "1 línea más."
+
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "1 row"
 msgstr "1 fila"
@@ -756,6 +887,10 @@ msgstr "Un concepto del vocabulario: {0}"
 #: src/renderer/views/files/newEntry.ts
 msgid "A file name cannot contain /. Create the folder first."
 msgstr "El nombre de un archivo no puede llevar /. Crea antes la carpeta."
+
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "A file that another program opens is not seen here."
+msgstr "Aquí no se ven los archivos que abre otro programa."
 
 #: src/renderer/views/files/newEntry.ts
 msgid "A name cannot contain “.” or “..”."
@@ -786,6 +921,42 @@ msgstr "Una superficie necesita una fila por cada par de {x} y {y}. Esta tabla t
 #: src/renderer/views/library/LibraryAgent.tsx
 msgid "About {0}"
 msgstr "Sobre {0}"
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "About cell {place}, run at {at}."
+msgstr "Sobre la celda {place}, ejecutada {at}."
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "About cell {place}."
+msgstr "Sobre la celda {place}."
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "About the figure of cell {place}, run at {at}. The figure is kept with it."
+msgstr "Sobre la figura de la celda {place}, ejecutada {at}. La figura se guarda con la nota."
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "About the figure of cell {place}. The figure is kept with it."
+msgstr "Sobre la figura de la celda {place}. La figura se guarda con la nota."
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "About the output of cell {place}."
+msgstr "Sobre la salida de la celda {place}."
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "About the table of cell {place}, run at {at}. The table is kept with it."
+msgstr "Sobre la tabla de la celda {place}, ejecutada {at}. La tabla se guarda con la nota."
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "About the table of cell {place}. The table is kept with it."
+msgstr "Sobre la tabla de la celda {place}. La tabla se guarda con la nota."
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "About this environment"
+msgstr "Sobre este entorno"
+
+#: src/renderer/views/notebook/Notice.tsx
+msgid "About this notebook"
+msgstr "Sobre este cuaderno"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -823,16 +994,43 @@ msgstr "Acción"
 msgid "Actions"
 msgstr "Acciones"
 
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Actions for this figure"
+msgstr "Acciones de esta figura"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Actions for this output"
+msgstr "Acciones de esta salida"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Actions for this table"
+msgstr "Acciones de esta tabla"
+
 #: src/renderer/ui/ActivityBar.tsx
 msgid "Activities"
 msgstr "Actividades"
 
+#: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Add"
 msgstr "Añadir"
+
+#. placeholder {0}: pkg.name
+#: src/renderer/views/environments/AddPackage.tsx
+msgid "Add {0}"
+msgstr "Añadir {0}"
+
+#. placeholder {0}: open.name
+#: src/renderer/views/environments/AddPackage.tsx
+msgid "Add {0} to {environment}?"
+msgstr "¿Añadir {0} a {environment}?"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Add {missing} to {environment}…"
+msgstr "Añadir {missing} a {environment}…"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Add {name} to this project"
@@ -846,9 +1044,18 @@ msgstr "¿Añadir <0>{count} documentos</0>? Cada uno será una referencia en la
 msgid "Add <0>{title}</0>? It becomes one reference in the library you choose."
 msgstr "¿Añadir <0>{title}</0>? Será una referencia en la biblioteca que elijas."
 
+#: src/renderer/views/notebook/Toolbar.tsx
+msgid "Add a cell"
+msgstr "Añadir una celda"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Add a column…"
 msgstr "Añadir una columna…"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Add a package"
+msgstr "Añadir un paquete"
 
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -860,6 +1067,10 @@ msgstr "Añadir una referencia"
 msgid "Add a reference…"
 msgstr "Añadir una referencia…"
 
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "Add a tag"
+msgstr "Añadir una etiqueta"
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Add an existing folder…"
 msgstr "Añadir una carpeta que ya existe…"
@@ -867,6 +1078,10 @@ msgstr "Añadir una carpeta que ya existe…"
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Add an existing library"
 msgstr "Añadir una biblioteca que ya existe"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Add and change"
+msgstr "Añadir y cambiar"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Add library"
@@ -906,6 +1121,10 @@ msgstr "Añadir a las palabras clave del proyecto"
 msgid "Add to the library"
 msgstr "Añadir a la biblioteca"
 
+#: src/renderer/views/environments/AddPackage.tsx
+msgid "Add…"
+msgstr "Añadir…"
+
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Added"
 msgstr "Añadida"
@@ -927,6 +1146,10 @@ msgstr "Añadido a {name}."
 msgid "Added to a library"
 msgstr "Añadidos a una biblioteca"
 
+#: src/renderer/views/environments/AddPackage.tsx
+msgid "Adding {adding}. You can go on working."
+msgstr "Añadiendo {adding}. Puedes seguir trabajando."
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Adding it back to {library} restores its edits, keywords and notes."
 msgstr "Si la vuelves a añadir a {library}, recupera sus cambios, palabras clave y notas."
@@ -940,8 +1163,10 @@ msgid "After"
 msgstr "Después"
 
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
+#: src/renderer/views/notebook/NotebookDock.tsx
 msgid "Agent"
 msgstr "Agente"
 
@@ -957,6 +1182,10 @@ msgstr "Se dibujan las {shown} filas."
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "All collections"
 msgstr "Todas las colecciones"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "All commands and keys…"
+msgstr "Todos los comandos y teclas…"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "All commands of the editor"
@@ -980,8 +1209,25 @@ msgid "All years, and undated"
 msgstr "Todos los años, y sin fecha"
 
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/views/agent/DialogRemember.tsx
 msgid "Allow"
 msgstr "Permitir"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Allowed."
+msgstr "Permitido."
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Allowed. Cell {number} has changed; undo it with Z."
+msgstr "Permitido. La celda {number} ha cambiado; deshazlo con Z."
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Allowed. Cell {number} is running."
+msgstr "Permitido. La celda {number} se está ejecutando."
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "Almost done"
+msgstr "Casi listo"
 
 #: src/renderer/views/library/folder-import.ts
 #: src/renderer/views/library/FolderImport.tsx
@@ -1008,6 +1254,10 @@ msgstr "Abrir siempre los archivos .{ext} como"
 msgid "Always open .{ext} files as…"
 msgstr "Abrir siempre los archivos .{ext} como…"
 
+#: src/renderer/views/notebook/FirstEnvironment.tsx
+msgid "An environment is Python with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create."
+msgstr "Un entorno es Python con los paquetes que necesita tu análisis. Este proyecto aún no tiene ninguno. No se descarga nada hasta que pulses Crear."
+
 #. placeholder {0}: i18n.number(data.length)
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "An even sample of {0} rows is drawn: there are too many to draw them all."
@@ -1016,8 +1266,13 @@ msgstr "Se dibuja una muestra uniforme de {0} filas: son demasiadas para dibujar
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/files/menus.ts
+#: src/renderer/views/notebook/SidePanel.tsx
 msgid "Analysis"
 msgstr "Análisis"
+
+#: src/renderer/views/notebook/SidePanel.tsx
+msgid "Analysis side panel"
+msgstr "Panel lateral de Análisis"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "And"
@@ -1030,6 +1285,10 @@ msgstr "y {more} valores más"
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Any"
 msgstr "Cualquiera"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "arrays"
+msgstr "matrices"
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Artifacts: {artifacts}"
@@ -1051,9 +1310,17 @@ msgstr "Como texto (APA)"
 msgid "As the sources gave them. A list can be incomplete."
 msgstr "Como las dieron las fuentes. Una lista puede estar incompleta."
 
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "Ask about this environment"
+msgstr "Pregunta sobre este entorno"
+
 #: src/renderer/views/files/FileAgent.tsx
 msgid "Ask about this file, or ask for a change. Changes come back as suggestions."
 msgstr "Pregunta sobre este archivo o pide un cambio. Los cambios llegan como sugerencias."
+
+#: src/renderer/views/notebook/NotebookDock.tsx
+msgid "Ask about this notebook"
+msgstr "Pregunta sobre este cuaderno"
 
 #: src/renderer/views/files/FileAgent.tsx
 msgid "Ask about this. Type @ to mention a file, a claim or a reference."
@@ -1071,18 +1338,40 @@ msgstr "Preguntar otra vez a Crossref y OpenAlex; lo que escribiste se queda"
 msgid "Ask Crossref and OpenAlex for every field this DOI knows"
 msgstr "Preguntar a Crossref y OpenAlex por todos los campos que conoce este DOI"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Ask something else…"
+msgstr "Preguntar otra cosa…"
+
 #: src/renderer/viewers/shared/askRow.ts
+#: src/renderer/views/agent/AskBox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/notebook/menus.ts
 msgid "Ask the agent"
 msgstr "Preguntar al agente"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Ask the agent to fix it"
+msgstr "Pedir al agente que lo arregle"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "asking"
+msgstr "pregunta"
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Asking Crossref, then OpenAlex, for DOI {shownDoi}. The fields stay as they are until an answer arrives."
 msgstr "Preguntando a Crossref, y luego a OpenAlex, por el DOI {shownDoi}. Los campos quedan como están hasta que llegue una respuesta."
 
+#: src/renderer/views/notebook/words.ts
+msgid "asking for input"
+msgstr "pide un dato"
+
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Asking…"
 msgstr "Preguntando…"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "at line {line} of this cell"
+msgstr "en la línea {line} de esta celda"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Attach a file…"
@@ -1127,6 +1416,10 @@ msgstr "Volver a todo"
 msgid "Back to all charts"
 msgstr "Volver a todos los gráficos"
 
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "Back to Analysis"
+msgstr "Volver a Análisis"
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Back to the files"
 msgstr "Volver a los archivos"
@@ -1146,6 +1439,10 @@ msgstr "Barras"
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Before"
 msgstr "Antes"
+
+#: src/renderer/views/notebook/words.ts
+msgid "beside its source"
+msgstr "junto a su fuente"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Between"
@@ -1195,6 +1492,9 @@ msgid "By mean year"
 msgstr "Por año medio"
 
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/views/environments/AddPackage.tsx
+#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/AddReference.tsx
@@ -1203,6 +1503,9 @@ msgstr "Por año medio"
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/RemoveReference.tsx
+#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/notebook/NoteDialog.tsx
+#: src/renderer/views/notebook/ReferenceDialog.tsx
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -1211,13 +1514,59 @@ msgstr "Cancelar"
 msgid "Cancel {0}"
 msgstr "Cancelar {0}"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Cancel run"
+msgstr "Cancelar la ejecución"
+
 #: src/renderer/shell/useForYou.ts
 msgid "Cancelled"
 msgstr "Cancelado"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
+#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/notebook/Toolbar.tsx
 msgid "Cell"
 msgstr "Celda"
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Cell {busyCell} is running"
+msgstr "Se ejecuta la celda {busyCell}"
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "cell {cell}"
+msgstr "celda {cell}"
+
+#: src/renderer/views/notebook/NotebookDock.tsx
+msgid "Cell {cell} of {name}"
+msgstr "Celda {cell} de {name}"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "cell {number}"
+msgstr "celda {number}"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Cell above, below"
+msgstr "Celda anterior, siguiente"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "Cell actions"
+msgstr "Acciones de la celda"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "Cell actions, also with the right button of the mouse"
+msgstr "Acciones de la celda, también con el botón derecho del ratón"
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Cell discarded."
+msgstr "Celda descartada."
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Cells are running"
+msgstr "Hay celdas en ejecución"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Change {cell} of {notebook}?"
+msgstr "¿Cambiar la {cell} de {notebook}?"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Change every one like this"
@@ -1231,6 +1580,10 @@ msgstr "Cambiar el idioma…"
 msgid "Change the rule…"
 msgstr "Cambiar la regla…"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Change to"
+msgstr "Cambiar a"
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Change…"
 msgstr "Cambiar…"
@@ -1239,9 +1592,14 @@ msgstr "Cambiar…"
 msgid "changed"
 msgstr "modificado"
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/files/FileDetails.tsx
 msgid "Changed"
 msgstr "Modificado"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "changed since"
+msgstr "ha cambiado"
 
 #: src/renderer/views/files/FileTree.tsx
 msgid "Changed since the last snapshot"
@@ -1280,6 +1638,10 @@ msgstr "Elige una columna"
 msgid "Choose a column for {what}"
 msgstr "Elige una columna para {what}"
 
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Choose a notebook in the list to open it here."
+msgstr "Elige un cuaderno de la lista para abrirlo aquí."
+
 #: src/renderer/views/library/FolderField.tsx
 msgid "Choose folder…"
 msgstr "Elegir carpeta…"
@@ -1304,6 +1666,10 @@ msgstr "Elige las que importan en este proyecto. Estudiarlas, unirlas y ordenarl
 #: src/renderer/views/library/useBibImport.ts
 msgid "Choosing a file needs the desktop app"
 msgstr "Para elegir un archivo necesitas la aplicación de escritorio"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "Choosing the versions"
+msgstr "Eligiendo las versiones"
 
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Chosen for this project"
@@ -1365,6 +1731,7 @@ msgstr "Limpiar"
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/notebook/menus.ts
 msgid "Clear"
 msgstr "Borrar"
 
@@ -1372,6 +1739,10 @@ msgstr "Borrar"
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Clear {0}"
 msgstr "Borrar {0}"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Clear all outputs"
+msgstr "Borrar todas las salidas"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
@@ -1402,6 +1773,7 @@ msgid "Close (Esc)"
 msgstr "Cerrar (Esc)"
 
 #: src/renderer/views/files/OpenFiles.tsx
+#: src/renderer/views/notebook/OpenNotebooks.tsx
 msgid "Close {name}"
 msgstr "Cerrar {name}"
 
@@ -1428,6 +1800,27 @@ msgstr "Coautoría"
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Co-citation"
 msgstr "Cocitación"
+
+#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Code"
+msgstr "Código"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Code above"
+msgstr "Código encima"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Code above, below"
+msgstr "Código encima, debajo"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Code below"
+msgstr "Código debajo"
+
+#: src/renderer/views/notebook/words.ts
+msgid "Code cell {number}"
+msgstr "Celda de código {number}"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Collection"
@@ -1468,8 +1861,13 @@ msgid "Comma"
 msgstr "Coma"
 
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Commands"
 msgstr "Acciones"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Commands and keys"
+msgstr "Comandos y teclas"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Complete this library"
@@ -1492,6 +1890,10 @@ msgstr "Completar tus bibliotecas"
 msgid "Complete your libraries…"
 msgstr "Completar tus bibliotecas…"
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Complete, or indent"
+msgstr "Completar o sangrar"
+
 #: src/renderer/shell/useForYou.ts
 msgid "Completing the references"
 msgstr "Completando las referencias"
@@ -1504,18 +1906,31 @@ msgstr "Artículo de congreso"
 msgid "contains"
 msgstr "contiene"
 
+#: src/renderer/views/agent/PlaceAgent.tsx
+msgid "Conversation with the agent"
+msgstr "Conversación con el agente"
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Copied."
 msgstr "Copiado."
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
+#: src/renderer/views/notebook/menus.ts
 msgid "Copy"
 msgstr "Copiar"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Copy arXiv id"
 msgstr "Copiar id de arXiv"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Copy as data"
+msgstr "Copiar como datos"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Copy as image"
+msgstr "Copiar como imagen"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Copy citation"
@@ -1566,9 +1981,38 @@ msgstr "Países de los autores"
 msgid "Country"
 msgstr "País"
 
+#: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Create"
 msgstr "Crear"
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Create an environment"
+msgstr "Crea un entorno"
+
+#: src/renderer/views/notebook/FirstEnvironment.tsx
+msgid "Create an environment to run code"
+msgstr "Crea un entorno para ejecutar código"
+
+#: src/renderer/views/notebook/Notice.tsx
+msgid "Create an environment…"
+msgstr "Crear un entorno…"
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "Create note"
+msgstr "Crear nota"
+
+#: src/renderer/views/notebook/ReferenceDialog.tsx
+msgid "Create reference"
+msgstr "Crear referencia"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Created"
+msgstr "Creado"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "Creating {making}"
+msgstr "Creando {making}"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Ctrl C"
@@ -1576,8 +2020,13 @@ msgstr "Ctrl C"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
+#: src/renderer/views/notebook/menus.ts
 msgid "Cut"
 msgstr "Cortar"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Cut, copy"
+msgstr "Cortar, copiar"
 
 #: src/renderer/ui/ThemeMenu.tsx
 msgid "Dark"
@@ -1595,6 +2044,14 @@ msgstr "Conjunto de datos"
 msgid "Date added"
 msgstr "Fecha en que se añadió"
 
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "default"
+msgstr "por defecto"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Default"
+msgstr "Por defecto"
+
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -1604,6 +2061,8 @@ msgstr "Supr"
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/library-remove.ts
+#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/views/notebook/menus.ts
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -1636,11 +2095,16 @@ msgstr "Eliminar…"
 msgid "Deleted. Your notes and annotations stay in the project."
 msgstr "Eliminada. Tus notas y anotaciones siguen en el proyecto."
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Denied. Nothing was done, and the agent knows."
+msgstr "Denegado. No se hizo nada, y el agente lo sabe."
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Density"
 msgstr "Densidad"
 
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/views/agent/DialogRemember.tsx
 msgid "Deny"
 msgstr "Denegar"
 
@@ -1652,19 +2116,27 @@ msgstr "Describirlo"
 msgid "Detail"
 msgstr "Detalle"
 
+#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/notebook/Outputs.tsx
 msgid "Details"
 msgstr "Detalles"
 
 #: src/renderer/views/library/library-remove.ts
+#: src/renderer/views/notebook/CellView.tsx
 msgid "Discard"
 msgstr "Descartar"
 
 #: src/renderer/views/library/RemoveReference.tsx
 msgid "Discard <0>{title}</0>?"
 msgstr "¿Descartar <0>{title}</0>?"
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Discard changes"
+msgstr "Descartar los cambios"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -1697,15 +2169,23 @@ msgstr "Descubrir"
 msgid "Dismiss"
 msgstr "Quitar aviso"
 
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "Do not ask me again"
+msgstr "No volver a preguntar"
+
+#: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/notebook/NotebookDock.tsx
 msgid "Dock"
 msgstr "Panel derecho"
 
+#: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/notebook/NotebookDock.tsx
 msgid "Dock panels"
 msgstr "Pestañas del panel derecho"
 
@@ -1743,6 +2223,14 @@ msgstr "DOI o título"
 msgid "DOI, ISBN, arXiv number, link or title"
 msgstr "DOI, ISBN, número de arXiv, enlace o título"
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Don’t ask again to change cells"
+msgstr "No volver a preguntar para cambiar celdas"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Don’t ask again to run cells"
+msgstr "No volver a preguntar para ejecutar celdas"
+
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "Don’t save"
 msgstr "No guardar"
@@ -1769,6 +2257,10 @@ msgstr "Puntos y enlaces"
 msgid "Dots: {0} of {1}"
 msgstr "Puntos: {0} de {1}"
 
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "Downloading and installing the packages"
+msgstr "Descargando e instalando los paquetes"
+
 #: src/renderer/shell/useForYou.ts
 msgid "Downloading the search model"
 msgstr "Descargando el modelo de búsqueda"
@@ -1779,6 +2271,7 @@ msgstr "Arrastra para cambiar el orden"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/files/menus.ts
+#: src/renderer/views/notebook/menus.ts
 msgid "Duplicate"
 msgstr "Duplicar"
 
@@ -1790,9 +2283,19 @@ msgstr "Duplicar la fila"
 msgid "Earlier"
 msgstr "Antes"
 
+#: src/renderer/views/notebook/CellView.tsx
+#: src/renderer/views/notebook/menus.ts
+msgid "Edit"
+msgstr "Editar"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Edit cell"
 msgstr "Editar la celda"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/views/notebook/menus.ts
+msgid "Edit cells"
+msgstr "Editar celdas"
 
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Edit metadata"
@@ -1807,6 +2310,10 @@ msgstr "Editar datos…"
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Emphasis"
 msgstr "Cursiva"
+
+#: src/renderer/views/notebook/words.ts
+msgid "empty"
+msgstr "vacía"
 
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Empty"
@@ -1828,6 +2335,31 @@ msgstr "Intro para crear, Esc para cancelar"
 msgid "Enter to rename, Esc to cancel"
 msgstr "Intro para cambiar el nombre, Esc para cancelar"
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "Environment"
+msgstr "Entorno"
+
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "Environment {name}"
+msgstr "Entorno {name}"
+
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "Environments"
+msgstr "Entornos"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "Environments are made with pixi. Install it and come back to this window: it is looked for again."
+msgstr "Los entornos se crean con pixi. Instálalo y vuelve a esta ventana: se busca de nuevo."
+
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "Environments side panel"
+msgstr "Panel lateral de Entornos"
+
+#: src/renderer/views/notebook/FnHelp.tsx
+msgid "Esc closes it."
+msgstr "Esc la cierra."
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Every file has a row here."
 msgstr "Cada archivo tiene aquí su fila."
@@ -1840,6 +2372,10 @@ msgstr "Ya decidiste todos los cambios. Nada se guarda hasta que pulses Guardar.
 msgid "Every value it ever had is kept."
 msgstr "Se conservan todos los valores que ha tenido."
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Every version"
+msgstr "Todas las versiones"
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Everyone"
 msgstr "Todos"
@@ -1848,9 +2384,17 @@ msgstr "Todos"
 msgid "Everyone who uses this library sees the new name. The folder keeps its name."
 msgstr "Todos los que usan esta biblioteca ven el nombre nuevo. La carpeta conserva el suyo."
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "everywhere"
+msgstr "en todas partes"
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Evidence links: {links}"
 msgstr "Enlaces de evidencia: {links}"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Exact versions"
+msgstr "Versiones exactas"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Exclude from library"
@@ -1884,6 +2428,14 @@ msgstr "Explicarlo"
 msgid "Explain these values"
 msgstr "Explicar estos valores"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Explain this"
+msgstr "Explicar esto"
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Explain this cell and its output."
+msgstr "Explica esta celda y su salida."
+
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "Export"
 msgstr "Exportar"
@@ -1900,13 +2452,29 @@ msgstr "Exportar las obras"
 msgid "Facts about the file"
 msgstr "Datos del archivo"
 
+#: src/renderer/views/notebook/words.ts
+msgid "failed"
+msgstr "con error"
+
 #: src/renderer/shell/useForYou.ts
 msgid "Failed"
 msgstr "Ha fallado"
 
+#: src/renderer/views/notebook/words.ts
+msgid "Failed after {time}"
+msgstr "Error tras {time}"
+
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Field"
 msgstr "Campo"
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "Figure"
+msgstr "Figura"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Figure of cell {cell}"
+msgstr "Figura de la celda {cell}"
 
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/viewers/map-preview/MapPreview.tsx
@@ -1930,6 +2498,10 @@ msgstr "Visor de archivos"
 msgid "Files"
 msgstr "Archivos"
 
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "Files read"
+msgstr "Archivos leídos"
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Files side panel"
 msgstr "Panel lateral de Archivos"
@@ -1937,6 +2509,10 @@ msgstr "Panel lateral de Archivos"
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "Files with unsaved changes"
 msgstr "Archivos con cambios sin guardar"
+
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "Files written"
+msgstr "Archivos escritos"
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Fill is off until the DOI field holds a DOI"
@@ -1982,6 +2558,10 @@ msgstr "Filtros · {on}"
 msgid "Find"
 msgstr "Buscar"
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Find a command"
+msgstr "Buscar un comando"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Find a dot or a link"
 msgstr "Buscar un punto o un enlace"
@@ -2015,6 +2595,10 @@ msgstr "Buscar la carpeta…"
 msgid "Find where it is used"
 msgstr "Buscar dónde se usa"
 
+#: src/renderer/views/notebook/words.ts
+msgid "Finished in {time}"
+msgstr "Terminó en {time}"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Finished."
 msgstr "Terminado."
@@ -2022,6 +2606,10 @@ msgstr "Terminado."
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "First image of {name}"
 msgstr "Primera imagen de {name}"
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "First rows of {name}"
+msgstr "Primeras filas de {name}"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Fit"
@@ -2031,9 +2619,33 @@ msgstr "Ajustar"
 msgid "Fit to the window"
 msgstr "Ajustar a la ventana"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Fix the error"
+msgstr "Arreglar el error"
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Fix the error of this cell."
+msgstr "Arregla el error de esta celda."
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Fold all folders"
 msgstr "Plegar todas las carpetas"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Fold all headings"
+msgstr "Plegar todos los títulos"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "Fold this section"
+msgstr "Plegar esta sección"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Fold, unfold a heading"
+msgstr "Plegar, desplegar un título"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Fold, unfold all headings"
+msgstr "Plegar, desplegar todos los títulos"
 
 #: src/renderer/views/library/FolderField.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -2101,9 +2713,11 @@ msgid "Fractional: a work with many names counts less for each pair."
 msgstr "Fraccionario: una obra con muchos nombres cuenta menos en cada par."
 
 #: src/renderer/viewers/csv/FilterBox.tsx
+#: src/renderer/views/environments/AddPackage.tsx
+#: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "From"
-msgstr "Desde"
+msgstr "Origen"
 
 #. placeholder {0}: data.libraries.length
 #. placeholder {1}: state.path.length
@@ -2196,6 +2810,10 @@ msgstr "Ir a Archivos"
 msgid "Go to Library"
 msgstr "Ir a Biblioteca"
 
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Go to line {line}"
+msgstr "Ir a la línea {line}"
+
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Go to line…"
 msgstr "Ir a la línea…"
@@ -2232,21 +2850,57 @@ msgstr "Tiene archivos modificados"
 msgid "Has no name yet"
 msgstr "Aún no tiene nombre"
 
+#: src/renderer/views/notebook/words.ts
+msgid "heading"
+msgstr "título"
+
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Heading"
 msgstr "Título"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Heading above, below"
+msgstr "Título encima, debajo"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Heading below"
+msgstr "Título debajo"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Heading, level 1 to 6"
+msgstr "Título, nivel 1 a 6"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Heat map"
 msgstr "Mapa de calor"
 
+#: src/renderer/views/notebook/FnHelp.tsx
+msgid "Help"
+msgstr "Ayuda"
+
+#: src/renderer/views/notebook/FnHelp.tsx
+msgid "Help on {name}"
+msgstr "Ayuda de {name}"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Help on a function, or less indent"
+msgstr "Ayuda de una función, o menos sangría"
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Hidden and generated files"
 msgstr "Archivos ocultos y generados"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Hide"
+msgstr "Ocultar"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Hide column"
 msgstr "Ocultar la columna"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Hide or show"
+msgstr "Ocultar o mostrar"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Histogram"
@@ -2283,6 +2937,10 @@ msgstr "Iconos y nombres"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "identifiers, file, checks"
 msgstr "identificadores, archivo, comprobaciones"
+
+#: src/renderer/views/notebook/words.ts
+msgid "idle"
+msgstr "en reposo"
 
 #: src/renderer/viewers/index.ts
 msgid "Image"
@@ -2344,6 +3002,14 @@ msgstr "en {works, plural, one {# obra} other {# obras}}"
 msgid "In the project’s keywords"
 msgstr "En las palabras clave del proyecto"
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "in this notebook"
+msgstr "en este cuaderno"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "in this project"
+msgstr "en este proyecto"
+
 #: src/renderer/shell/Palette.tsx
 msgid "In this project"
 msgstr "En este proyecto"
@@ -2362,9 +3028,21 @@ msgstr "Incompleto."
 msgid "Indentation"
 msgstr "Sangría"
 
+#: src/renderer/views/notebook/StdinField.tsx
+msgid "Input requested by cell {cell}"
+msgstr "Dato que pide la celda {cell}"
+
+#: src/renderer/views/notebook/StdinField.tsx
+msgid "Input:"
+msgstr "Dato:"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Insert"
 msgstr "Insertar"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Installed packages"
+msgstr "Paquetes instalados"
 
 #: src/renderer/shell/useForYou.ts
 msgid "Installing environment {creating}"
@@ -2385,6 +3063,22 @@ msgstr "Institución"
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Institutions"
 msgstr "Instituciones"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Interrupt"
+msgstr "Interrumpir"
+
+#: src/renderer/views/notebook/Toolbar.tsx
+msgid "Interrupt (I I)"
+msgstr "Interrumpir (I I)"
+
+#: src/renderer/views/notebook/Toolbar.tsx
+msgid "Interrupt (I I): nothing is running"
+msgstr "Interrumpir (I I): no se ejecuta nada"
+
+#: src/renderer/views/notebook/Toolbar.tsx
+msgid "Interrupt kernel"
+msgstr "Interrumpir el kernel"
 
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "is between"
@@ -2410,15 +3104,44 @@ msgstr "es uno de"
 msgid "It could not be copied."
 msgstr "No se pudo copiar."
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "It identifies the exact versions of every package"
+msgstr "Identifica la versión exacta de cada paquete"
+
 #. placeholder {0}: known.libraryName
 #: src/renderer/views/library/AddReference.tsx
 msgid "It is already in {0}. Nothing to add."
 msgstr "Ya está en {0}. No hay nada que añadir."
 
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "It is made with pixi, from conda-forge, in the application’s own folder. No administrator rights are needed. The size is known once the versions are chosen."
+msgstr "Se crea con pixi, desde conda-forge, en la carpeta de la aplicación. No hacen falta permisos de administrador. El tamaño se sabe cuando se eligen las versiones."
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "It is not finished"
+msgstr "No está terminado"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "It is not finished."
+msgstr "No está terminado."
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "It is the default already"
+msgstr "Ya es el entorno por defecto"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "It needs the desktop app"
 msgstr "Necesita la aplicación de escritorio"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "It runs in {environment}, with your own permissions."
+msgstr "Se ejecuta en {environment}, con tus permisos."
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "It runs with your own permissions."
+msgstr "Se ejecuta con tus permisos."
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "It stopped before an open copy was found. Try again later."
@@ -2432,12 +3155,18 @@ msgstr "Se excluyó de {library}, así que también se elimina de allí."
 msgid "Its document was discarded"
 msgstr "Su documento se descartó"
 
+#: src/renderer/views/notebook/Notice.tsx
+msgid "Its variables are gone; the text and the outputs are here. The next run starts it again, from a clean start."
+msgstr "Sus variables ya no están; el texto y las salidas siguen aquí. La siguiente ejecución lo arranca de nuevo, desde cero."
+
 #: src/renderer/views/library/bibliometrics.ts
 #: src/renderer/views/library/library-import.ts
 msgid "Journal article"
 msgstr "Artículo de revista"
 
 #: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/notebook/Outputs.tsx
 msgid "Keep"
 msgstr "Conservar"
 
@@ -2454,9 +3183,17 @@ msgstr "Dejar todos los anteriores"
 msgid "Keep columns up to the selected one in view"
 msgstr "Mantener a la vista hasta la columna seleccionada"
 
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Keep editing"
+msgstr "Seguir editando"
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Keep mine"
 msgstr "Quedarme con lo mío"
+
+#: src/renderer/views/notebook/Notice.tsx
+msgid "Keep mine (overwrite)"
+msgstr "Conservar lo mío (sobrescribir)"
 
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Keep previous"
@@ -2470,6 +3207,14 @@ msgstr "Mantener el encabezado a la vista"
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Keep the previous {0}"
 msgstr "Dejar el anterior: {0}"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Keep this one too"
+msgstr "Conservar también esta"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Kept"
+msgstr "Conservada"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Key for the manuscript"
@@ -2538,6 +3283,14 @@ msgstr "Idioma de la interfaz"
 msgid "Largest first"
 msgstr "De mayor a menor"
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Leave the cell"
+msgstr "Salir de la celda"
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Leave without saving?"
+msgstr "¿Salir sin guardar?"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Left out by the limits"
 msgstr "Fuera por los límites"
@@ -2594,6 +3347,10 @@ msgstr "Vistas de la biblioteca"
 msgid "Light"
 msgstr "Claro"
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Limits and package sources…"
+msgstr "Límites y fuentes de paquetes…"
+
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Line"
 msgstr "Línea"
@@ -2602,6 +3359,11 @@ msgstr "Línea"
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Line endings"
 msgstr "Finales de línea"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/views/notebook/menus.ts
+msgid "Line numbers"
+msgstr "Números de línea"
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/library/useFieldLabels.ts
@@ -2649,13 +3411,24 @@ msgstr "Cargando los tipos de documento…"
 msgid "Loading keywords…"
 msgstr "Cargando las palabras clave…"
 
+#: src/renderer/App.tsx
+#: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Loading…"
 msgstr "Cargando…"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Long output of cell {cell}"
+msgstr "Salida larga de la celda {cell}"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Look for errors in these cells"
 msgstr "Buscar errores en estas celdas"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Looking for it on the network…"
+msgstr "Buscándolo en la red…"
 
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -2678,13 +3451,49 @@ msgstr "generado desde la biblioteca"
 msgid "Made from the library. Change the library, not this file."
 msgstr "Se genera desde la biblioteca. Cambia la biblioteca, no este archivo."
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Made with"
+msgstr "Creado con"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Make a note"
+msgstr "Crear una nota"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Make a note…"
+msgstr "Crear una nota…"
+
+#: src/renderer/views/notebook/ReferenceDialog.tsx
+msgid "Make a reference from this figure"
+msgstr "Crear una referencia de esta figura"
+
+#: src/renderer/views/notebook/ReferenceDialog.tsx
+msgid "Make a reference from this table"
+msgstr "Crear una referencia de esta tabla"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Make a reference…"
+msgstr "Crear una referencia…"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Make it a heading"
+msgstr "Convertir en título"
+
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Make it clearer"
 msgstr "Hacerlo más claro"
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Make it code, text, plain"
+msgstr "Convertir en código, texto, plano"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Manage environments"
 msgstr "Gestionar los entornos"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Manage environments…"
+msgstr "Gestionar los entornos…"
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Manage libraries…"
@@ -2733,6 +3542,25 @@ msgstr "Media de {colour} por cada {x} y {y}"
 msgid "Mean {y} for each {x}"
 msgstr "Media de {y} por cada {x}"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Merge and split"
+msgstr "Unir y dividir"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/views/notebook/menus.ts
+msgid "Merge the selected cells"
+msgstr "Unir las celdas seleccionadas"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/views/notebook/menus.ts
+msgid "Merge with the one above"
+msgstr "Unir con la anterior"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/views/notebook/menus.ts
+msgid "Merge with the one below"
+msgstr "Unir con la siguiente"
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Missing"
 msgstr "Falta"
@@ -2752,8 +3580,13 @@ msgstr "Que falte no es cero: una obra sin recuento puede tener citas."
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ReferenceDock.tsx
+#: src/renderer/views/notebook/Toolbar.tsx
 msgid "More"
 msgstr "Más"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "More actions"
+msgstr "Más acciones"
 
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "More for {title}"
@@ -2790,11 +3623,20 @@ msgstr "Más de esta referencia"
 msgid "More for this table"
 msgstr "Más para esta tabla"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "More ways to run"
+msgstr "Más formas de ejecutar"
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Most-cited works"
 msgstr "Obras más citadas"
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Move and select"
+msgstr "Mover y seleccionar"
+
 #: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/notebook/menus.ts
 msgid "Move down"
 msgstr "Bajar"
 
@@ -2811,16 +3653,25 @@ msgid "Move to the right"
 msgstr "Mover a la derecha"
 
 #: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/notebook/menus.ts
 msgid "Move up"
 msgstr "Subir"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Move up, down"
+msgstr "Subir, bajar"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "My group"
 msgstr "Mi grupo"
 
+#: src/renderer/views/environments/AddPackage.tsx
+#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/notebook/ResultsPanel.tsx
 msgid "Name"
 msgstr "Nombre"
 
@@ -2828,9 +3679,17 @@ msgstr "Nombre"
 msgid "Name of the column"
 msgstr "Nombre de la columna"
 
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "Name or type"
+msgstr "Nombre o tipo"
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Named people"
 msgstr "Personas con nombre"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "needed to run cells"
+msgstr "necesario para ejecutar celdas"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Network"
@@ -2853,8 +3712,17 @@ msgid "new"
 msgstr "nuevo"
 
 #: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/notebook/SidePanel.tsx
 msgid "New"
 msgstr "Nuevo"
+
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "New environment"
+msgstr "Nuevo entorno"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "New environment…"
+msgstr "Nuevo entorno…"
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "New file in {where}/"
@@ -2891,10 +3759,12 @@ msgid "New library…"
 msgstr "Biblioteca nueva…"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/notebook/NoteDialog.tsx
 msgid "New note"
 msgstr "Nota nueva"
 
 #: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/notebook/menus.ts
 msgid "New notebook"
 msgstr "Cuaderno nuevo"
 
@@ -2922,6 +3792,10 @@ msgstr "No"
 msgid "No claim, map or manuscript uses it."
 msgstr "Ninguna afirmación, mapa o manuscrito la usa."
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "No command matches."
+msgstr "Ningún comando coincide."
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "No counts in this selection."
 msgstr "No hay recuentos en esta selección."
@@ -2929,6 +3803,10 @@ msgstr "No hay recuentos en esta selección."
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "No document matches."
 msgstr "Ningún documento coincide."
+
+#: src/renderer/views/notebook/words.ts
+msgid "no environment"
+msgstr "sin entorno"
 
 #: src/renderer/views/files/menus.ts
 msgid "No file is open to its right."
@@ -2938,6 +3816,10 @@ msgstr "No hay ningún archivo abierto a su derecha."
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "No folder chosen"
 msgstr "Ninguna carpeta elegida"
+
+#: src/renderer/views/notebook/words.ts
+msgid "no kernel"
+msgstr "sin kernel"
 
 #: src/renderer/views/library/useBibImport.ts
 msgid "No library here can be added to."
@@ -2966,6 +3848,10 @@ msgstr "Sin ORCID en el registro"
 #: src/renderer/views/files/menus.ts
 msgid "No other file is open."
 msgstr "No hay ningún otro archivo abierto."
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "No package has this name, here or on the network."
+msgstr "Ningún paquete se llama así, ni aquí ni en la red."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "No PDF attached"
@@ -3027,6 +3913,15 @@ msgstr "No se pudo leer ni título ni DOI en el archivo."
 msgid "No title or DOI could be read."
 msgstr "No se pudo leer ni título ni DOI."
 
+#. placeholder {0}: query.trim()
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "No variable matches “{0}”."
+msgstr "Ninguna variable coincide con «{0}»."
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "No variables yet. Run a cell to make some."
+msgstr "Aún no hay variables. Ejecuta una celda para crearlas."
+
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "No venue"
 msgstr "Sin publicación"
@@ -3053,8 +3948,9 @@ msgid "Nobody has changed it since."
 msgstr "Nadie la ha cambiado desde entonces."
 
 #: src/renderer/views/library/ReferenceHistory.tsx
+#: src/renderer/views/notebook/RunDetails.tsx
 msgid "none"
-msgstr "ninguna"
+msgstr "ninguno"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -3072,6 +3968,10 @@ msgstr "Ninguna conocida"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "None known."
 msgstr "Ninguna conocida."
+
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "none of this project"
+msgstr "ninguno de este proyecto"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "None reported"
@@ -3113,6 +4013,10 @@ msgstr "Sin enriquecer."
 msgid "Not excluded."
 msgstr "No se excluyó."
 
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "not finished"
+msgstr "sin terminar"
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Not found"
 msgstr "No encontrado"
@@ -3129,6 +4033,10 @@ msgstr "Aún no está en una biblioteca"
 msgid "Not in this project"
 msgstr "Fuera de este proyecto"
 
+#: src/renderer/views/environments/AddPackage.tsx
+msgid "Not installed"
+msgstr "Sin instalar"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Not known"
@@ -3137,6 +4045,10 @@ msgstr "No se conoce"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Not known yet."
 msgstr "Aún no se conoce."
+
+#: src/renderer/views/notebook/FirstEnvironment.tsx
+msgid "Not now"
+msgstr "Ahora no"
 
 #: src/renderer/views/library/folder-import.ts
 #: src/renderer/views/library/FolderImport.tsx
@@ -3153,6 +4065,11 @@ msgstr "Sin leer."
 msgid "Not restored."
 msgstr "No se recuperó."
 
+#: src/renderer/views/notebook/CellView.tsx
+#: src/renderer/views/notebook/words.ts
+msgid "not run"
+msgstr "sin ejecutar"
+
 #: src/renderer/views/library/LibraryFilters.tsx
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Not searchable yet"
@@ -3163,16 +4080,40 @@ msgid "Not started"
 msgstr "Sin empezar"
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
+#: src/renderer/views/notebook/NoteDialog.tsx
 msgid "Note"
 msgstr "Nota"
 
+#: src/renderer/views/notebook/CellView.tsx
+msgid "Note created:"
+msgstr "Nota creada:"
+
+#: src/renderer/App.tsx
 #: src/renderer/viewers/index.ts
+#: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Notebook"
 msgstr "Cuaderno"
+
+#. placeholder {0}: notebookName(doc.path)
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Notebook {0}"
+msgstr "Cuaderno {0}"
+
+#: src/renderer/views/notebook/Toolbar.tsx
+msgid "Notebook actions"
+msgstr "Acciones del cuaderno"
 
 #: src/renderer/viewers/index.ts
 msgid "Notebook, read only"
 msgstr "Cuaderno, solo lectura"
+
+#: src/renderer/views/notebook/SidePanel.tsx
+msgid "Notebooks"
+msgstr "Cuadernos"
+
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "Notebooks stay in the default environment until you choose another. Nothing is downloaded until you press Create."
+msgstr "Los cuadernos siguen en el entorno por defecto hasta que elijas otro. No se descarga nada hasta que pulses Crear."
 
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/files/menus.ts
@@ -3207,6 +4148,10 @@ msgstr "Nada en este proyecto coincide con «{text}»."
 #: src/renderer/views/library/Ranking.tsx
 msgid "Nothing in this selection."
 msgstr "Nada en esta selección."
+
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "Nothing is running."
+msgstr "No se está ejecutando nada."
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Nothing is seen this often. Lower the limits in Options."
@@ -3260,6 +4205,10 @@ msgstr "Un color"
 msgid "One row per file"
 msgstr "Una fila por archivo"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Only a figure or a table can be cited"
+msgstr "Solo se puede citar una figura o una tabla"
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Only changed files"
 msgstr "Solo los archivos modificados"
@@ -3311,8 +4260,13 @@ msgid "Open DOI in browser"
 msgstr "Abrir el DOI en el navegador"
 
 #: src/renderer/views/files/OpenFiles.tsx
+#: src/renderer/views/notebook/OpenNotebooks.tsx
 msgid "Open files"
 msgstr "Archivos abiertos"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Open from the project…"
+msgstr "Abrir del proyecto…"
 
 #: src/renderer/views/files/menus.ts
 msgid "Open in"
@@ -3384,6 +4338,10 @@ msgstr "Abriendo el PDF…"
 msgid "Options"
 msgstr "Opciones"
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "or"
+msgstr "o"
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "ORCID known"
 msgstr "Con ORCID conocido"
@@ -3408,6 +4366,43 @@ msgstr "Organizaciones"
 msgid "Other"
 msgstr "Otro"
 
+#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Output"
+msgstr "Salida"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Output of cell {cell}"
+msgstr "Salida de la celda {cell}"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Output of the cell"
+msgstr "Salida de la celda"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Output of this cell"
+msgstr "Salida de esta celda"
+
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "packages"
+msgstr "paquetes"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Packages"
+msgstr "Paquetes"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "Packages have to be downloaded. Your choices stay here until the network is back."
+msgstr "Hay que descargar los paquetes. Lo que elegiste se queda aquí hasta que vuelva la red."
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "Packages to install"
+msgstr "Paquetes que se instalarán"
+
+#: src/renderer/views/environments/AddPackage.tsx
+msgid "Packages you can add"
+msgstr "Paquetes que puedes añadir"
+
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
 msgid "Page"
 msgstr "Página"
@@ -3422,6 +4417,14 @@ msgstr "Páginas"
 msgid "Paste"
 msgstr "Pegar"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Paste below"
+msgstr "Pegar debajo"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Paste below, above"
+msgstr "Pegar debajo, encima"
+
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "Pause (Space)"
 msgstr "Pausar (Espacio)"
@@ -3433,6 +4436,18 @@ msgstr "Pausar {name}"
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Period"
 msgstr "Periodo"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "pixi is not on this computer"
+msgstr "pixi no está en este ordenador"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "pixi, from conda-forge ({fromForge})"
+msgstr "pixi, desde conda-forge ({fromForge})"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "pixi, from conda-forge ({fromForge}) and PyPI ({fromPypi})"
+msgstr "pixi, desde conda-forge ({fromForge}) y PyPI ({fromPypi})"
 
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/views/files/FileDetails.tsx
@@ -3455,6 +4470,14 @@ msgstr "Lugares de la barra lateral"
 msgid "Plain text"
 msgstr "Texto sin formato"
 
+#: src/renderer/views/notebook/words.ts
+msgid "Plain text cell"
+msgstr "Celda de texto plano"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Plain text, never run"
+msgstr "Texto plano, no se ejecuta"
+
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "Play (Space)"
 msgstr "Reproducir (Espacio)"
@@ -3466,6 +4489,14 @@ msgstr "Reproducir {name}"
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "Playing needs the desktop application."
 msgstr "Para reproducirlo hace falta la aplicación de escritorio."
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "plots"
+msgstr "gráficas"
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "Plots"
+msgstr "Gráficas"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Points"
@@ -3483,6 +4514,10 @@ msgstr "Preparando la biblioteca para la búsqueda"
 #: src/renderer/views/library/library-import.ts
 msgid "Preprint"
 msgstr "Preprint"
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Press + in the side panel to make the first notebook."
+msgstr "Pulsa + en el panel lateral para crear el primer cuaderno."
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Previous"
@@ -3509,10 +4544,18 @@ msgstr "Publicaciones por año"
 msgid "Publisher"
 msgstr "Editorial"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Put the cursor in the cell first"
+msgstr "Pon antes el cursor en la celda"
+
 #. placeholder {0}: field.label
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Put the selected text in {0}"
 msgstr "Poner el texto seleccionado en {0}"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "Python source"
+msgstr "Código de Python"
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Questions: {questions}"
@@ -3558,6 +4601,10 @@ msgstr "Leyendo"
 msgid "Ready"
 msgstr "Listo"
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Ready. Every version is written down, so it can be made again."
+msgstr "Listo. Todas las versiones están anotadas, así que se puede volver a crear."
+
 #: src/renderer/viewers/image/ImageViewer.tsx
 msgid "Real size"
 msgstr "Tamaño real"
@@ -3572,6 +4619,10 @@ msgstr "Reciente"
 #: src/renderer/views/library/ReferenceModal.tsx
 msgid "Reference"
 msgstr "Referencia"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "Reference created:"
+msgstr "Referencia creada:"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/LibraryShell.tsx
@@ -3596,6 +4647,10 @@ msgstr "Actualizar desde el DOI"
 msgid "Regular expression"
 msgstr "Expresión regular"
 
+#: src/renderer/views/notebook/Notice.tsx
+msgid "Reload theirs"
+msgstr "Cargar la del archivo"
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Remove"
 msgstr "Quitar"
@@ -3615,6 +4670,10 @@ msgstr "Quitar las filas repetidas"
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Remove spaces around values"
 msgstr "Quitar los espacios alrededor de los valores"
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "Remove tag {tag}"
+msgstr "Quitar la etiqueta {tag}"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Rename"
@@ -3666,13 +4725,63 @@ msgstr "Informe"
 msgid "Reported"
 msgstr "Informada"
 
+#: src/renderer/views/notebook/KernelDialog.tsx
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Restart"
+msgstr "Reiniciar"
+
+#: src/renderer/views/notebook/Toolbar.tsx
+msgid "Restart (0 0)"
+msgstr "Reiniciar (0 0)"
+
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "Restart and clear outputs"
+msgstr "Reiniciar y borrar las salidas"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Restart and clear outputs…"
+msgstr "Reiniciar y borrar las salidas…"
+
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "Restart and run all"
+msgstr "Reiniciar y ejecutar todo"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Restart and run all…"
+msgstr "Reiniciar y ejecutar todo…"
+
+#: src/renderer/views/notebook/Toolbar.tsx
+msgid "Restart kernel"
+msgstr "Reiniciar el kernel"
+
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "Restart the kernel and clear all outputs?"
+msgstr "¿Reiniciar el kernel y borrar todas las salidas?"
+
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "Restart the kernel and run all cells?"
+msgstr "¿Reiniciar el kernel y ejecutar todas las celdas?"
+
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "Restart the kernel?"
+msgstr "¿Reiniciar el kernel?"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Restart…"
+msgstr "Reiniciar…"
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Result"
 msgstr "Resultado"
 
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/views/notebook/NotebookDock.tsx
 msgid "Results"
 msgstr "Resultados"
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "Results of the kernel"
+msgstr "Resultados del kernel"
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Retract it in the ledger and settle them first, or exclude it instead."
@@ -3705,6 +4814,8 @@ msgstr "Control de robots"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/views/notebook/ResultsPanel.tsx
 msgid "Row"
 msgstr "Fila"
 
@@ -3723,6 +4834,86 @@ msgstr "Número de fila"
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "rows"
 msgstr "filas"
+
+#: src/renderer/views/notebook/CellView.tsx
+#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "Run"
+msgstr "Ejecutar"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Run {cell} of {notebook}?"
+msgstr "¿Ejecutar la {cell} de {notebook}?"
+
+#: src/renderer/views/notebook/words.ts
+msgid "run {count}"
+msgstr "ejecución {count}"
+
+#: src/renderer/views/notebook/Notice.tsx
+#: src/renderer/views/notebook/Toolbar.tsx
+msgid "Run all"
+msgstr "Ejecutar todo"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Run all above"
+msgstr "Ejecutar todas las anteriores"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "Run cell"
+msgstr "Ejecutar la celda"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "Run cell (Ctrl+Enter)"
+msgstr "Ejecutar la celda (Ctrl+Enter)"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Run cell and add one below"
+msgstr "Ejecutar y añadir una debajo"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Run cell and go on"
+msgstr "Ejecutar y seguir"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Run details"
+msgstr "Detalles de la ejecución"
+
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "Run details of cell {cell}"
+msgstr "Detalles de la ejecución de la celda {cell}"
+
+#: src/renderer/views/notebook/Toolbar.tsx
+msgid "Run every cell, in order"
+msgstr "Ejecuta todas las celdas, en orden"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Run it and add one below"
+msgstr "Ejecutar y añadir una debajo"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Run it and go on"
+msgstr "Ejecutar y seguir"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Run the cell"
+msgstr "Ejecutar la celda"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Run this cell"
+msgstr "Ejecutar esta celda"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Run this cell and all below"
+msgstr "Ejecutar esta celda y las siguientes"
+
+#: src/renderer/views/notebook/words.ts
+msgid "running"
+msgstr "en ejecución"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Runs with"
+msgstr "Se ejecuta con"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same {scheme}"
@@ -3768,9 +4959,25 @@ msgstr "Guardar todo"
 msgid "Save changes to {name}?"
 msgstr "¿Guardar los cambios de {name}?"
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Save the notebook"
+msgstr "Guardar el cuaderno"
+
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Saved searches"
 msgstr "Búsquedas guardadas"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "science and statistics"
+msgstr "ciencia y estadística"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Scroll a long output"
+msgstr "Desplazar una salida larga"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Scroll long outputs"
+msgstr "Desplazar las salidas largas"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Search"
@@ -3784,6 +4991,10 @@ msgstr "Búsqueda y acciones"
 #: src/renderer/ui/TitleBar.tsx
 msgid "Search everything"
 msgstr "Buscar en todo"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Search here and on the network"
+msgstr "Buscar aquí y en la red"
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Search in files"
@@ -3806,6 +5017,10 @@ msgstr "Buscar bibliografía…"
 msgid "Search options"
 msgstr "Opciones de búsqueda"
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Search packages"
+msgstr "Buscar paquetes"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Search the project, or type > for commands"
 msgstr "Busca en el proyecto, o escribe > para ver las acciones"
@@ -3817,6 +5032,10 @@ msgstr "Buscar en estos documentos"
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Search this library"
 msgstr "Buscar en esta biblioteca"
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "Search variables"
+msgstr "Buscar variables"
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Search your references"
@@ -3850,13 +5069,29 @@ msgstr "Selecciona una referencia para verla aquí."
 msgid "Select all"
 msgstr "Seleccionar todo"
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Select all cells"
+msgstr "Seleccionar todas las celdas"
+
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "Select an author, a venue, a dot or a work to see it here."
 msgstr "Selecciona un autor, una publicación, un punto o una obra para verlo aquí."
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Select more cells"
+msgstr "Seleccionar más celdas"
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Select text in the PDF first"
 msgstr "Primero selecciona texto en el PDF"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Select to the top, the end"
+msgstr "Seleccionar hasta el principio, el final"
+
+#: src/renderer/views/notebook/words.ts
+msgid "selected"
+msgstr "seleccionada"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Selected document"
@@ -3885,6 +5120,11 @@ msgstr "punto y coma"
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Semicolon"
 msgstr "Punto y coma"
+
+#: src/renderer/views/agent/AskBox.tsx
+#: src/renderer/views/notebook/StdinField.tsx
+msgid "Send"
+msgstr "Enviar"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Separator"
@@ -3920,6 +5160,10 @@ msgstr "Compartida con"
 msgid "Shared with: {label}."
 msgstr "Compartida con: {label}."
 
+#: src/renderer/views/notebook/FnHelp.tsx
+msgid "Shift+Tab again shows all of it. Esc closes it."
+msgstr "Shift+Tab otra vez la muestra entera. Esc la cierra."
+
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -3927,9 +5171,18 @@ msgstr "Compartida con: {label}."
 msgid "Show"
 msgstr "Mostrar"
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Show all {count}"
+msgstr "Ver los {count}"
+
 #: src/renderer/views/library/Ranking.tsx
 msgid "Show all {total}"
 msgstr "Mostrar las {total}"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/views/notebook/menus.ts
+msgid "Show and hide"
+msgstr "Mostrar y ocultar"
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Show as"
@@ -3947,6 +5200,10 @@ msgstr "Mostrar como mapa"
 msgid "Show everything"
 msgstr "Mostrar todo"
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Show fewer"
+msgstr "Ver menos"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Show hidden columns"
 msgstr "Mostrar las columnas ocultas"
@@ -3954,6 +5211,10 @@ msgstr "Mostrar las columnas ocultas"
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Show in file manager"
 msgstr "Mostrar en el gestor de archivos"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Show in Files"
+msgstr "Mostrar en Archivos"
 
 #: src/renderer/views/files/menus.ts
 msgid "Show in the file manager"
@@ -3983,6 +5244,10 @@ msgstr "Mostrar u ocultar el panel derecho"
 msgid "Show or hide the side panel"
 msgstr "Mostrar u ocultar el panel lateral"
 
+#: src/renderer/views/notebook/CellView.tsx
+msgid "Show output"
+msgstr "Mostrar la salida"
+
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "Show rows where {name}"
 msgstr "Mostrar las filas donde {name}"
@@ -4008,6 +5273,7 @@ msgid "Sign-in"
 msgstr "Inicio de sesión"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/files/FileDetails.tsx
 msgid "Size"
 msgstr "Tamaño"
@@ -4036,6 +5302,11 @@ msgstr "Fuente"
 msgid "Spaces removed"
 msgstr "Espacios quitados"
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/views/notebook/menus.ts
+msgid "Split at the cursor"
+msgstr "Dividir en el cursor"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Start"
 msgstr "Empezar"
@@ -4048,6 +5319,7 @@ msgstr "Empezar a importar"
 msgid "Starts with this reference as context"
 msgstr "Empieza con esta referencia como contexto"
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "State"
 msgstr "Estado"
@@ -4062,8 +5334,25 @@ msgstr "Se queda"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/notebook/KernelDialog.tsx
 msgid "Stop"
 msgstr "Detener"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Stop and free the memory…"
+msgstr "Parar y liberar la memoria…"
+
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "Stop the kernel?"
+msgstr "¿Parar el kernel?"
+
+#: src/renderer/views/notebook/words.ts
+msgid "stopped"
+msgstr "parado"
+
+#: src/renderer/views/notebook/words.ts
+msgid "Stopped after {time}"
+msgstr "Parada tras {time}"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Stopped after file {index} of {total}"
@@ -4112,9 +5401,21 @@ msgstr "Tabulador"
 msgid "Table"
 msgstr "Tabla"
 
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Table of cell {cell}"
+msgstr "Tabla de la celda {cell}"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "tables"
+msgstr "tablas"
+
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Tabs"
 msgstr "Tabuladores"
+
+#: src/renderer/views/notebook/NoteDialog.tsx
+msgid "Tags"
+msgstr "Etiquetas"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Take {name} off this list"
@@ -4135,8 +5436,27 @@ msgstr "Taxonomía"
 #: src/renderer/views/files/FileDetails.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
 #: src/renderer/views/library/LibraryTable.tsx
+#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Text"
 msgstr "Texto"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Text below"
+msgstr "Texto debajo"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/views/notebook/menus.ts
+msgid "Text beside its source"
+msgstr "Texto junto a su fuente"
+
+#: src/renderer/views/notebook/words.ts
+msgid "Text cell"
+msgstr "Celda de texto"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "Text source"
+msgstr "Fuente del texto"
 
 #: src/renderer/views/files/newEntry.ts
 msgid "The .git folder is not changed from here."
@@ -4155,6 +5475,10 @@ msgstr "El agente tiene una pregunta"
 msgid "The agent is waiting"
 msgstr "El agente está esperando"
 
+#: src/renderer/views/notebook/SidePanel.tsx
+msgid "The agent wrote a cell that has not run"
+msgstr "El agente escribió una celda que no se ha ejecutado"
+
 #: src/renderer/views/files/menus.ts
 msgid "The application of your system"
 msgstr "La aplicación de tu sistema"
@@ -4166,6 +5490,38 @@ msgstr "La página del artículo"
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "The caption and the number of works are always written in the file."
 msgstr "El título y el número de obras siempre se escriben en el archivo."
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "The cell changed after it ran, so this output is from an earlier text"
+msgstr "La celda cambió después de ejecutarse: esta salida es de un texto anterior"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "The cell changed since this run"
+msgstr "La celda ha cambiado desde esta ejecución"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "The cell does not run."
+msgstr "La celda no se ejecuta."
+
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "The cell that is running stops."
+msgstr "La celda en ejecución se para."
+
+#: src/renderer/views/notebook/StdinField.tsx
+msgid "The cell waits for this answer."
+msgstr "La celda espera esta respuesta."
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "The cell was not stopped"
+msgstr "La celda no se paró"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "The change"
+msgstr "El cambio"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "The code that would run"
+msgstr "El código que se ejecutaría"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "The column for the colour has more than {MOST_GROUPS} values, so nothing is drawn by colour."
@@ -4187,11 +5543,21 @@ msgstr "El documento sale de Documentos por revisar. El archivo .bib no cambia."
 msgid "The documents wait in Documents to review, where you choose a library for each. The PDFs in your folder are not moved or changed."
 msgstr "Los documentos esperan en Documentos por revisar, donde eliges una biblioteca para cada uno. Los PDF de tu carpeta no se mueven ni cambian."
 
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "The environment {name}"
+msgstr "El entorno {name}"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "The environment was not made"
+msgstr "El entorno no se creó"
+
 #: src/renderer/views/library/bibliometrics.ts
 msgid "The export could not be made. Try again."
 msgstr "No se pudo exportar. Inténtalo otra vez."
 
 #: src/renderer/views/files/FileViewer.tsx
+#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/notebook/Notice.tsx
 msgid "The file changed outside the application"
 msgstr "El archivo ha cambiado fuera de la aplicación"
 
@@ -4212,6 +5578,10 @@ msgstr "El archivo está adjunto."
 msgid "The file was not attached."
 msgstr "El archivo no se adjuntó."
 
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "The file was not there when the run ended"
+msgstr "El archivo no estaba cuando terminó la ejecución"
+
 #. placeholder {0}: i18n.number(hidden)
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "The filter hides {0} more."
@@ -4220,6 +5590,14 @@ msgstr "El filtro oculta otras {0}."
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "The first {matches} matches, in {files} files"
 msgstr "Los primeros {matches} resultados, en {files} archivos"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "The first {MAX_ROWS} of {total} rows are shown."
+msgstr "Se muestran las primeras {MAX_ROWS} filas de {total}."
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "The first rows only."
+msgstr "Solo las primeras filas."
 
 #: src/renderer/views/files/questions.tsx
 msgid "The folder could not be deleted"
@@ -4240,6 +5618,34 @@ msgstr "El texto completo está aquí, y se puede buscar en él."
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The full text is here. No text could be read from it: it may be a scan."
 msgstr "El texto completo está aquí. No se pudo leer texto en él: puede ser un escaneo."
+
+#: src/renderer/views/notebook/ReferenceDialog.tsx
+msgid "The kept file becomes a reference in Notes, which a manuscript can cite. It records the run and its environment."
+msgstr "El archivo conservado pasa a ser una referencia en Notas, que un manuscrito puede citar. Anota la ejecución y su entorno."
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "The kept file is not what it was."
+msgstr "El archivo conservado no es el que era."
+
+#: src/renderer/views/notebook/menus.ts
+msgid "The kernel is not running"
+msgstr "El kernel no está en marcha"
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "The kernel is restarting"
+msgstr "El kernel se está reiniciando"
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "The kernel is stopped, so it holds no variables."
+msgstr "El kernel está parado, así que no tiene variables."
+
+#: src/renderer/views/notebook/Notice.tsx
+msgid "The kernel stopped after {idle} without use"
+msgstr "El kernel se paró tras {idle} sin uso"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "The keys of JupyterLab. Those of one letter work when you are not writing in a cell: press Esc first."
+msgstr "Las teclas de JupyterLab. Las de una letra funcionan cuando no escribes en una celda: pulsa antes Esc."
 
 #: src/renderer/views/library/bibliometrics.ts
 msgid "The libraries of the project changed during the export. Try again."
@@ -4271,6 +5677,30 @@ msgstr "La red está apagada en este proyecto: se guarda lo que dicen los archiv
 msgid "The network is off, so nothing was asked."
 msgstr "La red está apagada, así que no se preguntó nada."
 
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "The notebook has no code to run"
+msgstr "El cuaderno no tiene código que ejecutar"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "The notebooks of this project run in this environment"
+msgstr "Los cuadernos de este proyecto se ejecutan en este entorno"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "The output changed since you kept it."
+msgstr "La salida ha cambiado desde que la conservaste."
+
+#: src/renderer/views/notebook/ReferenceDialog.tsx
+msgid "The output could not be kept."
+msgstr "No se pudo conservar la salida."
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "The output reached {limit}, so {lost} at its end were not kept."
+msgstr "La salida llegó a {limit}: los últimos {lost} no se guardaron."
+
+#: src/renderer/views/environments/AddPackage.tsx
+msgid "The package was not added"
+msgstr "El paquete no se añadió"
+
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "The picture could not be made."
 msgstr "No se pudo hacer la imagen."
@@ -4299,6 +5729,10 @@ msgstr "No se ha guardado la regla"
 msgid "The same file is in {name}"
 msgstr "El mismo archivo está en {name}"
 
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "The selected variable"
+msgstr "La variable seleccionada"
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The sources did not answer. Try again in a minute."
 msgstr "Las fuentes no respondieron. Inténtalo en un minuto."
@@ -4314,6 +5748,14 @@ msgstr "La pestaña sigue abierta con tus cambios. No se ha perdido nada."
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The title is kept as you typed it."
 msgstr "El título queda como lo escribiste."
+
+#: src/renderer/views/notebook/KernelDialog.tsx
+msgid "The variables and every output of this notebook are lost. The text and what you kept stay."
+msgstr "Se pierden las variables y todas las salidas de este cuaderno. El texto y lo que conservaste se quedan."
+
+#: src/renderer/views/environments/AddPackage.tsx
+msgid "The version that fits the other packages is chosen. Runs you already made keep the record of the versions they used."
+msgstr "Se elige la versión que encaja con los demás paquetes. Las ejecuciones que ya hiciste conservan las versiones que usaron."
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "The whole cell"
@@ -4349,6 +5791,26 @@ msgstr "Después por esta, de mayor a menor"
 msgid "Then by this, smallest first"
 msgstr "Después por esta, de menor a mayor"
 
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "There is no environment yet."
+msgstr "Aún no hay ningún entorno."
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "There is no kernel"
+msgstr "No hay kernel"
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "There is no kernel, so there are no variables."
+msgstr "No hay kernel, así que no hay variables."
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "There is no network"
+msgstr "No hay red"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "There is nothing to keep, or it is kept already"
+msgstr "No hay nada que conservar, o ya está conservado"
+
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "These columns do not make a surface"
 msgstr "Estas columnas no forman una superficie"
@@ -4364,6 +5826,22 @@ msgstr "Estas obras no tienen enlaces tan fuertes. Baja los límites en Opciones
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "They stay, but their sources cannot be opened until you add it again."
 msgstr "Se quedan, pero no podrás abrir sus fuentes hasta que la añadas otra vez."
+
+#: src/renderer/views/notebook/menus.ts
+msgid "This cell did not fail"
+msgstr "Esta celda no dio error"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "This cell did not run"
+msgstr "Esta celda no se ejecutó"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "This cell has no output"
+msgstr "Esta celda no tiene salida"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "This cell has no record of a run"
+msgstr "Esta celda no tiene registro de ejecución"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "This document"
@@ -4397,6 +5875,10 @@ msgstr "Esta es {name}, con {count, plural, one {# referencia.} other {# referen
 msgid "This is not a full DOI. A DOI looks like 10.1234/abcd."
 msgstr "No es un DOI completo. Un DOI se parece a 10.1234/abcd."
 
+#: src/renderer/views/notebook/menus.ts
+msgid "This is not a text cell"
+msgstr "Esta no es una celda de texto"
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "This library"
 msgstr "Esta biblioteca"
@@ -4413,9 +5895,42 @@ msgstr "Este mapa no se puede mostrar"
 msgid "This notebook cannot be shown"
 msgstr "Este cuaderno no se puede mostrar"
 
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "This notebook has no cells."
+msgstr "Este cuaderno no tiene celdas."
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "This output also has a page of its own, which is not shown here."
+msgstr "Esta salida tiene además una página propia, que no se muestra aquí."
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "This output is a page, and is shown as its source."
+msgstr "Esta salida es una página, y se muestra su código."
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "This output is empty."
+msgstr "Esta salida está vacía."
+
+#: src/renderer/views/notebook/menus.ts
+msgid "This output is not an image"
+msgstr "Esta salida no es una imagen"
+
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "This output is of a kind that is not shown here ({kinds})."
+msgstr "Esta salida es de un tipo que no se muestra aquí ({kinds})."
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/notebook/Notice.tsx
+msgid "This project has no environment"
+msgstr "Este proyecto no tiene entorno"
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "This project has no files yet."
 msgstr "Este proyecto aún no tiene archivos."
+
+#: src/renderer/views/notebook/SidePanel.tsx
+msgid "This project has no notebooks yet."
+msgstr "Este proyecto aún no tiene cuadernos."
 
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "This recording cannot be played here."
@@ -4456,6 +5971,8 @@ msgstr "Veces"
 #: src/renderer/views/library/LibraryTable.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
+#: src/renderer/views/notebook/NoteDialog.tsx
+#: src/renderer/views/notebook/ReferenceDialog.tsx
 msgid "Title"
 msgstr "Título"
 
@@ -4476,6 +5993,10 @@ msgstr "Por confirmar"
 msgid "To year"
 msgstr "Hasta el año"
 
+#: src/renderer/views/notebook/when.ts
+msgid "today {time}"
+msgstr "hoy a las {time}"
+
 #: src/renderer/views/files/when.ts
 msgid "today, {time}"
 msgstr "hoy, {time}"
@@ -4487,6 +6008,7 @@ msgid "Try again"
 msgstr "Intentar otra vez"
 
 #: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/notebook/ResultsPanel.tsx
 msgid "Type"
 msgstr "Tipo"
 
@@ -4517,12 +6039,26 @@ msgstr "Escrito por ti"
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/RemoveReference.tsx
+#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Undo"
 msgstr "Deshacer"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Undo, redo"
+msgstr "Deshacer, rehacer"
 
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "Undone"
 msgstr "Deshecho"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Unfold all headings"
+msgstr "Desplegar todos los títulos"
+
+#: src/renderer/views/notebook/CellView.tsx
+msgid "Unfold this section"
+msgstr "Desplegar esta sección"
 
 #: src/renderer/views/library/bibliometrics.ts
 #: src/renderer/views/library/library-import.ts
@@ -4534,9 +6070,18 @@ msgstr "Desconocido"
 msgid "Unknown kind"
 msgstr "Tipo desconocido"
 
+#: src/renderer/views/notebook/SidePanel.tsx
+msgid "unreadable"
+msgstr "no se puede leer"
+
 #: src/renderer/views/files/OpenFiles.tsx
+#: src/renderer/views/notebook/OpenNotebooks.tsx
 msgid "Unsaved changes"
 msgstr "Cambios sin guardar"
+
+#: src/renderer/views/notebook/OpenNotebooks.tsx
+msgid "Unsaved changes. Ctrl+S saves; every run saves first"
+msgstr "Cambios sin guardar. Ctrl+S guarda; cada ejecución guarda antes"
 
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Update proposed"
@@ -4553,6 +6098,18 @@ msgstr "Usar otra vez"
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Use again: {before} as {field}"
 msgstr "Usar otra vez: {before} en {field}"
+
+#: src/renderer/views/notebook/menus.ts
+msgid "Use another environment"
+msgstr "Usar otro entorno"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Use it by default"
+msgstr "Usarlo por defecto"
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "Use it by default in this project"
+msgstr "Usarlo por defecto en este proyecto"
 
 #. placeholder {0}: providerName(id)
 #: src/renderer/views/library/BibliometricsCharts.tsx
@@ -4571,6 +6128,10 @@ msgstr "Usar el texto seleccionado como {label}"
 msgid "Use this folder"
 msgstr "Usar esta carpeta"
 
+#: src/renderer/views/notebook/RunDetails.tsx
+msgid "Used"
+msgstr "Usó"
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Used in"
 msgstr "Se usa en"
@@ -4580,8 +6141,13 @@ msgid "Used in a claim"
 msgstr "Usadas en una afirmación"
 
 #: src/renderer/viewers/csv/FilterBox.tsx
+#: src/renderer/views/notebook/ResultsPanel.tsx
 msgid "Value"
 msgstr "Valor"
+
+#: src/renderer/views/notebook/ResultsPanel.tsx
+msgid "Variables"
+msgstr "Variables"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsDock.tsx
@@ -4598,6 +6164,11 @@ msgstr "publicación sin leer"
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Venues"
 msgstr "Publicaciones"
+
+#: src/renderer/views/environments/AddPackage.tsx
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "Version"
+msgstr "Versión"
 
 #: src/renderer/viewers/index.ts
 msgid "Video"
@@ -4623,6 +6194,11 @@ msgstr "Mapa del vocabulario"
 msgid "Volume"
 msgstr "Volumen"
 
+#: src/renderer/views/notebook/CellView.tsx
+#: src/renderer/views/notebook/words.ts
+msgid "waiting"
+msgstr "en espera"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Waiting"
 msgstr "En espera"
@@ -4635,6 +6211,10 @@ msgstr "Te está esperando."
 msgid "Waiting to start"
 msgstr "A punto de empezar"
 
+#: src/renderer/views/notebook/Outputs.tsx
+msgid "Warning"
+msgstr "Aviso"
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Was empty"
 msgstr "Estaba vacío"
@@ -4643,6 +6223,10 @@ msgstr "Estaba vacío"
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Was: {0}"
 msgstr "Antes: {0}"
+
+#: src/renderer/views/notebook/Toolbar.tsx
+msgid "Ways to run"
+msgstr "Formas de ejecutar"
 
 #: src/renderer/ui/TitleBar.tsx
 msgid "Welcome screen"
@@ -4665,9 +6249,17 @@ msgstr "Lo que se conoce de estas obras"
 msgid "What is missing"
 msgstr "Lo que falta"
 
+#: src/renderer/views/environments/AddPackage.tsx
+msgid "What it does"
+msgstr "Qué hace"
+
 #: src/renderer/shell/ForYou.tsx
 msgid "What waits, what runs and what happened"
 msgstr "Lo que espera, lo que está en curso y lo que ha pasado"
+
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "What was asked for"
+msgstr "Lo que se pidió"
 
 #. placeholder {0}: Math.min(done + 1, total)
 #: src/renderer/views/library/FolderImport.tsx
@@ -4689,6 +6281,23 @@ msgstr "Lo que importas espera aquí hasta que eliges su biblioteca."
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "What you type is marked as typed by you."
 msgstr "Lo que escribas queda marcado como tuyo."
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "where it is kept"
+msgstr "dónde se guarda"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Where the answer is remembered"
+msgstr "Dónde se recuerda la respuesta"
+
+#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/notebook/Toolbar.tsx
+msgid "Where this runs"
+msgstr "Dónde se ejecuta"
+
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "While writing"
+msgstr "Al escribir"
 
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Who"
@@ -4746,7 +6355,16 @@ msgstr "Ajustar las líneas largas"
 msgid "Write a name."
 msgstr "Escribe un nombre."
 
+#: src/renderer/views/notebook/KeysDialog.tsx
+msgid "Write in the cell"
+msgstr "Escribir en la celda"
+
+#: src/renderer/views/notebook/words.ts
+msgid "written by the agent"
+msgstr "escrita por el agente"
+
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/notebook/CellView.tsx
 msgid "Written by the agent"
 msgstr "Escrita por el agente"
 
@@ -4773,6 +6391,10 @@ msgstr "Años"
 msgid "Yes"
 msgstr "Sí"
 
+#: src/renderer/views/notebook/when.ts
+msgid "yesterday {time}"
+msgstr "ayer a las {time}"
+
 #: src/renderer/views/files/when.ts
 msgid "yesterday, {time}"
 msgstr "ayer, {time}"
@@ -4789,9 +6411,17 @@ msgstr "Tú"
 msgid "You can close this. It goes on, and For you shows how far it is."
 msgstr "Puedes cerrar esto. Sigue solo, y Para ti muestra por dónde va."
 
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "You can go on working."
+msgstr "Puedes seguir trabajando."
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "You can leave this page: it goes on, and <0>For you</0> shows how far it is."
 msgstr "Puedes salir de esta página: sigue solo, y <0>Para ti</0> muestra por dónde va."
+
+#: src/renderer/views/notebook/Notice.tsx
+msgid "You can read and write, but cells cannot run yet."
+msgstr "Puedes leer y escribir, pero las celdas aún no se pueden ejecutar."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "You can type what is missing, or add it as it is."
@@ -4821,6 +6451,14 @@ msgstr "Tu nota"
 msgid "Your notes and annotations stay in the project."
 msgstr "Tus notas y anotaciones siguen en el proyecto."
 
+#: src/renderer/views/environments/EnvironmentPage.tsx
+msgid "your own permissions; it is not a sandbox"
+msgstr "tus propios permisos; no está aislado"
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Your text is still here and has not been saved."
 msgstr "Tu texto sigue aquí y no se ha guardado."
+
+#: src/renderer/views/notebook/Notice.tsx
+msgid "Your text is still here and has not been saved. Cells do not run until you choose."
+msgstr "Tu texto sigue aquí y no se ha guardado. Las celdas no se ejecutan hasta que elijas."

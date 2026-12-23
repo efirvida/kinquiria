@@ -1,4 +1,5 @@
 import type { AppInfo, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   lazy,
   Suspense,
@@ -83,6 +84,7 @@ function Workbench({
   onSwitch?: (() => void) | undefined;
 }) {
   const bridge = useBridge();
+  const { t } = useLingui();
   const info = useRequest("app.info", {});
   const files = useRequest("files.tree", project ? {} : null);
   const projectPath = project?.path;
@@ -168,8 +170,9 @@ function Workbench({
     view === "start" ||
     view === "settings" ||
     view === "agent" ||
-    view === "environments" ||
-    view === "map";
+    view === "map" ||
+    // The form that makes the first environment has the place to itself (notebook-first-use.html).
+    (view === "notebook" && notebookSession.proposing);
   return (
     <div className="app">
       <TitleBar
@@ -209,8 +212,10 @@ function Workbench({
         {view === "notebook" && (
           <Suspense
             fallback={
-              <main className="main" aria-label="Notebook">
-                <p className="empty">Loading…</p>
+              <main className="main an-main" aria-label={t`Notebook`}>
+                <p className="empty">
+                  <Trans>Loading…</Trans>
+                </p>
               </main>
             }
           >
