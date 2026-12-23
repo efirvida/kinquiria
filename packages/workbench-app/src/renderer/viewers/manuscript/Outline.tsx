@@ -1,6 +1,6 @@
+import { useLingui } from "@lingui/react/macro";
 import { type CSSProperties, type KeyboardEvent, useRef, useState } from "react";
-import { baseName } from "../../ui/paths";
-import type { OutlineItem } from "./types";
+import type { Structure } from "./useManuscript";
 
 /** Arrow keys, Home and End move the focus along a list of buttons, and Enter or Space press one. */
 function useRoving(count: number) {
@@ -34,35 +34,40 @@ function useRoving(count: number) {
   };
 }
 
-/** The outline of the open file, the second section of the side panel; an entry moves the editor to its line. */
+/** The sections of the whole manuscript, the second section of the side panel; an entry moves the text to its place. */
 export function Outline({
-  path,
   outline,
+  current,
   onGoTo,
 }: {
-  path: string;
-  outline: readonly OutlineItem[];
-  onGoTo(line: number): void;
+  outline: Structure["outline"];
+  /** The entry the caret is under. */
+  current: number;
+  onGoTo(file: string, line: number): void;
 }) {
+  const { t } = useLingui();
   const nav = useRoving(outline.length);
   const top = Math.min(...outline.map((item) => item.level));
   return (
     <>
-      {outline.length === 0 && <p className="empty">No sections in this file.</p>}
-      <ul className="tree" aria-label={`Outline of ${baseName(path)}`} onKeyDown={nav.onKeyDown}>
+      {outline.length === 0 && <p className="empty">{t`No sections in this file.`}</p>}
+      <ul className="tree" aria-label={t`Outline`} onKeyDown={nav.onKeyDown}>
         {outline.map((item, index) => (
-          <li key={`${item.line}-${item.title}`}>
+          <li key={`${item.file}:${item.line}`}>
             <button
               className="tree-row"
               type="button"
               ref={nav.ref(index)}
+              aria-current={index === current || undefined}
               tabIndex={nav.tabIndex(index)}
               style={{ "--lvl": item.level - top } as CSSProperties}
               onFocus={nav.onFocus(index)}
-              onClick={() => onGoTo(item.line)}
+              onClick={() => onGoTo(item.file, item.line)}
             >
-              <span className="twisty-gap" />
-              <span className="label">{item.title}</span>
+              <span className="label">
+                {item.number !== undefined && `${item.number}\u2002`}
+                {item.title}
+              </span>
             </button>
           </li>
         ))}

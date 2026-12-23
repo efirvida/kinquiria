@@ -137,6 +137,8 @@ export function PdfPage({
       });
       await Promise.all([render.promise, textLayer.render()]);
       if (cancelled) return;
+      // For who waits to show the page until it is there (the PDF of a new build).
+      element.dataset.drawn = "";
       const items = content.items.filter(
         (item): item is (typeof content.items)[number] & { str: string } => "str" in item,
       );

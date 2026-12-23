@@ -393,7 +393,7 @@ export function LibraryShell() {
               aria-current={route === tab.id ? "page" : undefined}
               tabIndex={route === tab.id || (discover && index === 0) ? 0 : -1}
             >
-              <Icon name={tab.icon} />
+              {tab.icon && <Icon name={tab.icon} />}
               {tab.label}
             </a>
           ))}

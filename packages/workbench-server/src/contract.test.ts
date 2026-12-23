@@ -129,6 +129,7 @@ const readCalls: Calls = [
   ["manuscript.references", { type: "value" }],
   ["manuscript.references", { type: "passage" }],
   ["manuscript.definitions", { path: "manuscript/main.tex" }],
+  ["manuscript.structure", { path: "manuscript/main.tex" }],
   ["manuscript.toolchain", {}],
   ["map.list", {}],
   ["map.read", { path: "maps/fatigue.canvas" }],
@@ -760,6 +761,10 @@ test("every method's real response and every emitted event pass the protocol val
           proposals: { status: string }[];
         };
         assert.deepEqual(listed.proposals.map((p) => p.status).sort(), ["accepted", "rejected"]);
+        await exercise("manuscript.undoDecision", {
+          proposalId: fixture.freshProposalId,
+          confirmed: true,
+        });
         // A person's edit of a map, and a new one: each announces the file.
         const map = (await exercise("map.read", { path: "maps/fatigue.canvas" })) as {
           canvas: object;

@@ -14,7 +14,7 @@ Rules: `CLAUDE.md`, ADR-0075 (nothing drawn that is not built), ADR-0076 (every 
 
 - [x] U0. Shell: side bar, status bar, *For you*, Ctrl+K, language, names in the side bar.
 - [x] U1. Files: tree, text, table and chart, media, leaving dialog.
-- [ ] U2. The manuscript inside Files.
+- [x] U2. The manuscript inside Files.
 - [x] U3. Library: table, reference, libraries, imports, bibliometrics.
 - [ ] U4. Vocabulary: keywords, review, taxonomy, map, old projects.
   With U4: `library-review-queue.spec.ts` and `library-taxonomy.spec.ts` still expect counts in the status bar, and "Move" in *Move to…* lies under the next row's actions.

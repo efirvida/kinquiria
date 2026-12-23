@@ -31,6 +31,8 @@ export type MenuRow =
       /** The agent's: its icon takes the agent's colour. */
       readonly agent?: boolean;
       readonly danger?: boolean;
+      /** The answer the menu was opened for, before the rest (what to write in place of a mistake). */
+      readonly strong?: boolean;
     };
 type Item = Exclude<MenuRow, "-">;
 
@@ -104,7 +106,7 @@ function Row({
         <span className="fx-tick">{row.checked && <Icon name="check" />}</span>
       )}
       {row.icon && <Icon name={row.icon} className={row.agent ? "ico-agent" : ""} />}
-      <span className="grow">{row.label}</span>
+      <span className="grow">{row.strong ? <b>{row.label}</b> : row.label}</span>
       {row.hint !== undefined && <span className="hint">{row.hint}</span>}
       {row.keys !== undefined && <span className="hint">{row.keys}</span>}
       {row.sub && <Icon name="chevron-right" size="sm" className="fx-sub" />}

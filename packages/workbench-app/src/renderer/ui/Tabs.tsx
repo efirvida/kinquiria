@@ -4,7 +4,7 @@ import { Icon, type IconName } from "./Icon";
 export interface TabSpec<Id extends string> {
   id: Id;
   label: string;
-  icon: IconName;
+  icon?: IconName;
   /** Under the label, in the larger "modes" look. */
   hint?: string;
   closeLabel?: string;
@@ -33,8 +33,8 @@ export function Tabs<Id extends string>({
   selected: Id;
   onSelect(id: Id): void;
   onClose?(id: Id): void;
-  /** `modes` is the Discover mockup's mode switch: the same tablist, drawn larger. */
-  look?: "tabs" | "modes";
+  /** `modes` is the Discover mockup's mode switch: the same tablist, drawn larger. `flat` is a tablist inside a row that holds more. */
+  look?: "tabs" | "modes" | "flat";
 }) {
   const list = useRef<HTMLDivElement>(null);
 
@@ -62,7 +62,7 @@ export function Tabs<Id extends string>({
   return (
     // The keys are handled on the tablist, where they bubble up from the focused tab.
     <div
-      className={look === "modes" ? "modes" : "tabbar"}
+      className={{ tabs: "tabbar", modes: "modes", flat: "tablist-flat" }[look]}
       role="tablist"
       aria-label={label}
       ref={list}
@@ -84,7 +84,7 @@ export function Tabs<Id extends string>({
           tabIndex={tab.id === selected ? 0 : -1}
           onClick={() => onSelect(tab.id)}
         >
-          <Icon name={tab.icon} />
+          {tab.icon !== undefined && <Icon name={tab.icon} />}
           {look === "modes" ? (
             <span className="mode-text">
               <span className="mode-name">{tab.label}</span>

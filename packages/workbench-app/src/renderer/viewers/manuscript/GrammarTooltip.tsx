@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Finding } from "./grammar";
 
@@ -22,6 +23,7 @@ export function GrammarTooltip({
   onEnter(): void;
   onLeave(): void;
 }) {
+  const { t } = useLingui();
   const node = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState<number>();
   // Above the word; under it when there is no room above (CodeMirror flips the same way). Another finding is another height.
@@ -47,7 +49,7 @@ export function GrammarTooltip({
             <button
               type="button"
               className="cm-diagnosticAction"
-              aria-label={`Action: ${fix}.`}
+              aria-label={t`Action: ${fix}.`}
               onClick={() => onFix(fix)}
             >
               {fix}
@@ -56,10 +58,10 @@ export function GrammarTooltip({
           <button
             type="button"
             className="cm-diagnosticAction"
-            aria-label="Action: Ignore this rule."
+            aria-label={t`Action: Ignore this rule in the project.`}
             onClick={onIgnore}
           >
-            Ignore this rule
+            {t`Ignore this rule in the project`}
           </button>
           <div className="cm-diagnosticSource">{`LTeX+ · ${finding.rule}`}</div>
         </li>

@@ -91,6 +91,7 @@ const artifactChoiceFields = {
 const artifactChoiceOptional = {
   notebook: nonEmpty(),
   cell: nonEmpty(),
+  cellNumber: int(),
   run: int(),
   reason: nonEmpty(),
 } as const;
@@ -1390,6 +1391,9 @@ export const SETTING_KEYS = [
   "tools.texEngine",
   // The engine that compiles the manuscripts of a project (M0 of Phase M); saved in the project, read by `manuscript.build`.
   "manuscript.engine",
+  // The manuscript builds by itself after a pause in writing, and how long the pause is, in seconds (ADR-0071 decisions 1, 2).
+  "manuscript.autoBuild",
+  "manuscript.quietSeconds",
   // The language of the project's manuscripts for grammar and spelling (a LanguageTool code); saved in the project (M8b).
   "manuscript.language",
   "sources.contactEmail",
@@ -2331,6 +2335,12 @@ export const METHODS = {
     ),
     result: object({ status: proposalStatus }),
   },
+  // A person takes back a decision of theirs: an accepted change leaves the file (refused when the file moved on since),
+  // a rejected one is offered again. The decision is kept; the change is proposed again under `proposalId`, a new id.
+  "manuscript.undoDecision": {
+    params: object({ proposalId: nonEmpty() }, { confirmed: bool() }),
+    result: object({ proposalId: nonEmpty(), reverted: bool() }),
+  },
   "manuscript.build": {
     // M2 of Phase M: before the tool runs, the build writes the generated `refs.bib` beside the manuscript from the keys it
     // cites. `unresolvedCitations` names the keys that matched no source of the project's libraries (the build still ran);
@@ -2430,6 +2440,33 @@ export const METHODS = {
   "manuscript.definitions": {
     params: object({ path: nonEmpty() }),
     result: object({ uses: array(nonEmpty()), inputs: bool(), own: bool() }),
+  },
+  // The manuscript a file belongs to: `root` is the main manuscript of the project when `path` is a part it brings in (a file
+  // with no document of its own), else `path` itself. `files` are the .tex files of that manuscript in reading order, and
+  // `labels` every `\\label` in them with what it names. Read from the disk, by the scan of the build.
+  "manuscript.structure": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      root: nonEmpty(),
+      files: array(nonEmpty()),
+      // The sections in reading order: those of a file that is brought in are where it is brought in. `number` as LaTeX gives it.
+      outline: array(
+        object(
+          { level: int(), title: str(), file: nonEmpty(), line: int() },
+          { number: nonEmpty() },
+        ),
+      ),
+      // Where a reference or a value of the project is written: `argument` is what is between the braces of the macro.
+      uses: array(object({ macro: nonEmpty(), argument: str(), file: nonEmpty(), line: int() })),
+      labels: array(
+        object({
+          name: nonEmpty(),
+          kind: oneOf(["equation", "figure", "table", "section"]),
+          file: nonEmpty(),
+          line: int(),
+        }),
+      ),
+    }),
   },
   // What LaTeX is on this computer's PATH and which way a build would take (M0 of Phase M). Read-only; looked at once for the
   // life of the server, `refresh` looks again. A version is the first line the tool prints for `--version`, absent when it

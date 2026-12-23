@@ -4,7 +4,7 @@ import { LANGUAGES, type LanguageDef, languageOf, nameOf } from "../../../langua
 import { Menu, type MenuRow } from "../../../ui/Menu";
 import type { TextEditorHandle } from "../../../ui/TextEditor";
 import { eolOf, kindOfText, lineCount, linesAndSize } from "../../index";
-import type { DocumentHandle, HostApi, LiveContributions } from "../../types";
+import type { DocumentHandle, LiveContributions, TextHost } from "../../types";
 import { askRow } from "../askRow";
 import { useContribution } from "../useContribution";
 import { formatRow, runFormatKey } from "./format";
@@ -33,9 +33,11 @@ export function useTextTools({
   kindName,
   facts,
   goTo,
+  wrap = languageOf(document.path).id === "markdown",
+  more,
 }: {
   document: DocumentHandle;
-  host: HostApi;
+  host: TextHost;
   /** The text on screen, which for one that only opens for reading is not the document's. */
   text: string;
   editor: RefObject<TextEditorHandle | null>;
@@ -46,6 +48,16 @@ export function useTextTools({
   kindName?: string | undefined;
   facts?: Pick<LiveContributions, "size" | "facts"> | undefined;
   goTo?: { readonly line: number } | undefined;
+  /** Whether long lines start wrapped, as prose is written: Markdown and a manuscript do. */
+  wrap?: boolean;
+  /** What a viewer with more to offer than a text puts around it, over what any text has. */
+  more?: {
+    readonly live: Partial<LiveContributions>;
+    /** The nodes in `live`, each made with `useMemo` (`useContribution`). */
+    readonly nodes: readonly unknown[];
+    /** All of `live` that is not a node, as text. */
+    readonly key: string;
+  };
 }): {
   /** What the editor is given. */
   editorProps: {
@@ -64,10 +76,7 @@ export function useTextTools({
   const { t } = useLingui();
   const { path } = document;
   const locked = document.text === undefined;
-  const [view, setView] = useState<TextView>(
-    // Prose is written in long lines: Markdown starts wrapped.
-    () => views.get(path) ?? { wrap: languageOf(path).id === "markdown" },
-  );
+  const [view, setView] = useState<TextView>(() => views.get(path) ?? { wrap });
   const change = (next: Partial<TextView>) => {
     const now = { ...view, ...next };
     views.set(path, now);
@@ -180,7 +189,12 @@ export function useTextTools({
       ],
     },
   };
-  useContribution(host, live, JSON.stringify(live));
+  useContribution(
+    host,
+    { ...live, ...more?.live },
+    `${JSON.stringify(live)} ${more?.key ?? ""}`,
+    more?.nodes,
+  );
 
   const contextRows = (): readonly MenuRow[] => {
     const ask = askRow(

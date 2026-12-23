@@ -2,7 +2,7 @@ import { type RefObject, useCallback, useMemo, useRef, useState } from "react";
 import { useBridge } from "../../bridge/bridge";
 import type { TextEditorHandle } from "../../ui/TextEditor";
 import { TextBody } from "../../viewers/shared/text/TextBody";
-import type { DocumentHandle, HostApi } from "../../viewers/types";
+import type { DocumentHandle, TextHost } from "../../viewers/types";
 import { FnHelp } from "../notebook/FnHelp";
 import { editorCompletions } from "../notebook/python";
 import { useNameHelp } from "../notebook/useNameHelp";
@@ -90,7 +90,7 @@ export function ScriptEditor({
     [bridge, console],
   );
   // The parts of the page that Files gives to the kind and the menu of a file are not here: only the caret and the agent are used.
-  const host = useMemo<HostApi>(
+  const host = useMemo<TextHost>(
     () => ({
       contribute: () => () => undefined,
       request: (method, params) => bridge.request(method, params),
@@ -101,7 +101,7 @@ export function ScriptEditor({
     }),
     [bridge],
   );
-  const marks = [
+  const lines = [
     ...starts.map((line) => ({ from: line, to: line, className: "an-cell-start" })),
     ...(block === undefined ? [] : [{ ...block, className: "an-is-cell" }]),
   ];
@@ -114,7 +114,7 @@ export function ScriptEditor({
         handle,
         onKey,
         complete,
-        marks,
+        lines,
         over: helping !== undefined && (
           <div className="an-help" ref={(node) => place(node, at)}>
             <FnHelp help={helping.help} all={helping.all} />

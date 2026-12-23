@@ -18,7 +18,7 @@ import { ScriptedDriver, SdkDriver, type SdkDriverOptions } from "@kinquiria/dri
 import { METHODS } from "./methods.js";
 import { type MethodName, type Methods, validateResult } from "./protocol.js";
 import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
-import { fakePackages } from "./test-support.js";
+import { errorOf, fakePackages, withHarness } from "./test-support.js";
 
 const SECRET = "test-secret-never-expose-0123456789";
 const ENV_SECRET = "environment-secret-never-expose-0123456789";
@@ -912,4 +912,22 @@ test("appearance settings: a project can neither set nor reset one, and a projec
       JSON.stringify({ values: { "appearance.interfaceScale": 150 } }),
     );
     assert.equal((await raw("settings.get", { scope: "project" })).ok, false);
+  }));
+
+test("a project says whether its manuscript builds by itself and after how long, within its range", () =>
+  withHarness(async (h) => {
+    const values = async () => (await h.call("settings.get", {})).values;
+    assert.equal((await values())["manuscript.autoBuild"]?.value, true);
+    assert.equal((await values())["manuscript.quietSeconds"]?.value, 3);
+    await h.call("settings.set", { scope: "project", key: "manuscript.autoBuild", value: false });
+    await h.call("settings.set", { scope: "project", key: "manuscript.quietSeconds", value: 10 });
+    assert.equal((await values())["manuscript.autoBuild"]?.value, false);
+    assert.equal((await values())["manuscript.quietSeconds"]?.value, 10);
+    for (const value of [0, 61, 2.5, "3"])
+      assert.equal(
+        errorOf(
+          await h.raw("settings.set", { scope: "project", key: "manuscript.quietSeconds", value }),
+        ).code,
+        "invalid_params",
+      );
   }));

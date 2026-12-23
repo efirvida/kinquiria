@@ -58,6 +58,7 @@ export {
   GRAMMAR_ENVIRONMENTS,
   type GrammarCommandAction,
 } from "./latex-grammar.js";
+export { type LabelKind, type LabelUse, type NameUse, scanLabels } from "./latex-labels.js";
 export {
   type CiteUse,
   DEFINITIONS_INPUT,

@@ -139,6 +139,7 @@ export const resetProjectNavigation = (): void => {
   importAsked = undefined;
   pendingFile = undefined;
   pendingReference = undefined;
+  pendingClaim = undefined;
 };
 
 /**
@@ -156,4 +157,16 @@ export const takePendingReference = (): string | undefined => {
   const ref = pendingReference;
   pendingReference = undefined;
   return ref;
+};
+
+/** The claim another view asks Claims to open; Claims takes it when it opens. */
+let pendingClaim: string | undefined;
+export const goClaim = (id: string): void => {
+  pendingClaim = id;
+  go("ledger");
+};
+export const takePendingClaim = (): string | undefined => {
+  const id = pendingClaim;
+  pendingClaim = undefined;
+  return id;
 };

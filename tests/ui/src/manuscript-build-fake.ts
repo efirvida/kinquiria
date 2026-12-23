@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
-import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { GENERATED_MARK } from "../../../packages/workbench-server/src/bibliography.ts";
+import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import type { LibraryApp } from "./library-app.ts";
@@ -58,10 +57,14 @@ printf '%s' '${samplePdf()}' > "$out/$stem.pdf"
 echo "This is pdfTeX (a stand-in latexmk for the tests)"
 exit 0
 `;
-  const errors = `printf '%s\\n' "./main.tex:12: Undefined control sequence."
-printf '%s\\n' "! Undefined control sequence."
-printf '%s\\n' "l.12 \\oops"
+  const errors = `i=0
+while [ $i -lt 40 ]; do echo "(./sections/methods.tex [$i])"; i=$((i+1)); done
+printf '%s\\n' "./main.tex:24: Undefined control sequence."
+printf '%s\\n' "l.24 ...ults the mean life was \\\\meanlife"
+printf '%s\\n' "                                         {} cycles."
+printf '%s\\n' "./sections/methods.tex:17: LaTeX Error: File 'coupon-setup.pdf' not found."
 printf '%s\\n' "./sections/results.tex:8: Missing \$ inserted."
+printf '%s\\n' "Latexmk: Errors, so I did not complete making targets"
 exit 1
 `;
   // The application asks every tool for its version before any build; the stand-in answers that without building.
@@ -131,48 +134,78 @@ export async function stubTimeout(page: Page, truncated: boolean): Promise<void>
   });
 }
 
-/** The states of files-manuscript-build.html, by their address. */
-export type BuildParityState = "failed" | "timeout" | "unavailable" | "building" | "built" | "built-unresolved" | "built-notes";
+/** The states of the build in files-manuscript.html, by their address. */
+export type BuildParityState =
+  | "built" | "waiting" | "building" | "failed" | "timeout" | "unresolved" | "notes" | "off" | "conflict" | "unavailable" | "log";
 
 /**
- * Reaches a state of files-manuscript-build.html the way a person does, from the Build tab of the open main.tex. The mockup draws a
- * PDF beside the source in #built, #failed and #building (the failed and the running build keep the last good one, marked out of
- * date), and none in #timeout and #unavailable; its log is cut in #failed and #timeout.
+ * Reaches a state of the build the way a person does, from main.tex open and built once (`#timeout` and `#unavailable` have never made
+ * a PDF). The stand-in latexmk ends each build as the state says; the texts, the menu and the panel are the application's.
  */
-export async function driveBuildState(page: Page, app: LibraryApp, state: BuildParityState): Promise<void> {
-  const dock = page.getByRole("complementary", { name: "Dock" });
-  const press = () => dock.getByRole("button", { name: /^Build PDF/ }).click();
-  const pane = page.getByRole("region", { name: "PDF preview" });
-  const chip = (text: string) => dock.locator(".dock-head .chip", { hasText: text });
-  if (state === "failed" || state === "building" || state === "built" || state === "built-unresolved" || state === "built-notes") {
-    // The sample's refs.bib is a person's file, which the build leaves alone and says so in a note. The draft's #built, #failed and
-    // #building have no note; only #built-unresolved and #built-notes have exactly this one. So the others get a refs.bib the build may rewrite.
-    if (state !== "built-unresolved" && state !== "built-notes") {
-      const file = join(app.fixture.projectDir, "manuscript", "refs.bib");
-      await writeFile(file, `${GENERATED_MARK}\n\n${await readFile(file, "utf8")}`);
-    }
-    await fakeLatexmk(app, "built");
-    await press();
-    await expect(chip(state === "built-unresolved" ? "Succeeded, 4 not resolved" : "Succeeded")).toBeVisible();
-    await expect(pane.locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
-  }
-  if (state === "failed") {
-    await fakeLatexmk(app, "long");
-    await press();
-    await expect(chip("Failed")).toBeVisible();
-    await expect(pane.locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
-  } else if (state === "building") {
-    await fakeLatexmk(app, "held");
-    await press();
-    await started(app);
-    await expect(chip("Building")).toBeVisible();
-    await expect(pane.locator("canvas.rd-canvas").first()).toBeVisible({ timeout: 20_000 });
-  } else if (state === "timeout") {
-    await stubTimeout(page, true);
-    await press();
-    await expect(chip("Timed out")).toBeVisible();
-  } else if (state === "unavailable") {
-    // No LaTeX on the server's PATH: the panel says so on its own, and has a link where Build PDF was.
-    await expect(chip("Unavailable")).toBeVisible();
+export async function driveBuild(page: Page, app: LibraryApp, state: BuildParityState): Promise<void> {
+  const button = page.locator(".fx-head .fx-state");
+  const build = () => page.keyboard.press("Control+Alt+b");
+  const type = async () => {
+    await page.getByRole("textbox", { name: "main.tex source" }).focus();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type("% ");
+  };
+  const problems = async (tab?: string) => {
+    await button.click();
+    await page.getByRole("menuitem", { name: "Problems and log" }).click();
+    if (tab !== undefined) await page.getByRole("tablist", { name: "Problems" }).getByRole("tab", { name: tab }).click();
+  };
+  switch (state) {
+    case "built":
+      return;
+    case "waiting":
+      await type();
+      await expect(button).toHaveText("Builds when you pause");
+      return;
+    case "building":
+      await fakeLatexmk(app, "held");
+      await build();
+      await started(app);
+      await expect(button).toHaveText("Building…");
+      return;
+    case "failed":
+    case "log":
+      await fakeLatexmk(app, "failed");
+      await build();
+      await expect(button).toHaveText("Build failed, 3 problems");
+      return problems(state === "log" ? "Log" : undefined);
+    case "timeout":
+      await stubTimeout(page, true);
+      await build();
+      await expect(button).toHaveText("Build stopped");
+      return problems();
+    case "unresolved":
+      // The lines were in the text from the start (`UNRESOLVED_LINES`, a seed of the project).
+      await expect(button).toHaveText("Built, 4 not found", { timeout: 15_000 });
+      return problems();
+    case "notes":
+      return problems();
+    case "off":
+      await button.click();
+      await page.getByRole("menuitemcheckbox", { name: "Build automatically" }).click();
+      await type();
+      await expect(button).toHaveText("PDF out of date");
+      return;
+    case "conflict":
+      await type();
+      await writeFile(join(app.fixture.projectDir, "main.tex"), "% changed outside\n", { flag: "a" });
+      await expect(button).toHaveText("Build paused", { timeout: 15_000 });
+      return;
+    case "unavailable":
+      await expect(button).toHaveText("No LaTeX");
+      return;
   }
 }
+
+/** One citation no source answers to, and a figure, a table and a value the project does not have. The build finds them itself. */
+export const UNRESOLVED_LINES = [
+  String.raw`Earlier work \cite{haverkamp2019} found the same.`,
+  String.raw`\kqfigure{R-8b04d6e1}`,
+  String.raw`\kqtable{R-c52e7a90}`,
+  String.raw`\kqvalue{C-009/mean}`,
+];

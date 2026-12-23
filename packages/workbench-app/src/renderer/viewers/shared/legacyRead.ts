@@ -1,6 +1,6 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useEffect, useState } from "react";
-import type { HostApi } from "../types";
+import type { TextHost } from "../types";
 
 /** The old `kind`-tagged read, kept by the server until the byte stream (S3) replaces it. */
 export type LegacyRead = Methods["files.read"]["result"];
@@ -10,7 +10,7 @@ export type LegacyRead = Methods["files.read"]["result"];
  * file's revision changes, and a late answer for another file is dropped.
  */
 export function useLegacyRead(
-  host: HostApi,
+  host: TextHost,
   path: string,
   revision: string,
   enabled = true,

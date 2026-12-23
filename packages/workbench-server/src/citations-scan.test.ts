@@ -188,4 +188,31 @@ describe("collecting across files", () => {
       rmSync(elsewhere, { recursive: true, force: true });
     }
   });
+
+  it("lists the sections in reading order, numbered as LaTeX does", async () => {
+    const root = project();
+    try {
+      put(root, "paper/a.tex", "\\section{Methods}\n\\subsection{Coupons}\n\\subsection{Loads}\n");
+      put(
+        root,
+        "paper/main.tex",
+        "\\section{Introduction}\n\\section*{Thanks}\n\\input{a}\n\\section{Results}\n\\appendix\n\\section{Data}\n",
+      );
+      const { outline } = await collectCitations(root, join(root, "paper", "main.tex"));
+      assert.deepEqual(
+        outline.map(({ number, title, file, line }) => [number, title, file, line]),
+        [
+          ["1", "Introduction", "paper/main.tex", 1],
+          [undefined, "Thanks", "paper/main.tex", 2],
+          ["2", "Methods", "paper/a.tex", 1],
+          ["2.1", "Coupons", "paper/a.tex", 2],
+          ["2.2", "Loads", "paper/a.tex", 3],
+          ["3", "Results", "paper/main.tex", 4],
+          ["A", "Data", "paper/main.tex", 6],
+        ],
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
