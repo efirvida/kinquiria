@@ -15,9 +15,18 @@ export function TextBody({
   host,
   goTo,
   modes,
+  label,
+  menuName,
+  kind,
+  facts,
 }: ViewerProps & {
-  /** The ways to show the file, when the text is one of them (a table). */
+  /** The ways to show the file, when the text is one of them (a table), with the names the text and its "…" have there. */
   modes?: LiveContributions["modes"];
+  label?: string;
+  menuName?: string;
+  /** What the status bar calls it, and what Details says of it, when that is not the editor's language and its lines. */
+  kind?: string;
+  facts?: Pick<LiveContributions, "size" | "facts">;
 }) {
   const { t } = useLingui();
   const name = baseName(document.path);
@@ -31,6 +40,9 @@ export function TextBody({
     text: text ?? "",
     shown: text !== undefined,
     modes,
+    menuName,
+    kindName: kind,
+    facts,
   });
   if (text === undefined) return instead;
   const locked = document.text === undefined;
@@ -43,7 +55,7 @@ export function TextBody({
           path={document.path}
           value={text}
           readOnly={locked}
-          label={locked ? t`${name}, read only` : name}
+          label={label ?? (locked ? t`${name}, read only` : name)}
           onChange={document.setText}
           onSave={() => void document.save()}
           onCursor={host.publishSelection}

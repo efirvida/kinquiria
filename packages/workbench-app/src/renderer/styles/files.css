@@ -6,14 +6,19 @@
 /* The open file is a tab panel between .main and the viewer: it takes the place the mockup gives to .main. */
 .tab-fill > .grid-wrap, .tab-fill > .ed-scroll { margin: 0; border-top: 0; flex: 1; min-height: 0; }
 .tab-fill > .grid-wrap { scroll-padding: 40px 0 0 56px; }
-.tab-fill > .fx-empty { margin: auto; max-width: 420px; }
 .tab-fill .notice { flex: none; }
+/* workbench.css gives every notice the page's colour after the mockup sheets. */
+.notice.is-slim:not(.is-warn) { background: var(--sunken); }
 
 /* The text editor (Monaco) fills the mockup's .ed-scroll and scrolls itself; the page around it does not scroll. */
 .ed-scroll { overflow: hidden; }
 .ed-scroll > .ed-monaco { position: absolute; inset: 0; }
 /* The current line is drawn between two rules (files-text.css `.code-line.is-cur .lc`), not boxed. */
 .ed-monaco .monaco-editor .view-overlays .current-line { border-width: 1px 0; }
+.ed-monaco .monaco-editor .active-line-number { font-weight: 500; }
+
+/* files-manuscript.css narrows the dock's tabs for the seven of a manuscript; the two or three of any other file have the width of files.html. */
+.main:has(> .fx-head) ~ .dock .tabbar:not(:has(> .tab:nth-child(4))) > .tab { padding: 0 var(--s-3); gap: 6px; }
 
 /* The conflict card has the page's margins, in Files as in Notes. */
 .tab-fill > #notices > .notice.conflict,
@@ -28,6 +33,8 @@
 .pic.is-real { max-width: none; max-height: none; margin: auto; }
 .media-stage:has(> .pic.is-real) { display: block; }
 
+/* notebook.css gives the outputs of Analysis a margin of their own. */
+.nb-read .out { margin: 0; }
 /* What a cell of a notebook wrote in Markdown reads as text, not as its marks. */
 .nb-read .nb-text h2 { font-size: var(--text-lg); font-weight: 600; }
 
@@ -36,3 +43,7 @@
 
 /* The question's title sits against its note: the app's shared `.modal .dialog-title` margin (workbench.css) would add 2px. */
 .modal.close-ask .dialog-title { margin-bottom: 0; }
+/* The chart of a table: what the mockup writes in the element itself. */
+.ch > .fx-empty { margin: auto; }
+.ch-tip { white-space: pre-line; }
+.ch-side > .meta { margin-top: var(--s-2); }

@@ -29,6 +29,9 @@ export function useTextTools({
   editor,
   shown,
   modes,
+  menuName,
+  kindName,
+  facts,
   goTo,
 }: {
   document: DocumentHandle;
@@ -39,6 +42,9 @@ export function useTextTools({
   /** The text is on screen as text: what acts on the editor is offered. */
   shown: boolean;
   modes?: LiveContributions["modes"] | undefined;
+  menuName?: string | undefined;
+  kindName?: string | undefined;
+  facts?: Pick<LiveContributions, "size" | "facts"> | undefined;
   goTo?: { readonly line: number } | undefined;
 }): {
   /** What the editor is given. */
@@ -58,7 +64,10 @@ export function useTextTools({
   const { t } = useLingui();
   const { path } = document;
   const locked = document.text === undefined;
-  const [view, setView] = useState<TextView>(() => views.get(path) ?? { wrap: false });
+  const [view, setView] = useState<TextView>(
+    // Prose is written in long lines: Markdown starts wrapped.
+    () => views.get(path) ?? { wrap: languageOf(path).id === "markdown" },
+  );
   const change = (next: Partial<TextView>) => {
     const now = { ...view, ...next };
     views.set(path, now);
@@ -91,6 +100,18 @@ export function useTextTools({
     keys: "Ctrl+F",
     run: () => editor.current?.run(locked ? "find" : "findReplace"),
   };
+  const eolRow: MenuRow = {
+    label: t`Line endings`,
+    sub: (["LF", "CRLF"] as const).map((value) => ({
+      label: value,
+      radio: true,
+      checked: value === eol,
+      run: () =>
+        editor.current
+          ? editor.current.setEol(value)
+          : document.setText(text.replace(/\r?\n/g, value === "CRLF" ? "\r\n" : "\n")),
+    })),
+  };
   const kindRows = (): readonly MenuRow[] => [
     { label: t`Go to line…`, keys: "Ctrl+G", run: () => editor.current?.run("goToLine") },
     "-",
@@ -121,27 +142,23 @@ export function useTextTools({
               run: () => change({ indent: value }),
             })),
           },
-          {
-            label: t`Line endings`,
-            sub: (["LF", "CRLF"] as const).map((value) => ({
-              label: value,
-              radio: true,
-              checked: value === eol,
-              run: () => editor.current?.setEol(value),
-            })),
-          },
+          eolRow,
         ]),
   ];
-  const kind = kindOfText(document, language.label);
+  const kind = kindOfText(
+    document,
+    view.language === undefined && kindName !== undefined ? kindName : language.label,
+  );
   const size = document.text === undefined && text !== "" ? document.read.bytes : undefined;
   const live: LiveContributions = {
     ...(modes ? { modes } : {}),
     ...(size === undefined ? {} : { size: linesAndSize(lineCount(text), size) }),
+    ...facts,
     kind: shown
       ? { text: kind, title: t`Place in the text and kind of file`, rows: kindRows }
-      : { text: kind },
+      : { text: kind, ...(locked ? {} : { title: t`Kind of file`, rows: () => [eolRow] }) },
     menu: {
-      name: t`More for this file`,
+      name: menuName ?? t`More for this file`,
       rows: (own) => [
         ...(shown ? [findRow, wrapRow, "-" as const] : []),
         own.openIn,

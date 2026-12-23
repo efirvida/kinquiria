@@ -255,7 +255,7 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
     void controller.start();
     return () => controller.dispose();
   }, [controller]);
-  // Leaving with unsaved text asks first (files-close-unsaved.html): switching project, and closing the window.
+  // Leaving with unsaved text asks first (files.html #close): switching project, and closing the window.
   const leave = useCloseAsk();
   const beginLeave = leave.begin;
   const askLeave = useCallback(

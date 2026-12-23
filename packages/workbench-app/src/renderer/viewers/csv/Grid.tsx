@@ -40,11 +40,25 @@ export interface GridHandle {
   headOf(col: number): DOMRect | undefined;
 }
 
-/** A width that holds a column's name and what its first rows say. */
+let pen: CanvasRenderingContext2D | null | undefined;
+/** A width that holds a column's name, with room for its arrow, and what its first rows say. */
 function widthOf(name: string, rows: Rows, col: number): number {
-  let longest = name.length + 3;
-  for (const row of rows.slice(0, 200)) longest = Math.max(longest, (row?.[col] ?? "").length + 1);
-  return Math.max(64, Math.min(320, Math.round(longest * 7.6 + 16)));
+  pen ??= document.createElement("canvas").getContext("2d");
+  const { fontFamily } = getComputedStyle(document.body);
+  const measure = (text: string, weight: number, size: number) => {
+    if (!pen) return text.length * 7.6;
+    pen.font = `${weight} ${size}px ${fontFamily}`;
+    return pen.measureText(text).width;
+  };
+  let longest = "";
+  for (const row of rows.slice(0, 200)) {
+    const value = row?.[col] ?? "";
+    if (value.length > longest.length) longest = value;
+  }
+  return Math.max(
+    56,
+    Math.min(320, Math.ceil(Math.max(measure(name, 600, 12) + 18, measure(longest, 400, 13)) + 18)),
+  );
 }
 
 function Editor({
@@ -115,6 +129,7 @@ const Row = memo(function Row({
   cols,
   layout,
   at,
+  lead,
   from,
   to,
   hits,
@@ -129,6 +144,8 @@ const Row = memo(function Row({
   layout: Layout;
   /** The column of the cell with the focus, when it is in this row. */
   at: number | undefined;
+  /** The column of the cell with the outline. */
+  lead: number | undefined;
   /** The columns of the range, when it crosses this row. */
   from: number | undefined;
   to: number | undefined;
@@ -171,7 +188,7 @@ const Row = memo(function Row({
         const left = layout.left[c];
         const classes = [
           layout.numeric[c] && "r num",
-          here && !now && "is-selected",
+          c === lead && !now && "is-selected",
           inside && "in-range",
           hits.includes(c) && "is-match",
           now && "is-current",
@@ -291,6 +308,11 @@ export function Grid({
   const { at } = selection;
   const range = boxOf(selection);
   const many = range.r1 > range.r0 || range.c1 > range.c0;
+  // In a range, the cell it was started from has the outline and takes what is typed; a whole row or column has its first cell.
+  const whole =
+    (range.c0 === 0 && range.c1 === cols.length - 1) ||
+    (range.r0 === 0 && range.r1 === order.length - 1);
+  const lead = many && !whole ? selection.from : at;
   const count = Math.ceil(box.height / ROW);
   const top = Math.max(0, Math.min(first - BEYOND, order.length - 1));
   const bottom = Math.min(order.length, first + count + BEYOND);
@@ -500,7 +522,7 @@ export function Grid({
       return act(() => openMenu(target, around.left + 30, around.bottom - 8));
     }
     if (event.altKey) return;
-    if (key === "F2" || (key === "Enter" && !ctrl)) return act(() => startEdit(at));
+    if (key === "F2" || (key === "Enter" && !ctrl)) return act(() => startEdit(lead));
     if (ctrl) {
       const run = {
         a: commands.selectAll,
@@ -551,7 +573,7 @@ export function Grid({
     if (move !== undefined) return act(() => step(move[0] ?? 0, move[1] ?? 0, shiftKey));
     if (key === "Delete" || key === "Backspace") return act(commands.clear);
     if (key === "Escape" && many) return act(() => select(at));
-    if (key.length === 1 && !ctrl) act(() => startEdit(at, key));
+    if (key.length === 1 && !ctrl) act(() => startEdit(lead, key));
   };
 
   const spacer = (rowsLeftOut: number, key: string) =>
@@ -575,6 +597,7 @@ export function Grid({
         cols={cols}
         layout={layout}
         at={at.row === n ? at.col : undefined}
+        lead={lead.row === n ? lead.col : undefined}
         from={inside ? range.c0 : undefined}
         to={inside ? range.c1 : undefined}
         hits={hits.get(n) ?? NO_HITS}

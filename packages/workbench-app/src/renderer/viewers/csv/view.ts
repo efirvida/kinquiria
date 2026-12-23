@@ -1,3 +1,4 @@
+import type { Choice, Role } from "./chart.ts";
 import type { Filter, Sort } from "./sheet.ts";
 
 /** How the table is looked at: none of it is in the file. Columns are file columns (0-based), whatever is hidden. */
@@ -11,6 +12,8 @@ export interface View {
   readonly frozen: number;
   /** The names of the columns go away with the rows. */
   readonly loose: boolean;
+  /** The columns of its chart; the first ones that fit until the person chooses. */
+  readonly chart?: Choice;
 }
 
 export const NO_VIEW: View = {
@@ -32,8 +35,17 @@ export function remapView(view: View, map: (col: number) => number | undefined):
     }
     return next;
   };
+  const { chart, ...rest } = view;
+  const { kind, ...roles } = chart ?? {};
+  const mapRoles = (from: Partial<Record<Role, number>>) =>
+    Object.fromEntries(
+      Object.entries(from).flatMap(([role, col]) => {
+        const to = map(col);
+        return to === undefined ? [] : [[role, to]];
+      }),
+    );
   return {
-    ...view,
+    ...rest,
     widths: mapRecord(view.widths),
     filters: mapRecord(view.filters),
     sorts: view.sorts.flatMap((sort) => {
@@ -44,6 +56,7 @@ export function remapView(view: View, map: (col: number) => number | undefined):
       const to = map(col);
       return to === undefined ? [] : [to];
     }),
+    ...(kind !== undefined && { chart: { kind, ...mapRoles(roles) } }),
   };
 }
 

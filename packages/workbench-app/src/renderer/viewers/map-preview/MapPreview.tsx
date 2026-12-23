@@ -7,7 +7,9 @@ import { lookMenu } from "../shared/fileMenu";
 import { useContribution } from "../shared/useContribution";
 import type { ViewerProps } from "../types";
 
+/** The least room around the map, and the most it leaves above and to the left of a small one. */
 const MARGIN = 32;
+const ROOM = { x: 100, y: 90 };
 
 interface Point {
   readonly x: number;
@@ -64,6 +66,10 @@ export default function MapPreview({ document, host }: ViewerProps) {
     size.width === 0
       ? 1
       : Math.min(1, (size.width - 2 * MARGIN) / width, (size.height - 2 * MARGIN) / height);
+  const at = {
+    x: Math.min(ROOM.x, Math.max(MARGIN, (size.width - width * scale) / 2)),
+    y: Math.min(ROOM.y, Math.max(MARGIN, (size.height - height * scale) / 2)),
+  };
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const lines = (canvas.edges ?? []).flatMap((edge) => {
     const from = byId.get(edge.fromNode);
@@ -89,7 +95,7 @@ export default function MapPreview({ document, host }: ViewerProps) {
       aria-label={t`Map with ${plural(count, { one: "# card", other: "# cards" })}`}
     >
       <svg aria-hidden="true">
-        <g transform={`translate(${MARGIN} ${MARGIN}) scale(${scale})`}>
+        <g transform={`translate(${at.x} ${at.y}) scale(${scale})`}>
           {lines.map(({ id, d }) => (
             <path key={id} d={d} />
           ))}
@@ -105,8 +111,8 @@ export default function MapPreview({ document, host }: ViewerProps) {
               className="map-card"
               key={node.id}
               style={{
-                left: MARGIN + (node.x - left) * scale,
-                top: MARGIN + (node.y - top) * scale,
+                left: at.x + (node.x - left) * scale,
+                top: at.y + (node.y - top) * scale,
                 width: node.width,
                 height: node.height,
                 transform: `scale(${scale})`,

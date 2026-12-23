@@ -29,6 +29,7 @@ export default function PdfViewer({ document, host }: ViewerProps) {
       name={name}
       label={pages === undefined ? name : t`${name}, page ${Math.min(page, pages)} of ${pages}`}
       widest={1.25}
+      whole
       opens={t`Opening the PDF…`}
       onPage={setPage}
     />

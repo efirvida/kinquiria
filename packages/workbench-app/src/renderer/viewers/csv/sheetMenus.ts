@@ -20,7 +20,8 @@ export function useSheetMenus({
   /** Opens the editor of the cell with the focus, or of the name of its column. */
   startEdit(at?: { readonly row: number; readonly col: number }): void;
   openFilter(col: number): void;
-  openFind(): void;
+  /** Absent where there are no cells to look in: the chart. */
+  openFind?: () => void;
   ask(task: string | undefined): void;
 }) {
   const { t } = useLingui();
@@ -50,7 +51,9 @@ export function useSheetMenus({
     { label: t`Column to the right`, run: () => commands.insertColumn(true) },
   ];
   const undo = change({ label: t`Undo`, keys: "Ctrl+Z", run: commands.undo });
-  const find: MenuRow = { label: t`Find and replace`, keys: "Ctrl+F", run: openFind };
+  const find: readonly MenuRow[] = openFind
+    ? [{ label: t`Find and replace`, keys: "Ctrl+F", run: openFind }]
+    : [];
   const clean = change({
     label: t`Clean up`,
     sub: [
@@ -159,14 +162,14 @@ export function useSheetMenus({
     corner: (): readonly MenuRow[] => [
       { label: t`Select all`, keys: "Ctrl+A", run: commands.selectAll },
       undo,
-      find,
+      ...find,
       "-",
       clean,
       look,
       separator,
     ],
     /** The rows of "More for this table" before and after the host's own. */
-    file: [undo, find, "-", clean, look, separator, "-"] satisfies readonly MenuRow[],
+    file: [undo, ...find, "-", clean, look, separator, "-"] satisfies readonly MenuRow[],
     agent,
     /** The menu of the kind of file in the status bar. */
     kind: (): readonly MenuRow[] => [

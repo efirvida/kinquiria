@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
 import { delimiterOf } from "../index";
@@ -9,8 +9,10 @@ import { CsvTable } from "./CsvTable";
 import { tableOf } from "./edit";
 import { useRows } from "./useRows";
 import { type TableEdit, useSheet } from "./useSheet";
+import { useTableFacts } from "./useTableFacts";
 
-type Mode = "table" | "text";
+type Mode = "table" | "text" | "chart";
+const CsvChart = lazy(() => import("./CsvChart"));
 /** How each table was last shown, while the application is open. */
 const shown = new Map<string, Mode>();
 const NO_COLUMNS: readonly string[] = [];
@@ -37,6 +39,7 @@ export default function CsvViewer({ document, host, goTo }: ViewerProps) {
     list: [
       { id: "table", label: t`Table` },
       { id: "text", label: t`Text` },
+      { id: "chart", label: t`Chart` },
     ],
     on: mode,
     select: (id) => {
@@ -65,8 +68,23 @@ export default function CsvViewer({ document, host, goTo }: ViewerProps) {
     edit,
   });
 
+  const about = useTableFacts(sheet, read.bytes);
+  const kind = path.slice(path.lastIndexOf(".") + 1).toUpperCase();
+
   if (mode === "text")
-    return <TextBody document={document} host={host} goTo={goTo} modes={modes} />;
+    return (
+      <TextBody
+        document={document}
+        host={host}
+        goTo={goTo}
+        modes={modes}
+        label={t`${name} as text`}
+        menuName={t`More for this table`}
+        kind={kind}
+        facts={about}
+      />
+    );
+  const shared = { name, kind, document, host, sheet, facts: about, modes };
   return (
     <>
       {large.error !== undefined && (
@@ -75,14 +93,13 @@ export default function CsvViewer({ document, host, goTo }: ViewerProps) {
           {large.error}
         </p>
       )}
-      <CsvTable
-        name={name}
-        kind={path.slice(path.lastIndexOf(".") + 1).toUpperCase()}
-        document={document}
-        host={host}
-        sheet={sheet}
-        modes={modes}
-      />
+      {mode === "chart" ? (
+        <Suspense fallback={null}>
+          <CsvChart {...shared} />
+        </Suspense>
+      ) : (
+        <CsvTable {...shared} />
+      )}
     </>
   );
 }

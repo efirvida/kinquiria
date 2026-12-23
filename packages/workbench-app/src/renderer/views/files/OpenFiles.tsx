@@ -93,6 +93,7 @@ export function OpenFiles({
             aria-controls={viewerPanelId(path)}
             tabIndex={path === active ? 0 : -1}
             onClick={() => onSelect(path)}
+            onAuxClick={(event) => event.button === 1 && onClose(path)}
             onContextMenu={(event: MouseEvent<HTMLButtonElement>) => {
               event.preventDefault();
               onMenu({
@@ -113,19 +114,21 @@ export function OpenFiles({
                 title={t`Unsaved changes`}
               />
             )}
-            {/* A button cannot live inside a tab: the mark is an image for the pointer, and the keyboard closes with Delete or Ctrl+W. */}
-            {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes the tab with Delete or Ctrl+W */}
-            <span
-              className="tab-close"
-              role="img"
-              aria-label={t`Close ${name}`}
-              onClick={(event) => {
-                event.stopPropagation();
-                onClose(path);
-              }}
-            >
-              <Icon name="x" size="sm" />
-            </span>
+            {/* A button cannot live inside a tab: the mark is an image for the pointer, and the keyboard closes with Delete or Ctrl+W. The other tabs close with the middle button or their menu. */}
+            {path === active && (
+              // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes the tab with Delete or Ctrl+W
+              <span
+                className="tab-close"
+                role="img"
+                aria-label={t`Close ${name}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onClose(path);
+                }}
+              >
+                <Icon name="x" size="sm" />
+              </span>
+            )}
           </button>
         );
       })}

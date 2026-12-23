@@ -73,6 +73,8 @@ U3 (CSV editing), 2026-11-25, built from `files-csv-edit.html` (drawn by the age
 
 #### CSV table: Jspreadsheet CE (owner decision 2026-11-25)
 
+> Replaced by [ADR-0072](0072-the-csv-viewer-is-our-own-grid-and-draws-charts.md): the table is our own grid since 2026-12-23, and the library is gone. What this section says of the file's text (every edit is an operation on it) still holds.
+
 **The table editor is Jspreadsheet CE** (`jspreadsheet-ce` 5.0.4 and `jsuites` 6.6.1, MIT, both pinned), not a grid of our own. The owner accepted that its grid does not look exactly like the mockup, because it gives the spreadsheet behaviour (selection, editor, clipboard, fill handle, resize, filters, context menu, events) that was being rebuilt by hand, and its events can drive the charts of U4 later. SheetJS CE is not used. The React wrapper `@jspreadsheet-ce/react` is not used either: the library is driven from one component (`viewers/csv/CsvTable.tsx`), which adds nothing between the wrapper and our model. The earlier custom grid (selection, keys, clipboard, virtualisation, menus, filter dialog) is deleted.
 
 **The file's text stays the truth** (§5, principle 5). The grid is built from the buffer and is never written back as an array. Each thing the grid reports becomes an operation of `@kinquiria/formats` on the text, which rewrites only the bytes it touches, keeps quoting, line endings, blank lines and the BOM, and leaves `007` as `007`:

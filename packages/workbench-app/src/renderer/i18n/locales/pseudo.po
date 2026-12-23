@@ -6,12 +6,184 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: pseudo\n"
 
+#: src/renderer/viewers/csv/CsvTable.tsx
+msgid ", largest first"
+msgstr ""
+
+#: src/renderer/views/files/FileViewer.tsx
+msgid ".{ext} files should open in “{missing}”, which is not installed. This one opened as {opened}."
+msgstr ""
+
+#: src/renderer/views/files/newEntry.ts
+msgid "“{name}” already exists in {dir}/."
+msgstr ""
+
+#: src/renderer/views/files/newEntry.ts
+msgid "“{name}” already exists in the project."
+msgstr ""
+
+#. placeholder {0}: made.length
+#: src/renderer/viewers/csv/useCommands.ts
+msgid "{0, plural, one {# replaced} other {# replaced}}"
+msgstr ""
+
+#. placeholder {0}: missing.slice(0, -1).join(", ")
+#. placeholder {1}: missing.at(-1) ?? ""
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "{0} and {1}"
+msgstr ""
+
+#. placeholder {0}: i18n.number(many)
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "{0} cells hold more than one row; the number in brackets says how many."
+msgstr ""
+
+#. placeholder {0}: i18n.number(n)
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "{0} more values of {name} have no place here."
+msgstr ""
+
+#. placeholder {0}: names.kinds[type]
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "{0} needs it."
+msgstr ""
+
+#. placeholder {0}: clock(at)
+#. placeholder {1}: clock(length)
+#: src/renderer/viewers/media/MediaViewer.tsx
+msgid "{0} of {1}"
+msgstr ""
+
+#. placeholder {0}: i18n.number(n)
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "{0} rows"
+msgstr ""
+
+#. placeholder {0}: i18n.number(drawn.waiting)
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "{0} rows are still being read."
+msgstr ""
+
+#. placeholder {0}: layout.names[c]
+#: src/renderer/viewers/csv/Grid.tsx
+msgid "{0}, row {number}"
+msgstr ""
+
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "{a} to {b}"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "{at} of {count}"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "{cards, plural, one {# card} other {# cards}}"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "{cells, plural, one {# cell} other {# cells}}"
+msgstr ""
+
+#: src/renderer/viewers/csv/useTableFacts.ts
+msgid "{cells}, shown as NA"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvTable.tsx
+msgid "{chosen, plural, one {# cell selected} other {# cells selected}}"
+msgstr ""
+
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "{colour}, mean"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "{columns, plural, one {# column} other {# columns}}"
+msgstr ""
+
+#: src/renderer/views/files/CloseAsk.tsx
+msgid "{count, plural, one {# file has} other {# files have}} changes that are not saved"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "{count, plural, one {# line} other {# lines}}"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "{count, plural, one {# suggestion} other {# suggestions}} in {file}"
 msgstr ""
 
+#: src/renderer/viewers/csv/CsvTable.tsx
+msgid "{hiddenCols, plural, one {# column hidden} other {# columns hidden}}"
+msgstr ""
+
+#. placeholder {0}: i18n.number(drawn.missing)
+#. placeholder {1}: i18n.number(drawn.notNumbers)
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "{left} of {shown} rows are not drawn: a value is missing in {0}, and is not a number in {1}."
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "{left} of {shown} rows are not drawn: a value is missing."
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "{left} of {shown} rows are not drawn: a value is not a number."
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "{links, plural, one {# link} other {# links}}"
+msgstr ""
+
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}"
+msgstr ""
+
+#: src/renderer/viewers/markdown/MarkdownViewer.tsx
+msgid "{name} as a page"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvViewer.tsx
+msgid "{name} as text"
+msgstr ""
+
+#: src/renderer/views/files/CloseAsk.tsx
+msgid "{name} was not saved"
+msgstr ""
+
+#: src/renderer/viewers/binary/BinaryViewer.tsx
+msgid "{name}, {size}. The application of your system may open it."
+msgstr ""
+
+#. placeholder {0}: Math.min(page, pages)
+#: src/renderer/viewers/pdf/PdfViewer.tsx
+msgid "{name}, page {0} of {pages}"
+msgstr ""
+
+#: src/renderer/viewers/markdown/MarkdownViewer.tsx
+#: src/renderer/viewers/notebook-preview/NotebookPreview.tsx
+#: src/renderer/viewers/shared/text/TextBody.tsx
+msgid "{name}, read only"
+msgstr ""
+
+#: src/renderer/views/files/FileAgent.tsx
+msgid "{name}, the selected text"
+msgstr ""
+
+#: src/renderer/viewers/pdf/PdfViewer.tsx
+msgid "{pages, plural, one {# page} other {# pages}}"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "{pending, plural, one {# keyword to review} other {# keywords to review}}"
+msgstr ""
+
+#: src/renderer/viewers/csv/useCommands.ts
+msgid "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "{rows, plural, one {# row} other {# rows}}"
 msgstr ""
 
 #: src/renderer/ui/StatusBar.tsx
@@ -22,6 +194,10 @@ msgstr ""
 msgid "{running} running. Show the list"
 msgstr ""
 
+#: src/renderer/viewers/csv/CsvTable.tsx
+msgid "{shown} rows of {total}"
+msgstr ""
+
 #: src/renderer/ui/TitleBar.tsx
 msgid "{title}: only in the desktop application"
 msgstr ""
@@ -30,28 +206,197 @@ msgstr ""
 msgid "{toReview, plural, one {# document to review} other {# documents to review}}"
 msgstr ""
 
+#: src/renderer/viewers/csv/CsvTable.tsx
+msgid "{total, plural, one {# row} other {# rows}}"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
 msgid "{waiting, plural, one {# thing waits for you.} other {# things wait for you.}} {running, plural, one {# is running.} other {# are running.}}"
+msgstr ""
+
+#. placeholder {0}: bins.length
+#. placeholder {1}: short(step)
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "{x} in {0} groups, each {1} wide"
+msgstr ""
+
+#. placeholder {0}: short(step)
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "{x} in 1 group, {0} wide"
+msgstr ""
+
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "{y} against {x}"
+msgstr ""
+
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "{y}, mean"
+msgstr ""
+
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "{z} against {x} and {y}"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvTable.tsx
+msgid "<0>{hiddenRows, plural, one {# row hidden} other {# rows hidden}}</0> by the filter"
+msgstr ""
+
+#: src/renderer/views/files/CloseAsk.tsx
+msgid "<0>{name}</0> has changes that are not saved. If you close it without saving, they are lost."
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "<0>{shown}</0> is deleted from the project, and so are its changes that are not saved. This cannot be undone."
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "<0>{shown}</0> is deleted from the project. Only an empty folder can be deleted. This cannot be undone."
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "<0>{shown}</0> is deleted from the project. This cannot be undone."
+msgstr ""
+
+#: src/renderer/views/files/FileViewer.tsx
+msgid "<0>Read only.</0> Files over 2 MB open for reading. All rows are here; you can order, filter, search and copy."
+msgstr ""
+
+#: src/renderer/views/files/FileViewer.tsx
+msgid "<0>Read only.</0> Files over 2 MB open for reading. You can search and copy."
+msgstr ""
+
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "1 cell holds more than one row; the number in brackets says how many."
+msgstr ""
+
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "1 row"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "2 spaces"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "4 spaces"
+msgstr ""
+
+#: src/renderer/views/files/newEntry.ts
+msgid "A file name cannot contain /. Create the folder first."
+msgstr ""
+
+#: src/renderer/views/files/newEntry.ts
+msgid "A name cannot contain “.” or “..”."
+msgstr ""
+
+#: src/renderer/views/files/newEntry.ts
+msgid "A name cannot contain /."
+msgstr ""
+
+#: src/renderer/views/files/newEntry.ts
+msgid "A name cannot contain a NUL character."
+msgstr ""
+
+#: src/renderer/views/files/newEntry.ts
+msgid "A name cannot have an empty part."
+msgstr ""
+
+#. placeholder {0}: i18n.number(drawn.data.length)
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "A surface needs one row for each pair of {x} and {y}. This table has {across} × {down} pairs and {0} rows. Nothing is filled in."
 msgstr ""
 
 #: src/renderer/ui/ActivityBar.tsx
 msgid "Activities"
 msgstr ""
 
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Add a column…"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/files/FilesShell.tsx
 msgid "Agent"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "All {shown} rows are drawn."
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "All commands of the editor"
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
 msgid "Allow"
 msgstr ""
 
+#: src/renderer/views/files/questions.tsx
+msgid "Always open .{ext} files as"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Always open .{ext} files as…"
+msgstr ""
+
+#. placeholder {0}: i18n.number(data.length)
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "An even sample of {0} rows is drawn: there are too many to draw them all."
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/files/menus.ts
 msgid "Analysis"
 msgstr ""
 
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "and {more} more values"
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "as now"
+msgstr ""
+
+#: src/renderer/views/files/FileAgent.tsx
+msgid "Ask about this file, or ask for a change. Changes come back as suggestions."
+msgstr ""
+
+#: src/renderer/views/files/FileAgent.tsx
+msgid "Ask about this. Type @ to mention a file, a claim or a reference."
+msgstr ""
+
+#: src/renderer/viewers/shared/askRow.ts
+msgid "Ask the agent"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "Audio"
+msgstr ""
+
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Back to the files"
+msgstr ""
+
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Back to the files (Esc)"
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Bars"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/format.ts
+msgid "Bold"
+msgstr ""
+
+#: src/renderer/viewers/markdown/MarkdownViewer.tsx
+msgid "Both"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/views/files/CloseAsk.tsx
+#: src/renderer/views/files/questions.tsx
 msgid "Cancel"
 msgstr ""
 
@@ -64,8 +409,57 @@ msgstr ""
 msgid "Cancelled"
 msgstr ""
 
+#: src/renderer/viewers/csv/CsvTable.tsx
+msgid "Cell"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Change every one like this"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Change the language…"
+msgstr ""
+
+#: src/renderer/views/files/FileViewer.tsx
+msgid "Change the rule…"
+msgstr ""
+
+#: src/renderer/views/files/FileTree.tsx
+msgid "changed"
+msgstr ""
+
+#: src/renderer/views/files/FileDetails.tsx
+msgid "Changed"
+msgstr ""
+
+#: src/renderer/views/files/FileTree.tsx
+msgid "Changed since the last snapshot"
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/viewers/csv/CsvViewer.tsx
+msgid "Chart"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Check against its sources"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Check it against its sources"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Check the data"
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Choose a column"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "Choose a column for {what}"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -76,6 +470,76 @@ msgstr ""
 msgid "Claims"
 msgstr ""
 
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Clean up"
+msgstr ""
+
+#: src/renderer/viewers/csv/FilterBox.tsx
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Clear"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Clear filters and order"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Close"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Close (Esc)"
+msgstr ""
+
+#: src/renderer/views/files/OpenFiles.tsx
+msgid "Close {name}"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Close find"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Close the others"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Close to the right"
+msgstr ""
+
+#: src/renderer/views/files/CloseAsk.tsx
+msgid "Closing now loses the changes in these files."
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Colour"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Column"
+msgstr ""
+
+#. placeholder {0}: columns[cols[selection.at.col] ?? 0] ?? ""
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Column {0}"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Column to the left"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Column to the right"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "comma"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Comma"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Commands"
 msgstr ""
@@ -84,24 +548,136 @@ msgstr ""
 msgid "Completing the references"
 msgstr ""
 
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "contains"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Copy"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Copy or show"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Copy path"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Cut"
+msgstr ""
+
 #: src/renderer/ui/ThemeMenu.tsx
 msgid "Dark"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/views/files/questions.tsx
+msgid "Delete"
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "Delete {shown}?"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Delete column"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Delete row"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Delete…"
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
 msgid "Deny"
 msgstr ""
 
+#: src/renderer/viewers/shared/fileMenu.ts
+msgid "Describe it"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Details"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Dock"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Dock panels"
+msgstr ""
+
+#: src/renderer/views/files/CloseAsk.tsx
+msgid "Don’t save"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "Done"
+msgstr ""
+
+#: src/renderer/viewers/csv/useCommands.ts
+msgid "Done again"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
 msgid "Downloading the search model"
 msgstr ""
 
+#: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/views/files/menus.ts
+msgid "Duplicate"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Duplicate row"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
 msgid "Earlier"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Edit cell"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/format.ts
+msgid "Emphasis"
+msgstr ""
+
+#: src/renderer/viewers/csv/useTableFacts.ts
+msgid "Empty cells"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Enter to create, Esc to cancel"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Enter to rename, Esc to cancel"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Explain"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Explain it"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Explain these values"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "Facts about the file"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -109,11 +685,75 @@ msgid "Failed"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/viewers/map-preview/MapPreview.tsx
 msgid "File"
 msgstr ""
 
+#: src/renderer/views/files/FilesShell.tsx
+msgid "File viewer"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/files/FilesShell.tsx
 msgid "Files"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Files side panel"
+msgstr ""
+
+#: src/renderer/views/files/CloseAsk.tsx
+msgid "Files with unsaved changes"
+msgstr ""
+
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "Filter"
+msgstr ""
+
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "Filter {name}"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Filter…"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Find"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Find and replace"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Find and replace in the table"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Find in cells"
+msgstr ""
+
+#: src/renderer/viewers/shared/fileMenu.ts
+msgid "Find where it is used"
+msgstr ""
+
+#: src/renderer/viewers/media/MediaViewer.tsx
+msgid "First image of {name}"
+msgstr ""
+
+#: src/renderer/viewers/image/ImageViewer.tsx
+msgid "Fit to the window"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Fold all folders"
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "For every file of this kind in this project."
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
@@ -126,6 +766,14 @@ msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
 msgid "For you: {waiting} waiting"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/format.ts
+msgid "Format"
+msgstr ""
+
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "From"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -152,8 +800,48 @@ msgstr ""
 msgid "Go to Library"
 msgstr ""
 
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Go to line…"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Go to Notes"
+msgstr ""
+
+#: src/renderer/viewers/map-preview/MapPreview.tsx
+msgid "Group"
+msgstr ""
+
+#: src/renderer/views/files/FileTree.tsx
+msgid "has changed files"
+msgstr ""
+
+#: src/renderer/views/files/FileTree.tsx
+msgid "Has changed files"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/format.ts
+msgid "Heading"
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Heat map"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Hidden and generated files"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Hide column"
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Histogram"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "How to look for it"
 msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
@@ -164,12 +852,28 @@ msgstr ""
 msgid "Icons and names"
 msgstr ""
 
+#: src/renderer/viewers/index.ts
+msgid "Image"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Import PDFs into library…"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "Importing a folder of PDFs"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
 msgid "In this project"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Indentation"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Insert"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -184,12 +888,58 @@ msgstr ""
 msgid "Installing Tectonic"
 msgstr ""
 
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "is between"
+msgstr ""
+
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "is empty"
+msgstr ""
+
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "is equal to"
+msgstr ""
+
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "is not empty"
+msgstr ""
+
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "is one of"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Keep columns up to the selected one in view"
+msgstr ""
+
+#: src/renderer/views/files/FileViewer.tsx
+msgid "Keep mine"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Keep the header in view"
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Kind"
+msgstr ""
+
+#: src/renderer/viewers/csv/tableLive.ts
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Kind of file"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Language"
 msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Language of the interface"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Largest first"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -201,12 +951,242 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Line"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Line endings"
+msgstr ""
+
+#: src/renderer/viewers/map-preview/MapPreview.tsx
+msgid "Link"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/format.ts
+msgid "Link…"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/format.ts
+msgid "List"
+msgstr ""
+
+#. placeholder {0}: caret.line
+#. placeholder {1}: caret.column
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Ln {0}, Col {1} · {kind}"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Look for errors in these cells"
+msgstr ""
+
+#: src/renderer/views/files/FileTree.tsx
+msgid "made by the build"
+msgstr ""
+
+#: src/renderer/views/files/FileTree.tsx
+msgid "Made by the build. Your changes here would be lost."
+msgstr ""
+
+#: src/renderer/views/files/FileTree.tsx
+msgid "made from the library"
+msgstr ""
+
+#: src/renderer/views/files/FileTree.tsx
+msgid "Made from the library. Change the library, not this file."
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Make it clearer"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Manage environments"
 msgstr ""
 
+#: src/renderer/viewers/index.ts
+msgid "Manuscript"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "Map"
+msgstr ""
+
+#: src/renderer/viewers/map-preview/MapPreview.tsx
+msgid "Map with {count, plural, one {# card} other {# cards}}"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "Map, read only"
+msgstr ""
+
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Match case"
+msgstr ""
+
+#. placeholder {0}: short(mean)
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "mean {0}"
+msgstr ""
+
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "Mean {colour} for each {x} and {y}"
+msgstr ""
+
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "Mean {y} for each {x}"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "More"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "More for files"
+msgstr ""
+
+#: src/renderer/viewers/shared/fileMenu.ts
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+#: src/renderer/views/files/FilesShell.tsx
+msgid "More for this file"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvViewer.tsx
+#: src/renderer/viewers/csv/tableLive.ts
+msgid "More for this table"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Move or copy"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Move to the left"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Move to the right"
+msgstr ""
+
+#: src/renderer/viewers/csv/Grid.tsx
+msgid "Name of the column"
+msgstr ""
+
+#: src/renderer/views/files/FileTree.tsx
+msgid "new"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "New"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "New file in {where}/"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "New file in the project"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/files/menus.ts
+msgid "New file…"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "New folder in {where}/"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "New folder in the project"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/files/menus.ts
+msgid "New folder…"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "New notebook"
+msgstr ""
+
+#: src/renderer/views/files/FileTree.tsx
+msgid "New, not yet in a snapshot"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Next"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Next (Enter)"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "No file is open to its right."
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "No match"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "No other file is open."
+msgstr ""
+
+#: src/renderer/viewers/csv/useCommands.ts
+msgid "No repeated rows"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "No row can be drawn"
+msgstr ""
+
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "no rows"
+msgstr ""
+
+#: src/renderer/viewers/csv/useCommands.ts
+msgid "No spaces to remove"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "No viewer"
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "None"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Not found"
+msgstr ""
+
+#: src/renderer/viewers/map-preview/MapPreview.tsx
+msgid "Note"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "Notebook"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "Notebook, read only"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/files/menus.ts
 msgid "Notes"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Nothing changed since the last snapshot."
+msgstr ""
+
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Nothing found"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -221,20 +1201,160 @@ msgstr ""
 msgid "Notification settings"
 msgstr ""
 
+#: src/renderer/views/files/FileViewer.tsx
+msgid "OK"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Only changed files"
+msgstr ""
+
+#: src/renderer/viewers/binary/BinaryViewer.tsx
+#: src/renderer/views/files/menus.ts
+msgid "Only the desktop application can do this."
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useWholeText.tsx
+msgid "Only the first 16 MB are shown."
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Open a file from the tree to read it here."
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Open as"
+msgstr ""
+
+#: src/renderer/views/files/OpenFiles.tsx
+msgid "Open files"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Open in"
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "Open in {name}"
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "Open in {name}?"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Open in {place}"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Open in the reader"
+msgstr ""
+
+#: src/renderer/viewers/binary/BinaryViewer.tsx
+msgid "Open it there"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Open the vocabulary"
 msgstr ""
 
+#: src/renderer/viewers/pdf/PdfViewer.tsx
+msgid "Opening the PDF…"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Options"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Order"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvTable.tsx
+msgid "ordered by {column}"
+msgstr ""
+
+#: src/renderer/viewers/markdown/MarkdownViewer.tsx
+msgid "Page"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Paste"
+msgstr ""
+
+#: src/renderer/viewers/media/MediaViewer.tsx
+msgid "Pause (Space)"
+msgstr ""
+
+#: src/renderer/viewers/media/MediaViewer.tsx
+msgid "Pause {name}"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/views/files/FileDetails.tsx
 msgid "Place"
+msgstr ""
+
+#: src/renderer/viewers/media/MediaViewer.tsx
+msgid "Place in {name}"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Place in the text and kind of file"
 msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Places in the side bar"
 msgstr ""
 
+#: src/renderer/viewers/media/MediaViewer.tsx
+msgid "Play (Space)"
+msgstr ""
+
+#: src/renderer/viewers/media/MediaViewer.tsx
+msgid "Play {name}"
+msgstr ""
+
+#: src/renderer/viewers/media/MediaViewer.tsx
+msgid "Playing needs the desktop application."
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Points"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "Points need it."
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "Preparing the library for search"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Previous"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Previous (Shift+Enter)"
+msgstr ""
+
+#: src/renderer/views/files/FileTree.tsx
+msgid "Project files"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "Read only · {language}"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Read the folder again"
+msgstr ""
+
+#: src/renderer/viewers/image/ImageViewer.tsx
+msgid "Real size"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -242,7 +1362,46 @@ msgid "Recent"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/viewers/map-preview/MapPreview.tsx
 msgid "Reference"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Regular expression"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Remove repeated rows"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Remove spaces around values"
+msgstr ""
+
+#. placeholder {0}: baseName(renaming)
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Rename {0}"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Rename column"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Rename…"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Replace"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Replace all"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Replace with"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -251,6 +1410,49 @@ msgstr ""
 
 #: src/renderer/shell/Palette.tsx
 msgid "Review imported documents"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvTable.tsx
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Row"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Row above"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Row below"
+msgstr ""
+
+#: src/renderer/viewers/csv/Grid.tsx
+msgid "Row number"
+msgstr ""
+
+#: src/renderer/viewers/csv/chartDrawing.tsx
+msgid "rows"
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "Same capitals"
+msgstr ""
+
+#: src/renderer/views/files/CloseAsk.tsx
+#: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/files/questions.tsx
+msgid "Save"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Save (Ctrl+S)"
+msgstr ""
+
+#: src/renderer/views/files/CloseAsk.tsx
+msgid "Save all"
+msgstr ""
+
+#: src/renderer/views/files/CloseAsk.tsx
+msgid "Save changes to {name}?"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -262,12 +1464,40 @@ msgstr ""
 msgid "Search everything"
 msgstr ""
 
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Search in files"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Search in files…"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Search literature…"
 msgstr ""
 
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Search options"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Search the project, or type > for commands"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Select all"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "semicolon"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Semicolon"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Separator"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -279,6 +1509,26 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Show as"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvTable.tsx
+msgid "Show everything"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Show hidden columns"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Show in the file manager"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Show in the tree"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Show or hide the dock"
 msgstr ""
@@ -287,12 +1537,49 @@ msgstr ""
 msgid "Show or hide the side panel"
 msgstr ""
 
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "Show rows where {name}"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "Show the rows as points in 3D"
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Side bar"
 msgstr ""
 
+#: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/views/files/FileDetails.tsx
+msgid "Size"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Smallest first"
+msgstr ""
+
+#: src/renderer/viewers/shared/askRow.ts
+msgid "Something else…"
+msgstr ""
+
+#: src/renderer/viewers/markdown/MarkdownViewer.tsx
+msgid "Source"
+msgstr ""
+
+#: src/renderer/viewers/csv/useCommands.ts
+msgid "Spaces removed"
+msgstr ""
+
 #: src/renderer/ui/StatusBar.tsx
 msgid "Status bar"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "Summarise"
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Surface"
 msgstr ""
 
 #: src/renderer/ui/TitleBar.tsx
@@ -307,12 +1594,95 @@ msgstr ""
 msgid "System ({system})"
 msgstr ""
 
+#: src/renderer/viewers/index.ts
+msgid "tab"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Tab"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvTable.tsx
+#: src/renderer/viewers/csv/CsvViewer.tsx
+#: src/renderer/viewers/index.ts
+#: src/renderer/viewers/shared/text/format.ts
+msgid "Table"
+msgstr ""
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Tabs"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvViewer.tsx
+#: src/renderer/viewers/index.ts
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+#: src/renderer/views/files/FileDetails.tsx
+msgid "Text"
+msgstr ""
+
+#: src/renderer/views/files/newEntry.ts
+msgid "The .git folder is not changed from here."
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "The agent has a question"
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
 msgid "The agent is waiting"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "The application of your system"
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "The column for the colour has more than {MOST_GROUPS} values, so nothing is drawn by colour."
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "The columns are under the files, on the left."
+msgstr ""
+
+#: src/renderer/views/files/FileViewer.tsx
+msgid "The file changed outside the application"
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "The file could not be deleted"
+msgstr ""
+
+#: src/renderer/views/files/CloseAsk.tsx
+msgid "The file could not be written"
+msgstr ""
+
+#. placeholder {0}: i18n.number(hidden)
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "The filter hides {0} more."
+msgstr ""
+
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "The first {matches} matches, in {files} files"
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "The folder could not be deleted"
+msgstr ""
+
+#: src/renderer/views/files/menus.ts
+msgid "The reader"
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "The rule was not saved"
+msgstr ""
+
+#: src/renderer/views/files/CloseAsk.tsx
+msgid "The tab stays open and your changes are still in it. Nothing was lost."
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+msgid "The whole cell"
 msgstr ""
 
 #: src/renderer/ui/ThemeMenu.tsx
@@ -324,7 +1694,93 @@ msgstr ""
 msgid "Theme: {0}"
 msgstr ""
 
+#: src/renderer/viewers/csv/CsvTable.tsx
+msgid "then by {column}"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Then by this, largest first"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Then by this, smallest first"
+msgstr ""
+
+#: src/renderer/viewers/csv/CsvChart.tsx
+msgid "These columns do not make a surface"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "This file"
+msgstr ""
+
+#: src/renderer/viewers/binary/BinaryViewer.tsx
+msgid "This file has no viewer"
+msgstr ""
+
+#: src/renderer/viewers/map-preview/MapPreview.tsx
+msgid "This map cannot be shown"
+msgstr ""
+
+#: src/renderer/viewers/notebook-preview/NotebookPreview.tsx
+msgid "This notebook cannot be shown"
+msgstr ""
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "This project has no files yet."
+msgstr ""
+
+#: src/renderer/viewers/media/MediaViewer.tsx
+msgid "This recording cannot be played here."
+msgstr ""
+
+#: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "This table is read only."
+msgstr ""
+
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "To"
+msgstr ""
+
+#: src/renderer/views/files/when.ts
+msgid "today, {time}"
+msgstr ""
+
+#: src/renderer/viewers/csv/sheetMenus.ts
+msgid "Undo"
+msgstr ""
+
+#: src/renderer/viewers/csv/useCommands.ts
+msgid "Undone"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "Unknown kind"
+msgstr ""
+
+#: src/renderer/views/files/OpenFiles.tsx
+msgid "Unsaved changes"
+msgstr ""
+
+#: src/renderer/views/files/newEntry.ts
+msgid "Use a name inside the project, not an absolute path."
+msgstr ""
+
+#: src/renderer/views/files/FileViewer.tsx
+msgid "Use the other version"
+msgstr ""
+
+#: src/renderer/viewers/csv/FilterBox.tsx
+msgid "Value"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "Video"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/viewers/csv/sheetMenus.ts
 msgid "View"
 msgstr ""
 
@@ -336,6 +1792,10 @@ msgstr ""
 msgid "What waits, what runs and what happened"
 msgstr ""
 
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Whole words"
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "With icons only, the name shows when you point at one."
 msgstr ""
@@ -344,6 +1804,31 @@ msgstr ""
 msgid "Working"
 msgstr ""
 
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Wrap long lines"
+msgstr ""
+
+#: src/renderer/views/files/NameField.tsx
+#: src/renderer/views/files/newEntry.ts
+msgid "Write a name."
+msgstr ""
+
+#: src/renderer/views/files/when.ts
+msgid "yesterday, {time}"
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "You leave Files. It stays as it is, with its tabs and your place in the text."
+msgstr ""
+
+#: src/renderer/views/files/FileViewer.tsx
+msgid "Your changes are still here and have not been saved."
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Your files, your sources and the agent's answers are not translated."
+msgstr ""
+
+#: src/renderer/views/files/FileViewer.tsx
+msgid "Your text is still here and has not been saved."
 msgstr ""

@@ -1,14 +1,14 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Menu, type MenuPlace, type MenuRow } from "../../ui/Menu";
-import { delimiterName, eolOf, tableAndSize } from "../index";
 import { useContribution } from "../shared/useContribution";
 import type { DocumentHandle, HostApi, LiveContributions } from "../types";
 import { FilterBox } from "./FilterBox";
 import { FindBar, type FindState } from "./FindBar";
 import { type Editing, Grid, type GridHandle, type MenuOf } from "./Grid";
-import { compileFind, findCells, isMissing, replaceValue } from "./sheet";
+import { compileFind, findCells, replaceValue } from "./sheet";
 import { useSheetMenus } from "./sheetMenus";
+import { useTableLive } from "./tableLive";
 import { useCommands } from "./useCommands";
 import { boxOf, type Sheet } from "./useSheet";
 
@@ -24,6 +24,7 @@ export function CsvTable({
   document,
   host,
   sheet,
+  facts,
   modes,
 }: {
   name: string;
@@ -32,6 +33,7 @@ export function CsvTable({
   document: DocumentHandle;
   host: HostApi;
   sheet: Sheet;
+  facts: Pick<LiveContributions, "size" | "facts">;
   modes: LiveContributions["modes"];
 }) {
   const { t } = useLingui();
@@ -181,32 +183,7 @@ export function CsvTable({
   }, [asked, menus, t]);
 
   // ---------- What is said of the file ----------
-  const empty = useMemo(
-    () =>
-      rows.reduce(
-        (total, row) => total + (row?.reduce((n, value) => n + (isMissing(value) ? 1 : 0), 0) ?? 0),
-        0,
-      ),
-    [rows],
-  );
-  const live: LiveContributions = {
-    modes,
-    size: tableAndSize(rows.length, columns.length, document.read.bytes),
-    ...(edit && {
-      text: ["UTF-8", delimiterName(edit.delimiter), eolOf(edit.text)].join(", "),
-    }),
-    facts: [[t`Empty cells`, empty === 0 ? "0" : t`${empty}, shown as NA`]],
-    kind: {
-      text: `${rows.length} × ${columns.length} · ${kind}`,
-      title: t`Kind of file`,
-      rows: menus.kind,
-    },
-    menu: {
-      name: t`More for this table`,
-      rows: (own) => [...menus.file, own.openIn, ...own.openAs, own.copyPath, menus.agent],
-    },
-    status: note === "" ? [] : [{ text: note, title: "", said: true }],
-  };
+  const live = useTableLive({ sheet, facts, modes, kind, menus, note });
   useContribution(host, live, JSON.stringify(live));
 
   // ---------- The foot ----------
