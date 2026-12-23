@@ -50,7 +50,10 @@ const messageOf = (args: string[]) => args[args.length - 1] ?? "";
 
 describe("code_delegate grounding (ADR-0026, corrections 2026-12-10)", () => {
   it("puts the grounding brief and the project's brief in the task message, before the task, and keeps the system prompt copy", async () => {
-    writeProject(research, { schema: PROJECT_SCHEMA, project: { id: "p", title: "Fatigue of welds" } });
+    writeProject(research, {
+      schema: PROJECT_SCHEMA,
+      project: { id: "p", title: "Fatigue of welds" },
+    });
     const args = await argsOf("Fix the parser.");
     const message = messageOf(args);
     assert.ok(message.startsWith(GROUNDING_BRIEF));
