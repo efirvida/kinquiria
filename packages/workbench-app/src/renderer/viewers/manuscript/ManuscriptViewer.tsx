@@ -232,7 +232,9 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
   /** The place of a label, in the text on screen or in another file of the manuscript. */
   const definitionOf = (label: string): (() => void) | undefined => {
     const own = labels.find((one) => one.name === label);
-    if (own) return () => editor.current?.goToLine(own.line);
+    if (own)
+      return () =>
+        editor.current?.goToLine(own.line, own.from - text.lastIndexOf("\n", own.from - 1));
     const other = structure.labels.find((one) => one.name === label && one.file !== path);
     return other && (() => host.openAt(other.file, other.line));
   };

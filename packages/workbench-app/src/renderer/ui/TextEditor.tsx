@@ -222,8 +222,8 @@ const ACTIONS = {
 /** What a viewer may do to the editor without seeing Monaco. */
 export interface TextEditorHandle {
   focus(): void;
-  /** Puts the caret at the start of a 1-based line and scrolls it into view. */
-  goToLine(line: number): void;
+  /** Puts the caret on a 1-based line, at its start or at a 1-based column, and scrolls it into view. */
+  goToLine(line: number, column?: number): void;
   /** The caret: its line text before it, and where its line ends on screen (pixels from the editor's top left). */
   caret(): { line: number; column: number; before: string; left: number; top: number } | undefined;
   /** Replaces what the caret's line holds from `fromColumn` (1-based) up to the caret. */
@@ -713,9 +713,9 @@ export function TextEditor(props: TextEditorProps) {
       if (handle)
         handle.current = {
           focus: () => made.focus(),
-          goToLine(line) {
+          goToLine(line, column = 1) {
             const at = Math.max(1, Math.min(line, model.getLineCount()));
-            made.setPosition({ lineNumber: at, column: 1 });
+            made.setPosition({ lineNumber: at, column });
             made.revealLineNearTop(at);
             made.focus();
           },

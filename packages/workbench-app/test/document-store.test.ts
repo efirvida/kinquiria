@@ -198,4 +198,46 @@ describe("a rename of an open file", () => {
     assert.equal(store.state("d2/c.txt").document?.path, "d2/c.txt");
     assert.equal(store.state("d/a.txt").document, undefined);
   });
+
+  it("saves every open file that has unsaved text before a build, and leaves the closed ones alone", async () => {
+    const { port, calls } = project({ "a.tex": "a", "b.tex": "b", "c.tex": "c" });
+    const store = new DocumentStore(port);
+    await store.open("a.tex");
+    await store.open("b.tex");
+    store.state("a.tex").document?.setText("a1");
+    assert.equal(await store.saveAll(["a.tex", "b.tex", "c.tex"]), undefined);
+    assert.deepEqual(
+      calls.filter(({ method }) => method === "files.write").map(({ params }) => params.path),
+      ["a.tex"],
+    );
+  });
+
+  it("says which file stopped it when one changed outside", async () => {
+    const { port, outside } = project({ "a.tex": "a", "b.tex": "b" });
+    const store = new DocumentStore(port);
+    await store.open("a.tex");
+    await store.open("b.tex");
+    store.state("a.tex").document?.setText("a1");
+    store.state("b.tex").document?.setText("b1");
+    outside("a.tex", "theirs");
+    assert.deepEqual(await store.saveAll(["a.tex", "b.tex"]), {
+      path: "a.tex",
+      conflict: true,
+      reason: "",
+    });
+    assert.equal(store.state("a.tex").document?.dirty, true);
+  });
+
+  it("saves what was typed during a save that was already under way", async () => {
+    const files = { "a.tex": "a" };
+    const { port } = project(files);
+    const store = new DocumentStore(port);
+    await store.open("a.tex");
+    store.state("a.tex").document?.setText("a1");
+    const first = store.state("a.tex").document?.save();
+    store.state("a.tex").document?.setText("a2");
+    assert.equal(await store.saveAll(["a.tex"]), undefined);
+    await first;
+    assert.equal(files["a.tex"], "a2");
+  });
 });

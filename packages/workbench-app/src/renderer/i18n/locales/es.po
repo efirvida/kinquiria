@@ -130,7 +130,7 @@ msgstr "{count, plural, one {# sugerencia} other {# sugerencias}} en {file}"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{count, plural, one {# thing was not found. It is marked ?? in this PDF.} other {# things were not found. Each one is marked ?? in this PDF.}}"
-msgstr "{count, plural, one {No se encontró # cosa. Aparece como ?? en este PDF.} other {No se encontraron # cosas. Cada una aparece como ?? en este PDF.}}"
+msgstr "{count, plural, one {# cosa no se encontró. Aparece como ?? en este PDF.} other {# cosas no se encontraron. Cada una aparece como ?? en este PDF.}}"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{count, plural, one {# time} other {# times}}"
@@ -2396,6 +2396,10 @@ msgstr "La compilación tardó demasiado y se detuvo antes de hacer un PDF."
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "The checker ended {times} times in a row. Press to start it again."
 msgstr "El corrector se cerró {times} veces seguidas. Pulsa para iniciarlo de nuevo."
+
+#: src/renderer/viewers/manuscript/grammar.ts
+msgid "The checker ended."
+msgstr "El corrector se cerró."
 
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "The checker is not installed. Set it up in Settings, Writing."

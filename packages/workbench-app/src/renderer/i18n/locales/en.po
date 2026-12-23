@@ -2398,6 +2398,10 @@ msgid "The checker ended {times} times in a row. Press to start it again."
 msgstr "The checker ended {times} times in a row. Press to start it again."
 
 #: src/renderer/viewers/manuscript/grammar.ts
+msgid "The checker ended."
+msgstr "The checker ended."
+
+#: src/renderer/viewers/manuscript/grammar.ts
 msgid "The checker is not installed. Set it up in Settings, Writing."
 msgstr "The checker is not installed. Set it up in Settings, Writing."
 

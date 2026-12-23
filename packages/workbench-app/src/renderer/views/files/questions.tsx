@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { Ask } from "./Ask";
+import { Ask } from "../../ui/Ask";
 import { extensionOf } from "./menus";
 
 /** Asked before a file or a folder is deleted. A refusal of the server stays in the question, in words. */

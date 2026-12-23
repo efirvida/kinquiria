@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Icon, type IconName } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
+import { Icon, type IconName } from "./Icon";
+import { Modal } from "./Modal";
 
 export interface AskAction {
   readonly label: string;
@@ -16,7 +16,7 @@ export interface AskAction {
 }
 
 /**
- * The question of Files (files-shell.js `ask`): one heading, one sentence, the answers, and one corner Close that answers
+ * The question of the application (files-shell.js `ask`): one heading, one sentence, the answers, and one corner Close that answers
  * nothing. Escape does not answer (identity.md, Modals). It is drawn at the end of the page, whichever view asks.
  */
 export function Ask({

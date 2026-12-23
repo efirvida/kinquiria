@@ -41,12 +41,21 @@ export class BuildSession {
   /** The pause ended, or the person asked, while a build was running. */
   private due = false;
 
+  private readonly root: string;
+  private readonly server: OpenDocuments;
+  private readonly timers: Timers;
+  private readonly time: () => Date;
+
   constructor(
-    readonly root: string,
-    private readonly server: OpenDocuments,
-    private readonly timers: Timers = CLOCK,
-    private readonly time: () => Date = () => new Date(),
+    root: string,
+    server: OpenDocuments,
+    timers: Timers = CLOCK,
+    time: () => Date = () => new Date(),
   ) {
+    this.root = root;
+    this.server = server;
+    this.timers = timers;
+    this.time = time;
     this.files = [root];
   }
 

@@ -139,6 +139,13 @@ export function writingOf(view: GrammarView): {
   });
 }
 
+/** Why the checker does not answer, as a sentence: that its program ended is said in the words of the page. */
+function spoken(reason: string): string {
+  if (/language server ended/.test(reason)) return i18n._(msg`The checker ended.`);
+  const said = reason.charAt(0).toUpperCase() + reason.slice(1);
+  return /[.!?]$/.test(said) ? said : `${said}.`;
+}
+
 /** What the status bar says of the spelling and the grammar; nothing when there is nothing wrong. */
 export function grammarStatus(
   view: GrammarView,
@@ -172,7 +179,7 @@ export function grammarStatus(
         text: i18n._(msg`Spelling check stopped`),
         title:
           times === undefined
-            ? `${view.reason} ${i18n._(msg`Press to start it again.`)}`
+            ? `${spoken(view.reason)} ${i18n._(msg`Press to start it again.`)}`
             : i18n._(msg`The checker ended ${{ times }} times in a row. Press to start it again.`),
         run: act.again,
       };
