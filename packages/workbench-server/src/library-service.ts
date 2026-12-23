@@ -4,6 +4,7 @@
  * The project directory is the harness workspace, so a library root outside it is not usable.
  */
 
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { basename, delimiter, dirname, extname, join, resolve } from "node:path";
 import { layoutPath } from "@kinquiria/core";
@@ -107,9 +108,11 @@ import {
   sourcePdf,
 } from "./library-exclude.js";
 import { attachExistingKeyword, withLibraryManualKeywords } from "./library-keywords.js";
+import { narrow, ordered, rowFacts, themeRefs } from "./library-rows.js";
 import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./methods.js";
 import { personActorId } from "./person.js";
+import { findReference, readSought, sameTitle } from "./reference-find.js";
 
 export const DEFAULT_LIBRARY_ID = "default";
 /** An import file larger than this is refused before it is read. */
@@ -296,6 +299,11 @@ const isHttpUrl = (text: string): boolean => {
 
 /** The identifiers that name one work and so refuse a second record of it (T62). */
 const IDENTIFIER_SCHEMES = ["doi", "isbn"] as const;
+/** The origin and the adapter recorded for a reference a person added without a file. */
+const ADDED_BY_HAND = "added by hand";
+const notFound = (message: string): never => {
+  throw new MethodError("not_found", message);
+};
 type IdentifierScheme = (typeof IDENTIFIER_SCHEMES)[number];
 
 /** An identifier as the library compares it: normalized when it is valid, else as typed. */
@@ -877,6 +885,15 @@ export function createLibraryService(options: LibraryServiceOptions) {
    * rest. A project folder that cannot be written still gets keys, only not kept; a mapping file that cannot be read
    * is left alone and not used, because starting over would re-key sources.
    */
+  /** The library source that holds a DOI or an ISBN, with its title. */
+  function libraryHolder(scheme: IdentifierScheme, value: string) {
+    const holder = identifierHolder(scheme, value, "");
+    if (holder === undefined || !holder.ref.includes(":")) return undefined;
+    const { libraryId, sourceId } = parseQualifiedRef(holder.ref);
+    const source = open(find(libraryId))?.catalog.source(sourceId);
+    return source === undefined ? undefined : { ...holder, title: source.title };
+  }
+
   function citationKeys(opened: readonly Opened[]): KeyMap {
     let stored: KeyMap = {};
     let keep = true;
@@ -1108,11 +1125,14 @@ export function createLibraryService(options: LibraryServiceOptions) {
       }
       return { keys, where, labels };
     },
-    /** The folders of the libraries on the path that are open, in path order: each may hold a ledger (ADR-0016). */
-    ledgerRoots(): string[] {
+    /** The libraries on the path that are open, in path order: each may hold a ledger (ADR-0016). */
+    ledgers(): { id: string; root: string }[] {
       return pathState()
         .path.filter(usable)
-        .map((location) => location.root);
+        .map(({ id, root }) => ({ id, root }));
+    },
+    ledgerRoots(): string[] {
+      return this.ledgers().map(({ root }) => root);
     },
     libraries: (): Methods["library.libraries"]["result"] => {
       const { path, defaultUnnamed } = pathState();
@@ -1123,7 +1143,11 @@ export function createLibraryService(options: LibraryServiceOptions) {
       };
     },
 
-    sources(params: Methods["library.sources"]["params"]): Methods["library.sources"]["result"] {
+    /** `claims`: how many claims rest on each reference, by qualified ref, when the caller read the ledgers. */
+    sources(
+      params: Methods["library.sources"]["params"],
+      claims: ReadonlyMap<string, number> = new Map(),
+    ): Methods["library.sources"]["result"] {
       const offset = params.offset ?? 0;
       const limit = params.limit ?? 100;
       if (offset < 0) throw new InvalidParams("params.offset: must not be negative");
@@ -1143,30 +1167,55 @@ export function createLibraryService(options: LibraryServiceOptions) {
       const names = new Map(
         libraries.map((l) => [l.location.id, l.location.name ?? l.location.id]),
       );
+      const manualByLibrary = new Map(
+        libraries.map((l) => [l.location.id, manualKeywordsOf(l.location.root)]),
+      );
+      const facts = new Map(libraries.map((l) => [l.location.id, rowFacts(l.catalog)]));
+      const themed = params.theme;
+      const theme =
+        themed === undefined
+          ? undefined
+          : themeRefs(
+              libraries.find((l) => l.location.id === themed.libraryId)?.location.root ??
+                notFound(`unknown library: ${themed.libraryId}`),
+              themed.themeId,
+            );
+      // The typed titles are laid over the views first, one call per library, so the free-text
+      // filter finds a source by what the table shows.
+      const all = libraries.flatMap((l) => {
+        const views = sourceViews(l.catalog, l.location.id);
+        // A person's edit of the accepted reference is later than a typed identification and wins.
+        return overlayTypedIdentifications(l.location.root, views).map((shown, index) => {
+          const edited = typedOfReference(
+            l.catalog.state.sourceEdits,
+            shown.sourceId,
+            undefined,
+            undefined,
+          );
+          const view = views[index] as SourceView;
+          return {
+            ...shown,
+            ...(edited?.fields.includes("title") ? { title: view.title } : {}),
+            ...(edited?.fields.includes("doi") && view.doi !== undefined ? { doi: view.doi } : {}),
+          };
+        });
+      });
       const store = guardedSourceStore(
-        // The typed titles are laid over the views first, one call per library, so the free-text
-        // filter finds a source by what the table shows.
         new MemorySourceStore(
-          libraries.flatMap((l) => {
-            const views = sourceViews(l.catalog, l.location.id);
-            // A person's edit of the accepted reference is later than a typed identification and wins.
-            return overlayTypedIdentifications(l.location.root, views).map((shown, index) => {
-              const edited = typedOfReference(
-                l.catalog.state.sourceEdits,
-                shown.sourceId,
-                undefined,
-                undefined,
-              );
-              const view = views[index] as SourceView;
-              return {
-                ...shown,
-                ...(edited?.fields.includes("title") ? { title: view.title } : {}),
-                ...(edited?.fields.includes("doi") && view.doi !== undefined
-                  ? { doi: view.doi }
-                  : {}),
-              };
-            });
-          }),
+          ordered(
+            narrow(all, params, {
+              facts,
+              claims,
+              theme,
+              keywordsOf: (view) =>
+                withManualKeywords(
+                  view.keywords,
+                  manualByLibrary.get(view.libraryId)?.get(view.qualifiedRef) ?? [],
+                ),
+            }),
+            params.sort,
+            facts,
+          ),
         ),
         { maxLimit: MAX_PAGE },
       );
@@ -1182,9 +1231,6 @@ export function createLibraryService(options: LibraryServiceOptions) {
           : { $and: [kind, ...(text === undefined ? [] : [text])] };
       const result = store.query({ ...(where === undefined ? {} : { where }), offset, limit });
       const catalogs = new Map(libraries.map((l) => [l.location.id, l.catalog]));
-      const manualByLibrary = new Map(
-        libraries.map((l) => [l.location.id, manualKeywordsOf(l.location.root)]),
-      );
       return {
         total: result.total,
         rows: (result.rows ?? []).map((view) => {
@@ -1204,8 +1250,15 @@ export function createLibraryService(options: LibraryServiceOptions) {
             names.get(view.libraryId ?? "") ?? "",
             params.includeKeywords === true,
           );
+          const fact = facts.get(shown.libraryId);
+          const added = fact?.added.get(shown.sourceId);
+          const resting =
+            params.includeClaims === true ? claims.get(shown.qualifiedRef) : undefined;
           return {
             ...row,
+            ...(added === undefined ? {} : { added }),
+            ...(fact?.retracted.has(shown.sourceId) === true ? { retracted: true } : {}),
+            ...(resting === undefined ? {} : { claims: resting }),
             citeKey: named[row.qualifiedRef]?.key ?? row.sourceId,
             ...(typed === undefined ? {} : { typed }),
             ...(view.sourceId === undefined ? {} : descriptorFields(catalog, view.sourceId)),
@@ -1773,6 +1826,117 @@ export function createLibraryService(options: LibraryServiceOptions) {
             }
           : { status: "nothing_found", doi: normal.value, providers, fields: {}, problems };
       });
+    },
+
+    /** What finds a reference to add; a reference the project's libraries hold already is named instead. */
+    async referenceFind(
+      params: Methods["library.reference.find"]["params"],
+    ): Promise<Methods["library.reference.find"]["result"]> {
+      const text = params.text.trim();
+      if (text === "") throw new InvalidParams("params.text: must not be empty");
+      const sought = readSought(text);
+      const held = (fields: { doi?: string; isbn?: string }, title: string) => {
+        for (const scheme of IDENTIFIER_SCHEMES) {
+          const value = fields[scheme];
+          const holder = value === undefined ? undefined : libraryHolder(scheme, value);
+          if (holder !== undefined)
+            return {
+              status: "known" as const,
+              fields: {},
+              known: { qualifiedRef: holder.ref, libraryName: holder.label, title: holder.title },
+            };
+        }
+        const view = openPath()
+          .flatMap((l) => sourceViews(l.catalog, l.location.id).map((v) => ({ v, l })))
+          .find(({ v }) => title !== "" && sameTitle(v.title, title));
+        return view === undefined
+          ? undefined
+          : {
+              status: "known" as const,
+              fields: {},
+              known: {
+                qualifiedRef: view.v.qualifiedRef,
+                libraryName: view.l.location.name ?? view.l.location.id,
+                title: view.v.title,
+              },
+            };
+      };
+      const known =
+        sought.kind === "title"
+          ? held({}, sought.value)
+          : held({ [sought.kind]: sought.value }, "");
+      if (known !== undefined) return known;
+      const found = await findReference(sought, options.http ?? refusingHttp());
+      if (found.status === "no_grant")
+        throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+      if (found.status === "unreachable")
+        throw new MethodError(
+          "offline",
+          `offline: provider unreachable; check the network connection (${found.reason})`,
+        );
+      if (found.status === "nothing_found") return { status: "nothing_found", fields: {} };
+      return (
+        held(found.fields, "") ?? {
+          status: "found",
+          provider: found.provider,
+          fields: found.fields,
+        }
+      );
+    },
+
+    /** One reference a person adds, through the same documents and admission as an import. */
+    async referenceAdd(
+      params: Methods["library.reference.add"]["params"],
+    ): Promise<Methods["library.reference.add"]["result"]> {
+      const location = find(params.libraryId);
+      if (!usable(location)) throw new MethodError("rejected", "the library is not available");
+      if (location.policy?.read_only === true)
+        throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
+      const checked = Object.fromEntries(
+        Object.entries(validateInboxEdits(params.fields)).filter(([, value]) => value !== null),
+      );
+      if (typeof checked.title !== "string") throw new InvalidParams("title must not be empty");
+      for (const scheme of IDENTIFIER_SCHEMES) {
+        const value = checked[scheme];
+        const holder = typeof value === "string" ? identifierHolder(scheme, value, "") : undefined;
+        if (holder !== undefined)
+          throw new MethodError(
+            "duplicate",
+            `${scheme.toUpperCase()} ${value} already belongs to ${holder.label} as ${holder.ref}`,
+          );
+      }
+      const ts = options.now().toISOString();
+      const raw = JSON.stringify(checked);
+      const hashOf = (text: string) => `sha256:${createHash("sha256").update(text).digest("hex")}`;
+      const { documentIds } = recordInboxDocuments(
+        workspace,
+        [
+          {
+            format: "csl-json",
+            source: ADDED_BY_HAND,
+            libraryId: params.libraryId,
+            adapterVersion: ADDED_BY_HAND,
+            // Two references added one after the other with the same words are two acts.
+            payloadHash: hashOf(`${raw}\n${randomUUID()}`),
+            entry: { position: 0, raw, rawHash: hashOf(raw), fields: checked, problems: [] },
+          },
+        ],
+        person,
+        ts,
+      );
+      const id = documentIds[0] as string;
+      try {
+        const { sourceId } = await this.importsPromote({ id, libraryId: params.libraryId });
+        return {
+          libraryId: params.libraryId,
+          sourceId,
+          qualifiedRef: qualifyRef(params.libraryId, sourceId),
+        };
+      } catch (error) {
+        // Refused by the library: the document made for this act does not stay to be reviewed.
+        discardInboxDocument(workspace, id, person, ts);
+        throw error;
+      }
     },
 
     /**

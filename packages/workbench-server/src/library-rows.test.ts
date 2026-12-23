@@ -1,0 +1,224 @@
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import type { HttpClient } from "@kinquiria/discovery";
+import { seedLedger } from "./ledger-test-fixture.js";
+import { readSought } from "./reference-find.js";
+import { errorOf, withHarness } from "./test-support.js";
+
+const refs = (result: { rows: readonly { qualifiedRef: string }[] }) =>
+  result.rows.map((row) => row.qualifiedRef);
+
+test("library.sources narrows by year, text state and keyword, and counts what is left", () =>
+  withHarness(async ({ call }) => {
+    const years = await call("library.sources", {
+      libraryId: "thesis",
+      yearFrom: 2019,
+      yearTo: 2020,
+    });
+    assert.ok(years.total > 0 && years.total < 12);
+    assert.equal(years.rows.length, years.total);
+    for (const row of years.rows) assert.ok(row.year === 2019 || row.year === 2020);
+    const abstracts = await call("library.sources", {
+      libraryId: "thesis",
+      searchable: "abstract_only",
+    });
+    assert.deepEqual(
+      refs(abstracts),
+      ["S-0005", "S-0006", "S-0007", "S-0008"].map((x) => `thesis:${x}`),
+    );
+    const meshes = await call("library.sources", { keywords: ["MESHES"] });
+    assert.ok(meshes.total > 0);
+    assert.ok(refs(meshes).includes("thesis:S-0001"));
+    assert.equal((await call("library.sources", { keywords: ["no such keyword"] })).total, 0);
+  }));
+
+test("library.sources orders by a column both ways, and a row without the value is always last", () =>
+  withHarness(async ({ call, raw }) => {
+    for (const order of ["asc", "desc"] as const) {
+      const { rows } = await call("library.sources", {
+        libraryId: "thesis",
+        sort: { by: "year", order },
+      });
+      const years = rows.map((row) => row.year);
+      const stated = years.filter((year): year is number => year !== undefined);
+      assert.deepEqual(years.slice(0, stated.length), stated, "the rows with a year come first");
+      assert.deepEqual(
+        stated,
+        [...stated].sort((a, b) => (order === "asc" ? a - b : b - a)),
+      );
+    }
+    const titles = (await call("library.sources", { sort: { by: "title", order: "asc" } })).rows;
+    assert.match(titles[0]?.title ?? "", /^A/);
+    assert.equal(
+      errorOf(await raw("library.sources", { sort: { by: "venue", order: "asc" } })).code,
+      "invalid_params",
+    );
+  }));
+
+test("library.sources says when a reference was added and filters by theme and by enrichment", () =>
+  withHarness(async ({ call }) => {
+    const { rows } = await call("library.sources", { libraryId: "thesis", limit: 1 });
+    assert.match(rows[0]?.added ?? "", /^\d{4}-\d{2}-\d{2}T/);
+    assert.equal(
+      (await call("library.sources", { libraryId: "thesis", notEnriched: true })).total,
+      12,
+    );
+    assert.equal((await call("library.sources", { retracted: true })).total, 0);
+    const { themeId } = await call("taxonomy.theme.save", {
+      theme: { label: "Meshes", definition: "How the domain is divided" },
+    });
+    await call("taxonomy.assign.add", { ref: "thesis:S-0003", themeId });
+    const themed = await call("library.sources", { theme: { libraryId: "thesis", themeId } });
+    assert.deepEqual(refs(themed), ["thesis:S-0003"]);
+  }));
+
+test("library.sources counts claims only when asked, and finds the references a claim rests on", () =>
+  withHarness(async ({ call, fixture }) => {
+    await seedLedger(fixture.thesisRoot);
+    const used = await call("library.sources", { usedInClaim: true, includeClaims: true });
+    assert.deepEqual(refs(used), ["thesis:S-0001"]);
+    assert.ok((used.rows[0]?.claims ?? 0) > 1);
+    const plain = await call("library.sources", { limit: 1 });
+    assert.equal(plain.rows[0]?.claims, undefined);
+  }));
+
+test("library.source.uses names the claims, the maps and the manuscripts", () =>
+  withHarness(async ({ call, raw, fixture }) => {
+    await seedLedger(fixture.thesisRoot);
+    writeFileSync(
+      join(fixture.projectDir, "maps", "models.canvas"),
+      JSON.stringify({
+        nodes: [
+          {
+            id: "a",
+            type: "text",
+            text: "[[ref:thesis:S-0001]]",
+            x: 0,
+            y: 0,
+            width: 10,
+            height: 10,
+          },
+        ],
+        edges: [],
+      }),
+    );
+    const uses = await call("library.source.uses", { qualifiedRef: "thesis:S-0001" });
+    assert.ok(uses.claims.some((claim) => claim.id === "C-004"));
+    assert.equal(uses.claims[0]?.states["execution-reproduction"] !== undefined, true);
+    assert.deepEqual(uses.maps, ["maps/fatigue.canvas", "maps/models.canvas"]);
+    assert.deepEqual(uses.manuscripts, ["manuscript/main.tex"]);
+    assert.deepEqual(await call("library.source.uses", { qualifiedRef: "thesis:S-0002" }), {
+      claims: [],
+      maps: [],
+      manuscripts: [],
+    });
+    assert.equal(
+      errorOf(await raw("library.source.uses", { qualifiedRef: "thesis:S-9999" })).code,
+      "not_found",
+    );
+  }));
+
+test("library.source.citation writes the reference as text, as BibTeX and as a key", () =>
+  withHarness(async ({ call }) => {
+    const cited = await call("library.source.citation", { qualifiedRef: "thesis:S-0001" });
+    assert.equal(cited.key, "adaptive");
+    assert.match(
+      cited.text,
+      /^Lovelace, A\. \(2019\)\. Adaptive mesh refinement for wave propagation\. /,
+    );
+    assert.match(cited.text, /https:\/\/doi\.org\/10\.5555\/thesis\.1$/);
+    assert.match(cited.bibtex, /^@\w+\{adaptive,/);
+  }));
+
+test("what a person writes to find a reference is read as a DOI, an arXiv number, an ISBN or a title", () => {
+  assert.deepEqual(readSought("https://doi.org/10.1000/XYZ.1"), {
+    kind: "doi",
+    value: "10.1000/xyz.1",
+  });
+  assert.deepEqual(readSought("arXiv:2101.00001v2"), {
+    kind: "doi",
+    value: "10.48550/arxiv.2101.00001",
+  });
+  assert.deepEqual(readSought("https://arxiv.org/abs/2101.00001"), {
+    kind: "doi",
+    value: "10.48550/arxiv.2101.00001",
+  });
+  assert.equal(readSought("978-0-306-40615-7").kind, "isbn");
+  assert.deepEqual(readSought(" Fatigue of joints "), {
+    kind: "title",
+    value: "Fatigue of joints",
+  });
+});
+
+const answering = (items: object[]): HttpClient => ({
+  get: async (url) =>
+    url.includes("query.bibliographic") || url.includes("filter=isbn")
+      ? { status: 200, headers: {}, body: JSON.stringify({ message: { items } }) }
+      : url.startsWith("https://api.crossref.org/")
+        ? { status: 200, headers: {}, body: JSON.stringify({ message: items[0] ?? {} }) }
+        : { status: 404, headers: {}, body: "" },
+});
+
+test("library.reference.find offers the work with that title, and never a near one", () =>
+  withHarness(
+    async ({ call }) => {
+      const found = await call("library.reference.find", { text: "a new work on JOINTS" });
+      assert.equal(found.status, "found");
+      assert.equal(found.fields.doi, "10.1000/new.1");
+      const near = await call("library.reference.find", { text: "Another work on joints" });
+      assert.equal(near.status, "nothing_found");
+      const held = await call("library.reference.find", { text: "10.5555/thesis.1" });
+      assert.equal(held.status, "known");
+      assert.equal(held.known?.qualifiedRef, "thesis:S-0001");
+    },
+    {
+      http: answering([
+        {
+          title: ["A new work on joints"],
+          DOI: "10.1000/new.1",
+          issued: { "date-parts": [[2021]] },
+        },
+      ]),
+    },
+  ));
+
+test("library.reference.find without a network says so", () =>
+  withHarness(async ({ raw }) => {
+    assert.equal(
+      errorOf(await raw("library.reference.find", { text: "10.1000/unknown.9" })).code,
+      "network_not_granted",
+    );
+  }));
+
+test("library.reference.add makes the reference, refuses a second one and leaves nothing to review", () =>
+  withHarness(async ({ call, raw }) => {
+    const fields = {
+      title: "Typed by hand",
+      authors: ["Grace Hopper"],
+      year: "1952",
+      doi: "10.1000/hand.1",
+    };
+    const added = await call("library.reference.add", { libraryId: "thesis", fields });
+    const detail = await call("library.source", { qualifiedRef: added.qualifiedRef });
+    assert.equal(detail.metadata.title, "Typed by hand");
+    assert.deepEqual(detail.metadata.authors, ["Grace Hopper"]);
+    assert.equal(detail.metadata.year, 1952);
+    assert.equal(
+      errorOf(await raw("library.reference.add", { libraryId: "thesis", fields })).code,
+      "duplicate",
+    );
+    assert.equal(
+      errorOf(
+        await raw("library.reference.add", { libraryId: "lab-shared", fields: { title: "x" } }),
+      ).code,
+      "read_only_library",
+    );
+    assert.equal(
+      errorOf(await raw("library.reference.add", { libraryId: "thesis", fields: {} })).code,
+      "invalid_params",
+    );
+    const { documents } = await call("imports.list", {});
+    assert.equal(documents.filter((document) => document.state === "waiting").length, 0);
+  }));

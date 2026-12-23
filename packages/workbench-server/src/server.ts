@@ -90,6 +90,7 @@ import {
   type SubscriptionPort,
 } from "./providers.js";
 import { createReaderService } from "./reader.js";
+import { apaText, bibtexOf, manuscriptsCiting, mapsNaming } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
 import { createRoutingService } from "./routing.js";
 import { createSettingsStore } from "./settings.js";
@@ -910,7 +911,43 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.bibliometrics.works": (params) => library.bibliometricWorks(params),
     "library.network": (params) => library.network(params),
     "library.libraries": () => library.libraries(),
-    "library.sources": (params) => library.sources(params),
+    // Reading the ledgers costs a pass over them: only a request that says it wants the claims pays it.
+    "library.sources": async (params) =>
+      library.sources(
+        params,
+        params.includeClaims === true || params.usedInClaim === true
+          ? new Map(
+              [...(await ledger.claimsByReference(library.ledgers()))].map(([ref, claims]) => [
+                ref,
+                claims.length,
+              ]),
+            )
+          : undefined,
+      ),
+    "library.reference.find": (params) => library.referenceFind(params),
+    "library.reference.add": (params) => library.referenceAdd(params),
+    "library.source.uses": async ({ qualifiedRef }) => {
+      library.source({ qualifiedRef });
+      const [claims, maps, manuscripts] = await Promise.all([
+        ledger.claimsOn(library.ledgers(), qualifiedRef),
+        mapsNaming(options.projectDir, scanner, qualifiedRef),
+        manuscriptsCiting(options.projectDir, scanner, library.citable().keys, qualifiedRef),
+      ]);
+      return { claims, maps, manuscripts };
+    },
+    "library.source.citation": ({ qualifiedRef }) => {
+      const { metadata } = library.source({ qualifiedRef });
+      const { keys, where } = library.citable();
+      const place = where.get(qualifiedRef);
+      const key = keys[qualifiedRef]?.key;
+      if (place === undefined || key === undefined)
+        throw new MethodError("not_found", `${qualifiedRef} is not in a library of this project`);
+      return {
+        key,
+        text: apaText(metadata),
+        bibtex: bibtexOf(place.libraryRoot, place.sourceId, key),
+      };
+    },
     "library.source": (params) => library.source(params),
     "library.source.edit": (params) => library.sourceEdit(params),
     "library.source.history": (params) => library.sourceHistory(params),

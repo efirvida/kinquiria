@@ -80,7 +80,37 @@ export function createLedgerService(options: LedgerServiceOptions) {
     return books;
   };
 
+  /** The ids of the claims that rest on each reference, by qualified ref: a library's ledger names its own sources. */
+  const claimsByReference = async (
+    libraries: readonly { readonly id: string; readonly root: string }[],
+  ): Promise<ReadonlyMap<string, readonly string[]>> => {
+    const found = new Map<string, readonly string[]>();
+    for (const { id, root } of libraries) {
+      const book = await ClaimBook.open(root);
+      for (const [sourceId, claims] of book?.claimsBySource() ?? [])
+        found.set(`${id}:${sourceId}`, claims);
+    }
+    return found;
+  };
+
   return {
+    claimsByReference,
+
+    /** The claims that rest on one reference, with the state of each check. */
+    async claimsOn(
+      libraries: readonly { readonly id: string; readonly root: string }[],
+      qualifiedRef: string,
+    ): Promise<Methods["library.source.uses"]["result"]["claims"]> {
+      const library = libraries.find(({ id }) => qualifiedRef.startsWith(`${id}:`));
+      const book = library === undefined ? undefined : await ClaimBook.open(library.root);
+      if (library === undefined || book === undefined) return [];
+      const ids = book.claimsBySource().get(qualifiedRef.slice(library.id.length + 1)) ?? [];
+      const claims = await Promise.all(ids.map((id) => book.claim(id)));
+      return claims.flatMap((claim) =>
+        claim === undefined ? [] : [{ id: claim.id, text: cut(claim.text), states: claim.states }],
+      );
+    },
+
     async claims(): Promise<Methods["ledger.claims"]["result"]> {
       const books = await open();
       const rows: ClaimRow[] = [];

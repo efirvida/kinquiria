@@ -95,6 +95,7 @@ test("library.sources keeps path order, then catalogue order, and derives pdf an
       pdf: "attached",
       searchable: "full_text",
       importedFrom: "fixture.bib",
+      added: "2026-10-25T12:00:00.000Z",
       workKind: "article",
       attachments: [{ kind: "pdf" }],
     });

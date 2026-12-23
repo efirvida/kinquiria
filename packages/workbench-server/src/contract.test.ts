@@ -105,6 +105,9 @@ const readCalls: Calls = [
   ["library.sources", { libraryId: "thesis", filter: "mesh", offset: 0, limit: 5 }],
   ["library.source", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.history", { qualifiedRef: "thesis:S-0001" }],
+  ["library.source.uses", { qualifiedRef: "thesis:S-0001" }],
+  ["library.source.citation", { qualifiedRef: "thesis:S-0001" }],
+  ["library.reference.find", { text: "10.5555/thesis.1" }],
   ["library.retrieve", { query: "wave" }],
   ["import.folder.preview", { folder: "papers", libraryId: "thesis" }],
   ["files.tree", { dir: "papers", includeHidden: true }],
@@ -765,6 +768,10 @@ test("every method's real response and every emitted event pass the protocol val
           fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url)),
           join(root, "refs.bib"),
         );
+        await exercise("library.reference.add", {
+          libraryId: "thesis",
+          fields: { title: "Added by hand", authors: [], keywords: [] },
+        });
         const inbox = (await exercise("library.importFile", {
           path: "refs.bib",
           libraryId: "thesis",

@@ -24,7 +24,7 @@ import { KEYWORD_INFERENCE_METHODS } from "./keyword-inference-methods.js";
 import { KEYWORD_PROVENANCE_METHODS } from "./keyword-provenance-methods.js";
 import { KEYWORD_SELECTION_METHODS } from "./keyword-selection-methods.js";
 import { KEYWORD_VARIANTS_METHODS } from "./keyword-variants-methods.js";
-import { LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
+import { claimStates, LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
 import { LIBRARY_COPY_METHODS } from "./library-copy-methods.js";
 import { PROJECT_METHODS, projectSession } from "./methods/project.js";
 import {
@@ -231,6 +231,12 @@ const sourceRow = object(
   {
     /** The latest citation count a provider stated; absent when none did. */
     citedBy: int(),
+    /** The day the reference entered its library. */
+    added: str(),
+    /** A database or a file says the work is retracted (ADR-0020). */
+    retracted: bool(),
+    /** How many claims rest on the reference; present when it was asked for (`includeClaims`) and there are some. */
+    claims: int(),
     firstAuthor: str(),
     year: int(),
     venue: str(),
@@ -1585,10 +1591,63 @@ export const METHODS = {
         offset: int(),
         limit: int(),
         includeKeywords: bool(),
+        includeClaims: bool(),
         workKind: nonEmpty(),
+        yearFrom: int(),
+        yearTo: int(),
+        searchable,
+        /** References that carry one of these keywords, whatever the case and the accents. */
+        keywords: array(nonEmpty()),
+        /** References assigned to a theme of a library's taxonomy. */
+        theme: object({ libraryId, themeId: nonEmpty() }),
+        usedInClaim: bool(),
+        retracted: bool(),
+        notEnriched: bool(),
+        /** Without it, the rows keep the order of the path and of each library. A row without the value is last. */
+        sort: object({
+          by: oneOf(["title", "author", "year", "citedBy", "added"]),
+          order: oneOf(["asc", "desc"]),
+        }),
       },
     ),
     result: object({ total: int(), rows: array(sourceRow) }),
+  },
+  /**
+   * What finds a reference to add: a DOI, an arXiv number, an ISBN, a link that holds one of them, or a title.
+   * `known`: a library of the project's path has it already. `nothing_found`: no source knows it. A source that
+   * cannot be asked is an error, never an empty answer (ADR-0005). Nothing is written.
+   */
+  "library.reference.find": {
+    params: object({ text: nonEmpty() }),
+    result: object(
+      { status: oneOf(["found", "known", "nothing_found"]), fields: inboxFields },
+      {
+        provider: oneOf(["crossref", "openalex"]),
+        known: object({ qualifiedRef: nonEmpty(), libraryName: str(), title: str() }),
+      },
+    ),
+  },
+  /**
+   * Add one reference to a library with these fields, through the admission every document takes. A DOI or an ISBN
+   * another record holds is refused (`duplicate`); a read-only library refuses (`read_only_library`).
+   */
+  "library.reference.add": {
+    params: object({ libraryId, fields: inboxFields }),
+    result: object({ libraryId, sourceId: nonEmpty(), qualifiedRef: nonEmpty() }),
+  },
+  /** Where the project uses a reference: claims that rest on it, maps that name it, manuscripts that cite it. */
+  "library.source.uses": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({
+      claims: array(object({ id: nonEmpty(), text: str(), states: claimStates })),
+      maps: array(nonEmpty()),
+      manuscripts: array(nonEmpty()),
+    }),
+  },
+  /** A reference as a citation: its text (APA), its BibTeX entry, and the key a manuscript cites it by. */
+  "library.source.citation": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({ key: nonEmpty(), text: nonEmpty(), bibtex: nonEmpty() }),
   },
   "library.source": {
     params: object({ qualifiedRef: nonEmpty() }),
