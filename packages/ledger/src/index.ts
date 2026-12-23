@@ -31,6 +31,17 @@ import type {
   Outcome,
 } from "@kinquiria/core";
 
+export type {
+  CheckLine,
+  ClaimCounts,
+  ClaimDetail,
+  ClaimRow,
+  ClaimStatus,
+  DimensionStates,
+  EvidenceLine,
+  FindingLine,
+} from "./claims.js";
+export { ClaimBook, countClaims, MAX_CLAIMS } from "./claims.js";
 export type { ClaimDraft, PromotionContext } from "./drafts.js";
 export { DraftClaims } from "./drafts.js";
 export type { DiffOptions } from "./drift-diff.js";

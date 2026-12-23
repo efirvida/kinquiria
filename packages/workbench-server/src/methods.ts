@@ -20,6 +20,7 @@ import { FOLDER_IMPORT_METHODS, typedByPerson } from "./folder-import-methods.js
 import { GRAMMAR_METHODS } from "./grammar-methods.js";
 import { type NbOutput, type Notebook, validateNotebook, validateOutput } from "./ipynb.js";
 import { type Canvas, validateCanvas } from "./json-canvas.js";
+import { LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
 import { KEYWORD_INFERENCE_METHODS } from "./keyword-inference-methods.js";
 import { KEYWORD_PROVENANCE_METHODS } from "./keyword-provenance-methods.js";
 import { KEYWORD_SELECTION_METHODS } from "./keyword-selection-methods.js";
@@ -1423,6 +1424,7 @@ export const METHODS = {
   ...GRAMMAR_METHODS,
   ...ANNOTATION_METHODS,
   ...NOTES_TAG_METHODS,
+  ...LEDGER_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
     params: object({
@@ -2535,6 +2537,7 @@ export const EVENTS = {
   "notebook.changed": object({ path: nonEmpty(), revision }),
   /** An environment began, advanced or finished being created or changed, or the default changed: read `environments.status`. */
   "environments.changed": object({}),
+  ...LEDGER_EVENTS,
   // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
   // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`
   // is an `update_display_data`: it replaces the earlier output of that cell with the same `display_id`. The outputs

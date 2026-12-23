@@ -65,6 +65,7 @@ import {
 import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
+import { createLedgerService } from "./ledger-service.js";
 import { createNoteTagsService } from "./notes-tags.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
@@ -683,6 +684,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     themes: () =>
       scopes.all().flatMap((scope) => currentThemes(scope.root).filter((theme) => !theme.reserved)),
   });
+  const ledger = createLedgerService({
+    roots: () => library.ledgerRoots(),
+    changed: () => emit({ event: "ledger.changed", data: {} }),
+    ...(options.watch === undefined ? {} : { watch: options.watch }),
+    ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
+  });
   const annotations = createAnnotationsService({
     projectDir: options.projectDir,
     now,
@@ -1006,6 +1013,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notes.write": (params) => domainAsync(() => notes.write(params)),
     "notes.create": (params) => domainAsync(() => notes.create(params)),
     "notes.tagSuggestions": () => noteTags.suggestions(),
+    "ledger.claims": () => domainAsync(() => ledger.claims()),
+    "ledger.claim": (params) => domainAsync(() => ledger.claim(params.id)),
     "annotations.list": (params) => annotations.list(params),
     "annotations.update": (params) => annotations.update(params),
     "annotations.delete": (params) => annotations.delete(params),
@@ -1149,6 +1158,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       closed = true;
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();
+      ledger.close();
       await files.close();
       await reader.close();
       await imports.close();

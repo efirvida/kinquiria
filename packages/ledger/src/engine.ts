@@ -1617,37 +1617,72 @@ export class FileLedger {
   }
 
   /**
+   * Every structurally valid check record of the ledger, in index order: the whole history, stale results included.
+   * Invalid records are not silently served.
+   */
+  async allChecks(): Promise<readonly CheckRecord[]> {
+    await this.ensureIndexed();
+    const results: CheckRecord[] = [];
+    for (const entity of this.indexedEntities()) {
+      if (entity.kind !== "check") continue;
+      const content = this.entityContent(entity.path);
+      if (content === undefined || validateCheck(content).length > 0) continue;
+      results.push(content as unknown as CheckRecord);
+    }
+    return results;
+  }
+
+  /** Every input of the check is still at the revision the check examined. */
+  private inputsCurrent(check: CheckRecord): boolean {
+    return check.inputs.every(
+      (input) =>
+        this.currentRevision(input.kind, input.id) === undefined ||
+        this.currentRevision(input.kind, input.id) === input.revision,
+    );
+  }
+
+  /**
+   * Whether a check still applies: it examined the current revision of its subject and its inputs have not changed
+   * since (ADR-0001: a changed input makes a check inapplicable, without deleting the historical result).
+   */
+  isApplicable(check: CheckRecord): boolean {
+    return (
+      this.currentRevision(check.subject.kind, check.subject.id) === check.subject.revision &&
+      this.inputsCurrent(check)
+    );
+  }
+
+  /**
+   * The byte hashes an entity file was admitted with, oldest first: its revisions, `r1`, `r2`, and so on. Read from the
+   * admitted transactions, so a file edited behind the ledger's back adds none.
+   */
+  revisionsOf(path: string): readonly string[] {
+    const hashes: string[] = [];
+    for (const { record } of this.reconciledHistory().accepted)
+      for (const change of record.transaction.changes)
+        if (
+          change.path === path &&
+          change.operation !== "delete" &&
+          change.newByteHash !== undefined
+        )
+          hashes.push(change.newByteHash);
+    return hashes;
+  }
+
+  /**
    * Checks recorded on a subject. With `revision`, only those applicable to
    * that exact subject revision with unchanged inputs (ADR-0001: a changed
    * input makes a check inapplicable, without deleting the historical result);
    * without it, the full history including stale results.
    */
   async checks(subject: EntityRef, revision?: string): Promise<readonly CheckRecord[]> {
-    await this.ensureIndexed();
-    const results: CheckRecord[] = [];
-    for (const entity of this.indexedEntities()) {
-      if (entity.kind !== "check") continue;
-      const content = this.entityContent(entity.path);
-      if (content === undefined) continue;
-      const validation = validateCheck(content);
-      if (validation.length > 0) continue; // invalid records are not silently served
-      const record = content as unknown as CheckRecord;
-      const matchesSubject =
-        record.subject.kind === subject.kind && record.subject.id === subject.id;
-      if (!matchesSubject) continue;
-      if (revision !== undefined) {
-        if (record.subject.revision !== revision) continue;
-        // Every input must still be at the revision the check examined.
-        const stillCurrent = record.inputs.every(
-          (input) =>
-            this.currentRevision(input.kind, input.id) === undefined ||
-            this.currentRevision(input.kind, input.id) === input.revision,
-        );
-        if (!stillCurrent) continue;
-      }
-      results.push(record);
-    }
-    return results;
+    const onSubject = (await this.allChecks()).filter(
+      (record) => record.subject.kind === subject.kind && record.subject.id === subject.id,
+    );
+    if (revision === undefined) return onSubject;
+    return onSubject.filter(
+      (record) => record.subject.revision === revision && this.inputsCurrent(record),
+    );
   }
 
   /**
