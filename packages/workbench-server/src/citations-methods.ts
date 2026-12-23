@@ -42,10 +42,19 @@ export const citationsResult = <W>(work: Schema<W>) =>
       /** Requests the last refresh sent, and the budget that bounded it. */
       requests: int(),
       budget: int(),
+      /** Works of the snapshot outside the years asked for: read, and not listed. */
+      outsideYears: int(),
       /** Articles whose DOI the last refresh could not read, each with the reason. */
       failures: array(object({ sourceId: nonEmpty(), doi: nonEmpty(), reason: str() })),
     },
-    { blocked, blockedReason: str(), failedAt: str(), failedReason: str() },
+    {
+      blocked,
+      blockedReason: str(),
+      failedAt: str(),
+      failedReason: str(),
+      yearFrom: int(),
+      yearTo: int(),
+    },
   );
 
 export const citationsMethods = <W>(work: Schema<W>) => ({
@@ -54,7 +63,8 @@ export const citationsMethods = <W>(work: Schema<W>) => ({
     result: citationsResult(work),
   },
   "discover.citations.refresh": {
-    params: object({ libraryId }),
+    /** Without years or a budget the refresh keeps the years last asked for, and its own budget. */
+    params: object({ libraryId }, { yearFrom: int(), yearTo: int(), budget: int() }),
     result: citationsResult(work),
   },
 });

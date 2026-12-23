@@ -183,6 +183,9 @@ export interface ExpansionRecord {
   readonly budget: number;
   readonly used: number;
   readonly seeds: number;
+  /** The years the person asked for: works outside them were read and not listed. */
+  readonly yearFrom?: number;
+  readonly yearTo?: number;
   /** Library DOIs left out because the walk takes at most 200 seeds. Absent when none were. */
   readonly seedsDropped?: number;
   /** Frontier works left out because a round follows at most 50. Absent when none were. */
@@ -552,6 +555,8 @@ export interface SessionConstraints {
   readonly yearFrom?: number;
   readonly yearTo?: number;
   readonly providers?: readonly string[];
+  /** Works to ask of each provider in each query. */
+  readonly limit?: number;
   /** Most works the session may have screened in all; absent or 0 means no cap. */
   readonly screenLimit?: number;
   /** The person's inclusion and exclusion criteria, each bounded by `MAX_CRITERIA`. */

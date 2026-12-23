@@ -236,7 +236,9 @@ export async function runDiscovery(input: {
         detail = `HTTP ${response.status}`;
         break;
       }
-      total = connector.total?.(response.body, request) ?? total;
+      // A search asked in parts has no total: the parts share works, and their sum would be a guess.
+      if (translation.requests.length === 1)
+        total = connector.total?.(response.body, request) ?? total;
       if (connector.keep?.(request) ?? true) {
         let text = response.body;
         let count = connector.count(text) ?? 0;

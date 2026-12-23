@@ -1016,6 +1016,8 @@ const discoverRun = object(
   {
     question: str(),
     model: str(),
+    /** The agent session that made the run: its later runs belong to the same search. */
+    sessionId: nonEmpty(),
     /** The DOI checks of the search that made this run; a run an agent recorded has none. */
     doiChecks,
   },
@@ -1043,6 +1045,9 @@ const expansionOptional = {
   seedsDropped: int(),
   frontierDropped: int(),
   doiChecks,
+  libraryId,
+  yearFrom: int(),
+  yearTo: int(),
 };
 const expansionSummary = object(expansionFields, expansionOptional);
 const hiddenWorks = array(
@@ -2151,7 +2156,7 @@ export const METHODS = {
         depth: int(),
         budget: int(),
       },
-      { searchId: nonEmpty() },
+      { ...years, searchId: nonEmpty() },
     ),
     result: expansionResult,
   },
@@ -2159,7 +2164,11 @@ export const METHODS = {
     params: empty,
     result: object({
       expansions: array(
-        object({ ...expansionFields, candidates: int(), accepted: int() }, expansionOptional),
+        object(
+          /** `undecided`: candidates with no judgment, the agent's or the person's. */
+          { ...expansionFields, candidates: int(), accepted: int(), undecided: int() },
+          expansionOptional,
+        ),
       ),
     }),
   },
@@ -2169,7 +2178,11 @@ export const METHODS = {
     result: object({ accepted: lit(true), action: importedAction }, { sourceId: str() }),
   },
   "discover.saved.list": { params: empty, result: object({ saved: array(savedSearch) }) },
-  "discover.saved.save": { params: object(savedFields, years), result: object({ id: nonEmpty() }) },
+  "discover.saved.save": {
+    /** `runId`: the results on screen, which the saved search opens with. */
+    params: object(savedFields, { ...years, runId: nonEmpty() }),
+    result: object({ id: nonEmpty() }),
+  },
   "discover.saved.remove": { params: object({ id: nonEmpty() }), result: empty },
   "discover.saved.run": {
     params: object(
@@ -2193,6 +2206,8 @@ export const METHODS = {
         ...years,
         providers: array(providerId),
         concepts: bool(),
+        /** Works to ask of each provider in each query, 1 to 500. */
+        limit: int(),
         /** Most works to screen; 0 or absent screens every work of the run. */
         screenLimit: int(),
         /** What a work must be about / must not be about, in the person's words; at most 1000 characters each. */

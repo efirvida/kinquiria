@@ -15,7 +15,13 @@ import {
   fileCredentials,
   type HttpClient,
 } from "@kinquiria/discovery";
-import { DISCOVER_DIRECTORY, readWork, type StoredWork, saveWork } from "@kinquiria/harness";
+import {
+  DISCOVER_DIRECTORY,
+  readJudgment,
+  readWork,
+  type StoredWork,
+  saveWork,
+} from "@kinquiria/harness";
 import { LibraryCatalog } from "@kinquiria/library";
 import {
   DEFAULT_CAP,
@@ -24,7 +30,8 @@ import {
   type WalkStatus,
   walkCiting,
 } from "./discover-expand.js";
-import { domainAsync, MethodError } from "./errors.js";
+import { judgedRelevance, validateYears } from "./discover-state.js";
+import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { LibraryService } from "./library-service.js";
 import type { DiscoverWork, Methods } from "./methods.js";
 
@@ -48,6 +55,9 @@ interface Stored {
   /** The titles and DOIs of the asked articles at the time, for a library that later changed. */
   seeds: Record<string, { title: string; doi: string }>;
   failed?: { ts: string; reason: string };
+  /** The years the person asked for; the works outside them stay in the snapshot. */
+  yearFrom?: number;
+  yearTo?: number;
 }
 
 /** The OpenAlex key, as the citations refresh and `discover.expand` both look for it. */
@@ -207,7 +217,7 @@ export function createCitationsService(options: CitationsOptions) {
       library: inLibrary(work, index),
       access: { open: f.openAccess === true || urls.length > 0, pdfUrls: urls },
       details,
-      relevance: { by: "none" },
+      relevance: judgedRelevance(readJudgment(workspace, work.key)),
       citing: {
         cites: entry.cites.map((sourceId) => ({
           sourceId,
@@ -265,7 +275,12 @@ export function createCitationsService(options: CitationsOptions) {
     const stored = load(libraryId);
     const index = libraryIndex();
     const live = new Set(seeds.map((seed) => seed.sourceId));
-    const works = stored
+    const inYears = ({ year }: DiscoverWork) => {
+      const { yearFrom, yearTo } = stored ?? {};
+      const n = Number(year);
+      return !n || (n >= (yearFrom ?? n) && n <= (yearTo ?? n));
+    };
+    const all = stored
       ? stored.works
           .map((entry) => ({ ...entry, cites: entry.cites.filter((id) => live.has(id)) }))
           .filter((entry) => entry.cites.length > 0)
@@ -278,6 +293,7 @@ export function createCitationsService(options: CitationsOptions) {
               a.key.localeCompare(b.key),
           )
       : [];
+    const works = all.filter(inYears);
     const cited = new Set(works.flatMap((row) => row.citing?.cites.map((c) => c.sourceId) ?? []))
       .size;
     const asOfMs = stored ? Date.parse(stored.asOf) : Number.NaN;
@@ -311,7 +327,10 @@ export function createCitationsService(options: CitationsOptions) {
       capped: stored?.capped ?? 0,
       requests: stored?.requests ?? 0,
       budget: stored?.budget ?? budgetFor(seeds.length),
+      outsideYears: all.length - works.length,
       failures: stored?.failures ?? [],
+      ...(stored?.yearFrom === undefined ? {} : { yearFrom: stored.yearFrom }),
+      ...(stored?.yearTo === undefined ? {} : { yearTo: stored.yearTo }),
       ...(blocked ? { blocked } : {}),
       ...(blockedReason ? { blockedReason } : {}),
       ...(stored?.failed ? { failedAt: stored.failed.ts, failedReason: stored.failed.reason } : {}),
@@ -319,12 +338,22 @@ export function createCitationsService(options: CitationsOptions) {
   }
 
   const running = new Map<string, Promise<CitationsResult>>();
-  async function refreshNow(libraryId: string): Promise<CitationsResult> {
+  async function refreshNow(
+    params: Methods["discover.citations.refresh"]["params"],
+  ): Promise<CitationsResult> {
+    const { libraryId } = params;
     const before = view(libraryId);
-    if (before.blocked !== undefined) return before;
+    // A person who gives a number of requests asks again although the last ones were used up.
+    if (before.blocked !== undefined && !(before.blocked === "budget" && params.budget))
+      return before;
+    const asked = params.yearFrom === undefined && params.yearTo === undefined ? before : params;
+    const years = {
+      ...(asked.yearFrom === undefined ? {} : { yearFrom: asked.yearFrom }),
+      ...(asked.yearTo === undefined ? {} : { yearTo: asked.yearTo }),
+    };
     const key = apiKey() as string;
     const { seeds, withoutDoi } = seedsOf(libraryId);
-    const budget = budgetFor(seeds.length);
+    const budget = params.budget ?? budgetFor(seeds.length);
     const walked = await walkCiting({
       http: options.http,
       apiKey: key,
@@ -339,6 +368,7 @@ export function createCitationsService(options: CitationsOptions) {
     if (walked.status === "failed" && prior !== undefined) {
       store({
         ...prior,
+        ...years,
         failed: {
           ts,
           reason: `${walked.detail ?? "OpenAlex failed"}, so ${walked.failures.length} DOIs were not read`,
@@ -365,6 +395,7 @@ export function createCitationsService(options: CitationsOptions) {
       }
       store({
         libraryId,
+        ...years,
         asOf: ts,
         asked: seeds.length,
         withoutDoi,
@@ -400,10 +431,13 @@ export function createCitationsService(options: CitationsOptions) {
     read: (params: Methods["discover.citations"]["params"]) =>
       domainAsync(async () => view(params.libraryId)),
     refresh(params: Methods["discover.citations.refresh"]["params"]) {
+      validateYears(params);
+      if (params.budget !== undefined && (params.budget < 1 || params.budget > 500))
+        throw new InvalidParams("budget must be 1 to 500");
       return domainAsync(() => {
         const earlier = running.get(params.libraryId);
         if (earlier) return earlier;
-        const next = refreshNow(params.libraryId).finally(() => running.delete(params.libraryId));
+        const next = refreshNow(params).finally(() => running.delete(params.libraryId));
         running.set(params.libraryId, next);
         return next;
       });
