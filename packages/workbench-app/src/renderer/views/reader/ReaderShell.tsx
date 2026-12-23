@@ -2,35 +2,41 @@ import {
   type AnnotationColor,
   buildAnchor,
   DEFAULT_ANNOTATION_COLOR,
-  isAnnotationColor,
-  quoteOf,
 } from "@kinquiria/library/annotations";
-import {
-  type CSSProperties,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { useLingui } from "@lingui/react/macro";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { changeAppearance, getAppearance } from "../../appearance/appearance";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { copyText } from "../../ui/clipboard";
+import { Icon } from "../../ui/Icon";
+import { Menu, type MenuPlace, type MenuRow } from "../../ui/Menu";
 import { togglePanel } from "../../ui/panels";
-import "../../../../../../docs/design/mockups/reader.css";
-import "./chrome.css";
-import { ContextMenu, type MenuItem } from "../../ui/ContextMenu";
-import { NO_SUGGESTIONS, type TagSuggestions } from "../notes/note-tags";
-import { findMatches, findPassage, locatorText, type Match, shortName } from "./anchor";
-import { NoteCard } from "./NoteCard";
+import type { AgentAsk, AgentContext } from "../agent/DockAgent";
+import { MakeNoteDialog } from "../notes/NoteDialogs";
+import { labelsOf, type NoteFields } from "../notes/NoteForm";
+import { tagsOf } from "../notes/note-tags";
+import { type NoteSubject, useNoteActions } from "../notes/useNoteActions";
+import { useTagSuggestions } from "../notes/useTagSuggestions";
+import { excerpt, findPassage } from "./anchor";
+import type { Under } from "./Beside";
+import { colourRows, useColourNames } from "./HighlightColours";
+import { NoteCard, NoteEditor } from "./NoteCard";
 import { usePassageHighlight } from "./passage-highlight";
-import { ReaderAnnotations } from "./ReaderAnnotations";
+import { byPage, isWhole, passagesOf, quoteIn } from "./passages";
 import { type DockTab, ReaderDock } from "./ReaderDock";
+import { ReaderNotes, usePlaceName } from "./ReaderNotes";
+import { ReaderNotice, ReplacedNotice } from "./ReaderNotice";
+import { ReaderOutline } from "./ReaderOutline";
 import { FALLBACK_SIZE, ReaderPages, type Size } from "./ReaderPages";
 import { ReaderReference } from "./ReaderReference";
-import { ReaderToolbar, ZOOMS } from "./ReaderToolbar";
-import { SelectionPopover } from "./SelectionPopover";
+import { FindBar, ReaderToolbar } from "./ReaderToolbar";
+import { placeAgain } from "./replace";
+import { SelectionBar } from "./SelectionBar";
+import { useShortName } from "./useShortName";
 import { useReaderPage, useReaderTarget } from "./target";
-import type { Annotation, DetectedObject, Pending, Tool } from "./types";
+import type { Annotation, DetectedObject, PageActions, Pending, Tool } from "./types";
+import { useFind } from "./useFind";
+import { useHighlightColour } from "./useHighlightColour";
 import {
   SCAN_ALL_UP_TO,
   useAnnotations,
@@ -38,121 +44,81 @@ import {
   usePageTexts,
   usePlacements,
 } from "./useReader";
+import { useZoom } from "./useZoom";
 
-const POPOVER_WIDTH = 340;
+/** What is open beside a passage: a note to read or to change, or a passage that will be one. */
+type Card =
+  | { readonly kind: "read" | "edit"; readonly id: string }
+  | { readonly kind: "new"; readonly made: Pending };
 
-interface Editing {
-  readonly id: string;
-}
+/** Where on its page a note without a place shows its form. */
+const TOP_OF_PAGE: Pending["rects"] = [[40, 24, 0, 16]];
 
-type MenuState =
-  | { readonly x: number; readonly y: number; readonly of: "selection"; readonly made?: Pending }
-  | {
-      readonly x: number;
-      readonly y: number;
-      readonly of: "note";
-      readonly annotation: Annotation;
-    };
-
-/**
- * The reader (reader.html): a tab of the Library. The Library shell draws its side panel and hands this the
- * views strip (with this PDF's tab selected); this draws the PDF with its tools, and the dock.
- */
-export default function ReaderShell({ views }: { views: ReactNode }) {
-  const target = useReaderTarget();
+/** The figures, tables and formulas the reader found in this PDF, by page. */
+function useObjects(handle: string | undefined): ReadonlyMap<number, readonly DetectedObject[]> {
   const bridge = useBridge();
-  const opening = useOpenPdf(target);
-  const pdf = opening.state === "ready" ? opening.pdf : undefined;
-  // The figures, tables and formulas the reader found in this PDF; Highlight and Note select one with a click.
   const [objects, setObjects] = useState<ReadonlyMap<number, readonly DetectedObject[]>>(new Map());
-  const handle = pdf?.handle;
   useEffect(() => {
     setObjects(new Map());
     if (handle === undefined) return;
     let live = true;
     bridge.request("reader.objects", { handle }).then(
-      (found) => {
-        if (!live) return;
-        const byPage = new Map<number, DetectedObject[]>();
-        for (const item of found.objects)
-          byPage.set(item.page, [...(byPage.get(item.page) ?? []), item]);
-        setObjects(byPage);
-      },
+      (found) => live && setObjects(byPage(found.objects, ({ page }) => page)),
       () => undefined, // No boxes is a reader without the shortcut: the text and the Area tool still work.
     );
     return () => {
       live = false;
     };
   }, [bridge, handle]);
-  const objectsOf = useCallback((number: number) => objects.get(number) ?? [], [objects]);
+  return objects;
+}
+
+/**
+ * The reader (reader.html): a tab of the Library. The Library shell draws its side panel and hands this the views strip,
+ * with the tab of this PDF selected; this draws the PDF with its tools, what a passage opens, and the dock.
+ */
+export default function ReaderShell({ views }: { views: ReactNode }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const target = useReaderTarget();
+  const opening = useOpenPdf(target);
+  const pdf = opening.state === "ready" ? opening.pdf : undefined;
+  const objects = useObjects(pdf?.handle);
   const { items, error: listError, reload, where } = useAnnotations(target, pdf?.byteHash);
-  const [findOpen, setFindOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [currentHit, setCurrentHit] = useState(0);
-  // A long PDF has its text read only when a search or a note from another revision needs every page.
   const asked = useReaderPage();
-  const scanning =
-    pdf !== undefined &&
-    (pdf.pages <= SCAN_ALL_UP_TO ||
-      findOpen ||
-      asked.quote !== undefined ||
-      items.some((item) => !item.current));
-  const { texts, scanned } = usePageTexts(pdf?.doc, scanning);
-  const placements = usePlacements(items, pdf, texts, scanned);
   const source = useRequest(
     "library.source",
     target !== undefined && "ref" in target ? { qualifiedRef: target.ref } : null,
   );
+  const title = useShortName(target, { title: pdf?.title, name: pdf?.name });
 
   const [page, setPage] = useState(1);
-  const pageNow = useRef(1);
-  pageNow.current = page;
-  const [zoom, setZoom] = useState(1.1);
-  // Hand, the reading cursor, is the tool until the person turns Highlight or Note on (ADR-0056 decision 13).
+  // Hand, the reading cursor, is the tool until the person turns another one on (ADR-0056 decision 13).
   const [tool, setTool] = useState<Tool>("hand");
-  // The colour new highlights get: yellow until the person picks another, and remembered for the session.
-  const [color, setColorNow] = useState<AnnotationColor>(() => {
-    try {
-      const kept = window.sessionStorage.getItem("kinquiria.highlightColour");
-      if (isAnnotationColor(kept)) return kept;
-    } catch {
-      // Storage may be unavailable; the colour then lasts until the reload.
-    }
-    return DEFAULT_ANNOTATION_COLOR;
-  });
-  const setColor = useCallback((next: AnnotationColor) => {
-    setColorNow(next);
-    try {
-      window.sessionStorage.setItem("kinquiria.highlightColour", next);
-    } catch {
-      // See above.
-    }
-  }, []);
-  const [pending, setPending] = useState<Pending>();
-  const [editing, setEditing] = useState<Editing>();
-  // The note whose read-only card is open; Edit turns it into `editing`, and Cancel or Save turns it back.
-  const [viewing, setViewing] = useState<Editing>();
+  const [color, setColor] = useHighlightColour();
+  const [card, setCard] = useState<Card>();
+  /** The note marked as open in the list; a note with no place on this file has no card. */
+  const [openId, setOpenId] = useState<string>();
+  const [selected, setSelected] = useState<Pending>();
+  const [box, setBox] = useState<Pending>();
+  /** The note whose passage the person is choosing again. */
+  const [moving, setMoving] = useState<Annotation>();
+  const [found, setFound] = useState<number>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const [menu, setMenu] = useState<MenuState>();
-  const [dockTab, setDockTab] = useState<DockTab>("reference");
-  /** The agent session started from this PDF (Ask the agent, Explain). */
-  const [agentSession, setAgentSession] = useState<string>();
-  const agentStatus = useRequest("agent.status", {});
-  // The tags already used on notes, and the project's keywords and themes, which the tags field suggests (ADR-0030).
-  const tagSuggestions = useRequest("notes.tagSuggestions", {});
-  const suggestions = useMemo<TagSuggestions>(
-    () =>
-      tagSuggestions.data === undefined
-        ? NO_SUGGESTIONS
-        : {
-            used: tagSuggestions.data.used,
-            keywords: tagSuggestions.data.keywords,
-            themes: tagSuggestions.data.themes.map((theme) => ({ label: theme.label })),
-          },
-    [tagSuggestions.data],
-  );
+  const [whole, setWhole] = useState(false);
+  const [menu, setMenu] = useState<{ label: string; rows: readonly MenuRow[]; at: MenuPlace }>();
+  const [dockTab, setDockTab] = useState<DockTab>("notes");
+  const [about, setAbout] = useState<AgentContext>();
+  const [ask, setAsk] = useState<AgentAsk>();
+  const agent = useRequest("agent.status", {});
+  const suggestions = useTagSuggestions();
+  const colourNames = useColourNames();
+  const placeName = usePlaceName();
   const gutter = useRef<HTMLDivElement>(null);
+  const findButton = useRef<HTMLButtonElement>(null);
+
+  // ---- the pages ----
   // The size of each page at scale 1, as the pages report it; the column lays every page out from these.
   const [sizes, setSizes] = useState<ReadonlyMap<number, Size>>(new Map());
   const onSize = useCallback((number: number, size: Size) => {
@@ -173,35 +139,45 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     [sizes, firstSize],
   );
   const doc = pdf?.doc;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a different PDF has its own page sizes.
   useEffect(() => {
     setSizes(new Map());
     if (doc === undefined) return;
     let live = true;
     void doc.getPage(1).then((first) => {
-      const native = first.getViewport({ scale: 1 });
-      if (live) onSize(1, { width: native.width, height: native.height });
+      const { width, height } = first.getViewport({ scale: 1 });
+      if (live) onSize(1, { width, height });
     });
     return () => {
       live = false;
     };
-  }, [doc]);
-  // A request to scroll the column to a page. The page number follows the scroll; this is how a number, a row or a hit moves it.
+  }, [doc, onSize]);
+  const lastPage = pdf?.pages ?? 1;
+  const shown = Math.min(Math.max(1, page), lastPage);
+  const { zoom, step: stepZoom, fit } = useZoom(gutter, () => sizeOf(shown), pdf !== undefined);
+  // The page number follows the scroll; this is how a number, a row or a match moves it.
   const [jump, setJump] = useState<{ page: number; n: number }>();
   const goTo = useCallback((to: number) => {
     setPage(to);
     setJump((now) => ({ page: to, n: (now?.n ?? 0) + 1 }));
   }, []);
-  const key = JSON.stringify(target);
+  const turnTo = (to: number) => goTo(Math.min(lastPage, Math.max(1, to)));
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a different PDF starts at its first page.
+  const closeCard = useCallback(() => {
+    setCard(undefined);
+    setOpenId(undefined);
+    setFailure(undefined);
+  }, []);
+  const key = JSON.stringify(target);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a different PDF starts at its first page, with nothing open.
   useEffect(() => {
     setPage(1);
-    setPending(undefined);
-    setEditing(undefined);
-    setViewing(undefined);
+    closeCard();
+    setSelected(undefined);
+    setBox(undefined);
+    setMoving(undefined);
+    setFound(undefined);
+    setAbout(undefined);
   }, [key]);
-
   // A link that names a page (`&page=N`) opens the PDF there once it is drawn, instead of at page 1.
   const openedAt = useRef<string>(undefined);
   const pagesOfPdf = pdf?.pages;
@@ -212,594 +188,703 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     goTo(Math.min(asked.page, pagesOfPdf));
   }, [asked, pagesOfPdf, goTo]);
 
-  // ---- find in document ----
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed as pages are read.
-  const hits = useMemo(() => {
-    const found: { page: number; match: Match }[] = [];
-    if (!findOpen || query.trim() === "") return found;
-    for (const [number, text] of texts)
-      for (const match of findMatches(text.text, query)) found.push({ page: number, match });
-    return found.sort((a, b) => a.page - b.page || a.match.start - b.match.start);
-    // `scanned` stands for the growing text map.
-  }, [findOpen, query, texts, scanned]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new query starts at its first hit.
-  useEffect(() => setCurrentHit(0), [query]);
-  const hit = hits[Math.min(currentHit, Math.max(0, hits.length - 1))];
-  const lastFollowed = useRef("");
+  // ---- the text: find, the cited passage, and the notes of another file of this source ----
+  const [reading, setReading] = useState(false);
+  const { texts, scanned, withText } = usePageTexts(
+    doc,
+    // A long PDF has its text read only when something needs every page.
+    pdf !== undefined &&
+      (pdf.pages <= SCAN_ALL_UP_TO ||
+        reading ||
+        asked.quote !== undefined ||
+        items.some((item) => !item.current && !isWhole(item))),
+  );
+  const scan = pdf !== undefined && scanned >= pdf.pages && withText === 0;
+  const placements = usePlacements(items, pdf, texts, scanned);
+  const find = useFind(texts, scanned, goTo);
+  const finding = find.asked !== undefined;
   useEffect(() => {
-    // The page follows the current hit when the person moves between hits or types a new query.
-    const signature = `${query}|${currentHit}|${hit?.page}`;
-    if (hit !== undefined && signature !== lastFollowed.current) {
-      lastFollowed.current = signature;
-      goTo(hit.page);
-    }
-  }, [hit, query, currentHit, goTo]);
-  // A cited passage (`&page=N&q=…`) is shown with the find-hit highlight on its page, once that page's text is read.
+    if (finding) setReading(true);
+  }, [finding]);
+  const openFind = () => {
+    if (!scan) find.open();
+  };
+  const closeFind = () => {
+    find.close();
+    findButton.current?.focus();
+  };
+  const findStatus =
+    find.query.trim() === ""
+      ? ""
+      : find.count > 0
+        ? t`${find.index + 1} of ${find.count}`
+        : scanned < lastPage
+          ? t`Reading pages… ${scanned} of ${lastPage}`
+          : t`No match`;
+  // A cited passage (`&page=N&q=…`) is shown as a match on its page, once that page's text is read.
   // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed as pages are read.
   const passage = useMemo(() => {
-    const at =
-      asked.page === undefined ? undefined : Math.min(asked.page, pdf?.pages ?? asked.page);
+    const at = asked.page === undefined ? undefined : Math.min(asked.page, lastPage);
     const text = at === undefined ? undefined : texts.get(at);
     if (at === undefined || text === undefined || asked.quote === undefined) return undefined;
     const match = findPassage(text.text, asked.quote);
     return match === undefined ? undefined : { page: at, match };
-  }, [asked.page, asked.quote, pdf?.pages, texts, scanned]);
-  // The cited passage is temporary: 8 seconds, or until a find starts, a click in the page text, or the address changes.
+  }, [asked.page, asked.quote, lastPage, texts, scanned]);
+  // It goes by itself after a while, or when a find starts, the page text is pressed, or the address changes.
   const cited = usePassageHighlight(asked.hash, passage !== undefined);
   const dismissCited = cited.dismiss;
   useEffect(() => {
-    if (findOpen) dismissCited();
-  }, [findOpen, dismissCited]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the listener re-binds when another PDF mounts the gutter.
-  useEffect(() => {
-    const box = gutter.current;
-    if (box === null) return;
-    const onDown = (event: PointerEvent) => {
-      if (event.target instanceof Element && event.target.closest(".rd-slot") !== null)
-        dismissCited();
-    };
-    box.addEventListener("pointerdown", onDown);
-    return () => box.removeEventListener("pointerdown", onDown);
-  }, [dismissCited, opening.state]);
+    if (finding) dismissCited();
+  }, [finding, dismissCited]);
+  const findMatchesOf = find.matchesOf;
   const matchesOf = useCallback(
     (number: number) => {
-      if (!findOpen && passage !== undefined && cited.shown)
-        return passage.page === number
-          ? { matches: [passage.match], current: 0 }
-          : { matches: [], current: undefined };
-      const matches = hits.filter((item) => item.page === number).map((item) => item.match);
-      const current =
-        hit !== undefined && hit.page === number
-          ? matches.findIndex((m) => m.start === hit.match.start)
-          : undefined;
-      return { matches, current };
+      if (finding || passage === undefined || !cited.shown) return findMatchesOf(number);
+      return passage.page === number
+        ? { matches: [passage.match], current: 0 }
+        : { matches: [], current: undefined };
     },
-    [hits, hit, findOpen, passage, cited.shown],
-  );
-  const findStatus =
-    query.trim() === ""
-      ? ""
-      : hits.length > 0
-        ? `${Math.min(currentHit, hits.length - 1) + 1} of ${hits.length}`
-        : pdf !== undefined && scanned < pdf.pages
-          ? `Reading pages… ${scanned} of ${pdf.pages}`
-          : "No matches";
-
-  // ---- annotations ----
-  const byPage = useMemo(() => {
-    const map = new Map<number, Annotation[]>();
-    for (const item of items)
-      if (item.current) map.set(item.anchor.page, [...(map.get(item.anchor.page) ?? []), item]);
-    return map;
-  }, [items]);
-  const annotationsOf = useCallback((number: number) => byPage.get(number) ?? [], [byPage]);
-  const closePopover = useCallback(() => {
-    setPending(undefined);
-    setEditing(undefined);
-    setViewing(undefined);
-    setFailure(undefined);
-  }, []);
-
-  const create = useCallback(
-    async (
-      made: Pending,
-      kind: "highlight" | "note",
-      text: string,
-      chosen: AnnotationColor = color,
-      tags: readonly string[] = [],
-    ) => {
-      if (pdf === undefined || where === undefined) return;
-      setBusy(true);
-      try {
-        await bridge.request("references.create", {
-          from: "pdf",
-          ...where,
-          kind,
-          text,
-          color: chosen,
-          ...(tags.length === 0 ? {} : { tags: [...tags] }),
-          anchor: buildAnchor({
-            asset: pdf.byteHash,
-            page: made.page,
-            rects: made.rects,
-            ...(made.quote === undefined ? {} : { quote: made.quote }),
-          }) as never,
-        });
-        closePopover();
-        await reload();
-        tagSuggestions.reload();
-      } catch (problem) {
-        setFailure(messageOf(problem));
-      } finally {
-        setBusy(false);
-      }
-    },
-    [bridge, pdf, where, reload, closePopover, color, tagSuggestions],
+    [finding, passage, cited.shown, findMatchesOf],
   );
 
-  const onPending = useCallback(
-    (made: Pending) => {
-      setEditing(undefined);
-      setFailure(undefined);
-      window.getSelection()?.removeAllRanges();
-      if (tool === "highlight") void create(made, "highlight", "");
-      else setPending(made);
-    },
-    [tool, create],
+  // ---- the notes ----
+  const passages = useMemo(() => passagesOf(items, placements), [items, placements]);
+  // One mark on one passage: what the agent noted there too is read in the same card.
+  const marks = useMemo(
+    () =>
+      byPage(
+        passages.map(({ item }) => item).filter(({ current }) => current),
+        ({ anchor }) => anchor.page,
+      ),
+    [passages],
   );
+  const openPassage =
+    openId === undefined
+      ? undefined
+      : passages.find(({ item, also }) => [item.id, also?.id].includes(openId));
+  const annotationsOf = useCallback((number: number) => marks.get(number) ?? [], [marks]);
+  const objectsOf = useCallback((number: number) => objects.get(number) ?? [], [objects]);
+  const notes = useRequest("notes.list", {});
+  useEvent("annotations.changed", notes.reload);
+  useEvent("project.changed", notes.reload);
+  const known = useMemo(
+    () => new Map(notes.data?.notes.map((note) => [note.path, note])),
+    [notes.data],
+  );
+  const noteOf = (item: Annotation) => known.get(item.notePath);
 
-  const save = async (text: string, chosen: AnnotationColor, tags: readonly string[]) => {
+  /** Runs one change, says why it could not be done, and reads the notes again. */
+  const attempt = async (run: () => Promise<unknown>): Promise<boolean> => {
     setBusy(true);
     setFailure(undefined);
     try {
-      if (pending !== undefined) {
-        await create(pending, text.trim() === "" ? "highlight" : "note", text, chosen, tags);
-        return;
-      }
-      const item = items.find((entry) => entry.id === editing?.id);
-      if (item === undefined) return;
-      await bridge.request("annotations.update", {
-        id: item.id,
-        text,
-        color: chosen,
-        tags: [...tags],
-        ...(text.trim() !== "" && item.kind === "highlight" ? { kind: "note" as const } : {}),
-      });
-      // Saved: back to the read-only card of the note.
-      setEditing(undefined);
-      setFailure(undefined);
-      setViewing({ id: item.id });
+      await run();
       await reload();
-      tagSuggestions.reload();
+      return true;
     } catch (problem) {
       setFailure(messageOf(problem));
+      return false;
     } finally {
       setBusy(false);
     }
   };
-
-  const remove = useCallback(
-    async (item: Annotation) => {
-      try {
-        await bridge.request("annotations.delete", { id: item.id });
-        if (editing?.id === item.id || viewing?.id === item.id) closePopover();
-        await reload();
-      } catch (problem) {
-        setFailure(messageOf(problem));
-      }
-    },
-    [bridge, editing, viewing, closePopover, reload],
-  );
-
-  const open = useCallback(
-    (item: Annotation) => {
-      const placed = placements.get(item.id);
-      const at =
-        placed !== undefined && placed.state !== "unresolved" ? placed.page : item.anchor.page;
-      goTo(at);
-      if (!item.current) return;
-      setPending(undefined);
-      setFailure(undefined);
-      setEditing(undefined);
-      setViewing({ id: item.id });
-    },
-    [placements, goTo],
-  );
-
-  // ---- popover position ----
-  const subject = useMemo(() => {
-    if (pending !== undefined)
-      return {
-        mode: "edit" as const,
-        page: pending.page,
-        rects: pending.rects,
-        words: pending.words,
-        text: "",
-        item: undefined,
-      };
-    const item = items.find((entry) => entry.id === (editing ?? viewing)?.id);
-    if (item !== undefined)
-      return {
-        mode: editing === undefined ? ("view" as const) : ("edit" as const),
-        page: item.anchor.page,
-        rects: item.anchor.rects as unknown as Pending["rects"],
-        words: quoteOf(item.anchor as never)?.exact ?? "",
-        text: item.text,
-        item,
-      };
-    return undefined;
-  }, [pending, editing, viewing, items]);
-  const popoverBox = useMemo(() => {
-    if (subject === undefined) return undefined;
-    const last = subject.rects.at(-1);
-    if (last === undefined) return undefined;
-    const x = last[0] * zoom;
-    const width = sizeOf(subject.page).width * zoom;
-    const left = Math.max(-48, Math.min(x - 24, width - POPOVER_WIDTH + 48));
-    return {
-      style: { left, top: (last[1] + last[3]) * zoom + 10 } satisfies CSSProperties,
-      arrow: Math.max(12, Math.min(x - left, POPOVER_WIDTH - 24)),
-    };
-  }, [subject, zoom, sizeOf]);
-
-  // ---- menus ----
-  /** Starts an agent session about the passage and shows it in the dock's Agent tab. */
-  const explain = async (made: Pending) => {
-    try {
-      const { sessionId } = await bridge.request("agent.session.create", { kind: "research" });
-      setAgentSession(sessionId);
-      setDockTab("agent");
-      togglePanel("dock", false);
-      await bridge.request("agent.prompt", {
-        sessionId,
-        text: `Explain this passage from "${title}", page ${made.page}. Say what it claims, what it rests on, and anything in it that needs checking.\n\n> ${made.words.replace(/\n+/g, " ")}`,
-      });
-    } catch (failure) {
-      setFailure(messageOf(failure));
+  const anchorOf = (made: Pending) =>
+    buildAnchor({
+      asset: pdf?.byteHash ?? "",
+      page: made.page,
+      rects: made.rects,
+      ...(made.quote === undefined ? {} : { quote: made.quote }),
+    }) as never;
+  const create = async (
+    made: Pending,
+    note: { text: string; color?: AnnotationColor; tags?: readonly string[] },
+  ) => {
+    if (where === undefined) return;
+    await bridge.request("references.create", {
+      from: "pdf",
+      ...where,
+      // A form left without words is a highlight; a note on the whole source has nothing to highlight.
+      kind: note.text.trim() === "" && made.rects.length > 0 ? "highlight" : "note",
+      text: note.text,
+      ...(note.color === undefined ? {} : { color: note.color }),
+      ...(note.tags === undefined || note.tags.length === 0 ? {} : { tags: [...note.tags] }),
+      anchor: anchorOf(made),
+    });
+  };
+  const unselect = () => {
+    window.getSelection()?.removeAllRanges();
+    setSelected(undefined);
+  };
+  const highlight = async (made: Pending) => {
+    unselect();
+    closeCard();
+    await attempt(() => create(made, { text: "", color }));
+  };
+  const noteOn = (made: Pending) => {
+    unselect();
+    closeCard();
+    setCard({ kind: "new", made });
+  };
+  const save = async (fields: NoteFields) => {
+    if (card === undefined || card.kind === "read") return;
+    const chosen = fields.color ?? color;
+    const tags = labelsOf(fields);
+    if (card.kind === "new") {
+      if (await attempt(() => create(card.made, { text: fields.text, color: chosen, tags })))
+        closeCard();
+      return;
     }
+    const item = items.find(({ id }) => id === card.id);
+    if (item === undefined) return;
+    const saved = await attempt(() =>
+      bridge.request("annotations.update", {
+        id: item.id,
+        text: fields.text,
+        tags,
+        ...(fields.color === undefined ? {} : { color: fields.color }),
+        ...(fields.text.trim() !== "" && item.kind === "highlight" ? { kind: "note" } : {}),
+      }),
+    );
+    if (saved) reopen(item);
   };
-  const copy = (text: string) => void navigator.clipboard?.writeText(text).catch(() => undefined);
-  const selectionRows = (made: Pending | undefined): MenuItem[] => {
-    const words = made?.words ?? window.getSelection()?.toString() ?? "";
-    return [
-      {
-        label: "Copy",
-        hint: "Ctrl+C",
-        ...(words === "" ? {} : { run: () => copy(words) }),
-        reason: "select a passage first",
-      },
-      {
-        label: "Copy with locator",
-        hint: "Ctrl+Shift+C",
-        ...(words === "" ? {} : { run: () => copy(`${words}\n(page ${made?.page ?? page})`) }),
-        reason: "select a passage first",
-      },
-      {
-        label: "Highlight",
-        hint: "H",
-        before: true,
-        ...(made === undefined ? {} : { run: () => void create(made, "highlight", "") }),
-        reason: "select a passage first",
-      },
-      {
-        label: "Add note",
-        hint: "N",
-        ...(made === undefined ? {} : { run: () => setPending(made) }),
-        reason: "select a passage first",
-      },
-      { label: "Use as evidence for…", reason: "claims are not built (ADR-0033)" },
-      {
-        label: "Ask the agent",
-        icon: "sparkle",
-        before: true,
-        up: true,
-        children: [
-          {
-            label: "Explain",
-            ...(made === undefined || agentStatus.data?.available !== true
-              ? {}
-              : { run: () => void explain(made) }),
-            reason:
-              made === undefined
-                ? "select a passage first"
-                : (agentStatus.data?.reason ?? "the agent is not available"),
-          },
-          { label: "Check against claim", reason: "claims are not built (ADR-0033)" },
-        ],
-      },
-    ];
+  /** Back to the card of a note after its form; one without a place on this file has none. */
+  const reopen = (item: Annotation) =>
+    setCard(hasPlace(item) ? { kind: "read", id: item.id } : undefined);
+  const open = (item: Annotation) => {
+    const placed = placements.get(item.id);
+    setFailure(undefined);
+    setOpenId(item.id);
+    setCard(hasPlace(item) ? { kind: "read", id: item.id } : undefined);
+    if (!isWhole(item) && placed?.state !== "unresolved")
+      goTo(placed === undefined ? item.anchor.page : placed.page);
   };
-  const noteRows = (item: Annotation): MenuItem[] => [
-    { label: "Open", hint: "Enter", run: () => open(item) },
-    { label: "Open in map", reason: "notes on PDFs are not on a map yet" },
+  const edit = (item: Annotation) => {
+    setFailure(undefined);
+    setOpenId(item.id);
+    if (hasPlace(item)) goTo(item.anchor.page);
+    setCard({ kind: "edit", id: item.id });
+  };
+
+  const actions = useNoteActions(closeCard);
+  const subjectOf = (item: Annotation): NoteSubject => {
+    const note = noteOf(item);
+    const words = item.text.trim() || quoteIn(item) || placeName(item);
+    return {
+      path: item.notePath,
+      title: note?.title || excerpt(words, 60),
+      uses: note?.uses ?? 0,
+      map: note?.map,
+      remove: async () => {
+        await bridge.request("annotations.delete", { id: item.id });
+        await reload();
+      },
+    };
+  };
+  const noteRows = (item: Annotation): readonly MenuRow[] => [
+    { label: t`Edit…`, icon: "pencil", run: () => edit(item) },
     {
-      label: "Copy link […]",
-      before: true,
-      reason: "notes made in the reader have no link target yet",
+      label: t`Colour`,
+      icon: "highlighter",
+      sub: colourRows(
+        colourNames,
+        item.color ?? DEFAULT_ANNOTATION_COLOR,
+        (next) =>
+          void attempt(() => bridge.request("annotations.update", { id: item.id, color: next })),
+      ),
     },
-    {
-      label: "Copy with locator",
-      run: () => copy(`${item.text}\n(${locatorText(item.anchor as never)})`),
-    },
-    { label: "Show backlinks", before: true, reason: "backlinks are not built" },
-    { label: "Turn into draft claim…", reason: "claims are not built (ADR-0033)" },
-    {
-      label: "Ask the agent",
-      icon: "sparkle",
-      popup: true,
-      before: true,
-      reason: "the reader has no agent session",
-    },
-    { label: "Delete note…", hint: "Del", before: true, run: () => void remove(item) },
+    ...actions.rows(subjectOf(item), { inReader: true }),
   ];
 
-  // ---- keyboard ----
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `stepZoom` only calls `setZoom` with a function, so a stale closure is harmless; the listener re-binds with the PDF.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const typing =
-        event.target instanceof HTMLElement &&
-        /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
-        event.preventDefault();
-        setFindOpen(true);
-      } else if (
-        (event.ctrlKey || event.metaKey) &&
-        !event.altKey &&
-        (event.key === "+" || event.key === "=")
-      ) {
-        event.preventDefault();
-        stepZoom(1);
-      } else if (
-        (event.ctrlKey || event.metaKey) &&
-        !event.altKey &&
-        (event.key === "-" || event.key === "_")
-      ) {
-        event.preventDefault();
-        stepZoom(-1);
-      } else if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === "0") {
-        event.preventDefault();
-        setZoom(1);
-      } else if (
-        !typing &&
-        pdf !== undefined &&
-        (event.key === "PageDown" || event.key === "PageUp")
-      ) {
-        event.preventDefault();
-        goTo(
-          Math.min(pdf.pages, Math.max(1, pageNow.current + (event.key === "PageDown" ? 1 : -1))),
-        );
-      } else if (event.key === "Escape") {
-        setTool("hand");
-      } else if (
-        !typing &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        event.key.toLowerCase() === "h"
-      ) {
+  // ---- the places of a file that was replaced ----
+  const putAt = async (item: Annotation, at: number) => {
+    const anchor = pdf === undefined ? undefined : await placeAgain(pdf, item, at);
+    if (anchor === undefined) return false;
+    await bridge.request("annotations.update", { id: item.id, anchor: anchor as never });
+    return true;
+  };
+  const lookAgain = () =>
+    attempt(async () => {
+      let placed = 0;
+      for (const item of items) {
+        const place = placements.get(item.id);
+        if (place?.state === "moved" && (await putAt(item, place.page))) placed += 1;
+      }
+      setFound(placed);
+    });
+  const keepHere = (item: Annotation, at: number) =>
+    attempt(async () => {
+      if (!(await putAt(item, at))) throw new Error(t`Choose the passage: it could not be placed.`);
+    });
+  const moveTo = async (item: Annotation, made: Pending) => {
+    unselect();
+    setMoving(undefined);
+    setTool("hand");
+    if (
+      await attempt(() =>
+        bridge.request("annotations.update", { id: item.id, anchor: anchorOf(made) }),
+      )
+    )
+      setOpenId(item.id);
+  };
+
+  // ---- the agent ----
+  const named =
+    target === undefined ? "" : "ref" in target ? `the reference ${target.ref}` : target.path;
+  // What the agent is told is for it, not for the person: it is not translated.
+  const onPage: AgentContext = {
+    shown: t`${title} · p. ${shown}`,
+    told: `About ${named}, "${title}", page ${shown} of its PDF:`,
+  };
+  const askAgent = (made?: Pending, text?: string) => {
+    if (made === undefined) setAbout(undefined);
+    else {
+      const words = made.words.replace(/\s+/g, " ").trim();
+      setAbout({
+        icon: words === "" ? "square-dashed" : "quote",
+        shown: words === "" ? t`Marked area on p. ${made.page}` : excerpt(words, 160),
+        told:
+          words === ""
+            ? `About the area ${made.rects[0]?.map(Math.round).join(", ")} (points from the top left) of page ${made.page} of the PDF of ${named}, "${title}":`
+            : `About this passage of page ${made.page} of the PDF of ${named}, "${title}":\n\n> ${words}`,
+      });
+    }
+    setSelected(undefined);
+    setDockTab("agent");
+    togglePanel("dock", false);
+    setAsk(text === undefined ? {} : { text });
+  };
+
+  // ---- menus ----
+  const copyRows = (made: Pending): readonly MenuRow[] => [
+    { label: t`Copy`, icon: "copy", keys: "Ctrl+C", run: () => void copyText(made.words) },
+    {
+      label: t`Copy with citation`,
+      icon: "quote",
+      run: () => void copyText(`“${made.words}” (${title}, p. ${made.page})`),
+    },
+  ];
+  const selectionMore = (made: Pending): readonly MenuRow[] => [
+    ...copyRows(made),
+    "-",
+    {
+      label: t`Explain this passage`,
+      icon: "sparkle",
+      agent: true,
+      ...(agent.data?.available === false
+        ? { reason: agent.data.reason ?? t`The agent is not available` }
+        : {
+            run: () =>
+              askAgent(
+                made,
+                t`Explain this passage: what it claims, what it rests on, and anything in it that needs checking.`,
+              ),
+          }),
+    },
+  ];
+  const markRows = (made: Pending, labels: { highlight: string; note: string }) =>
+    [
+      { label: labels.highlight, icon: "highlighter", run: () => void highlight(made) },
+      { label: labels.note, icon: "sticky-note", run: () => noteOn(made) },
+      { label: t`Ask the agent`, icon: "sparkle", agent: true, run: () => askAgent(made) },
+    ] satisfies MenuRow[];
+  const objectLabels = { highlight: t`Highlight it`, note: t`Note on it…` };
+  const pageRows = (): readonly MenuRow[] => [
+    {
+      label: t`Previous page`,
+      icon: "chevron-left",
+      keys: t`PgUp`,
+      run: () => turnTo(shown - 1),
+    },
+    { label: t`Next page`, icon: "chevron-right", keys: t`PgDn`, run: () => turnTo(shown + 1) },
+    "-",
+    { label: t`Mark an area`, icon: "square-dashed", run: () => setTool("area") },
+    "-",
+    {
+      label: t`Show the document’s own colours`,
+      checked: getAppearance().pdfPages === "original",
+      stays: true,
+      run: () =>
+        changeAppearance({
+          pdfPages: getAppearance().pdfPages === "original" ? "theme" : "original",
+        }),
+    },
+  ];
+  const zoomRows = (): readonly MenuRow[] => [
+    { label: t`Zoom in`, icon: "zoom-in", keys: "Ctrl +", run: () => stepZoom(1) },
+    { label: t`Zoom out`, icon: "zoom-out", keys: "Ctrl −", run: () => stepZoom(-1) },
+    "-",
+    { label: t`Fit width`, icon: "maximize", run: () => fit("width") },
+    { label: t`Fit page`, icon: "file", keys: "Ctrl 0", run: () => fit("page") },
+  ];
+
+  const pageActions: PageActions = {
+    onPending(made) {
+      if (moving !== undefined) return void moveTo(moving, made);
+      if (tool === "highlight") void highlight(made);
+      else noteOn(made);
+    },
+    onSelected(made) {
+      if (made !== undefined && moving !== undefined) return void moveTo(moving, made);
+      if (made !== undefined) closeCard();
+      setSelected(made);
+    },
+    onArea(made, x, y) {
+      if (moving !== undefined) return void moveTo(moving, made);
+      closeCard();
+      setBox(made);
+      setMenu({
+        label: t`Marked area`,
+        at: { x, y },
+        rows: [
+          ...markRows(made, objectLabels).map((row) => ({
+            ...row,
+            run: () => {
+              setBox(undefined);
+              row.run();
+            },
+          })),
+          "-",
+          { label: t`Remove the box`, icon: "x", run: () => setBox(undefined) },
+        ],
+      });
+    },
+    onMenu({ x, y, made, annotation, object }) {
+      const passage = made ?? selected;
+      const rows =
+        passage !== undefined
+          ? [
+              ...markRows(passage, { highlight: t`Highlight`, note: t`Note…` }),
+              "-" as const,
+              ...copyRows(passage),
+            ]
+          : annotation !== undefined
+            ? noteRows(annotation)
+            : object !== undefined
+              ? markRows(object, objectLabels)
+              : pageRows();
+      setMenu({ label: t`Page`, at: { x, y }, rows });
+    },
+    onOpenAnnotation(id) {
+      const item = items.find((entry) => entry.id === id);
+      if (item !== undefined) open(item);
+    },
+  };
+
+  // ---- the keyboard ----
+  const onKey = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || document.querySelector('[aria-modal="true"]') !== null) return;
+    const on = event.target instanceof HTMLElement ? event.target : undefined;
+    const typing = on !== undefined && /^(INPUT|TEXTAREA|SELECT)$/.test(on.tagName);
+    const command = (event.ctrlKey || event.metaKey) && !event.altKey;
+    if (command) {
+      const pressed = event.key.toLowerCase();
+      if (pressed === "f") openFind();
+      else if (pressed === "+" || pressed === "=") stepZoom(1);
+      else if (pressed === "-" || pressed === "_") stepZoom(-1);
+      else if (pressed === "0") fit("page");
+      else return;
+      return event.preventDefault();
+    }
+    if (event.key === "Escape") {
+      if (card !== undefined) {
+        const back = openPassage?.item.id;
+        closeCard();
+        if (back !== undefined)
+          gutter.current
+            ?.querySelector<HTMLElement>(`mark[data-note="${back}"][tabindex]`)
+            ?.focus();
+      } else if (selected !== undefined) unselect();
+      else if (finding) closeFind();
+      else {
+        setBox(undefined);
+        setMoving(undefined);
         setTool("hand");
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pdf, goTo]);
-
-  // Ctrl+wheel (and a trackpad pinch, which arrives as a Ctrl+wheel) zooms the page instead of the window.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `clampZoom` is a pure function; the listener re-binds when another PDF mounts the gutter.
-  useEffect(() => {
-    const box = gutter.current;
-    if (box === null) return;
-    const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      return;
+    }
+    if (typing || event.altKey) return;
+    if (event.key === "PageDown" || event.key === "PageUp") {
       event.preventDefault();
-      setZoom((now) => clampZoom(now * Math.exp(-event.deltaY * 0.002)));
-    };
-    box.addEventListener("wheel", onWheel, { passive: false });
-    return () => box.removeEventListener("wheel", onWheel);
-  }, [pdf]);
-
-  const clampZoom = (value: number) => Math.max(0.25, Math.min(4, Math.round(value * 100) / 100));
-  const stepZoom = (direction: 1 | -1) =>
-    setZoom((now) => {
-      const index = ZOOMS.findIndex((candidate) => candidate >= now - 0.001);
-      const next =
-        direction > 0
-          ? ZOOMS.find((candidate) => candidate > now + 0.001)
-          : ZOOMS[Math.max(0, (index < 0 ? ZOOMS.length : index) - 1)];
-      return next ?? now;
-    });
-
-  const fit = () => {
-    const box = gutter.current;
-    if (box === null) return;
-    const { width, height } = sizeOf(page);
-    const next = Math.min((box.clientWidth - 32) / width, (box.clientHeight - 32) / height);
-    setZoom(Math.max(0.25, Math.min(4, Math.round(next * 100) / 100)));
+      turnTo(shown + (event.key === "PageDown" ? 1 : -1));
+    } else if (event.key.toLowerCase() === "h") setTool("hand");
   };
-  // The page shown stays inside the file when a different one is opened.
-  const lastPage = pdf?.pages ?? 1;
-  const shown = Math.min(Math.max(1, page), lastPage);
+  const keys = useRef(onKey);
+  keys.current = onKey;
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => keys.current(event);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
 
-  // ---- tabs and status ----
-  const title = shortName(source.data?.metadata, {
-    title: pdf?.title,
-    name: pdf?.name ?? (target !== undefined && "path" in target ? target.path : undefined),
-  });
-
-  const body = (() => {
-    if (opening.state === "loading")
-      return (
-        <p className="empty" role="status">
-          Opening the PDF…
-        </p>
+  // ---- what stands beside a passage ----
+  const cardItem =
+    card === undefined || card.kind === "new"
+      ? undefined
+      : items.find((item) => item.id === card.id);
+  const cardPage =
+    card === undefined
+      ? undefined
+      : card.kind === "new"
+        ? card.made.page
+        : cardItem !== undefined && hasPlace(cardItem)
+          ? cardItem.anchor.page
+          : shown;
+  const underOf = (number: number, rects: Pending["rects"]): Under => {
+    const [x, y, , height] = rects.at(-1) ?? TOP_OF_PAGE[0] ?? [0, 0, 0, 0];
+    return {
+      left: x * zoom,
+      bottom: (y + height) * zoom,
+      width: sizeOf(number).width * zoom,
+    };
+  };
+  const overlay = (number: number) => {
+    if (card !== undefined && number === cardPage) {
+      if (card.kind === "new")
+        return (
+          <NoteEditor
+            key="new"
+            isNew
+            initial={{ title: "", text: "", tags: [], color }}
+            under={underOf(number, card.made.rects)}
+            place={t`p. ${number}`}
+            suggestions={suggestions}
+            busy={busy}
+            error={failure}
+            onSave={(fields) => void save(fields)}
+            onClose={closeCard}
+          />
+        );
+      if (cardItem === undefined) return null;
+      const rects = hasPlace(cardItem)
+        ? (cardItem.anchor.rects as unknown as Pending["rects"])
+        : TOP_OF_PAGE;
+      const shared = { under: underOf(number, rects), place: placeName(cardItem), suggestions };
+      return card.kind === "read" ? (
+        <NoteCard
+          key={`read ${cardItem.id}`}
+          {...shared}
+          item={cardItem}
+          also={cardItem.id === openPassage?.item.id ? openPassage.also : undefined}
+          uses={noteOf(cardItem)?.uses ?? 0}
+          error={failure}
+          rows={() => noteRows(cardItem).slice(1)}
+          onEdit={() => edit(cardItem)}
+          onClose={closeCard}
+        />
+      ) : (
+        <NoteEditor
+          key={`edit ${cardItem.id}`}
+          {...shared}
+          isNew={cardItem.text.trim() === ""}
+          initial={{
+            title: "",
+            text: cardItem.text,
+            tags: tagsOf(cardItem.tags ?? [], suggestions),
+            ...(isWhole(cardItem) ? {} : { color: cardItem.color ?? DEFAULT_ANNOTATION_COLOR }),
+          }}
+          busy={busy}
+          error={failure}
+          onSave={(fields) => void save(fields)}
+          onClose={() => {
+            setFailure(undefined);
+            reopen(cardItem);
+          }}
+        />
       );
-    if (opening.state === "failed")
+    }
+    if (card === undefined && selected?.page === number)
       return (
-        <p className="notice is-error" role="alert">
-          {opening.message}
-        </p>
+        <SelectionBar
+          under={underOf(number, selected.rects)}
+          rows={() => selectionMore(selected)}
+          onHighlight={() => void highlight(selected)}
+          onNote={() => noteOn(selected)}
+          onAsk={() => askAgent(selected)}
+        />
       );
-    return (
-      <ReaderPages
-        doc={opening.pdf.doc}
-        pages={opening.pdf.pages}
-        name={title}
-        zoom={zoom}
-        tool={tool}
-        scroller={gutter}
-        sizeOf={sizeOf}
-        jump={jump}
-        annotationsOf={annotationsOf}
-        objectsOf={objectsOf}
-        matchesOf={matchesOf}
-        activeId={(editing ?? viewing)?.id}
-        pending={pending}
-        onPage={setPage}
-        onSize={onSize}
-        onMenu={(made, x, y) => {
-          const chosen = made ?? pending;
-          setMenu({ x, y, of: "selection", ...(chosen === undefined ? {} : { made: chosen }) });
-        }}
-        onPending={(made) => {
-          onPending(made);
-        }}
-        onOpenAnnotation={(id) => {
-          const item = items.find((entry) => entry.id === id);
-          if (item !== undefined) open(item);
-        }}
-        overlay={(number) =>
-          subject !== undefined && subject.page === number && popoverBox !== undefined ? (
-            subject.mode === "view" && subject.item !== undefined ? (
-              <NoteCard
-                key={`card-${subject.item.id}`}
-                item={subject.item}
-                suggestions={suggestions}
-                words={subject.words}
-                style={popoverBox.style}
-                arrow={popoverBox.arrow}
-                busy={busy}
-                error={failure}
-                onEdit={() => {
-                  setFailure(undefined);
-                  setEditing(viewing);
-                  setViewing(undefined);
-                }}
-                onColor={(next) => {
-                  const shown = subject.item;
-                  if (shown === undefined) return;
-                  setFailure(undefined);
-                  void bridge
-                    .request("annotations.update", { id: shown.id, color: next })
-                    .then(() => reload())
-                    .catch((problem: unknown) => setFailure(messageOf(problem)));
-                }}
-                onDelete={() => subject.item !== undefined && void remove(subject.item)}
-                onClose={closePopover}
-              />
-            ) : (
-              <SelectionPopover
-                // A different passage is a new form.
-                key={subject.item?.id ?? "pending"}
-                page={number}
-                words={subject.words}
-                initial={subject.text}
-                color={
-                  subject.item === undefined
-                    ? color
-                    : (subject.item.color ?? DEFAULT_ANNOTATION_COLOR)
-                }
-                notePath={subject.item?.notePath}
-                initialTags={subject.item?.tags ?? []}
-                suggestions={suggestions}
-                style={popoverBox.style}
-                arrow={popoverBox.arrow}
-                busy={busy}
-                error={failure}
-                onSave={(text, chosen, tags) => void save(text, chosen, tags)}
-                // Cancel in the editor of an existing note returns to its card; a new passage just closes.
-                onClose={() => {
-                  const back = editing;
-                  closePopover();
-                  if (back !== undefined) setViewing(back);
-                }}
-              />
-            )
-          ) : null
-        }
-      />
-    );
-  })();
+    return null;
+  };
 
+  const subject = moving && subjectOf(moving).title;
   return (
     <>
-      <main className="main literature-main" aria-label="Reader">
+      <main className="main literature-main" aria-label={t`Reader`}>
         {views}
+        <h1 className="sr-only">{title}</h1>
         <ReaderToolbar
           page={shown}
           pages={lastPage}
           zoom={zoom}
           tool={tool}
           color={color}
-          find={{
-            open: findOpen,
-            query,
-            status: findStatus,
-            onQuery: setQuery,
-            onStep: (direction) =>
-              hits.length > 0 &&
-              setCurrentHit((now) => (now + direction + hits.length) % hits.length),
-            onClose: () => {
-              setFindOpen(false);
-              setQuery("");
-            },
-          }}
+          scan={scan}
+          findOpen={finding}
+          findButton={findButton}
+          zoomRows={zoomRows}
+          moreRows={pageRows}
           onPage={goTo}
-          onZoom={setZoom}
-          onFit={fit}
-          onTool={setTool}
+          onTool={(next) => {
+            setSelected(undefined);
+            setBox(undefined);
+            setTool(next);
+          }}
           onColor={setColor}
-          onFind={() => setFindOpen((now) => !now)}
+          onFind={() => (finding ? closeFind() : openFind())}
         />
-        <div className="pdf-gutter" ref={gutter}>
-          {listError !== undefined && (
+        {find.asked !== undefined && (
+          <FindBar
+            query={find.query}
+            status={findStatus}
+            asked={find.asked}
+            onQuery={find.setQuery}
+            onStep={find.step}
+            onClose={closeFind}
+          />
+        )}
+        <div id="rd-notice">
+          {moving !== undefined ? (
+            <ReaderNotice
+              action={t`Cancel`}
+              onAct={() => {
+                setMoving(undefined);
+                setTool("hand");
+              }}
+            >
+              {t`Select the new passage for “${subject}”.`}
+            </ReaderNotice>
+          ) : scan ? (
+            <ReaderNotice action={t`Mark an area`} onAct={() => setTool("area")}>
+              {t`This PDF is a scan, so its text cannot be selected or searched. You can still mark an area and note it.`}
+            </ReaderNotice>
+          ) : (
+            <ReplacedNotice
+              placements={placements}
+              found={found}
+              busy={busy}
+              onLook={() => void lookAgain()}
+              onDone={() => setFound(undefined)}
+            />
+          )}
+          {/* What went wrong is said in the card when one is open. */}
+          {card === undefined && (failure ?? listError) !== undefined && (
             <p className="notice is-error" role="alert">
-              {listError}
+              <Icon name="alert" />
+              {failure ?? listError}
             </p>
           )}
-          {body}
+        </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region */}
+        <div
+          className="pdf-gutter"
+          id="rd-gutter"
+          ref={gutter}
+          role="region"
+          aria-label={t`Pages`}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
+          tabIndex={0}
+          onPointerDown={(event) => {
+            const on = event.target as Element;
+            if (on.closest(".rd-slot") !== null) dismissCited();
+            // A press outside the card closes it; a mark that is pressed opens its own.
+            if (card?.kind === "read" && on.closest(".rd-pop, .rd-marks") === null) closeCard();
+          }}
+        >
+          {opening.state === "loading" ? (
+            <p className="empty" role="status">
+              {t`Opening the PDF…`}
+            </p>
+          ) : opening.state === "failed" ? (
+            <p className="notice is-error" role="alert">
+              {opening.message}
+            </p>
+          ) : (
+            <ReaderPages
+              doc={opening.pdf.doc}
+              pages={opening.pdf.pages}
+              name={title}
+              zoom={zoom}
+              tool={tool}
+              scroller={gutter}
+              sizeOf={sizeOf}
+              jump={jump}
+              annotationsOf={annotationsOf}
+              objectsOf={objectsOf}
+              matchesOf={matchesOf}
+              activeId={openPassage?.item.id}
+              pending={card?.kind === "new" ? card.made : undefined}
+              actions={pageActions}
+              box={box}
+              withText={withText > 0 || opening.pdf.pages > SCAN_ALL_UP_TO}
+              onPage={setPage}
+              onSize={onSize}
+              overlay={overlay}
+            />
+          )}
         </div>
       </main>
       <ReaderDock
         tab={dockTab}
         onTab={setDockTab}
-        sessionId={agentSession}
-        reference={<ReaderReference target={target} pdf={pdf} />}
-        annotations={
-          <ReaderAnnotations
-            pdf={pdf}
-            label={title}
-            page={shown}
-            annotations={items}
+        about={about ?? onPage}
+        ask={ask}
+        details={<ReaderReference target={target} pdf={pdf} name={title} ask={() => askAgent()} />}
+        notes={
+          <ReaderNotes
+            outline={
+              <ReaderOutline pdf={pdf} label={title} page={shown} objects={objects} onGo={goTo} />
+            }
+            passages={passages}
             placements={placements}
-            editingId={editing?.id}
-            openId={viewing?.id}
-            onGo={goTo}
+            openId={openId}
             onOpen={open}
-            onMenu={(annotation, x, y) => setMenu({ x, y, of: "note", annotation })}
-            onDelete={(annotation) => void remove(annotation)}
+            onMenu={(item, { opener, ...at }) =>
+              setMenu({
+                label: t`Note`,
+                rows: noteRows(item),
+                at: {
+                  ...at,
+                  ...(opener === undefined
+                    ? {}
+                    : { opener, anchor: opener.getBoundingClientRect() }),
+                },
+              })
+            }
+            onDelete={(item) => actions.remove(subjectOf(item))}
+            onChoose={(item) => {
+              closeCard();
+              setMoving(item);
+              setTool(scan ? "area" : "select");
+            }}
+            onKeep={(item, at) => void keepHere(item, at)}
+            onNew={() => setWhole(true)}
           />
         }
       />
+      {whole && (
+        <MakeNoteDialog
+          heading={t`Note on ${title}`}
+          save={async ({ text }, tags) => {
+            await create({ page: 1, rects: [], words: "" }, { text, tags });
+            await reload();
+          }}
+          onClose={() => setWhole(false)}
+        />
+      )}
+      {actions.dialog}
       {menu !== undefined && (
-        <ContextMenu
-          label={menu.of === "selection" ? "PDF selection" : "Note"}
-          x={menu.x}
-          y={menu.y}
-          items={menu.of === "selection" ? selectionRows(menu.made) : noteRows(menu.annotation)}
-          onClose={() => setMenu(undefined)}
+        <Menu
+          label={menu.label}
+          rows={menu.rows}
+          at={menu.at}
+          onClose={(refocus) => {
+            setMenu(undefined);
+            if (refocus) menu.at.opener?.focus();
+          }}
         />
       )}
     </>
   );
 }
+
+/** The note is on a passage of the file that is open: it has a mark, and its card stands under it. */
+const hasPlace = (item: Annotation) => item.current && item.anchor.rects.length > 0;

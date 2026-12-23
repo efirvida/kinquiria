@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   useEffect,
@@ -28,6 +29,12 @@ export type MenuRow =
       readonly checked?: boolean;
       /** Of `checked` rows: one of a group. */
       readonly radio?: boolean;
+      /** Of `radio` rows: the colour it chooses, a dot before its name; the one in use has the tick at the end. */
+      readonly dot?: string;
+      /** Of `checked` rows: it is drawn as a box, and the menu stays open when it is pressed. */
+      readonly stays?: boolean;
+      /** The row goes to another page. */
+      readonly href?: string;
       /** The agent's: its icon takes the agent's colour. */
       readonly agent?: boolean;
       readonly danger?: boolean;
@@ -84,7 +91,52 @@ function Row({
   onOpen?(): void;
   onRun(row: Item): void;
 }) {
-  const dead = row.run === undefined && row.sub === undefined;
+  const dead = row.run === undefined && row.sub === undefined && row.href === undefined;
+  // What a row that stays changed since the menu opened.
+  const [turned, setTurned] = useState(false);
+  const checked = turned ? row.checked === false : row.checked;
+  const shape = (
+    <>
+      {row.dot !== undefined ? (
+        <span
+          className="rd-dot"
+          style={
+            {
+              "--sw": `var(--hl-${row.dot})`,
+              "--sw-rule": `var(--hl-${row.dot}-rule)`,
+            } as CSSProperties
+          }
+        />
+      ) : row.stays ? (
+        <span className="box">
+          <Icon name="check" />
+        </span>
+      ) : (
+        row.checked !== undefined && (
+          <span className="fx-tick">{row.checked && <Icon name="check" />}</span>
+        )
+      )}
+      {row.icon && <Icon name={row.icon} className={row.agent ? "ico-agent" : ""} />}
+      <span className="grow">{row.strong ? <b>{row.label}</b> : row.label}</span>
+      {row.hint !== undefined && <span className="hint">{row.hint}</span>}
+      {row.keys !== undefined && <span className="hint">{row.keys}</span>}
+      {row.dot !== undefined && row.checked && <Icon name="check" className="fx-sub" />}
+      {row.sub && <Icon name="chevron-right" size="sm" className="fx-sub" />}
+    </>
+  );
+  if (row.href !== undefined)
+    return (
+      <a
+        className="menu-item"
+        role="menuitem"
+        tabIndex={-1}
+        href={row.href}
+        onPointerEnter={onOpen}
+        onClick={() => onRun(row)}
+      >
+        {shape}
+      </a>
+    );
   return (
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is one that has a checked state whenever the attribute is there
     <button
@@ -94,22 +146,18 @@ function Row({
         row.radio ? "menuitemradio" : row.checked !== undefined ? "menuitemcheckbox" : "menuitem"
       }
       tabIndex={-1}
-      aria-checked={row.checked}
+      aria-checked={checked}
       aria-haspopup={row.sub ? "menu" : undefined}
       aria-expanded={row.sub ? open === true : undefined}
       aria-disabled={dead || undefined}
       title={dead ? row.reason : undefined}
       onPointerEnter={onOpen}
-      onClick={() => onRun(row)}
+      onClick={() => {
+        if (row.stays) setTurned((now) => !now);
+        onRun(row);
+      }}
     >
-      {row.checked !== undefined && (
-        <span className="fx-tick">{row.checked && <Icon name="check" />}</span>
-      )}
-      {row.icon && <Icon name={row.icon} className={row.agent ? "ico-agent" : ""} />}
-      <span className="grow">{row.strong ? <b>{row.label}</b> : row.label}</span>
-      {row.hint !== undefined && <span className="hint">{row.hint}</span>}
-      {row.keys !== undefined && <span className="hint">{row.keys}</span>}
-      {row.sub && <Icon name="chevron-right" size="sm" className="fx-sub" />}
+      {shape}
     </button>
   );
 }
@@ -183,9 +231,10 @@ export function Menu({
   };
   const run = (row: Item) => {
     if (row.sub) return enter(row.label);
-    if (row.run === undefined) return;
+    if (row.stays) return row.run?.();
+    if (row.run === undefined && row.href === undefined) return;
     onClose(true);
-    row.run();
+    row.run?.();
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const focused = document.activeElement as HTMLElement | null;
@@ -226,7 +275,6 @@ export function Menu({
     >
       {keyed(rows).map(({ row, key }) =>
         row === "-" ? (
-          // biome-ignore lint/a11y/useFocusableInteractive: a separator between rows is not a control
           // biome-ignore lint/a11y/useSemanticElements: the mockup draws the separator as a div
           <div className="menu-sep" role="separator" key={key} />
         ) : row.sub ? (
@@ -236,7 +284,6 @@ export function Menu({
               <div className="menu fx-menu is-sub" role="menu" aria-label={row.label}>
                 {keyed(row.sub).map((child) =>
                   child.row === "-" ? (
-                    // biome-ignore lint/a11y/useFocusableInteractive: a separator between rows is not a control
                     // biome-ignore lint/a11y/useSemanticElements: the mockup draws the separator as a div
                     <div className="menu-sep" role="separator" key={child.key} />
                   ) : (
@@ -262,8 +309,10 @@ export function MenuButton({
   className,
   title,
   name,
+  id,
   children,
 }: {
+  id?: string;
   /** The name of the menu. */
   label: string;
   rows(): readonly MenuRow[];
@@ -281,6 +330,7 @@ export function MenuButton({
         ref={button}
         className={className}
         type="button"
+        id={id}
         aria-label={name}
         title={title}
         aria-haspopup="menu"

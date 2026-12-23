@@ -35,9 +35,21 @@ msgstr "«{name}» ya existe en {dir}/."
 msgid "“{name}” already exists in the project."
 msgstr "«{name}» ya existe en el proyecto."
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "“{title}” cannot be deleted while something rests on it. Remove it there first."
+msgstr "«{title}» no se puede eliminar mientras algo se apoye en ella. Quítala antes de ahí."
+
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "“{title}” is not used anywhere. This cannot be undone."
+msgstr "«{title}» no se usa en ningún sitio. Esto no se puede deshacer."
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "“{words}”: write <0>{fix}</0>"
 msgstr "“{words}”: escribe <0>{fix}</0>"
+
+#: src/renderer/views/reader/ReaderOutline.tsx
+msgid "(untitled)"
+msgstr "(sin título)"
 
 #. placeholder {0}: left.length
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -110,6 +122,11 @@ msgstr "{0, plural, one {# manuscrito} other {# manuscritos}}"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "{0, plural, one {# map} other {# maps}}"
 msgstr "{0, plural, one {# mapa} other {# mapas}}"
+
+#. placeholder {0}: found.more
+#: src/renderer/views/notes/NoteTags.tsx
+msgid "{0, plural, one {# more: keep typing to narrow them} other {# more: keep typing to narrow them}}"
+msgstr "{0, plural, one {# más: sigue escribiendo para acotar} other {# más: sigue escribiendo para acotar}}"
 
 #. placeholder {0}: counts.failed
 #: src/renderer/views/library/FolderImport.tsx
@@ -265,14 +282,15 @@ msgid "{0} not in any source"
 msgstr "{0} en ninguna fuente"
 
 #. placeholder {0}: clock(at)
+#. placeholder {0}: find.index + 1
 #. placeholder {0}: i18n.number(rows.total)
-#. placeholder {0}: row.counted
 #. placeholder {1}: clock(length)
+#. placeholder {1}: find.count
 #. placeholder {1}: i18n.number(whole.data.total)
-#. placeholder {1}: row.denominator
 #: src/renderer/viewers/media/MediaViewer.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "{0} of {1}"
 msgstr "{0} de {1}"
 
@@ -347,6 +365,10 @@ msgstr "de {a} a {b}"
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{added, plural, one {# entry added to this list.} other {# entries added to this list.}}"
 msgstr "{added, plural, one {# entrada añadida a esta lista.} other {# entradas añadidas a esta lista.}}"
+
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "{all, plural, one {The file of this source was replaced, and # note is not at its old place} other {The file of this source was replaced, and # notes are not at their old place}}"
+msgstr "{all, plural, one {Se reemplazó el archivo de esta fuente y # nota no está en su sitio anterior} other {Se reemplazó el archivo de esta fuente y # notas no están en su sitio anterior}}"
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "{answered} answered for DOI {shownDoi}. Every field it knows is marked From the record found; the ones you typed and the ones it does not know were left as they were."
@@ -455,6 +477,11 @@ msgstr "{count} de ortografía y gramática"
 msgid "{count} more lines."
 msgstr "{count} líneas más."
 
+#. placeholder {0}: outcomes.length
+#: src/renderer/views/notes/ClaimDetails.tsx
+msgid "{done} of {0} done"
+msgstr "{done} de {0} hechas"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{done} of {total}"
 msgstr "{done} de {total}"
@@ -466,6 +493,10 @@ msgstr "{ended}. Detalles de la ejecución"
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{entity}, {done} of 4 checks done"
 msgstr "{entity}, {done} de 4 comprobaciones hechas"
+
+#: src/renderer/views/notes/ClaimDetails.tsx
+msgid "{failed, plural, one {# failed} other {# failed}}"
+msgstr "{failed, plural, one {# fallida} other {# fallidas}}"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{file} changed outside the application. Choose a version first."
@@ -563,9 +594,17 @@ msgstr "{links, plural, one {# enlace} other {# enlaces}}"
 msgid "{LISTED} of {total} works. <0>See all in References</0>"
 msgstr "{LISTED} de {total} obras. <0>Ver todas en Referencias</0>"
 
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "{lost, plural, one {# note lost its place} other {# notes lost their place}}"
+msgstr "{lost, plural, one {# nota perdió su sitio} other {# notas perdieron su sitio}}"
+
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "{lost} It starts again by itself with the next run."
 msgstr "{lost} Arranca solo con la siguiente ejecución."
+
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "{lost} lost"
+msgstr "{lost} sin sitio"
 
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "{lost} Then all cells run from the first line."
@@ -594,6 +633,14 @@ msgstr "{minutes, plural, one {Compilado hace # minuto} other {Compilado hace # 
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "{more} more files are not listed."
 msgstr "Hay {more} archivos más que no se muestran."
+
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "{moved, plural, one {# note moved} other {# notes moved}}"
+msgstr "{moved, plural, one {# nota se movió} other {# notas se movieron}}"
+
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "{moved} moved"
+msgstr "{moved} movidas"
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{n, plural, one {# new result since the last visit} other {# new results since the last visit}}"
@@ -768,6 +815,14 @@ msgstr "{refuting} en contra. {done} de 4 comprobaciones hechas."
 msgid "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
 msgstr "{removed, plural, one {# fila repetida quitada} other {# filas repetidas quitadas}}"
 
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "{review, plural, one {# note needs review} other {# notes need review}}"
+msgstr "{review, plural, one {# nota necesita revisión} other {# notas necesitan revisión}}"
+
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "{review} to review"
+msgstr "{review} por revisar"
+
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/references.ts
 msgid "{rows, plural, one {# row} other {# rows}}"
@@ -801,6 +856,10 @@ msgstr "{taxonomyCount, plural, one {# tema} other {# temas}}"
 msgid "{thisYear} is not complete."
 msgstr "{thisYear} no está completo."
 
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "{title} · p. {shown}"
+msgstr "{title} · p. {shown}"
+
 #: src/renderer/ui/TitleBar.tsx
 msgid "{title}: only in the desktop application"
 msgstr "{title}: solo en la aplicación de escritorio"
@@ -828,6 +887,18 @@ msgstr "{total, plural, one {# obra} other {# obras}} de esta selección"
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "{total} in the application’s folder, shared by all your projects."
 msgstr "{total} en la carpeta de la aplicación, compartidos por todos tus proyectos."
+
+#: src/renderer/views/notes/ClaimDetails.tsx
+msgid "{unsure, plural, one {# inconclusive} other {# inconclusive}}"
+msgstr "{unsure, plural, one {# no concluyente} other {# no concluyentes}}"
+
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "{uses, plural, one {The link to it will follow the new title.} other {The # links to it will follow the new title.}}"
+msgstr "{uses, plural, one {El enlace a ella seguirá al título nuevo.} other {Los # enlaces a ella seguirán al título nuevo.}}"
+
+#: src/renderer/views/reader/NoteCard.tsx
+msgid "{uses, plural, one {used in # place} other {used in # places}}"
+msgstr "{uses, plural, one {se usa en # sitio} other {se usa en # sitios}}"
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "{venues} of {works} have one"
@@ -1027,6 +1098,10 @@ msgstr "Un archivo del proyecto"
 msgid "A file that another program opens is not seen here."
 msgstr "Aquí no se ven los archivos que abre otro programa."
 
+#: src/renderer/views/notes/NoteForm.tsx
+msgid "A file, or some of its lines"
+msgstr "Un archivo, o algunas de sus líneas"
+
 #: src/renderer/views/files/newEntry.ts
 msgid "A name cannot contain “.” or “..”."
 msgstr "Un nombre no puede llevar «.» ni «..»."
@@ -1067,6 +1142,14 @@ msgstr "Una sugerencia del agente para un texto anterior"
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "A surface needs one row for each pair of {x} and {y}. This table has {across} × {down} pairs and only {0} rows. Nothing is filled in."
 msgstr "Una superficie necesita una fila por cada par de {x} y {y}. Esta tabla tiene {across} × {down} pares y solo {0} filas. No se rellena nada."
+
+#: src/renderer/views/notes/NoteForm.tsx
+msgid "A web page"
+msgstr "Una página web"
+
+#: src/renderer/views/notes/NoteForm.tsx
+msgid "About"
+msgstr "Sobre"
 
 #. placeholder {0}: about.shown
 #: src/renderer/views/library/LibraryAgent.tsx
@@ -1178,6 +1261,10 @@ msgstr "Acciones de esta salida"
 msgid "Actions for this table"
 msgstr "Acciones de esta tabla"
 
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Actions for: {name}"
+msgstr "Acciones de: {name}"
+
 #: src/renderer/ui/ActivityBar.tsx
 msgid "Activities"
 msgstr "Actividades"
@@ -1228,6 +1315,10 @@ msgstr "Añadir una celda"
 msgid "Add a column…"
 msgstr "Añadir una columna…"
 
+#: src/renderer/views/reader/NoteCard.tsx
+msgid "Add a note"
+msgstr "Añadir una nota"
+
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Add a package"
@@ -1244,6 +1335,7 @@ msgid "Add a reference…"
 msgstr "Añadir una referencia…"
 
 #: src/renderer/views/analysis/NoteDialog.tsx
+#: src/renderer/views/notes/NoteTags.tsx
 msgid "Add a tag"
 msgstr "Añadir una etiqueta"
 
@@ -1294,6 +1386,7 @@ msgid "Add to library"
 msgstr "Añadir a la biblioteca"
 
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/reader/ReaderReference.tsx
 msgid "Add to library…"
 msgstr "Añadir a la biblioteca…"
 
@@ -1326,6 +1419,13 @@ msgstr "Añadida {0}"
 msgid "Added from {file} on {day}."
 msgstr "Añadida desde {file} el {day}."
 
+#. placeholder {0}: path.find((entry) => entry.id === row.promotedTo?.libraryId)?.name ?? row.promotedTo.libraryId
+#. placeholder {1}: promotedRef(row.promotedTo.libraryId, row.promotedTo.sourceId)
+#. placeholder {2}: whenOf(row.promotedTo.ts)
+#: src/renderer/views/reader/ReaderReference.tsx
+msgid "Added to {0} as {1}. Recorded by you · {2}."
+msgstr "Añadido a {0} como {1}. Lo registraste tú · {2}."
+
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Added to {name}."
 msgstr "Añadido a {name}."
@@ -1355,8 +1455,13 @@ msgstr "Después"
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
+#: src/renderer/views/reader/ReaderDock.tsx
 msgid "Agent"
 msgstr "Agente"
+
+#: src/renderer/views/reader/ReaderDock.tsx
+msgid "Agent conversation"
+msgstr "Conversación con el agente"
 
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -1439,6 +1544,14 @@ msgstr "Ya en una biblioteca"
 msgid "Already in a library?"
 msgstr "¿Ya en una biblioteca?"
 
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Also here, by the agent"
+msgstr "También aquí, del agente"
+
+#: src/renderer/views/reader/NoteCard.tsx
+msgid "Also here, by the agent:"
+msgstr "También aquí, del agente:"
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Alt ↑"
 msgstr "Alt ↑"
@@ -1492,6 +1605,10 @@ msgstr "y {more} valores más"
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Any"
 msgstr "Cualquiera"
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Area"
+msgstr "Área"
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Arguments"
@@ -1553,6 +1670,10 @@ msgstr "Pregunta sobre este script"
 msgid "Ask about this. Type @ to mention a file, a claim or a reference."
 msgstr "Pregunta sobre esto. Escribe @ para mencionar un archivo, una afirmación o una referencia."
 
+#: src/renderer/views/reader/ReaderDock.tsx
+msgid "Ask about what is selected here. The answer says where in your sources it comes from."
+msgstr "Pregunta sobre lo que está seleccionado aquí. La respuesta dice de qué parte de tus fuentes sale."
+
 #: src/renderer/views/library/LibraryAgent.tsx
 msgid "Ask about your references. The agent proposes; you decide."
 msgstr "Pregunta por tus referencias. El agente propone; tú decides."
@@ -1573,6 +1694,8 @@ msgstr "Preguntar otra cosa…"
 #: src/renderer/views/agent/AskBox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/SelectionBar.tsx
 msgid "Ask the agent"
 msgstr "Preguntar al agente"
 
@@ -1697,6 +1820,10 @@ msgstr "Acoplamiento bibliográfico"
 msgid "Bibliometrics"
 msgstr "Bibliometría"
 
+#: src/renderer/views/reader/HighlightColours.tsx
+msgid "Blue"
+msgstr "Azul"
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Bold"
@@ -1784,6 +1911,10 @@ msgstr "Por grupo"
 msgid "By mean year"
 msgstr "Por año medio"
 
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "by the agent"
+msgstr "del agente"
+
 #: src/renderer/shell/ForYou.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
@@ -1800,6 +1931,9 @@ msgstr "Por año medio"
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/RemoveReference.tsx
 #: src/renderer/views/notebook/ReferenceDialog.tsx
+#: src/renderer/views/notes/NoteDialogs.tsx
+#: src/renderer/views/reader/NoteCard.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Cancel"
 msgstr "Cancelar"
@@ -1952,6 +2086,7 @@ msgid "Checking the spelling…"
 msgstr "Revisando la ortografía…"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/notes/ClaimDetails.tsx
 msgid "Checks"
 msgstr "Comprobaciones"
 
@@ -1962,6 +2097,10 @@ msgstr "Elige una columna"
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "Choose a column for {what}"
 msgstr "Elige una columna para {what}"
+
+#: src/renderer/views/reader/ReaderReference.tsx
+msgid "Choose a library to keep it."
+msgstr "Elige una biblioteca para conservarlo."
 
 #: src/renderer/views/analysis/AnalysisShell.tsx
 msgid "Choose a script or a notebook in the list to open it here."
@@ -1994,6 +2133,14 @@ msgstr "Elegir los modelos"
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary."
 msgstr "Elige las que importan en este proyecto. Estudiarlas, unirlas y ordenarlas viene después, en Vocabulario."
+
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Choose the passage"
+msgstr "Elegir el pasaje"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Choose the passage: it could not be placed."
+msgstr "Elige el pasaje: no se pudo situar."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/useBibImport.ts
@@ -2060,6 +2207,7 @@ msgid "Cited here"
 msgstr "Citada aquí"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/reader/ReaderReference.tsx
 msgid "Claim"
 msgstr "Afirmación"
 
@@ -2068,6 +2216,7 @@ msgid "claim {claim}"
 msgstr "afirmación {claim}"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/notes/ClaimDetails.tsx
 msgid "Claim {id}"
 msgstr "Afirmación {id}"
 
@@ -2129,12 +2278,19 @@ msgstr "Se borra al guardar"
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
+#: src/renderer/views/notes/NoteDialogs.tsx
+#: src/renderer/views/reader/NoteCard.tsx
 msgid "Close"
 msgstr "Cerrar"
 
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Close (Esc)"
 msgstr "Cerrar (Esc)"
+
+#: src/renderer/views/reader/PdfTab.tsx
+msgid "Close {label}"
+msgstr "Cerrar {label}"
 
 #: src/renderer/views/analysis/OpenTabs.tsx
 #: src/renderer/views/files/OpenFiles.tsx
@@ -2142,6 +2298,7 @@ msgid "Close {name}"
 msgstr "Cerrar {name}"
 
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Close find"
 msgstr "Cerrar la búsqueda"
 
@@ -2196,6 +2353,8 @@ msgstr "Colección"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
+#: src/renderer/views/notes/NoteForm.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Colour"
 msgstr "Color"
 
@@ -2302,6 +2461,7 @@ msgstr "Copiado."
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Copy"
 msgstr "Copiar"
 
@@ -2329,6 +2489,10 @@ msgstr "Copiar cita"
 msgid "Copy DOI"
 msgstr "Copiar DOI"
 
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "Copy link"
+msgstr "Copiar enlace"
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Copy OpenAlex id"
 msgstr "Copiar id de OpenAlex"
@@ -2344,6 +2508,10 @@ msgstr "Copiar la ruta"
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Copy the text"
 msgstr "Copiar el texto"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Copy with citation"
+msgstr "Copiar con la cita"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Correct the file and import it again; nothing is added twice."
@@ -2430,6 +2598,10 @@ msgstr "Oscuro"
 msgid "Data as CSV"
 msgstr "Datos en CSV"
 
+#: src/renderer/views/notes/NoteForm.tsx
+msgid "data/coupons.csv, rows 12 to 27"
+msgstr "data/coupons.csv, filas 12 a 27"
+
 #: src/renderer/views/library/bibliometrics.ts
 msgid "Dataset"
 msgstr "Conjunto de datos"
@@ -2449,6 +2621,7 @@ msgstr "Por defecto"
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
+#: src/renderer/views/notes/useNoteActions.tsx
 msgid "Del"
 msgstr "Supr"
 
@@ -2457,6 +2630,7 @@ msgstr "Supr"
 #: src/renderer/views/library/library-remove.ts
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -2476,12 +2650,17 @@ msgstr "Eliminar la columna"
 msgid "Delete row"
 msgstr "Eliminar la fila"
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Delete this note?"
+msgstr "¿Eliminar esta nota?"
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Delete this reference?"
 msgstr "¿Eliminar esta referencia?"
 
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/useReferenceActions.tsx
+#: src/renderer/views/notes/useNoteActions.tsx
 msgid "Delete…"
 msgstr "Eliminar…"
 
@@ -2516,11 +2695,13 @@ msgstr "Detalle"
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/views/reader/ReaderDock.tsx
 msgid "Details"
 msgstr "Detalles"
 
 #: src/renderer/views/library/library-remove.ts
 #: src/renderer/views/notebook/CellView.tsx
+#: src/renderer/views/reader/ReaderReference.tsx
 msgid "Discard"
 msgstr "Descartar"
 
@@ -2568,6 +2749,7 @@ msgstr "No volver a preguntar"
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/reader/ReaderDock.tsx
 msgid "Dock"
 msgstr "Panel derecho"
 
@@ -2576,6 +2758,7 @@ msgstr "Panel derecho"
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/reader/ReaderDock.tsx
 msgid "Dock panels"
 msgstr "Pestañas del panel derecho"
 
@@ -2634,6 +2817,7 @@ msgid "Don’t save"
 msgstr "No guardar"
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/views/reader/ReaderNotice.tsx
 msgid "Done"
 msgstr "Terminado"
 
@@ -2663,6 +2847,14 @@ msgstr "Descargando e instalando los paquetes"
 msgid "Downloading the search model"
 msgstr "Descargando el modelo de búsqueda"
 
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Drag a box over the page"
+msgstr "Arrastra un recuadro sobre la página"
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Drag over text, or click a figure, a table or an equation"
+msgstr "Arrastra sobre el texto, o haz clic en una figura, una tabla o una ecuación"
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Drag to change the order"
 msgstr "Arrastra para cambiar el orden"
@@ -2683,6 +2875,7 @@ msgstr "Antes"
 
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/reader/NoteCard.tsx
 msgid "Edit"
 msgstr "Editar"
 
@@ -2696,6 +2889,7 @@ msgid "Edit cells"
 msgstr "Editar celdas"
 
 #: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/reader/ReaderReference.tsx
 msgid "Edit metadata"
 msgstr "Editar datos"
 
@@ -2704,6 +2898,14 @@ msgstr "Editar datos"
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Edit metadata…"
 msgstr "Editar datos…"
+
+#: src/renderer/views/reader/NoteCard.tsx
+msgid "Edit note"
+msgstr "Editar nota"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Edit…"
+msgstr "Editar…"
 
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/format.ts
@@ -2791,6 +2993,14 @@ msgstr "Todos los que usan esta biblioteca ven el nombre nuevo. La carpeta conse
 msgid "everywhere"
 msgstr "en todas partes"
 
+#: src/renderer/views/notes/ClaimDetails.tsx
+msgid "Evidence against"
+msgstr "Evidencia en contra"
+
+#: src/renderer/views/notes/ClaimDetails.tsx
+msgid "Evidence for"
+msgstr "Evidencia a favor"
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Evidence links: {links}"
 msgstr "Enlaces de evidencia: {links}"
@@ -2840,6 +3050,14 @@ msgstr "Explicar esto"
 msgid "Explain this cell and its output."
 msgstr "Explica esta celda y su salida."
 
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Explain this passage"
+msgstr "Explicar este pasaje"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Explain this passage: what it claims, what it rests on, and anything in it that needs checking."
+msgstr "Explica este pasaje: qué afirma, en qué se apoya y qué habría que comprobar."
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "Export"
@@ -2862,6 +3080,7 @@ msgid "failed"
 msgstr "con error"
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/views/notes/ClaimDetails.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Failed"
 msgstr "Ha fallado"
@@ -2876,6 +3095,8 @@ msgstr "Campo"
 
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/views/notebook/PlotList.tsx
+#: src/renderer/views/reader/PdfPage.tsx
+#: src/renderer/views/reader/ReaderOutline.tsx
 msgid "Figure"
 msgstr "Figura"
 
@@ -2894,6 +3115,10 @@ msgstr "Figura, {place}línea {line}"
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Figure…"
 msgstr "Figura…"
+
+#: src/renderer/views/reader/ReaderOutline.tsx
+msgid "Figures"
+msgstr "Figuras"
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Figures and tables you kept"
@@ -2921,6 +3146,10 @@ msgstr "No se encontró el archivo {missing}"
 #: src/renderer/views/files/FilesShell.tsx
 msgid "File viewer"
 msgstr "Visor de archivos"
+
+#: src/renderer/views/notes/NoteForm.tsx
+msgid "File, and which lines or rows"
+msgstr "Archivo, y qué líneas o filas"
 
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -2989,6 +3218,10 @@ msgstr "Filtros · {on}"
 msgid "Find"
 msgstr "Buscar"
 
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Find (Ctrl+F)"
+msgstr "Buscar (Ctrl+F)"
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Find a command"
 msgstr "Buscar un comando"
@@ -3018,6 +3251,10 @@ msgstr "Buscar evidencia en la biblioteca"
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Find in cells"
 msgstr "Buscar en las celdas"
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Find in this document"
+msgstr "Buscar en este documento"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Find the folder of {wanted}"
@@ -3056,9 +3293,17 @@ msgstr "Primeras filas de {name}"
 msgid "Fit"
 msgstr "Ajustar"
 
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Fit page"
+msgstr "Ajustar a la página"
+
 #: src/renderer/viewers/image/ImageViewer.tsx
 msgid "Fit to the window"
 msgstr "Ajustar a la ventana"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Fit width"
+msgstr "Ajustar al ancho"
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Fix the error"
@@ -3142,6 +3387,10 @@ msgstr "Para ti: {waiting} en espera"
 msgid "Format"
 msgstr "Formato"
 
+#: src/renderer/views/reader/PdfPage.tsx
+msgid "Formula"
+msgstr "Fórmula"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Formula in the line"
 msgstr "Fórmula en la línea"
@@ -3149,6 +3398,10 @@ msgstr "Fórmula en la línea"
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Formula on its own line"
 msgstr "Fórmula en su propia línea"
+
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "Found {found} more."
+msgstr "Encontradas {found} más."
 
 #: src/renderer/views/library/library-import.ts
 msgid "Found by {scheme}"
@@ -3174,10 +3427,16 @@ msgstr "Fraccionario"
 msgid "Fractional: a work with many names counts less for each pair."
 msgstr "Fraccionario: una obra con muchos nombres cuenta menos en cada par."
 
+#. placeholder {0}: tag.label
+#: src/renderer/views/notes/NoteTags.tsx
+msgid "Free tag: {0}"
+msgstr "Etiqueta libre: {0}"
+
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/reader/ReaderReference.tsx
 msgid "From"
 msgstr "Origen"
 
@@ -3304,6 +3563,10 @@ msgstr "Se va"
 msgid "Grammar: “{words}”"
 msgstr "Gramática: “{words}”"
 
+#: src/renderer/views/reader/HighlightColours.tsx
+msgid "Green"
+msgstr "Verde"
+
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 msgid "Group"
 msgstr "Grupo"
@@ -3315,6 +3578,10 @@ msgstr "Grupo {group}"
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Groups"
 msgstr "Grupos"
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Hand"
+msgstr "Mano"
 
 #: src/renderer/views/files/FileTree.tsx
 msgid "has changed files"
@@ -3380,6 +3647,26 @@ msgstr "Ocultar la columna"
 msgid "Hide or show"
 msgstr "Ocultar o mostrar"
 
+#: src/renderer/views/reader/NoteCard.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/ReaderToolbar.tsx
+#: src/renderer/views/reader/SelectionBar.tsx
+msgid "Highlight"
+msgstr "Resaltar"
+
+#: src/renderer/views/notes/NoteForm.tsx
+msgid "Highlight colour"
+msgstr "Color del resaltado"
+
+#. placeholder {0}: names[color]
+#: src/renderer/views/reader/HighlightColours.tsx
+msgid "Highlight colour: {0}"
+msgstr "Color del resaltado: {0}"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Highlight it"
+msgstr "Resaltarla"
+
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Histogram"
 msgstr "Histograma"
@@ -3427,6 +3714,7 @@ msgid "Ignore this rule in the project"
 msgstr "Ignorar esta regla en el proyecto"
 
 #: src/renderer/viewers/index.ts
+#: src/renderer/views/reader/PdfPage.tsx
 msgid "Image"
 msgstr "Imagen"
 
@@ -3459,6 +3747,7 @@ msgid "Import the work to choose its keywords for the project."
 msgstr "Importa la obra para elegir sus palabras clave para el proyecto."
 
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/reader/ReaderReference.tsx
 msgid "Imported"
 msgstr "Importado"
 
@@ -3502,6 +3791,10 @@ msgstr "En este proyecto"
 msgid "in this script"
 msgstr "en este script"
 
+#: src/renderer/views/notes/NoteParts.tsx
+msgid "In your vocabulary"
+msgstr "En tu vocabulario"
+
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/library-import.ts
@@ -3511,6 +3804,10 @@ msgstr "Incompleto"
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Incomplete."
 msgstr "Incompleto."
+
+#: src/renderer/views/notes/ClaimDetails.tsx
+msgid "Inconclusive"
+msgstr "No concluyente"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Indentation"
@@ -3759,6 +4056,10 @@ msgstr "Mantener a la vista hasta la columna seleccionada"
 msgid "Keep it again in the notebook."
 msgstr "Guárdala otra vez en el cuaderno."
 
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Keep it here"
+msgstr "Dejarla aquí"
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Keep mine"
 msgstr "Quedarme con lo mío"
@@ -3808,6 +4109,7 @@ msgstr "Coaparición de palabras clave"
 #: src/renderer/views/library/LibrarySwitcher.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/notes/NoteTags.tsx
 msgid "Keywords"
 msgstr "Palabras clave"
 
@@ -4031,6 +4333,10 @@ msgstr "Registro"
 msgid "Long output of cell {cell}"
 msgstr "Salida larga de la celda {cell}"
 
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "Look again"
+msgstr "Buscar de nuevo"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Look at the figure"
 msgstr "Ver la figura"
@@ -4047,6 +4353,10 @@ msgstr "Buscándolo en la red…"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Looking…"
 msgstr "Buscando…"
+
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Lost its place"
+msgstr "Perdió su sitio"
 
 #: src/renderer/views/files/FileTree.tsx
 msgid "made by the build"
@@ -4123,6 +4433,10 @@ msgstr "Manuscrito"
 msgid "Manuscripts · {0}"
 msgstr "Manuscritos · {0}"
 
+#: src/renderer/views/notes/NoteParts.tsx
+msgid "map"
+msgstr "mapa"
+
 #: src/renderer/viewers/index.ts
 msgid "Map"
 msgstr "Mapa"
@@ -4139,6 +4453,21 @@ msgstr "Mapa, solo lectura"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Maps · {0}"
 msgstr "Mapas · {0}"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Mark an area"
+msgstr "Marcar un área"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Marked area"
+msgstr "Área marcada"
+
+#. placeholder {0}: item.anchor.page
+#. placeholder {0}: made.page
+#: src/renderer/views/reader/PdfPage.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Marked area on p. {0}"
+msgstr "Área marcada en la p. {0}"
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Match case"
@@ -4176,6 +4505,14 @@ msgstr "Unir con la anterior"
 msgid "Merge with the one below"
 msgstr "Unir con la siguiente"
 
+#: src/renderer/views/reader/ReaderDock.tsx
+msgid "Message the agent. Type @ to add a note or a reference."
+msgstr "Escribe al agente. Usa @ para añadir una nota o una referencia."
+
+#: src/renderer/views/notes/ClaimDetails.tsx
+msgid "Method is sound"
+msgstr "El método es sólido"
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Missing"
 msgstr "Falta"
@@ -4200,6 +4537,10 @@ msgstr "Monoespaciada"
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ReferenceDock.tsx
+#: src/renderer/views/reader/NoteCard.tsx
+#: src/renderer/views/reader/ReaderNotes.tsx
+#: src/renderer/views/reader/ReaderToolbar.tsx
+#: src/renderer/views/reader/SelectionBar.tsx
 msgid "More"
 msgstr "Más"
 
@@ -4218,6 +4559,10 @@ msgstr "Más para los archivos"
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "More for the network"
 msgstr "Más de la red"
+
+#: src/renderer/views/reader/SelectionBar.tsx
+msgid "More for the selected text"
+msgstr "Más para el texto seleccionado"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "More for this document"
@@ -4267,6 +4612,10 @@ msgstr "Bajar"
 msgid "Move or copy"
 msgstr "Mover o copiar"
 
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Move the page"
+msgstr "Mover la página"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Move to the left"
 msgstr "Mover a la izquierda"
@@ -4283,6 +4632,10 @@ msgstr "Subir"
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Move up, down"
 msgstr "Subir, bajar"
+
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Moved"
+msgstr "Movida"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "My group"
@@ -4313,6 +4666,10 @@ msgstr "Personas con nombre"
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "needed to run cells"
 msgstr "necesario para ejecutar celdas"
+
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Needs review"
+msgstr "Necesita revisión"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Network"
@@ -4387,6 +4744,7 @@ msgstr "Biblioteca nueva…"
 
 #: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/reader/NoteCard.tsx
 msgid "New note"
 msgstr "Nota nueva"
 
@@ -4412,8 +4770,17 @@ msgid "Next"
 msgstr "Siguiente"
 
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Next (Enter)"
 msgstr "Siguiente (Intro)"
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Next match"
+msgstr "Coincidencia siguiente"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Next page"
+msgstr "Página siguiente"
 
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Next plot"
@@ -4488,9 +4855,18 @@ msgstr "A ninguna biblioteca de aquí se le puede añadir. <0>Gestionar bibliote
 msgid "No line of the text was named. The end of the log says where it stopped."
 msgstr "No se nombró ninguna línea del texto. El final del registro dice dónde se detuvo."
 
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "No map has this note yet"
+msgstr "Ningún mapa tiene esta nota todavía"
+
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "No match"
 msgstr "Sin resultados"
+
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "No notes on this source yet. Select a passage to make one."
+msgstr "Todavía no hay notas sobre esta fuente. Selecciona un pasaje para crear una."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "No notes on this work."
@@ -4519,6 +4895,10 @@ msgstr "Sin PDF adjunto"
 #: src/renderer/views/library/library-remove.ts
 msgid "No PDF is attached"
 msgstr "No hay PDF adjunto"
+
+#: src/renderer/views/reader/useReader.ts
+msgid "No PDF was named. Open one from a reference or from Files."
+msgstr "No se indicó ningún PDF. Abre uno desde una referencia o desde Archivos."
 
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/PdfPane.tsx
@@ -4578,6 +4958,7 @@ msgid "No spelling check"
 msgstr "Sin corrector"
 
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/reader/ReaderReference.tsx
 msgid "No title could be read"
 msgstr "No se pudo leer el título"
 
@@ -4638,6 +5019,7 @@ msgid "None"
 msgstr "Ninguno"
 
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/reader/ReaderReference.tsx
 msgid "None in the file"
 msgstr "Ninguno en el archivo"
 
@@ -4678,6 +5060,7 @@ msgid "not checked"
 msgstr "sin comprobar"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/notes/ClaimDetails.tsx
 msgid "Not checked"
 msgstr "Sin comprobar"
 
@@ -4771,14 +5154,43 @@ msgstr "sin decidir"
 msgid "Not started"
 msgstr "Sin empezar"
 
+#: src/renderer/views/notes/NoteParts.tsx
+msgid "note"
+msgstr "nota"
+
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/analysis/NoteDialog.tsx
+#: src/renderer/views/notes/NoteForm.tsx
+#: src/renderer/views/reader/NoteCard.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/ReaderToolbar.tsx
+#: src/renderer/views/reader/SelectionBar.tsx
 msgid "Note"
 msgstr "Nota"
+
+#: src/renderer/views/reader/NoteCard.tsx
+msgid "Note actions"
+msgstr "Acciones de la nota"
 
 #: src/renderer/views/notebook/CellView.tsx
 msgid "Note created:"
 msgstr "Nota creada:"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Note on {title}"
+msgstr "Nota sobre {title}"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Note on it…"
+msgstr "Anotarla…"
+
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Note on the whole source"
+msgstr "Nota sobre toda la fuente"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Note…"
+msgstr "Anotar…"
 
 #: src/renderer/viewers/index.ts
 #: src/renderer/views/notebook/NotebookShell.tsx
@@ -4809,8 +5221,13 @@ msgstr "Los cuadernos siguen en el entorno por defecto hasta que elijas otro. No
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/reader/ReaderDock.tsx
 msgid "Notes"
 msgstr "Notas"
+
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Notes on this source"
+msgstr "Notas sobre esta fuente"
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Notes: {notes}"
@@ -4835,6 +5252,10 @@ msgstr "No se encontró nada."
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Nothing here adds, edits or removes its references."
 msgstr "Nada de aquí añade, edita o quita sus referencias."
+
+#: src/renderer/views/notes/NoteForm.tsx
+msgid "Nothing in particular"
+msgstr "Nada en particular"
 
 #: src/renderer/shell/Palette.tsx
 msgid "Nothing in this project matches “{text}”."
@@ -4887,6 +5308,15 @@ msgstr "nada todavía"
 #: src/renderer/shell/ForYou.tsx
 msgid "Notification settings"
 msgstr "Ajustes de las notificaciones"
+
+#. placeholder {0}: placed.page
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Now on p. {0}. The words are the same."
+msgstr "Ahora en la p. {0}. Las palabras son las mismas."
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "of {pages}"
+msgstr "de {pages}"
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "of {works}"
@@ -4989,8 +5419,17 @@ msgid "Open in {place}"
 msgstr "Abrir en {place}"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/notes/ClaimDetails.tsx
 msgid "Open in Claims"
 msgstr "Abrir en Afirmaciones"
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Open in Library"
+msgstr "Abrir en la biblioteca"
+
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "Open in map"
+msgstr "Abrir en el mapa"
 
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "Open in References"
@@ -5054,6 +5493,7 @@ msgstr "Vistas abiertas"
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 #: src/renderer/viewers/pdf/PdfViewer.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Opening the PDF…"
 msgstr "Abriendo el PDF…"
 
@@ -5066,6 +5506,10 @@ msgstr "Opciones"
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "or"
 msgstr "o"
+
+#: src/renderer/views/reader/HighlightColours.tsx
+msgid "Orange"
+msgstr "Naranja"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "ORCID known"
@@ -5093,8 +5537,13 @@ msgstr "Otro"
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/viewers/manuscript/Outline.tsx
+#: src/renderer/views/reader/ReaderOutline.tsx
 msgid "Outline"
 msgstr "Esquema"
+
+#: src/renderer/views/reader/ReaderOutline.tsx
+msgid "Outline of {label}"
+msgstr "Esquema de {label}"
 
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/NotebookShell.tsx
@@ -5112,6 +5561,17 @@ msgstr "Salida de la celda"
 #: src/renderer/views/notebook/menus.ts
 msgid "Output of this cell"
 msgstr "Salida de esta celda"
+
+#. placeholder {0}: item.anchor.page
+#. placeholder {0}: line.page
+#: src/renderer/views/notes/ClaimDetails.tsx
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "p. {0}"
+msgstr "p. {0}"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "p. {number}"
+msgstr "p. {number}"
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "p. {page}"
@@ -5138,17 +5598,35 @@ msgid "Packages you can add"
 msgstr "Paquetes que puedes añadir"
 
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Page"
 msgstr "Página"
 
+#: src/renderer/views/reader/PdfPage.tsx
+msgid "Page {number} of {name}"
+msgstr "Página {number} de {name}"
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Page number"
+msgstr "Número de página"
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Pages"
 msgstr "Páginas"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Passage"
 msgstr "Pasaje"
+
+#: src/renderer/views/notes/ClaimDetails.tsx
+msgid "Passage found"
+msgstr "Pasaje encontrado"
+
+#: src/renderer/views/reader/NoteCard.tsx
+msgid "Passage found. Support not checked."
+msgstr "Pasaje encontrado. Respaldo sin comprobar."
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Passage from a source…"
@@ -5157,6 +5635,10 @@ msgstr "Pasaje de una fuente…"
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Passages you noted"
 msgstr "Pasajes que anotaste"
+
+#: src/renderer/views/notes/ClaimDetails.tsx
+msgid "Passed"
+msgstr "Superada"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
@@ -5208,6 +5690,18 @@ msgstr "PDF al día"
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Period"
 msgstr "Periodo"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "PgDn"
+msgstr "AvPág"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "PgUp"
+msgstr "RePág"
+
+#: src/renderer/views/reader/HighlightColours.tsx
+msgid "Pink"
+msgstr "Rosa"
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "pixi is not on this computer"
@@ -5305,8 +5799,17 @@ msgid "Previous"
 msgstr "Anterior"
 
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Previous (Shift+Enter)"
 msgstr "Anterior (Mayús+Intro)"
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Previous match"
+msgstr "Coincidencia anterior"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Previous page"
+msgstr "Página anterior"
 
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Previous plot"
@@ -5388,12 +5891,21 @@ msgid "Read-only: nothing can be added to it."
 msgstr "Solo lectura: no se le puede añadir nada."
 
 #: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Reader"
 msgstr "Lector"
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Reader tools"
+msgstr "Herramientas del lector"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Reading"
 msgstr "Leyendo"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Reading pages… {scanned} of {lastPage}"
+msgstr "Leyendo páginas… {scanned} de {lastPage}"
 
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -5418,6 +5930,7 @@ msgstr "Reciente"
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/ReferenceModal.tsx
+#: src/renderer/views/reader/ReaderReference.tsx
 msgid "Reference"
 msgstr "Referencia"
 
@@ -5469,6 +5982,7 @@ msgid "Reload theirs"
 msgstr "Cargar la del archivo"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/library/ReferenceDock.tsx
 msgid "Remove"
 msgstr "Quitar"
 
@@ -5488,11 +6002,25 @@ msgstr "Quitar las filas repetidas"
 msgid "Remove spaces around values"
 msgstr "Quitar los espacios alrededor de los valores"
 
+#. placeholder {0}: tag.label
+#: src/renderer/views/notes/NoteTags.tsx
+msgid "Remove tag {0}"
+msgstr "Quitar la etiqueta {0}"
+
 #: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Remove tag {tag}"
 msgstr "Quitar la etiqueta {tag}"
 
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Remove the box"
+msgstr "Quitar el recuadro"
+
+#: src/renderer/views/library/ReferenceDock.tsx
+msgid "Remove…"
+msgstr "Quitar…"
+
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Rename"
 msgstr "Cambiar nombre"
 
@@ -5509,8 +6037,13 @@ msgstr "Cambiar el nombre de la columna"
 msgid "Rename library"
 msgstr "Cambiar el nombre de la biblioteca"
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Rename note"
+msgstr "Cambiar el nombre de la nota"
+
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/notes/useNoteActions.tsx
 msgid "Rename…"
 msgstr "Cambiar el nombre…"
 
@@ -5603,6 +6136,10 @@ msgstr "Reiniciar…"
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Result"
 msgstr "Resultado"
+
+#: src/renderer/views/notes/ClaimDetails.tsx
+msgid "Result repeated"
+msgstr "Resultado repetido"
 
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/views/analysis/Dock.tsx
@@ -5857,6 +6394,11 @@ msgstr "Guardar todo"
 msgid "Save changes to {name}?"
 msgstr "¿Guardar los cambios de {name}?"
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+#: src/renderer/views/reader/NoteCard.tsx
+msgid "Save note"
+msgstr "Guardar nota"
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Save the notebook"
 msgstr "Guardar el cuaderno"
@@ -5987,6 +6529,10 @@ msgstr "Ver los documentos hasta ahora"
 msgid "Seen at least"
 msgstr "Visto al menos"
 
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Select"
+msgstr "Seleccionar"
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Select a claim, a value, a citation or a figure in the text to see it here."
 msgstr "Selecciona una afirmación, un valor, una cita o una figura en el texto para verla aquí."
@@ -6023,9 +6569,17 @@ msgstr "Selecciona un autor, una publicación, un punto o una obra para verlo aq
 msgid "Select more cells"
 msgstr "Seleccionar más celdas"
 
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Select text"
+msgstr "Seleccionar texto"
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Select text in the PDF first"
 msgstr "Primero selecciona texto en el PDF"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Select the new passage for “{subject}”."
+msgstr "Selecciona el pasaje nuevo de «{subject}»."
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Select to the top, the end"
@@ -6046,6 +6600,10 @@ msgstr "Archivo seleccionado"
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Selected library"
 msgstr "Biblioteca seleccionada"
+
+#: src/renderer/views/reader/SelectionBar.tsx
+msgid "Selected text"
+msgstr "Texto seleccionado"
 
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "Selection"
@@ -6212,6 +6770,10 @@ msgstr "Mostrar las filas donde {name}"
 msgid "Show the claim"
 msgstr "Mostrar la afirmación"
 
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Show the document’s own colours"
+msgstr "Mostrar los colores propios del documento"
+
 #: src/renderer/views/library/Ranking.tsx
 msgid "Show the first {TOP}"
 msgstr "Mostrar las {TOP} primeras"
@@ -6266,6 +6828,10 @@ msgstr "Otra cosa…"
 msgid "Source"
 msgstr "Fuente"
 
+#: src/renderer/views/notes/ClaimDetails.tsx
+msgid "Source supports it"
+msgstr "La fuente lo respalda"
+
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "Spaces removed"
 msgstr "Espacios quitados"
@@ -6312,6 +6878,11 @@ msgstr "Barra de estado"
 msgid "Stays"
 msgstr "Se queda"
 
+#. placeholder {0}: placed.page
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Still on p. {0}. The words are the same."
+msgstr "Sigue en la p. {0}. Las palabras son las mismas."
+
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -6356,9 +6927,17 @@ msgstr "Detenido. Lo encontrado se queda; si lo repites, se lo salta."
 msgid "Strength"
 msgstr "Fuerza"
 
+#: src/renderer/views/notes/NoteTags.tsx
+msgid "Suggested tags"
+msgstr "Etiquetas sugeridas"
+
 #: src/renderer/views/files/menus.ts
 msgid "Summarise"
 msgstr "Resumir"
+
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "Support not checked"
+msgstr "Respaldo sin comprobar"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Surface"
@@ -6389,6 +6968,8 @@ msgstr "Tabulador"
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/shared/text/format.ts
+#: src/renderer/views/reader/PdfPage.tsx
+#: src/renderer/views/reader/ReaderOutline.tsx
 msgid "Table"
 msgstr "Tabla"
 
@@ -6408,6 +6989,10 @@ msgstr "Tabla…"
 msgid "tables"
 msgstr "tablas"
 
+#: src/renderer/views/reader/ReaderOutline.tsx
+msgid "Tables"
+msgstr "Tablas"
+
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Tables you kept"
 msgstr "Tablas que guardaste"
@@ -6417,6 +7002,8 @@ msgid "Tabs"
 msgstr "Tabuladores"
 
 #: src/renderer/views/analysis/NoteDialog.tsx
+#: src/renderer/views/notes/NoteTags.tsx
+#: src/renderer/views/reader/NoteCard.tsx
 msgid "Tags"
 msgstr "Etiquetas"
 
@@ -6471,9 +7058,17 @@ msgstr "La carpeta .git no se cambia desde aquí."
 msgid "The {LINKED} strongest of {0}"
 msgstr "Los {LINKED} más fuertes de {0}"
 
+#: src/renderer/views/reader/NoteCard.tsx
+msgid "The agent"
+msgstr "El agente"
+
 #: src/renderer/shell/useForYou.ts
 msgid "The agent has a question"
 msgstr "El agente tiene una pregunta"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "The agent is not available"
+msgstr "El agente no está disponible"
 
 #: src/renderer/shell/ForYou.tsx
 msgid "The agent is waiting"
@@ -6762,6 +7357,17 @@ msgstr "La red está apagada en este proyecto: se guarda lo que dicen los archiv
 msgid "The network is off, so nothing was asked."
 msgstr "La red está apagada, así que no se preguntó nada."
 
+#. placeholder {0}: placed.matches
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "The new file has these words in {0} places."
+msgstr "El archivo nuevo tiene estas palabras en {0} sitios."
+
+#. placeholder {0}: placed.page
+#. placeholder {1}: item.anchor.page
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "The new file has these words on p. {0}, far from p. {1}."
+msgstr "El archivo nuevo tiene estas palabras en la p. {0}, lejos de la p. {1}."
+
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "The notebook has no code to run"
 msgstr "El cuaderno no tiene código que ejecutar"
@@ -6789,6 +7395,10 @@ msgstr "El paquete no se añadió"
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The passage is in its source"
 msgstr "El pasaje está en su fuente"
+
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "The passage is not in the new file. The note is kept."
+msgstr "El pasaje no está en el archivo nuevo. La nota se conserva."
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The passage supports it"
@@ -6821,6 +7431,10 @@ msgstr "Las fuentes no dieron palabras clave para esta obra."
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The publisher's link"
 msgstr "El enlace de la editorial"
+
+#: src/renderer/views/agent/DockAgent.tsx
+msgid "The question is about this"
+msgstr "La pregunta es sobre esto"
 
 #: src/renderer/views/files/menus.ts
 msgid "The reader"
@@ -6886,6 +7500,10 @@ msgstr "La celda entera"
 msgid "The whole log."
 msgstr "El registro completo."
 
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "The whole source"
+msgstr "Toda la fuente"
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "The works are being read."
 msgstr "Se están leyendo las obras."
@@ -6903,6 +7521,10 @@ msgstr "Tema"
 #: src/renderer/ui/ThemeMenu.tsx
 msgid "Theme: {0}"
 msgstr "Tema: {0}"
+
+#: src/renderer/views/notes/NoteTags.tsx
+msgid "Themes"
+msgstr "Temas"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "then by {column}"
@@ -7054,6 +7676,10 @@ msgstr "Este manuscrito aún no tiene etiquetas."
 msgid "This map cannot be shown"
 msgstr "Este mapa no se puede mostrar"
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "This note is in use"
+msgstr "Esta nota está en uso"
+
 #: src/renderer/viewers/notebook-preview/NotebookPreview.tsx
 msgid "This notebook cannot be shown"
 msgstr "Este cuaderno no se puede mostrar"
@@ -7082,9 +7708,37 @@ msgstr "Esta salida no es una imagen"
 msgid "This output is of a kind that is not shown here ({kinds})."
 msgstr "Esta salida es de un tipo que no se muestra aquí ({kinds})."
 
+#: src/renderer/views/reader/PdfPage.tsx
+msgid "This page could not be drawn"
+msgstr "No se pudo dibujar esta página"
+
+#: src/renderer/views/reader/PdfPage.tsx
+msgid "This page has no text, so nothing on it can be selected or searched. You can still mark an area and note it."
+msgstr "Esta página no tiene texto, así que no se puede seleccionar ni buscar nada en ella. Aún puedes marcar un área y anotarla."
+
+#: src/renderer/views/reader/useReader.ts
+msgid "This PDF could not be read: it is damaged or not a PDF."
+msgstr "No se pudo leer este PDF: está dañado o no es un PDF."
+
+#: src/renderer/views/reader/ReaderOutline.tsx
+msgid "This PDF has no outline."
+msgstr "Este PDF no tiene esquema."
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "This PDF is a scan, so its text cannot be selected or searched. You can still mark an area and note it."
+msgstr "Este PDF es un escaneo, así que su texto no se puede seleccionar ni buscar. Aún puedes marcar un área y anotarla."
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "This PDF is a scan: it has no text to select"
+msgstr "Este PDF es un escaneo: no tiene texto que seleccionar"
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "This PDF is older than the text."
 msgstr "Este PDF es anterior al texto."
+
+#: src/renderer/views/reader/useReader.ts
+msgid "This PDF is password-protected, and the reader cannot open it."
+msgstr "Este PDF está protegido con contraseña y el lector no puede abrirlo."
 
 #: src/renderer/views/analysis/Notice.tsx
 #: src/renderer/views/analysis/useKernel.tsx
@@ -7152,6 +7806,8 @@ msgstr "Veces"
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 #: src/renderer/views/notebook/ReferenceDialog.tsx
+#: src/renderer/views/notes/NoteDialogs.tsx
+#: src/renderer/views/notes/NoteForm.tsx
 msgid "Title"
 msgstr "Título"
 
@@ -7180,6 +7836,10 @@ msgstr "hoy a las {time}"
 msgid "today, {time}"
 msgstr "hoy, {time}"
 
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Tool"
+msgstr "Herramienta"
+
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -7194,6 +7854,10 @@ msgstr "Tipo"
 #: src/renderer/views/library/folder-import.ts
 msgid "Type a DOI or a title."
 msgstr "Escribe un DOI o un título."
+
+#: src/renderer/views/notes/NoteTags.tsx
+msgid "Type any tag and press Enter. Tags already used, and your keywords and themes, are suggested."
+msgstr "Escribe una etiqueta y pulsa Intro. Se sugieren las etiquetas ya usadas, y tus palabras clave y temas."
 
 #: src/renderer/views/library/AddReference.tsx
 msgid "Type it yourself…"
@@ -7332,6 +7996,10 @@ msgstr "Se usa en"
 msgid "Used in a claim"
 msgstr "Usadas en una afirmación"
 
+#: src/renderer/views/notes/NoteTags.tsx
+msgid "Used on notes"
+msgstr "Usadas en notas"
+
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/views/analysis/Variables.tsx
@@ -7394,6 +8062,11 @@ msgstr "Vocabulario"
 msgid "Vocabulary map"
 msgstr "Mapa del vocabulario"
 
+#. placeholder {0}: tag.label
+#: src/renderer/views/notes/NoteTags.tsx
+msgid "Vocabulary tag: {0}"
+msgstr "Etiqueta del vocabulario: {0}"
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
@@ -7433,6 +8106,10 @@ msgstr "Antes: {0}"
 #: src/renderer/views/analysis/toolbar.tsx
 msgid "Ways to run"
 msgstr "Formas de ejecutar"
+
+#: src/renderer/views/notes/NoteForm.tsx
+msgid "Web address"
+msgstr "Dirección web"
 
 #: src/renderer/ui/TitleBar.tsx
 msgid "Welcome screen"
@@ -7593,6 +8270,10 @@ msgstr "Escribe un nombre."
 msgid "Write in the cell"
 msgstr "Escribir en la celda"
 
+#: src/renderer/views/notes/NoteForm.tsx
+msgid "Write in your own words. [[ links to another note."
+msgstr "Escribe con tus palabras. [[ enlaza con otra nota."
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "Writing"
 msgstr "Escritura"
@@ -7625,6 +8306,10 @@ msgstr "año sin leer"
 msgid "Years"
 msgstr "Años"
 
+#: src/renderer/views/reader/HighlightColours.tsx
+msgid "Yellow"
+msgstr "Amarillo"
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "yes"
 msgstr "sí"
@@ -7646,6 +8331,7 @@ msgid "you"
 msgstr "tú"
 
 #: src/renderer/views/library/ReferenceHistory.tsx
+#: src/renderer/views/reader/NoteCard.tsx
 msgid "You"
 msgstr "Tú"
 
@@ -7729,6 +8415,10 @@ msgstr "Tus notas y anotaciones siguen en el proyecto."
 msgid "your own permissions; it is not a sandbox"
 msgstr "tus propios permisos; no está aislado"
 
+#: src/renderer/views/notes/NoteParts.tsx
+msgid "Your own tag"
+msgstr "Etiqueta tuya"
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Your text is still here and has not been saved."
 msgstr "Tu texto sigue aquí y no se ha guardado."
@@ -7740,3 +8430,19 @@ msgstr "Tu texto sigue aquí y no se ha guardado. Las celdas no se ejecutan hast
 #: src/renderer/views/analysis/Notice.tsx
 msgid "Your text is still here and has not been saved. The file does not run until you choose."
 msgstr "Tu texto sigue aquí y no se ha guardado. El archivo no se ejecuta hasta que elijas."
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Zoom"
+msgstr "Zoom"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Zoom in"
+msgstr "Acercar"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Zoom out"
+msgstr "Alejar"
+
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Zoom, {percent} percent"
+msgstr "Zoom, {percent} por ciento"

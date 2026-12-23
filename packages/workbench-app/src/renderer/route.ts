@@ -15,6 +15,7 @@ export type Route =
   | "agent"
   | "discover"
   | "manuscript"
+  | "notes"
   | "map"
   | "notebook"
   | "environments"
@@ -44,6 +45,7 @@ export const HREF: Record<Route, string> = {
   agent: "#/agent",
   discover: "#/discover",
   manuscript: "#/manuscript",
+  notes: "#/notes",
   map: "#/map",
   notebook: "#/notebook",
   environments: "#/environments",
@@ -63,10 +65,26 @@ export const HREF: Record<Route, string> = {
 export function parseRoute(hash: string): Route {
   // The reader's target travels in the hash (views/reader/target.ts), so a reload reopens the same PDF.
   if (/^#\/reader(\?.*)?$/.test(hash)) return "reader";
+  // So do the note and the map that are open.
+  if (/^#\/notes(\?.*)?$/.test(hash)) return "notes";
+  if (/^#\/map(\?.*)?$/.test(hash)) return "map";
   if (/^#\/discover\/(ask|sources|build|build-\d+|citations|options|details)$/.test(hash))
     return "discover";
   return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === hash) ?? "library";
 }
+
+/** The address of a note, by its path; and of a map, with the note to select on it. */
+export const noteHref = (path: string): string =>
+  `${HREF.notes}?${new URLSearchParams({ note: path })}`;
+export const mapHref = (path: string, note?: string): string =>
+  `${HREF.map}?${new URLSearchParams({ path, ...(note === undefined ? {} : { note }) })}`;
+/** One value of the address on screen (`#/notes?note=…`), and nothing when the address does not have it. */
+export const addressValue = (hash: string, name: string): string | undefined => {
+  const at = hash.indexOf("?");
+  return at < 0 ? undefined : new URLSearchParams(hash.slice(at + 1)).get(name) || undefined;
+};
+export const useAddressValue = (name: string): string | undefined =>
+  useSyncExternalStore(subscribe, () => addressValue(window.location.hash, name));
 
 /**
  * The Library page the person was on before a PDF tab (the reader is a tab of the Library, ADR-0056):
@@ -83,10 +101,10 @@ if (typeof window !== "undefined") {
 }
 export const previousLibraryHash = (): string => lastLibraryHash;
 
-const subscribe = (listener: () => void) => {
+function subscribe(listener: () => void) {
   window.addEventListener("hashchange", listener);
   return () => window.removeEventListener("hashchange", listener);
-};
+}
 
 export const useRoute = (): Route =>
   parseRoute(useSyncExternalStore(subscribe, () => window.location.hash));

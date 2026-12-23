@@ -388,10 +388,11 @@ export function createNotesService(options: {
       const notes = await index();
       const used = await backlinksOf(notes);
       return {
-        notes: notes.map(({ targets: _, quote: __, ...note }) => ({
-          ...note,
-          uses: used.get(note.path)?.length ?? 0,
-        })),
+        notes: notes.map(({ targets: _, quote: __, ...note }) => {
+          const uses = used.get(note.path) ?? [];
+          const map = uses.find((use) => use.kind === "map")?.path;
+          return { ...note, uses: uses.length, ...(map === undefined ? {} : { map }) };
+        }),
       };
     },
 

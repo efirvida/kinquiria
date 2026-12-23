@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useEvent, useRequest } from "../../bridge/bridge";
-import { go, goImport, goReference, HREF } from "../../route";
+import { goImport, goReference, HREF } from "../../route";
 import { ContextMenu, type MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/MenuButton";
@@ -521,6 +521,15 @@ export function InboxDialogs({ inbox, path }: { inbox: InboxState; path: readonl
   );
 }
 
+/** Where a document is, in words: waiting, back from a library, or already in one. */
+export function WhereItIs({ row, path }: { row: InboxRow; path: readonly Location[] }) {
+  const from = exclusionOf(row);
+  if (row.state === "promoted") return <Trans>Added to a library</Trans>;
+  if (from === undefined) return <Trans>Not in a library yet</Trans>;
+  const library = libraryNameIn(path)(from.libraryId);
+  return <Trans>Excluded from {library}</Trans>;
+}
+
 /** What is known of a waiting document: its kind, title, line, what has to be settled, and its facts. */
 export function InboxSummary({
   row,
@@ -560,11 +569,7 @@ export function InboxSummary({
             {kindOf(fields.entryType)}
           </span>
           <span className="meta" id="ref-state">
-            {row.state === "promoted"
-              ? t`Added to a library`
-              : from === undefined
-                ? t`Not in a library yet`
-                : t`Excluded from ${library}`}
+            <WhereItIs row={row} path={path} />
           </span>
           {menu}
         </div>

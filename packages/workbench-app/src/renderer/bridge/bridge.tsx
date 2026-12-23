@@ -9,6 +9,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 
 import { projectCache } from "./project-cache";
 
+/** What puts a note to use: a map that has it on its canvas, or another note that links to it. */
+export type NoteUse = Methods["notes.read"]["result"]["backlinks"][number];
+
 const BridgeContext = createContext<WorkbenchBridge | null>(null);
 export const BridgeProvider = BridgeContext.Provider;
 
@@ -25,17 +28,23 @@ export function messageOf(error: unknown): string {
 }
 
 /**
- * What a client acts on in a refusal: the `code`, and for a conflict the file's current revision.
- * Both survive the transport (browser mode) and the preload (Electron) as properties of the error.
+ * What a client acts on in a refusal: the `code`, for a conflict the file's current revision, and for a note in use what
+ * uses it. They survive the transport (browser mode) and the preload (Electron) as properties of the error.
  */
-export function refusalOf(error: unknown): { code?: string; revision?: string } {
+export function refusalOf(error: unknown): {
+  code?: string;
+  revision?: string;
+  uses?: readonly NoteUse[];
+} {
   if (typeof error !== "object" || error === null) return {};
   const { code, data } = error as { code?: unknown; data?: unknown };
   const revision =
     typeof data === "object" && data !== null && "revision" in data ? data.revision : undefined;
+  const uses = typeof data === "object" && data !== null && "uses" in data ? data.uses : undefined;
   return {
     ...(typeof code === "string" ? { code } : {}),
     ...(typeof revision === "string" ? { revision } : {}),
+    ...(Array.isArray(uses) ? { uses } : {}),
   };
 }
 

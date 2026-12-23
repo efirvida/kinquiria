@@ -80,6 +80,10 @@ test("the list says where each note lives and how many places use it", () =>
         ["spectrum", "free", 2], // two maps
       ],
     );
+    assert.deepEqual(
+      listed.map(({ map }) => map),
+      [undefined, undefined, undefined, "maps/bonded.canvas"],
+    );
   }));
 
 test("a note is read whole with its revision, tags, link targets and backlinks", () =>

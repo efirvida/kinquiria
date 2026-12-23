@@ -12,6 +12,9 @@ export type Scale = (typeof SCALES)[number];
 export const FONT_MIN = 10;
 export const FONT_MAX = 32;
 
+export type PdfPages = "theme" | "original";
+const isPdfPages = (value: unknown): value is PdfPages => value === "theme" || value === "original";
+
 export interface AppearanceState {
   theme: ThemeMode;
   scale: Scale;
@@ -24,6 +27,8 @@ export interface AppearanceState {
   language: Language;
   /** Names under the side bar's icons (ADR-0075). */
   sideNames: boolean;
+  /** What a PDF page is drawn with in a dark theme: the theme's colours, or the document's own (ADR-0071 decision 12). */
+  pdfPages: PdfPages;
 }
 export const DEFAULTS: AppearanceState = {
   theme: "system",
@@ -33,6 +38,7 @@ export const DEFAULTS: AppearanceState = {
   installed: [],
   language: "system",
   sideNames: false,
+  pdfPages: "theme",
 };
 /** The settings keys of the four values and the installed list (`settings.set`, user scope). */
 export const KEYS = {
@@ -43,6 +49,7 @@ export const KEYS = {
   installed: "appearance.installedSchemes",
   language: "appearance.language",
   sideNames: "appearance.sideNames",
+  pdfPages: "appearance.pdfPages",
 } as const;
 const MIRROR = {
   theme: "gs-theme",
@@ -52,6 +59,7 @@ const MIRROR = {
   installed: "gs-installed-schemes",
   language: "gs-language",
   sideNames: "gs-rail-names",
+  pdfPages: "gs-pdf-pages",
 } as const;
 
 export const isScale = (value: unknown): value is Scale => SCALES.includes(value as Scale);
@@ -80,12 +88,14 @@ function mirrorAll(value: AppearanceState): void {
   mirror(MIRROR.installed, value.installed.join(","));
   mirror(MIRROR.language, value.language);
   mirror(MIRROR.sideNames, value.sideNames ? "on" : "off");
+  mirror(MIRROR.pdfPages, value.pdfPages);
 }
 
 export function readMirror(): AppearanceState {
   const scale = Number(mirrored(MIRROR.scale));
   const size = Number(mirrored(MIRROR.size));
   const language = mirrored(MIRROR.language);
+  const pdfPages = mirrored(MIRROR.pdfPages);
   return {
     theme: storedTheme(),
     scale: isScale(scale) ? scale : DEFAULTS.scale,
@@ -94,6 +104,7 @@ export function readMirror(): AppearanceState {
     installed: (mirrored(MIRROR.installed) ?? "").split(",").filter(Boolean),
     language: isLanguage(language) ? language : DEFAULTS.language,
     sideNames: mirrored(MIRROR.sideNames) === "on",
+    pdfPages: isPdfPages(pdfPages) ? pdfPages : DEFAULTS.pdfPages,
   };
 }
 
@@ -183,6 +194,7 @@ export function paint(current: AppearanceState = state): void {
   setTheme(current.theme);
   applyScale(current.scale);
   applySize(current.size);
+  document.documentElement.dataset.pages = current.pdfPages;
   applySchemeProperties(current);
 }
 
@@ -230,6 +242,7 @@ export function reconcileAppearance(values: Record<string, { value: unknown } | 
   const installed = get(KEYS.installed);
   const language = get(KEYS.language);
   const sideNames = get(KEYS.sideNames);
+  const pdfPages = get(KEYS.pdfPages);
   // `?theme=` overrides the stored choice for this load only (theme.ts), so the server's does not replace it. A server
   // that still holds the default (`system`) while this browser holds a choice (made before the setting existed) keeps the
   // choice and learns it.
@@ -249,6 +262,7 @@ export function reconcileAppearance(values: Record<string, { value: unknown } | 
       typeof installed === "string" ? installed.split(",").filter(Boolean) : state.installed,
     language: isLanguage(language) ? language : state.language,
     sideNames: typeof sideNames === "boolean" ? sideNames : state.sideNames,
+    pdfPages: isPdfPages(pdfPages) ? pdfPages : state.pdfPages,
   };
   if (JSON.stringify(next) === JSON.stringify(state)) return;
   state = next;

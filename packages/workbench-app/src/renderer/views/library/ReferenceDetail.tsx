@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { isDesktop } from "../../bridge/native";
-import { go, goFile } from "../../route";
+import { goClaim, goFile } from "../../route";
 import { ClaimChip } from "../../ui/ClaimChip";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
@@ -34,6 +34,8 @@ export interface DetailActions {
   copy(ref: string, text: string): void;
   /** Opens the dock's Agent tab with this reference as its context; absent where there is no dock. */
   ask?: ((detail: Detail) => void) | undefined;
+  /** Shows a claim here, where the reference is; without it the claim opens in Claims. */
+  openClaim?: ((id: string) => void) | undefined;
   readOnly(ref: string): boolean;
   /** `complete` or `fulltext`, while one of them runs. */
   busy: "complete" | "fulltext" | undefined;
@@ -48,6 +50,7 @@ export function ReferenceDetail({
   actions,
   notice,
   menu,
+  remove,
   inReader = false,
 }: {
   detail: Detail;
@@ -56,6 +59,8 @@ export function ReferenceDetail({
   notice?: ReactNode;
   /** The "…" button. */
   menu?: ReactNode;
+  /** The button that takes the reference out of its library, where the "…" does not. */
+  remove?: ReactNode;
   /** The reader shows the PDF and the notes in places of its own. */
   inReader?: boolean;
 }) {
@@ -64,22 +69,26 @@ export function ReferenceDetail({
   const pdf = detail.files.find((file) => file.kind === "PDF");
   const pdfs = detail.files.filter((file) => file.kind === "PDF").length;
   const readOnly = actions.readOnly(ref);
+  const kind = (
+    <div className="ref-kind">
+      <span className="chip" id="ref-kind">
+        <Icon name="file-text" />
+        <span>{kindLabel(metadata.workKind ?? "unknown")}</span>
+      </span>
+      {metadata.added !== undefined && !inReader && (
+        <span className="meta" id="ref-added">
+          {t`Added ${day(metadata.added)}`}
+        </span>
+      )}
+      {menu}
+    </div>
+  );
   return (
     <>
       <div id="ref-notice">{notice}</div>
-      <div className="ref-kind">
-        <span className="chip" id="ref-kind">
-          <Icon name="file-text" />
-          <span>{kindLabel(metadata.workKind ?? "unknown")}</span>
-        </span>
-        {metadata.added !== undefined && (
-          <span className="meta" id="ref-added">
-            {t`Added ${day(metadata.added)}`}
-          </span>
-        )}
-        {menu}
-      </div>
+      {!inReader && kind}
       <section className="ref-sec" aria-labelledby="ref-title">
+        {inReader && kind}
         <h2 className="ref-title" id="ref-title">
           {metadata.title}
         </h2>
@@ -153,8 +162,10 @@ export function ReferenceDetail({
           />
         )}
       </Fold>
-      <UsedIn reference={ref} />
-      <Facts detail={detail} actions={actions} readOnly={readOnly} />
+      <UsedIn reference={ref} openClaim={actions.openClaim} />
+      <Facts detail={detail} actions={actions} readOnly={readOnly} inReader={inReader}>
+        {remove}
+      </Facts>
     </>
   );
 }
@@ -380,7 +391,13 @@ function Notes({ detail }: { detail: Detail }) {
 const baseName = (path: string) => path.split("/").at(-1) ?? path;
 
 /** The claims, maps and manuscripts that use the reference; each opens. */
-function UsedIn({ reference }: { reference: string }) {
+function UsedIn({
+  reference,
+  openClaim = goClaim,
+}: {
+  reference: string;
+  openClaim?: ((id: string) => void) | undefined;
+}) {
   const { t } = useLingui();
   const uses = useRequest("library.source.uses", { qualifiedRef: reference });
   useEvent("project.changed", uses.reload);
@@ -429,7 +446,7 @@ function UsedIn({ reference }: { reference: string }) {
                     key={claim.id}
                     id={claim.id}
                     states={claim.states}
-                    onClick={() => go("ledger")}
+                    onClick={() => openClaim(claim.id)}
                   />
                 ))}
               </dd>
@@ -458,10 +475,16 @@ function Facts({
   detail,
   actions,
   readOnly,
+  inReader,
+  children,
 }: {
   detail: Detail;
   actions: DetailActions;
   readOnly: boolean;
+  /** The metadata are edited in this place, not in a dialog. */
+  inReader: boolean;
+  /** After the buttons of the file. */
+  children?: ReactNode;
 }) {
   const { t, i18n } = useLingui();
   const { metadata, files } = detail;
@@ -619,11 +642,11 @@ function Facts({
             className="btn btn-sm"
             type="button"
             id="ref-edit"
-            aria-haspopup="dialog"
+            aria-haspopup={inReader ? undefined : "dialog"}
             onClick={() => actions.edit(detail.qualifiedRef)}
           >
             <Icon name="pencil" />
-            <Trans>Edit metadata…</Trans>
+            {inReader ? <Trans>Edit metadata</Trans> : <Trans>Edit metadata…</Trans>}
           </button>
           <button
             className="btn btn-ghost btn-sm"
@@ -636,6 +659,7 @@ function Facts({
             <Icon name="upload" />
             {files.length === 0 ? t`Attach a file…` : t`Replace file…`}
           </button>
+          {children}
         </div>
       )}
     </Fold>
