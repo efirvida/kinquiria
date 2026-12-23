@@ -222,10 +222,11 @@ export function KeywordDetails({
   const [editing, setEditing] = useState<TermDraft>();
   const { libraryId, readOnly } = vocabulary;
   const inThis = libraryId === null ? {} : { libraryId };
-  // The references of a keyword are the ones that print it and the ones a person attached it to (ADR-0057).
+  // The references of a keyword are the ones that print it and the ones it was given to: by a person, or by
+  // the agent and accepted (ADR-0057).
   const listed = useRequest(
     "keywords.documents",
-    row === undefined ? null : { ...inThis, normalForms: [...row.forms] },
+    row === undefined ? null : { ...inThis, normalForms: [...row.forms], inferred: true },
   );
   useEvent("keywords.changed", listed.reload);
   useEvent("library.changed", listed.reload);

@@ -453,7 +453,7 @@ export const GraphCanvas = forwardRef<
                         y={base - HUB_FONT - PILL_PAD + 2}
                         width={width + PILL_PAD * 2}
                         height={HUB_FONT + PILL_PAD * 2 + 1}
-                        rx={(HUB_FONT + PILL_PAD * 2 + 1) / 2}
+                        rx={2}
                       />
                       <text x={x} y={base} fontSize={HUB_FONT} fontWeight={700}>
                         {hub.label}

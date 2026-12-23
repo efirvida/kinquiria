@@ -215,7 +215,7 @@ export function createKeywordProvenanceService(options: {
         }
       }),
 
-    /** The references of one or several normal forms: declared first, else manual, each once. */
+    /** The references of one or several normal forms: declared first, else manual, else inferred when asked, each once. */
     documents: (params: Methods["keywords.documents"]["params"]) =>
       domain(() => {
         // One library, or (absent) every library of the path, as `keywords.provenance` does.
@@ -223,7 +223,7 @@ export function createKeywordProvenanceService(options: {
           params.libraryId === undefined
             ? options.scopes.all()
             : [options.scopes.read(params.libraryId)];
-        const found = new Map<string, "declared" | "manual">();
+        const found = new Map<string, "declared" | "manual" | "inferred">();
         const titles = new Map<string, string>();
         for (const scope of scopes) {
           const scanned = scan(scope);
@@ -231,7 +231,11 @@ export function createKeywordProvenanceService(options: {
           for (const form of new Set(params.normalForms)) {
             const entry = scanned.entries.get(form);
             if (entry === undefined) continue;
-            for (const ref of entry.docs.manual) if (!found.has(ref)) found.set(ref, "manual");
+            if (params.inferred === true)
+              for (const ref of entry.docs.inferred)
+                if (!found.has(ref)) found.set(ref, "inferred");
+            for (const ref of entry.docs.manual)
+              if (found.get(ref) !== "declared") found.set(ref, "manual");
             for (const ref of entry.docs.extracted) found.set(ref, "declared");
           }
         }

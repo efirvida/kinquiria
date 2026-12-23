@@ -9,4 +9,4 @@
 /* taxonomy.html writes this rule in its own page. */
 .thv .twisty-btn { display: inline-flex; padding: 0; border: 0; background: none; color: inherit; }
 /* A project whose old vocabulary still waits can have keywords in its libraries already: the table under the banner. */
-.vm-banner + .table-scroll { margin-top: var(--s-3); }
+.vm-banner + .table-scroll:has(> .table) { margin-top: var(--s-3); }

@@ -534,7 +534,7 @@ export function VocabularyMapMain({
         <ThemeLinks model={model} />
         <details className="km-legend" open>
           <summary>
-            <Icon name="chevron-right" />
+            <Icon name="chevron-right" className="twisty" />
             <Trans>Legend</Trans>
           </summary>
           <div id="lg-themes">

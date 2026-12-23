@@ -74,13 +74,18 @@ export const KEYWORD_PROVENANCE_METHODS = {
   },
   /**
    * The references that carry a keyword (or every normal form of a preferred term), each once: `declared` when the source
-   * prints it, else `manual` when a person wrote or attached it. Inferred keywords are not listed. Read-only.
+   * prints it, else `manual` when a person wrote or attached it. With `inferred`, also the ones where only the agent
+   * suggested it and a person accepted it. Read-only.
    */
   "keywords.documents": {
-    params: object({ normalForms: array(nonEmpty()) }, { libraryId }),
+    params: object({ normalForms: array(nonEmpty()) }, { libraryId, inferred: bool() }),
     result: object({
       documents: array(
-        object({ qualifiedRef: nonEmpty(), title: str(), origin: oneOf(["declared", "manual"]) }),
+        object({
+          qualifiedRef: nonEmpty(),
+          title: str(),
+          origin: oneOf(["declared", "manual", "inferred"]),
+        }),
       ),
     }),
   },

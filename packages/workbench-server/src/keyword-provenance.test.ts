@@ -160,6 +160,19 @@ test("an accepted inferred keyword is counted as inferred and stays marked", () 
       ),
       [["damage accumulation", ["thesis:S-0003", "thesis:S-0004"]]],
     );
+    // The references of a keyword: the suggested ones only when they are asked for.
+    const normalForms = ["damage accumulation"];
+    assert.deepEqual((await call("keywords.documents", { normalForms })).documents, []);
+    assert.deepEqual(
+      (await call("keywords.documents", { normalForms, inferred: true })).documents.map((doc) => [
+        doc.qualifiedRef,
+        doc.origin,
+      ]),
+      [
+        ["thesis:S-0003", "inferred"],
+        ["thesis:S-0004", "inferred"],
+      ],
+    );
   }));
 
 test("keywords.documents lists declared and manual references once each, with their origin", () =>

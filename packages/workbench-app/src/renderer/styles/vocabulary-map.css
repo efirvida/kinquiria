@@ -39,3 +39,5 @@
   position: fixed; z-index: 60; pointer-events: none; max-width: 280px; padding: 6px 10px; border-radius: 10px; font-size: 12px; line-height: 1.4;
   background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); box-shadow: var(--shadow-float);
 }
+/* analysis.css pads every note of its own menus; here the note keeps the padding of mockup.css. */
+.km-filter .menu-note { padding: 4px 0 2px; }
