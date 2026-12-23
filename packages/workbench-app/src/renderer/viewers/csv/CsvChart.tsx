@@ -14,7 +14,7 @@ import type { Sheet } from "./useSheet";
 const nothing = () => undefined;
 
 /** A chart of the rows the table shows, from columns chosen under the tree (files.html #chart, ADR-0072 decisions 11 to 18). */
-export default function CsvChart({
+export function CsvChart({
   kind,
   document,
   host,
@@ -105,7 +105,7 @@ export default function CsvChart({
         <div className="fx-empty">
           <Icon name="box" />
           <h2>{t`These columns do not make a surface`}</h2>
-          <p>{t`A surface needs one row for each pair of ${x} and ${y}. This table has ${across} × ${down} pairs and ${i18n.number(drawn.data.length)} rows. Nothing is filled in.`}</p>
+          <p>{t`A surface needs one row for each pair of ${x} and ${y}. This table has ${across} × ${down} pairs and only ${i18n.number(drawn.data.length)} rows. Nothing is filled in.`}</p>
           <div className="card-actions">
             <button
               className="btn"

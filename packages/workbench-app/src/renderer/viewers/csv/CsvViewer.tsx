@@ -1,10 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
 import { delimiterOf } from "../index";
 import { TextBody } from "../shared/text/TextBody";
 import type { LiveContributions, ViewerProps } from "../types";
+import { CsvChart } from "./CsvChart";
 import { CsvTable } from "./CsvTable";
 import { tableOf } from "./edit";
 import { useRows } from "./useRows";
@@ -12,7 +13,6 @@ import { type TableEdit, useSheet } from "./useSheet";
 import { useTableFacts } from "./useTableFacts";
 
 type Mode = "table" | "text" | "chart";
-const CsvChart = lazy(() => import("./CsvChart"));
 /** How each table was last shown, while the application is open. */
 const shown = new Map<string, Mode>();
 const NO_COLUMNS: readonly string[] = [];
@@ -93,13 +93,7 @@ export default function CsvViewer({ document, host, goTo }: ViewerProps) {
           {large.error}
         </p>
       )}
-      {mode === "chart" ? (
-        <Suspense fallback={null}>
-          <CsvChart {...shared} />
-        </Suspense>
-      ) : (
-        <CsvTable {...shared} />
-      )}
+      {mode === "chart" ? <CsvChart {...shared} /> : <CsvTable {...shared} />}
     </>
   );
 }

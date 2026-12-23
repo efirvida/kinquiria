@@ -35,6 +35,8 @@
 
 /* notebook.css gives the outputs of Analysis a margin of their own. */
 .nb-read .out { margin: 0; }
+/* In a range the outline is on the cell it began in, not on the one the keys move. */
+.grid-wrap tbody:has(td.is-selected) td:focus:not(.is-selected) { outline: none; }
 /* What a cell of a notebook wrote in Markdown reads as text, not as its marks. */
 .nb-read .nb-text h2 { font-size: var(--text-lg); font-weight: 600; }
 

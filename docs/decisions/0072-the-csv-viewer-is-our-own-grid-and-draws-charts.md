@@ -99,7 +99,7 @@ Negative: the grid is ours to maintain (selection by ranges, the clipboard, keyb
 
 What was built on that page, and the numbers the decisions left to state:
 
-- **The chart is our own SVG, not ECharts** (decision 14), because the page draws it so and no dependency was to be added without asking. It lives with the viewer (`viewers/csv/chart.ts`, `chartDrawing.tsx`), loaded when the Chart mode is first opened. It does not turn in three dimensions. Going to ECharts is still open to the owner.
+- **The chart is our own SVG, not ECharts** (decision 14), because the page draws it so and no dependency was to be added without asking. It lives with the viewer (`viewers/csv/chart.ts`, `chartDrawing.tsx`). It does not turn in three dimensions. Going to ECharts is still open to the owner.
 - **Stated numbers:** a sample above 5,000 points; 8 values by colour; 24 values on an axis of bars or of a heat map, and the caption says how many have no place; a histogram has ⌈log₂ n⌉ + 1 groups.
 - **A column fills a role of numbers when more than half of its values are numbers.** The rows where it holds something else are left out and counted apart from the ones with no value.
 - **The first chart** takes the first columns that vary and fit, so the mode never opens on an empty page when the table can be drawn.

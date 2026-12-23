@@ -303,8 +303,8 @@ msgstr "Un nombre no puede tener una parte vacía."
 
 #. placeholder {0}: i18n.number(drawn.data.length)
 #: src/renderer/viewers/csv/CsvChart.tsx
-msgid "A surface needs one row for each pair of {x} and {y}. This table has {across} × {down} pairs and {0} rows. Nothing is filled in."
-msgstr "Una superficie necesita una fila por cada par de {x} y {y}. Esta tabla tiene {across} × {down} pares y {0} filas. No se rellena nada."
+msgid "A surface needs one row for each pair of {x} and {y}. This table has {across} × {down} pairs and only {0} rows. Nothing is filled in."
+msgstr "Una superficie necesita una fila por cada par de {x} y {y}. Esta tabla tiene {across} × {down} pares y solo {0} filas. No se rellena nada."
 
 #: src/renderer/ui/ActivityBar.tsx
 msgid "Activities"

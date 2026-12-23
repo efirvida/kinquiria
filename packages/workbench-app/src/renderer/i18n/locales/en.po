@@ -303,8 +303,8 @@ msgstr "A name cannot have an empty part."
 
 #. placeholder {0}: i18n.number(drawn.data.length)
 #: src/renderer/viewers/csv/CsvChart.tsx
-msgid "A surface needs one row for each pair of {x} and {y}. This table has {across} × {down} pairs and {0} rows. Nothing is filled in."
-msgstr "A surface needs one row for each pair of {x} and {y}. This table has {across} × {down} pairs and {0} rows. Nothing is filled in."
+msgid "A surface needs one row for each pair of {x} and {y}. This table has {across} × {down} pairs and only {0} rows. Nothing is filled in."
+msgstr "A surface needs one row for each pair of {x} and {y}. This table has {across} × {down} pairs and only {0} rows. Nothing is filled in."
 
 #: src/renderer/ui/ActivityBar.tsx
 msgid "Activities"
