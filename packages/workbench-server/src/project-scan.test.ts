@@ -37,6 +37,7 @@ test("finds each kind anywhere, in folders of any name, nested and with odd name
     await put("text/paper/sections/intro.tex");
     await put("notes-viz/idea.canvas");
     await put("raw/obs.csv");
+    await put("src/fit.py");
     await put("a b/ünï côde/ça va.IPYNB");
     await put("top.canvas");
     const scan = await scannerOf(dir).scan();
@@ -45,14 +46,20 @@ test("finds each kind anywhere, in folders of any name, nested and with odd name
       "text/paper/main.tex",
       "text/paper/sections/intro.tex",
     ]);
+    assert.deepEqual(scan.files.script, ["src/fit.py"]);
     assert.deepEqual(scan.files.map, ["notes-viz/idea.canvas", "top.canvas"]);
-    assert.deepEqual(scan.truncated, { notebook: false, manuscript: false, map: false });
+    assert.deepEqual(scan.truncated, {
+      notebook: false,
+      script: false,
+      manuscript: false,
+      map: false,
+    });
   }));
 
 test("an empty project holds nothing and the scan makes no folder", () =>
   withProject(async ({ dir }) => {
     const scan = await scannerOf(dir).scan();
-    assert.deepEqual(scan.files, { notebook: [], manuscript: [], map: [] });
+    assert.deepEqual(scan.files, { notebook: [], script: [], manuscript: [], map: [] });
     const { readdirSync } = await import("node:fs");
     assert.deepEqual(readdirSync(dir), []);
   }));
@@ -89,6 +96,7 @@ test("does not follow symlinks to folders or files, inside or outside the projec
 test("kinds are told by extension alone, case-insensitively", () => {
   assert.equal(kindOf("a/b.IPYNB"), "notebook");
   assert.equal(kindOf("main.Tex"), "manuscript");
+  assert.equal(kindOf("tools/Fit.PY"), "script");
   assert.equal(kindOf("x.canvas"), "map");
   assert.equal(kindOf("data.csv"), undefined);
   assert.equal(kindOf("noextension"), undefined);
@@ -100,18 +108,28 @@ test("a bound reached is said: per kind, by depth and by entries read", () =>
     await put("one.tex");
     const capped = await scannerOf(dir, { limits: { maxPerKind: 3 } }).scan();
     assert.equal(capped.files.notebook.length, 3);
-    assert.deepEqual(capped.truncated, { notebook: true, manuscript: false, map: false });
+    assert.deepEqual(capped.truncated, {
+      notebook: true,
+      script: false,
+      manuscript: false,
+      map: false,
+    });
 
     await put("d1/d2/d3/deep.canvas");
     const shallow = await scannerOf(dir, { limits: { maxDepth: 2 } }).scan();
     assert.deepEqual(shallow.files.map, []);
-    assert.deepEqual(shallow.truncated, { notebook: true, manuscript: true, map: true });
+    assert.deepEqual(shallow.truncated, {
+      notebook: true,
+      script: true,
+      manuscript: true,
+      map: true,
+    });
     const deep = await scannerOf(dir, { limits: { maxDepth: 3 } }).scan();
     assert.deepEqual(deep.files.map, ["d1/d2/d3/deep.canvas"]);
     assert.equal(deep.truncated.map, false);
 
     const few = await scannerOf(dir, { limits: { maxEntries: 2 } }).scan();
-    assert.deepEqual(few.truncated, { notebook: true, manuscript: true, map: true });
+    assert.deepEqual(few.truncated, { notebook: true, script: true, manuscript: true, map: true });
   }));
 
 test("the shallow work comes first when a bound cuts the walk", () =>
