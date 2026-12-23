@@ -1,9 +1,9 @@
 # ADR-0073 — Analysis: scripts run beside notebooks, with a console, plots and variables
 
 **Date:** 2026-12-23
-**Status:** Proposed. The need is the owner's; everything below it is the agent's first proposal, for the owner to review.
+**Status:** Accepted (2026-12-23: the owner approved the proposal, including the name).
 **Implementation:** none. Mockup: [analysis.html](../design/mockups/analysis.html).
-**Supersedes:** — (it would rename the *Notebooks* place of [ADR-0013](0013-desktop-workbench.md))
+**Supersedes:** — (it renames the *Notebooks* place of [ADR-0013](0013-desktop-workbench.md))
 **Related:** [ADR-0044](0044-local-python-kernel-for-the-notebook.md), [ADR-0051](0051-a-notebook-is-saved-by-hand-or-by-each-run.md), [ADR-0052](0052-agent-notebook-changes-ask-with-a-remembered-choice.md), [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md), [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md), [ADR-0064](0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md)
 
 ## Context

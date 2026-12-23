@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="notebook-keys.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -126,23 +127,13 @@
 
   <div class="workbench has-rail">
 
-    <nav class="activitybar" aria-label="Activities">
-      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
-      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
-      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
-      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
-      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
-      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
-      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
-      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="analysis"></nav>
+    <script src="activitybar.js"></script>
 
 
     <aside class="sidepanel" aria-label="Notebooks side panel">
       <div class="panel-head">
-        <h2 class="panel-title">Notebooks</h2>
+        <h2 class="panel-title">Analysis</h2>
         <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="New notebook" title="New notebook"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
       </div>
       <div class="panel-body">
@@ -310,8 +301,6 @@
 
     <aside class="dock-rail" aria-label="Dock, collapsed">
       <button class="rail-btn" type="button" aria-label="Open the Agent panel, 1 cell waiting" title="Agent · 1 cell waiting"><svg class="i i-lg" style="color:var(--agent)" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="rail-badge">1</span></button>
-      <button class="rail-btn" type="button" aria-label="Open the Review panel" title="Review"><svg class="i i-lg" aria-hidden="true"><use href="#i-comment"/></svg></button>
-      <button class="rail-btn" type="button" aria-label="Open the Claim panel" title="Claim"><svg class="i i-lg" aria-hidden="true"><use href="#i-target"/></svg></button>
     </aside>
 
   </div>
@@ -349,17 +338,10 @@
 
   <footer class="statusbar" aria-label="Status bar">
     <div>
-      <button class="sb-item" type="button" title="Notebook kernel, idle"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Environment fatigue-fe, lockfile digest e7f3a91c"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env fatigue-fe <code>e7f3a91c</code></button>
-      <span class="sb-sep" aria-hidden="true"></span>
       <button class="sb-item" type="button" title="One cell written by the agent has not been run"><svg class="i" style="color:var(--agent)" aria-hidden="true"><use href="#i-sparkle"/></svg>1 agent cell not run</button>
     </div>
     <div>
       <button class="sb-item" type="button" title="Go to cell">Cell 3 of 3</button>
-      <button class="sb-item" type="button">Python 3.12.4</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
     </div>
   </footer>
 </div>

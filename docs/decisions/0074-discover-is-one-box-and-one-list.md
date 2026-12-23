@@ -1,9 +1,9 @@
 # ADR-0074 — Discover is one box to search and one list to decide
 
 **Date:** 2026-12-23
-**Status:** Proposed. The owner had reserved this redesign and on 2026-12-23 asked the agent for the first proposal.
+**Status:** Accepted (2026-12-23: the owner asked the agent for the first proposal and approved it).
 **Implementation:** none. Mockup: [discover-search.html](../design/mockups/discover-search.html); a new search is `discover-search.html#start`.
-**Supersedes:** if accepted, the layout of the discovery modes in [ADR-0013](0013-desktop-workbench.md) decision 9, and `discover.html` and `discover-citations.html`
+**Supersedes:** the layout of the discovery modes in [ADR-0013](0013-desktop-workbench.md) decision 9, and `discover.html` and `discover-citations.html`
 **Related:** [ADR-0008](0008-external-discovery-connector.md), [ADR-0010](0010-acquisition-and-enrichment.md), [ADR-0020](0020-watching-the-literature-and-retractions.md), [ADR-0047](0047-discovery-and-indexing-after-claude-science.md)
 
 ## Context

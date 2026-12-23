@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -110,16 +111,8 @@
 
   <div class="workbench">
 
-    <nav class="activitybar has-labels" aria-label="Activities">
-      <a class="act" href="agent.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg><span>Agent</span></a>
-      <a class="act" href="files.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg><span>Files</span></a>
-      <a class="act" href="library.html" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg><span>Library</span></a>
-      <a class="act" href="map.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg><span>Notes</span></a>
-      <a class="act" href="notebook.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg><span>Notebooks</span></a>
-      <a class="act" href="ledger.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg><span>Claims</span></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg><span>Settings</span></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="library"></nav>
+    <script src="activitybar.js"></script>
 
     <aside class="sidepanel" aria-label="Library side panel" data-current="references"></aside>
     <script src="library-sidepanel.js"></script>
@@ -393,7 +386,9 @@
     </aside>
   </div>
 
-  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
+  <footer class="statusbar" aria-label="Status bar"><div>
+    </div><div>
+    </div></footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" integrity="sha384-pPi0zxBAoDu6+JXW/C68UZLvBUUtU+7zonhif43rqj7pxsGyqyqzcian2Rj37Rss" crossorigin="anonymous"></script>

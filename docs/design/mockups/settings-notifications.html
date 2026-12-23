@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -66,18 +67,8 @@
 
   <div class="workbench no-dock">
 
-    <nav class="activitybar" aria-label="Activities">
-      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
-      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
-      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
-      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
-      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
-      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
-      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
-      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="settings"></nav>
+    <script src="activitybar.js"></script>
 
     <aside class="sidepanel" aria-label="Settings sections" data-current="notifications"></aside>
     <script src="settings-sidepanel.js"></script>
@@ -233,12 +224,8 @@
 
   <footer class="statusbar" aria-label="Status bar">
     <div>
-      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>no kernel running</button>
     </div>
     <div>
-      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
     </div>
   </footer>
 </div>

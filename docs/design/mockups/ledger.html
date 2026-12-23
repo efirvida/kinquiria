@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>Ledger — Kinquiria</title>
+<title>Claims — Kinquiria</title>
 <script src="theme.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="ledger.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -101,22 +102,12 @@
 
   <div class="workbench">
 
-    <nav class="activitybar" aria-label="Activities">
-      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
-      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
-      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
-      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
-      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
-      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
-      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
-      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="claims"></nav>
+    <script src="activitybar.js"></script>
 
     <aside class="sidepanel" aria-label="Ledger side panel">
       <div class="panel-head">
-        <h2 class="panel-title">Ledger</h2>
+        <h2 class="panel-title">Claims</h2>
         <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Save current filters as a view" title="Save current filters as a view"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg></button>
       </div>
       <div class="panel-body">
@@ -186,7 +177,7 @@
 
     <main class="main" aria-label="Ledger">
       <div class="tabbar" role="tablist" aria-label="Open views">
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg>Ledger <span class="tab-close" role="img" aria-label="Close Ledger"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
+        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg>Claims <span class="tab-close" role="img" aria-label="Close Ledger"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
         <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg>Drafts to promote</button>
       </div>
 
@@ -348,7 +339,6 @@
     <aside class="dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
-        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review</button>
         <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
       </div>
       <div class="dock-body" role="tabpanel" aria-label="Claim">
@@ -439,13 +429,8 @@
       <button class="sb-item" type="button" title="Claims in this project"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg>24 claims · 4 drafts</button>
       <span class="sb-sep" aria-hidden="true"></span>
       <button class="sb-item" type="button" title="Findings that no newer revision has addressed"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg>3 open findings</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
     </div>
     <div>
-      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
     </div>
   </footer>
 </div>

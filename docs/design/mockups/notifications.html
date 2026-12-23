@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>Notifications and tasks — Kinquiria</title>
+<title>For you and tasks — Kinquiria</title>
 <script src="theme.js"></script>
 <script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
 <link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
 </head>
-<body>
+<body data-foryou="open">
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
@@ -67,169 +69,16 @@
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
     <div class="titlebar-end">
-      <div class="bell">
-        <button class="btn btn-ghost btn-icon" id="bell-button" type="button" aria-haspopup="dialog" aria-expanded="true" aria-controls="nc" aria-label="Notifications: 3 need you" title="Notifications: 3 need you"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></button>
-        <span class="bell-badge" aria-hidden="true">3</span>
-      </div>
       <div class="theme-select"></div>
     </div>
   </header>
 
   <!-- Notification center. A non-modal popover: it never takes the page away, and Esc or a click outside closes it. -->
-  <section class="nc" id="nc" role="dialog" aria-modal="false" aria-labelledby="nc-title">
-    <div class="nc-head">
-      <h2 id="nc-title">Notifications</h2>
-      <a class="btn btn-ghost btn-icon btn-sm" href="settings-notifications.html" aria-label="Notification settings" title="Notification settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></a>
-    </div>
-    <div class="nc-bar">
-      <div class="seg" role="group" aria-label="Filter notifications">
-        <button type="button" aria-pressed="true" data-filter="all">All</button>
-        <button type="button" aria-pressed="false" data-filter="agent">Agent</button>
-        <button type="button" aria-pressed="false" data-filter="app">App</button>
-        <button type="button" aria-pressed="false" data-filter="failed">Failed</button>
-      </div>
-      <button class="btn btn-ghost btn-sm" type="button" id="mark-read"><svg class="i" aria-hidden="true"><use href="#i-check-all"/></svg>Mark all read</button>
-    </div>
-    <p class="sr-only" role="status" id="nc-live">3 need you. 2 tasks running.</p>
-
-    <div class="nc-body">
-
-      <!-- Needs you: stays here until it is handled. There is no dismiss button, only "Later". -->
-      <section class="nc-group" aria-labelledby="g-need">
-        <h3 class="nc-label" id="g-need">Needs you <span class="count">3</span><span class="note">stays until handled</span></h3>
-        <ul aria-live="polite">
-          <li class="nt item-bar is-agent-item" data-origin="agent">
-            <svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>
-            <div>
-              <div class="nt-top"><p class="nt-title">Confirm import of 3 candidates into Library ‘thesis’</p><span class="nt-time">4 min</span></div>
-              <div class="nt-foot">
-                <p class="nt-meta">Agent · waiting for you</p>
-                <button class="btn btn-sm btn-primary" type="button">Review</button>
-                <button class="btn btn-sm btn-ghost" type="button">Later</button>
-              </div>
-            </div>
-          </li>
-          <li class="nt item-bar is-agent-item" data-origin="agent">
-            <svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>
-            <div>
-              <div class="nt-top"><p class="nt-title">Agent proposes 2 manuscript edits in results.tex</p><span class="nt-time">14 min</span></div>
-              <div class="nt-foot">
-                <p class="nt-meta">Agent · 2 proposals</p>
-                <button class="btn btn-sm btn-primary" type="button">Open review</button>
-                <button class="btn btn-sm btn-ghost" type="button">Later</button>
-              </div>
-            </div>
-          </li>
-          <li class="nt item-bar" data-origin="app">
-            <svg class="i" aria-hidden="true"><use href="#i-key"/></svg>
-            <div>
-              <div class="nt-top"><p class="nt-title">Enter a key for Scopus to continue the search</p><span class="nt-time">31 min</span></div>
-              <div class="nt-foot">
-                <p class="nt-meta">App · search paused</p>
-                <a class="btn btn-sm btn-primary" href="settings-sources.html">Open settings</a>
-                <button class="btn btn-sm btn-ghost" type="button">Later</button>
-              </div>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <!-- Running: counters change every second, so this list is not a live region -->
-      <section class="nc-group" aria-labelledby="g-run">
-        <h3 class="nc-label" id="g-run">Running <span class="count">2</span></h3>
-        <ul aria-live="off">
-          <li class="nt item-bar is-agent-item" data-origin="agent">
-            <svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>
-            <div>
-              <div class="nt-top"><p class="nt-title">Literature search</p><span class="nt-time">0:41</span></div>
-              <p class="nt-meta">Agent · running in the background</p>
-              <span class="progress is-agent is-indet" role="progressbar" aria-label="Literature search, length unknown"><span></span></span>
-            </div>
-            <button class="btn btn-sm btn-ghost nt-trail" type="button" aria-label="Cancel literature search">Cancel</button>
-          </li>
-          <li class="nt item-bar" data-origin="app">
-            <svg class="i" aria-hidden="true"><use href="#i-box"/></svg>
-            <div>
-              <div class="nt-top"><p class="nt-title">Installing environment fatigue-fe · 62%</p></div>
-              <p class="nt-meta">App · 1:12</p>
-              <span class="progress" role="progressbar" aria-label="Installing environment fatigue-fe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"><span style="width:62%"></span></span>
-            </div>
-            <button class="btn btn-sm btn-ghost nt-trail" type="button" aria-label="Cancel installing environment fatigue-fe">Cancel</button>
-          </li>
-        </ul>
-      </section>
-
-      <!-- Earlier today: finished work. A failure keeps the error colour; an independent review keeps its claim chip and is not coloured by the check. -->
-      <section class="nc-group" aria-labelledby="g-earlier">
-        <h3 class="nc-label" id="g-earlier">Earlier today</h3>
-        <ul aria-live="polite">
-          <li class="nt item-bar is-failed-item" data-origin="app" data-failed>
-            <svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>
-            <div>
-              <div class="nt-top"><p class="nt-title">Environment install failed</p><span class="nt-time">just now</span><span class="mod-dot" role="img" aria-label="Unread" title="Unread"></span></div>
-              <p class="nt-meta">App · fatigue-gpu · network blocked by sandbox</p>
-            </div>
-            <button class="btn btn-sm nt-trail" type="button">Open log</button>
-          </li>
-          <li class="nt item-bar" data-origin="app">
-            <svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg>
-            <div>
-              <div class="nt-top"><p class="nt-title">Build succeeded</p><span class="nt-time">1 min</span><span class="mod-dot" role="img" aria-label="Unread" title="Unread"></span></div>
-              <p class="nt-meta">App · main.pdf · 2.1 s</p>
-            </div>
-            <button class="btn btn-sm nt-trail" type="button">Open PDF</button>
-          </li>
-          <li class="nt item-bar is-agent-item is-read" data-origin="agent">
-            <svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>
-            <div>
-              <div class="nt-top"><p class="nt-title">Delegated sweep finished</p><span class="nt-time">9:58</span></div>
-              <p class="nt-meta">Agent · 14 open comments summarised</p>
-            </div>
-            <button class="btn btn-sm nt-trail" type="button">Open report</button>
-          </li>
-          <li class="nt item-bar is-read" data-origin="app">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg>
-            <div>
-              <div class="nt-top"><p class="nt-title">Acquisition finished</p><span class="nt-time">9:41</span></div>
-              <p class="nt-meta">App · 11 of 14 PDFs downloaded · 3 not available</p>
-            </div>
-            <button class="btn btn-sm nt-trail" type="button">Open list</button>
-          </li>
-          <li class="nt item-bar is-failed-item is-read" data-origin="app" data-failed>
-            <svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>
-            <div>
-              <div class="nt-top"><p class="nt-title">Run failed</p><span class="nt-time">9:12</span></div>
-              <p class="nt-meta">App · fit_sn_curve · exit 1</p>
-            </div>
-            <button class="btn btn-sm nt-trail" type="button">Open log</button>
-          </li>
-          <li class="nt item-bar is-agent-item is-read" data-origin="agent">
-            <svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>
-            <div>
-              <div class="nt-top"><p class="nt-title">Independent review finished</p><span class="nt-time">8:47</span></div>
-              <p class="nt-meta">Agent · <button class="claim-chip" type="button" aria-label="Claim C-004. Locator: supported. Semantic support: supported. Execution: inconclusive. Method: not run." title="C-004 · locator supported · semantic supported · execution inconclusive · method not run">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button> · 2 reviews</p>
-            </div>
-            <button class="btn btn-sm nt-trail" type="button">Open claim</button>
-          </li>
-        </ul>
-      </section>
-    </div>
-  </section>
 
   <div class="workbench">
 
-    <nav class="activitybar" aria-label="Activities">
-      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
-      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
-      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
-      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
-      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
-      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
-      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
-      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="files"></nav>
+    <script src="activitybar.js"></script>
 
     <aside class="sidepanel" aria-label="Manuscripts side panel">
       <div class="panel-head">
@@ -324,90 +173,6 @@
         </section>
       </div>
 
-      <!-- Tasks drawer: opened by the status-bar indicator. One list for running and recent tasks; the server keeps it, so it survives a reload. -->
-      <section class="drawer" id="tasks" aria-labelledby="tasks-title">
-        <div class="pane-head">
-          <h2 id="tasks-title">Tasks</h2>
-          <span class="meta tnum">2 running · 1 needs you · 2 failed · 3 done today</span>
-          <span class="grow"></span>
-          <button class="btn btn-ghost btn-sm" type="button">Clear finished</button>
-          <button class="btn btn-ghost btn-icon btn-sm" id="tasks-close" type="button" aria-label="Hide tasks" title="Hide tasks"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-        </div>
-        <div class="pane-body">
-          <table class="table tasks" aria-label="Running and recent tasks">
-            <colgroup><col style="width:214px"><col style="width:80px"><col style="width:100px"><col style="width:64px"><col style="width:116px"><col></colgroup>
-            <thead>
-              <tr><th scope="col">Task</th><th scope="col">Owner</th><th scope="col">State</th><th scope="col">Elapsed</th><th scope="col">Progress</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
-            </thead>
-            <tbody>
-              <tr class="is-agent-item">
-                <td><span class="cell-title" title="Literature search">Literature search</span></td>
-                <td><span class="owner"><span class="adot"></span>Agent</span></td>
-                <td><span class="st st-sm is-on"><svg class="i spin" aria-hidden="true"><use href="#i-loader"/></svg>Running</span></td>
-                <td class="tnum">0:41</td>
-                <td><div class="prog"><span class="progress is-agent is-indet" role="progressbar" aria-label="Literature search, length unknown"><span></span></span><span class="num"></span></div></td>
-                <td><div class="acts"><button class="btn btn-ghost btn-sm" type="button" aria-label="Cancel literature search">Cancel</button></div></td>
-              </tr>
-              <tr>
-                <td><span class="cell-title" title="Install environment fatigue-fe">Install environment fatigue-fe</span></td>
-                <td><span class="owner"><span class="pdot"></span>App</span></td>
-                <td><span class="st st-sm is-on"><svg class="i spin" aria-hidden="true"><use href="#i-loader"/></svg>Running</span></td>
-                <td class="tnum">1:12</td>
-                <td><div class="prog"><span class="progress" role="progressbar" aria-label="Install environment fatigue-fe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"><span style="width:62%"></span></span><span class="num tnum">62%</span></div></td>
-                <td><div class="acts"><button class="btn btn-ghost btn-sm" type="button" aria-label="Cancel installing environment fatigue-fe">Cancel</button></div></td>
-              </tr>
-              <tr class="is-agent-item">
-                <td><span class="cell-title" title="Confirm import of 3 candidates into Library ‘thesis’">Confirm import of 3 candidates</span></td>
-                <td><span class="owner"><span class="adot"></span>Agent</span></td>
-                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Needs you</span></td>
-                <td class="tnum" title="Waiting for you">4:08</td>
-                <td class="muted">Waiting</td>
-                <td><div class="acts"><button class="btn btn-sm btn-primary" type="button">Review</button></div></td>
-              </tr>
-              <tr class="is-failed-item">
-                <td><span class="cell-title" title="Install environment fatigue-gpu · network blocked by sandbox">Install environment fatigue-gpu</span></td>
-                <td><span class="owner"><span class="pdot"></span>App</span></td>
-                <td><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Failed</span></td>
-                <td class="tnum">0:38</td>
-                <td class="muted">Network blocked</td>
-                <td><div class="acts"><button class="btn btn-sm" type="button">Retry</button><button class="btn btn-ghost btn-sm" type="button">View log</button></div></td>
-              </tr>
-              <tr class="is-failed-item">
-                <td><span class="cell-title" title="Run fit_sn_curve · exit 1">Run fit_sn_curve</span></td>
-                <td><span class="owner"><span class="pdot"></span>App</span></td>
-                <td><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Failed</span></td>
-                <td class="tnum">0:09</td>
-                <td class="muted">Exit 1</td>
-                <td><div class="acts"><button class="btn btn-sm" type="button">Retry</button><button class="btn btn-ghost btn-sm" type="button">Open log</button></div></td>
-              </tr>
-              <tr>
-                <td><span class="cell-title" title="Build main.pdf">Build main.pdf</span></td>
-                <td><span class="owner"><span class="pdot"></span>App</span></td>
-                <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Done</span></td>
-                <td class="tnum">2.1 s</td>
-                <td class="muted">—</td>
-                <td><div class="acts"><button class="btn btn-ghost btn-sm" type="button">Open PDF</button></div></td>
-              </tr>
-              <tr class="is-agent-item">
-                <td><span class="cell-title" title="Delegated sweep · 14 open comments summarised">Delegated sweep</span></td>
-                <td><span class="owner"><span class="adot"></span>Agent</span></td>
-                <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Done</span></td>
-                <td class="tnum">6:20</td>
-                <td class="muted">14 comments</td>
-                <td><div class="acts"><button class="btn btn-ghost btn-sm" type="button">Open report</button></div></td>
-              </tr>
-              <tr>
-                <td><span class="cell-title" title="Acquisition · 11 of 14 PDFs downloaded">Acquisition batch</span></td>
-                <td><span class="owner"><span class="pdot"></span>App</span></td>
-                <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Done</span></td>
-                <td class="tnum">3:05</td>
-                <td class="muted">11 of 14</td>
-                <td><div class="acts"><button class="btn btn-ghost btn-sm" type="button">Open list</button></div></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
 
       <!-- Toasts: small, bottom-right of the main area. The done toast closes by itself; the failed one stays until dismissed. -->
       <div class="toasts">
@@ -444,7 +209,6 @@
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
         <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review <span class="tab-count">2</span></button>
-        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
       </div>
       <div class="dock-body" role="tabpanel" aria-label="Agent">
         <div class="dock-scroll">
@@ -482,62 +246,16 @@
   <footer class="statusbar" aria-label="Status bar">
     <div>
       <button class="sb-item" type="button" title="Last build: latexmk, 2.1 s"><svg class="i is-on" aria-hidden="true"><use href="#i-check-circle"/></svg>build ✓ 2.1&nbsp;s</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
     </div>
     <div>
-      <button class="sb-item" id="tasks-button" type="button" aria-expanded="true" aria-controls="tasks" title="Tasks: 2 running. Show the list"><svg class="ring" viewBox="0 0 16 16" aria-hidden="true"><circle class="trk" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg>2 running</button>
-      <span class="sb-sep" aria-hidden="true"></span>
       <button class="sb-item" type="button" title="Go to line">Ln 16, Col 38</button>
       <button class="sb-item" type="button">LaTeX</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
     </div>
   </footer>
 </div>
 
 <script>
-(function () {
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var all = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-
-  var nc = $('#nc'), bell = $('#bell-button');
-  var center = SharedUI.popover({ button: bell, panel: nc });
-
-  var tasks = $('#tasks'), tb = $('#tasks-button');
-  function setTasks(open) { tasks.hidden = !open; tb.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-  tb.addEventListener('click', function () { setTasks(tasks.hidden); });
-  $('#tasks-close').addEventListener('click', function () { setTasks(false); tb.focus(); });
-
-  all('.toast .btn-icon').forEach(function (b) {
-    b.addEventListener('click', function () { var t = b.closest('.toast'); t.parentNode.removeChild(t); });
-  });
-
-  $('#mark-read').addEventListener('click', function () {
-    all('#g-earlier + ul .nt').forEach(function (n) {
-      n.classList.add('is-read');
-      var d = $('.mod-dot', n); if (d) d.parentNode.removeChild(d);
-    });
-  });
-
-  var filters = all('[data-filter]');
-  filters.forEach(function (f) {
-    f.addEventListener('click', function () {
-      filters.forEach(function (o) { o.setAttribute('aria-pressed', o === f ? 'true' : 'false'); });
-      var kind = f.getAttribute('data-filter');
-      all('.nt', nc).forEach(function (n) {
-        var show = kind === 'all' || (kind === 'failed' ? n.hasAttribute('data-failed') : n.getAttribute('data-origin') === kind);
-        n.hidden = !show;
-      });
-      all('.nc-group', nc).forEach(function (g) {
-        g.hidden = !all('.nt', g).some(function (n) { return !n.hidden; });
-      });
-    });
-  });
-
-})();
+document.querySelectorAll('.toast .btn-icon').forEach(b => b.addEventListener('click', () => b.closest('.toast').remove()));
 </script>
 </body>
 </html>

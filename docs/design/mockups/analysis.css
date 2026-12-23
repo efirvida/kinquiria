@@ -13,7 +13,6 @@
 .menu-left { left: 0; right: auto; min-width: 270px; }
 .menu-item kbd { color: var(--ink-muted); font-size: 11px; }
 .menu-note { max-width: 270px; padding: var(--s-2); font-size: var(--text-sm); }
-.an-editor .ln { color: var(--ink-muted); }
 .sidepanel .tree-row[aria-current="page"] { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
 .an-editor { flex: 1 1 60%; min-height: 0; overflow: auto; }
 .code-line.cell-start { border-top: 1px solid var(--border); }

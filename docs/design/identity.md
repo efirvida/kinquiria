@@ -161,11 +161,11 @@ Every list table looks the same, wherever it is. The reference is the Library's 
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Activity bar** (48 px, left): Agent, Files, Manuscripts, Library, Maps & notes, Notebooks, Ledger, Environments; settings at the bottom. Each item is a link, and the active one is marked with a teal bar and `aria-current`.
+- **Activity bar** (48 px, left): Agent, Files, Library, Notes, Analysis, Claims; Settings at the bottom (ADR-0075). Icons only; the name is the tooltip and the accessible name, and *Settings > Appearance* can show it under the icon (76 px). Each item is a link, and the active one is marked with a teal bar and `aria-current`.
 - **Side panel** (resizable, 240–320 px): the tree or list of the active activity.
 - **Main area:** tabs and splits. A manuscript opens as source and PDF side by side by default, a notebook full width.
-- **Dock** (right, resizable, 340–800 px, 480 px by default so the five tabs of the reader fit): **Agent**, **Review** and **Claim** tabs. The agent is always one click away from any view, and the agent's progress is visible even when another tab is in front. The Agent tab's selection indicator is indigo; every other tab's is teal.
-- **Status bar:** build, grammar, kernel, environment and sandbox state, each clickable.
+- **Dock** (right, resizable, 340–800 px, 480 px by default so the five tabs of the reader fit): **Agent** and **Details** (what is selected), **Review** when there is something to review, and at most one tool tab of the view. The agent is always one click away from any view, and the agent's progress is visible even when another tab is in front. The Agent tab's selection indicator is indigo; every other tab's is teal.
+- **Status bar:** what is running and what is wrong, each clickable. What is normal is not shown.
 - **Command palette** (⌘K / Ctrl-K): files, claims, references, actions and agent prompts in one search.
 - **Theme:** System, Light or Dark, chosen from the title bar and remembered. System follows the operating system.
 

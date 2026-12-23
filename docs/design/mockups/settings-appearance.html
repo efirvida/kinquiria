@@ -8,9 +8,11 @@
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="notifications.css">
 <link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="settings-appearance.css">
 <script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -70,18 +72,8 @@
 
   <div class="workbench no-dock">
 
-    <nav class="activitybar" aria-label="Activities">
-      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
-      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
-      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
-      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
-      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
-      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
-      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
-      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="settings"></nav>
+    <script src="activitybar.js"></script>
 
     <aside class="sidepanel" aria-label="Settings sections" data-current="appearance"></aside>
     <script src="settings-sidepanel.js"></script>
@@ -110,6 +102,31 @@
                   <button type="button" data-theme-value="light" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light</button>
                   <button type="button" data-theme-value="dark" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark</button>
                   <button type="button" data-theme-value="system" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System</button>
+                </div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Language of the interface (ADR-0076) -->
+          <section class="set-section" aria-labelledby="lg-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="lg-title">Language</h2></div></div>
+            <div class="card rows">
+              <div class="set-row">
+                <div><p class="row-title">Language of the interface</p><p class="meta row-sub">Your files, your sources and the agent's answers are not translated.</p></div>
+                <div class="ctl"><select class="select" aria-label="Language of the interface"><option>System (English)</option><option lang="en">English</option><option lang="es">Español</option></select></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Side bar -->
+          <section class="set-section" aria-labelledby="rb-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="rb-title">Side bar</h2></div></div>
+            <div class="card rows">
+              <div class="set-row">
+                <div><p class="row-title">Places in the side bar</p><p class="meta row-sub">With icons only, the name shows when you point at one.</p></div>
+                <div class="ctl"><div class="seg" id="rail-seg" role="group" aria-label="Places in the side bar">
+                  <button type="button" data-rail="off" aria-pressed="true">Icons</button>
+                  <button type="button" data-rail="on" aria-pressed="false">Icons and names</button>
                 </div></div>
               </div>
             </div>
@@ -184,12 +201,8 @@
 
   <footer class="statusbar" aria-label="Status bar">
     <div>
-      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>no kernel running</button>
     </div>
     <div>
-      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
     </div>
   </footer>
 </div>
@@ -370,6 +383,15 @@
   if (h === '#large') { state.scale = 150; state.size = 24; }
   if (h === '#classics') { S.forEach(function (s) { if (BUILT.indexOf(s.id) === -1) state.installed[s.id] = true; }); state.scheme = 'dracula'; }
   all();
+})();
+</script>
+<script>
+/* The side bar's names: applied at once and kept for every page (activitybar.js). */
+(() => {
+  const seg = document.getElementById('rail-seg');
+  const paint = () => seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.rail === 'on') === ActivityBar.names())));
+  seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { ActivityBar.set(b.dataset.rail === 'on'); paint(); } });
+  paint();
 })();
 </script>
 </body>
