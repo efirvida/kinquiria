@@ -1,11 +1,8 @@
 import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
+import { msg } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
 
-export type Summary = Methods["library.bibliometrics"]["result"];
-export type Selection = Methods["library.bibliometrics"]["params"];
-export type WorkQuery = Methods["library.bibliometrics.works"]["params"];
-export type WorkPage = Methods["library.bibliometrics.works"]["result"];
-export type NetworkQuery = Methods["library.network"]["params"];
-export type NetworkResult = Methods["library.network"]["result"];
 export type ProjectSummary = Methods["project.bibliometrics"]["result"];
 export type ProjectSelection = Methods["project.bibliometrics"]["params"];
 export type ProjectWorkQuery = Methods["project.bibliometrics.works"]["params"];
@@ -16,7 +13,7 @@ export type ProjectSelectionExport = Pick<
   ProjectWorkPage,
   "rows" | "total" | "selectionStatus" | "libraries" | "omittedLibraries"
 >;
-export type CountTable = Summary["byYear"];
+export type CountTable = ProjectSummary["byYear"];
 export interface Filters {
   collection: string;
   since: string;
@@ -25,17 +22,32 @@ export interface Filters {
   provider: string;
 }
 export const EMPTY_FILTERS: Filters = { collection: "", since: "", kind: "", provider: "" };
-const KINDS: Record<string, string> = {
-  article: "Journal article",
-  preprint: "Preprint",
-  book: "Book",
-  chapter: "Book chapter",
-  dataset: "Dataset",
-  software: "Software",
-  other: "Other",
-  unknown: "Unknown",
-};
-export const kindLabel = (kind: string): string => KINDS[kind] ?? kind;
+/** How many of the three filters of the page are on. */
+export const filtersOn = (filters: Filters): number =>
+  [filters.collection, filters.since, filters.kind].filter((value) => value !== "").length;
+
+/** The kind of a work, in words; a kind this version does not know is shown as it is stored. */
+export function kindLabel(kind: string): string {
+  const labels: Record<string, () => string> = {
+    article: () => i18n._(msg`Journal article`),
+    preprint: () => i18n._(msg`Preprint`),
+    book: () => i18n._(msg`Book`),
+    chapter: () => i18n._(msg`Book chapter`),
+    dataset: () => i18n._(msg`Dataset`),
+    software: () => i18n._(msg`Software`),
+    other: () => i18n._(msg`Other`),
+    unknown: () => i18n._(msg`Unknown`),
+  };
+  return labels[kind]?.() ?? kind;
+}
+
+/** A country as the person's language names it; its key is its two-letter code when the source gave one. */
+export function countryName(row: { readonly key: string; readonly label?: string }): string {
+  if (/^[A-Z]{2}$/.test(row.key) && row.key !== "ZZ")
+    return new Intl.DisplayNames([i18n.locale || "en"], { type: "region" }).of(row.key) ?? row.key;
+  return row.label ?? row.key;
+}
+
 export function activeLibrary<T extends { id: string; status: string }>(
   path: readonly T[],
   id: string | null,
@@ -53,21 +65,6 @@ export function fiveYearPeriods(years: readonly number[]): { from: number; to: n
   for (let to = latest; to >= earliest; to -= 5) periods.push({ from: to - 4, to });
   return periods;
 }
-export function coverageExplanation(years: CountTable, total: number): string {
-  return total
-    ? `In this selection, ${years.counted} of ${total} works have a publication year. The year chart plots those ${years.counted}; the other ${years.missing} cannot be placed on the timeline. They still count in the selection total. A gap in the chart is not proof that no work was published then.`
-    : "No works match these filters, so there is no metadata to count or year-chart pattern to interpret.";
-}
-export function selectionParams(libraryId: string, filters: Filters): Selection {
-  return {
-    libraryId,
-    ...(filters.collection ? { collectionId: filters.collection } : {}),
-    ...(filters.since ? { yearFrom: Number(filters.since) } : {}),
-    ...(filters.until ? { yearTo: Number(filters.until) } : {}),
-    ...(filters.kind ? { workKind: filters.kind as NonNullable<Selection["workKind"]> } : {}),
-    ...(filters.provider ? { provider: filters.provider } : {}),
-  };
-}
 export function projectSelectionParams(filters: Filters): ProjectSelection {
   return {
     ...(filters.collection ? { collectionId: filters.collection } : {}),
@@ -79,12 +76,11 @@ export function projectSelectionParams(filters: Filters): ProjectSelection {
     ...(filters.provider ? { provider: filters.provider } : {}),
   };
 }
-export function snapshotDates(range: Summary["citations"]["dateRange"]): string {
-  return range
-    ? range.from === range.to
-      ? `As of ${range.from}`
-      : `As of ${range.from} – ${range.to}`
-    : "No dated snapshots";
+/** When the counts were read: one date, or the first and the last. */
+export function countedOn(range: ProjectSummary["citations"]["dateRange"]): string {
+  if (range === null) return "";
+  const [from, to] = [range.from.slice(0, 10), range.to.slice(0, 10)];
+  return from === to ? from : `${from} – ${to}`;
 }
 
 /** The bridge cannot abort its transport, but leaving the view must release the export immediately. */
@@ -107,70 +103,6 @@ function cancellable<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
     );
     if (signal.aborted) abort();
   });
-}
-
-/** Read-only pages are not a snapshot transaction. Refuse any observed change while paging. */
-export async function collectSelection(
-  bridge: Pick<WorkbenchBridge, "request" | "subscribe">,
-  params: Selection,
-  signal: AbortSignal,
-): Promise<Pick<WorkPage, "rows" | "total" | "invalidRecords">> {
-  let changed = false;
-  const unsubscribe = bridge.subscribe((event) => {
-    if (
-      event.event === "project.changed" ||
-      (event.event === "library.changed" &&
-        (event.data as { libraryId: string }).libraryId === params.libraryId)
-    )
-      changed = true;
-  });
-  const check = () => {
-    if (signal.aborted) throw new Error("Export cancelled.");
-    if (changed) throw new Error("Library changed during export. Export refused; try again.");
-  };
-  const rows: WorkPage["rows"][number][] = [];
-  const ids = new Set<string>();
-  let offset = 0,
-    total: number | undefined,
-    invalidRecords = 0;
-  try {
-    while (true) {
-      check();
-      const page = await cancellable(
-        bridge.request("library.bibliometrics.works", { ...params, offset, limit: 500 }),
-        signal,
-      );
-      check();
-      if (
-        page.libraryId !== params.libraryId ||
-        page.offset !== offset ||
-        (total !== undefined && total !== page.total) ||
-        (total !== undefined && invalidRecords !== page.invalidRecords) ||
-        page.rows.length > 500 ||
-        (page.nextOffset !== null &&
-          (page.nextOffset !== offset + page.rows.length || page.nextOffset <= offset)) ||
-        page.rows.some((row) => ids.has(row.sourceId))
-      )
-        throw new Error("Export refused: inconsistent work pages.");
-      total = page.total;
-      invalidRecords = page.invalidRecords;
-      for (const row of page.rows) {
-        if (ids.has(row.sourceId)) throw new Error("Export refused: inconsistent work pages.");
-        ids.add(row.sourceId);
-        rows.push(row);
-      }
-      if (rows.length > total || rows.length > 50_000)
-        throw new Error("Export refused: inconsistent work pages.");
-      if (page.nextOffset === null) {
-        if (rows.length !== total) throw new Error("Export refused: inconsistent work pages.");
-        check();
-        return { rows, total, invalidRecords };
-      }
-      offset = page.nextOffset;
-    }
-  } finally {
-    unsubscribe();
-  }
 }
 
 /** Collect one globally paginated project export, rejecting any observed project/library change. */
@@ -248,14 +180,6 @@ export async function collectProjectSelection(
   }
 }
 
-/** Browser-owned download; never turns a server pathname into a renderer file operation. */
-export function downloadJSON(filename: string, value: unknown): void {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+/** A provider under its own name; one this version does not know is shown as it is stored. */
+export const providerName = (id: string): string =>
+  ({ openalex: "OpenAlex", crossref: "Crossref", datacite: "DataCite" })[id] ?? id;

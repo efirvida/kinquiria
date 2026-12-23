@@ -6,12 +6,387 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: pseudo\n"
 
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid " and "
+msgstr ""
+
+#. placeholder {0}: nonPdf - leftOut.length
+#: src/renderer/views/library/FolderImport.tsx
+msgid ", and {0} more"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "· read-only"
+msgstr ""
+
+#. placeholder {0}: left.length
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0, plural, one {{names} is read-only and is left out.} other {{names} are read-only and are left out.}}"
+msgstr ""
+
+#. placeholder {0}: claims + manuscripts
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "{0, plural, one {{what} of this project cites its references.} other {{what} of this project cite its references.}}"
+msgstr ""
+
+#. placeholder {0}: counts.skipped_known
+#: src/renderer/views/library/FolderImport.tsx
+msgid "{0, plural, one {# already in a library} other {# already in a library}}"
+msgstr ""
+
+#. placeholder {0}: data.representedAuthors
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{0, plural, one {# author} other {# authors}}, {times, plural, one {# time} other {# times}} in all. A work with two versions counts twice."
+msgstr ""
+
+#. placeholder {0}: Math.round(low)
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "{0, plural, one {# citation} other {# citations}}"
+msgstr ""
+
+#. placeholder {0}: claims.length
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "{0, plural, one {# claim} other {# claims}}"
+msgstr ""
+
+#. placeholder {0}: coverage?.droppedItems ?? 0
+#. placeholder {1}: coverage?.droppedLinks ?? 0
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "{0, plural, one {# dot} other {# dots}}, {1, plural, one {# link} other {# links}}"
+msgstr ""
+
+#. placeholder {0}: report.problems.length
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{0, plural, one {# entry could not be read} other {# entries could not be read}}"
+msgstr ""
+
+#. placeholder {0}: updates.count
+#. placeholder {1}: fill.doi
+#: src/renderer/views/library/doi-fill.tsx
+msgid "{0, plural, one {# field was} other {# fields were}} updated from the record for DOI {1}. Accept each change or keep the previous value; Save is off until every one is decided."
+msgstr ""
+
+#. placeholder {0}: textCounts.no_open_copy
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0, plural, one {# has no open copy} other {# have no open copy}}"
+msgstr ""
+
+#. placeholder {0}: preview.alreadyKnown
+#: src/renderer/views/library/FolderImport.tsx
+msgid "{0, plural, one {# is already in a library.} other {# are already in a library.}}"
+msgstr ""
+
+#. placeholder {0}: manuscripts.length
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "{0, plural, one {# manuscript} other {# manuscripts}}"
+msgstr ""
+
+#. placeholder {0}: maps.length
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "{0, plural, one {# map} other {# maps}}"
+msgstr ""
+
+#. placeholder {0}: counts.failed
+#: src/renderer/views/library/FolderImport.tsx
+msgid "{0, plural, one {# not read} other {# not read}}"
+msgstr ""
+
+#. placeholder {0}: preview.nonPdf
+#: src/renderer/views/library/FolderImport.tsx
+msgid "{0, plural, one {# other file is not a PDF and stays out.} other {# other files are not PDFs and stay out.}}"
+msgstr ""
+
+#. placeholder {0}: detail.fullText.pages
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "{0, plural, one {# page} other {# pages}}"
+msgstr ""
+
+#. placeholder {0}: preview.pdfs
+#: src/renderer/views/library/FolderImport.tsx
+msgid "{0, plural, one {# PDF} other {# PDFs}}"
+msgstr ""
+
+#. placeholder {0}: counts.identified
+#: src/renderer/views/library/FolderImport.tsx
+msgid "{0, plural, one {# ready} other {# ready}}"
+msgstr ""
+
+#. placeholder {0}: missingTexts.data.missing
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0, plural, one {# reference has no PDF} other {# references have no PDF}}"
+msgstr ""
+
+#. placeholder {0}: missingDetails.data.notEnriched
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0, plural, one {# reference no source has answered for} other {# references no source has answered for}}"
+msgstr ""
+
+#. placeholder {0}: location.sourceCount ?? 0
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "{0, plural, one {# reference} other {# references}}"
+msgstr ""
+
+#. placeholder {0}: data.selectedWorks
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "{0, plural, one {# work} other {# works}}"
+msgstr ""
+
+#. placeholder {0}: ready.length
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{0, plural, one {Add the # ready to a library…} other {Add the # ready to a library…}}"
+msgstr ""
+
+#. placeholder {0}: all.length
+#. placeholder {0}: nameOf(link.source)
+#. placeholder {1}: allLinks.length
+#. placeholder {1}: nameOf(link.target)
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "{0} and {1}"
+msgstr ""
+
+#. placeholder {0}: waiting.host
+#. placeholder {1}: waiting.references
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0} asks if you are a robot. Answer in the window that opened; {1, plural, one {its reference then goes on by itself.} other {its # references then go on by themselves.}}"
+msgstr ""
+
+#. placeholder {0}: file.kind
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "{0} attached"
+msgstr ""
+
+#. placeholder {0}: detailCounts.enriched
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0} completed"
+msgstr ""
+
+#. placeholder {0}: list(data.omittedLibraries)
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "{0} could not be read."
+msgstr ""
+
+#. placeholder {0}: row.firstAuthor
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "{0} et al."
+msgstr ""
+
+#. placeholder {0}: detailCounts.failed
+#. placeholder {0}: textCounts.failed
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0} failed"
+msgstr ""
+
+#. placeholder {0}: libraryName(ref)
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "{0} is read-only: its references cannot be edited or removed here."
+msgstr ""
+
+#. placeholder {0}: nameOf(location)
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0} is read-only: nothing is added to it here."
+msgstr ""
+
+#. placeholder {0}: detailCounts.not_found
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0} not in any source"
+msgstr ""
+
+#. placeholder {0}: i18n.number(rows.total)
+#. placeholder {0}: row.counted
+#. placeholder {1}: i18n.number(whole.data.total)
+#. placeholder {1}: row.denominator
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "{0} of {1}"
+msgstr ""
+
+#. placeholder {0}: data.byCountry.counted
+#. placeholder {1}: data.byCountry.missing
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{0} of {times} times; {1} have no country. Where the authors work, not their nationality."
+msgstr ""
+
+#. placeholder {0}: data.byInstitution.counted
+#. placeholder {1}: data.byInstitution.missing
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{0} of {times} times; {1} have no institution."
+msgstr ""
+
+#. placeholder {0}: data.byYear.counted
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{0} of {works} have a year"
+msgstr ""
+
+#. placeholder {0}: data.byYear.counted
+#. placeholder {1}: data.byYear.missing
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{0} of {works} works; {1} have no year."
+msgstr ""
+
+#. placeholder {0}: textCounts.stored
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0} stored"
+msgstr ""
+
+#. placeholder {0}: textCounts.open_it_yourself
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0} to open yourself"
+msgstr ""
+
+#. placeholder {0}: detailCounts.nothing_to_add
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0} with nothing new"
+msgstr ""
+
+#. placeholder {0}: item.label
+#. placeholder {1}: item.weight
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "{0}, {1, plural, one {# work} other {# works}}, group {group}"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{added, plural, one {# entry added to this list.} other {# entries added to this list.}}"
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "{answered} answered for DOI {shownDoi}. Every field it knows is marked From the record found; the ones you typed and the ones it does not know were left as they were."
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "{answered} answered for DOI {shownDoi}. Nothing differs from what the reference already holds."
+msgstr ""
+
+#. placeholder {0}: data.citations.missing
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{cited} of {works} works; {0} have no count, which is not zero."
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "{claims, plural, one {# claim} other {# claims}}"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{count, plural, one {# cannot be looked up} other {# cannot be looked up}}"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "{count, plural, one {# suggestion} other {# suggestions}} in {file}"
 msgstr ""
 
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{done} of {total}"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "{first} and {second}"
+msgstr ""
+
+#: src/renderer/views/library/AddReference.tsx
+#: src/renderer/views/library/library-import.ts
+msgid "{first} et al."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "{groups}. The same data always gives the same groups."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "{incomplete, plural, one {# incomplete} other {# incomplete}}"
+msgstr ""
+
+#: src/renderer/views/library/Ranking.tsx
+msgid "{key} citations"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{key}: {count, plural, one {# work} other {# works}}"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "{keywordGroupCount, plural, one {# keyword} other {# keywords}}"
+msgstr ""
+
+#. placeholder {0}: works - keywords
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{keywords} of {works} works; {0} have none. One work can have several."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{known, plural, one {# was already here.} other {# were already here.}}"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "{LISTED} of {total} works. <0>See all in References</0>"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "{manuscripts, plural, one {# manuscript} other {# manuscripts}}"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "{n, plural, one {# new result since the last visit} other {# new results since the last visit}}"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "{n} new"
+msgstr ""
+
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "{name} can be changed from this project."
+msgstr ""
+
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "{name} is in this project."
+msgstr ""
+
+#. placeholder {0}: to + 1
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "{name} is now number {0}."
+msgstr ""
+
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "{name} is off the list. Its folder was not touched."
+msgstr ""
+
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "{name} is read-only in this project."
+msgstr ""
+
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "{name} was added last."
+msgstr ""
+
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "{name} was created and added last."
+msgstr ""
+
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "{name} was found."
+msgstr ""
+
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "{name} was removed from this project."
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "{name}, {count, plural, one {# reference.} other {# references.}}"
+msgstr ""
+
+#. placeholder {0}: row.count
+#: src/renderer/views/library/BibliometricsCountries.tsx
+msgid "{name}: {0} times"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCountries.tsx
+msgid "{name}: none known"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "{pending, plural, one {# keyword to review} other {# keywords to review}}"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "{pendingProposals, plural, one {# proposal waits for a person} other {# proposals wait for a person}}"
 msgstr ""
 
 #: src/renderer/ui/StatusBar.tsx
@@ -22,6 +397,14 @@ msgstr ""
 msgid "{running} running. Show the list"
 msgstr ""
 
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "{taxonomyCount, plural, one {# theme} other {# themes}}"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{thisYear} is not complete."
+msgstr ""
+
 #: src/renderer/ui/TitleBar.tsx
 msgid "{title}: only in the desktop application"
 msgstr ""
@@ -30,20 +413,298 @@ msgstr ""
 msgid "{toReview, plural, one {# document to review} other {# documents to review}}"
 msgstr ""
 
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "{total, plural, one {# work} other {# works}} of the selection"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "{total, plural, one {# work} other {# works}} of this selection"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{venues} of {works} have one"
+msgstr ""
+
+#. placeholder {0}: works - venues
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{venues} of {works} works; {0} have no venue."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "{waiting, plural, one {# document} other {# documents}}"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
 msgid "{waiting, plural, one {# thing waits for you.} other {# things wait for you.}} {running, plural, one {# is running.} other {# are running.}}"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "{waiting, plural, one {waits in Documents to review.} other {wait in Documents to review.}}"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "{waitingDocuments, plural, one {# document waits for a person to add it to a library} other {# documents wait for a person to add them to a library}}"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "{who} filled: {fields}."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "{who} reports a retraction."
+msgstr ""
+
+#. placeholder {0}: data.byKind.missing
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "{works, plural, one {# work} other {# works}}; the kind of {0} is unknown."
+msgstr ""
+
+#. placeholder {0}: list(data.libraries)
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "{works} from {0}."
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "<0>Citations.</0> How often other works cite a paper, as OpenAlex or Crossref say. The two are never added."
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "<0>Countries.</0> Where the authors work, not their nationality. The borders of the map (Natural Earth) are only for orientation."
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "<0>Its folder is not there.</0> It may be on a disk that is not connected. Its references cannot be read until it is found."
+msgstr ""
+
+#. placeholder {0}: refusal.message
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "<0>Not saved.</0> {0}"
+msgstr ""
+
+#. placeholder {0}: refusal.field
+#. placeholder {1}: refusal.value
+#. placeholder {2}: refusal.library
+#. placeholder {3}: refusal.ref
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "<0>Not saved.</0> {0} <1>{1}</1> already belongs to <2>{2}</2>, as <3>{3}</3>. The same work would be kept twice."
+msgstr ""
+
+#. placeholder {0}: refusal.keyword
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "<0>Not saved.</0> The keyword <1>{0}</1> is already held by the library. A keyword is a declared label and cannot be attached to a second reference from here. Nothing was saved, not even the other changes."
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "<0>People.</0> One author on one version of a work counts once, so an author can count twice for one work. Totals can differ from the number of works."
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
+msgstr ""
+
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "A source reports a retraction."
+msgstr ""
+
+#. placeholder {0}: about.shown
+#: src/renderer/views/library/LibraryAgent.tsx
+msgid "About {0}"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/library/useFieldLabels.ts
+msgid "Abstract"
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "Abstract only"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Accept"
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Accept all"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Accept or keep the previous value of each updated field first"
+msgstr ""
+
+#. placeholder {0}: field.label
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Accept the new {0}"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Action"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Actions"
 msgstr ""
 
 #: src/renderer/ui/ActivityBar.tsx
 msgid "Activities"
 msgstr ""
 
+#: src/renderer/views/library/AddReference.tsx
+#: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Add"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Add {name} to this project"
+msgstr ""
+
+#: src/renderer/views/library/AddToLibrary.tsx
+msgid "Add <0>{count} documents</0>? Each becomes one reference in the library you choose. The ones to confirm stay here."
+msgstr ""
+
+#: src/renderer/views/library/AddToLibrary.tsx
+msgid "Add <0>{title}</0>? It becomes one reference in the library you choose."
+msgstr ""
+
+#: src/renderer/views/library/AddReference.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Add a reference"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Add a reference…"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Add an existing folder…"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Add an existing library"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Add library"
+msgstr ""
+
+#. placeholder {0}: field.label
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Add the selected text to {0}"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Add the works you read and cite. What you import waits in Documents to review until you put it in a library."
+msgstr ""
+
+#: src/renderer/views/library/AddReference.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Add to"
+msgstr ""
+
+#: src/renderer/views/library/AddToLibrary.tsx
+msgid "Add to a library"
+msgstr ""
+
+#: src/renderer/views/library/AddToLibrary.tsx
+msgid "Add to library"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Add to library…"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Add to the library"
+msgstr ""
+
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "Added"
+msgstr ""
+
+#. placeholder {0}: day(metadata.added)
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Added {0}"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Added from {file} on {day}."
+msgstr ""
+
+#: src/renderer/views/library/AddToLibrary.tsx
+msgid "Added to {name}."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Added to a library"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Adding it back to {library} restores its edits, keywords and notes."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Affiliation and ORCID are not known"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "After"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/library/LibraryDock.tsx
 msgid "Agent"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "All"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "All collections"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "All dots and links"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "All kinds"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "All libraries"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "All years, and undated"
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
 msgid "Allow"
+msgstr ""
+
+#: src/renderer/views/library/folder-import.ts
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Already in a library"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Already in a library?"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Alt ↑"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Alt ↓"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -51,7 +712,147 @@ msgstr ""
 msgid "Analysis"
 msgstr ""
 
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "And"
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+msgid "Any"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Artifacts: {artifacts}"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "As BibTeX"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "As text (APA)"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "As the sources gave them. A list can be incomplete."
+msgstr ""
+
+#: src/renderer/views/library/LibraryAgent.tsx
+msgid "Ask about your references. The agent proposes; you decide."
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Ask Crossref and OpenAlex again; the fields you typed stay"
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Ask Crossref and OpenAlex for every field this DOI knows"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Ask the agent"
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Asking Crossref, then OpenAlex, for DOI {shownDoi}. The fields stay as they are until an answer arrives."
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Asking…"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Attach a file…"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Attach…"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "Author"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "author not read"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/BibliometricsCharts.tsx
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/library/useFieldLabels.ts
+msgid "Authors"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Back in {libraryName}."
+msgstr ""
+
+#: src/renderer/views/library/ChartBlock.tsx
+msgid "Back to all"
+msgstr ""
+
+#: src/renderer/views/library/ChartBlock.tsx
+msgid "Back to all charts"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Back to the page"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Before"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Between"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Bibliographic coupling"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/LibraryShell.tsx
+msgid "Bibliometrics"
+msgstr ""
+
+#: src/renderer/views/library/bibliometrics.ts
+#: src/renderer/views/library/library-import.ts
+msgid "Book"
+msgstr ""
+
+#: src/renderer/views/library/bibliometrics.ts
+#: src/renderer/views/library/library-import.ts
+msgid "Book chapter"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Both records"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "By citations"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "By group"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "By mean year"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/views/library/AddReference.tsx
+#: src/renderer/views/library/AddToLibrary.tsx
+#: src/renderer/views/library/CompleteLibrary.tsx
+#: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/library/RemoveReference.tsx
 msgid "Cancel"
 msgstr ""
 
@@ -68,52 +869,563 @@ msgstr ""
 msgid "Change the language…"
 msgstr ""
 
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Change…"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Changes, newest first"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Charts"
+msgstr ""
+
+#: src/renderer/views/library/FolderField.tsx
+msgid "Choose folder…"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Choose the folder that holds the library."
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Choose the models"
 msgstr ""
 
+#: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/library/useBibImport.ts
+msgid "Choosing a file needs the desktop app"
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+msgid "Chosen for this project"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Citation"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Citation count"
+msgstr ""
+
+#. placeholder {0}: providerName(provider)
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Citation count, {0}"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Citations"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "citations unknown"
+msgstr ""
+
+#: src/renderer/views/library/LibraryTable.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Cited by"
+msgstr ""
+
+#. placeholder {0}: i18n.number(metadata.citedBy.count)
+#. placeholder {0}: work.citedBy.count
+#: src/renderer/views/library/BibliometricsDock.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "cited by {0}"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/library/LibraryTable.tsx
 msgid "Claims"
+msgstr ""
+
+#. placeholder {0}: claims.length
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Claims · {0}"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Claims: {claims}"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Clear"
+msgstr ""
+
+#. placeholder {0}: field.label
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Clear {0}"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/LibraryFilters.tsx
+msgid "Clear filters"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Clear them"
+msgstr ""
+
+#: src/renderer/views/library/library-edit.ts
+msgid "Cleared when you save"
+msgstr ""
+
+#: src/renderer/ui/Modal.tsx
+#: src/renderer/views/library/AddReference.tsx
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Close"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Co-authorship"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Co-citation"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Collection"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Colour"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Columns"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
 msgid "Commands"
 msgstr ""
 
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Complete this library"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Complete this library…"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Complete this reference"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Complete your libraries"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Complete your libraries…"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "Completing the references"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Conference paper"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Copied."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Copy arXiv id"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Copy citation"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Copy DOI"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Copy OpenAlex id"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Correct the file and import it again; nothing is added twice."
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Counted by"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Counting"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Counting again…"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Countries"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCountries.tsx
+msgid "Countries of the authors"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Country"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Create"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Ctrl C"
 msgstr ""
 
 #: src/renderer/ui/ThemeMenu.tsx
 msgid "Dark"
 msgstr ""
 
+#: src/renderer/views/library/ChartBlock.tsx
+msgid "Data as CSV"
+msgstr ""
+
+#: src/renderer/views/library/bibliometrics.ts
+msgid "Dataset"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Date added"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Del"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Delete"
+msgstr ""
+
+#: src/renderer/views/library/RemoveReference.tsx
+msgid "Delete <0>{title}</0> from {libraryName}?"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Delete this reference?"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Delete…"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Deleted. Your notes and annotations stay in the project."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Density"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
 msgid "Deny"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Detail"
+msgstr ""
+
+#: src/renderer/views/library/LibraryDock.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Details"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Discard"
+msgstr ""
+
+#: src/renderer/views/library/RemoveReference.tsx
+msgid "Discard <0>{title}</0>?"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Discard this document"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Discard this document?"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Discard…"
+msgstr ""
+
+#: src/renderer/views/library/folder-import.ts
+msgid "Discarded"
+msgstr ""
+
+#. placeholder {0}: inbox.discarded
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Discarded {0}. Your notes and annotations stay in the project."
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Discover"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Dismiss"
+msgstr ""
+
+#: src/renderer/views/library/LibraryDock.tsx
+msgid "Dock"
+msgstr ""
+
+#: src/renderer/views/library/LibraryDock.tsx
+msgid "Dock panels"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Document"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Document types unavailable"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Documents to review"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Documents to review cannot be read right now. Nothing was changed."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Documents waiting for a library"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "DOI not found in the sources"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "DOI or title"
+msgstr ""
+
+#: src/renderer/views/library/AddReference.tsx
+msgid "DOI, ISBN, arXiv number, link or title"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
 msgid "Done"
 msgstr ""
 
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Dot"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Dots and links"
+msgstr ""
+
+#. placeholder {0}: Math.min(LISTED, foundDots.length)
+#. placeholder {1}: foundDots.length
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Dots: {0} of {1}"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "Downloading the search model"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Drag to change the order"
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
 msgid "Earlier"
 msgstr ""
 
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Edit metadata"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Edit metadata…"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Empty"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Enriched"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Every file has a row here."
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Every update is decided. Nothing is saved until you press Save."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Every value it ever had is kept."
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Everyone"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Everyone who uses this library sees the new name. The folder keeps its name."
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Evidence links: {links}"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Exclude from library"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Excluded from {library}"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Excluded from {name} before"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Excluded. It is waiting in Documents to review."
+msgstr ""
+
+#: src/renderer/views/library/ChartBlock.tsx
+msgid "Expand"
+msgstr ""
+
+#: src/renderer/views/library/ChartBlock.tsx
+msgid "Export"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Export the works"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "Failed"
 msgstr ""
 
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Field"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
 msgid "File"
 msgstr ""
 
+#: src/renderer/views/library/FolderImport.tsx
+msgid "File {index} of {total}"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/LibraryTable.tsx
 msgid "Files"
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Fill is off until the DOI field holds a DOI"
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Fill is off until the DOI field holds a DOI."
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Fill the other fields"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/LibraryFilters.tsx
+msgid "Filters"
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+msgid "Filters · {count}"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Filters · {on}"
+msgstr ""
+
+#: src/renderer/views/library/AddReference.tsx
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Find"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Find a dot or a link"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Find a name"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Find the folder of {wanted}"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Find the folder…"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Finished."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Fit"
+msgstr ""
+
+#: src/renderer/views/library/FolderField.tsx
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Folder"
+msgstr ""
+
+#: src/renderer/views/library/AddToLibrary.tsx
+#: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Folder not found"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Folder to import"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "For example: thesis"
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
@@ -128,8 +1440,99 @@ msgstr ""
 msgid "For you: {waiting} waiting"
 msgstr ""
 
+#: src/renderer/views/library/library-import.ts
+msgid "Found by {scheme}"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Found by its page"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Found in the sources"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "found, subfolders included."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Fractional"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Fractional: a work with many names counts less for each pair."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "From"
+msgstr ""
+
+#. placeholder {0}: data.libraries.length
+#. placeholder {1}: state.path.length
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "from {0} of {1, plural, one {# library} other {# libraries}}"
+msgstr ""
+
+#. placeholder {0}: coverage.counted
+#. placeholder {1}: coverage.denominator
+#. placeholder {2}: coverage.missing
+#. placeholder {3}: dots.length
+#. placeholder {4}: all.length
+#. placeholder {5}: links.length
+#. placeholder {6}: allLinks.length
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "From {0} of {1} works; {2} lack the data. {3} of {4} dots and {5} of {6} links are drawn: the most frequent. Groups come from the links alone."
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "From the .bib entry"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "From the file"
+msgstr ""
+
+#: src/renderer/views/library/library-edit.ts
+msgid "From the record"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "From the record found"
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+msgid "From year"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Full"
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "Full text"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Full texts"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Full: every pair counts 1."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Get full text"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "Getting the full texts"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Go on"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -144,6 +1547,10 @@ msgstr ""
 msgid "Go to Claims"
 msgstr ""
 
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Go to Documents to review"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Go to Files"
 msgstr ""
@@ -156,6 +1563,38 @@ msgstr ""
 msgid "Go to Notes"
 msgstr ""
 
+#: src/renderer/views/library/RemoveReference.tsx
+msgid "Goes"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Group {group}"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Groups"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Has no name yet"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "History of this reference"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "History…"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "How it was made"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "How the charts count"
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Icons"
 msgstr ""
@@ -164,12 +1603,66 @@ msgstr ""
 msgid "Icons and names"
 msgstr ""
 
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "identifiers, file, checks"
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+msgid "Import"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Import a .bib file…"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Import a folder of PDFs"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Import a folder of PDFs…"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Imported"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Imported {at} from {source}. Fields you type are marked as typed; the file itself is not changed."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Importing {folder}"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "Importing a folder of PDFs"
 msgstr ""
 
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Imports"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "in {works, plural, one {# work} other {# works}}"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "In this project"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/library-import.ts
+msgid "Incomplete"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Incomplete."
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -184,6 +1677,110 @@ msgstr ""
 msgid "Installing Tectonic"
 msgstr ""
 
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Institution"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Institutions"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "It could not be copied."
+msgstr ""
+
+#. placeholder {0}: known.libraryName
+#: src/renderer/views/library/AddReference.tsx
+msgid "It is already in {0}. Nothing to add."
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "It needs the desktop app"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "It stopped before an open copy was found. Try again later."
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "It was excluded from {library}, so it is deleted from there too."
+msgstr ""
+
+#: src/renderer/views/library/folder-import.ts
+msgid "Its document was discarded"
+msgstr ""
+
+#: src/renderer/views/library/bibliometrics.ts
+#: src/renderer/views/library/library-import.ts
+msgid "Journal article"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Keep"
+msgstr ""
+
+#. placeholder {0}: field.label
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Keep {0}"
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Keep all previous"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Keep previous"
+msgstr ""
+
+#. placeholder {0}: field.label
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Keep the previous {0}"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Key for the manuscript"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+#: src/renderer/views/library/LibraryFilters.tsx
+msgid "Keyword"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Keyword co-occurrence"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/BibliometricsCharts.tsx
+#: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Keywords"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Keywords can be added here, including ones other references already have; the ones the source declares stay. Separate new ones with commas or semicolons."
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/useFieldLabels.ts
+msgid "Kind"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Kind of work"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Kinds of work"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Known"
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Language"
 msgstr ""
@@ -192,37 +1789,575 @@ msgstr ""
 msgid "Language of the interface"
 msgstr ""
 
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Left out by the limits"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Left out: not PDFs"
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Libraries"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Libraries and collections"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Libraries not in this project"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Libraries of this project"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Libraries, in order"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/library/AddToLibrary.tsx
+#: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/library/LibraryTable.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Library"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Library filters"
 msgstr ""
 
 #: src/renderer/ui/ThemeMenu.tsx
 msgid "Light"
 msgstr ""
 
+#: src/renderer/views/library/useFieldLabels.ts
+msgid "Link"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Link at least"
+msgstr ""
+
+#. placeholder {0}: linked.length
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Linked to {0}"
+msgstr ""
+
+#. placeholder {0}: Math.min(LISTED, foundLinks.length)
+#. placeholder {1}: foundLinks.length
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Links: {0} of {1}"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Loading bibliometrics"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Loading document types…"
+msgstr ""
+
+#: src/renderer/views/library/AddReference.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Looking…"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Manage environments"
 msgstr ""
 
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Manage libraries…"
+msgstr ""
+
+#. placeholder {0}: manuscripts.length
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Manuscripts · {0}"
+msgstr ""
+
+#. placeholder {0}: maps.length
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Maps · {0}"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Missing"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Missing details"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Missing is not zero: a work without a count may still be cited."
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/ChartBlock.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/ReferenceDock.tsx
+msgid "More"
+msgstr ""
+
+#: src/renderer/views/library/ChartBlock.tsx
+msgid "More for {title}"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "More for the network"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "More for this document"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "More for this library"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDock.tsx
+msgid "More for this reference"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Most-cited works"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Move down"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Move up"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "My group"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Name"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Named people"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Network"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Network options"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Network. Plus and minus zoom, the arrow keys move it."
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Networks"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "New library"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "New library…"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "New note"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "New references are completed by themselves when they arrive. This asks again for what is still missing. It never goes around a paywall or a robot check."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "No"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "No claim, map or manuscript uses it."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "No counts in this selection."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "No document matches."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "No folder chosen"
+msgstr ""
+
+#: src/renderer/views/library/useBibImport.ts
+msgid "No library here can be added to."
+msgstr ""
+
+#: src/renderer/views/library/AddReference.tsx
+msgid "No library here can be added to. <0>Manage libraries…</0>"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "No notes on this work."
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "No open copy found. {tried, plural, one {# place was asked.} other {# places were asked.}}"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "No ORCID on record"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "No PDF attached"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "No PDF is attached"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "No reference matches your search and filters."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "No source knows the DOI in its text."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "No source knows this DOI. It is kept as you typed it."
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "No source knows this reference."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "No source knows this work."
+msgstr ""
+
+#: src/renderer/views/library/AddReference.tsx
+msgid "No source knows this. Check it, or <0>type the reference yourself</0>"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "No title could be read"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "No title or DOI could be read from the file."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "No title or DOI could be read."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "No venue"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "No works in this selection."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "no year"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "No year"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Nobody has changed it since."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "none"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "None"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "None in the file"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "None known"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "None known."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "None reported"
+msgstr ""
+
+#: src/renderer/views/library/AddToLibrary.tsx
+msgid "Not added: {message}"
+msgstr ""
+
+#: src/renderer/views/library/AddToLibrary.tsx
+msgid "Not added: it is already in {holder}."
+msgstr ""
+
+#: src/renderer/views/library/library-edit.ts
+msgid "Not changed: use Clear to remove it"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Not checked"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Not deleted."
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Not discarded."
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+msgid "Not enriched"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Not enriched."
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Not excluded."
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Not found in the sources"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Not in a library yet"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Not in this project"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Not known"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Not known yet."
+msgstr ""
+
+#: src/renderer/views/library/folder-import.ts
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/library-edit.ts
+#: src/renderer/views/library/library-import.ts
+msgid "Not read"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Not read."
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Not restored."
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "Not searchable yet"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Not started"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Notes"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Notes: {notes}"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Nothing could be read"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Nothing here adds, edits or removes its references."
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
 msgid "Nothing in this project matches “{text}”."
 msgstr ""
 
+#: src/renderer/views/library/Ranking.tsx
+msgid "Nothing in this selection."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Nothing is seen this often. Lower the limits in Options."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Nothing waits for a library"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
 msgid "Nothing waits for you and nothing is running."
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Nothing was asked"
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Nothing was found for DOI {shownDoi}: Crossref does not know it and OpenAlex does not either. Nothing was changed."
+msgstr ""
+
+#: src/renderer/views/library/TypedChip.tsx
+msgid "Nothing was looked up."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "nothing yet"
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
 msgid "Notification settings"
 msgstr ""
 
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "of {works}"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "of {works} · {source}"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "One colour"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "One row per file"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Only me"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Only the file and its name are known."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Only what the file says is known: no source had answered yet."
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Open"
+msgstr ""
+
+#. placeholder {0}: refusal.ref
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Open {0}"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Open copies, and what your network can already read"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Open DOI in browser"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Open in References"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Open in Vocabulary"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Open its references"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Open PDF"
+msgstr ""
+
+#: src/renderer/views/library/AddToLibrary.tsx
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Open that reference"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Open the vocabulary"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Open these yourself"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Options"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "ORCID known"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Order by"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Organisations"
+msgstr ""
+
+#: src/renderer/views/library/bibliometrics.ts
+msgid "Other"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/library/useFieldLabels.ts
+msgid "Pages"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "Period"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -237,20 +2372,197 @@ msgstr ""
 msgid "Preparing the library for search"
 msgstr ""
 
+#: src/renderer/views/library/bibliometrics.ts
+#: src/renderer/views/library/library-import.ts
+msgid "Preprint"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Progress"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Publications per year"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/library/useFieldLabels.ts
+msgid "Publisher"
+msgstr ""
+
+#. placeholder {0}: field.label
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Put the selected text in {0}"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Questions: {questions}"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Read-only"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Read-only in this project"
+msgstr ""
+
+#: src/renderer/views/library/AddToLibrary.tsx
+msgid "Read-only: nothing can be added to it."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Reading"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/library-import.ts
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Ready"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Recent"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/ReferenceModal.tsx
 msgid "Reference"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+#: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "References"
+msgstr ""
+
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "References in {title}"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "References it cites"
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+msgid "Refresh from the DOI"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Remove"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Remove {name} from this project?"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Remove from this project…"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Rename"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Rename library"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Rename…"
+msgstr ""
+
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "Renamed to {name}."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Replace file…"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Report"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Reported"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Result"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
 msgid "Results"
 msgstr ""
 
+#: src/renderer/views/library/library-remove.ts
+msgid "Retract it in the ledger and settle them first, or exclude it instead."
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+msgid "Retracted, or reported as retracted"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Retraction"
+msgstr ""
+
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "Retraction reported"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Review imported documents"
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Review queue"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Robot check"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same {scheme}"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same {scheme} as a reference you have"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Same {scheme} in {name}"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same work"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same work: a copy goes to the library you choose, and {library} is not changed."
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Save"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Saved searches"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Search"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -262,12 +2574,81 @@ msgstr ""
 msgid "Search everything"
 msgstr ""
 
+#: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Search literature"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Search literature…"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
 msgid "Search the project, or type > for commands"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Search these documents"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Search this library"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Search your references"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "See the documents so far"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Seen at least"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Select a document to see it here."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Select a file of the result to see it here."
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Select a library to see it here."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDock.tsx
+msgid "Select a reference to see it here."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Select an author, a venue, a dot or a work to see it here."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Select text in the PDF first"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Selected document"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Selected file"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Selected library"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Selection"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Selection overview"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -279,6 +2660,62 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Settings of this library"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Share {name}"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Share…"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Shared with"
+msgstr ""
+
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "Shared with: {label}."
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Show"
+msgstr ""
+
+#: src/renderer/views/library/Ranking.tsx
+msgid "Show all {total}"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Show as a list"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Show as a map"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Show in file manager"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Show less"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Show more"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Show only these"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Show or hide the dock"
 msgstr ""
@@ -287,12 +2724,69 @@ msgstr ""
 msgid "Show or hide the side panel"
 msgstr ""
 
+#: src/renderer/views/library/Ranking.tsx
+msgid "Show the first {TOP}"
+msgstr ""
+
+#: src/renderer/views/library/ChartBlock.tsx
+msgid "Show the numbers"
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Side bar"
 msgstr ""
 
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Sign-in"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Skip this site"
+msgstr ""
+
+#: src/renderer/views/library/bibliometrics.ts
+msgid "Software"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Start"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Start import"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Starts with this reference as context"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "State"
+msgstr ""
+
 #: src/renderer/ui/StatusBar.tsx
 msgid "Status bar"
+msgstr ""
+
+#: src/renderer/views/library/RemoveReference.tsx
+msgid "Stays"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Stop"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Stopped after file {index} of {total}"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Stopped. What was found stays; running it again skips it."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Strength"
 msgstr ""
 
 #: src/renderer/ui/TitleBar.tsx
@@ -307,6 +2801,29 @@ msgstr ""
 msgid "System ({system})"
 msgstr ""
 
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Take {name} off this list"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Take off this list. The folder stays."
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Taxonomy"
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "Text"
+msgstr ""
+
+#. placeholder {0}: linked.length
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "The {LINKED} strongest of {0}"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "The agent has a question"
 msgstr ""
@@ -315,7 +2832,115 @@ msgstr ""
 msgid "The agent is waiting"
 msgstr ""
 
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "The article page"
+msgstr ""
+
+#: src/renderer/views/library/ChartBlock.tsx
+msgid "The caption and the number of works are always written in the file."
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "The document leaves Documents to review, and the PDF copy kept for it is removed."
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "The document leaves Documents to review. The .bib file is not changed."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "The documents wait in Documents to review, where you choose a library for each. The PDFs in your folder are not moved or changed."
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "The file is attached."
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "The file was not attached."
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "The folder holds another library"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "The folder of your libraries"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "The full text is here, and it can be searched."
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "The full text is here. No text could be read from it: it may be a scan."
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "The library and its folder stay as they are. Other projects keep using it."
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "The library did not accept this file."
+msgstr ""
+
+#: src/renderer/views/library/doi-fill.tsx
+#: src/renderer/views/library/FolderImport.tsx
+msgid "The network is off for this project, so nothing was looked up."
+msgstr ""
+
+#: src/renderer/views/library/AddReference.tsx
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "The network is off for this project, so nothing was looked up. <0>Library and sources</0>"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "The network is off for this project: what the files say is kept, and nothing is looked up. You can complete them later."
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "The network is off, so nothing was asked."
+msgstr ""
+
+#: src/renderer/views/library/ChartBlock.tsx
+msgid "The picture could not be made."
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "The publisher's link"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "The reference leaves the library for good, and its PDF copy is removed."
+msgstr ""
+
+#: src/renderer/views/library/folder-import.ts
+msgid "The same file is in {name}"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "The sources did not answer. Try again in a minute."
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "The sources had nothing new for this reference."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "The title is kept as you typed it."
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "The works are being read."
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Their sites ask for a sign-in or a robot check. Open the page, then attach the file it gives you."
+msgstr ""
+
 #: src/renderer/ui/ThemeMenu.tsx
+#: src/renderer/views/library/LibraryFilters.tsx
 msgid "Theme"
 msgstr ""
 
@@ -324,26 +2949,381 @@ msgstr ""
 msgid "Theme: {0}"
 msgstr ""
 
+#: src/renderer/views/library/library-remove.ts
+msgid "These rest on it and stay as they are:"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "These works have no links this strong. Lower the limits in Options."
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "They stay, but their sources cannot be opened until you add it again."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "This document"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "This folder has no library."
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "This folder has PDFs but no library. To bring them in, <0>import the folder</0>."
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "This is {name}, not {wanted}."
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "This is {name}, with {count, plural, one {# reference.} other {# references.}}"
+msgstr ""
+
+#: src/renderer/views/library/folder-import.ts
+msgid "This is not a full DOI. A DOI looks like 10.1234/abcd."
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "This library"
+msgstr ""
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "This library is empty"
+msgstr ""
+
+#: src/renderer/views/library/LibraryTable.tsx
+#: src/renderer/views/library/ReferenceDock.tsx
+msgid "This reference"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "This reference has no DOI."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDock.tsx
+msgid "This reference is no longer in the library."
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "This says who it is meant for. It does not lock the folder: whoever can open the folder can read it."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "times"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Times"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryTable.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/library/useFieldLabels.ts
+msgid "Title"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Title only: no author, year or venue read"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "To confirm"
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+msgid "To year"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Try again"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Type"
+msgstr ""
+
+#: src/renderer/views/library/folder-import.ts
+msgid "Type a DOI or a title."
+msgstr ""
+
+#: src/renderer/views/library/AddReference.tsx
+msgid "Type it yourself…"
+msgstr ""
+
+#. placeholder {0}: whoIs(typed.actor)
+#: src/renderer/views/library/TypedChip.tsx
+msgid "Typed by {0}"
+msgstr ""
+
+#. placeholder {0}: whoIs(typed.actor)
+#: src/renderer/views/library/TypedChip.tsx
+msgid "Typed by {0} on {date}."
+msgstr ""
+
+#: src/renderer/views/library/library-edit.ts
+#: src/renderer/views/library/library-import.ts
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Typed by you"
+msgstr ""
+
+#: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/RemoveReference.tsx
+msgid "Undo"
+msgstr ""
+
+#: src/renderer/views/library/bibliometrics.ts
+#: src/renderer/views/library/library-import.ts
+msgid "Unknown"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Unknown kind"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Update proposed"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Use again"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Use again: {before} as {field}"
+msgstr ""
+
+#. placeholder {0}: providerName(id)
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Use the counts of {0}"
+msgstr ""
+
+#: src/renderer/views/library/library-edit.ts
+msgid "Use the selected text as {label}"
+msgstr ""
+
+#: src/renderer/views/library/ManagerDialogs.tsx
+msgid "Use this folder"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Used in"
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+msgid "Used in a claim"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/BibliometricsDock.tsx
+#: src/renderer/views/library/LibraryTable.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/library/useFieldLabels.ts
+msgid "Venue"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "venue not read"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Venues"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "View"
+msgstr ""
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Vocabulary"
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Vocabulary map"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/library/useFieldLabels.ts
+msgid "Volume"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Waiting"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Waiting for you."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Waiting to start"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Was empty"
+msgstr ""
+
+#. placeholder {0}: pending[name]
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "Was: {0}"
 msgstr ""
 
 #: src/renderer/ui/TitleBar.tsx
 msgid "Welcome screen"
 msgstr ""
 
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "What each place answered"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "What is known"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+msgid "What is known of these works"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "What is missing"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
 msgid "What waits, what runs and what happened"
+msgstr ""
+
+#. placeholder {0}: Math.min(done + 1, total)
+#: src/renderer/views/library/FolderImport.tsx
+msgid "What was read stays. Going on starts at file {0}, and nothing is added twice."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "What you change here is your own assertion, laid over what was read from the file and the records. The original stays in the history; nothing is overwritten."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "What you import appears here until you choose its library."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "What you import waits here until you choose its library."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceEditor.tsx
+msgid "What you type is marked as typed by you."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Who"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "With citations"
 msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "With icons only, the name shows when you point at one."
 msgstr ""
 
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Work"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
 msgid "Working"
 msgstr ""
 
+#: src/renderer/views/library/BibliometricsCharts.tsx
+#: src/renderer/views/library/Ranking.tsx
+msgid "works"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+#: src/renderer/views/library/BibliometricsDock.tsx
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Works"
+msgstr ""
+
+#: src/renderer/views/library/Ranking.tsx
+msgid "Works by number of citations"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Works per year. The numbers are in More, Show the numbers"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCountries.tsx
+msgid "World map of recorded affiliation countries"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Written by the agent"
+msgstr ""
+
+#: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/BibliometricsCharts.tsx
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/LibraryTable.tsx
+#: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/library/useFieldLabels.ts
+msgid "Year"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "year not read"
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsCharts.tsx
+msgid "Years"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Yes"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "you"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "You"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "You can close this. It goes on, and For you shows how far it is."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "You can leave this page: it goes on, and <0>For you</0> shows how far it is."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "You can type what is missing, or add it as it is."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Your changes are saved."
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Your files, your sources and the agent's answers are not translated."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Your note"
+msgstr ""
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Your notes and annotations stay in the project."
 msgstr ""

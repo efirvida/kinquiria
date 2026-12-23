@@ -1,830 +1,801 @@
-import { useState } from "react";
-import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { goReference, HREF } from "../../route";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useEvent, useRequest } from "../../bridge/bridge";
+import { go, goImport, goReference, HREF } from "../../route";
+import { ContextMenu, type MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
-import { Tabs } from "../../ui/Tabs";
-import { Unavailable } from "../../ui/Unavailable";
+import { MenuButton } from "../../ui/MenuButton";
+import { StatusLabel } from "../../ui/StatusLabel";
 import { readerHref } from "../reader/target";
 import {
+  AddToLibrary,
+  DiscardDialog,
+  exclusionOf,
+  libraryNameIn,
+  type ResultLine,
+  ResultText,
+} from "./AddToLibrary";
+import { DockScroll, LibraryDock, type LibraryDockTab } from "./LibraryDock";
+import {
+  authorsText,
   documentMeta,
   documentTitle,
-  duplicateOf,
+  fileName,
   fromOf,
   inboxCounts,
   kindOf,
-  outcomeOf,
-  promotedRef,
-  sourceCell,
+  type Readiness,
+  readiness,
+  readyAtOnce,
+  stateOf,
   whenOf,
 } from "./library-import";
-import { inboxReaderTarget, NO_PDF_TITLE } from "./library-remove";
+import { inboxReaderTarget } from "./library-remove";
 import { ReferenceEditor } from "./ReferenceEditor";
-import { ConfirmRemove } from "./RemoveMenu";
-import { type InboxRow, isReadOnly, isWritable, type Location, nameOf } from "./types";
-
-/** A line under a row: what an edit, an add or a refusal said. */
-export interface ResultLine {
-  readonly tone: "saved" | "added" | "refused";
-  readonly text: string;
-  /** A record the library already holds, which a refusal links to. */
-  readonly link?: { readonly label: string; readonly ref: string };
-}
+import type { InboxRow, Location } from "./types";
+import type { BibImport } from "./useBibImport";
 
 /** The documents to review and the person's place in them: one state for the list, the dock and the dialogs. */
 export interface InboxState {
+  /** The documents that wait, and the ones added since the page was opened. */
   readonly documents: readonly InboxRow[];
+  /** Every document the server holds, the ones added before included. */
+  readonly known: readonly InboxRow[];
   /** The server's answer to imports.list; set while the list cannot be read. */
   readonly error: string | undefined;
   readonly loaded: boolean;
-  readonly reload: () => void;
+  reload(): void;
   readonly selected: InboxRow | undefined;
-  readonly select: (id: string) => void;
-  readonly editing: InboxRow | undefined;
-  readonly setEditing: (id: string | undefined) => void;
-  readonly adding: InboxRow | undefined;
-  readonly setAdding: (id: string | undefined) => void;
-  readonly discarding: InboxRow | undefined;
-  readonly setDiscarding: (id: string | undefined) => void;
-  /** What the last Discard said (the page's status line); undefined until something was discarded. */
+  select(id: string): void;
+  /** Which dialog is open, for the documents it is about. */
+  readonly dialog: { readonly kind: "add" | "edit" | "discard"; readonly ids: readonly string[] };
+  open(kind: "add" | "edit" | "discard", ids: readonly string[]): void;
+  close(): void;
+  /** What the last Discard said. */
   readonly discarded: string | undefined;
-  readonly setDiscarded: (text: string | undefined) => void;
+  setDiscarded(title: string): void;
   readonly results: Readonly<Record<string, ResultLine>>;
-  readonly setResult: (id: string, line: ResultLine) => void;
+  say(results: Readonly<Record<string, ResultLine>>): void;
 }
 
-/** The documents to review: the list, the selected document, the open dialogs and what each row last said. */
+const NONE = { kind: "add", ids: [] } as const;
+
 export function useImportsInbox(): InboxState {
   const inbox = useRequest("imports.list", {});
   useEvent("library.changed", inbox.reload);
   const [selectedId, setSelectedId] = useState<string>();
-  const [editingId, setEditingId] = useState<string>();
-  const [addingId, setAddingId] = useState<string>();
-  const [discardingId, setDiscardingId] = useState<string>();
+  const [dialog, setDialog] = useState<InboxState["dialog"]>(NONE);
   const [discarded, setDiscarded] = useState<string>();
-  const [results, setResults] = useState<Record<string, ResultLine>>({});
-  const documents = inbox.data?.documents ?? [];
-  const find = (id: string | undefined) => documents.find((document) => document.id === id);
-  const selected = find(selectedId) ?? documents[0];
+  const [results, setResults] = useState<Readonly<Record<string, ResultLine>>>({});
+  const known = inbox.data?.documents ?? [];
+  const documents = known.filter((row) => row.state === "waiting" || results[row.id] !== undefined);
   return {
     documents,
+    known,
     error: inbox.error,
     loaded: inbox.data !== undefined,
     reload: inbox.reload,
-    selected,
+    selected: documents.find((row) => row.id === selectedId) ?? documents[0],
     select: setSelectedId,
-    editing: find(editingId),
-    setEditing: setEditingId,
-    adding: find(addingId),
-    setAdding: setAddingId,
-    discarding: find(discardingId),
-    setDiscarding: setDiscardingId,
+    dialog,
+    open: (kind, ids) => {
+      if (ids.length === 1) setSelectedId(ids[0]);
+      setDialog({ kind, ids });
+    },
+    close: () => setDialog(NONE),
     discarded,
     setDiscarded,
     results,
-    setResult: (id, line) => setResults((previous) => ({ ...previous, [id]: line })),
+    say: (said) => setResults((previous) => ({ ...previous, ...said })),
   };
 }
 
-/** The current time as the result lines write it. */
-const nowText = (): string => whenOf(new Date().toISOString());
-
-/** The name of a library in the path, or its id when the path does not hold it. */
-function libraryName(path: readonly Location[], id: string): string {
-  const location = path.find((entry) => entry.id === id);
-  return location === undefined ? id : nameOf(location);
-}
-
-/** A result line, with an optional link to the record a refusal names. */
-export function ResultText({ line, onOpen }: { line: ResultLine; onOpen(ref: string): void }) {
-  return (
-    <p className="inbox-result" role="status">
-      <Icon
-        name={
-          line.tone === "refused" ? "x-circle" : line.tone === "added" ? "check-circle" : "check"
-        }
-      />
-      <span>
-        {line.text}
-        {line.link !== undefined && (
-          <>
-            {" "}
-            <a
-              href={HREF.library}
-              onClick={(event) => {
-                event.preventDefault();
-                onOpen(line.link?.ref ?? "");
-              }}
-            >
-              {line.link.label}
-            </a>
-          </>
-        )}
-      </span>
-    </p>
-  );
-}
-
-/** Where a waiting document was excluded from; a document that went back into a library is no longer "excluded". */
-const exclusionOf = (row: InboxRow) => (row.state === "waiting" ? row.excludedFrom : undefined);
-
-const excludedCaption = (library: string): string =>
-  `Excluded from ${library}. Adding it back to ${library} restores the same reference, with its edits and keywords. Nothing adds it for you.`;
-
-/** Open PDF of a waiting document: the reader on its stored PDF copy; a document without a PDF says so, disabled. */
-function OpenPdf({ row, hidden }: { row: InboxRow; hidden?: boolean }) {
-  if (hidden) return null;
-  const target = inboxReaderTarget(row);
-  return target === undefined ? (
-    <button
-      className="btn btn-ghost btn-icon btn-sm inbox-open"
-      type="button"
-      disabled
-      aria-disabled="true"
-      title={NO_PDF_TITLE}
-    >
-      <span className="sr-only">Open PDF</span>
-      <Icon name="book-open" />
-    </button>
-  ) : (
-    <a
-      className="btn btn-ghost btn-icon btn-sm inbox-open"
-      // biome-ignore lint/a11y/noRedundantRoles: an anchor without href has no link role; the mockup draws a disabled link
-      role="link"
-      href={readerHref(target)}
-      title="Open PDF: opens in the reader inside the app"
-    >
-      <span className="sr-only">Open PDF</span>
-      <Icon name="book-open" />
-    </a>
-  );
-}
-
-/** The confirmation of Discard: the document leaves Documents to review for good; the person's notes stay. */
-export function DiscardDialog({
-  row,
-  path,
-  onCancel,
-  onDiscarded,
-}: {
-  row: InboxRow;
-  path: readonly Location[];
-  onCancel(): void;
-  /** The document is gone; `title` is how it was called. */
-  onDiscarded(title: string): void;
-}) {
-  const bridge = useBridge();
-  const title = documentTitle(row);
-  return (
-    <ConfirmRemove
-      act="discard"
-      title={title}
-      hasPdf={inboxReaderTarget(row) !== undefined}
-      {...(exclusionOf(row) === undefined
-        ? {}
-        : { excludedFrom: libraryName(path, exclusionOf(row)?.libraryId ?? "") })}
-      onCancel={onCancel}
-      onConfirm={async () => {
-        await bridge.request("imports.discard", { id: row.id });
-        onDiscarded(title);
-      }}
-    />
-  );
-}
-
-/** One document: what was read, where it came from, its outcome, and the row's actions. */
-function DocumentRow({
-  row,
-  selected,
-  line,
-  path,
-  onSelect,
-  onEdit,
-  onAdd,
-  onDiscard,
-  onOpen,
-}: {
-  row: InboxRow;
-  selected: boolean;
-  line: ResultLine | undefined;
-  path: readonly Location[];
-  onSelect(): void;
-  onEdit(): void;
-  onAdd(): void;
-  onDiscard(): void;
-  onOpen(ref: string): void;
-}) {
-  const title = documentTitle(row);
-  const meta = documentMeta(row);
-  const source = sourceCell(row);
-  const outcome = outcomeOf(row);
-  const promoted = row.state === "promoted";
-  const exclusion = exclusionOf(row);
-  const promotion =
-    row.promotedTo === undefined
-      ? undefined
-      : {
-          tone: "added" as const,
-          text: `Added to ${libraryName(path, row.promotedTo.libraryId)} as ${promotedRef(row.promotedTo.libraryId, row.promotedTo.sourceId)}. Recorded by you · ${whenOf(row.promotedTo.ts)}.`,
-        };
-  const shown = line ?? promotion;
-  return (
-    <tr
-      aria-selected={selected}
-      // biome-ignore lint/a11y/useKeyWithClickEvents: the row is selected by pointer; the Document dock follows the selection
-      onClick={(event) => {
-        if ((event.target as HTMLElement).closest("button, a")) return;
-        onSelect();
-      }}
-    >
-      <td>
-        <span className="cell-title" title={title}>
-          {title}
-        </span>
-        <span className="cell-meta" title={meta}>
-          {meta}
-        </span>
-      </td>
-      <td>
-        {exclusion === undefined ? (
-          <>
-            <span className="cell-title" title={source.title}>
-              {source.title}
-            </span>
-            <span className="cell-meta">{source.meta}</span>
-          </>
-        ) : (
-          <>
-            <span
-              className="cell-title"
-              title={`Excluded from ${libraryName(path, exclusion.libraryId)}`}
-            >
-              Excluded from {libraryName(path, exclusion.libraryId)}
-            </span>
-            <span className="cell-meta">
-              Was <code>{exclusion.qualifiedRef}</code> · excluded {whenOf(exclusion.ts)}
-            </span>
-          </>
-        )}
-      </td>
-      <td>
-        <span className={`st st-sm ${outcome.on ? "is-on" : "is-off"}`}>
-          <Icon name={outcome.icon} />
-          {outcome.label}
-        </span>
-        <span className="cell-meta">
-          {outcome.detail.lead}
-          {outcome.detail.code !== undefined && (
-            <>
-              {" "}
-              <code>{outcome.detail.code}</code>
-            </>
-          )}
-          {outcome.detail.tail !== undefined && ` ${outcome.detail.tail}`}
-        </span>
-      </td>
-      <td>
-        <div className="inbox-actions">
-          {!promoted && (
-            <button className="btn btn-sm inbox-edit" type="button" onClick={onEdit}>
-              <Icon name="pencil" />
-              Edit
-            </button>
-          )}
-          <OpenPdf row={row} hidden={promoted && inboxReaderTarget(row) !== undefined} />
-          {!promoted && (
-            <button
-              className="btn btn-sm inbox-add"
-              type="button"
-              aria-haspopup="dialog"
-              onClick={onAdd}
-            >
-              <Icon name="library" />
-              Add to library…
-            </button>
-          )}
-          {!promoted && (
-            <button
-              className="btn btn-ghost btn-icon btn-sm inbox-discard"
-              type="button"
-              title="Discard"
-              onClick={onDiscard}
-            >
-              <span className="sr-only">Discard</span>
-              <Icon name="x" />
-            </button>
-          )}
-        </div>
-        {shown !== undefined && <ResultText line={shown} onOpen={onOpen} />}
-      </td>
-    </tr>
-  );
-}
-
-/** The dialog that adds one document to one library. A read-only or unavailable library is drawn disabled, with the reason. */
-export function AddToLibrary({
-  row,
-  path,
-  onAdded,
-  onRefused,
-  onCancel,
-}: {
-  row: InboxRow;
-  path: readonly Location[];
-  onAdded(line: ResultLine): void;
-  onRefused(line: ResultLine): void;
-  onCancel(): void;
-}) {
-  const bridge = useBridge();
-  // A document excluded from a library is added back there by default: the same reference returns.
-  const back = exclusionOf(row)?.libraryId;
-  const [picked, setPicked] = useState<string | undefined>(
-    path.some((location) => location.id === back && isWritable(location)) ? back : undefined,
-  );
-  const [busy, setBusy] = useState(false);
-  const title = documentTitle(row);
-  const add = async () => {
-    if (picked === undefined) return;
-    setBusy(true);
-    const name = libraryName(path, picked);
-    try {
-      const promoted = await bridge.request("imports.promote", { id: row.id, libraryId: picked });
-      onAdded({
-        tone: "added",
-        text: `Added to ${name} as ${promotedRef(picked, promoted.sourceId)}. Recorded by you · ${nowText()}.`,
-      });
-    } catch (failure) {
-      const message = messageOf(failure);
-      const held = duplicateOf(message);
-      onRefused({
-        tone: "refused",
-        text:
-          held === undefined
-            ? `Not added: ${message}. Nothing was changed.`
-            : `Not added: already in ${libraryName(path, held.libraryId)} as`,
-        ...(held === undefined
-          ? {}
-          : {
-              link: {
-                label: promotedRef(held.libraryId, held.sourceId),
-                ref: promotedRef(held.libraryId, held.sourceId),
+/** What can be done with one document, the same rows for its "…", for a right-click and for the dock. */
+function useDocumentRows(inbox: InboxState) {
+  const { t } = useLingui();
+  return (row: InboxRow, inDock = false): readonly MenuItem[] => {
+    if (row.state === "promoted") return [];
+    const target = inboxReaderTarget(row);
+    const add: MenuItem = {
+      label: t`Add to library…`,
+      icon: "library",
+      run: () => inbox.open("add", [row.id]),
+    };
+    const pdf: MenuItem[] =
+      target === undefined
+        ? []
+        : [
+            {
+              label: t`Open PDF`,
+              icon: "book-open",
+              run: () => {
+                window.location.hash = readerHref(target);
               },
-            }),
-      });
-    } finally {
-      setBusy(false);
+            },
+          ];
+    return [
+      ...(inDock ? [] : [add]),
+      { label: t`Edit metadata…`, icon: "pencil", run: () => inbox.open("edit", [row.id]) },
+      ...pdf,
+      {
+        label: t`Discard…`,
+        icon: "trash",
+        hint: t`Del`,
+        before: true,
+        run: () => inbox.open("discard", [row.id]),
+      },
+    ];
+  };
+}
+
+/** Documents to review (imports-inbox.html): what was imported and has no library yet. */
+export function ImportsMain({
+  inbox,
+  path,
+  bib,
+}: {
+  inbox: InboxState;
+  path: readonly Location[];
+  bib: BibImport;
+}) {
+  const { t } = useLingui();
+  const [group, setGroup] = useState<Readiness | "">("");
+  const [search, setSearch] = useState("");
+  const [menuAt, setMenuAt] = useState<{ row: InboxRow; x: number; y: number }>();
+  const body = useRef<HTMLTableSectionElement>(null);
+  const rowsOf = useDocumentRows(inbox);
+  const nameIn = libraryNameIn(path);
+  const counts = inboxCounts(inbox.documents);
+  const ready = readyAtOnce(inbox.documents);
+  const { selected } = inbox;
+  const query = search.trim().toLowerCase();
+  const shown = inbox.documents.filter(
+    (row) =>
+      (group === "" || (row.state === "waiting" && readiness(row) === group)) &&
+      `${documentTitle(row)} ${documentMeta(row)} ${fromOf(row)}`.toLowerCase().includes(query),
+  );
+  const listed = inbox.error === undefined && inbox.documents.length > 0;
+
+  const show = (next: Readiness | "") => {
+    setGroup(next);
+    const first = inbox.documents.find((row) => next === "" || readiness(row) === next);
+    if (first !== undefined) inbox.select(first.id);
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if ((event.target as HTMLElement).closest("button, a") || selected === undefined) return;
+    const index = shown.findIndex((row) => row.id === selected.id);
+    const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: shown.length - 1 }[
+      event.key
+    ];
+    const row = next === undefined ? undefined : shown[next];
+    if (row !== undefined && next !== undefined) {
+      event.preventDefault();
+      inbox.select(row.id);
+      body.current?.rows[next]?.focus();
+    } else if (selected.state === "waiting" && event.key === "Enter") {
+      event.preventDefault();
+      inbox.open("add", [selected.id]);
+    } else if (selected.state === "waiting" && event.key === "Delete") {
+      event.preventDefault();
+      inbox.open("discard", [selected.id]);
     }
   };
+  const onContextMenu = (event: MouseEvent, row: InboxRow) => {
+    event.preventDefault();
+    inbox.select(row.id);
+    if (row.state === "waiting") setMenuAt({ row, x: event.clientX, y: event.clientY });
+  };
+  const groups = [
+    ["", t`All`, counts.waiting],
+    ["ready", t`Ready`, counts.ready],
+    ["confirm", t`To confirm`, counts.confirm],
+    ["incomplete", t`Incomplete`, counts.incomplete],
+  ] as const;
+
   return (
-    <Modal
-      title="Add to a library"
-      header={{
-        icon: <Icon name="library" size="lg" />,
-        note: (
-          <>
-            Adding <b>{title}</b> is your decision. It becomes one reference in the library you
-            choose. Nothing else is added, and it leaves the documents to review.
-          </>
-        ),
-      }}
-      onCancel={onCancel}
-    >
-      <p className="dialog-note" id="al-targets-label">
-        Target library
-      </p>
-      <div className="choices" role="radiogroup" aria-labelledby="al-targets-label">
-        {path.map((location, index) => {
-          const off = location.status !== "ok" || isReadOnly(location);
-          return (
-            <label className="choice" key={location.id}>
-              <input
-                type="radio"
-                name="al-target"
-                value={location.id}
-                disabled={off}
-                checked={picked === location.id}
-                data-autofocus={
-                  index === path.findIndex((item) => isWritable(item)) ? "" : undefined
-                }
-                onChange={() => setPicked(location.id)}
-              />
-              <span>
-                <b>{nameOf(location)}</b>
-                <span className="meta mono">{location.id}</span>
-                {isReadOnly(location) && (
-                  <span className="meta">Read-only: nothing can be added to it.</span>
-                )}
-                {location.status !== "ok" && !isReadOnly(location) && (
-                  <span className="meta">Not available: {location.status.replace("_", " ")}.</span>
-                )}
-              </span>
-            </label>
-          );
-        })}
+    <>
+      <header className="lb-head">
+        <h1>
+          <Trans>Documents to review</Trans>
+        </h1>
+        <p className="muted">
+          <Trans>What you import waits here until you choose its library.</Trans>
+        </p>
+      </header>
+      {listed && (
+        <div className="toolbar" role="toolbar" aria-label={t`Documents to review`}>
+          {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div (imports-inbox.html) */}
+          <div className="seg" role="group" aria-label={t`Show`}>
+            {groups.map(([id, label, count]) => (
+              <button key={id} type="button" aria-pressed={group === id} onClick={() => show(id)}>
+                {label} <span className="tnum">{count}</span>
+              </button>
+            ))}
+          </div>
+          <span className="grow" />
+          <div className="field">
+            <Icon name="search" />
+            <input
+              className="input"
+              id="inbox-search"
+              type="search"
+              placeholder={t`Search`}
+              aria-label={t`Search these documents`}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+          <MenuButton
+            id="inbox-more"
+            className="btn btn-sm btn-ghost btn-icon"
+            label={t`More`}
+            items={() => [
+              ...(ready.length === 0
+                ? []
+                : [
+                    {
+                      label: t`${plural(ready.length, { one: "Add the # ready to a library…", other: "Add the # ready to a library…" })}`,
+                      icon: "library" as const,
+                      run: () =>
+                        inbox.open(
+                          "add",
+                          ready.map((row) => row.id),
+                        ),
+                    },
+                  ]),
+              {
+                label: t`Import a .bib file…`,
+                icon: "upload",
+                before: ready.length > 0,
+                run: bib.start,
+              },
+              {
+                label: t`Import a folder of PDFs…`,
+                icon: "folder-open",
+                run: () => goImport(),
+              },
+            ]}
+          />
+        </div>
+      )}
+      <div className="lb-notices">
+        <BibNotice bib={bib} />
+        {inbox.discarded !== undefined && (
+          <p className="meta" id="discard-result" role="status">
+            {t`Discarded ${inbox.discarded}. Your notes and annotations stay in the project.`}
+          </p>
+        )}
+        {inbox.error !== undefined && (
+          <div className="notice is-error inbox-offline" role="alert">
+            <Icon name="alert" />
+            <div>
+              <p>
+                <Trans>Documents to review cannot be read right now. Nothing was changed.</Trans>
+              </p>
+              <button className="btn btn-sm" type="button" id="inbox-retry" onClick={inbox.reload}>
+                <Trans>Try again</Trans>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
-      <div className="dialog-actions">
-        <button className="btn" type="button" onClick={onCancel}>
-          Cancel
-        </button>
-        <button
-          className="btn btn-primary"
-          type="button"
-          disabled={picked === undefined || busy}
-          onClick={() => void add()}
+      {listed && (
+        // biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it
+        <div
+          className="table-scroll inbox-scroll"
+          role="region"
+          aria-label={t`Documents to review`}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
+          tabIndex={0}
         >
-          <Icon name="library" />
-          Add to library
-        </button>
-      </div>
-    </Modal>
+          <table
+            className="table is-two-line inbox-table"
+            id="inbox-table"
+            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the table as a grid whose rows are selected with the keys
+            role="grid"
+            aria-label={t`Documents waiting for a library`}
+          >
+            <colgroup>
+              <col />
+              <col style={{ width: 176 }} />
+              <col style={{ width: 164 }} />
+              <col style={{ width: 44 }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">{t`Document`}</th>
+                <th scope="col">{t`State`}</th>
+                <th scope="col">{t`From`}</th>
+                <th scope="col">
+                  <span className="sr-only">{t`Actions`}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody ref={body} onKeyDown={onKeyDown}>
+              {shown.map((row) => {
+                const title = documentTitle(row);
+                const meta = documentMeta(row);
+                const state = stateOf(row, nameIn);
+                const line = inbox.results[row.id];
+                const origin = exclusionOf(row);
+                return (
+                  <tr
+                    key={row.id}
+                    aria-selected={row.id === selected?.id}
+                    tabIndex={row.id === selected?.id ? 0 : -1}
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest("button, a") === null)
+                        inbox.select(row.id);
+                    }}
+                    onContextMenu={(event) => onContextMenu(event, row)}
+                  >
+                    <td>
+                      <span className="cell-title" title={title}>
+                        {title}
+                      </span>
+                      <span className="cell-meta" title={meta}>
+                        {meta}
+                      </span>
+                      {line !== undefined && <ResultText line={line} onOpen={goReference} />}
+                    </td>
+                    <td>
+                      <StatusLabel tone={state.tone} icon={state.icon}>
+                        {state.label}
+                      </StatusLabel>
+                      <span className="cell-meta" title={state.why}>
+                        {state.why}
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        className="cell-title lb-plain"
+                        title={origin?.qualifiedRef ?? fromOf(row)}
+                      >
+                        {origin === undefined ? fileName(row.source) : nameIn(origin.libraryId)}
+                      </span>
+                      <span className="cell-meta">
+                        {(origin?.ts ?? row.importedAt).slice(0, 10)}
+                      </span>
+                    </td>
+                    <td>
+                      {row.state === "waiting" && (
+                        <div className="inbox-actions lb-row-acts">
+                          <MenuButton
+                            className="btn btn-sm btn-ghost btn-icon inbox-more"
+                            label={t`More for this document`}
+                            title={t`More`}
+                            menuLabel={t`This document`}
+                            onOpen={() => inbox.select(row.id)}
+                            items={() => rowsOf(row)}
+                          />
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {shown.length === 0 && (
+            <div className="lb-none" id="inbox-none">
+              <p>
+                <Trans>No document matches.</Trans>
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+      {inbox.error === undefined && inbox.loaded && inbox.documents.length === 0 && (
+        <div className="lb-pad">
+          <section className="inbox-empty" aria-labelledby="empty-title">
+            <h2 id="empty-title">
+              <Trans>Nothing waits for a library</Trans>
+            </h2>
+            <p className="muted">
+              <Trans>What you import appears here until you choose its library.</Trans>
+            </p>
+            <div className="inbox-actions">
+              <a className="btn" href={HREF.import}>
+                <Icon name="folder-open" />
+                <Trans>Import a folder of PDFs…</Trans>
+              </a>
+            </div>
+          </section>
+        </div>
+      )}
+      {menuAt !== undefined &&
+        createPortal(
+          <ContextMenu
+            label={t`This document`}
+            x={menuAt.x}
+            y={menuAt.y}
+            items={rowsOf(menuAt.row)}
+            onClose={() => setMenuAt(undefined)}
+          />,
+          document.body,
+        )}
+      <InboxDialogs inbox={inbox} path={path} />
+    </>
   );
 }
 
-/** The documents to review in the main area: the header, the counts, the list and its states. */
-export function ImportsMain({ inbox, path }: { inbox: InboxState; path: readonly Location[] }) {
-  const counts =
-    inbox.error === undefined && inbox.loaded ? inboxCounts(inbox.documents) : undefined;
-  const dash = "—";
-  const editing = inbox.editing;
-  const adding = inbox.adding;
-  const open = (ref: string) => goReference(ref);
+/** What a .bib file brought, or why it could not be read. */
+function BibNotice({ bib }: { bib: BibImport }) {
+  const { t } = useLingui();
+  const { report, error } = bib;
+  if (error !== undefined)
+    return (
+      <div className="notice is-error" role="alert">
+        <Icon name="alert" />
+        <div>
+          <p>{error}</p>
+        </div>
+      </div>
+    );
+  if (report === undefined) return null;
+  const added = report.documents - report.alreadyInInbox;
+  const known = report.alreadyInInbox;
   return (
-    <div className="inbox-body">
-      <header className="inbox-head">
-        <h1>Documents to review</h1>
-        <p className="muted">
-          Every document imported from a folder of PDFs or from a .bib file lands here, with the
-          metadata that could be read. Nothing enters a library by itself: you add each document to
-          a library yourself, one at a time.
+    <div className="rm-notice" id="imported" role="status">
+      <Icon name="check-circle" />
+      <div className="rm-notice-text">
+        <p>
+          <b>{report.name}:</b>{" "}
+          {t`${plural(added, { one: "# entry added to this list.", other: "# entries added to this list." })}`}
+          {known > 0 &&
+            ` ${t`${plural(known, { one: "# was already here.", other: "# were already here." })}`}`}
         </p>
-      </header>
-
-      <dl className="inbox-counts" aria-label="Documents waiting">
-        <div>
-          <dt>Waiting for a library</dt>
-          <dd id="count-waiting">{counts?.waiting ?? dash}</dd>
-        </div>
-        <div>
-          <dt>
-            <span className="st st-sm is-on">
-              <Icon name="check-circle" />
-              Identified
-            </span>
-          </dt>
-          <dd id="count-identified">{counts?.identified ?? dash}</dd>
-        </div>
-        <div>
-          <dt>
-            <span className="st st-sm is-warn">
-              <Icon name="alert" />
-              Not identified
-            </span>
-          </dt>
-          <dd id="count-unidentified">{counts?.unidentified ?? dash}</dd>
-        </div>
-      </dl>
-
-      {inbox.error !== undefined ? (
-        <div className="notice is-error inbox-offline" role="alert">
-          <Icon name="alert" />
-          <span>
-            Documents to review cannot be read: the workbench server did not answer. Nothing was
-            changed.
-          </span>
-        </div>
-      ) : inbox.loaded && inbox.documents.length === 0 ? (
-        <section className="inbox-empty" aria-labelledby="empty-title">
-          <h2 id="empty-title">Nothing waits for a library</h2>
-          <p className="muted">
-            Documents imported from a folder of PDFs or from a .bib file appear here until you add
-            them to a library.
-          </p>
-          <div className="inbox-actions">
-            <a className="btn" href={HREF.import}>
-              <Icon name="folder-open" />
-              Import a folder of PDFs…
-            </a>
-          </div>
-        </section>
-      ) : (
-        inbox.documents.length > 0 && (
-          // biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it
-          <div
-            className="table-scroll inbox-scroll"
-            role="region"
-            aria-label="Documents to review"
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
-            tabIndex={0}
-          >
-            <table
-              className="table is-two-line inbox-table"
-              id="inbox-table"
-              aria-label="Documents waiting for a library"
-            >
-              <colgroup>
-                <col />
-                <col style={{ width: 140 }} />
-                <col style={{ width: 140 }} />
-                <col style={{ width: 276 }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">Document</th>
-                  <th scope="col">Where it came from</th>
-                  <th scope="col">Outcome</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {inbox.documents.map((row) => (
-                  <DocumentRow
-                    key={row.id}
-                    row={row}
-                    selected={inbox.selected?.id === row.id}
-                    line={inbox.results[row.id]}
-                    path={path}
-                    onSelect={() => inbox.select(row.id)}
-                    onEdit={() => {
-                      inbox.select(row.id);
-                      inbox.setEditing(row.id);
-                    }}
-                    onAdd={() => {
-                      inbox.select(row.id);
-                      inbox.setAdding(row.id);
-                    }}
-                    onDiscard={() => {
-                      inbox.select(row.id);
-                      inbox.setDiscarding(row.id);
-                    }}
-                    onOpen={open}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      )}
-      {inbox.discarded !== undefined && (
-        <p className="meta" id="discard-result" role="status">
-          {inbox.discarded}
-        </p>
-      )}
-
-      {editing !== undefined && (
-        <ReferenceEditor
-          row={editing}
-          onSaved={() => {
-            inbox.setResult(editing.id, {
-              tone: "saved",
-              text: `Metadata saved by you · ${nowText()}. Typed fields stay marked as typed.`,
-            });
-            inbox.setEditing(undefined);
-            inbox.reload();
-          }}
-          onCancel={() => inbox.setEditing(undefined)}
-          onDiscard={() => {
-            inbox.setEditing(undefined);
-            inbox.setDiscarding(editing.id);
-          }}
-        />
-      )}
-      {inbox.discarding !== undefined && (
-        <DiscardDialog
-          row={inbox.discarding}
-          path={path}
-          onCancel={() => inbox.setDiscarding(undefined)}
-          onDiscarded={(title) => {
-            inbox.setDiscarding(undefined);
-            inbox.setDiscarded(
-              `Discarded ${title}. Your notes and annotations stay in the project.`,
-            );
-            inbox.reload();
-          }}
-        />
-      )}
-      {adding !== undefined && (
-        <AddToLibrary
-          row={adding}
-          path={path}
-          onAdded={(line) => {
-            inbox.setResult(adding.id, line);
-            inbox.setAdding(undefined);
-            inbox.reload();
-          }}
-          onRefused={(line) => {
-            inbox.setResult(adding.id, line);
-            inbox.setAdding(undefined);
-          }}
-          onCancel={() => inbox.setAdding(undefined)}
-        />
-      )}
+        {report.problems.length > 0 && (
+          <details className="lb-more">
+            <summary>
+              {t`${plural(report.problems.length, { one: "# entry could not be read", other: "# entries could not be read" })}`}
+            </summary>
+            {report.problems.map((problem) => (
+              <p key={problem}>{problem}</p>
+            ))}
+            <p>
+              <Trans>Correct the file and import it again; nothing is added twice.</Trans>
+            </p>
+          </details>
+        )}
+      </div>
+      <button
+        className="btn btn-ghost btn-icon btn-sm"
+        type="button"
+        aria-label={t`Dismiss`}
+        title={t`Dismiss`}
+        onClick={bib.dismiss}
+      >
+        <Icon name="x" />
+      </button>
     </div>
   );
 }
 
-/** The dock's Open PDF (imports-inbox.html `#ref-open`): a link to the reader, disabled when there is no PDF. */
-function DockOpenPdf({ row }: { row: InboxRow }) {
-  const target = inboxReaderTarget(row);
-  return target === undefined ? (
-    // biome-ignore lint/a11y/useValidAnchor: an anchor without href has no link role; the mockup draws a disabled link
-    <a className="btn btn-sm" id="ref-open" role="link" aria-disabled="true" title={NO_PDF_TITLE}>
-      <Icon name="book-open" />
-      Open PDF
-    </a>
-  ) : (
-    <a
-      className="btn btn-sm"
-      id="ref-open"
-      // biome-ignore lint/a11y/noRedundantRoles: an anchor without href has no link role; the mockup draws a disabled link
-      role="link"
-      href={readerHref(target)}
-      title="Opens in the reader inside the app"
-    >
-      <Icon name="book-open" />
-      Open PDF
-    </a>
+/** The dialog a document has open: add to a library, edit, or discard. */
+export function InboxDialogs({ inbox, path }: { inbox: InboxState; path: readonly Location[] }) {
+  const { t } = useLingui();
+  const { kind, ids } = inbox.dialog;
+  const rows = inbox.known.filter((row) => ids.includes(row.id));
+  const [row] = rows;
+  if (row === undefined) return null;
+  if (kind === "edit")
+    return (
+      <ReferenceEditor
+        row={row}
+        onSaved={() => {
+          inbox.say({ [row.id]: { tone: "saved", text: t`Your changes are saved.` } });
+          inbox.close();
+          inbox.reload();
+        }}
+        onCancel={inbox.close}
+        onDiscard={() => inbox.open("discard", [row.id])}
+      />
+    );
+  if (kind === "discard")
+    return (
+      <DiscardDialog
+        row={row}
+        path={path}
+        onCancel={inbox.close}
+        onDiscarded={(title) => {
+          inbox.close();
+          inbox.setDiscarded(title);
+          inbox.reload();
+        }}
+      />
+    );
+  return (
+    <AddToLibrary
+      rows={rows}
+      path={path}
+      onDone={(results) => {
+        inbox.say(results);
+        inbox.close();
+        inbox.reload();
+      }}
+      onCancel={inbox.close}
+    />
   );
 }
 
-/** The summary of a waiting document: its kind and state, title, DOI, where it came from and why it is not in a library yet. */
-export function InboxSummary({ row, path }: { row: InboxRow; path: readonly Location[] }) {
-  const promoted = row.state === "promoted";
+/** What is known of a waiting document: its kind, title, line, what has to be settled, and its facts. */
+export function InboxSummary({
+  row,
+  path,
+  menu,
+  actions,
+  footer,
+  onAdd,
+  onDiscard,
+}: {
+  row: InboxRow;
+  path: readonly Location[];
+  /** The "…" button. */
+  menu?: React.ReactNode;
+  /** The buttons under the title. */
+  actions?: React.ReactNode;
+  /** The buttons under the facts. */
+  footer?: React.ReactNode;
+  /** Opens Add to a library, when the document is the same work as a reference of another library. */
+  onAdd?: () => void;
+  onDiscard?: () => void;
+}) {
+  const { t } = useLingui();
+  const nameIn = libraryNameIn(path);
+  const { fields } = row;
+  const from = exclusionOf(row);
+  const library = from === undefined ? "" : nameIn(from.libraryId);
+  const line = [authorsText(fields.authors), fields.year, fields.container]
+    .filter((part) => part !== undefined && part !== "")
+    .join(" · ");
   return (
-    <section className="ref-sec" aria-labelledby="ref-title">
-      <div className="ref-kind">
-        <span className="chip">
-          <Icon name="file-text" />
-          {kindOf(row.fields.entryType)}
-        </span>
-        <span className="st st-sm is-off">
-          <Icon name="minus-circle" />
-          {promoted
-            ? "Added to a library"
-            : exclusionOf(row) === undefined
-              ? "Not in a library yet"
-              : `Excluded from ${libraryName(path, exclusionOf(row)?.libraryId ?? "")}`}
-        </span>
+    <>
+      <section className="ref-sec" aria-labelledby="ref-title">
+        <div className="ref-kind">
+          <span className="chip" id="ref-kind">
+            <Icon name="file-text" />
+            {kindOf(fields.entryType)}
+          </span>
+          <span className="meta" id="ref-state">
+            {row.state === "promoted"
+              ? t`Added to a library`
+              : from === undefined
+                ? t`Not in a library yet`
+                : t`Excluded from ${library}`}
+          </span>
+          {menu}
+        </div>
+        <h2 className="ref-title" id="ref-title">
+          {fields.title !== undefined && fields.title.trim() !== ""
+            ? fields.title
+            : t`No title could be read`}
+        </h2>
+        <p className="ref-line" id="ref-line">
+          {line === "" ? t`Only the file and its name are known.` : line}
+        </p>
+        {row.state === "waiting" && (
+          <div id="ref-question">
+            {row.heldBy !== undefined ? (
+              <SameIdentifier
+                row={row}
+                held={row.heldBy}
+                nameIn={nameIn}
+                onAdd={onAdd}
+                onDiscard={onDiscard}
+              />
+            ) : from !== undefined ? (
+              <p className="note-caption">
+                {t`Adding it back to ${library} restores its edits, keywords and notes.`}
+              </p>
+            ) : (
+              readiness(row) === "incomplete" && (
+                <div className="lb-state">
+                  <p>
+                    <Icon name="minus-circle" />
+                    <span>
+                      <b>
+                        <Trans>Incomplete.</Trans>
+                      </b>{" "}
+                      {row.outcome === "nothing"
+                        ? t`No title or DOI could be read.`
+                        : (fields.doi ?? "") !== ""
+                          ? t`No source knows the DOI in its text.`
+                          : t`No source knows this work.`}{" "}
+                      <Trans>You can type what is missing, or add it as it is.</Trans>
+                    </span>
+                  </p>
+                </div>
+              )
+            )}
+          </div>
+        )}
+        {actions !== undefined && <div className="ref-actions">{actions}</div>}
+      </section>
+      <section className="ref-sec" aria-label={t`What is known`}>
+        <dl className="ref-dl">
+          <dt>DOI</dt>
+          <dd>
+            <span className="id">{fields.doi ?? t`None in the file`}</span>
+          </dd>
+          <dt>{t`From`}</dt>
+          <dd>
+            <span className="id">{fromOf(row)}</span>
+          </dd>
+          <dt>{t`Imported`}</dt>
+          <dd>{whenOf(row.importedAt)}</dd>
+        </dl>
+        {footer !== undefined && <div className="ref-block-actions">{footer}</div>}
+      </section>
+    </>
+  );
+}
+
+/** A library already has the DOI or ISBN of this document: both records side by side, and what can be done. */
+export function SameIdentifier({
+  row,
+  held,
+  nameIn,
+  onAdd,
+  onDiscard,
+}: {
+  row: InboxRow;
+  held: NonNullable<InboxRow["heldBy"]>;
+  nameIn(id: string): string;
+  onAdd?: (() => void) | undefined;
+  onDiscard?: (() => void) | undefined;
+}) {
+  const { t } = useLingui();
+  const detail = useRequest("library.source", { qualifiedRef: held.qualifiedRef });
+  const other = detail.data;
+  const library = nameIn(held.qualifiedRef.split(":")[0] ?? "");
+  const scheme = held.scheme.toUpperCase();
+  const none = t`None`;
+  const pdf = (has: boolean) => (has ? t`Yes` : none);
+  const lines: readonly (readonly [string, string, string])[] =
+    other === undefined
+      ? []
+      : [
+          [t`Title`, row.fields.title ?? none, other.metadata.title],
+          [t`Year`, row.fields.year ?? none, String(other.metadata.year ?? none)],
+          [
+            t`Authors`,
+            authorsText(row.fields.authors) || none,
+            authorsText(other.metadata.authors) || none,
+          ],
+          ["PDF", pdf(row.format === "pdf"), pdf(other.files.some((file) => file.kind === "PDF"))],
+        ];
+  const differ = lines.filter(([, ours, theirs]) => ours !== theirs);
+  return (
+    <article className="proposal lb-app-proposal" aria-label={t`Same ${scheme}`}>
+      <div className="proposal-head">
+        <Icon name="alert" />
+        <span className="label">{t`Same ${scheme} as a reference you have`}</span>
       </div>
-      <h2 className="ref-title" id="ref-title">
-        {row.fields.title !== undefined && row.fields.title.trim() !== ""
-          ? row.fields.title
-          : "No title could be read"}
-      </h2>
-      <dl className="ref-dl is-wide">
-        <dt>DOI</dt>
-        <dd>
-          <span className="id">{row.fields.doi ?? "None in the file"}</span>
-        </dd>
-        <dt>From</dt>
-        <dd>
-          <span className="id">{fromOf(row)}</span>
-        </dd>
-        <dt>Imported</dt>
-        <dd>
-          <span className="meta">{whenOf(row.importedAt)}</span>
-        </dd>
-      </dl>
-      {!promoted && (
-        <p className="note-caption" id="ref-caption">
-          {exclusionOf(row) === undefined
-            ? "Not in a library yet. Nothing adds it for you: choose a library, and it becomes one reference there."
-            : excludedCaption(libraryName(path, exclusionOf(row)?.libraryId ?? ""))}
+      {differ.length > 0 && (
+        <table className="table is-wrap lb-differ" aria-label={t`Both records`}>
+          <thead>
+            <tr>
+              <td />
+              <th scope="col">{t`This document`}</th>
+              <th scope="col">{library}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {differ.map(([label, ours, theirs]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td>{ours}</td>
+                <td>{theirs}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div className="card-actions">
+        {onAdd !== undefined && (
+          <button className="btn btn-sm btn-primary" type="button" onClick={onAdd}>
+            <Trans>Same work</Trans>
+          </button>
+        )}
+        <a
+          className="btn btn-sm"
+          href={HREF.library}
+          onClick={(event) => {
+            event.preventDefault();
+            goReference(held.qualifiedRef);
+          }}
+        >
+          <Trans>Open that reference</Trans>
+        </a>
+        {onDiscard !== undefined && (
+          <button className="btn btn-sm" type="button" onClick={onDiscard}>
+            <Trans>Discard this document</Trans>
+          </button>
+        )}
+      </div>
+      {onAdd !== undefined && (
+        <p className="meta">
+          {t`Same work: a copy goes to the library you choose, and ${library} is not changed.`}
         </p>
       )}
-    </section>
+    </article>
   );
 }
 
-type InboxDockTab = "agent" | "reference";
-
-/** The dock: the Agent tab, and the Document tab with the selected document's fields and its actions. */
+/** The dock of Documents to review: the agent, and the details of the selected document. */
 export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly Location[] }) {
-  const [tab, setTab] = useState<InboxDockTab>("reference");
-  const selected = inbox.selected;
-  const promoted = selected?.state === "promoted";
+  const { t } = useLingui();
+  const [tab, setTab] = useState<LibraryDockTab>("reference");
+  const rowsOf = useDocumentRows(inbox);
+  const row = inbox.error === undefined ? inbox.selected : undefined;
+  const target = row === undefined ? undefined : inboxReaderTarget(row);
+  const waiting = row?.state === "waiting";
+  const add = () => row !== undefined && inbox.open("add", [row.id]);
   return (
-    <aside className="dock" aria-label="Dock">
-      <Tabs<InboxDockTab>
-        prefix=""
-        label="Dock panels"
-        tabs={[
-          { id: "agent", label: "Agent", icon: "sparkle" },
-          { id: "reference", label: "Document", icon: "file-text" },
-        ]}
-        selected={tab}
-        onSelect={setTab}
-      />
-      <div
-        className="dock-body"
-        role="tabpanel"
-        id="panel-agent"
-        aria-labelledby="tab-agent"
-        hidden={tab !== "agent"}
-      >
-        <div className="dock-head">
-          <h2>Documents to review</h2>
-          <span className="chip chip-agent">
-            <Icon name="sparkle" />
-            Not available
-          </span>
-        </div>
-        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it */}
-        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region */}
-        <div className="dock-scroll" role="region" aria-label="Agent session" tabIndex={0}>
-          <Unavailable title="Agent">
-            Agent sessions about documents to review have no server method.
-          </Unavailable>
-        </div>
-        <div className="composer">
-          <div className="composer-box">
-            <label className="sr-only" htmlFor="prompt">
-              Message the agent
-            </label>
-            <textarea
-              className="textarea"
-              id="prompt"
-              rows={2}
-              placeholder="Message the agent. Type @ to mention a file, claim or reference."
-              disabled
-              aria-disabled="true"
-              title="Message the agent: not yet available"
-            />
-            <div className="composer-bar">
-              <button
-                className="btn btn-sm btn-primary btn-icon send"
-                type="button"
-                aria-label="Send message"
-                title="Send (Enter)"
-                disabled
-                aria-disabled="true"
-              >
-                <Icon name="arrow-up" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div
-        className="dock-body"
-        role="tabpanel"
-        id="panel-reference"
-        aria-labelledby="tab-reference"
-        hidden={tab !== "reference"}
-      >
-        {selected === undefined ? (
-          <p className="meta dock-none">No document is selected.</p>
-        ) : (
-          // biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it
-          <div
-            className="dock-scroll ref-scroll"
-            role="region"
-            aria-label="Selected document"
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
-            tabIndex={0}
-          >
-            <InboxSummary row={selected} path={path} />
-            <section className="ref-sec" aria-labelledby="inbox-act-label">
-              <h3 className="ref-label" id="inbox-act-label">
-                This document
-              </h3>
-              <div className="ref-block-actions">
+    <LibraryDock tab={tab} onTab={setTab}>
+      {row === undefined ? (
+        <p className="muted lb-pad" id="ref-none">
+          <Trans>Select a document to see it here.</Trans>
+        </p>
+      ) : (
+        <DockScroll label={t`Selected document`}>
+          <InboxSummary
+            row={row}
+            path={path}
+            onAdd={add}
+            onDiscard={() => inbox.open("discard", [row.id])}
+            menu={
+              waiting && (
+                <MenuButton
+                  id="ref-more"
+                  label={t`More for this document`}
+                  title={t`More`}
+                  menuLabel={t`This document`}
+                  items={() => rowsOf(row, true)}
+                />
+              )
+            }
+            actions={
+              <>
+                {waiting && (
+                  <button
+                    className={`btn${row.heldBy === undefined ? " btn-primary" : ""}`}
+                    type="button"
+                    id="ref-add"
+                    aria-haspopup="dialog"
+                    onClick={add}
+                  >
+                    <Icon name="library" />
+                    <Trans>Add to library…</Trans>
+                  </button>
+                )}
+                {target !== undefined && (
+                  <a className="btn" id="ref-open" href={readerHref(target)}>
+                    <Icon name="book-open" />
+                    <Trans>Open PDF</Trans>
+                  </a>
+                )}
+              </>
+            }
+            footer={
+              waiting && (
                 <button
                   className="btn btn-sm"
                   type="button"
                   id="ref-edit"
-                  disabled={promoted}
-                  onClick={() => inbox.setEditing(selected.id)}
+                  onClick={() => inbox.open("edit", [row.id])}
                 >
                   <Icon name="pencil" />
-                  Edit metadata
+                  <Trans>Edit metadata…</Trans>
                 </button>
-                <DockOpenPdf row={selected} />
-                <button
-                  className="btn btn-sm btn-primary"
-                  type="button"
-                  id="ref-add"
-                  aria-haspopup="dialog"
-                  disabled={promoted}
-                  onClick={() => inbox.setAdding(selected.id)}
-                >
-                  <Icon name="library" />
-                  Add to library…
-                </button>
-                <button
-                  className="btn btn-ghost btn-sm"
-                  type="button"
-                  id="ref-discard"
-                  disabled={promoted}
-                  onClick={() => inbox.setDiscarding(selected.id)}
-                >
-                  <Icon name="x" />
-                  Discard
-                </button>
-              </div>
-            </section>
-          </div>
-        )}
-      </div>
-    </aside>
+              )
+            }
+          />
+        </DockScroll>
+      )}
+    </LibraryDock>
   );
 }

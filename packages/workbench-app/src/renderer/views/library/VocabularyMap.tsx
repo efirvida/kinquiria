@@ -6,7 +6,7 @@ import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { panelId, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
 import { Unavailable, unavailable, unavailableBecause } from "../../ui/Unavailable";
-import { useExpanded } from "./Bibliometrics";
+import { useExpanded } from "../../ui/useExpanded";
 import { GraphCanvas, type GraphCanvasHandle } from "./GraphCanvas";
 import { KeywordScope, type KeywordScopeValue } from "./KeywordScope";
 import {

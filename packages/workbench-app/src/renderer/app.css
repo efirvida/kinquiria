@@ -33,23 +33,14 @@
 @import url("./styles/bibliometrics.css");
 @import url("./styles/taxonomy.css");
 @import url("./styles/files.css");
-@import url("./styles/library-manager.css");
 
 /* workbench.css gives every .modal 440px after the mockup sheets; the migration dialog keeps the width vocabulary-migration.css draws. */
 .modal.vm-dialog { width: min(760px, calc(100vw - 64px)); }
 
-/* Literature uses the canonical narrow filter field and nine-column reference table. */
-.literature-main .toolbar .field { width: 128px; }
+/* The pages of the vocabulary fill what the tab bar leaves. */
 .literature-main .keywords-view { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
 .literature-main .keywords-view .toolbar .field { width: 188px; }
 .literature-main .keywords-view > .table-scroll { flex: 1; min-height: 0; overflow: auto; }
-.literature-main .table .col-library { width: 112px; }
-.literature-main .table .col-author { width: 96px; }
-.literature-main .table .lib-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.literature-main .table .col-year { width: 48px; }
-.literature-main .table .col-pdf { width: 44px; }
-.literature-main .table .col-search { width: 112px; }
-.sidepanel:has(+ .literature-main) .literature-collection { --lvl: 1; }
 .keyword-dock .hist .keyword-history-unavailable { grid-template-columns: minmax(0, 1fr); padding: 5px 0; }
 .keyword-dock a[aria-disabled="true"] { opacity: .65; }
 .literature-main .review-queue { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }

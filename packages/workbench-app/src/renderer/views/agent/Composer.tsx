@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
@@ -18,7 +18,10 @@ export function Composer({
   dock = false,
   kind,
   grounded = false,
+  about,
 }: {
+  /** What the message is about, over the box. */
+  about?: ReactNode;
   disabled: boolean;
   /** The open session answers from the person's sources (ADR-0029): the box is "Ask your sources". */
   grounded?: boolean;
@@ -64,6 +67,7 @@ export function Composer({
   return (
     <div className={dock ? "composer" : "s-composer"}>
       <div className="col">
+        {about}
         <div className="composer-box">
           <label className="sr-only" htmlFor={id}>
             {grounded ? "Ask your sources" : "Message the agent"}

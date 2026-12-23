@@ -1,220 +1,339 @@
-import { type FormEvent, useState } from "react";
-import { messageOf, useBridge } from "../../bridge/bridge";
-import { Icon } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
-import { type Location, nameOf } from "./types";
+import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type FormEvent, type ReactNode, useState } from "react";
+import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { goImport, HREF } from "../../route";
+import { Icon, type IconName } from "../../ui/Icon";
+import { FolderField } from "./FolderField";
+import { LibraryDialog } from "./LibraryDialog";
+import { useShareLabels } from "./LibraryManager";
+import { type Location, nameOf, SHARES } from "./types";
+import type { LibraryManagerState } from "./useLibraryManager";
 
-function Failure({ error }: { error: string | undefined }) {
-  return error === undefined ? null : (
-    <p className="notice is-error" role="alert">
-      <Icon name="alert" />
-      {error}
-    </p>
-  );
+/** The dialog the page has open, for the selected library or for a new one. */
+export function ManagerDialogs({ manager }: { manager: LibraryManagerState }) {
+  const { dialog, selected } = manager;
+  if (dialog === "new") return <NewLibrary manager={manager} />;
+  if (dialog === "add") return <ExistingLibrary manager={manager} />;
+  if (dialog === undefined || selected === undefined) return null;
+  if (dialog === "find") return <ExistingLibrary manager={manager} finding={selected} />;
+  if (dialog === "rename") return <RenameLibrary manager={manager} location={selected} />;
+  if (dialog === "share") return <ShareLibrary manager={manager} location={selected} />;
+  return <RemoveLibrary manager={manager} location={selected} />;
 }
 
-/** Renaming changes existing metadata, so it needs a person's confirmation (`confirmed: true`). */
-export function RenameDialog({
-  location,
-  error,
-  onConfirm,
-  onCancel,
+/** A dialog that makes one change: it closes when the change is made, and says why when it is refused. */
+function ChangeDialog({
+  manager,
+  id,
+  title,
+  icon,
+  note,
+  confirm,
+  danger = false,
+  ready = true,
+  act,
+  children,
 }: {
-  location: Location;
-  error: string | undefined;
-  onConfirm(name: string): void;
-  onCancel(): void;
+  manager: LibraryManagerState;
+  id: string;
+  title: string;
+  icon: IconName;
+  note?: string;
+  confirm: string;
+  danger?: boolean;
+  ready?: boolean;
+  act(): Promise<void> | void;
+  children?: ReactNode;
 }) {
-  const [name, setName] = useState(nameOf(location));
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (name.trim() !== "") onConfirm(name.trim());
-  };
-  return (
-    <Modal title={`Rename ${nameOf(location)}?`} alert onCancel={onCancel}>
-      <form onSubmit={submit}>
-        <p className="dialog-note">
-          This changes the library’s name in its own metadata. Its id, <code>{location.id}</code>,
-          and every reference to it stay as they are.
-        </p>
-        <div className="dialog-field">
-          <label className="field-label" htmlFor="rename-name">
-            New name
-          </label>
-          <input
-            className="input"
-            id="rename-name"
-            data-autofocus
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </div>
-        <Failure error={error} />
-        <div className="dialog-actions">
-          <button className="btn" type="button" onClick={onCancel}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" type="submit" disabled={name.trim() === ""}>
-            Rename
-          </button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-export function NewLibraryDialog({
-  error,
-  onCreate,
-  onCancel,
-}: {
-  error: string | undefined;
-  onCreate(values: { name: string; read: boolean }): void;
-  onCancel(): void;
-}) {
-  const [name, setName] = useState("");
-  // A library made here is usually made to be read here, so it joins this project's path unless unticked.
-  const [read, setRead] = useState(true);
-  const ready = name.trim() !== "";
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (ready) onCreate({ name: name.trim(), read });
-  };
-  return (
-    <Modal title="New library" onCancel={onCancel}>
-      <form onSubmit={submit}>
-        <div className="dialog-field">
-          <label className="field-label" htmlFor="new-name">
-            Name
-          </label>
-          <input
-            className="input"
-            id="new-name"
-            data-autofocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <p className="meta">
-            It is kept in the shared libraries folder, so any project can read it.
-          </p>
-        </div>
-        <div className="dialog-field">
-          <label>
-            <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />
-            Read it in this project
-          </label>
-        </div>
-        <Failure error={error} />
-        <div className="dialog-actions">
-          <button className="btn" type="button" onClick={onCancel}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" type="submit" disabled={!ready}>
-            Create library
-          </button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-export function AddFolderDialog({
-  onAdd,
-  onCancel,
-}: {
-  onAdd(root: string): Promise<void>;
-  onCancel(): void;
-}) {
-  const bridge = useBridge();
-  const [root, setRoot] = useState("");
-  const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const choose = async () => {
+  const [error, setError] = useState<string>();
+  const close = () => manager.open(undefined);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!ready || busy) return;
     setBusy(true);
     try {
-      // Native dialogs live in main, not in the server's method catalogue. The HTTP tests
-      // answer this same request through their dialog stand-in.
-      const chosen = await (
-        bridge as unknown as {
-          request(method: "dialog.chooseFolder", params: object): Promise<string | null>;
-        }
-      ).request("dialog.chooseFolder", {});
-      if (chosen !== null) {
-        setRoot(chosen);
-        setError(undefined);
-      }
+      await act();
+      close();
     } catch (failure) {
       setError(messageOf(failure));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const add = async () => {
-    setBusy(true);
-    try {
-      // There is no read-only inspectFolder method. Do not register while choosing,
-      // or claim a library/source count before the server has validated the folder.
-      await onAdd(root);
-    } catch (failure) {
-      const reason = messageOf(failure);
-      setError(
-        reason === "an existing named library is required"
-          ? "This folder is not a library: an existing named library is required."
-          : reason,
-      );
-    } finally {
       setBusy(false);
     }
   };
   return (
-    <Modal
-      title="Add an existing library"
-      header={{
-        icon: <Icon name="folder-open" size="lg" />,
-        note: "Choose the folder of a library you already have. It can be anywhere on this computer, and any project can read it.",
-      }}
-      onCancel={onCancel}
+    <LibraryDialog
+      id={id}
+      title={title}
+      icon={icon}
+      note={note}
+      onClose={close}
+      actions={
+        <>
+          <button className="btn" type="button" onClick={close}>
+            <Trans>Cancel</Trans>
+          </button>
+          <button
+            className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
+            type="submit"
+            form={`${id}-form`}
+            disabled={!ready || busy}
+          >
+            {confirm}
+          </button>
+        </>
+      }
     >
-      <div className="af-pick">
-        <button className="btn" type="button" data-autofocus disabled={busy} onClick={choose}>
-          <Icon name="folder-open" />
-          Choose folder…
-        </button>
-        <div className="af-chosen" role="status">
-          {root === "" ? (
-            <span className="meta">No folder chosen.</span>
-          ) : (
-            <>
-              <b className="mono">
-                {root
-                  .replace(/[\\/]+$/, "")
-                  .split(/[\\/]/)
-                  .at(-1) || root}
-              </b>
-              <span className="meta mono">{root}</span>
-            </>
-          )}
-          {error !== undefined && (
-            <span className="st st-sm is-error">
-              <Icon name="alert" />
-              {error}
+      <form id={`${id}-form`} className="lb-form" onSubmit={(event) => void submit(event)}>
+        {children}
+      </form>
+      {error !== undefined && (
+        <p className="notice is-error" role="alert">
+          <Icon name="alert" />
+          {error}
+        </p>
+      )}
+    </LibraryDialog>
+  );
+}
+
+function RenameLibrary({
+  manager,
+  location,
+}: {
+  manager: LibraryManagerState;
+  location: Location;
+}) {
+  const { t } = useLingui();
+  const [name, setName] = useState(nameOf(location));
+  return (
+    <ChangeDialog
+      manager={manager}
+      id="rename"
+      title={t`Rename library`}
+      icon="pencil"
+      note={t`Everyone who uses this library sees the new name. The folder keeps its name.`}
+      confirm={t`Rename`}
+      ready={name.trim() !== ""}
+      act={() => manager.rename(location, name.trim())}
+    >
+      <label className="field-label" htmlFor="new-name">
+        <Trans>Name</Trans>
+      </label>
+      <input
+        className="input lb-full"
+        id="new-name"
+        data-autofocus=""
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+    </ChangeDialog>
+  );
+}
+
+function ShareLibrary({ manager, location }: { manager: LibraryManagerState; location: Location }) {
+  const { t } = useLingui();
+  const labels = useShareLabels();
+  const [share, setShare] = useState(location.policy?.share ?? "never");
+  const name = nameOf(location);
+  return (
+    <ChangeDialog
+      manager={manager}
+      id="share"
+      title={t`Share ${name}`}
+      icon="share"
+      note={t`This says who it is meant for. It does not lock the folder: whoever can open the folder can read it.`}
+      confirm={t`Save`}
+      act={() => manager.setShare(location, share, labels[share].toLocaleLowerCase())}
+    >
+      <div className="choices" role="radiogroup" aria-label={t`Shared with`}>
+        {SHARES.map((value) => (
+          <label className="choice" key={value}>
+            <input
+              type="radio"
+              name="share"
+              value={value}
+              checked={share === value}
+              data-autofocus={share === value ? "" : undefined}
+              onChange={() => setShare(value)}
+            />
+            <span>{labels[value]}</span>
+          </label>
+        ))}
+      </div>
+    </ChangeDialog>
+  );
+}
+
+function RemoveLibrary({
+  manager,
+  location,
+}: {
+  manager: LibraryManagerState;
+  location: Location;
+}) {
+  const { t } = useLingui();
+  const uses = useRequest("library.uses", { libraryId: location.id });
+  const name = nameOf(location);
+  const { claims, manuscripts } = uses.data ?? { claims: 0, manuscripts: 0 };
+  const what = [
+    claims > 0 && t`${plural(claims, { one: "# claim", other: "# claims" })}`,
+    manuscripts > 0 && t`${plural(manuscripts, { one: "# manuscript", other: "# manuscripts" })}`,
+  ]
+    .filter((part) => part !== false)
+    .join(t` and `);
+  return (
+    <ChangeDialog
+      manager={manager}
+      id="remove-lib"
+      title={t`Remove ${name} from this project?`}
+      icon="x"
+      note={t`The library and its folder stay as they are. Other projects keep using it.`}
+      confirm={t`Remove`}
+      danger
+      act={() => manager.remove(location)}
+    >
+      {what !== "" && (
+        <p className="lb-warn">
+          <Icon name="alert" />
+          <span>
+            {t`${plural(claims + manuscripts, { one: `${what} of this project cites its references.`, other: `${what} of this project cite its references.` })}`}{" "}
+            <Trans>They stay, but their sources cannot be opened until you add it again.</Trans>
+          </span>
+        </p>
+      )}
+    </ChangeDialog>
+  );
+}
+
+function NewLibrary({ manager }: { manager: LibraryManagerState }) {
+  const { t } = useLingui();
+  const [name, setName] = useState("");
+  const [root, setRoot] = useState<string>();
+  return (
+    <ChangeDialog
+      manager={manager}
+      id="new-library"
+      title={t`New library`}
+      icon="plus"
+      confirm={t`Create`}
+      ready={name.trim() !== ""}
+      act={() => manager.create(name.trim(), root)}
+    >
+      <div className="lb-field">
+        <label htmlFor="nl-name">
+          <Trans>Name</Trans>
+        </label>
+        <input
+          className="input"
+          id="nl-name"
+          data-autofocus=""
+          placeholder={t`For example: thesis`}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </div>
+      <div className="lb-field">
+        <span>
+          <Trans>Folder</Trans>
+        </span>
+        <FolderField
+          id="nl-folder"
+          value={root ?? ""}
+          empty={t`The folder of your libraries`}
+          button={t`Change…`}
+          onChange={(folder) => setRoot(folder === "" ? undefined : folder)}
+        />
+      </div>
+    </ChangeDialog>
+  );
+}
+
+/** Add an existing library, or find again the folder of one whose folder is gone. The folder is looked into before. */
+function ExistingLibrary({
+  manager,
+  finding,
+}: {
+  manager: LibraryManagerState;
+  finding?: Location;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [root, setRoot] = useState("");
+  const [found, setFound] = useState<Methods["library.inspect"]["result"]>();
+  const [error, setError] = useState<string>();
+  const look = async (chosen: string) => {
+    setRoot(chosen);
+    setFound(undefined);
+    setError(undefined);
+    if (chosen === "") return;
+    try {
+      setFound(await bridge.request("library.inspect", { root: chosen }));
+    } catch (failure) {
+      setError(messageOf(failure));
+    }
+  };
+  const name = found?.name ?? found?.id ?? "";
+  const wanted = finding === undefined ? "" : nameOf(finding);
+  const other = finding !== undefined && found?.library === true && found.id !== finding.id;
+  const good = found?.library === true && !other;
+  const count = found?.sourceCount ?? 0;
+  return (
+    <ChangeDialog
+      manager={manager}
+      id="add-folder"
+      title={finding === undefined ? t`Add an existing library` : t`Find the folder of ${wanted}`}
+      icon="folder-open"
+      note={t`Choose the folder that holds the library.`}
+      confirm={finding === undefined ? t`Add` : t`Use this folder`}
+      ready={good}
+      act={() => manager.add(root, finding)}
+    >
+      <FolderField
+        id="folder"
+        value={root}
+        empty={t`No folder chosen`}
+        autofocus
+        onChange={(folder) => void look(folder)}
+      />
+      {good ? (
+        <p className="st is-on" id="folder-ok" role="status">
+          <Icon name="check-circle" />
+          {finding === undefined
+            ? t`${name}, ${plural(count, { one: "# reference.", other: "# references." })}`
+            : t`This is ${name}, with ${plural(count, { one: "# reference.", other: "# references." })}`}
+        </p>
+      ) : (
+        (found !== undefined || error !== undefined) && (
+          <p className="lb-warn" id="folder-bad" role="alert">
+            <Icon name="alert" />
+            <span>
+              {other ? (
+                t`This is ${name}, not ${wanted}.`
+              ) : found === undefined ? (
+                error
+              ) : found.pdfs ? (
+                <Trans>
+                  This folder has PDFs but no library. To bring them in,{" "}
+                  <a
+                    href={HREF.import}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      goImport(root);
+                    }}
+                  >
+                    import the folder
+                  </a>
+                  .
+                </Trans>
+              ) : (
+                t`This folder has no library.`
+              )}
             </span>
-          )}
-        </div>
-      </div>
-      <div className="dialog-actions">
-        <button className="btn" type="button" onClick={onCancel}>
-          Cancel
-        </button>
-        <button
-          className="btn btn-primary"
-          type="button"
-          disabled={root === "" || busy || error !== undefined}
-          onClick={add}
-        >
-          Add library
-        </button>
-      </div>
-    </Modal>
+          </p>
+        )
+      )}
+    </ChangeDialog>
   );
 }

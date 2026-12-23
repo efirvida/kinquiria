@@ -12,8 +12,14 @@ import { useFollowEnd } from "./useFollowEnd";
 export function SessionTranscript({
   sessionId,
   children,
+  about,
+  told = (text) => text,
 }: {
   sessionId: string;
+  /** What the next question is about, over the message box. */
+  about?: ReactNode;
+  /** The message as the agent gets it, when something is said before it. */
+  told?(text: string): string;
   children: ReactNode;
 }) {
   const bridge = useBridge();
@@ -72,9 +78,12 @@ export function SessionTranscript({
       </section>
       <Composer
         dock
+        about={about}
         disabled={!session}
         working={session ? isBusy(session.state) : false}
-        onSend={(text) => attempt(() => bridge.request("agent.prompt", { sessionId, text }))}
+        onSend={(text) =>
+          attempt(() => bridge.request("agent.prompt", { sessionId, text: told(text) }))
+        }
         onStop={() => undefined}
       />
     </>

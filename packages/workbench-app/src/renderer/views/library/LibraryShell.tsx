@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { go, HREF, type Route, takePendingReference, useRoute } from "../../route";
@@ -13,22 +14,31 @@ import { useSearchProgress } from "../discover/useSearchProgress";
 import { sameTarget, useOpenPdfs } from "../reader/openPdfs";
 import { PdfTab } from "../reader/PdfTab";
 import { readerHref } from "../reader/target";
+import { AddReference } from "./AddReference";
 import { Bibliometrics } from "./Bibliometrics";
+import { BibliometricsDetails } from "./BibliometricsDock";
 import { activeLibrary } from "./bibliometrics";
-import { ImportContainer } from "./ImportContainer";
+import { CompleteLibrary } from "./CompleteLibrary";
+import { ImportDetails, ImportMain } from "./FolderImport";
 import { ImportsDock, ImportsMain, useImportsInbox } from "./ImportsInbox";
 import { KeywordDock, type KeywordScreenState, Keywords } from "./Keywords";
 import { buildKeywordIndex, collectKeywordSources } from "./keywords";
+import type { AgentContext } from "./LibraryAgent";
 import { LibraryContainer } from "./LibraryContainer";
+import { DockScroll, LibraryDock, type LibraryDockTab } from "./LibraryDock";
+import { LibraryDetails, LibraryManager } from "./LibraryManager";
 import { LibrarySwitcher } from "./LibrarySwitcher";
 import { inboxCounts } from "./library-import";
-import { ManagerContainer } from "./ManagerContainer";
-import { ReferenceDock } from "./ReferenceDock";
-import { ReferenceSummary } from "./ReferenceSummary";
+import { ReferenceBody } from "./ReferenceDock";
 import { ReviewQueueDock, ReviewQueueMain, useReviewQueue } from "./ReviewQueue";
 import { EMPTY_SELECTION, type Selection } from "./selection";
 import { TaxonomyDock, TaxonomyMain, useTaxonomy } from "./Taxonomy";
-import { ALL_LIBRARIES, isWritable, type Location, nameOf } from "./types";
+import { ALL_LIBRARIES, isWritable, type Location, nameOf, type SourceDetail } from "./types";
+import { useBibImport } from "./useBibImport";
+import { useBibliometrics } from "./useBibliometrics";
+import { useFolderImport } from "./useFolderImport";
+import { useLibraryManager } from "./useLibraryManager";
+import { useReferenceActions } from "./useReferenceActions";
 import { useVocabularyMap, VocabularyMapDock, VocabularyMapMain } from "./VocabularyMap";
 import {
   migrationPending,
@@ -42,12 +52,17 @@ import {
 // The reader brings pdf.js (and its worker); it loads only when someone opens a PDF, so the Library stays light.
 const ReaderShell = lazy(() => import("../reader/ReaderShell"));
 
-const TABS: readonly TabSpec<Route>[] = [
-  { id: "library", label: "References", icon: "book-open" },
-  { id: "bibliometrics", label: "Bibliometrics", icon: "bar-chart" },
-  { id: "manage", label: "Libraries", icon: "library" },
-  { id: "import", label: "Import", icon: "folder-open" },
-];
+/** The views of the references, then the page a menu opened: it is a tab only while it is on screen. */
+function useViewTabs(route: Route): readonly TabSpec<Route>[] {
+  const { t } = useLingui();
+  const views: TabSpec<Route>[] = [
+    { id: "library", label: t`References`, icon: "book-open" },
+    { id: "bibliometrics", label: t`Bibliometrics`, icon: "bar-chart" },
+  ];
+  if (route === "manage") views.push({ id: "manage", label: t`Libraries`, icon: "library" });
+  if (route === "import") views.push({ id: "import", label: t`Import`, icon: "folder-open" });
+  return views;
+}
 
 type DiscoverTab = "agent" | "result" | "review" | "claim";
 const DISCOVER_DOCK: readonly TabSpec<DiscoverTab>[] = [
@@ -57,16 +72,9 @@ const DISCOVER_DOCK: readonly TabSpec<DiscoverTab>[] = [
   { id: "claim", label: "Claim", icon: "target" },
 ];
 
-type LibraryDockTab = "agent" | "reference" | "review" | "claim";
-const DOCK_TABS: readonly TabSpec<LibraryDockTab>[] = [
-  { id: "agent", label: "Agent", icon: "sparkle" },
-  { id: "reference", label: "Reference", icon: "book-open" },
-  { id: "review", label: "Review", icon: "comment" },
-  { id: "claim", label: "Claim", icon: "target" },
-];
-
 /** The Library activity: side panel, tabs, dock. It owns what the screens share. */
 export function LibraryShell() {
+  const { t } = useLingui();
   const route = useRoute();
   const pdfs = useOpenPdfs();
   const libraries = useRequest("library.libraries", {});
@@ -78,14 +86,17 @@ export function LibraryShell() {
   const [asked] = useState(takePendingReference);
   const [discoverBusy, setDiscoverBusy] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | undefined>(asked);
-  const [opened, setOpened] = useState<string | undefined>(asked);
+  const open = (ref: string) => {
+    setSelected(ref);
+    setDock("reference");
+  };
   // Asked for while the Library is the page on screen: the search box.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `open` only sets state
   useEffect(() => {
     const onReference = () => {
       const ref = takePendingReference();
       if (ref === undefined) return;
-      setSelected(ref);
-      setOpened(ref);
+      open(ref);
     };
     window.addEventListener("kinquiria-reference", onReference);
     return () => window.removeEventListener("kinquiria-reference", onReference);
@@ -95,7 +106,10 @@ export function LibraryShell() {
   const discoverRef = useRef<DiscoverHandle>(null);
   const [dockTab, setDockTab] = useState<DiscoverTab>("result");
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [referenceTab, setReferenceTab] = useState<LibraryDockTab>("reference");
+  const [dock, setDock] = useState<LibraryDockTab>("reference");
+  const [about, setAbout] = useState<AgentContext>();
+  const [dialog, setDialog] = useState<"add" | "complete">();
+  const actions = useReferenceActions();
   const [keywordState, setKeywordState] = useState<KeywordScreenState>({ loading: true });
   const [keywordSelection, setKeywordSelection] = useState<Selection>(EMPTY_SELECTION);
   const queue = useReviewQueue();
@@ -158,32 +172,21 @@ export function LibraryShell() {
   const migrationWaiting = migrationUnknown(migration);
   const waitingDocuments =
     inbox.error === undefined && inbox.loaded ? inboxCounts(inbox.documents).waiting : undefined;
-  // library.html and library-bibliometrics.html draw "<library> · N records" and "N without year".
-  const yearsShown = route === "library" || route === "bibliometrics";
-  const scopedYears = useRequest(
-    "library.bibliometrics",
-    yearsShown && scopeLocation?.status === "ok" ? { libraryId: scopeLocation.id } : null,
+  const bib = useBibImport(path);
+  const bibliometrics = useBibliometrics(route === "bibliometrics", path, () =>
+    setDock("reference"),
   );
-  const projectYears = useRequest(
-    "project.bibliometrics",
-    yearsShown && scopeLocation === undefined ? {} : null,
-  );
-  useEvent("library.changed", scopedYears.reload);
-  useEvent("library.changed", projectYears.reload);
-
-  // library-manager.html and folder-import.html draw a dock with Agent and Reference only, and a shorter reference.
-  const shorterDock = route === "manage" || route === "import";
-  const dockTabs = shorterDock
-    ? DOCK_TABS.filter((tab) => tab.id === "agent" || tab.id === "reference")
-    : DOCK_TABS;
-  const shownTab = dockTabs.some((tab) => tab.id === referenceTab) ? referenceTab : "reference";
-
-  const open = (ref: string) => {
-    setSelected(ref);
-    setOpened(ref);
-    setReferenceTab("reference");
+  const manager = useLibraryManager(libraries.data, libraries.reload);
+  const folderImport = useFolderImport(route === "import", path, inbox);
+  const askAbout = ({ qualifiedRef, metadata }: SourceDetail) => {
+    // What the agent is told is for it, not for the person: it is not translated.
+    setAbout({
+      shown: metadata.title,
+      told: `About the reference ${qualifiedRef}, "${metadata.title}":`,
+    });
+    setDock("agent");
   };
-  const openFromElsewhere = (ref: string) => open(ref);
+
   // A reference sent here from the documents to review arrives while this shell is already mounted.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `open` is re-created every render; the effect runs when the route becomes the library.
   useEffect(() => {
@@ -194,23 +197,16 @@ export function LibraryShell() {
 
   const discover = route === "discover";
   const mainLabel =
-    route === "manage"
-      ? "Libraries"
-      : route === "import"
-        ? "Import"
-        : route === "imports"
-          ? "Documents to review"
-          : discover
-            ? "Discover"
-            : route === "keywords"
-              ? "Keywords"
-              : route === "review-queue"
-                ? "Review queue"
-                : route === "taxonomy"
-                  ? "Taxonomy"
-                  : route === "vocabulary-map"
-                    ? "Vocabulary map"
-                    : "Library";
+    {
+      manage: t`Libraries`,
+      import: t`Import`,
+      imports: t`Documents to review`,
+      discover: t`Discover`,
+      keywords: t`Keywords`,
+      "review-queue": t`Review queue`,
+      taxonomy: t`Taxonomy`,
+      "vocabulary-map": t`Vocabulary map`,
+    }[route as string] ?? t`Library`;
   const failed = libraries.error !== undefined && libraries.data === undefined;
   let screen = null;
   if (libraries.data !== undefined) {
@@ -222,13 +218,16 @@ export function LibraryShell() {
             libraryId={scopeLocation?.id ?? null}
             workKind={scopeLocation === undefined ? undefined : workKind}
             selected={selected}
+            actions={actions}
             onSelect={setSelected}
-            onOpen={open}
+            onComplete={() => setDialog("complete")}
+            onAddReference={() => setDialog("add")}
+            onImportBib={bib.start}
           />
         );
         break;
       case "bibliometrics":
-        screen = <Bibliometrics projectLibraries={path} onOpenReference={open} />;
+        screen = <Bibliometrics state={bibliometrics} onComplete={() => setDialog("complete")} />;
         break;
       case "keywords":
         screen = migrationWaiting ? (
@@ -260,17 +259,17 @@ export function LibraryShell() {
       case "manage":
         screen = (
           <div className="mgr">
-            <ManagerContainer libraries={libraries.data} reload={libraries.reload} />
+            <LibraryManager manager={manager} />
           </div>
         );
         break;
       case "imports":
-        screen = <ImportsMain inbox={inbox} path={path} />;
+        screen = <ImportsMain inbox={inbox} path={path} bib={bib} />;
         break;
       case "import":
         screen = (
           <div className="imp">
-            <ImportContainer path={path} onOpen={openFromElsewhere} />
+            <ImportMain state={folderImport} inbox={inbox} path={path} />
           </div>
         );
         break;
@@ -294,6 +293,7 @@ export function LibraryShell() {
   // The views strip (library.html, reader.html): the four Library views, then one closeable tab for each open PDF.
   // The PDF shown is the selected tab on the reader route; on every other route the PDFs are links back to their pages.
   const reading = route === "reader";
+  const tabs = useViewTabs(route);
   const viewsNav = (
     <nav
       className="tabbar library-views"
@@ -365,7 +365,7 @@ export function LibraryShell() {
         </button>
       ) : (
         <>
-          {TABS.map((tab, index) => (
+          {tabs.map((tab, index) => (
             <a
               key={tab.id}
               className="tab"
@@ -407,6 +407,8 @@ export function LibraryShell() {
           path={path}
           selected={scopeLocation?.id ?? null}
           workKind={scopeLocation === undefined ? undefined : workKind}
+          onAddReference={() => setDialog("add")}
+          onImportBib={bib.start}
           waitingDocuments={waitingDocuments}
           keywordGroupCount={migrating || migrationWaiting ? undefined : keywordCount}
           pendingProposals={queue.counts?.pending}
@@ -556,42 +558,47 @@ export function LibraryShell() {
       ) : (
         !discover &&
         route !== "reader" && (
-          <aside className="dock" aria-label="Dock">
-            <Tabs<LibraryDockTab>
-              prefix="dock"
-              label="Dock panels"
-              tabs={dockTabs}
-              selected={shownTab}
-              onSelect={setReferenceTab}
-            />
-            {dockTabs.map((tab) => (
-              <div
-                key={tab.id}
-                className="dock-body"
-                role="tabpanel"
-                id={`panel-dock-${tab.id}`}
-                aria-labelledby={`tab-dock-${tab.id}`}
-                hidden={shownTab !== tab.id}
-              >
-                {tab.id === "reference" ? (
-                  shorterDock ? (
-                    <ReferenceSummary qualifiedRef={opened} />
-                  ) : (
-                    <ReferenceDock qualifiedRef={opened} />
-                  )
-                ) : (
-                  <Unavailable title={tab.label}>
-                    {tab.id === "agent"
-                      ? "Reference-context agent sessions have no server method."
-                      : tab.id === "review"
-                        ? "Comments and threads have no review sidecar server method."
-                        : "Claim bindings have no server method."}
-                  </Unavailable>
-                )}
-              </div>
-            ))}
-          </aside>
+          <LibraryDock
+            tab={dock}
+            onTab={setDock}
+            about={about}
+            icon={route === "manage" ? "library" : "file-text"}
+          >
+            {route === "manage" ? (
+              <LibraryDetails
+                manager={manager}
+                onOpen={(id) => {
+                  setLibraryId(id);
+                  setWorkKind(undefined);
+                  go("library");
+                }}
+              />
+            ) : route === "import" ? (
+              <ImportDetails state={folderImport} inbox={inbox} path={path} />
+            ) : route === "bibliometrics" ? (
+              <BibliometricsDetails state={bibliometrics} />
+            ) : (
+              <DockScroll>
+                <ReferenceBody qualifiedRef={selected} actions={actions} ask={askAbout} />
+              </DockScroll>
+            )}
+          </LibraryDock>
         )
+      )}
+      {actions.dialogs}
+      {dialog === "add" && (
+        <AddReference
+          path={path}
+          libraryId={scopeLocation?.id ?? null}
+          onClose={() => setDialog(undefined)}
+        />
+      )}
+      {dialog === "complete" && (
+        <CompleteLibrary
+          libraryId={scopeLocation?.id ?? null}
+          path={path}
+          onClose={() => setDialog(undefined)}
+        />
       )}
     </DiscoverSelectionProvider>
   );

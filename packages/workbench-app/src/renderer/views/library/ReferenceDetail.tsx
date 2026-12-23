@@ -1,274 +1,642 @@
-import { useState } from "react";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type ReactNode, useEffect, useState } from "react";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { isDesktop } from "../../bridge/native";
+import { go, goFile } from "../../route";
+import { ClaimChip } from "../../ui/ClaimChip";
+import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { unavailable, unavailableBecause } from "../../ui/Unavailable";
+import { excerpt, pageLabel } from "../reader/anchor";
+import { readerHref } from "../reader/target";
+import type { Annotation } from "../reader/types";
 import { kindLabel } from "./bibliometrics";
-import { EnrichmentBlock } from "./Enrichment";
-import { FullTextBlock } from "./FullTextBlock";
 import { KeywordPicker } from "./KeywordPicker";
-import { TypedChip, typedCaption } from "./TypedChip";
-import type { SourceDetail } from "./types";
+import { TypedCaption, TypedChip } from "./TypedChip";
+import { providerName, type SourceDetail } from "./types";
 
-/** `sha256:3f9a1c4e…7d21`: the algorithm, the first eight digits and the last four. */
-export function hashLabel(hash: string): string {
-  const [algorithm, digest] = hash.includes(":") ? hash.split(":", 2) : ["sha256", hash];
-  return `${algorithm} ${digest?.slice(0, 8)}…${digest?.slice(-4)}`;
+type Detail = SourceDetail;
+type Metadata = Detail["metadata"];
+
+const identifier = (metadata: Metadata, scheme: string) =>
+  metadata.identifiers.find((id) => id.scheme === scheme)?.value;
+export const doiOf = (detail: Detail | undefined) =>
+  detail === undefined ? undefined : identifier(detail.metadata, "doi");
+const day = (timestamp: string) => timestamp.slice(0, 10);
+
+/** What can be done with the reference on show, and what is being done to it. */
+export interface DetailActions {
+  /** Asks the sources again for what is missing. */
+  complete(ref: string): void;
+  getFullText(ref: string): void;
+  attach(ref: string): void;
+  edit(ref: string): void;
+  copy(ref: string, text: string): void;
+  /** Opens the dock's Agent tab with this reference as its context; absent where there is no dock. */
+  ask?: ((detail: Detail) => void) | undefined;
+  readOnly(ref: string): boolean;
+  /** `complete` or `fulltext`, while one of them runs. */
+  busy: "complete" | "fulltext" | undefined;
 }
 
+/**
+ * One reference, for the dock's Details tab, the reference window and the reader's dock (library.html `#ref-body`):
+ * what it is, how to read it, its abstract, and folded sections that say in their title what they hold.
+ */
 export function ReferenceDetail({
   detail,
-  error,
-  onCopy,
+  actions,
+  notice,
+  menu,
+  inReader = false,
 }: {
-  detail: SourceDetail | undefined;
-  error: string | undefined;
-  onCopy(text: string): void;
+  detail: Detail;
+  actions: DetailActions;
+  /** What the last action did, above the reference. */
+  notice?: ReactNode;
+  /** The "…" button. */
+  menu?: ReactNode;
+  /** The reader shows the PDF and the notes in places of its own. */
+  inReader?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  if (error !== undefined) {
+  const { t, i18n } = useLingui();
+  const { metadata, qualifiedRef: ref } = detail;
+  const pdf = detail.files.find((file) => file.kind === "PDF");
+  const pdfs = detail.files.filter((file) => file.kind === "PDF").length;
+  const readOnly = actions.readOnly(ref);
+  return (
+    <>
+      <div id="ref-notice">{notice}</div>
+      <div className="ref-kind">
+        <span className="chip" id="ref-kind">
+          <Icon name="file-text" />
+          <span>{kindLabel(metadata.workKind ?? "unknown")}</span>
+        </span>
+        {metadata.added !== undefined && (
+          <span className="meta" id="ref-added">
+            {t`Added ${day(metadata.added)}`}
+          </span>
+        )}
+        {menu}
+      </div>
+      <section className="ref-sec" aria-labelledby="ref-title">
+        <h2 className="ref-title" id="ref-title">
+          {metadata.title}
+        </h2>
+        <Authors metadata={metadata} />
+        <p className="ref-line">
+          {[
+            metadata.venue,
+            metadata.year,
+            metadata.citedBy === undefined
+              ? t`citations unknown`
+              : t`cited by ${i18n.number(metadata.citedBy.count)}`,
+          ]
+            .filter((part) => part !== undefined)
+            .join(" · ")}
+        </p>
+        <State detail={detail} actions={actions} />
+        <div className="ref-actions">
+          {inReader ? null : pdf !== undefined ? (
+            <a
+              className="btn btn-primary"
+              href={readerHref({ ref, ...(pdfs > 1 ? { byteHash: pdf.byteHash } : {}) })}
+            >
+              <Icon name="book-open" />
+              <Trans>Open PDF</Trans>
+            </a>
+          ) : (
+            !readOnly && (
+              <button
+                className="btn btn-primary"
+                type="button"
+                title={t`Open copies, and what your network can already read`}
+                aria-busy={actions.busy === "fulltext"}
+                disabled={actions.busy !== undefined}
+                onClick={() => actions.getFullText(ref)}
+              >
+                <Icon name="download" />
+                {actions.busy === "fulltext" ? t`Looking…` : t`Get full text`}
+              </button>
+            )
+          )}
+          {actions.ask !== undefined && (
+            <button
+              className="btn"
+              type="button"
+              id="ref-ask"
+              title={t`Starts with this reference as context`}
+              onClick={() => actions.ask?.(detail)}
+            >
+              <Icon name="sparkle" className="ico-agent" />
+              <Trans>Ask the agent</Trans>
+            </button>
+          )}
+        </div>
+      </section>
+      <Abstract key={ref} text={metadata.abstract} />
+      {!inReader && <Notes detail={detail} />}
+      <Fold
+        label={t`Keywords`}
+        end={<span className="meta">{new Set(metadata.keywords).size}</span>}
+      >
+        {metadata.keywords.length === 0 ? (
+          <p className="muted">
+            <Trans>None known.</Trans>
+          </p>
+        ) : (
+          <KeywordPicker
+            key={ref}
+            labels={metadata.keywords}
+            libraryId={detail.libraryId}
+            sourceId={detail.sourceId}
+          />
+        )}
+      </Fold>
+      <UsedIn reference={ref} />
+      <Facts detail={detail} actions={actions} readOnly={readOnly} />
+    </>
+  );
+}
+
+function Authors({ metadata }: { metadata: Metadata }) {
+  const { t } = useLingui();
+  if (metadata.authors.length === 0) return null;
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: the mockup's author list is a div with role list
+    <div className="authors" role="list" aria-label={t`Authors`}>
+      {metadata.authors.map((author, index) => {
+        const known = metadata.authorDetails?.[index];
+        return (
+          // biome-ignore lint/a11y/useSemanticElements: the mockup's author is a span with role listitem
+          <span
+            className="author"
+            role="listitem"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: the affiliation shows on focus
+            tabIndex={0}
+            aria-describedby={`tip-a${index}`}
+            // biome-ignore lint/suspicious/noArrayIndexKey: the same author can appear twice
+            key={`${author}:${index}`}
+          >
+            {author}
+            {known?.orcid !== undefined && (
+              <span role="img" aria-label={t`ORCID known`}>
+                <Icon name="orcid" className="orcid" />
+              </span>
+            )}
+            <span className="tip" role="tooltip" id={`tip-a${index}`}>
+              <b>{author}</b>
+              {known?.affiliations !== undefined && ` · ${known.affiliations.join("; ")}`}
+              <span className="orcid-id">
+                {known?.orcid !== undefined
+                  ? `ORCID ${known.orcid}`
+                  : known?.affiliations === undefined
+                    ? t`Affiliation and ORCID are not known`
+                    : t`No ORCID on record`}
+              </span>
+            </span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Said only when it is not the usual: a retraction somebody reports, or a reference no source has answered for. */
+function State({ detail, actions }: { detail: Detail; actions: DetailActions }) {
+  const { t } = useLingui();
+  const { retraction, enrichment } = detail.metadata;
+  if (retraction?.reported === true) {
+    const who = retraction.by.map(providerName).join(", ");
     return (
-      <p className="notice is-error" role="alert">
-        <Icon name="alert" />
-        {error}
+      <div className="lb-state is-warn">
+        <p>
+          <Icon name="alert" />
+          <span>
+            <b>{t`${who} reports a retraction.`}</b>
+          </span>
+        </p>
+      </div>
+    );
+  }
+  if (enrichment.status === "enriched") return null;
+  return (
+    <div className="lb-state">
+      <p>
+        <Icon name="minus-circle" />
+        <span>
+          <b>
+            <Trans>Not enriched.</Trans>
+          </b>{" "}
+          {enrichment.reason ?? t`Only what the file says is known: no source had answered yet.`}
+        </span>
       </p>
-    );
-  }
-  if (detail === undefined) {
-    return (
-      <p className="empty">Select a reference and press Enter, or click it, to see it here.</p>
-    );
-  }
-  const { metadata } = detail;
-  const doi = metadata.identifiers.find((identifier) => identifier.scheme === "doi")?.value;
-  const openAlex = metadata.identifiers.find(
-    (identifier) => identifier.scheme === "openalex",
-  )?.value;
-  const arxiv = metadata.identifiers.find((identifier) => identifier.scheme === "arxiv")?.value;
-  const copyButton = (label: string, value: string | undefined, absent: string) => (
+      {!actions.readOnly(detail.qualifiedRef) && (
+        <button
+          className="btn btn-sm"
+          type="button"
+          aria-busy={actions.busy === "complete"}
+          disabled={actions.busy !== undefined}
+          onClick={() => actions.complete(detail.qualifiedRef)}
+        >
+          <Icon name="refresh" />
+          <Trans>Try again</Trans>
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Abstract({ text }: { text: string | undefined }) {
+  const { t } = useLingui();
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="ref-sec" aria-labelledby="abs-label">
+      <h3 className="ref-label" id="abs-label">
+        <Trans>Abstract</Trans>
+      </h3>
+      {text === undefined || text === "" ? (
+        <p className="muted">
+          <Trans>Not known yet.</Trans>
+        </p>
+      ) : (
+        <>
+          <p className={`abstract${open ? "" : " is-clamped"}`} id="abstract-text">
+            {text}
+          </p>
+          <button
+            className="btn btn-ghost btn-sm abstract-more"
+            type="button"
+            aria-expanded={open}
+            aria-controls="abstract-text"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? t`Show less` : t`Show more`}
+            <Icon name="chevron-down" size="sm" />
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The notes and highlights made on the files of the reference, whoever wrote them. */
+function useNotes(detail: Detail): readonly Annotation[] {
+  const bridge = useBridge();
+  const [notes, setNotes] = useState<readonly Annotation[]>([]);
+  const [revision, setRevision] = useState(0);
+  useEvent("project.changed", () => setRevision((value) => value + 1));
+  const hashes = detail.files.map((file) => file.byteHash).join(" ");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `revision` asks again after a change
+  useEffect(() => {
+    let current = true;
+    setNotes([]);
+    void Promise.all(
+      hashes
+        .split(" ")
+        .filter(Boolean)
+        .map((byteHash) =>
+          bridge.request("annotations.list", { byteHash, qualifiedRef: detail.qualifiedRef }).then(
+            (result) => result.annotations,
+            () => [],
+          ),
+        ),
+    ).then((lists) => {
+      if (!current) return;
+      const byId = new Map(lists.flat().map((note) => [note.id, note]));
+      setNotes([...byId.values()].sort((a, b) => a.anchor.page - b.anchor.page));
+    });
+    return () => {
+      current = false;
+    };
+  }, [bridge, hashes, detail.qualifiedRef, revision]);
+  return notes;
+}
+
+/** A person writes a note on the PDF itself; a work without one gets a note of its own in Notes. */
+function Notes({ detail }: { detail: Detail }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const notes = useNotes(detail);
+  const [error, setError] = useState<string>();
+  const hasPdf = detail.files.some((file) => file.kind === "PDF");
+  const reader = readerHref({ ref: detail.qualifiedRef });
+  const add = async () => {
+    if (hasPdf) {
+      window.location.hash = reader;
+      return;
+    }
+    try {
+      const { path } = await bridge.request("notes.create", { title: detail.metadata.title });
+      goFile(path);
+    } catch (failure) {
+      setError(messageOf(failure));
+    }
+  };
+  const quote = (note: Annotation) =>
+    note.anchor.selectors.find((selector) => selector.type === "TextQuoteSelector")?.exact ?? "";
+  return (
+    <Fold label={t`Notes`} end={<span className="meta">{notes.length}</span>}>
+      {notes.length === 0 ? (
+        <p className="muted">
+          <Trans>No notes on this work.</Trans>
+        </p>
+      ) : (
+        <ul className="note-list">
+          {notes.map((note) => (
+            <li className="note-row" key={note.id}>
+              <span
+                role="img"
+                aria-label={note.author === "agent" ? t`Written by the agent` : t`Your note`}
+              >
+                {note.author === "agent" ? (
+                  <Icon name="sparkle" className="ico-agent" />
+                ) : (
+                  <Icon name="pencil" />
+                )}
+              </span>
+              <span className="loc">{pageLabel(note.anchor.page)}</span>
+              <a className="text" href={`${reader}&page=${note.anchor.page}`}>
+                {excerpt(note.text === "" ? quote(note) : note.text)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button className="btn btn-sm" type="button" onClick={() => void add()}>
+        <Icon name="plus" />
+        <Trans>New note</Trans>
+      </button>
+      {error !== undefined && (
+        <p className="notice is-error" role="alert">
+          {error}
+        </p>
+      )}
+    </Fold>
+  );
+}
+
+const baseName = (path: string) => path.split("/").at(-1) ?? path;
+
+/** The claims, maps and manuscripts that use the reference; each opens. */
+function UsedIn({ reference }: { reference: string }) {
+  const { t } = useLingui();
+  const uses = useRequest("library.source.uses", { qualifiedRef: reference });
+  useEvent("project.changed", uses.reload);
+  useEvent("library.changed", uses.reload);
+  const { claims, maps, manuscripts } = uses.data ?? { claims: [], maps: [], manuscripts: [] };
+  const summary = [
+    claims.length > 0 && t`${plural(claims.length, { one: "# claim", other: "# claims" })}`,
+    maps.length > 0 && t`${plural(maps.length, { one: "# map", other: "# maps" })}`,
+    manuscripts.length > 0 &&
+      t`${plural(manuscripts.length, { one: "# manuscript", other: "# manuscripts" })}`,
+  ].filter((part) => part !== false);
+  const files = (paths: readonly string[], icon: "network" | "file-code") =>
+    paths.map((path) => (
+      <button className="chip" type="button" key={path} title={path} onClick={() => goFile(path)}>
+        <Icon name={icon} />
+        {icon === "network" ? baseName(path).replace(/\.canvas$/, "") : baseName(path)}
+      </button>
+    ));
+  return (
+    <Fold
+      label={t`Used in`}
+      end={
+        <span className="meta">
+          {uses.data === undefined
+            ? (uses.error ?? "…")
+            : summary.length === 0
+              ? t`nothing yet`
+              : summary.join(", ")}
+        </span>
+      }
+    >
+      {summary.length === 0 ? (
+        uses.data !== undefined && (
+          <p className="muted">
+            <Trans>No claim, map or manuscript uses it.</Trans>
+          </p>
+        )
+      ) : (
+        <dl className="ref-dl is-wide" style={{ marginTop: 2 }}>
+          {claims.length > 0 && (
+            <>
+              <dt>{t`Claims · ${claims.length}`}</dt>
+              <dd style={{ gap: 6, flexWrap: "wrap" }}>
+                {claims.map((claim) => (
+                  <ClaimChip
+                    key={claim.id}
+                    id={claim.id}
+                    states={claim.states}
+                    onClick={() => go("ledger")}
+                  />
+                ))}
+              </dd>
+            </>
+          )}
+          {maps.length > 0 && (
+            <>
+              <dt>{t`Maps · ${maps.length}`}</dt>
+              <dd style={{ flexWrap: "wrap" }}>{files(maps, "network")}</dd>
+            </>
+          )}
+          {manuscripts.length > 0 && (
+            <>
+              <dt>{t`Manuscripts · ${manuscripts.length}`}</dt>
+              <dd style={{ flexWrap: "wrap" }}>{files(manuscripts, "file-code")}</dd>
+            </>
+          )}
+        </dl>
+      )}
+    </Fold>
+  );
+}
+
+/** The identifiers, the file and the checks: what is looked up now and then, folded. */
+function Facts({
+  detail,
+  actions,
+  readOnly,
+}: {
+  detail: Detail;
+  actions: DetailActions;
+  readOnly: boolean;
+}) {
+  const { t, i18n } = useLingui();
+  const { metadata, files } = detail;
+  const doi = identifier(metadata, "doi");
+  const openAlex = identifier(metadata, "openalex");
+  const arxiv = identifier(metadata, "arxiv");
+  const { retraction, enrichment, citedBy, typed } = metadata;
+  const native = isDesktop();
+  const copyButton = (label: string, value: string) => (
     <button
       className="btn btn-ghost btn-icon btn-sm"
       type="button"
       aria-label={label}
-      {...(value === undefined
-        ? { "aria-disabled": true, title: unavailableBecause(absent) }
-        : { title: label })}
-      onClick={() => value !== undefined && onCopy(value)}
+      title={label}
+      onClick={() => actions.copy(detail.qualifiedRef, value)}
     >
       <Icon name="copy" />
     </button>
   );
+  const volume = [
+    metadata.volume,
+    metadata.pages === undefined ? undefined : `pp. ${metadata.pages.replace("--", "–")}`,
+  ].filter((part) => part !== undefined);
+  const from = (sources: readonly string[], at: string) => (
+    <span className="muted">
+      · {sources.map(providerName).join(", ")}
+      {at !== "" && `, ${day(at)}`}
+    </span>
+  );
   return (
-    <>
-      <section className="ref-sec" aria-labelledby="ref-title">
-        <div className="ref-kind">
-          <span className="chip">
-            <Icon name="file-text" />
-            {kindLabel(metadata.workKind ?? "unknown")}
-          </span>
-          <span className="meta">
-            Added {metadata.added === undefined ? "—" : metadata.added.slice(0, 10)}
-          </span>
-          <button
-            className="btn btn-ghost btn-icon btn-sm"
-            type="button"
-            aria-label="Copy citation"
-            {...unavailable("Copy citation has no server method")}
-          >
-            <Icon name="quote" />
-          </button>
-        </div>
-        <h2 className="ref-title" id="ref-title">
-          {metadata.title}
-        </h2>
-        {/* biome-ignore lint/a11y/useSemanticElements: the mockup's author list is a div with role list */}
-        <div className="authors" role="list" aria-label="Authors">
-          {metadata.authors.map((author, index) => {
-            const known = metadata.authorDetails?.[index];
-            return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a name can repeat
-              // biome-ignore lint/a11y/useSemanticElements: the mockup's author is a span with role listitem
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: the affiliation tooltip opens on focus
-              <span
-                className="author"
-                role="listitem"
-                // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
-                tabIndex={0}
-                aria-describedby={`tip-a${index}`}
-                // biome-ignore lint/suspicious/noArrayIndexKey: the same author can appear twice
-                key={`${author}:${index}`}
-              >
-                {author}
-                {known?.orcid !== undefined && (
-                  <span role="img" aria-label="ORCID known">
-                    <Icon name="orcid" className="orcid" />
-                  </span>
-                )}
-                <span className="tip" role="tooltip" id={`tip-a${index}`}>
-                  <b>{author}</b>
-                  {known?.affiliations !== undefined && ` · ${known.affiliations.join("; ")}`}
-                  <span className="orcid-id">
-                    {known?.orcid !== undefined
-                      ? `ORCID ${known.orcid}`
-                      : known?.affiliations === undefined
-                        ? "Affiliation and ORCID are not recorded"
-                        : "No ORCID on record"}
-                  </span>
-                </span>
-              </span>
-            );
-          })}
-        </div>
-
-        <dl className="ref-dl">
-          <dt>Venue</dt>
-          <dd>
-            {metadata.venue === undefined ? (
-              <span className="faint">none</span>
-            ) : (
-              <span className="trunc">{metadata.venue}</span>
-            )}
-          </dd>
-          <dt>Year</dt>
-          <dd className="tnum">
-            {metadata.year === undefined ? (
-              <span className="faint">none</span>
-            ) : (
-              [
-                metadata.year,
-                ...(metadata.volume === undefined ? [] : [`Vol. ${metadata.volume}`]),
-                ...(metadata.pages === undefined
-                  ? []
-                  : [`pp. ${metadata.pages.replace("--", "–")}`]),
-              ].join(" · ")
-            )}
-          </dd>
-          <dt>DOI</dt>
-          <dd>
-            {doi === undefined ? (
-              <span className="faint">none</span>
-            ) : (
-              <>
-                <span className="id" title={doi}>
-                  {doi}
-                </span>
-                {copyButton("Copy DOI", doi, "this reference has no DOI")}
-              </>
-            )}
-            {metadata.typed?.fields.includes("doi") && <TypedChip typed={metadata.typed} />}
-          </dd>
-          <dt>Other IDs</dt>
-          <dd>
-            <span className="muted">OpenAlex</span>
-            {openAlex === undefined ? (
-              <span className="faint">none</span>
-            ) : (
-              <span className="id">{openAlex}</span>
-            )}
-            {copyButton("Copy OpenAlex id", openAlex, "this reference has no OpenAlex id")}
-            <span className="muted">· arXiv</span>
-            {arxiv === undefined ? (
-              <span className="faint">none</span>
-            ) : (
-              <span className="id">{arxiv}</span>
-            )}
-          </dd>
-          <dt>Cited by</dt>
-          <dd className="tnum">
-            {metadata.citedBy === undefined ? (
-              <span className="trunc faint">—</span>
-            ) : (
-              <span className="trunc">
-                <b>{metadata.citedBy.count}</b> · {metadata.citedBy.provider} ·{" "}
-                {metadata.citedBy.asOf.slice(0, 10)}
-              </span>
-            )}
-            <button
-              className="btn btn-ghost btn-icon btn-sm"
-              type="button"
-              aria-label="Refresh citation counts"
-              style={{ marginLeft: "auto" }}
-              {...unavailable("Refreshing citation counts has no server method")}
-            >
-              <Icon name="refresh" />
-            </button>
-          </dd>
-        </dl>
-        {metadata.typed !== undefined && (
-          <p className="note-caption">{typedCaption(metadata.typed)}</p>
+    <Fold
+      id="ref-details"
+      label={t`Details`}
+      end={
+        <span className="meta">
+          <Trans>identifiers, file, checks</Trans>
+        </span>
+      }
+    >
+      <dl className="ref-dl">
+        <dt>{t`Library`}</dt>
+        <dd>
+          <span className="trunc">{detail.libraryName}</span>
+          {readOnly && <span className="muted">{t`· read-only`}</span>}
+        </dd>
+        {volume.length > 0 && (
+          <>
+            <dt>{t`Volume`}</dt>
+            <dd className="tnum">{volume.join(" · ")}</dd>
+          </>
         )}
-      </section>
-
-      <section className="ref-sec" aria-labelledby="abs-label">
-        <h3 className="ref-label" id="abs-label">
-          Abstract
-        </h3>
-        <p className={`abstract${open ? "" : " is-clamped"}`} id="abstract-text">
-          {metadata.abstract}
-        </p>
-        <button
-          className="btn btn-ghost btn-sm abstract-more"
-          type="button"
-          aria-expanded={open}
-          aria-controls="abstract-text"
-          {...(metadata.abstract === undefined
-            ? { "aria-disabled": true, title: unavailableBecause("this reference has no abstract") }
-            : {})}
-          onClick={() => metadata.abstract !== undefined && setOpen(!open)}
-        >
-          {open ? "Show less" : "Show more"}
-          <Icon name="chevron-down" />
-        </button>
-        <KeywordPicker
-          key={detail.qualifiedRef}
-          labels={metadata.keywords}
-          libraryId={detail.libraryId}
-          sourceId={detail.sourceId}
-        />
-      </section>
-
-      <FullTextBlock detail={detail} />
-
-      <EnrichmentBlock detail={detail} />
-
-      <section className="ref-sec" aria-labelledby="notes-label">
-        <div className="ref-label">
-          <h3 id="notes-label" style={{ font: "inherit" }}>
-            Notes on this reference
-          </h3>
-          <span className="count">—</span>
+        <dt>DOI</dt>
+        <dd>
+          {doi === undefined ? (
+            t`None known`
+          ) : (
+            <>
+              <span className="id" title={doi}>
+                {doi}
+              </span>
+              {copyButton(t`Copy DOI`, doi)}
+            </>
+          )}
+          {typed?.fields.includes("doi") === true && <TypedChip typed={typed} icon />}
+        </dd>
+        {openAlex !== undefined && (
+          <>
+            <dt>OpenAlex</dt>
+            <dd>
+              <span className="id">{openAlex}</span>
+              {copyButton(t`Copy OpenAlex id`, openAlex)}
+            </dd>
+          </>
+        )}
+        {arxiv !== undefined && (
+          <>
+            <dt>arXiv</dt>
+            <dd>
+              <span className="id">{arxiv}</span>
+              {copyButton(t`Copy arXiv id`, arxiv)}
+            </dd>
+          </>
+        )}
+        {metadata.year !== undefined && (
+          <>
+            <dt>{t`Year`}</dt>
+            <dd>{metadata.year}</dd>
+          </>
+        )}
+        <dt>{t`Cited by`}</dt>
+        <dd className="tnum">
+          {citedBy === undefined ? (
+            t`Not known`
+          ) : (
+            <>
+              {i18n.number(citedBy.count)} {from([citedBy.provider], citedBy.asOf)}
+            </>
+          )}
+        </dd>
+        <dt>{t`Retraction`}</dt>
+        <dd>
+          {retraction === undefined ? (
+            t`Not checked`
+          ) : (
+            <>
+              {retraction.reported ? t`Reported` : t`None reported`}{" "}
+              {from(retraction.by, retraction.asOf)}
+            </>
+          )}
+        </dd>
+        <dt>{t`Enriched`}</dt>
+        <dd>
+          <span id="ref-enriched">
+            {enrichment.status === "enriched" ? (
+              <>
+                {day(enrichment.at ?? "")}{" "}
+                {enrichment.provider !== undefined && from([enrichment.provider], "")}
+              </>
+            ) : (
+              t`No`
+            )}
+          </span>
+        </dd>
+        <dt>{t`File`}</dt>
+        <dd>
+          {files.length === 0 ? (
+            t`No PDF attached`
+          ) : (
+            <>
+              <span className="ft-chips" id="ft-chips">
+                {files.map((file) => (
+                  <span
+                    className="chip"
+                    key={file.byteHash}
+                    title={file.byteHash.replace(":", " ")}
+                  >
+                    <Icon name="paperclip" />
+                    {t`${file.kind} attached`}
+                  </span>
+                ))}
+              </span>
+              {detail.fullText?.pages !== undefined && (
+                <span className="muted">
+                  {t`${plural(detail.fullText.pages, { one: "# page", other: "# pages" })}`}
+                </span>
+              )}
+            </>
+          )}
+        </dd>
+      </dl>
+      {typed !== undefined && <TypedCaption typed={typed} />}
+      {!readOnly && (
+        <div className="ref-block-actions">
           <button
             className="btn btn-sm"
             type="button"
-            {...unavailable("Notes on a reference have no server method")}
+            id="ref-edit"
+            aria-haspopup="dialog"
+            onClick={() => actions.edit(detail.qualifiedRef)}
           >
-            <Icon name="plus" />
-            New note
+            <Icon name="pencil" />
+            <Trans>Edit metadata…</Trans>
+          </button>
+          <button
+            className="btn btn-ghost btn-sm"
+            type="button"
+            {...(native
+              ? {}
+              : { "aria-disabled": true, title: t`Choosing a file needs the desktop app` })}
+            onClick={() => native && actions.attach(detail.qualifiedRef)}
+          >
+            <Icon name="upload" />
+            {files.length === 0 ? t`Attach a file…` : t`Replace file…`}
           </button>
         </div>
-        <ul className="note-list" />
-        <p className="note-caption">
-          Notes on a reference are not yet available: no server method.
-        </p>
-      </section>
-
-      <section className="ref-sec" aria-labelledby="used-label">
-        <h3 className="ref-label" id="used-label">
-          Used in
-        </h3>
-        <dl className="ref-dl is-wide" style={{ marginTop: 2 }}>
-          <dt>Claims</dt>
-          <dd {...unavailable("Claim bindings have no server method")}>
-            <span className="faint">—</span>
-          </dd>
-          <dt>Maps</dt>
-          <dd {...unavailable("Where a reference is used in maps has no server method")}>
-            <span className="faint">—</span>
-          </dd>
-          <dt>Manuscripts</dt>
-          <dd {...unavailable("Where a reference is used in manuscripts has no server method")}>
-            <span className="faint">—</span>
-          </dd>
-        </dl>
-      </section>
-    </>
+      )}
+    </Fold>
   );
 }

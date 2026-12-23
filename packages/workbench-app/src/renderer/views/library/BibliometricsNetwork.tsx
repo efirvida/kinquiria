@@ -1,486 +1,531 @@
-import { type RefObject, useRef, useState } from "react";
-import { useRequest } from "../../bridge/bridge";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { Block, useExpanded } from "./Bibliometrics";
-import { downloadJSON, type ProjectNetworkQuery, type ProjectSelection } from "./bibliometrics";
+import type { ProjectNetworkQuery, ProjectNetworkResult } from "./bibliometrics";
+import { networkLayout } from "./bibliometrics-network";
+import { ChartBlock } from "./ChartBlock";
+import { saveFile } from "./chart-export";
+import { FilterField, FilterPanel } from "./FilterPanel";
+import type { BibliometricsState } from "./useBibliometrics";
 
-import { relationLayout } from "./bibliometrics-network";
+type Dot = ProjectNetworkResult["visualization"]["items"][number];
+type Colour = "group" | "year" | "cited" | "one";
 
-const KINDS = [
-  ["coauthorship", "Co-authorship"],
-  ["keyword-cooccurrence", "Keyword co-occurrence"],
-  ["citation", "Citation"],
-  ["cocitation", "Co-citation"],
-  ["bibliographic-coupling", "Bibliographic coupling"],
-] as const;
-interface Settings {
-  kind: ProjectNetworkQuery["kind"];
-  entity: "author" | "organisation" | "country";
-  counting: "full" | "fractional";
-  occurrences: number;
-  strength: number;
-}
-export function BibliometricsNetwork({
-  params,
-  scroll,
-  onOpenReference,
-}: {
-  params: ProjectSelection;
-  scroll: RefObject<HTMLDivElement | null>;
-  onOpenReference(qualifiedRef: string): void;
-}) {
-  const [settings, setSettings] = useState<Settings>({
-    kind: "cocitation",
-    entity: "author",
-    counting: "full",
-    occurrences: 1,
-    strength: 0,
+/** How many dots are drawn: the most frequent. The list under the drawing has them all. */
+const DRAWN = 20;
+/** How many of the dots carry their name in the drawing, and how much of it. */
+const NAMED = 12;
+const NAME_LENGTH = 34;
+/** The most rows of the two lists; the search finds the others. */
+const LISTED = 50;
+
+const DIMENSION = { author: "author", organisation: "institution", country: "country" } as const;
+
+const short = (label: string) =>
+  label.length > NAME_LENGTH ? `${label.slice(0, NAME_LENGTH - 1)}…` : label;
+const strength = (weight: number) => (Number.isInteger(weight) ? weight : weight.toFixed(2));
+const series = (group: number) => `var(--series-${((group - 1) % 8) + 1})`;
+
+/** The drawn dots with their place and their group, numbered from 1 among the dots that are drawn. */
+function drawing(result: ProjectNetworkResult | undefined) {
+  const { items, links } = result?.visualization ?? { items: [], links: [] };
+  const at = networkLayout(items, links);
+  const numbers = new Map<number, number>();
+  const dots = items.flatMap((item) => {
+    const place = at.get(item.id);
+    if (place === undefined) return [];
+    const cluster = item.cluster ?? 0;
+    const group = numbers.get(cluster) ?? numbers.size + 1;
+    numbers.set(cluster, group);
+    return [{ item, group, ...place }];
   });
-  const [expanded, setExpanded] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
-  useExpanded(scroll, expanded, "is-dashboard-max", () => setExpanded(false), toggle);
-  const query: ProjectNetworkQuery = {
-    ...params,
-    kind: settings.kind,
-    counting: settings.counting,
-    ...(settings.kind === "coauthorship" ? { entity: settings.entity } : {}),
-    minOccurrences: settings.occurrences,
-    minLinkStrength: settings.strength,
-    displayLimit: 20,
-  };
-  return (
-    <NetworkContent
-      key={JSON.stringify(query)}
-      query={query}
-      settings={settings}
-      onChange={(patch) => setSettings((current) => ({ ...current, ...patch }))}
-      expanded={expanded}
-      onExpand={() => setExpanded((value) => !value)}
-      toggle={toggle}
-      onOpenReference={onOpenReference}
-    />
-  );
+  return { dots, links, at, groups: numbers.size };
 }
-function NetworkContent({
-  query,
-  settings,
-  onChange,
-  expanded,
-  onExpand,
-  toggle,
-  onOpenReference,
-}: {
-  query: ProjectNetworkQuery;
-  settings: Settings;
-  onChange(patch: Partial<Settings>): void;
-  expanded: boolean;
-  onExpand(): void;
-  toggle: RefObject<HTMLButtonElement | null>;
-  onOpenReference(qualifiedRef: string): void;
-}) {
-  const request = useRequest("project.network", query);
-  const data = request.data;
-  const [view, setView] = useState({ zoom: 1, x: 0, y: 0 });
-  const [selection, setSelection] = useState(
-    "Focus the figure: + / − zoom, arrow keys pan. Fit resets; Escape restores the layout.",
-  );
-  const graph = data?.network;
-  const shown = data?.visualization;
-  const positions = relationLayout(shown?.items ?? [], shown?.links ?? []);
-  const labels = new Map(graph?.items.map((node) => [node.id, node.label]));
-  const inspect = (id: string) => {
-    const node = graph?.items.find((item) => item.id === id);
-    if (!node) return;
-    const links = graph!.links.filter((link) => link.source === id || link.target === id);
-    const duplicates = node.qualifiedRef
-      ? [
-          ...new Set(
-            data?.attribution
-              .filter(
-                (item) =>
-                  item.kind === "duplicate" && item.winnerQualifiedRef === node.qualifiedRef,
-              )
-              .map((item) => item.libraryId) ?? [],
-          ),
-        ]
-      : [];
-    const attribution = node.libraryId
-      ? ` Winner record from ${node.libraryId}.${duplicates.length ? ` Also recorded in ${duplicates.join(", ")}.` : ""}`
-      : "";
-    setSelection(
-      `${node.label} · ${node.weight} occurrences · ${links.length} retained links.${attribution} Inspect the labeled endpoints and strengths in the retained links table.`,
-    );
-    if (node.qualifiedRef) onOpenReference(node.qualifiedRef);
+
+/** The colour of a dot by a value: from pale to full, and empty when the value is not known. */
+function shade(value: number | undefined, low: number, high: number) {
+  if (value === undefined) return { fill: "var(--surface)", stroke: "var(--ink-muted)" };
+  const part = Math.round(25 + (75 * (value - low)) / Math.max(0.01, high - low));
+  return {
+    fill: `color-mix(in srgb, var(--series-1) ${part}%, var(--surface))`,
+    stroke: "var(--series-1)",
   };
+}
+
+const REST = { zoom: 1, x: 0, y: 0 };
+const within = (zoom: number) => Math.max(0.4, Math.min(3, zoom));
+
+/** The networks of the selection (library-bibliometrics.html `#view-network`). */
+export function BibliometricsNetwork({ state }: { state: BibliometricsState }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [kind, setKind] = useState<ProjectNetworkQuery["kind"]>("cocitation");
+  const [entity, setEntity] = useState<keyof typeof DIMENSION>("author");
+  const [counting, setCounting] = useState<"full" | "fractional">("full");
+  const [occurrences, setOccurrences] = useState(1);
+  const [least, setLeast] = useState(0);
+  const [colour, setColour] = useState<Colour>("group");
+  const [density, setDensity] = useState(false);
+  const [search, setSearch] = useState("");
+  const [place, setPlace] = useState(REST);
+  const [active, setActive] = useState(0);
+  const [failed, setFailed] = useState<string>();
+  const query: ProjectNetworkQuery = {
+    ...state.params,
+    kind,
+    counting,
+    ...(kind === "coauthorship" ? { entity } : {}),
+    minOccurrences: occurrences,
+    minLinkStrength: least,
+    displayLimit: DRAWN,
+  };
+  const request = useRequest("project.network", query);
+  useEvent("project.changed", request.reload);
+  useEvent("library.changed", request.reload);
+  const result = request.data;
+  const { dots, links, at, groups } = useMemo(() => drawing(result), [result]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new network is drawn from its own middle
+  useEffect(() => {
+    setPlace(REST);
+    setActive(0);
+  }, [result]);
+
+  const all = result?.network.items ?? [];
+  const allLinks = result?.network.links ?? [];
+  const names = useMemo(
+    () => new Map(result?.network.items.map((item) => [item.id, item.label])),
+    [result],
+  );
+  const nameOf = (id: string) => names.get(id) ?? id;
+
+  const inspect = (id: string) => {
+    const dot = all.find((item) => item.id === id);
+    if (dot === undefined) return;
+    const near = allLinks
+      .filter((link) => link.source === id || link.target === id)
+      .sort((a, b) => b.weight - a.weight)
+      .map((link) => (link.source === id ? link.target : link.source));
+    state.choose({
+      type: "works",
+      kind: "dot",
+      title: dot.label,
+      ...(dot.qualifiedRef === undefined ? {} : { qualifiedRef: dot.qualifiedRef }),
+      ...(kind === "coauthorship"
+        ? { query: { dimension: DIMENSION[entity], key: id } }
+        : kind === "keyword-cooccurrence"
+          ? { query: { dimension: "keyword", key: id } }
+          : {}),
+      linked: near.map((other) => ({ id: other, label: nameOf(other) })),
+    });
+  };
+  state.inspect.current = inspect;
+
+  const chart = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const host = chart.current;
+    if (host === null) return;
+    // React's wheel handler is passive: it could not stop the page from zooming too.
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      setPlace((current) => ({
+        ...current,
+        zoom: within(current.zoom - Math.sign(event.deltaY) * 0.1),
+      }));
+    };
+    host.addEventListener("wheel", onWheel, { passive: false });
+    return () => host.removeEventListener("wheel", onWheel);
+  }, []);
+  const onKeyDown = (event: KeyboardEvent) => {
+    const change = {
+      "+": { zoom: 0.2 },
+      "=": { zoom: 0.2 },
+      "-": { zoom: -0.2 },
+      ArrowLeft: { x: -20 },
+      ArrowRight: { x: 20 },
+      ArrowUp: { y: -20 },
+      ArrowDown: { y: 20 },
+    }[event.key] as Partial<typeof REST> | undefined;
+    if (change === undefined) return;
+    event.preventDefault();
+    setPlace((current) => ({
+      zoom: within(current.zoom + (change.zoom ?? 0)),
+      x: current.x + (change.x ?? 0),
+      y: current.y + (change.y ?? 0),
+    }));
+  };
+
+  const measured = (item: Dot) => (colour === "year" ? item.meanYear : item.meanCitations);
+  const known = dots.flatMap(({ item }) => measured(item) ?? []);
+  const [low, high] = [Math.min(...known), Math.max(...known)];
+  const paint = (item: Dot, group: number) =>
+    density || colour === "one"
+      ? undefined
+      : colour === "group"
+        ? { fill: series(group) }
+        : shade(measured(item), low, high);
+
+  const wanted = search.trim().toLowerCase();
+  const foundDots = all.filter((item) => item.label.toLowerCase().includes(wanted));
+  const foundLinks = allLinks
+    .filter((link) =>
+      `${nameOf(link.source)} ${nameOf(link.target)}`.toLowerCase().includes(wanted),
+    )
+    .sort((a, b) => b.weight - a.weight);
+  const coverage = result?.network.coverage;
+  const toVOSviewer = () => {
+    setFailed(undefined);
+    bridge.request("project.network.vosviewer", query).then(
+      ({ text }) => saveFile("network.vosviewer.json", text, "application/json"),
+      (error: unknown) => setFailed(messageOf(error)),
+    );
+  };
+  const error = failed ?? request.error;
   return (
-    <Block
+    <ChartBlock
       id="network"
-      title="Reference & collaboration explorer"
-      subtitle="How are the selected works, people and keywords connected?"
-    >
-      <div className="network-toolbar">
-        <label>
-          Network
+      title={t`Network`}
+      headClass=" lb-net-head"
+      moreLabel={t`More for the network`}
+      restoreLabel={t`Back to the page`}
+      numbers={false}
+      vosviewer={toVOSviewer}
+      data={{
+        head: [t`Between`, t`And`, t`Strength`],
+        rows: allLinks.map((link) => [nameOf(link.source), nameOf(link.target), link.weight]),
+      }}
+      head={
+        <>
+          <label className="sr-only" htmlFor="network-kind">
+            <Trans>Network</Trans>
+          </label>
           <select
             className="select"
             id="network-kind"
-            value={settings.kind}
-            onChange={(event) => onChange({ kind: event.target.value as Settings["kind"] })}
+            value={kind}
+            onChange={(event) => setKind(event.target.value as typeof kind)}
           >
-            {KINDS.map(([kind, label]) => (
-              <option value={kind} key={kind}>
-                {label}
-              </option>
-            ))}
+            <option value="coauthorship">{t`Co-authorship`}</option>
+            <option value="keyword-cooccurrence">{t`Keyword co-occurrence`}</option>
+            <option value="citation">{t`Citation`}</option>
+            <option value="cocitation">{t`Co-citation`}</option>
+            <option value="bibliographic-coupling">{t`Bibliographic coupling`}</option>
           </select>
-        </label>
-        <label>
-          Co-author entities
-          <select
-            className="select"
-            id="network-entity"
-            value={settings.entity}
-            disabled={settings.kind !== "coauthorship"}
-            onChange={(event) => onChange({ entity: event.target.value as Settings["entity"] })}
+          <FilterPanel id="net-options" icon="sliders" text={t`Options`} label={t`Network options`}>
+            <FilterField label={t`Between`} htmlFor="network-entity">
+              <select
+                className="select"
+                id="network-entity"
+                value={entity}
+                disabled={kind !== "coauthorship"}
+                onChange={(event) => setEntity(event.target.value as typeof entity)}
+              >
+                <option value="author">{t`Authors`}</option>
+                <option value="organisation">{t`Organisations`}</option>
+                <option value="country">{t`Countries`}</option>
+              </select>
+            </FilterField>
+            <FilterField label={t`Counting`} htmlFor="network-counting">
+              <select
+                className="select"
+                id="network-counting"
+                value={counting}
+                onChange={(event) => setCounting(event.target.value as typeof counting)}
+              >
+                <option value="full">{t`Full`}</option>
+                <option value="fractional">{t`Fractional`}</option>
+              </select>
+            </FilterField>
+            <FilterField label={t`Seen at least`} htmlFor="network-occurrences">
+              <select
+                className="select"
+                id="network-occurrences"
+                value={occurrences}
+                onChange={(event) => setOccurrences(Number(event.target.value))}
+              >
+                {[1, 2, 5].map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </FilterField>
+            <FilterField label={t`Link at least`} htmlFor="network-strength">
+              <select
+                className="select"
+                id="network-strength"
+                value={least}
+                onChange={(event) => setLeast(Number(event.target.value))}
+              >
+                {[0, 1, 2, 5].map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </FilterField>
+            <FilterField label={t`Colour`} htmlFor="network-colour">
+              <select
+                className="select"
+                id="network-colour"
+                value={colour}
+                onChange={(event) => setColour(event.target.value as Colour)}
+              >
+                <option value="group">{t`By group`}</option>
+                <option value="year">{t`By mean year`}</option>
+                <option value="cited">{t`By citations`}</option>
+                <option value="one">{t`One colour`}</option>
+              </select>
+            </FilterField>
+            <FilterField label={t`Show`} htmlFor="network-view">
+              <select
+                className="select"
+                id="network-view"
+                value={density ? "density" : "links"}
+                onChange={(event) => setDensity(event.target.value === "density")}
+              >
+                <option value="links">{t`Dots and links`}</option>
+                <option value="density">{t`Density`}</option>
+              </select>
+            </FilterField>
+          </FilterPanel>
+          <button
+            className="btn btn-ghost btn-sm"
+            id="net-fit"
+            type="button"
+            onClick={() => setPlace(REST)}
           >
-            <option value="author">Authors</option>
-            <option value="organisation">Organisations</option>
-            <option value="country">Countries</option>
-          </select>
-        </label>
-        <label>
-          Counting
-          <select
-            className="select"
-            id="network-counting"
-            value={settings.counting}
-            onChange={(event) => onChange({ counting: event.target.value as Settings["counting"] })}
+            <Trans>Fit</Trans>
+          </button>
+        </>
+      }
+      note={
+        coverage === undefined
+          ? ""
+          : t`From ${coverage.counted} of ${coverage.denominator} works; ${coverage.missing} lack the data. ${dots.length} of ${all.length} dots and ${links.length} of ${allLinks.length} links are drawn: the most frequent. Groups come from the links alone.`
+      }
+      after={
+        <>
+          <Fold
+            label={t`All dots and links`}
+            end={
+              <span className="meta" id="network-count">
+                {t`${all.length} and ${allLinks.length}`}
+              </span>
+            }
           >
-            <option value="full">Full</option>
-            <option value="fractional">Fractional</option>
-          </select>
-        </label>
-        <label>
-          Min. occurrences
-          <select
-            className="select"
-            id="network-occurrences"
-            value={settings.occurrences}
-            onChange={(event) => onChange({ occurrences: Number(event.target.value) })}
-          >
-            {[1, 2, 5].map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Min. link strength
-          <select
-            className="select"
-            id="network-strength"
-            value={settings.strength}
-            onChange={(event) => onChange({ strength: Number(event.target.value) })}
-          >
-            {[0, 1, 2, 5].map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
-        </label>
-        <button
-          className="btn btn-ghost btn-sm"
-          id="net-fit"
-          type="button"
-          onClick={() => {
-            setView({ zoom: 1, x: 0, y: 0 });
-            setSelection("Fit restored the schematic view.");
-          }}
-        >
-          <Icon name="target" />
-          Fit
-        </button>
-        <button
-          className="btn btn-ghost btn-icon btn-sm"
-          id="net-max"
-          type="button"
-          ref={toggle}
-          aria-pressed={expanded}
-          aria-label={
-            expanded ? "Restore network layout (Escape)" : "Expand network (Escape to return)"
-          }
-          onClick={onExpand}
-        >
-          <Icon name={expanded ? "minimize" : "maximize"} />
-        </button>
-        <button
-          className="btn btn-sm"
-          id="network-export"
-          type="button"
-          disabled={!data || request.loading}
-          onClick={() => {
-            if (!data) return;
-            downloadJSON("bibliometrics-network.json", {
-              scope: "project",
-              libraries: data.libraries.map((library) => library.libraryId),
-              omittedLibraries: data.omittedLibraries,
-              selectionStatus: data.selectionStatus,
-              filters: query,
-              exportedAt: new Date().toISOString(),
-              invalidRecords: data.invalidRecords,
-              attribution: data.attribution,
-              provenance: {
-                providerCompleteness: "unknown",
-                representation:
-                  "Full retained network; connection-based positions are not inferred communities.",
-              },
-              network: data.network,
-              visualizationCoverage: {
-                omittedItems: data.visualization.omittedItems,
-                omittedLinks: data.visualization.omittedLinks,
-              },
-            });
-          }}
-        >
-          Export network · JSON
-        </button>
-      </div>
-      <p className="meta" id="entity-note">
-        {settings.kind === "coauthorship"
-          ? "Select authors, organisations or affiliation countries."
-          : settings.kind === "keyword-cooccurrence"
-            ? "Nodes: keyword normal forms; no concept expansion."
-            : "Nodes: selected works. Citation edges are undirected; reciprocal citations sum."}
-      </p>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: the chart handles zoom and pan keys as the mockup specifies (docs/design/mockups/library-bibliometrics.html) */}
-      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup labels the chart region with aria-label (docs/design/mockups/library-bibliometrics.html) */}
-      <div
-        id="net-chart"
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users zoom and pan this chart; the mockup keeps it focusable (docs/design/mockups/library-bibliometrics.html)
-        tabIndex={0}
-        aria-label="Network schematic. Plus and minus to zoom; arrow keys to pan; Fit to reset."
-        onKeyDown={(event) => {
-          if (
-            !["+", "=", "-", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
-          )
-            return;
-          event.preventDefault();
-          const key = event.key;
-          setView((current) => ({
-            zoom:
-              key === "+" || key === "="
-                ? Math.min(3, current.zoom + 0.2)
-                : key === "-"
-                  ? Math.max(0.4, current.zoom - 0.2)
-                  : current.zoom,
-            x: current.x + (key === "ArrowRight" ? 20 : key === "ArrowLeft" ? -20 : 0),
-            y: current.y + (key === "ArrowDown" ? 20 : key === "ArrowUp" ? -20 : 0),
-          }));
-        }}
-      >
-        {request.loading ? (
-          <p className="dashboard-empty">Loading network…</p>
-        ) : request.error ? (
-          <p className="dashboard-empty" role="alert">
-            {request.error}
-          </p>
-        ) : !shown?.items.length ? (
-          <p className="dashboard-empty">
-            No nodes meet these thresholds. Lower thresholds or reset the selection.
-          </p>
-        ) : !positions.size ? (
-          <p className="dashboard-empty">
-            <strong>No relationships to display</strong>
-            <br />
-            No links between displayed nodes meet this selection and its thresholds. Retained nodes
-            and links remain available below and in the export.
-          </p>
-        ) : (
-          // biome-ignore lint/a11y/useSemanticElements: an SVG chart has no semantic element for role=group (docs/design/mockups/library-bibliometrics.html)
-          <svg
-            viewBox="0 0 600 330"
-            role="group"
-            aria-label={`${settings.kind}; connection-based layout, not inferred communities. Inspect numbered nodes and links below.`}
-          >
-            <g
-              id="network-transform"
-              transform={`translate(${view.x} ${view.y}) translate(300 165) scale(${view.zoom}) translate(-300 -165)`}
+            <div className="lb-find lb-gap-top">
+              <input
+                className="input"
+                id="network-search"
+                type="search"
+                placeholder={t`Find a name`}
+                aria-label={t`Find a dot or a link`}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
+            {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it */}
+            <div
+              id="network-data"
+              className="network-inspection"
+              role="region"
+              aria-label={t`All dots and links`}
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
+              tabIndex={0}
             >
-              {shown.links.map((link, index) => {
-                const a = positions.get(link.source),
-                  b = positions.get(link.target);
-                return a && b ? (
-                  <line
-                    // biome-ignore lint/suspicious/noArrayIndexKey: links carry no id and the list is rebuilt wholesale
-                    key={index}
-                    className="network-edge"
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
-                    strokeWidth={1 + Math.min(3, link.weight)}
-                  >
-                    <title>
-                      {labels.get(link.source)} — {labels.get(link.target)}:{" "}
-                      {link.weight.toFixed(3)}
-                    </title>
-                  </line>
-                ) : null;
-              })}
-              {shown.items.map((node, index) => {
-                const p = positions.get(node.id);
-                if (!p) return null;
-                return (
-                  // biome-ignore lint/a11y/useSemanticElements: an SVG node has no semantic element for role=button (docs/design/mockups/library-bibliometrics.html)
-                  <g
-                    key={node.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Inspect ${node.label}`}
-                    onClick={() => inspect(node.id)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        inspect(node.id);
-                      }
-                    }}
-                  >
-                    <circle cx={p.x} cy={p.y} r={5 + Math.min(12, Math.sqrt(node.weight))}>
-                      <title>
-                        {node.label}: {node.weight} source occurrences
-                      </title>
-                    </circle>
-                    <text x={p.x} y={p.y - 18} textAnchor="middle">
-                      {index + 1}
+              <table className="analysis-table">
+                <caption>
+                  {t`Dots: ${Math.min(LISTED, foundDots.length)} of ${foundDots.length}`}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t`Name`}</th>
+                    <th scope="col">{t`Works`}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {foundDots.slice(0, LISTED).map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        <button
+                          className="rank-link"
+                          type="button"
+                          onClick={() => inspect(item.id)}
+                        >
+                          {item.label}
+                        </button>
+                      </td>
+                      <td>{item.weight}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <table className="analysis-table">
+                <caption>
+                  {t`Links: ${Math.min(LISTED, foundLinks.length)} of ${foundLinks.length}`}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t`Between`}</th>
+                    <th scope="col">{t`Strength`}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {foundLinks.slice(0, LISTED).map((link) => (
+                    <tr key={`${link.source} ${link.target}`}>
+                      <td>{t`${nameOf(link.source)} and ${nameOf(link.target)}`}</td>
+                      <td>{strength(link.weight)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Fold>
+          <Fold label={t`How it was made`}>
+            <div id="network-technical">
+              <dl className="network-facts">
+                <dt>{t`Left out by the limits`}</dt>
+                <dd>
+                  {t`${plural(coverage?.droppedItems ?? 0, { one: "# dot", other: "# dots" })}, ${plural(coverage?.droppedLinks ?? 0, { one: "# link", other: "# links" })}`}
+                </dd>
+                <dt>{t`Counting`}</dt>
+                <dd>
+                  {counting === "full"
+                    ? t`Full: every pair counts 1.`
+                    : t`Fractional: a work with many names counts less for each pair.`}
+                </dd>
+                <dt>{t`Groups`}</dt>
+                <dd>{t`${groups}. The same data always gives the same groups.`}</dd>
+                <dt>{t`References`}</dt>
+                <dd>{t`As the sources gave them. A list can be incomplete.`}</dd>
+              </dl>
+            </div>
+          </Fold>
+        </>
+      }
+    >
+      {error !== undefined && (
+        <p className="notice is-error" role="alert">
+          <Icon name="alert" />
+          {error}
+        </p>
+      )}
+      {/* biome-ignore lint/a11y/useSemanticElements: the drawing is a group of its dots, not a form's */}
+      <div
+        ref={chart}
+        id="net-chart"
+        role="group"
+        aria-label={t`Network. Plus and minus zoom, the arrow keys move it.`}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the keys that move the drawing need the focus on it
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+      >
+        {dots.length > 0 ? (
+          <svg viewBox="0 0 600 330">
+            <title>{t`Network`}</title>
+            <g
+              transform={`translate(${place.x} ${place.y}) translate(300 165) scale(${place.zoom}) translate(-300 -165)`}
+            >
+              {density
+                ? dots.flatMap(({ item, x, y }) =>
+                    [44, 32, 20].map((radius) => (
+                      <circle
+                        key={`${item.id} ${radius}`}
+                        className="lb-heat"
+                        cx={x}
+                        cy={y}
+                        r={radius + Math.min(14, item.weight / 3)}
+                      />
+                    )),
+                  )
+                : links.map((link) => {
+                    const from = at.get(link.source);
+                    const to = at.get(link.target);
+                    return from === undefined || to === undefined ? null : (
+                      <line
+                        key={`${link.source} ${link.target}`}
+                        className="network-edge"
+                        x1={from.x}
+                        y1={from.y}
+                        x2={to.x}
+                        y2={to.y}
+                        strokeWidth={1 + Math.min(3, link.weight)}
+                      />
+                    );
+                  })}
+              {dots.map(({ item, group, x, y }, index) => (
+                // biome-ignore lint/a11y/useSemanticElements: a button cannot be drawn inside an SVG
+                <g
+                  key={item.id}
+                  role="button"
+                  tabIndex={index === active ? 0 : -1}
+                  aria-label={t`${item.label}, ${plural(item.weight, { one: "# work", other: "# works" })}, group ${group}`}
+                  onClick={() => {
+                    setActive(index);
+                    inspect(item.id);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    inspect(item.id);
+                  }}
+                >
+                  <title>{item.label}</title>
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={density ? 3 : 5 + Math.min(12, Math.sqrt(item.weight))}
+                    style={paint(item, group)}
+                  />
+                  {index < NAMED && (
+                    <text x={x} y={y - 16} textAnchor="middle">
+                      {short(item.label)}
                     </text>
-                  </g>
-                );
-              })}
+                  )}
+                </g>
+              ))}
             </g>
           </svg>
+        ) : (
+          result !== undefined && (
+            <p className="dashboard-empty">
+              {all.length > 0 ? (
+                <Trans>These works have no links this strong. Lower the limits in Options.</Trans>
+              ) : (
+                <Trans>Nothing is seen this often. Lower the limits in Options.</Trans>
+              )}
+            </p>
+          )
         )}
       </div>
-      <p className="meta" id="network-selection" role="status">
-        {selection}
-      </p>
-      <p className="denominator" id="network-note">
-        {graph && shown
-          ? `${graph.coverage.counted}/${graph.coverage.denominator} works counted · ${graph.coverage.missing} missing metadata · ${graph.links.length} retained links. Display: ${positions.size}/${graph.items.length} connected nodes, ${shown.links.length}/${graph.links.length} retained links. Provider completeness unknown.${data?.omittedLibraries.length ? ` Partial results: ${data.omittedLibraries.map((item) => `${item.libraryId} (${item.reason})`).join("; ")}.` : ""}`
-          : ""}
-      </p>
-      <p className="meta">
-        Positions follow connections, not inferred communities. Node size: occurrences; line width:
-        strength. Numbered nodes match the inspection table. Select a node for its links;
-        unconnected nodes are listed only.
-      </p>
-      <details className="analysis-details">
-        <summary>Inspect all retained nodes &amp; links</summary>
-        <div id="network-data" className="network-inspection">
-          <table className="analysis-table">
-            <caption>Retained nodes</caption>
-            <thead>
-              <tr>
-                <th>Figure</th>
-                <th>Node</th>
-                <th>Occurrences</th>
-              </tr>
-            </thead>
-            <tbody>
-              {graph?.items.map((node) => {
-                const duplicates = node.qualifiedRef
-                  ? [
-                      ...new Set(
-                        data?.attribution
-                          .filter(
-                            (item) =>
-                              item.kind === "duplicate" &&
-                              item.winnerQualifiedRef === node.qualifiedRef,
-                          )
-                          .map((item) => item.libraryId) ?? [],
-                      ),
-                    ]
-                  : [];
-                return (
-                  <tr key={node.id}>
-                    <td>
-                      {positions.has(node.id)
-                        ? shown!.items.findIndex((item) => item.id === node.id) + 1
-                        : "Not plotted"}
-                    </td>
-                    <td>
-                      {/* biome-ignore lint/a11y/useButtonType: the mockup button has no type attribute and sits outside a form (docs/design/mockups/library-bibliometrics.html) */}
-                      <button className="rank-link" onClick={() => inspect(node.id)}>
-                        {node.label}
-                      </button>
-                      {node.libraryId && (
-                        <small>
-                          {node.libraryId} · {node.qualifiedRef}
-                          {duplicates.length ? ` · Also in ${duplicates.join(", ")}` : ""}
-                        </small>
-                      )}
-                    </td>
-                    <td>{node.weight}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <table className="analysis-table">
-            <caption>Retained links</caption>
-            <thead>
-              <tr>
-                <th>From</th>
-                <th>To</th>
-                <th>Strength</th>
-              </tr>
-            </thead>
-            <tbody>
-              {graph?.links.map((link, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: links carry no id and the list is rebuilt wholesale
-                <tr key={index}>
-                  <td>{labels.get(link.source) ?? link.source}</td>
-                  <td>{labels.get(link.target) ?? link.target}</td>
-                  <td>{link.weight.toFixed(3)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {graph && !graph.links.length && <p>No retained links.</p>}
-        </div>
-      </details>
-      <details className="analysis-details">
-        <summary>Technical details</summary>
-        <div id="network-technical">
-          {graph && shown && (
-            <dl className="network-facts">
-              <dt>Threshold exclusions</dt>
-              <dd>
-                {graph.coverage.droppedItems} nodes / {graph.coverage.droppedLinks} links
-              </dd>
-              <dt>Display omissions</dt>
-              <dd>
-                {shown.omittedItems} nodes / {shown.omittedLinks} links; at most 20 nodes by
-                occurrences before hiding isolates
-              </dd>
-              <dt>Sources without references</dt>
-              <dd>{graph.coverage.sourcesWithoutReferences}</dd>
-              <dt>Unresolved affiliations</dt>
-              <dd>{graph.coverage.unresolvedAffiliations}</dd>
-              <dt>Provider completeness</dt>
-              <dd>Unknown. Stored references may be incomplete; missing is not zero.</dd>
-              <dt>Counting</dt>
-              <dd>
-                {settings.counting === "full"
-                  ? "Full: each observed pair contributes 1."
-                  : "Fractional: pairs contribute 1/(n−1); citation 1/outdegree; coupling 1/(selected citing works−1)."}
-              </dd>
-              <dt>Provenance</dt>
-              <dd>
-                Calculated from held library records, not an authored interpretation. Full retained
-                data is included in the JSON export.
-              </dd>
-            </dl>
-          )}
-        </div>
-      </details>
-    </Block>
+      <div className="lb-legend meta" id="network-legend">
+        {density || dots.length === 0 || colour === "one" ? null : colour === "group" ? (
+          Array.from({ length: groups }, (_, index) => index + 1).map((group) => (
+            <span key={group}>
+              <i style={{ background: series(group) }} />
+              {t`Group ${group}`}
+            </span>
+          ))
+        ) : (
+          <>
+            {known.length > 0 && (
+              <>
+                <span>
+                  {colour === "year"
+                    ? Math.round(low)
+                    : plural(Math.round(low), { one: "# citation", other: "# citations" })}
+                </span>
+                <i className="lb-scale" />
+                <span>{Math.round(high)}</span>
+              </>
+            )}
+            <span>
+              <i className="lb-unknown" />
+              <Trans>Not known</Trans>
+            </span>
+          </>
+        )}
+      </div>
+    </ChartBlock>
   );
 }
