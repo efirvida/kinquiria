@@ -21,7 +21,7 @@ Rules: `CLAUDE.md`, ADR-0075 (nothing drawn that is not built), ADR-0076 (every 
 - [ ] U6. Agent and its dock; Claims.
 - [ ] U7. Reader; Notes and maps.
 - [ ] U8. Settings and Welcome; pixi downloaded after a confirmation.
-- [ ] U9. Discover as one page (ADR-0074).
+- [ ] U9. Discover as one page (ADR-0074). Keep every function of the present builder (`views/discover/query.ts`, `useBuild.ts`): groups, NOT, fields, text, expansion, sources, plan loaded from the agent. New: vocabulary panel, themes with those below, words unticked, entry from Vocabulary (U4 makes the links).
 - [ ] U10. The mockups replaced are deleted; full UI suite; merge into `main`.
 
 Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.

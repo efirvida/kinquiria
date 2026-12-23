@@ -12,14 +12,22 @@ Discover has four modes with a page each, and the form stays above the results. 
 
 ## Decision
 
-1. **One question, "What do you want to find?", and three ways to start:** *A question*, *Words*, *Works I have*. *Citations* and *From sources* become one: works that cite them, works they cite, or both.
-2. **Years, sources and limits are one line** that opens. The typed query is under *See and edit the queries*.
+1. **One question, "What do you want to find?", and three ways to start:** *A question*, *Build a search*, *Works I have*. *Citations* and *From sources* become one: works that cite them, works they cite, or both.
+2. **Years, sources and limits are one line** that opens; in *Build a search* it is open from the start.
+   **An expert builds the search by hand, with no agent** (owner, 2026-12-23: the first version had lost this). *Build a search* has:
+   - rows of alternatives joined by *and* or *or*, and a row to leave out;
+   - for each term, where it is searched (title and abstract, title, abstract, author);
+   - the same search as text, which can be edited or pasted; when it is too nested for rows it runs as written;
+   - the person's vocabulary beside it: themes as a tree, preferred terms with their variants, and keywords, of this project or of all libraries. What is ticked enters as one concept (*or*), as one concept each (*and*), or is left out. A theme searches its keywords and those of the themes below it, and any word of a theme or term can be unticked;
+   - before searching, which sources cannot run this search, and why.
+
+   *Search literature with it* in a theme, a keyword or a selection of keywords opens the builder with them already in it. The searches the agent wrote open in the same builder, from *See and edit the searches* under the title of the results.
 3. **After a search the form goes away.** The question becomes the title, and the list takes the page.
 4. **The list is for deciding.** Each work has one state: relevant, unclear, not assessed or not relevant. The mark says whether the agent suggested it or the person decided. R, U and N decide from the keyboard.
 5. **One main action:** *Add N relevant to library…*. It counts only works that are not in the library, and lists them before adding.
 6. **Every search is kept,** with its results and judgments, under *Your last searches*. *Save* gives it a name and a row in the side panel.
 7. **Watching is a tick in *Save*:** look for new works every week, while the application is open (ADR-0020). New works appear in the same list, marked as new.
-8. **What is missing is said beside the count:** which sources did not answer, and works left out because their DOI does not exist.
+8. **What is missing is said beside the count:** what each source has, how many were read and kept, which did not answer, and works left out because their DOI does not exist.
 
 What the records protect stays: the agent only suggests, nothing enters the library by itself, and an empty or partial answer is never shown as "nothing exists".
 
@@ -31,5 +39,6 @@ What the records protect stays: the agent only suggests, nothing enters the libr
 ## Consequences
 
 - *Positive:* no method of the server is dropped; most of the change is in the view.
-- *Negative:* an expert reaches the query builder with one more click. The two mockups and their tests are replaced. Watching still has to be built.
+- *Negative:* the builder shows more controls than the other two ways; it is for who asks for it. The two mockups and their tests are replaced. Watching still has to be built.
+- **To build:** a theme today searches only its own keywords, not those of the themes below; words cannot be unticked; Crossref is refused for any search with *or* or *not* and could be asked in several simple searches instead.
 - **Open:** how long unnamed searches are kept.

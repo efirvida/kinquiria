@@ -77,7 +77,7 @@
         + '<section class="ref-sec" aria-labelledby="kd-name"><div class="ref-kind"><span class="chip">' + icon(isTerm ? 'layers' : 'tag') + (isTerm ? 'Preferred term' : 'Keyword') + '</span>'
         + '<div class="menu-anchor kt-more-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="kd-more" aria-haspopup="menu" aria-expanded="false" aria-controls="kd-more-menu" aria-label="More about this keyword" title="More">' + icon('more') + '</button>'
         + '<div class="menu" id="kd-more-menu" role="menu" aria-label="More about this keyword" hidden>'
-        + link('discover-search.html#start', 'search', 'Search literature with it…')
+        + link('discover-search.html#build=' + encodeURIComponent(row.name), 'search', 'Search literature with it…')
         + (page === 'keywords' ? '' : link('keywords.html', 'tag', 'Show in Keywords')) + (page === 'map' ? '' : link('vocabulary-map.html', 'scatter', 'Show on the map'))
         + item('kd-copy', 'copy', 'Copy a link for notes')
         + (locked ? '' : item('kd-ask', 'sparkle', 'Ask the agent for variants') + (isTerm ? '<div class="menu-sep" role="separator"></div>' + item('kd-split', 'split', 'Split into ' + row.members.length + ' keywords') : ''))

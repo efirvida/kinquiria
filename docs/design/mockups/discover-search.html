@@ -37,6 +37,10 @@
 <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4.5v4h4M12 8v4.5l3 1.8"/></symbol>
 <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
 <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.500" cy="8.500" r="1.2"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></symbol>
+<symbol id="i-list-tree" viewBox="0 0 24 24"><path d="M4 5h4M4 5v10a2 2 0 0 0 2 2h2M4 10h4M11 5h9M11 10h9M11 17h9"/></symbol>
 <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
@@ -67,21 +71,34 @@
     <main class="main lit-main" aria-label="Discover">
       <section class="lit-start" id="start" aria-label="New search" hidden>
         <h1>What do you want to find?</h1>
-        <div class="seg" role="group" aria-label="Start from"><button type="button" aria-pressed="true" data-k="question">A question</button><button type="button" aria-pressed="false" data-k="words">Words</button><button type="button" aria-pressed="false" data-k="works">Works I have</button></div>
+        <div class="seg" role="group" aria-label="Start from"><button type="button" aria-pressed="true" data-k="question">A question</button><button type="button" aria-pressed="false" data-k="words">Build a search</button><button type="button" aria-pressed="false" data-k="works">Works I have</button></div>
         <div class="lit-mode" data-mode="question">
           <textarea class="textarea" aria-label="Your question" rows="3">Which fatigue models are validated for bonded composite joints under variable-amplitude loading?</textarea>
           <p class="meta">The agent writes the searches, runs them and suggests which works are relevant. You decide.</p>
         </div>
         <div class="lit-mode" data-mode="words" hidden>
-          <div class="lit-words"><span class="chip">cohesive zone model <span class="meta">or 2 synonyms</span></span><b>and</b><span class="chip">variable amplitude</span><b>and</b><span class="chip">adhesive joint <span class="meta">or bonded joint</span></span><input class="input" type="text" aria-label="Add a word, a keyword, a theme or an author" placeholder="Add a word, keyword, theme or author"></div>
-          <p class="meta">Suggestions come from your vocabulary. Click <b>and</b> to change it to <b>or</b>.</p>
+          <p class="meta">You write the search and it runs as you write it. No agent takes part.</p>
+          <div class="qb" id="qb" role="group" aria-label="Terms of the search"></div>
+          <div class="qb-foot"><button class="btn btn-sm" type="button" id="qb-add"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a concept</button><button class="btn btn-sm" type="button" id="qb-not"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg>Leave out…</button><span class="grow"></span><label class="save-watch"><input type="checkbox" id="qb-syn" checked> Add the synonyms of my vocabulary</label></div>
+          <div class="qb-text"><label class="field-label" for="qb-q">The search as text</label><textarea class="textarea" id="qb-q" rows="4" spellcheck="false" aria-describedby="qb-say"></textarea>
+          <p class="meta" id="qb-say" role="status"></p></div>
         </div>
         <div class="lit-mode" data-mode="works" hidden>
           <div class="lit-works"><button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis · 214 works <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><button class="btn btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Use a .bib or PDFs…</button></div>
           <div class="seg" role="group" aria-label="Direction"><button type="button" aria-pressed="true" data-k="citing">Works that cite them</button><button type="button" aria-pressed="false" data-k="cited">Works they cite</button><button type="button" aria-pressed="false" data-k="both">Both</button></div>
           <p class="meta">10 of the 214 works have no DOI and cannot be asked about.</p>
         </div>
-        <div class="lit-go"><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>2015–2026 · 5 sources</button><span class="grow"></span><button class="btn btn-primary" type="button" id="go"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Search</button></div>
+        <div class="lit-opts" id="opts" role="group" aria-label="Years, sources and limits" hidden>
+          <div class="lo-row"><span class="field-label" id="lo-y">Years</span><div class="lo-in"><select class="select" aria-label="From year"><option>2026</option><option>2025</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option><option>2019</option><option>2018</option><option>2017</option><option>2016</option><option selected>2015</option><option>2014</option><option>2013</option><option>2012</option><option>2011</option><option>2010</option><option>2009</option><option>2008</option><option>2007</option><option>2006</option><option>2005</option><option>2004</option><option>2003</option><option>2002</option><option>2001</option><option>2000</option><option>1999</option><option>1998</option><option>1997</option><option>1996</option><option>1995</option><option>1994</option><option>1993</option><option>1992</option><option>1991</option><option>1990</option></select><span>to</span><select class="select" aria-label="To year"><option selected>2026</option><option>2025</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option><option>2019</option><option>2018</option><option>2017</option><option>2016</option><option>2015</option><option>2014</option><option>2013</option><option>2012</option><option>2011</option><option>2010</option><option>2009</option><option>2008</option><option>2007</option><option>2006</option><option>2005</option><option>2004</option><option>2003</option><option>2002</option><option>2001</option><option>2000</option><option>1999</option><option>1998</option><option>1997</option><option>1996</option><option>1995</option><option>1994</option><option>1993</option><option>1992</option><option>1991</option><option>1990</option></select></div></div>
+          <div class="lo-row" data-for="question words"><span class="field-label">Sources</span><div class="lo-in"><label class="save-watch"><input type="checkbox" checked> OpenAlex</label><label class="save-watch"><input type="checkbox" checked> Crossref</label><label class="save-watch"><input type="checkbox" checked> arXiv</label><label class="save-watch"><input type="checkbox" checked> Semantic Scholar</label><label class="save-watch"><input type="checkbox" checked> PubMed</label><label class="save-watch"><input type="checkbox" disabled> IEEE Xplore <span class=meta>needs a key</span></label><label class="save-watch"><input type="checkbox" disabled> Scopus <span class=meta>needs a key</span></label><label class="save-watch"><input type="checkbox" disabled> Web of Science <span class=meta>needs a key</span></label><a href="settings-sources.html#services">Add a key</a></div></div>
+          <div class="lo-row" data-for="question words"><label class="field-label" for="lo-n">From each source</label><div class="lo-in"><input class="input" id="lo-n" type="number" min="1" max="500" value="100"><span>works at most</span></div></div>
+          <div class="lo-row" data-for="question"><label class="field-label" for="lo-i">Relevant if</label><div class="lo-in"><input class="input grow" id="lo-i" placeholder="What a work must be about"></div></div>
+          <div class="lo-row" data-for="question"><label class="field-label" for="lo-e">Not relevant if</label><div class="lo-in"><input class="input grow" id="lo-e" placeholder="Even when the words match"></div></div>
+          <div class="lo-row" data-for="question"><label class="field-label" for="lo-s">The agent reads</label><div class="lo-in"><input class="input" id="lo-s" type="number" min="0" value="200"><span>works at most</span></div></div>
+          <div class="lo-row" data-for="works"><label class="field-label" for="lo-d">Steps</label><div class="lo-in"><select class="select" id="lo-d"><option>1</option><option>2</option><option>3</option></select><span>from your works</span></div></div>
+          <div class="lo-row" data-for="works"><label class="field-label" for="lo-b">Requests</label><div class="lo-in"><input class="input" id="lo-b" type="number" min="1" value="500"><span>at most</span></div></div>
+        </div>
+        <div class="lit-go"><button class="btn btn-ghost btn-sm" type="button" id="opts-b" aria-expanded="false" aria-controls="opts"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span id="opts-t">2015–2026 · 5 sources</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><span class="grow"></span><button class="btn btn-primary" type="button" id="go"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Search</button></div>
         <h2 class="section-label">Your last searches</h2>
         <ul class="lit-recent"><li><button type="button" class="recent"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg><span class="grow"><b>Fatigue models for bonded joints under variable amplitude</b><span class="meta">today · 64 found</span></span><span class="chip chip-selected">33 to decide</span></button></li><li><button type="button" class="recent"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg><span class="grow"><b>Humidity ageing of toughened epoxies</b><span class="meta">yesterday · 41 found</span></span><span class="meta">done</span></button></li><li><button type="button" class="recent"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg><span class="grow"><b>Works that cite my thesis library</b><span class="meta">19 Dec · 8 found</span></span><span class="chip chip-selected">6 to decide</span></button></li></ul>
       </section>
@@ -89,11 +106,11 @@
         <div class="lit-head">
           <button class="btn btn-ghost btn-icon" type="button" id="back" aria-label="New search" title="New search"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
           <div class="grow"><h1 class="lit-q">Which fatigue models are validated for bonded composite joints under variable-amplitude loading?</h1>
-          <p class="meta">2015–2026 · 64 found · 4 of 5 sources answered, <button class="lnk" type="button" id="cov" aria-expanded="false" aria-controls="cov-t">Semantic Scholar did not</button></p></div>
+          <p class="meta"><button class="lnk" type="button" id="edit-q">See and edit the 3 searches</button> · 2015–2026 · 64 found · 4 of 5 sources answered, <button class="lnk" type="button" id="cov" aria-expanded="false" aria-controls="cov-t">Semantic Scholar did not</button></p></div>
           <div class="menu-anchor"><button class="btn btn-sm" type="button" id="save" aria-haspopup="menu" aria-expanded="false" aria-controls="save-menu"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg>Save</button><div class="menu menu-form" id="save-menu" role="menu" aria-label="Save this search" hidden><div class="save-form"><label class="field-label" for="sname">Name</label><input class="input" id="sname" value="fatigue models, variable amplitude"><label class="save-watch"><input type="checkbox" checked> Look for new works every week</label><p class="meta">While Kinquiria is open. New works wait here; nothing enters your library by itself.</p><button class="btn btn-primary btn-sm" type="button" data-close>Save search</button></div></div></div>
-          <div class="menu-anchor"><button class="btn btn-sm btn-ghost btn-icon" type="button" id="more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu " id="more-menu" role="menu" aria-label="More" hidden><button class="menu-item" type="button" role="menuitem" ><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">See and edit the 3 queries…</span></button><button class="menu-item" type="button" role="menuitem" ><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span class="grow">Run again</span></button><button class="menu-item" type="button" role="menuitem" ><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">What the agent looks for…</span></button><div class="menu-sep" role="separator"></div><button class="menu-item" type="button" role="menuitem" ><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span class="grow">Export the list…</span></button></div></div>
+          <div class="menu-anchor"><button class="btn btn-sm btn-ghost btn-icon" type="button" id="more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu " id="more-menu" role="menu" aria-label="More" hidden><button class="menu-item" type="button" role="menuitem" ><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span class="grow">Run again</span></button><button class="menu-item" type="button" role="menuitem" ><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">What the agent looks for…</span></button><div class="menu-sep" role="separator"></div><button class="menu-item" type="button" role="menuitem" ><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span class="grow">Export the list…</span></button></div></div>
         </div>
-        <p class="lit-cov meta" id="cov-t" hidden>Semantic Scholar limited the requests, so works that only it has are missing. 2 works are not listed: their DOI does not exist.</p>
+        <div class="lit-cov" id="cov-t" hidden><table class="table" aria-label="What each source gave"><thead><tr><th scope="col">Source</th><th scope="col" class="num">Kept</th><th scope="col" class="num">It says it has</th><th scope="col">Read</th></tr></thead><tbody><tr><th scope="row">OpenAlex</th><td class="num">41</td><td class="num">1,204</td><td>The first 100 were read</td></tr><tr><th scope="row">Crossref</th><td class="num">28</td><td class="num">3,910</td><td>The first 100 were read</td></tr><tr><th scope="row">arXiv</th><td class="num">6</td><td class="num">6</td><td>All were read</td></tr><tr><th scope="row">PubMed</th><td class="num">3</td><td class="num">3</td><td>All were read</td></tr><tr><th scope="row">Semantic Scholar</th><td class="num">–</td><td class="num">–</td><td>Did not answer: it limited the requests</td></tr></tbody></table><p class="meta">Works that several sources have are counted once in the 64. 2 more are not listed: their DOI does not exist.</p></div>
         <div class="lit-bar">
           <div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-k="all">All <span class="n">64</span></button><button type="button" aria-pressed="false" data-k="relevant">Relevant <span class="n">9</span></button><button type="button" aria-pressed="false" data-k="unclear">Unclear <span class="n">8</span></button><button type="button" aria-pressed="false" data-k="none">Not assessed <span class="n">33</span></button><button type="button" aria-pressed="false" data-k="not">Not relevant <span class="n">14</span></button></div>
           <span class="grow"></span>
@@ -112,6 +129,13 @@
         </tbody></table></div>
       </section>
     </main>
+    <aside class="dock" aria-label="Your vocabulary" id="vdock" hidden>
+      <div class="vd-head"><h2 class="sec-title">Your vocabulary</h2><p class="meta">Tick what you want to search and add it.</p>
+        <input class="input" type="search" id="vd-find" aria-label="Find in your vocabulary" placeholder="Find a theme, term or keyword">
+        <div class="seg" role="group" aria-label="Which vocabulary"><button type="button" aria-pressed="true" data-k="project">This project</button><button type="button" aria-pressed="false" data-k="all">All libraries</button></div></div>
+      <div class="vd-list" id="vd-list" role="group" aria-label="Themes, terms and keywords" tabindex="0"></div>
+      <div class="vd-foot" id="vd-foot"></div>
+    </aside>
     <aside class="dock" aria-label="Dock" id="dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Details</button>
@@ -136,19 +160,22 @@
     </div><div>
     </div></footer>
 </div>
+<script src="vocabulary-fixture.js"></script>
+<script src="discover-build.js"></script>
 <script>
-/* Two states: #start (a new search) and the results of one. */
+/* #start (a new search), #build (the search written by hand) and the results of one. The builder is discover-build.js. */
 (() => {
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const LABEL = { relevant: ['check-circle', 'Relevant'], unclear: ['help-circle', 'Unclear'], not: ['ban', 'Not relevant'] };
-  const show = () => { const s = location.hash === '#start'; $('#start').hidden = !s; $('#results').hidden = s; $('#dock').hidden = s; $('.workbench').classList.toggle('no-dock', s); };
+  const show = () => { const s = /^#(start|build)/.test(location.hash); $('#start').hidden = !s; $('#results').hidden = s; $('#dock').hidden = s; $('#vdock').hidden = !s || $('#start').querySelector('[data-mode="words"]').hidden; $('.workbench').classList.toggle('no-dock', s && $('#vdock').hidden); };
   addEventListener('hashchange', show); show();
+  $('#edit-q').onclick = () => { location.hash = 'build'; };
   $('#back').onclick = () => { location.hash = 'start'; };
   $('#go').onclick = () => { location.hash = ''; }; $$('.recent').forEach((b) => { b.onclick = $('#go').onclick; });
   $$('.seg').forEach((g) => g.addEventListener('click', (e) => {
     const b = e.target.closest('[data-k]'); if (!b) return;
     g.querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    if (g.getAttribute('aria-label') === 'Start from') $$('.lit-mode').forEach((m) => { m.hidden = m.dataset.mode !== b.dataset.k; });
+    if (g.getAttribute('aria-label') === 'Start from') { LitBuild.mode(b.dataset.k); show(); }
     if (g.getAttribute('aria-label') === 'Show') $$('.lit-table tbody tr').forEach((r) => { r.hidden = b.dataset.k !== 'all' && r.dataset.v !== b.dataset.k; });
   }));
   const rows = $$('.lit-table tbody tr'); let cur = rows[0];
@@ -166,5 +193,6 @@
   $$('.sidepanel details').forEach((d) => { if (d.textContent.includes('Saved searches')) d.open = true; });
 })();
 </script>
+
 </body>
 </html>

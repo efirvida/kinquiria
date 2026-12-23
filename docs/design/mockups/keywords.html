@@ -201,7 +201,7 @@
           <div class="dock-scroll ref-scroll"><section class="ref-sec" aria-labelledby="kd-multi-title">
             <h2 class="ref-title" id="kd-multi-title">2 keywords selected</h2>
             <div class="ref-actions"><button class="btn btn-primary" type="button" id="bind-selection" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Make a preferred term…</button></div>
-            <div class="ref-actions"><button class="btn" type="button" id="kd-multi-project"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>Add 2 to project</span></button><button class="btn btn-ghost" type="button" id="kd-clear">Clear selection</button></div>
+            <div class="ref-actions"><button class="btn" type="button" id="kd-multi-project"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>Add 2 to project</span></button><a class="btn" id="kd-multi-search" href="discover-search.html#build">Search literature with them…</a><button class="btn btn-ghost" type="button" id="kd-clear">Clear selection</button></div>
             <ul class="kt-list" id="kd-multi-rows"></ul>
           </section></div>
         </div>
@@ -308,6 +308,7 @@
     $('#kd-multi-title').textContent = picked.length + ' keywords selected';
     $('#bind-selection').disabled = !!scopeControl.readOnly();
     $('#kd-multi-project span').textContent = missing.length ? 'Add ' + missing.length + ' to project' : 'Remove from project';
+    $('#kd-multi-search').href = 'discover-search.html#build=' + encodeURIComponent(picked.map(item => item.name).join('|'));
     $('#kd-multi-project').onclick = () => toggleProject(picked.map(item => item.name));
     $('#kd-multi-rows').innerHTML = picked.map(item => '<li><span class="kt-li-name">' + icon(item.kind === 'term' ? 'layers' : 'tag') + esc(item.name) + '</span><span class="kt-count tnum">' + item.count + '</span></li>').join('');
   }
