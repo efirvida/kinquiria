@@ -1,10 +1,10 @@
-import { mkdirSync } from "node:fs";
 import { copyFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { seedKeywordParity } from "./keyword-parity.ts";
 import { openApp, test } from "./library-app.ts";
+import { startWithSources } from "./library-parity.ts";
 
 /*
  * Documents to review (S14, T60): a .bib file lands in the inbox, nothing enters a library by itself, and a
@@ -12,9 +12,6 @@ import { openApp, test } from "./library-app.ts";
  */
 
 const REFS = join(root, "packages/workbench-server/src/fixtures/refs.bib");
-/** Screenshots survive the run here: Playwright removes a passing test's own output folder. */
-const SHOTS = join(root, "tests/ui/test-results/imports-inbox");
-mkdirSync(SHOTS, { recursive: true });
 const WAVE = "Wave propagation on adaptive grids";
 const ADAPTIVE = "Adaptive mesh refinement for wave propagation";
 
@@ -26,110 +23,146 @@ async function importRefs(app: { fixture: { projectDir: string }; call(method: s
 }
 
 const dock = (page: Page) => page.getByRole("complementary", { name: "Dock" });
-const inboxTable = (page: Page) => page.getByRole("table", { name: "Documents waiting for a library", exact: true });
+const inboxTable = (page: Page) => page.getByRole("grid", { name: "Documents waiting for a library", exact: true });
 const rowOf = (page: Page, title: string) => inboxTable(page).getByRole("row", { name: new RegExp(title) });
 const sidePanelRow = (page: Page) => page.getByRole("complementary", { name: "Library side panel" }).getByRole("link", { name: /Documents to review/ });
 
-test("documents to review: counts, edit, add to a library, duplicate refusal and discard", async ({ page, app }, info) => {
+const show = (page: Page, name: string) => page.getByRole("group", { name: "Show" }).getByRole("button", { name: new RegExp(`^${name} `) });
+/** Chooses a row of a document's "…". */
+async function act(page: Page, title: string, name: string) {
+  // The button shows on the row under the pointer, and on the selected one.
+  await rowOf(page, title).hover();
+  await rowOf(page, title).getByRole("button", { name: "More for this document" }).click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
+const chooser = (page: Page) => page.getByRole("dialog", { name: "Add to a library", exact: true });
+
+test("documents to review: groups, edit, add to a library, and the same work in a library", async ({ page, app }) => {
   const ids = await importRefs(app);
   expect(ids).toHaveLength(4);
-  const theme = info.project.name;
-  await page.addInitScript((value) => { localStorage.setItem("gs-theme", value); }, theme);
-  await page.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light" });
   await openApp(page, app, "#/library/imports");
-  await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-
-  // The screen: its heading, the counts that follow the rows, and the side panel row with the waiting count.
   await expect(page.getByRole("main", { name: "Documents to review", exact: true }).getByRole("heading", { level: 1, name: "Documents to review" })).toBeVisible();
-  const counts = page.locator("dl.inbox-counts dd");
-  await expect(counts).toHaveText(["4", "3", "1"]);
+  // The groups count the rows, and the side panel counts what waits.
+  await expect(show(page, "All")).toHaveText("All 4");
+  await expect(show(page, "To confirm")).toHaveText("To confirm 1");
   await expect(sidePanelRow(page).locator(".chip")).toHaveText("4");
   await expect(inboxTable(page).getByRole("row")).toHaveCount(5);
-  await expect(page.getByRole("button", { name: "Discard", exact: true }).first()).toBeEnabled();
+  await expect(rowOf(page, ADAPTIVE)).toContainText("Same DOI in Thesis");
+  await show(page, "To confirm").click();
+  await expect(inboxTable(page).getByRole("row")).toHaveCount(2);
+  await expect(dock(page).getByRole("article", { name: "Same DOI" })).toBeVisible();
+  await show(page, "All").click();
+  await page.getByRole("searchbox", { name: "Search these documents" }).fill("adaptive grids");
+  await expect(inboxTable(page).getByRole("row")).toHaveCount(2);
+  await page.getByRole("searchbox", { name: "Search these documents" }).fill("nothing like this");
+  await expect(page.getByText("No document matches.")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search these documents" }).fill("");
 
-  // The default selection is the first document; the dock's Document tab shows what was read and where it came from.
-  await expect(dock(page).getByRole("tab", { name: "Document", exact: true })).toHaveAttribute("aria-selected", "true");
+  // Edit: a refused value stays in the dialog and says why; a valid one is kept as typed by the person.
+  await rowOf(page, WAVE).click();
   await expect(dock(page).getByRole("heading", { level: 2, name: WAVE })).toBeVisible();
-  await rowOf(page, ADAPTIVE).click();
-  await expect(dock(page).getByRole("heading", { level: 2, name: ADAPTIVE })).toBeVisible();
-
-  // Edit: a valid year is saved, the row says so, and the field is marked as typed.
-  await rowOf(page, WAVE).getByRole("button", { name: "Edit", exact: true }).click();
+  await dock(page).getByRole("button", { name: "Edit metadata…" }).click();
   const editor = page.getByRole("dialog", { name: "Edit metadata", exact: true });
-  await expect(editor).toBeVisible();
-  await page.screenshot({ path: `${SHOTS}/editor-${theme}.png` });
   await editor.getByRole("textbox", { name: "Year", exact: true }).fill("20x");
   await editor.getByRole("button", { name: "Save", exact: true }).click();
-  // A refused value stays in the dialog and says why, in the server's words.
   await expect(editor.getByRole("alert")).toContainText("year must be four digits");
   await editor.getByRole("textbox", { name: "Year", exact: true }).fill("2022");
   await editor.getByRole("button", { name: "Save", exact: true }).click();
   await expect(editor).toBeHidden();
-  await expect(rowOf(page, WAVE)).toContainText("Metadata saved by you");
-  await expect(dock(page).getByRole("heading", { level: 2, name: WAVE })).toBeVisible();
+  await expect(rowOf(page, WAVE)).toContainText("Your changes are saved.");
   const saved = (await app.call("imports.list", {})) as { documents: { id: string; fields: { year?: string }; typed: string[] }[] };
   expect(saved.documents.find((document) => document.id === ids[0])).toMatchObject({ fields: { year: "2022" }, typed: ["year"] });
 
-  // Add to library: the read-only libraries are disabled with the reason; a person picks one library.
-  await rowOf(page, WAVE).getByRole("button", { name: /^Add to library/ }).click();
-  const chooser = page.getByRole("dialog", { name: "Add to a library", exact: true });
-  await page.screenshot({ path: `${SHOTS}/add-${theme}.png` });
-  await expect(chooser.getByRole("radio", { name: /Lab shared/ })).toBeDisabled();
-  await expect(chooser.getByRole("button", { name: "Add to library", exact: true })).toBeDisabled();
-  await chooser.getByRole("radio", { name: /^Thesis/ }).check();
-  await chooser.getByRole("button", { name: "Add to library", exact: true }).click();
-  await expect(chooser).toBeHidden();
-  await expect(rowOf(page, WAVE)).toContainText(/Added to Thesis as thesis:S-\d+/);
-  await expect(counts).toHaveText(["3", "2", "1"]);
+  // Add to a library: a read-only one is drawn with its reason and cannot be chosen.
+  await dock(page).getByRole("button", { name: "Add to library…" }).click();
+  await expect(chooser(page).getByRole("radio", { name: /Lab shared/ })).toBeDisabled();
+  await chooser(page).getByRole("radio", { name: /^Thesis/ }).check();
+  await chooser(page).getByRole("button", { name: "Add to library", exact: true }).click();
+  await expect(chooser(page)).toBeHidden();
+  await expect(rowOf(page, WAVE)).toContainText(/Added to Thesis/);
+  await expect(show(page, "All")).toHaveText("All 3");
   await expect(sidePanelRow(page).locator(".chip")).toHaveText("3");
-  // The promoted document is in the library: the References grid of Thesis lists it.
   const added = (await app.call("library.sources", { libraryId: "thesis", filter: "Wave propagation" })) as { rows: { title: string }[] };
   expect(added.rows.map((row) => row.title)).toContain(WAVE);
 
-  // A duplicate is refused: the row keeps its document and links to the record the library already holds.
-  await rowOf(page, ADAPTIVE).getByRole("button", { name: /^Add to library/ }).click();
-  await page.getByRole("dialog", { name: "Add to a library", exact: true }).getByRole("radio", { name: /^Thesis/ }).check();
-  await page.getByRole("dialog", { name: "Add to a library", exact: true }).getByRole("button", { name: "Add to library", exact: true }).click();
-  await expect(rowOf(page, ADAPTIVE)).toContainText("already in Thesis as");
-  const held = rowOf(page, ADAPTIVE).getByRole("link", { name: /^thesis:S-\d+$/ });
-  await expect(held).toBeVisible();
-  await expect(counts).toHaveText(["3", "2", "1"]);
-  // The link opens the record the library already holds, in References.
-  await held.click();
+  // The library already has this work: adding it there is refused, and the dock leads to the reference it has.
+  await act(page, ADAPTIVE, "Add to library…");
+  await chooser(page).getByRole("radio", { name: /^Thesis/ }).check();
+  await chooser(page).getByRole("button", { name: "Add to library", exact: true }).click();
+  await expect(rowOf(page, ADAPTIVE)).toContainText("Not added: it is already in");
+  await dock(page).getByRole("link", { name: "Open that reference" }).click();
   await expect(page).toHaveURL(/#\/library$/);
-  await expect(dock(page).getByRole("heading", { level: 2 })).toBeVisible();
-
-  await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: `${SHOTS}/list-${theme}.png`, fullPage: false });
-  // The promoted document is in the library's References, which a person reads from the Library view.
-  await openApp(page, app, "#/library");
-  await expect(page.getByRole("grid", { name: /^References in/ }).getByRole("row", { name: new RegExp(WAVE) })).toBeVisible();
+  await expect(dock(page).getByRole("heading", { level: 2, name: ADAPTIVE })).toBeVisible();
 });
 
-test("the editor fills the other fields from the DOI, says when no network grant is held, and refuses a DOI the library holds", async ({ page, app }, info) => {
-  await importRefs(app);
-  const theme = info.project.name;
-  await page.addInitScript((value) => { localStorage.setItem("gs-theme", value); }, theme);
-  await page.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light" });
-  await openApp(page, app, "#/library/imports");
-  await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+test("the ready ones go into one library together, and the others stay", async ({ page }) => {
+  const app = await startWithSources("answer");
+  try {
+    await importRefs(app);
+    const waiting = async () => ((await app.call("imports.list", {})) as { documents: { state: string; outcome: string; heldBy?: object }[] }).documents.filter(({ state }) => state === "waiting");
+    await expect.poll(async () => (await waiting()).filter(({ outcome }) => outcome === "identified").length, { timeout: 30_000 }).toBeGreaterThan(1);
+    await openApp(page, app, "#/library/imports");
+    const ready = Number(((await show(page, "Ready").textContent()) ?? "").replace(/\D/g, ""));
+    expect(ready).toBeGreaterThan(1);
+    await page.getByRole("toolbar", { name: "Documents to review" }).getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("menuitem", { name: `Add the ${ready} ready to a library…` }).click();
+    await expect(chooser(page)).toContainText(`Add ${ready} documents? Each becomes one reference in the library you choose. The ones to confirm stay here.`);
+    await chooser(page).getByRole("radio", { name: /^Thesis/ }).check();
+    await chooser(page).getByRole("button", { name: "Add to library", exact: true }).click();
+    await expect(chooser(page)).toBeHidden({ timeout: 20_000 });
+    await expect(show(page, "All")).toHaveText(`All ${4 - ready}`);
+    expect(await waiting()).toHaveLength(4 - ready);
+  } finally {
+    await app.close();
+  }
+});
 
-  // The fill control asks for the DOI in the field. This build holds no network grant: the editor says so and keeps the fields.
-  await rowOf(page, ADAPTIVE).getByRole("button", { name: "Edit", exact: true }).click();
+test("the keys: the arrows move, Enter adds, Delete discards, and a right click has the same menu", async ({ page, app }) => {
+  await importRefs(app);
+  await openApp(page, app, "#/library/imports");
+  const selected = inboxTable(page).getByRole("row", { selected: true });
+  await selected.focus();
+  await page.keyboard.press("End");
+  await expect(inboxTable(page).getByRole("row").last()).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await chooser(page).getByRole("button", { name: "Cancel" }).click();
+  await rowOf(page, WAVE).click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: /^Add to library…/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await selected.focus();
+  await page.keyboard.press("Delete");
+  const ask = page.getByRole("alertdialog");
+  await expect(ask).toContainText("Discard this document?");
+  await ask.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(page.locator("#discard-result")).toContainText(`Discarded ${WAVE}`);
+  await expect(show(page, "All")).toHaveText("All 3");
+});
+
+test("an empty page says what comes here, and the import of a folder starts from it", async ({ page, app }) => {
+  await openApp(page, app, "#/library/imports");
+  await expect(page.getByRole("heading", { name: "Nothing waits for a library" })).toBeVisible();
+  await page.getByRole("region", { name: "Nothing waits for a library" }).getByRole("link", { name: "Import a folder of PDFs…" }).click();
+  await expect(page).toHaveURL(/#\/library\/import$/);
+});
+
+test("the editor fills the other fields from the DOI, says when the network is off, and refuses a DOI the library holds", async ({ page, app }) => {
+  await importRefs(app);
+  await openApp(page, app, "#/library/imports");
+
+  // The fill control asks for the DOI in the field. The network is off: the editor says so and keeps the fields.
+  await act(page, ADAPTIVE, "Edit metadata…");
   const editor = page.getByRole("dialog", { name: "Edit metadata", exact: true });
   await expect(editor).toBeVisible();
   const fill = editor.getByRole("button", { name: "Fill the other fields", exact: true });
   await expect(fill).toBeEnabled();
   await fill.click();
-  await expect(editor.locator("#ed-fill-msg")).toContainText("Unavailable: this build has no network grant");
-  await expect(fill).toHaveAttribute("aria-disabled", "true");
+  await expect(editor.locator("#ed-fill-msg")).toContainText("The network is off for this project, so nothing was looked up.");
   await expect(editor.getByRole("textbox", { name: "Title", exact: true })).toHaveValue(ADAPTIVE);
-  await page.screenshot({ path: `${SHOTS}/fill-unavailable-${theme}.png` });
   await editor.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(editor).toBeHidden();
 
   // A DOI the thesis library already holds is refused in the editor, with the record it collides with.
-  await rowOf(page, WAVE).getByRole("button", { name: "Edit", exact: true }).click();
+  await act(page, WAVE, "Edit metadata…");
   await expect(editor).toBeVisible();
   await editor.getByRole("textbox", { name: "DOI", exact: true }).fill("10.5555/thesis.1");
   await editor.getByRole("button", { name: "Save", exact: true }).click();
@@ -139,19 +172,14 @@ test("the editor fills the other fields from the DOI, says when no network grant
   await expect(refusal.getByRole("link", { name: /^Open thesis:S-\d{4}$/ })).toBeVisible();
   await expect(refusal.getByRole("button", { name: "Discard this document", exact: true })).toBeEnabled();
   await expect(editor).toBeVisible();
-  await page.screenshot({ path: `${SHOTS}/refused-duplicate-${theme}.png` });
 });
 
-test("the keywords field is one field: suggestions of the library's keywords appear while typing, choosing one is optional, and a new term is kept", async ({ page, app }, info) => {
+test("the keywords field is one field: suggestions of the library's keywords appear while typing, choosing one is optional, and a new term is kept", async ({ page, app }) => {
   await seedKeywordParity(app);
   await importRefs(app);
-  const theme = info.project.name;
-  await page.addInitScript((value) => { localStorage.setItem("gs-theme", value); }, theme);
-  await page.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light" });
   await openApp(page, app, "#/library/imports");
-  await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
 
-  await rowOf(page, WAVE).getByRole("button", { name: "Edit", exact: true }).click();
+  await act(page, WAVE, "Edit metadata…");
   const editor = page.getByRole("dialog", { name: "Edit metadata", exact: true });
   await expect(editor).toBeVisible();
   // One field: no filter box and no checkbox list of the library's keywords any more.
@@ -169,7 +197,6 @@ test("the keywords field is one field: suggestions of the library's keywords app
   await expect(option).toBeVisible();
   await expect(option.locator(".meta")).toContainText(/finite element/i);
   await expect(option.locator(".hint")).toHaveText(/^\d+$/);
-  await page.screenshot({ path: `${SHOTS}/keywords-suggest-${theme}.png` });
   // The popover does not hide the field.
   const fieldBox = await field.boundingBox();
   const listBox = await listbox.boundingBox();

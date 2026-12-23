@@ -62,14 +62,16 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         // The claims, maps and manuscripts a reference is used in are records, like table rows.
         const used = el.closest('[aria-labelledby="used-label"] dd, .claim-chip');
         // The nodes of a network figure are records, like table rows: how many there are depends on the works.
-        const graphNode = el.closest('svg [role=button][aria-label^="Inspect "]');
+        const graphNode = el.closest("#net-chart svg [role=button], .country-labels .chip");
+        // "Show all N" is there only when a ranking has more rows than it shows: how many it has is data.
+        const longList = el.matches(".rank-disclosure");
         // The selected reference's title is data: it names the dock's heading and the sections under it.
         const datum = el.matches(".ref-title") || el.matches('[aria-labelledby="ref-title"]');
         const control = el.matches('button, a, input, select, textarea, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]');
         metadata[id] = {
           order: Number(id),
           title: el.getAttribute("title") ?? "",
-          excluded: Boolean(dataRow || inRecords || used || graphNode),
+          excluded: Boolean(dataRow || inRecords || used || graphNode || longList),
           datum,
           icons: (control ? [...el.querySelectorAll("svg")].filter((svg) => svg.getClientRects().length && getComputedStyle(svg).visibility !== "hidden") : []).map((svg) => {
             const use = svg.querySelector("use");

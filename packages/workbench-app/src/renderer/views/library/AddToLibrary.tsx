@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
@@ -138,7 +139,7 @@ export function AddToLibrary({
 
   const count = rows.length;
   const title = first === undefined ? "" : documentTitle(first);
-  return (
+  return createPortal(
     <Modal
       id="add-lib"
       title={t`Add to a library`}
@@ -199,6 +200,7 @@ export function AddToLibrary({
           <Trans>Add to library</Trans>
         </button>
       </div>
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }

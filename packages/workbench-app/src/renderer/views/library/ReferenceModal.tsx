@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { createPortal } from "react-dom";
 import { Modal } from "../../ui/Modal";
 import { ReferenceBody } from "./ReferenceDock";
 import { useReferenceActions } from "./useReferenceActions";
@@ -18,20 +19,23 @@ export function ReferenceModal({
   const actions = useReferenceActions();
   return (
     <>
-      <Modal
-        title={t`Reference`}
-        labelledBy="ref-title"
-        className="ref-modal"
-        closeId="ref-modal-close"
-        onCancel={onClose}
-      >
-        <div className="ref-modal-head">
-          <span className="meta">{t`Reference`}</span>
-        </div>
-        <div className="ref-scroll ref-modal-body lb-dock" id="ref-modal-body">
-          <ReferenceBody qualifiedRef={qualifiedRef} actions={actions} />
-        </div>
-      </Modal>
+      {createPortal(
+        <Modal
+          title={t`Reference`}
+          labelledBy="ref-title"
+          className="ref-modal"
+          closeId="ref-modal-close"
+          onCancel={onClose}
+        >
+          <div className="ref-modal-head">
+            <span className="meta">{t`Reference`}</span>
+          </div>
+          <div className="ref-scroll ref-modal-body lb-dock" id="ref-modal-body">
+            <ReferenceBody qualifiedRef={qualifiedRef} actions={actions} />
+          </div>
+        </Modal>,
+        document.body,
+      )}
       {actions.dialogs}
     </>
   );

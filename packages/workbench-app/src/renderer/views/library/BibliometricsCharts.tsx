@@ -110,7 +110,7 @@ function MostCited({
           ))}
           {shown.length === 0 && (
             <tr>
-              <td colSpan={2}>{t`No counts in this selection.`}</td>
+              <td colSpan={2} style={{ textAlign: "start" }}>{t`No counts in this selection.`}</td>
             </tr>
           )}
         </tbody>

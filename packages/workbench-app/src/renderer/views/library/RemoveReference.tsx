@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
+import { createPortal } from "react-dom";
 import { messageOf, refusalOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
@@ -55,7 +56,7 @@ export function ConfirmRemove({
       setBusy(false);
     }
   };
-  return (
+  return createPortal(
     <Modal
       title={copy.heading}
       alert
@@ -102,7 +103,8 @@ export function ConfirmRemove({
           {copy.confirm}
         </button>
       </div>
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }
 

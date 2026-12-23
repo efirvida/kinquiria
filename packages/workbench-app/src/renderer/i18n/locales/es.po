@@ -2248,7 +2248,7 @@ msgstr "No se recuperó."
 #: src/renderer/views/library/LibraryFilters.tsx
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Not searchable yet"
-msgstr "Aún no se puede buscar en él"
+msgstr "No buscable aún"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Not started"

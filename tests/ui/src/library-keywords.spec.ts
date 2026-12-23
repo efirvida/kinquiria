@@ -21,7 +21,7 @@ test("Keywords use the selected library scope and open their detail in the dock"
   await expect(vocabulary.getByRole("link", { name: "Vocabulary map", exact: true })).toHaveAttribute("href", "#/library/vocabulary-map");
 
   const tree = side.getByRole("tree", { name: "Libraries and collections", exact: true });
-  const allLibraries = tree.getByRole("treeitem", { name: /All libraries in the path/ });
+  const allLibraries = tree.getByRole("treeitem", { name: /^All libraries/ });
   // Keywords does not mark a scope: a library row opens References with that scope.
   await expect(allLibraries).toHaveAttribute("aria-selected", "false");
   const table = main.getByRole("table", { name: "Keywords in All libraries in the path", exact: true });

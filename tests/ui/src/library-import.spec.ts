@@ -1,11 +1,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { startServer } from "./server.ts";
-import { guardNetwork } from "./network.ts";
 import { type LibraryApp, openApp, test, token, watch } from "./library-app.ts";
 
-const NEEDS_DESKTOP = "Importing a .bib file is not yet available here: it needs the desktop app";
+const NEEDS_DESKTOP = "Choosing a file needs the desktop app";
 
 /**
  * The desktop preload's bridge (packages/workbench-app/src/renderer/transport.ts): the same `request`
@@ -50,56 +48,28 @@ async function desktop(page: Page, app: LibraryApp, picked: string | null) {
   );
 }
 
-const menuItem = (page: Page) => page.getByRole("menuitem", { name: "Import a .bib file…", exact: true });
+async function importBib(page: Page) {
+  await page.getByRole("button", { name: "Add to the library", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Import a .bib file…", exact: true }).click();
+}
 
-test("in the browser the .bib item is live, and a click refuses in words, never by method name", async ({ page, app }, info) => {
+test("in the browser the .bib item is live, and a click refuses in words, never by method name", async ({ page, app }) => {
   const seen = await watch(page, app.origin);
   const rpcMethods: string[] = [];
   page.on("request", (request) => {
     if (request.url().endsWith("/rpc")) rpcMethods.push(request.postDataJSON().method);
   });
   await openApp(page, app, "#/library");
-  await page.getByRole("button", { name: "Add to the library", exact: true }).click();
-  const item = menuItem(page);
-  await expect(item).toBeEnabled();
-  await page.screenshot({ path: info.outputPath("app-bib-menu.png") });
-  await item.click();
+  await importBib(page);
   const refusal = page.getByRole("alert").filter({ hasText: NEEDS_DESKTOP });
   await expect(refusal).toHaveText(NEEDS_DESKTOP);
   await expect(page.locator("body")).not.toContainText("unknown method");
-  await page.screenshot({ path: info.outputPath("app-bib-refusal.png") });
   expect(rpcMethods).not.toContain("dialog.chooseFile");
   expect(rpcMethods).not.toContain("library.importFile");
   expect(seen.forbidden).toEqual([]);
 });
 
-test("the .bib menu as the mockup draws it, beside the app", async ({ page, app, browser }, info) => {
-  const server = await startServer();
-  const context = await browser.newContext({
-    colorScheme: info.project.name === "dark" ? "dark" : "light",
-    viewport: { width: 1440, height: 900 },
-  });
-  try {
-    await guardNetwork(context, server.origin, []);
-    const mockup = await context.newPage();
-    await mockup.goto(`${server.origin}/mockups/library.html?theme=${info.project.name}`);
-    await mockup.evaluate(() => document.fonts.ready);
-    await mockup.getByRole("button", { name: "Add to the library", exact: true }).click();
-    await mockup.screenshot({ path: info.outputPath("mockup-bib-menu.png") });
-    await openApp(page, app, "#/library");
-    await page.getByRole("button", { name: "Add to the library", exact: true }).click();
-    await expect(menuItem(page)).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: info.outputPath("app-bib-menu-side.png") });
-    const items = (scope: Page) => scope.getByRole("menu", { name: "Add to the library", exact: true }).getByRole("menuitem").allTextContents();
-    expect(await items(page)).toEqual(await items(mockup));
-  } finally {
-    await context.close();
-    await server.close();
-  }
-});
-
-test("with the desktop chooser, a .bib import ends with its report in the folder import's words", async ({ page, app }, info) => {
+test("with the desktop chooser, a .bib import ends with its report in Documents to review", async ({ page, app }) => {
   const seen = await watch(page, app.origin);
   const folder = join(app.fixture.projectDir, "refs");
   await mkdir(folder, { recursive: true });
@@ -115,18 +85,17 @@ test("with the desktop chooser, a .bib import ends with its report in the folder
   const before = (await app.call("library.sources", { libraryId: "thesis" })) as { total: number };
   await desktop(page, app, file);
   await openApp(page, app, "#/library");
-  await page.getByRole("button", { name: "Add to the library", exact: true }).click();
-  await expect(menuItem(page)).not.toHaveAttribute("aria-disabled", "true");
-  await menuItem(page).click();
-  const report = page.getByRole("status").filter({ hasText: "desktop.bib:" });
-  await expect(report).toHaveText("desktop.bib: 2 entries, 1 identified, 0 already in Documents to review, 0 nothing read.");
-  await page.screenshot({ path: info.outputPath("app-bib-report.png") });
+  await importBib(page);
+  // The report is on the page where the entries wait.
+  await expect(page).toHaveURL(/#\/library\/imports$/);
+  const report = page.locator("#imported");
+  await expect(report).toContainText("desktop.bib: 2 entries added to this list.");
+  await expect(page.getByRole("grid", { name: "Documents waiting for a library" }).getByRole("row", { name: /Without an identifier/ })).toBeVisible();
   // S14: a .bib file adds nothing to a library; its entries wait in Documents to review.
   expect(((await app.call("library.sources", { libraryId: "thesis" })) as { total: number }).total).toBe(before.total);
-  await menuItem(page).click();
-  await expect(page.getByRole("status").filter({ hasText: "desktop.bib:" })).toHaveText(
-    "desktop.bib: 2 entries, 1 identified, 2 already in Documents to review, 0 nothing read.",
-  );
-  expect(((await app.call("library.sources", { libraryId: "thesis" })) as { total: number }).total).toBe(before.total);
+  await importBib(page);
+  await expect(report).toContainText("0 entries added to this list. 2 were already here.");
+  await report.getByRole("button", { name: "Dismiss" }).click();
+  await expect(report).toHaveCount(0);
   expect(seen.forbidden).toEqual([]);
 });

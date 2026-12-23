@@ -228,7 +228,8 @@ function State({ detail, actions }: { detail: Detail; actions: DetailActions }) 
           <b>
             <Trans>Not enriched.</Trans>
           </b>{" "}
-          {enrichment.reason ?? t`Only what the file says is known: no source had answered yet.`}
+          {enrichment.reason?.replace(/^./, (first) => first.toUpperCase()) ??
+            t`Only what the file says is known: no source had answered yet.`}
         </span>
       </p>
       {!actions.readOnly(detail.qualifiedRef) && (

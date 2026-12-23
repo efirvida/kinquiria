@@ -21,7 +21,7 @@ import { driveReferencesState, type FilesManuscriptState, type GrammarParityStat
 import { type BuildParityState, driveBuildState, release } from "./manuscript-build-fake.ts";
 import { fakeLatexmk } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
-import { ENRICHMENT_STATES, type EnrichmentState, enrichFirstReference, startEnrichmentApp } from "./enrichment-parity.ts";
+import { LIBRARY_SCREENS, libraryState, openLibraryPage, seedReference, startWithSources } from "./library-parity.ts";
 import { DISCOVER_STATES, type DiscoverState, driveDiscoverParity, seedDiscover, startDiscoverParityApp } from "./discover-parity.ts";
 import { startServer } from "./server.ts";
 import { type InboxDraft, recordInboxDocuments } from "../../../packages/library/dist/index.js";
@@ -51,14 +51,9 @@ function allMockupSymbols(): Record<string, string> {
 
 /** The only screen map. not-built entries are reported, never silently skipped tests. */
 const screens = [
-  // library-enrichment.html (an agent draft, ADR-0010 amendment of 2026-12-10, units G2 and A10) is library.html with what enrichment adds: the toolbar button and its dialog, and the reference's Enrichment block. It supersedes library.html here, as files-csv-sheet.html supersedes files-csv-edit.html.
-  { screen: "library", mockup: "library-enrichment.html", route: "#/library" },
-  ...ENRICHMENT_STATES.map((state) => ({ screen: `library enrichment ${state}`, mockup: "library-enrichment.html", route: "#/library", mockupHash: `#${state}` })),
+  // The five Library pages of the simplified mockups (ADR-0075), each at rest and in the states the application reaches.
+  ...LIBRARY_SCREENS,
   { screen: "keywords", mockup: "keywords.html", route: "#/library/keywords" },
-  { screen: "bibliometrics", mockup: "library-bibliometrics.html", route: "#/library/bibliometrics" },
-  { screen: "library manager", mockup: "library-manager.html", route: "#/library/manage" },
-  { screen: "folder import", mockup: "folder-import.html", route: "#/library/import" },
-  { screen: "imports inbox", mockup: "imports-inbox.html", route: "#/library/imports" },
   { screen: "files", mockup: "files.html", route: "#/files" },
   // A text file open in the editor (files-text.html): its three states, the conflict card, a dirty edit, and a file above the edit limit.
   // A name being typed in the tree (files-new.html, drafted by the agent: ADR-0060 note): New file, New folder, and an existing name refused.
@@ -163,7 +158,7 @@ const screens = [
   // The Keywords screen while the project still holds its own vocabulary (ADR-0038 decision 6).
   { screen: "vocabulary migration", mockup: "vocabulary-migration.html", route: "#/library/keywords" },
   { screen: "reader", mockup: "reader.html", route: "#/reader?path=papers%2Fokonkwo-2019.pdf" },
-  ...["library-chart", "ledger", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
+  ...["ledger", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
 ];
 const output = join(root, "tests/ui/test-results");
 /** files.html draws "5 changed" (3 modified, 2 new) and the legend with them: a git project with that many changes. */
@@ -202,7 +197,7 @@ const extraApps: { close(): Promise<void>; release?(): void }[] = [];
 test.afterEach(async () => { for (const app of extraApps.splice(0)) { app.release?.(); await app.close(); } });
 
 /** The Library pages whose mockups draw the side panel's "Documents to review" row with its waiting chip (14). */
-const INBOX_PANEL = ["imports inbox", "library", "bibliometrics", "library manager", "folder import", "discover", "keyword-review", "keywords", "taxonomy", "vocabulary-map", "vocabulary migration", "reader"];
+const INBOX_PANEL = ["discover", "keyword-review", "keywords", "taxonomy", "vocabulary-map", "vocabulary migration", "reader"];
 
 /** The fourteen documents imports-inbox.html draws, in its order, recorded the way the server records an import. */
 async function seedInboxParity(app: { fixture: { projectDir: string } }): Promise<void> {
@@ -236,13 +231,6 @@ async function seedInboxParity(app: { fixture: { projectDir: string } }): Promis
   });
 }
 
-/** A person opens a reference from the table; the dock then shows it, whichever Library view they go to next. */
-async function openReference(page: Page): Promise<void> {
-  await page.getByRole("tab", { name: "References", exact: true }).click();
-  await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
-  await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2 })).toBeVisible();
-}
-
 test("Literature parity seed matches the manager path and import preview", async ({ app }) => {
   await seedLiteratureParity(app, { includeImport: true });
   const libraries = await app.call("library.libraries", {}) as {
@@ -256,7 +244,7 @@ test("Literature parity seed matches the manager path and import preview", async
   const preview = await app.call("import.folder.preview", { folder: "papers", libraryId: "thesis" }) as {
     pdfs: number; nonPdf: number; alreadyKnown: number;
   };
-  expect(preview).toEqual({ pdfs: 52, nonPdf: 4, alreadyKnown: 2 });
+  expect(preview).toMatchObject({ pdfs: 52, nonPdf: 4, alreadyKnown: 2, online: false });
 });
 
 // Reuse the existing offline scripted driver so Agent is compared as an open
@@ -272,14 +260,10 @@ for (const pair of screens) {
     let readerRoute: string | undefined;
     // The discover states of a search in progress need providers that answer when the test says: their own app, with the discover.html project's data.
     const discoverState = pair.screen in DISCOVER_STATES ? (pair.screen as DiscoverState) : undefined;
-    const enrichmentState = pair.screen.startsWith("library enrichment ") ? (pair.screen.slice("library enrichment ".length) as EnrichmentState) : undefined;
-    const app = enrichmentState !== undefined ? await startEnrichmentApp(enrichmentState) : discoverState === undefined ? shared : await startDiscoverParityApp();
-    if (enrichmentState !== undefined) {
-      extraApps.push(app as { close(): Promise<void>; release(): void });
-      await seedPanelCounts(app);
-      await seedInboxParity(app);
-      await enrichFirstReference(app, enrichmentState);
-    }
+    const library = libraryState(pair.screen);
+    const sources = library?.sources;
+    const app = sources !== undefined ? await startWithSources(sources) : discoverState === undefined ? shared : await startDiscoverParityApp();
+    if (sources !== undefined) extraApps.push({ close: () => app.close(), release: () => {} });
     if (discoverState !== undefined) {
       extraApps.push(app as { close(): Promise<void>; release(): void });
       seedDiscover(app, undefined, true);
@@ -348,7 +332,7 @@ for (const pair of screens) {
       await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
     }
     // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
-    if (INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
+    if (library !== undefined || INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
     if (pair.screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, pair.screen.endsWith("large") ? "large" : pair.screen.endsWith("classics") ? "classics" : "default");
     if (pair.screen.startsWith("Settings latex")) await seedLatexParity(app, pair.screen === "Settings latex" || pair.screen.startsWith("Settings latex grammar") ? "found" : pair.screen === "Settings latex managed" ? "managed" : "none");
@@ -378,11 +362,12 @@ for (const pair of screens) {
       expect(attached.accepted).toBe(true);
       readerRoute = `#/reader?ref=${encodeURIComponent(row.qualifiedRef)}`;
     }
-    if (["library manager", "folder import"].includes(pair.screen)) {
-      await seedLiteratureParity(app, { includeImport: pair.screen === "folder import" });
+    if (library?.page === "library manager" || library?.page === "folder import") {
+      await seedLiteratureParity(app, { includeImport: library.page === "folder import" });
     }
+    if (library?.page === "library") await seedReference(app);
     // Every Library mockup draws the same side panel, with a count on Review queue and on Taxonomy.
-    if (["library", "bibliometrics", "library manager", "folder import", "discover", "imports inbox", "reader"].includes(pair.screen)) await seedPanelCounts(app);
+    if (library !== undefined || ["discover", "reader"].includes(pair.screen)) await seedPanelCounts(app);
     const result: Result = { screen: pair.screen, theme: info.project.name, status: "error", missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] };
     const server = await startServer();
     const context = await browser.newContext({ colorScheme: info.project.name === "dark" ? "dark" : "light", viewport: { width: 1440, height: Number(process.env.PARITY_HEIGHT ?? 900) }, reducedMotion: "reduce", serviceWorkers: "block" });
@@ -407,6 +392,8 @@ for (const pair of screens) {
       if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: 1440, height: Number(process.env.PARITY_HEIGHT) });
       if (pair.screen === "agent-dock-grounded") await startGroundedFromTheDock(page);
       if (filesClose === "save-failed") await stubFullDisk(page);
+      // The mark and the project of the title bar are links in the desktop application.
+      if (library !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       if (filesClose === "many") await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       await openApp(page, app, readerRoute ?? pair.route);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
@@ -431,47 +418,9 @@ for (const pair of screens) {
         // The mockup's dock describes Variable-amplitude loading: a person selects it.
         await themes.getByRole("row", { name: /^Variable-amplitude loading/ }).click();
         await expect(page.getByRole("list", { name: "Articles in this theme" }).getByRole("listitem")).toHaveCount(5);
-      } else if (pair.screen === "imports inbox") {
-        await expect(page.getByRole("table", { name: "Documents waiting for a library", exact: true })).toBeVisible();
-        await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2 })).toBeVisible();
-      } else if (pair.screen === "library" || enrichmentState !== undefined) {
-        const grid = page.getByRole("grid", { name: /^References in/ });
-        // ADR-0013 defaults References to the ordered project-path aggregate (12 + 6 sources).
-        await expect(grid.getByRole("row")).toHaveCount(19);
-        // A mockup state with its dialog open covers the page behind it: only the others can be clicked through.
-        if (enrichmentState !== "enrich-library-failed") {
-          const mockupTree = mockup.getByRole("tree", { name: "Libraries and collections" });
-          const mockupAll = mockupTree.getByRole("treeitem", { name: /All libraries in the path/ });
-          await expect(mockupAll).toHaveAttribute("aria-selected", "true");
-          await mockupTree.getByRole("treeitem", { name: /Lab shared/ }).click();
-          await expect(mockup.getByRole("grid", { name: "References in Lab shared" }).getByRole("row")).toHaveCount(6);
-          await expect(mockup.getByRole("searchbox", { name: "Filter this library" })).toBeVisible();
-          await mockupAll.click();
-          await expect(mockup.getByRole("grid", { name: "References in All libraries in the path" }).getByRole("row")).toHaveCount(9);
-        }
-        await openReference(page);
-        // The request is refused for want of a network grant, and the block says so; the dialog's pass fails and says why.
-        if (enrichmentState === "offline") {
-          await page.getByRole("button", { name: "Enrich this reference", exact: true }).click();
-          await expect(page.getByRole("region", { name: "Enrichment" }).getByRole("alert")).toBeVisible();
-        }
-        if (enrichmentState === "enrich-library-failed") {
-          await page.getByRole("button", { name: "Enrich references…", exact: true }).click();
-          await expect(page.getByRole("dialog", { name: /^Enrich references in / }).getByRole("alert")).toContainText("cannot reach the network");
-        }
-      } else if (pair.screen === "bibliometrics") {
-        await openReference(page);
-        await page.getByRole("tab", { name: "Bibliometrics", exact: true }).click();
-        await expect(page.locator("#scope-note")).toContainText("selected works");
-        await expect(page.locator("#network-note")).toContainText("Provider completeness unknown");
-      } else if (pair.screen === "folder import") {
-        await page.getByRole("textbox", { name: "Folder", exact: true }).fill("papers");
-        await page.getByRole("button", { name: "Start import", exact: true }).click();
-        const review = page.getByRole("table", { name: "One row per file" });
-        await expect(review).toBeVisible({ timeout: 60_000 });
-        // The mockup's dock shows an imported reference: a person opens one from the review.
-        await review.getByRole("link", { name: /^\S+:S-\d+$/ }).first().click();
-        await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2 })).toBeVisible();
+      } else if (library !== undefined) {
+        await openLibraryPage(page, library.page);
+        await library.state?.drive(page, app);
       } else if (pair.screen === "files") {
         await openFilesParity(page);
         // files.html draws the table sorted by cycles, ascending.
@@ -670,15 +619,6 @@ for (const pair of screens) {
         if (pair.screen === "Settings appearance classics") await expect(page.locator("#reset-note")).toContainText("Dracula");
         if (pair.screen === "Settings sources")
           await page.getByRole("row", { name: /Scopus/ }).getByRole("button", { name: "Set key…" }).click();
-      } else if (pair.screen === "library manager") {
-        await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
-        await openReference(page);
-        await page.getByRole("tab", { name: "Libraries", exact: true }).click();
-        await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
-        // The mockup shows the path being edited: the list of libraries to add open, and an edit waiting to be saved.
-        await page.getByRole("button", { name: "Add a library to the path", exact: true }).click();
-        await page.getByRole("combobox", { name: "Share personal-notes" }).selectOption("group");
-        await expect(page.getByRole("button", { name: "Save path", exact: true })).toBeEnabled();
       } else if (pair.screen === "discover") {
         await expect(page.getByRole("tab", { name: /Ask the agent/ })).toBeVisible();
       } else if (discoverState !== undefined) {
@@ -711,16 +651,16 @@ for (const pair of screens) {
       // The close question's states share the host chrome of files-text.html#edit (same tree, tabs and status bar): they take that screen's allowances, none of their own.
       // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
       // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files tree ") ? "files new" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : enrichmentState !== undefined ? "library" : pair.screen;
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files tree ") ? "files new" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : (library?.page ?? pair.screen);
       // The close question's own entries (the dock-rail ordering, ADR-0062) sit beside the host chrome's, which it takes from files text edit.
-      const entries = pair.screen.startsWith("files close unsaved ") ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
+      const entries = pair.screen.startsWith("files close unsaved ") || library?.state !== undefined ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;
       result.extra = checked.remaining.filter((d) => d.kind === "extra").length;
       result.status = result.missing + result.extra ? "drift" : "match";
       await info.attach("parity-inventory", { body: JSON.stringify({ mock: mock.items, app: actual.items, differences, honestUnavailable: result.honestUnavailable, stale: checked.stale }, null, 2), contentType: "application/json" });
-      expect.soft(allowanceScreen === pair.screen ? checked.stale : [], "stale parity allowances").toEqual([]);
+      expect.soft(allowanceScreen === pair.screen ? checked.stale : allowlist.filter((entry) => library !== undefined && entry.screen === pair.screen && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)), "stale parity allowances").toEqual([]);
       expect.soft(blocked, "mockup remote requests").toEqual([]);
       expect.soft(seen.forbidden, "app remote requests").toEqual([]);
       expect(checked.remaining.map((d) => `${d.kind}: ${d.item}`), `Structural drift: ${pair.screen} (${info.project.name})`).toEqual([]);

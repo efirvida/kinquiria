@@ -33,7 +33,7 @@ export function ReferenceBody({
   if (detail.error !== undefined)
     // An excluded or deleted reference is not in the library any more: say so, and leave the notice with its Undo.
     return (
-      <>
+      <div className="ref-sec">
         {notice}
         {/^unknown source:/i.test(detail.error) ? (
           <p className="muted">
@@ -42,7 +42,7 @@ export function ReferenceBody({
         ) : (
           <ActNotice tone="error">{detail.error}</ActNotice>
         )}
-      </>
+      </div>
     );
   // The answer to the previous selection stays until the new one arrives, so the dock does not blink.
   if (detail.data === undefined) return null;

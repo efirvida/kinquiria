@@ -46,32 +46,27 @@ test("every request the Library view makes honours the protocol, and none names 
   await grid.getByRole("row").nth(1).click();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("heading", { level: 2 })).toBeVisible();
-  await page.getByRole("searchbox", { name: "Filter all libraries in the path" }).fill("mesh");
-  await page
-    .getByRole("complementary", { name: "Library side panel" })
-    .getByRole("treeitem", { name: /Lab shared/ })
-    .click();
+  await page.getByRole("searchbox", { name: "Search your references" }).fill("mesh");
+  await page.getByRole("complementary", { name: "Library side panel" }).getByRole("treeitem", { name: /Lab shared/ }).click();
 
-  await page.getByRole("tab", { name: "Libraries" }).click();
-  await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
-  const path = page.getByRole("list", { name: "This project reads, in order" });
-  await path.getByRole("button", { name: "Move Lab shared up" }).click();
-  await page.getByRole("button", { name: "Save path" }).click();
-  await expect(page.getByText("Path saved")).toBeVisible();
-  await page.getByRole("button", { name: "Rename Thesis…" }).click();
-  await page.getByRole("textbox", { name: "New name" }).fill("Thesis library");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Rename", exact: true }).click();
-  await expect(page.getByRole("alertdialog")).toBeHidden();
+  await openApp(page, app, "#/library/manage");
+  const thesis = page.getByRole("listbox", { name: "Libraries, in order" }).getByRole("option", { name: /Thesis/ });
+  await thesis.focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect(page.getByRole("listbox", { name: "Libraries, in order" }).getByRole("option").first()).toContainText("Lab shared");
+  await thesis.click({ button: "right" });
+  await page.getByRole("menuitem", { name: /^Rename…/ }).click();
+  const rename = page.getByRole("dialog").or(page.getByRole("alertdialog"));
+  await rename.getByRole("textbox").fill("Thesis library");
+  await rename.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(rename).toBeHidden();
 
-  await page.getByRole("tab", { name: "Import" }).click();
-  await page.getByRole("textbox", { name: "Folder" }).fill("papers");
-  await expect(page.getByTestId("precount")).toContainText("6");
-  // T42: the DOI switch is drawn unavailable (no network grant), so the view never asks for an online lookup.
-  await expect(page.getByRole("switch", { name: "Look up DOIs online" })).toHaveAttribute("aria-disabled", "true");
+  await openApp(page, app, "#/library/import");
+  await page.getByRole("textbox", { name: "Folder", exact: true }).fill("papers");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/^6 PDFs found/)).toBeVisible();
   await page.getByRole("button", { name: "Start import" }).click();
-  await expect(page.getByRole("table", { name: "One row per file" })).toBeVisible({
-    timeout: 60_000,
-  });
+  await expect(page.getByRole("grid", { name: "One row per file" })).toBeVisible({ timeout: 60_000 });
   await Promise.all(pending);
 
   const methods = new Set(exchanges.map((e) => e.method));

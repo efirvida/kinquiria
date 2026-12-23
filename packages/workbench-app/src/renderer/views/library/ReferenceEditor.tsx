@@ -1,6 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { messageOf, refusalOf, useBridge, useRequest } from "../../bridge/bridge";
 import { goReference, HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
@@ -278,7 +279,7 @@ function EditorFrame({
     </form>
   );
   if (!inline)
-    return (
+    return createPortal(
       <Modal
         title={name}
         className={`edit-ref${accepted ? " is-accepted" : ""}`}
@@ -286,7 +287,8 @@ function EditorFrame({
         onCancel={onCancel}
       >
         {form}
-      </Modal>
+      </Modal>,
+      document.body,
     );
   return (
     <>

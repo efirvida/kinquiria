@@ -770,111 +770,6 @@
     "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
   },
   {
-    "screen": "imports inbox",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-cpu\"]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared status bar always draws the Notebook kernel and the Environment items (honestly unavailable: no kernel or environment method yet); Workbench layout lists kernel and environment state in the status bar. The mockup page omits them."
-  },
-  {
-    "screen": "imports inbox",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-box\"]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared status bar always draws the Notebook kernel and the Environment items (honestly unavailable: no kernel or environment method yet); Workbench layout lists kernel and environment state in the status bar. The mockup page omits them."
-  },
-  {
-    "screen": "bibliometrics",
-    "item": "combobox \"Provider As of #-#-# · fixture date\" in main \"Library\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0031-bibliometrics-live-data.md#decision",
-    "reason": "Year expansion link and provider date: ADR-0031 replaces the link to the static illustration with an in-place button, and the fixture date with the date of the stored provider snapshots (or No dated snapshots)."
-  },
-  {
-    "screen": "bibliometrics",
-    "item": "combobox \"Provider No dated snapshots\" in main \"Library\" {\"disabled\":true,\"expanded\":false} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0031-bibliometrics-live-data.md#decision",
-    "reason": "Year expansion link and provider date: ADR-0031 replaces the link to the static illustration with an in-place button, and the fixture date with the date of the stored provider snapshots (or No dated snapshots)."
-  },
-  {
-    "screen": "bibliometrics",
-    "item": "button \"Show all\" in main \"Library\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision-1",
-    "reason": "A Show all button is drawn under a ranking only when it holds more than ten rows; the parity project holds fewer works (ADR-0055 decision 1), and the order of the page around it differs with it."
-  },
-  {
-    "screen": "folder import",
-    "item": "button \"Cancel\" in main \"Import\" > region \"Progress\" {} icons=[\"i-x\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision-2",
-    "reason": "Resume and Cancel of a running import are drawn only while the task runs; the gate runs the finished import, which draws the disabled pair (ADR-0055 decision 2, owner L85). The order of the stage differs with it."
-  },
-  {
-    "screen": "folder import",
-    "item": "button \"Resume\" in main \"Import\" > region \"Progress\" {\"disabled\":true} icons=[\"i-refresh\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision-2",
-    "reason": "Resume and Cancel of a running import are drawn only while the task runs; the gate runs the finished import, which draws the disabled pair (ADR-0055 decision 2, owner L85). The order of the stage differs with it."
-  },
-  {
-    "screen": "folder import",
-    "item": "ordering in main \"Import\" > region \"Progress\": [\"heading \\\"Progress\\\" in main \\\"Import\\\" > region \\\"Progress\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"Resume\\\" in main \\\"Import\\\" > region \\\"Progress\\\" {\\\"disabled\\\":true} icons=[\\\"i-refresh\\\"]\",\"button \\\"Resume\\\" in main \\\"Import\\\" > region \\\"Progress\\\" {\\\"disabled\\\":true} icons=[\\\"i-refresh\\\"]\",\"button \\\"Cancel\\\" in main \\\"Import\\\" > region \\\"Progress\\\" {\\\"disabled\\\":true} icons=[\\\"i-x\\\"]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision-2",
-    "reason": "Resume and Cancel of a running import are drawn only while the task runs; the gate runs the finished import, which draws the disabled pair (ADR-0055 decision 2, owner L85). The order of the stage differs with it."
-  },
-  {
-    "screen": "folder import",
-    "item": "ordering in main \"Import\" > region \"Progress\": [\"heading \\\"Progress\\\" in main \\\"Import\\\" > region \\\"Progress\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"Resume\\\" in main \\\"Import\\\" > region \\\"Progress\\\" {\\\"disabled\\\":true} icons=[\\\"i-refresh\\\"]\",\"button \\\"Cancel\\\" in main \\\"Import\\\" > region \\\"Progress\\\" {\\\"disabled\\\":true} icons=[\\\"i-x\\\"]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision-2",
-    "reason": "Resume and Cancel of a running import are drawn only while the task runs; the gate runs the finished import, which draws the disabled pair (ADR-0055 decision 2, owner L85). The order of the stage differs with it."
-  },
-  {
-    "screen": "folder import",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-cpu\"]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared status bar always draws the Notebook kernel and the Environment items (honestly unavailable: no kernel or environment method yet); Workbench layout lists kernel and environment state in the status bar. The mockup page omits them."
-  },
-  {
-    "screen": "library manager",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-cpu\"]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared status bar always draws the Notebook kernel and the Environment items (honestly unavailable: no kernel or environment method yet); Workbench layout lists kernel and environment state in the status bar. The mockup page omits them."
-  },
-  {
-    "screen": "folder import",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-box\"]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared status bar always draws the Notebook kernel and the Environment items (honestly unavailable: no kernel or environment method yet); Workbench layout lists kernel and environment state in the status bar. The mockup page omits them."
-  },
-  {
-    "screen": "library manager",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-box\"]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared status bar always draws the Notebook kernel and the Environment items (honestly unavailable: no kernel or environment method yet); Workbench layout lists kernel and environment state in the status bar. The mockup page omits them."
-  },
-  {
-    "screen": "bibliometrics",
-    "item": "ordering in main \"Library\": [\"tablist \\\"Library views\\\" in main \\\"Library\\\" {} icons=[]\",\"heading \\\"Bibliometrics\\\" in main \\\"Library\\\" {\\\"level\\\":1} icons=[]\",\"button \\\"Export selection · JSON\\\" in main \\\"Library\\\" {} icons=[\\\"i-download\\\"]\",\"combobox \\\"Collection\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"combobox \\\"Period\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"combobox \\\"Work kind\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"button \\\"Reset\\\" in main \\\"Library\\\" {} icons=[]\",\"heading \\\"Publications per year\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"link \\\"Expand year chart\\\" in main \\\"Library\\\" {} icons=[\\\"i-maximize\\\"]\",\"heading \\\"Sources & venues\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"button \\\"Show all\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"heading \\\"Keyword themes\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"link \\\"Manage keywords\\\" in main \\\"Library\\\" {} icons=[\\\"i-tag\\\"]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"button \\\"Show all\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"heading \\\"Most-cited works\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"table \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"columnheader \\\"Work\\\" in main \\\"Library\\\" {} icons=[]\",\"columnheader \\\"Citations\\\" in main \\\"Library\\\" {} icons=[]\",\"button \\\"Show all\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"heading \\\"How are snapshot counts distributed?\\\" in main \\\"Library\\\" {\\\"level\\\":4} icons=[]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"heading \\\"Document types\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"button \\\"Show all\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"heading \\\"Productive authors\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"button \\\"Show all\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"heading \\\"Institutions\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"button \\\"Show all\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"heading \\\"Countries\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Map\\\" in main \\\"Library\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[]\",\"button \\\"Ranking\\\" in main \\\"Library\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"region \\\"Connections Stored relationships, not inferred communities\\\" in main \\\"Library\\\" {} icons=[]\",\"region \\\"Available & missing data\\\" in main \\\"Library\\\" {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision-1",
-    "reason": "A Show all button is drawn under a ranking only when it holds more than ten rows; the parity project holds fewer works (ADR-0055 decision 1), and the order of the page around it differs with it."
-  },
-  {
-    "screen": "bibliometrics",
-    "item": "ordering in main \"Library\": [\"tablist \\\"Library views\\\" in main \\\"Library\\\" {} icons=[]\",\"heading \\\"Bibliometrics\\\" in main \\\"Library\\\" {\\\"level\\\":1} icons=[]\",\"button \\\"Export selection · JSON\\\" in main \\\"Library\\\" {} icons=[\\\"i-download\\\"]\",\"combobox \\\"Collection\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"combobox \\\"Period\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"combobox \\\"Work kind\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"button \\\"Reset\\\" in main \\\"Library\\\" {} icons=[]\",\"heading \\\"Publications per year\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"link \\\"Expand year chart\\\" in main \\\"Library\\\" {} icons=[\\\"i-maximize\\\"]\",\"heading \\\"Sources & venues\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"heading \\\"Keyword themes\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"link \\\"Manage keywords\\\" in main \\\"Library\\\" {} icons=[\\\"i-tag\\\"]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"heading \\\"Most-cited works\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"table \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"columnheader \\\"Work\\\" in main \\\"Library\\\" {} icons=[]\",\"columnheader \\\"Citations\\\" in main \\\"Library\\\" {} icons=[]\",\"heading \\\"How are snapshot counts distributed?\\\" in main \\\"Library\\\" {\\\"level\\\":4} icons=[]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"heading \\\"Document types\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"heading \\\"Productive authors\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"button \\\"Show all\\\" in main \\\"Library\\\" {\\\"expanded\\\":false} icons=[]\",\"heading \\\"Institutions\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"list \\\"\\\" in main \\\"Library\\\" {} icons=[]\",\"heading \\\"Countries\\\" in main \\\"Library\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Map\\\" in main \\\"Library\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[]\",\"button \\\"Ranking\\\" in main \\\"Library\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"region \\\"Connections Stored relationships, not inferred communities\\\" in main \\\"Library\\\" {} icons=[]\",\"region \\\"Available & missing data\\\" in main \\\"Library\\\" {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision-1",
-    "reason": "A Show all button is drawn under a ranking only when it holds more than ten rows; the parity project holds fewer works (ADR-0055 decision 1), and the order of the page around it differs with it."
-  },
-  {
     "screen": "Settings tools",
     "item": "textbox \"Stop an idle kernel after\" in main \"Settings\" > region \"Notebook kernel\" {\"disabled\":true} icons=[]",
     "kind": "missing",
@@ -3066,13 +2961,6 @@
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
-    "screen": "library manager",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "notebook-keys",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
@@ -3081,13 +2969,6 @@
   },
   {
     "screen": "files text",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "imports inbox",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -3122,21 +3003,7 @@
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
-    "screen": "library",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "reader",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "folder import",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -3186,13 +3053,6 @@
   },
   {
     "screen": "Settings models",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "bibliometrics",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -5432,24 +5292,248 @@
     "reason": "A draft is a staged file with no revisions, so it cannot carry the findings the mockup draws on draft C-019; the page draws them on an admitted claim (tests/ui/src/ledger.spec.ts)."
   },
   {
-    "screen": "bibliometrics",
-    "item": "button \"Enrich this reference\" in complementary \"Dock\" > region \"Enrichment\" {} icons=[\"i-refresh\"]",
+    "screen": "library",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "library manager",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "folder import",
+    "item": "button \"Choose folder…\" in main \"Import\" > region \"Folder to import\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no folder dialog. The desktop app draws this button (FolderField.tsx); in a browser the folder is typed."
+  },
+  {
+    "screen": "folder import",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "folder import",
+    "item": "textbox \"Folder\" in main \"Import\" > region \"Folder to import\" {} icons=[]",
     "kind": "extra",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#note-2026-12-23-enrichment-by-doi-is-built",
-    "reason": "The reference dock is the Library's own. Its Enrichment block (ADR-0010 decision 2) is drawn in library-enrichment.html; library-bibliometrics.html predates it."
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no folder dialog: the folder is typed there. The desktop app draws the button of the mockup (FolderField.tsx)."
+  },
+  {
+    "screen": "imports inbox",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
   },
   {
     "screen": "bibliometrics",
-    "item": "heading \"Enrichment\" in complementary \"Dock\" > region \"Enrichment\" {\"level\":3} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#note-2026-12-23-enrichment-by-doi-is-built",
-    "reason": "The reference dock is the Library's own. Its Enrichment block (ADR-0010 decision 2) is drawn in library-enrichment.html; library-bibliometrics.html predates it."
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
   },
   {
-    "screen": "bibliometrics",
-    "item": "region \"Enrichment\" in complementary \"Dock\" {} icons=[]",
+    "screen": "folder import result",
+    "item": "list \"Works that could be this file\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
+    "reason": "Not built: ADR-0010 finds a work by its identifier; no method gives candidates found by title, so the file is named by its DOI or its title."
+  },
+  {
+    "screen": "folder import result",
+    "item": "button \"Neither: keep it as a new work\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
+    "reason": "Not built: ADR-0010 finds a work by its identifier; no method gives candidates found by title, so the file is named by its DOI or its title."
+  },
+  {
+    "screen": "folder import result",
+    "item": "textbox \"DOI or title\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
     "kind": "extra",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#note-2026-12-23-enrichment-by-doi-is-built",
-    "reason": "The reference dock is the Library's own. Its Enrichment block (ADR-0010 decision 2) is drawn in library-enrichment.html; library-bibliometrics.html predates it."
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The mockup at rest has a file with candidates selected; the parity project has none, and the file selected is one nothing was found for, as the mockup draws it."
+  },
+  {
+    "screen": "folder import result",
+    "item": "button \"Find\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The mockup at rest has a file with candidates selected; the parity project has none, and the file selected is one nothing was found for, as the mockup draws it."
+  },
+  {
+    "screen": "imports inbox add ready",
+    "item": "radio \"Review #\" in page {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The libraries of the mockup; the parity project has others."
+  },
+  {
+    "screen": "imports inbox add ready",
+    "item": "radio \"Survey #\" in page {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The libraries of the mockup; the parity project has others."
+  },
+  {
+    "screen": "imports inbox add ready",
+    "item": "radio \"Archive # Read-only: nothing can be added to it.\" in page {\"disabled\":true,\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The libraries of the mockup; the parity project has others."
+  },
+  {
+    "screen": "library complete done",
+    "item": "link \"confirm them\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
+    "reason": "Not built: the link leads to matches found by title, and no method looks a DOI up by title."
+  },
+  {
+    "screen": "library complete done",
+    "item": "list \"\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The list of full texts the person opens is drawn when a site asks for a sign-in or a robot check. The sources of the parity project ask for none; library-complete.spec.ts reaches it."
+  },
+  {
+    "screen": "library complete",
+    "item": "checkbox \"Missing details # references lack an author, a venue or an abstract\" in page {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
+    "reason": "What a pass can complete is what no source has answered for (library.enrichments.preview); the server does not count the references that lack one field, so the line says what it counts."
+  },
+  {
+    "screen": "library complete",
+    "item": "checkbox \"DOIs # references have none\" in page {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
+    "reason": "Not built: ADR-0010 enriches by DOI; no method looks a DOI up by title."
+  },
+  {
+    "screen": "library complete",
+    "item": "checkbox \"Citation counts Read on #-#-#\" in page {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
+    "reason": "Not built: citation counts come with the details of a reference; no method asks only for them again."
+  },
+  {
+    "screen": "library complete",
+    "item": "checkbox \"Retractions # references were never checked\" in page {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0020-watching-the-literature-and-retractions.md#decision",
+    "reason": "Not built: no method checks the references of a library for retractions."
+  },
+  {
+    "screen": "library complete",
+    "item": "checkbox \"Missing details # references no source has answered for; # cannot be looked up\" in page {\"checked\":\"true\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
+    "reason": "What a pass can complete is what no source has answered for (library.enrichments.preview); the server does not count the references that lack one field, so the line says what it counts."
+  },
+  {
+    "screen": "library excluded",
+    "item": "button \"More for this reference\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library excluded",
+    "item": "region \"<reference title>\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library excluded",
+    "item": "heading \"<reference title>\" in complementary \"Dock\" > region \"<reference title>\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library excluded",
+    "item": "list \"Authors\" in complementary \"Dock\" > region \"<reference title>\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library excluded",
+    "item": "link \"Open PDF\" in complementary \"Dock\" > region \"<reference title>\" {} icons=[\"i-book-open\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library excluded",
+    "item": "button \"Ask the agent\" in complementary \"Dock\" > region \"<reference title>\" {} icons=[\"i-sparkle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library excluded",
+    "item": "region \"Abstract\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library excluded",
+    "item": "heading \"Abstract\" in complementary \"Dock\" > region \"Abstract\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library excluded",
+    "item": "button \"Show more\" in complementary \"Dock\" > region \"Abstract\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library manager add",
+    "item": "button \"Choose folder…\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no folder dialog. The desktop app draws this button (FolderField.tsx); in a browser the folder is typed."
+  },
+  {
+    "screen": "library manager add",
+    "item": "textbox \"Folder\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no folder dialog: the folder is typed there. The desktop app draws the button of the mockup (FolderField.tsx)."
+  },
+  {
+    "screen": "library manager new",
+    "item": "button \"Change…\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no folder dialog. The desktop app draws this button (FolderField.tsx); in a browser the folder is typed."
+  },
+  {
+    "screen": "library manager new",
+    "item": "textbox \"Folder\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no folder dialog: the folder is typed there. The desktop app draws the button of the mockup (FolderField.tsx)."
+  },
+  {
+    "screen": "library ref menu",
+    "item": "menuitem \"Merge with another…\" in menu \"This reference\" {} icons=[\"i-merge\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0005-canonical-bibliographic-ingestion.md#identity-and-admission",
+    "reason": "Not built: no method merges two references of a library; ADR-0005 resolves identity before a work is admitted."
   }
 ]

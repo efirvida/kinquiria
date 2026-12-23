@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 
@@ -25,7 +26,7 @@ export function LibraryDialog({
   onClose(): void;
   children: ReactNode;
 }) {
-  return (
+  return createPortal(
     <Modal
       title={title}
       id={id}
@@ -35,6 +36,7 @@ export function LibraryDialog({
     >
       <div className="lb-dialog-body">{children}</div>
       {actions !== undefined && <div className="dialog-actions">{actions}</div>}
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }

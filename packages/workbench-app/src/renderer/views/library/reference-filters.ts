@@ -100,7 +100,7 @@ export const COLUMNS: readonly {
   { id: "author", width: 134 },
   { id: "year", width: 56, r: true },
   { id: "venue", width: 150 },
-  { id: "text", width: 108 },
+  { id: "text", width: 136 },
   { id: "library", width: 96 },
   { id: "citedBy", width: 76, r: true },
   { id: "claims", width: 66, r: true },
