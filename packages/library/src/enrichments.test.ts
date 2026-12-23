@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import {
   admitImport,
+  applyEnrichment,
   enrichmentOf,
   ingestBibtex,
-  applyEnrichment,
   loadCatalogState,
   loadLibraryState,
   recordSourceEdit,

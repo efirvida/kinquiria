@@ -21,6 +21,12 @@ import {
 } from "@kinquiria/ledger";
 import type { LibraryState } from "./admission.js";
 import {
+  ENRICHMENT_DIRECTORY,
+  type EnrichmentRecord,
+  foldEnrichments,
+  validateEnrichmentRecord,
+} from "./enrichments.js";
+import {
   EXCLUSION_DIRECTORY,
   type ExclusionRecord,
   foldExclusions,
@@ -72,12 +78,6 @@ import {
   validateSourceRecord,
   validateSourceVersionRecord,
 } from "./records.js";
-import {
-  ENRICHMENT_DIRECTORY,
-  type EnrichmentRecord,
-  foldEnrichments,
-  validateEnrichmentRecord,
-} from "./enrichments.js";
 import {
   foldSourceEdits,
   orderedSourceEdits,
