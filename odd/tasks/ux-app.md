@@ -28,5 +28,5 @@ Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.
 
 ## Waiting for a decision
 
-- **ADR-0077 and ADR-0078 (Proposed, 2026-12-23)** change *Agent* (U6) and *Settings* (U8): no code sessions, six kinds of work. Do not draw or build the code group, the code settings or the reviewer lists before the owner decides.
+- **ADR-0077 to ADR-0080 (Proposed, 2026-12-23)** change *Agent* (U6) and *Settings* (U8): no code sessions, seven kinds of work. Do not draw or build the code group, the code settings or the reviewer lists before the owner decides.
 - **Defect, whatever is decided:** the model chosen in Settings for writing, checking claims, method review and comparing reviews never reaches the delegated work (`packages/harness/extensions/delegation.js` uses the conversation's model). It must be applied.

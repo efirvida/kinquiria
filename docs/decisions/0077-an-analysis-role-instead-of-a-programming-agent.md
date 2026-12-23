@@ -4,7 +4,7 @@
 **Status:** Proposed. The owner asked for it to be recorded now and analysed in detail when its turn comes (2026-12-23). Until it is accepted, the records below stand.
 **Implementation:** none.
 **Would supersede:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 7; [ADR-0013](0013-desktop-workbench.md) decision 17 (the code session) and the code part of decision 21; [ADR-0016](0016-ledger-and-code-harness.md) decision 4 and the review receipt of decision 1; [ADR-0026](0026-knowledge-access-for-code-agents.md) where it names gentle-pi; [ADR-0035](0035-agent-session-proposal-cards-not-built.md) for findings of a code session; [ADR-0059](0059-code-session-grounding-chip-says-not-reported.md)
-**Related:** [ADR-0045](0045-acp-driver-for-external-agents.md), [ADR-0073](0073-analysis-scripts-beside-notebooks.md), [ADR-0078](0078-six-roles-and-one-setting-for-each.md)
+**Related:** [ADR-0045](0045-acp-driver-for-external-agents.md), [ADR-0073](0073-analysis-scripts-beside-notebooks.md), [ADR-0078](0078-seven-roles-and-one-setting-for-each.md)
 
 ## Context
 

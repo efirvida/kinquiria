@@ -1,0 +1,44 @@
+# ADR-0080 — The writer learns a voice from the field, the journal and the person
+
+**Date:** 2026-12-23
+**Status:** Proposed. The owner asked for a writer that learns from the referenced articles and takes a tone suited to the journals of the subject (2026-12-23).
+**Implementation:** none.
+**Extends:** [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md) decision 4
+**Related:** [ADR-0023](0023-pre-submission-readiness.md) decision 1, [ADR-0025](0025-project-descriptor.md), [ADR-0078](0078-seven-roles-and-one-setting-for-each.md)
+
+## Context
+
+ADR-0022 gives the writer a short note for each kind of section, and takes phrases only from the person's accepted text and from open works in the library. It does not say how a voice is learned, nor adapt it to a journal.
+
+A study of everyday authors found that models come close to a style in structured texts such as news and email and fail with informal ones, with few examples ([2509.14543](https://arxiv.org/abs/2509.14543), abstract read). It did not test scientific writing.
+
+## Decision (proposed)
+
+1. **A project has a voice,** made from up to three sources, in this order when they differ: the person's own texts, the target journal, and the field's articles in the library.
+2. **It is learned from texts the person can see:** full texts already in the library. The page lists them, and a person can leave any out. With too few, it says so and uses the general note.
+3. **What can be counted is counted:** length of sentences and paragraphs, first person or passive, tense in each section, how citations enter the sentence, how strongly results are stated, order of the sections, usual terms. A model describes the rest in a few sentences.
+4. **The voice is a page the person can read and edit,** with a version. It is never a hidden instruction. A person can change it for one manuscript.
+5. **It is applied by section:** methods are not written like a discussion.
+6. **It imitates manner, never sentences.** A draft that repeats a run of words from a source, outside a quotation, is blocked and shown with that source.
+7. **It never changes what is claimed.** The limits of ADR-0022 hold: no new claim, citation or number, and a change in how strongly something is said is marked. A journal's taste for bold statements is not a reason to make one.
+8. **Rules are not voice.** Word limits and required sections come from the journal's requirements (ADR-0023).
+9. **It learns from corrections:** when a person often undoes the same kind of change, the application suggests a line for the voice, and the person accepts it.
+
+## Alternatives
+
+- **Train a model on the articles.** Costly, not possible with most providers, and more likely to repeat sentences.
+- **Put whole articles in every request.** It copies content along with manner, and costs more each time.
+- **A fixed list of tones.** Easy, and the same for every field.
+
+## Consequences
+
+**Positive:** drafts closer to what the journal prints and to how the person writes; the voice can be read and corrected.
+
+**Negative:** a field's bad habits are learned too. A library of one group gives that group's voice. Texts by several authors blur the person's own.
+
+## To settle in the detailed analysis
+
+1. How many articles are enough, measured: a blind comparison by people of drafts with and without the voice.
+2. How long a repeated run of words must be to block it.
+3. Whether texts under a closed licence may be used to learn a voice on this computer, and what of them may reach a provider.
+4. Two languages: a voice for each.
