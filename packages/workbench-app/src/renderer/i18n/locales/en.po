@@ -2888,6 +2888,7 @@ msgstr "Edit cell"
 msgid "Edit cells"
 msgstr "Edit cells"
 
+#: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/reader/ReaderReference.tsx
 msgid "Edit metadata"
