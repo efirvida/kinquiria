@@ -47,6 +47,7 @@ import { createKeywordProvenanceService } from "./keyword-provenance.js";
 import { createKeywordSelectionService } from "./keyword-selection.js";
 import { createKeywordVariantsService } from "./keyword-variants.js";
 import { createKeywordsService } from "./keywords.js";
+import { createLedgerService } from "./ledger-service.js";
 import { createLibraryScopes } from "./library-scope.js";
 import { createLibraryService } from "./library-service.js";
 import { createLtexChecker } from "./ltex-checker.js";
@@ -65,7 +66,6 @@ import {
 import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
-import { createLedgerService } from "./ledger-service.js";
 import { createNoteTagsService } from "./notes-tags.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";

@@ -1,3 +1,4 @@
+// biome-ignore-all lint/a11y/useSemanticElements: the mockup draws the promotion as a section with the group role, and the parity gate pins that markup
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { ClaimChip } from "../../ui/ClaimChip";
 import { Icon } from "../../ui/Icon";
@@ -106,7 +107,12 @@ function Promote({ claim }: { claim: ClaimDetail }) {
         </li>
       </ul>
       <div className="dialog-actions">
-        <button className="btn" type="button" {...unavailable("Cancel")} title={unavailableBecause(why)}>
+        <button
+          className="btn"
+          type="button"
+          {...unavailable("Cancel")}
+          title={unavailableBecause(why)}
+        >
           Cancel
         </button>
         <button
@@ -133,8 +139,16 @@ export function ClaimPanel({ id, onReview }: { id: string | undefined; onReview(
   const detail = claim.data;
   if (id === undefined || detail === undefined)
     return (
-      <div className="dock-body" role="tabpanel" aria-label="Claim">
-        <p className="empty">{claim.error ?? (id === undefined ? "No claim is selected." : "Loading…")}</p>
+      <div
+        className="dock-body"
+        role="tabpanel"
+        id="panel-dock-claim"
+        aria-labelledby="tab-dock-claim"
+        aria-label="Claim"
+      >
+        <p className="empty">
+          {claim.error ?? (id === undefined ? "No claim is selected." : "Loading…")}
+        </p>
       </div>
     );
   const open = detail.findingList.filter((finding) => finding.status === "open").length;
@@ -143,7 +157,13 @@ export function ClaimPanel({ id, onReview }: { id: string | undefined; onReview(
   const draft = detail.status === "draft";
   const drafted = draft && detail.drafter !== undefined;
   return (
-    <div className="dock-body" role="tabpanel" id="panel-dock-claim" aria-labelledby="tab-dock-claim" aria-label="Claim">
+    <div
+      className="dock-body"
+      role="tabpanel"
+      id="panel-dock-claim"
+      aria-labelledby="tab-dock-claim"
+      aria-label="Claim"
+    >
       <div className="dock-head">
         <ClaimChip id={detail.id} states={detail.states} />
         {draft && (
@@ -195,7 +215,10 @@ export function ClaimPanel({ id, onReview }: { id: string | undefined; onReview(
               {detail.findingList.length} · {open} open
             </span>
           </div>
-          <ol className="lg-life" aria-label="Finding lifecycle, open then addressed then confirmed">
+          <ol
+            className="lg-life"
+            aria-label="Finding lifecycle, open then addressed then confirmed"
+          >
             <li className="lg-step is-open">
               <Icon name="circle-dot" />
               Open <b className="tnum">{count("open")}</b>

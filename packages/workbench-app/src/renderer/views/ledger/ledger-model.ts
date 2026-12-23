@@ -1,5 +1,5 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
-import { type Dimension, DIMENSIONS, type Outcome } from "../../ui/ClaimChip";
+import { DIMENSIONS, type Dimension, type Outcome } from "../../ui/ClaimChip";
 
 export type Claims = Methods["ledger.claims"]["result"];
 export type ClaimRow = Claims["claims"][number];
@@ -92,7 +92,8 @@ export function sorted(rows: readonly ClaimRow[], by: SortId): ClaimRow[] {
 /** The distinct scopes of the claims with how many claims each has, most first. */
 export function scopes(rows: readonly ClaimRow[]): { scope: string; count: number }[] {
   const counts = new Map<string, number>();
-  for (const row of rows) if (row.scope !== undefined) counts.set(row.scope, (counts.get(row.scope) ?? 0) + 1);
+  for (const row of rows)
+    if (row.scope !== undefined) counts.set(row.scope, (counts.get(row.scope) ?? 0) + 1);
   return [...counts]
     .map(([scope, count]) => ({ scope, count }))
     .sort((a, b) => b.count - a.count || a.scope.localeCompare(b.scope));

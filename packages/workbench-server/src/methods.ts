@@ -20,11 +20,11 @@ import { FOLDER_IMPORT_METHODS, typedByPerson } from "./folder-import-methods.js
 import { GRAMMAR_METHODS } from "./grammar-methods.js";
 import { type NbOutput, type Notebook, validateNotebook, validateOutput } from "./ipynb.js";
 import { type Canvas, validateCanvas } from "./json-canvas.js";
-import { LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
 import { KEYWORD_INFERENCE_METHODS } from "./keyword-inference-methods.js";
 import { KEYWORD_PROVENANCE_METHODS } from "./keyword-provenance-methods.js";
 import { KEYWORD_SELECTION_METHODS } from "./keyword-selection-methods.js";
 import { KEYWORD_VARIANTS_METHODS } from "./keyword-variants-methods.js";
+import { LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
 import { LIBRARY_COPY_METHODS } from "./library-copy-methods.js";
 import { PROJECT_METHODS, projectSession } from "./methods/project.js";
 import {

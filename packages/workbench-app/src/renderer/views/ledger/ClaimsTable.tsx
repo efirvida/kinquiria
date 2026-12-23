@@ -64,13 +64,13 @@ export function ClaimsTable({
       <div className="table-scroll lg-table">
         <table className="table" aria-label="Claims">
           <colgroup>
+            <col style={{ width: 108 }} />
             <col />
-            <col />
-            <col />
-            <col />
-            <col />
-            <col />
-            <col />
+            <col style={{ width: 84 }} />
+            <col style={{ width: 66 }} />
+            <col style={{ width: 104 }} />
+            <col style={{ width: 32 }} />
+            <col style={{ width: 120 }} />
           </colgroup>
           <thead>
             <tr>

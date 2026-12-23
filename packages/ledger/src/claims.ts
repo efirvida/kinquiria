@@ -16,7 +16,7 @@ import {
   type CheckRecord,
   type EntityRef,
 } from "@kinquiria/core";
-import { FileLedger, sha256Hex } from "./engine.js";
+import { type AdmittedHistory, FileLedger, type IndexedEntity, sha256Hex } from "./engine.js";
 
 export type ClaimStatus = "promoted" | "draft";
 
@@ -124,10 +124,20 @@ function combine(outcomes: readonly CheckOutcome[]): CheckOutcome {
 
 /** A read of one ledger: its claims and drafts, checks, evidence links and findings, built once. */
 export class ClaimBook {
+  private readonly contents = new Map<
+    string,
+    { record: Record<string, unknown>; path: string } | undefined
+  >();
+  private linksByClaim:
+    | ReadonlyMap<string, { id: string; record: Record<string, unknown> }[]>
+    | undefined;
+
   private constructor(
     private readonly ledger: FileLedger,
     private readonly checks: readonly CheckRecord[],
     private readonly stamps: ReadonlyMap<string, string>,
+    private readonly history: AdmittedHistory,
+    private readonly entities: ReadonlyMap<string, IndexedEntity>,
   ) {}
 
   /** Opens the ledger at `root` to read only. A folder with no ledger has no claims. */
@@ -139,7 +149,18 @@ export class ClaimBook {
     const stamps = new Map<string, string>();
     for (const event of ledger.indexedEvents())
       for (const ref of event.generated) stamps.set(`${ref.kind}:${ref.id}`, event.ts);
-    return new ClaimBook(ledger, await ledger.allChecks(), stamps);
+    // The first entity of an id, as the ledger itself resolves a reference.
+    const entities = new Map<string, IndexedEntity>();
+    for (const entity of ledger.indexedEntities())
+      if (!entities.has(`${entity.kind}:${entity.id}`))
+        entities.set(`${entity.kind}:${entity.id}`, entity);
+    return new ClaimBook(
+      ledger,
+      await ledger.allChecks(),
+      stamps,
+      ledger.admittedHistory(),
+      entities,
+    );
   }
 
   /** The text of an admitted entity as the ledger admitted it; a file that drifted is not read. */
@@ -147,7 +168,14 @@ export class ClaimBook {
     kind: string,
     id: string,
   ): { record: Record<string, unknown>; path: string } | undefined {
-    const entity = this.ledger.indexedEntities().find((e) => e.kind === kind && e.id === id);
+    const key = `${kind}:${id}`;
+    if (!this.contents.has(key)) this.contents.set(key, this.readContent(this.entities.get(key)));
+    return this.contents.get(key);
+  }
+
+  private readContent(
+    entity: IndexedEntity | undefined,
+  ): { record: Record<string, unknown>; path: string } | undefined {
     if (entity === undefined) return undefined;
     try {
       const text = readFileSync(join(this.ledger.root, entity.path), "utf8");
@@ -159,14 +187,22 @@ export class ClaimBook {
     }
   }
 
-  private links(claimId: string): { id: string; record: Record<string, unknown> }[] {
-    const found: { id: string; record: Record<string, unknown> }[] = [];
-    for (const entity of this.ledger.indexedEntities()) {
-      if (entity.kind !== "evidence-link") continue;
-      const link = this.content("evidence-link", entity.id);
-      if (link?.record.claimId === claimId) found.push({ id: entity.id, record: link.record });
+  private links(claimId: string): readonly { id: string; record: Record<string, unknown> }[] {
+    if (this.linksByClaim === undefined) {
+      const byClaim = new Map<string, { id: string; record: Record<string, unknown> }[]>();
+      for (const entity of this.ledger.indexedEntities()) {
+        if (entity.kind !== "evidence-link") continue;
+        const link = this.content("evidence-link", entity.id);
+        if (typeof link?.record.claimId !== "string") continue;
+        const found = byClaim.get(link.record.claimId) ?? [];
+        found.push({ id: entity.id, record: link.record });
+        byClaim.set(link.record.claimId, found);
+      }
+      for (const found of byClaim.values())
+        found.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      this.linksByClaim = byClaim;
     }
-    return found.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return this.linksByClaim.get(claimId) ?? [];
   }
 
   /** The newest applicable check of a dimension on one subject. */
@@ -204,7 +240,17 @@ export class ClaimBook {
   }
 
   private async findings(claimId: string, revisions: readonly string[]): Promise<FindingLine[]> {
-    const statuses = await this.ledger.findings({ kind: "claim", id: claimId });
+    // A finding is a failing check: a claim with none has no lifecycle to derive.
+    const failing = this.checks.some(
+      (check) =>
+        check.outcome === "fail" && check.subject.kind === "claim" && check.subject.id === claimId,
+    );
+    if (!failing) return [];
+    const statuses = await this.ledger.findings(
+      { kind: "claim", id: claimId },
+      undefined,
+      this.history,
+    );
     return statuses.flatMap((status) => {
       const check = this.checks.find((candidate) => candidate.id === status.findingCheckId);
       if (check === undefined) return [];
@@ -268,7 +314,7 @@ export class ClaimBook {
       .filter((check) => this.stamp(check) !== undefined)
       .sort((a, b) => (this.stamp(a) as string).localeCompare(this.stamp(b) as string))
       .at(-1);
-    const revisions = this.ledger.revisionsOf(claim.path);
+    const revisions = this.ledger.revisionsOf(claim.path, this.history);
     const findings = await this.findings(id, revisions);
     const scope = typeof claim.record.scope === "string" ? claim.record.scope : undefined;
     return {
@@ -321,6 +367,16 @@ export class ClaimBook {
       states,
       supporting: evidence.relation === "supports" ? 1 : 0,
       refuting: evidence.relation === "refutes" ? 1 : 0,
+      // The check was staged with the draft, in the same file: that is when it was made.
+      ...(drafter === undefined
+        ? {}
+        : {
+            last: {
+              dimension: "locator-validity" as const,
+              by: drafter,
+              at: statSync(entry.file).mtime.toISOString(),
+            },
+          }),
       findings: { open: 0, total: 0 },
     };
   }
@@ -410,7 +466,7 @@ export class ClaimBook {
         ),
       ),
       checks: lines,
-      findingList: await this.findings(id, this.ledger.revisionsOf(claim.path)),
+      findingList: await this.findings(id, this.ledger.revisionsOf(claim.path, this.history)),
     };
   }
 

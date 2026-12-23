@@ -16,6 +16,7 @@ import { importPdfFolder, ingestProviderJson } from "@kinquiria/library";
 import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
+import { seedLedger } from "./ledger-test-fixture.js";
 import { serveFakeLtexRelease } from "./managed-tool-fake.js";
 import { EVENTS, METHODS } from "./methods.js";
 import {
@@ -794,6 +795,12 @@ test("every method's real response and every emitted event pass the protocol val
           errorOf(lookup).message,
           "this build has no network grant; online lookup is unavailable",
         );
+        await exercise("ledger.claims", {});
+        await seedLedger(fixture.thesisRoot);
+        // The watcher says so a moment after the last write.
+        for (let i = 0; i < 100 && !events.some((e) => e.event === "ledger.changed"); i++)
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        await exercise("ledger.claim", { id: "C-004" });
         await exercise("library.fullText", { libraryId: "thesis", sourceId: "S-0002" });
         await exercise("library.fullTexts.preview", { libraryId: "thesis" });
         const pass = (await exercise("library.fullTexts.start", { libraryId: "thesis" })) as {

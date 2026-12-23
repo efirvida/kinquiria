@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { DIMENSIONS, OUTCOME_DOT, OUTCOME_WORDS, type Outcome } from "../../ui/ClaimChip";
 import type { Claims } from "./ledger-model";
 
@@ -38,13 +39,15 @@ export function LedgerSummary({ counts }: { counts: Claims["counts"] }) {
             </span>
             <span className="lg-sum-counts">
               {ORDER.map((outcome, index) => (
-                <span key={outcome}>
+                <Fragment key={outcome}>
                   {index > 0 && " · "}
-                  <span className={`lg-n${counts.byDimension[id][outcome] === 0 ? " is-zero" : ""}`}>
+                  <span
+                    className={`lg-n${counts.byDimension[id][outcome] === 0 ? " is-zero" : ""}`}
+                  >
                     <span className={`dot ${OUTCOME_DOT[outcome]}`} />
                     <b>{counts.byDimension[id][outcome]}</b> {OUTCOME_WORDS[outcome]}
                   </span>
-                </span>
+                </Fragment>
               ))}{" "}
               <span className="lg-of">(of {counts.claims} claims)</span>
             </span>

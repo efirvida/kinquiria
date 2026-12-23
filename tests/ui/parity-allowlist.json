@@ -5311,5 +5311,47 @@
     "kind": "extra",
     "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
     "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "ledger",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "ledger",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "ledger",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "ledger",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "ledger",
+    "item": "list \"Lifecycle of F-#\" in complementary \"Dock\" > region \"Review findings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
+    "reason": "A draft is a staged file with no revisions, so it cannot carry the findings the mockup draws on draft C-019; the page draws them on an admitted claim (tests/ui/src/ledger.spec.ts)."
+  },
+  {
+    "screen": "ledger",
+    "item": "button \"Open in Review\" in complementary \"Dock\" > region \"Review findings\" {} icons=[\"i-arrow-right\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
+    "reason": "A draft is a staged file with no revisions, so it cannot carry the findings the mockup draws on draft C-019; the page draws them on an admitted claim (tests/ui/src/ledger.spec.ts)."
   }
 ]

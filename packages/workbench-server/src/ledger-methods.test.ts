@@ -39,6 +39,9 @@ test("ledger.claims lists the claims with a state per dimension and counts witho
     assert.equal(byId.get("C-011")?.refuting, 2);
     assert.equal(byId.get("C-019")?.status, "draft");
     assert.equal(byId.get("C-019")?.drafter, "locator-check 0.4");
+    // The draft was staged with its locator check, so it is not "no check yet"; one staged without is.
+    assert.equal(byId.get("C-019")?.last?.dimension, "locator-validity");
+    assert.equal(byId.get("C-015")?.last, undefined);
     assert.equal(byId.get("C-015")?.drafter, undefined);
     assert.deepEqual(Object.keys(counts.byDimension["semantic-support"]).sort(), [
       "fail",
@@ -136,4 +139,18 @@ test("a commit to the ledger is announced once as ledger.changed", () =>
     )
       await new Promise((resolve) => setTimeout(resolve, 50));
     assert.equal(events.filter((event) => event.event === "ledger.changed").length, 1);
+  }));
+
+test("the first ledger of a library that had none is announced", () =>
+  withHarness(async ({ call, events, fixture }) => {
+    assert.equal((await call("ledger.claims", {})).claims.length, 0);
+    await seedLedger(fixture.thesisRoot);
+    for (
+      let attempt = 0;
+      attempt < 40 && !events.some((e) => e.event === "ledger.changed");
+      attempt++
+    )
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.ok(events.some((event) => event.event === "ledger.changed"));
+    assert.equal((await call("ledger.claims", {})).claims.length, 24);
   }));

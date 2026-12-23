@@ -46,7 +46,7 @@ export type { ClaimDraft, PromotionContext } from "./drafts.js";
 export { DraftClaims } from "./drafts.js";
 export type { DiffOptions } from "./drift-diff.js";
 export { describeDrift, lineDiff } from "./drift-diff.js";
-export type { AdmissionResult, FindingStatus, Watermark } from "./engine.js";
+export type { AdmissionResult, AdmittedHistory, FindingStatus, Watermark } from "./engine.js";
 export { FileLedger, sha256Hex } from "./engine.js";
 export type {
   BranchAttempt,

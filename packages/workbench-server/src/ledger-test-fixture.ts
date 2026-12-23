@@ -4,7 +4,7 @@
  * revisions, findings in each stage of their lifecycle, and drafts. Not a test file: the server tests and the UI tests
  * seed the same ledger.
  *
- * Differences from the mockup that the ledger's own model forces, each recorded in ADR-0056's note of 2026-12-18: a
+ * Differences from the mockup that the ledger's own model forces, each recorded in ADR-0056's note of 2026-12-23: a
  * draft is a staged file with one evidence link and one locator check, so it has no revisions beyond the first and no
  * findings; a claim is never "retracted" (only sources are).
  */
@@ -191,9 +191,12 @@ export const LEDGER_CLAIMS: readonly ClaimSpec[] = [
       checks:
         draft || index % 4 === 0
           ? []
-          : [locator("pass"), semantic(index % 2 === 0 ? "pass" : "not_run", 7 * DAY)].filter(
-              (c) => c.outcome !== "not_run",
-            ),
+          : [locator("pass"), semantic(index % 2 === 0 ? "pass" : "not_run", 7 * DAY)]
+              .filter((c) => c.outcome !== "not_run")
+              .concat(
+                // One claim of the second page has a finding nobody has answered: a failing check on its last revision.
+                index === 1 ? [method("fail", 1 * DAY)] : [],
+              ),
       ...(draft ? { draft: { locator: "pass" as Outcome, by: "locator-check 0.4" } } : {}),
     };
   }),

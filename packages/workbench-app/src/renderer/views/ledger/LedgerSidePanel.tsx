@@ -1,8 +1,17 @@
 // biome-ignore-all lint/a11y: the mockup draws the saved views as a tree of rows and its filters as labelled checkboxes; the parity gate pins that markup
-import { Icon } from "../../ui/Icon";
+
 import { DIMENSIONS, OUTCOME_DOT, OUTCOME_WORDS, type Outcome } from "../../ui/ClaimChip";
+import { Icon } from "../../ui/Icon";
 import { unavailable, unavailableBecause } from "../../ui/Unavailable";
-import { type Claims, type Filters, scopes, UNBUILT_VIEWS, VIEWS, viewCount, type ClaimRow } from "./ledger-model";
+import {
+  type ClaimRow,
+  type Claims,
+  type Filters,
+  scopes,
+  UNBUILT_VIEWS,
+  VIEWS,
+  viewCount,
+} from "./ledger-model";
 
 const STATES: readonly Outcome[] = ["pass", "inconclusive", "fail", "not_run"];
 
@@ -80,9 +89,27 @@ export function LedgerSidePanel({
               checked={filters.claims}
               onChange={(claims) => set({ claims })}
             />
-            <Check icon="file-text" label="Sources" count={other("source")} checked={false} why="Listing sources" />
-            <Check icon="play" label="Runs" count={other("run")} checked={false} why="Listing runs" />
-            <Check icon="image" label="Artifacts" count={other("artifact")} checked={false} why="Listing artifacts" />
+            <Check
+              icon="file-text"
+              label="Sources"
+              count={other("source")}
+              checked={false}
+              why="Listing sources"
+            />
+            <Check
+              icon="play"
+              label="Runs"
+              count={other("run")}
+              checked={false}
+              why="Listing runs"
+            />
+            <Check
+              icon="image"
+              label="Artifacts"
+              count={other("artifact")}
+              checked={false}
+              why="Listing artifacts"
+            />
           </ul>
         </div>
 
@@ -140,7 +167,9 @@ export function LedgerSidePanel({
               className="select"
               id="scope"
               value={filters.scope ?? ""}
-              onChange={(event) => set({ scope: event.target.value === "" ? undefined : event.target.value })}
+              onChange={(event) =>
+                set({ scope: event.target.value === "" ? undefined : event.target.value })
+              }
             >
               <option value="">Any scope</option>
               {scopes(rows).map(({ scope, count }) => (
@@ -193,7 +222,9 @@ export function LedgerSidePanel({
                 <Icon name={view.icon} />
                 <span className="label">{view.label}</span>
                 <span className="trail">
-                  <span className="badge-count">{counts === undefined ? 0 : viewCount(counts, view.id)}</span>
+                  <span className="badge-count">
+                    {counts === undefined ? 0 : viewCount(counts, view.id)}
+                  </span>
                 </span>
               </li>
             ))}

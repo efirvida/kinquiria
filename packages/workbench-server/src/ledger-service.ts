@@ -31,31 +31,38 @@ export interface LedgerServiceOptions {
 const shortened = <T extends { text: string }>(row: T): T => ({ ...row, text: cut(row.text) });
 
 export function createLedgerService(options: LedgerServiceOptions) {
-  const watchers = new Map<string, FSWatcher>();
+  const watchers = new Map<string, { folder: string; watcher: FSWatcher }>();
   let timer: NodeJS.Timeout | undefined;
   const touched = () => {
     clearTimeout(timer);
     timer = setTimeout(options.changed, DEBOUNCE_MS);
     timer.unref();
   };
-  /** Watches the journal folder of each ledger that is read; a root that left the path is let go. */
+  /**
+   * Watches the journal folder of each ledger that is read, or the library's own folder until it has one, so the first
+   * claim a project records reaches an open page; a root that left the path is let go.
+   */
   const follow = (roots: readonly string[]) => {
     if (options.watch === false) return;
-    for (const [root, watcher] of watchers)
-      if (!roots.includes(root)) {
-        watcher.close();
-        watchers.delete(root);
-      }
+    const letGo = (root: string) => {
+      watchers.get(root)?.watcher.close();
+      watchers.delete(root);
+    };
+    for (const root of [...watchers.keys()]) if (!roots.includes(root)) letGo(root);
     for (const root of roots) {
       const journal = join(root, "ledger");
-      if (watchers.has(root) || !existsSync(journal)) continue;
+      const folder = existsSync(journal) ? journal : root;
+      if (watchers.get(root)?.folder === folder) continue;
+      letGo(root);
+      if (!existsSync(folder)) continue;
       try {
-        const watcher = (options.watchFn ?? fsWatch)(journal, { persistent: false }, touched);
-        watcher.on("error", () => {
-          watcher.close();
-          watchers.delete(root);
+        const watcher = (options.watchFn ?? fsWatch)(folder, { persistent: false }, (_, name) => {
+          if (folder === journal || name === "ledger") touched();
         });
-        watchers.set(root, watcher);
+        watcher.on("error", () => {
+          if (watchers.get(root)?.watcher === watcher) letGo(root);
+        });
+        watchers.set(root, { folder, watcher });
       } catch {
         // A platform or a folder that cannot be watched has no change events; reading still works.
       }
@@ -112,7 +119,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
 
     close(): void {
       clearTimeout(timer);
-      for (const watcher of watchers.values()) watcher.close();
+      for (const { watcher } of watchers.values()) watcher.close();
       watchers.clear();
     },
   };

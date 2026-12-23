@@ -92,7 +92,7 @@
       - listitem: /Method 4 pass · 1 inconclusive · 0 fail · \d+ not run \(of \d+ claims\)/
   - toolbar "Ledger filters":
     - searchbox "Filter claims"
-    - 'button "Filter: kind is claims, remove"': "Kind: claims"
+    - 'button "Kind: claims, remove this filter"'
     - text: /\d+ claims/
     - 'button "Sort: id"'
   - table "Claims":

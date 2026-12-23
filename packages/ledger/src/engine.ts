@@ -191,6 +191,11 @@ interface IndexState {
   readonly builtAt: string;
 }
 
+/** The admitted transactions of a ledger at one moment, in order. */
+export interface AdmittedHistory {
+  readonly accepted: readonly PrepareEntry[];
+}
+
 export class FileLedger {
   private indexState: IndexState | undefined;
 
@@ -1653,12 +1658,23 @@ export class FileLedger {
   }
 
   /**
+   * The admitted transactions as they are now. Reading them verifies the whole journal, so a reader that asks about many
+   * entities reads them once and hands them to `revisionsOf` and `findings`.
+   */
+  admittedHistory(): AdmittedHistory {
+    return { accepted: this.reconciledHistory().accepted };
+  }
+
+  /**
    * The byte hashes an entity file was admitted with, oldest first: its revisions, `r1`, `r2`, and so on. Read from the
    * admitted transactions, so a file edited behind the ledger's back adds none.
    */
-  revisionsOf(path: string): readonly string[] {
+  revisionsOf(
+    path: string,
+    history: AdmittedHistory = this.reconciledHistory(),
+  ): readonly string[] {
     const hashes: string[] = [];
-    for (const { record } of this.reconciledHistory().accepted)
+    for (const { record } of history.accepted)
       for (const change of record.transaction.changes)
         if (
           change.path === path &&
@@ -1694,8 +1710,8 @@ export class FileLedger {
   async findings(
     subject: EntityRef,
     dimension?: CheckDimension,
+    history: AdmittedHistory = this.reconciledHistory(),
   ): Promise<readonly FindingStatus[]> {
-    const history = this.reconciledHistory();
     const revisions: {
       hash: string;
       base?: string;
