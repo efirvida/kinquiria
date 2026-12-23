@@ -25,8 +25,10 @@ import "monaco-editor/editor/contrib/linesOperations/browser/linesOperations";
 import "monaco-editor/editor/contrib/multicursor/browser/multicursor";
 import "monaco-editor/editor/contrib/readOnlyMessage/browser/contribution";
 import "monaco-editor/editor/contrib/snippet/browser/snippetController2";
+import "monaco-editor/editor/contrib/multicursor/browser/multicursor";
 import "monaco-editor/editor/contrib/suggest/browser/suggestController";
 import "monaco-editor/editor/contrib/wordOperations/browser/wordOperations";
+import "monaco-editor/editor/standalone/browser/quickAccess/standaloneCommandsQuickAccess";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess";
 import "monaco-editor/features/find/register";
 import { activeScheme, getAppearance } from "../appearance/appearance";
@@ -105,6 +107,8 @@ export interface TextEditorProps {
   numbers?: boolean;
   /** Spaces of one indent level. */
   tabSize?: number;
+  /** One indent level is a tab character, not spaces. */
+  tabs?: boolean;
   /** What can follow the caret, asked of the kernel; without it the editor completes nothing. */
   complete?(source: string, cursor: number): Promise<EditorCompletions | undefined>;
   /** The editor exists and `handle` is set. */
@@ -165,6 +169,19 @@ const KINDS: Record<string, monaco.languages.CompletionItemKind> = {
   text: monaco.languages.CompletionItemKind.Text,
 };
 
+/** The editor's actions by what a menu calls them. */
+const ACTIONS = {
+  cut: "editor.action.clipboardCutAction",
+  copy: "editor.action.clipboardCopyAction",
+  selectAll: "editor.action.selectAll",
+  toggleComment: "editor.action.commentLine",
+  findReplace: "editor.action.startFindReplaceAction",
+  find: "actions.find",
+  changeAll: "editor.action.changeAll",
+  goToLine: "editor.action.gotoLine",
+  commands: "editor.action.quickCommand",
+} as const;
+
 /** What a viewer may do to the editor without seeing Monaco. */
 export interface TextEditorHandle {
   focus(): void;
@@ -186,8 +203,14 @@ export interface TextEditorHandle {
   offset(): number | undefined;
   /** Selects a 1-based line (the caret at its start), scrolls to it and focuses; false when there is no such line. */
   selectLine(line: number): boolean;
-  /** What the editor's own actions do, for a menu that is not Monaco's: the clipboard, select all, comment the line. */
-  run(command: "cut" | "copy" | "paste" | "selectAll" | "toggleComment"): void;
+  /** What the editor's own actions do, for a menu that is not Monaco's. */
+  run(command: "paste" | keyof typeof ACTIONS): void;
+  /** The selected text; "" when nothing is selected. */
+  selected(): string;
+  /** Writes `text` at the start of every selected line, as ONE undoable edit. */
+  prefixLines(text: string): void;
+  /** Ends every line with this from now on, as ONE undoable edit. */
+  setEol(eol: "LF" | "CRLF"): void;
   /**
    * Puts `before` and `after` around the selection as ONE undoable edit, the selected text staying selected; with nothing selected
    * the caret goes between them.
@@ -289,11 +312,11 @@ export function TextEditor(props: TextEditorProps) {
         // The empty last line of a file that ends in a newline is a line like the others (the dimmed number fails the contrast rule).
         renderFinalNewline: "on",
         lineNumbersMinChars: cell ? 3 : 6,
-        lineDecorationsWidth: cell ? 12 : 24,
+        lineDecorationsWidth: cell ? 12 : 8,
         glyphMargin: false,
         folding: true,
         foldingStrategy: "auto",
-        showFoldingControls: "always",
+        showFoldingControls: "mouseover",
         minimap: { enabled: false },
         scrollBeyondLastLine: false,
         overviewRulerLanes: 0,
@@ -306,7 +329,7 @@ export function TextEditor(props: TextEditorProps) {
         renderWhitespace: "none",
         wordWrap: latest.current.wrap || cell ? "on" : "off",
         tabSize: latest.current.tabSize ?? 2,
-        insertSpaces: true,
+        insertSpaces: latest.current.tabs !== true,
         detectIndentation: false,
         padding: cell ? { top: 10, bottom: 10 } : { top: 8, bottom: 8 },
         scrollbar: cell
@@ -620,13 +643,44 @@ export function TextEditor(props: TextEditorProps) {
                 .catch(() => undefined);
               return;
             }
-            const action = {
-              cut: "editor.action.clipboardCutAction",
-              copy: "editor.action.clipboardCopyAction",
-              selectAll: "editor.action.selectAll",
-              toggleComment: "editor.action.commentLine",
-            }[command];
-            void made.getAction(action)?.run();
+            void made.getAction(ACTIONS[command])?.run();
+          },
+          selected() {
+            const selection = made.getSelection();
+            return selection ? model.getValueInRange(selection) : "";
+          },
+          prefixLines(text) {
+            const selection = made.getSelection();
+            if (!selection) return;
+            made.pushUndoStop();
+            made.executeEdits(
+              "format",
+              Array.from(
+                { length: selection.endLineNumber - selection.startLineNumber + 1 },
+                (_, at) => {
+                  const line = selection.startLineNumber + at;
+                  return {
+                    range: {
+                      startLineNumber: line,
+                      startColumn: 1,
+                      endLineNumber: line,
+                      endColumn: 1,
+                    },
+                    text,
+                    forceMoveMarkers: true,
+                  };
+                },
+              ),
+            );
+            made.pushUndoStop();
+            made.focus();
+          },
+          setEol(eol) {
+            model.pushEOL(
+              eol === "CRLF"
+                ? monaco.editor.EndOfLineSequence.CRLF
+                : monaco.editor.EndOfLineSequence.LF,
+            );
           },
           wrap(before, after) {
             const selection = made.getSelection();
@@ -781,6 +835,24 @@ export function TextEditor(props: TextEditorProps) {
       renderLineHighlight: props.readOnly ? "none" : "line",
     });
   }, [props.readOnly, props.label]);
+
+  // The way the text is shown can change while it is open: wrapping, the indentation and the language.
+  const wrapped = props.wrap || props.cell;
+  useEffect(() => {
+    editor.current?.updateOptions({ wordWrap: wrapped ? "on" : "off" });
+  }, [wrapped]);
+  useEffect(() => {
+    editor.current
+      ?.getModel()
+      ?.updateOptions({ tabSize: props.tabSize ?? 2, insertSpaces: props.tabs !== true });
+  }, [props.tabSize, props.tabs]);
+  useEffect(() => {
+    void register(props.language).then(() => {
+      const model = editor.current?.getModel();
+      if (model && model.getLanguageId() !== props.language.id)
+        monaco.editor.setModelLanguage(model, props.language.id);
+    });
+  }, [props.language]);
 
   return <div className={props.cell ? "ed-monaco is-cell" : "ed-monaco"} ref={host} />;
 }

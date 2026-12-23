@@ -38,11 +38,16 @@ import { useGrammar } from "./useGrammar";
  * edits the document's shared buffer; what it adds around itself goes through the host's slots: the Outline under the tree,
  * Build and the mode switch in the head, Build, Proposals and Comments in the dock, and its items in the status bar.
  */
-export default function ManuscriptViewer({ document, host }: ViewerProps) {
+export default function ManuscriptViewer({ document, host, goTo: asked }: ViewerProps) {
   const { path } = document;
   const name = baseName(path);
   const editor = useRef<TextEditorHandle>(null);
   const [line, setLine] = useState(1);
+  const [ready, setReady] = useState(false);
+  // A line somebody asked to see (an answer of Search in files).
+  useEffect(() => {
+    if (ready && asked !== undefined) editor.current?.goToLine(asked.line);
+  }, [ready, asked]);
   const [picker, setPicker] = useState<PickerKind>();
   const [menu, setMenu] = useState<{
     x: number;
@@ -349,6 +354,7 @@ export default function ManuscriptViewer({ document, host }: ViewerProps) {
                 wrap
                 label={`${name} source`}
                 handle={editor}
+                onReady={() => setReady(true)}
                 onContextMenu={openMenu}
                 diagnostics={grammar.diagnostics}
                 onHover={hover}

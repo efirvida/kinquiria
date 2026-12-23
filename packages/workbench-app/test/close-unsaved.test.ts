@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { answerClose, shapeOf } from "../src/renderer/views/files/closeAsk.ts";
+import { answerClose } from "../src/renderer/views/files/closeAsk.ts";
 import { DocumentStore, type Port } from "../src/renderer/views/files/documents.ts";
 import { filesUnsaved } from "../src/renderer/views/files/unsaved.ts";
 
@@ -45,22 +45,19 @@ describe("closing a tab: what is asked", () => {
   it("a clean tab closes at once, with no question", async () => {
     const { store } = await opened({ "a.txt": "one" });
     assert.deepEqual(store.dirtyPaths(["a.txt"]), []);
-    assert.equal(shapeOf(store.dirtyPaths(["a.txt"])), "none");
   });
 
-  it("a tab with unsaved text asks, in the form for one file", async () => {
+  it("a tab with unsaved text asks", async () => {
     const { store } = await opened({ "a.txt": "one", "b.txt": "two" });
     type(store, "a.txt", "one!");
     assert.deepEqual(store.dirtyPaths(["a.txt", "b.txt"]), ["a.txt"]);
-    assert.equal(shapeOf(["a.txt"]), "one");
   });
 
-  it("several dirty files ask in the form for many, in the order of the tabs", async () => {
+  it("several dirty files ask in the order of the tabs", async () => {
     const { store } = await opened({ "a.txt": "1", "b.txt": "2", "c.txt": "3" });
     type(store, "c.txt", "3!");
     type(store, "a.txt", "1!");
     assert.deepEqual(store.dirtyPaths(["a.txt", "b.txt", "c.txt"]), ["a.txt", "c.txt"]);
-    assert.equal(shapeOf(["a.txt", "c.txt"]), "many");
   });
 
   it("text put back as it was is not unsaved", async () => {

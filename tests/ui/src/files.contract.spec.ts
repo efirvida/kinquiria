@@ -1,7 +1,7 @@
 import { isResponse, validateParams, validateResult } from "@kinquiria/workbench-server";
 import { expect } from "@playwright/test";
 import { openApp, test, watch } from "./library-app.ts";
-import { HOST_ONLY } from "./host-only.ts";
+import { HOST_ONLY, OF_THE_FRAME } from "./host-only.ts";
 
 interface Exchange {
   method: string;
@@ -42,12 +42,12 @@ test("every request the Files view makes honours the protocol, and none names an
   // A walk of the view: expand, open each kind, change a file, close a tab.
   await openApp(page, app, "#/files");
   const tree = page.getByRole("tree", { name: "Project files" });
-  await tree.getByRole("treeitem", { name: "data/" }).click();
+  await tree.getByRole("treeitem", { name: /^data( |$)/ }).click();
   for (const name of ["t.csv", "t.txt", "t.bin"]) {
     await tree.getByRole("treeitem", { name: new RegExp(`^${name.replace(".", "\\.")}`) }).click();
-    await expect(page.getByRole("tab", { name, selected: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: new RegExp(`^${name}`), selected: true })).toBeVisible();
   }
-  await tree.getByRole("treeitem", { name: "figures/" }).click();
+  await tree.getByRole("treeitem", { name: /^figures( |$)/ }).click();
   await tree.getByRole("treeitem", { name: /^t\.svg/ }).click();
   await expect(page.getByRole("img", { name: "t.svg" })).toBeVisible();
   writeFileSync(join(dir, "data/later.txt"), "later\n");
@@ -69,7 +69,7 @@ test("every request the Files view makes honours the protocol, and none names an
   for (const format of ["csv", "text", "binary", "image"]) expect(formats, format).toContain(format);
 
   for (const { method, params, response } of exchanges) {
-    expect(method, "inside the allowed families").toMatch(ALLOWED);
+    if (!OF_THE_FRAME.has(method)) expect(method, "inside the allowed families").toMatch(ALLOWED);
     expect(validateParams(method, params), `params of ${method}`).toEqual([]);
     expect(isResponse(response), `envelope of ${method}`).toBe(true);
     const body = response as { ok: boolean; result?: unknown; error?: { code: string } };
@@ -78,7 +78,7 @@ test("every request the Files view makes honours the protocol, and none names an
   }
 
   // ADR-0013 decision 20: no agent, driver or model, in any request.
-  expect([...methods].filter((m) => /agent|driver|model|pi\./i.test(m))).toEqual([]);
+  expect([...methods].filter((m) => !OF_THE_FRAME.has(m) && /agent|driver|model|pi\./i.test(m))).toEqual([]);
   expect(seen.errors, "console and uncaught errors").toEqual([]);
   expect(seen.forbidden, "requests outside the static server").toEqual([]);
   expect(seen.failed, "failed requests").toEqual([]);

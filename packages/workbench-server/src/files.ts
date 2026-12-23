@@ -10,19 +10,19 @@ import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { isInsideApplicationFolder, layoutRelative } from "@kinquiria/core";
-import { parseCsv } from "@kinquiria/formats";
+import { mediaTypeOf } from "@kinquiria/formats";
 import { workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { searchLines, searchPattern } from "./file-search.js";
 import type { Methods } from "./methods.js";
 
 export const WATCH_DEBOUNCE_MS = 200;
 const DEFAULT_TEXT_BYTES = 512 * 1024;
 const MAX_TEXT_BYTES = 16 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-/** Above this a table is shown as truncated text: parsing it whole would stall the server. */
-const MAX_CSV_BYTES = 16 * 1024 * 1024;
-const MAX_CSV_ROWS = 500;
+/** A larger text is not looked at by Search in files. */
+const MAX_SEARCH_BYTES = 2 * 1024 * 1024;
 const GIT_TIMEOUT_MS = 10_000;
 
 const IMAGE_TYPES: Readonly<Record<string, string>> = {
@@ -208,7 +208,11 @@ export function createFilesService(options: FilesServiceOptions) {
             Number(b.kind === "dir") - Number(a.kind === "dir") ||
             (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
         );
-        return { entries, vcs: status ? "git" : "none" };
+        return {
+          entries,
+          vcs: status ? "git" : "none",
+          changed: status ? status.files.size + status.newDirs.length : 0,
+        };
       }),
     );
   }
@@ -216,6 +220,30 @@ export function createFilesService(options: FilesServiceOptions) {
   /** The most entries one search looks at: a project folder can hold a whole data set. */
   const FIND_BUDGET = 50_000;
   const FIND_SKIPS = new Set(["node_modules", "__pycache__"]);
+
+  /**
+   * Every file the tree would list, nearest folders first, so a file at the top comes before its namesake in a deep one.
+   * `undefined` at the end says that the project has more entries than a search looks at.
+   */
+  async function* everyFile(
+    root: string,
+  ): AsyncGenerator<{ path: string; name: string } | undefined> {
+    const folders = ["."];
+    let seen = 0;
+    for (let at = 0; at < folders.length; at++) {
+      const folder = join(root, folders[at] ?? ".");
+      const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
+      entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      for (const entry of entries) {
+        if (++seen > FIND_BUDGET) return void (yield undefined);
+        if (hiddenName(entry.name) || FIND_SKIPS.has(entry.name)) continue;
+        const path = posix(relative(root, join(folder, entry.name)));
+        if (isInsideApplicationFolder(path)) continue;
+        if (entry.isDirectory()) folders.push(path);
+        else if (entry.isFile()) yield { path, name: entry.name };
+      }
+    }
+  }
 
   async function find(
     params: Methods["files.find"]["params"],
@@ -225,26 +253,49 @@ export function createFilesService(options: FilesServiceOptions) {
       const limit = Math.max(1, Math.min(params.limit ?? 20, 100));
       const words = params.query.toLowerCase().split(/\s+/).filter(Boolean);
       const found: { path: string; name: string }[] = [];
-      const folders = ["."];
-      let seen = 0;
-      // Nearest folders first, so a file at the top comes before its namesake in a deep one.
-      for (let at = 0; at < folders.length; at++) {
-        const folder = join(root, folders[at] ?? ".");
-        const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
-        entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-        for (const entry of entries) {
-          if (++seen > FIND_BUDGET) return { files: found, truncated: true };
-          if (hiddenName(entry.name) || FIND_SKIPS.has(entry.name)) continue;
-          const path = posix(relative(root, join(folder, entry.name)));
-          if (isInsideApplicationFolder(path)) continue;
-          if (entry.isDirectory()) folders.push(path);
-          else if (entry.isFile() && words.every((word) => path.toLowerCase().includes(word))) {
-            if (found.length === limit) return { files: found, truncated: true };
-            found.push({ path, name: entry.name });
-          }
-        }
+      for await (const file of everyFile(root)) {
+        if (file === undefined) return { files: found, truncated: true };
+        if (!words.every((word) => file.path.toLowerCase().includes(word))) continue;
+        if (found.length === limit) return { files: found, truncated: true };
+        found.push(file);
       }
       return { files: found, truncated: false };
+    });
+  }
+
+  async function search(
+    params: Methods["files.search"]["params"],
+  ): Promise<Methods["files.search"]["result"]> {
+    const pattern = searchPattern(params);
+    const limit = Math.max(1, Math.min(params.limit ?? 500, 2000));
+    return domainAsync(async () => {
+      const { root } = confine(".");
+      const files: Methods["files.search"]["result"]["files"][number][] = [];
+      let matches = 0;
+      for await (const file of everyFile(root)) {
+        if (file === undefined) return { files, matches, truncated: true };
+        // What a name already says is bytes is not read at all.
+        const type = mediaTypeOf(file.path);
+        if (
+          type !== undefined &&
+          /^(image\/(?!svg)|audio|video|application\/(pdf|zip|gzip))/.test(type)
+        )
+          continue;
+        const target = join(root, file.path);
+        const stat = await lstat(target).catch(() => undefined);
+        if (stat === undefined || stat.size > MAX_SEARCH_BYTES) continue;
+        const text = await readFile(target).then(
+          (bytes) => decode(bytes, false),
+          () => undefined,
+        );
+        if (text === undefined) continue;
+        const hits = searchLines(text, pattern, limit - matches);
+        if (hits.length === 0) continue;
+        files.push({ path: file.path, hits });
+        matches += hits.reduce((sum, hit) => sum + hit.ranges.length, 0);
+        if (matches >= limit) return { files, matches, truncated: true };
+      }
+      return { files, matches, truncated: false };
     });
   }
 
@@ -311,19 +362,6 @@ export function createFilesService(options: FilesServiceOptions) {
         }
         if (ext === ".pdf") return { kind: "pdf", bytes, byteHash: await hashFile(target) };
 
-        if ((ext === ".csv" || ext === ".tsv") && bytes <= MAX_CSV_BYTES) {
-          const text = decode(await readFile(target), false);
-          if (text === undefined) return binary();
-          const [columns = [], ...body] = parseCsv(text, ext === ".tsv" ? "\t" : ",");
-          const table = body.map((row) => columns.map((_, index) => row[index] ?? ""));
-          return {
-            kind: "csv",
-            columns,
-            rows: table.slice(0, MAX_CSV_ROWS),
-            totalRows: table.length,
-          };
-        }
-
         const truncated = bytes > limit;
         const text = decode(await readHead(target, limit), truncated);
         if (text === undefined) return binary(BINARY_TYPES[ext]);
@@ -382,6 +420,7 @@ export function createFilesService(options: FilesServiceOptions) {
   return {
     tree,
     find,
+    search,
     read,
     get watch(): WatchState {
       return state;

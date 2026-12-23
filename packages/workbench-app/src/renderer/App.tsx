@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { AppearanceSync } from "./appearance/sync";
-import { BridgeProvider, type Request, useRequest } from "./bridge/bridge";
+import { BridgeProvider, type Request, useBridge, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
 import { go, goFile, mainManuscript, resetProjectNavigation, useRoute } from "./route";
 import { Bell, ForYouList } from "./shell/ForYou";
@@ -25,7 +25,7 @@ import { TitleBar } from "./ui/TitleBar";
 import { unsavedGuard } from "./unsaved";
 import { AgentShell } from "./views/agent/AgentShell";
 import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
-import { FilesShell } from "./views/files/FilesShell";
+import { FilesShell, type Leaving } from "./views/files/FilesShell";
 import { useCloseAsk } from "./views/files/useCloseAsk";
 import { useFilesSession } from "./views/files/useFilesSession";
 import { LedgerShell } from "./views/ledger/LedgerShell";
@@ -34,6 +34,7 @@ import { useMapSession } from "./views/map/useMapSession";
 import { useNotes } from "./views/map/useNotes";
 import { useNotebookSession } from "./views/notebook/useNotebookSession";
 import { forgetOpenPdfs } from "./views/reader/openPdfs";
+import { readerHref } from "./views/reader/target";
 import { SettingsShell } from "./views/settings/SettingsShell";
 import { createStartup, type Project } from "./views/startup/controller";
 import { Start } from "./views/startup/Start";
@@ -81,6 +82,7 @@ function Workbench({
   project?: Project | undefined;
   onSwitch?: (() => void) | undefined;
 }) {
+  const bridge = useBridge();
   const info = useRequest("app.info", {});
   const files = useRequest("files.tree", project ? {} : null);
   const projectPath = project?.path;
@@ -120,6 +122,32 @@ function Workbench({
   const mapSession = useMapSession(seen.current.map);
   const noteSession = useNotes(seen.current.map);
   const notebookSession = useNotebookSession(seen.current.notebook);
+  // A file of Files opened in its place of work (ADR-0060 §4a). A notebook waits until its view has read its list, which
+  // opens the tabs that were kept and would come in front of it.
+  const notebook = notebookSession.doc;
+  const [nextNotebook, setNextNotebook] = useState<string>();
+  const notebooksRead = notebook.files.data !== undefined;
+  useEffect(() => {
+    if (nextNotebook === undefined || !notebooksRead) return;
+    notebook.open(nextNotebook);
+    setNextNotebook(undefined);
+  }, [nextNotebook, notebooksRead, notebook.open]);
+  const leaveFiles = ({ place, path }: Leaving) => {
+    if (place === "reader" && path !== undefined) window.location.hash = readerHref({ path });
+    else if (place === "notes") {
+      if (path !== undefined) mapSession.select(path);
+      go("map");
+    } else {
+      if (path !== undefined) setNextNotebook(path);
+      // A new notebook is made by the server, which names it; when it cannot be, Analysis opens and says what it has.
+      else
+        void bridge.request("notebook.create", {}).then(
+          (made) => setNextNotebook(made.path),
+          () => undefined,
+        );
+      go("notebook");
+    }
+  };
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
   const forYou = useForYou();
   // What opened the list or the search box gets the focus back.
@@ -165,9 +193,7 @@ function Workbench({
           <SettingsShell route={route} projectName={info.data?.projectName} />
         )}
         {view === "agent" && <AgentShell />}
-        {view === "files" && (
-          <FilesShell projectName={info.data?.projectName} session={filesSession} />
-        )}
+        {view === "files" && <FilesShell session={filesSession} onLeave={leaveFiles} />}
         {view === "manuscript" && <ManuscriptRedirect />}
         {view === "map" && (
           <Suspense
@@ -229,7 +255,7 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
     void controller.start();
     return () => controller.dispose();
   }, [controller]);
-  // Leaving with unsaved text asks first (files-close-unsaved.html): switching project, and closing the window.
+  // Leaving with unsaved text asks first (files.html #close): switching project, and closing the window.
   const leave = useCloseAsk();
   const beginLeave = leave.begin;
   const askLeave = useCallback(

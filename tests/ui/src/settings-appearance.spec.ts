@@ -15,7 +15,7 @@ async function openNotes(page: Page, app: LibraryApp): Promise<void> {
   writeFileSync(join(app.fixture.projectDir, "data", "batch-notes.txt"), BATCH_NOTES);
   await openApp(page, app, "#/files");
   const tree = page.getByRole("tree", { name: "Project files" });
-  await tree.getByRole("treeitem", { name: /^data\// }).click();
+  await tree.getByRole("treeitem", { name: /^data/ }).click();
   await tree.getByRole("treeitem", { name: /^batch-notes\.txt/ }).click();
   await page.getByRole("textbox", { name: "batch-notes.txt", exact: true }).waitFor({ state: "attached" });
 }

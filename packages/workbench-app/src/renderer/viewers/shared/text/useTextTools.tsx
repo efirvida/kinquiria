@@ -1,0 +1,246 @@
+import { useLingui } from "@lingui/react/macro";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
+import { LANGUAGES, type LanguageDef, languageOf, nameOf } from "../../../languages";
+import { Menu, type MenuRow } from "../../../ui/Menu";
+import type { TextEditorHandle } from "../../../ui/TextEditor";
+import { eolOf, kindOfText, lineCount, linesAndSize } from "../../index";
+import type { DocumentHandle, HostApi, LiveContributions } from "../../types";
+import { askRow } from "../askRow";
+import { useContribution } from "../useContribution";
+import { formatRow, runFormatKey } from "./format";
+import { type Indent, indentOf } from "./indent";
+
+/** How a text is shown, as the person left it; it lasts while the application is open, and is not written in the file. */
+interface TextView {
+  readonly wrap: boolean;
+  readonly language?: string;
+  readonly indent?: Indent;
+}
+const views = new Map<string, TextView>();
+
+/**
+ * What every text of Files has around it, whichever viewer shows it: the "…" and the right-click menu, the menu of the
+ * status bar (place, language, indentation, line endings) and the keys that go with them.
+ */
+export function useTextTools({
+  document,
+  host,
+  text,
+  editor,
+  shown,
+  modes,
+  menuName,
+  kindName,
+  facts,
+  goTo,
+}: {
+  document: DocumentHandle;
+  host: HostApi;
+  /** The text on screen, which for one that only opens for reading is not the document's. */
+  text: string;
+  editor: RefObject<TextEditorHandle | null>;
+  /** The text is on screen as text: what acts on the editor is offered. */
+  shown: boolean;
+  modes?: LiveContributions["modes"] | undefined;
+  menuName?: string | undefined;
+  kindName?: string | undefined;
+  facts?: Pick<LiveContributions, "size" | "facts"> | undefined;
+  goTo?: { readonly line: number } | undefined;
+}): {
+  /** What the editor is given. */
+  editorProps: {
+    language: LanguageDef;
+    wrap: boolean;
+    tabSize: number;
+    tabs: boolean;
+    handle: RefObject<TextEditorHandle | null>;
+    onContextMenu(at: { x: number; y: number }): void;
+    onKey(event: KeyboardEvent): boolean;
+    onReady(): void;
+  };
+  contextMenu: ReactNode;
+  openMenu(at: { x: number; y: number }): void;
+} {
+  const { t } = useLingui();
+  const { path } = document;
+  const locked = document.text === undefined;
+  const [view, setView] = useState<TextView>(
+    // Prose is written in long lines: Markdown starts wrapped.
+    () => views.get(path) ?? { wrap: languageOf(path).id === "markdown" },
+  );
+  const change = (next: Partial<TextView>) => {
+    const now = { ...view, ...next };
+    views.set(path, now);
+    setView(now);
+  };
+  const [context, setContext] = useState<{ x: number; y: number }>();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (shown && ready && goTo !== undefined) editor.current?.goToLine(goTo.line);
+  }, [shown, ready, goTo, editor]);
+  useEffect(() => {
+    if (!shown) setReady(false);
+  }, [shown]);
+
+  const language =
+    LANGUAGES.find((candidate) => candidate.id === view.language) ?? languageOf(path);
+  const indent = view.indent ?? indentOf(text);
+  const eol = eolOf(text);
+  const markdown = language.id === "markdown";
+  const act = editor.current;
+
+  const wrapRow: MenuRow = {
+    label: t`Wrap long lines`,
+    keys: "Alt+Z",
+    checked: view.wrap,
+    run: () => change({ wrap: !view.wrap }),
+  };
+  const findRow: MenuRow = {
+    label: t`Find and replace`,
+    keys: "Ctrl+F",
+    run: () => editor.current?.run(locked ? "find" : "findReplace"),
+  };
+  const eolRow: MenuRow = {
+    label: t`Line endings`,
+    sub: (["LF", "CRLF"] as const).map((value) => ({
+      label: value,
+      radio: true,
+      checked: value === eol,
+      run: () =>
+        editor.current
+          ? editor.current.setEol(value)
+          : document.setText(text.replace(/\r?\n/g, value === "CRLF" ? "\r\n" : "\n")),
+    })),
+  };
+  const kindRows = (): readonly MenuRow[] => [
+    { label: t`Go to line…`, keys: "Ctrl+G", run: () => editor.current?.run("goToLine") },
+    "-",
+    {
+      label: t`Language`,
+      sub: LANGUAGES.map((one) => ({
+        label: nameOf(one),
+        radio: true,
+        checked: one.id === language.id,
+        run: () => change({ language: one.id }),
+      })),
+    },
+    ...(locked
+      ? []
+      : [
+          {
+            label: t`Indentation`,
+            sub: (
+              [
+                [2, t`2 spaces`],
+                [4, t`4 spaces`],
+                ["tab", t`Tabs`],
+              ] as const
+            ).map(([value, label]) => ({
+              label,
+              radio: true,
+              checked: value === indent,
+              run: () => change({ indent: value }),
+            })),
+          },
+          eolRow,
+        ]),
+  ];
+  const kind = kindOfText(
+    document,
+    view.language === undefined && kindName !== undefined ? kindName : nameOf(language),
+  );
+  const size = document.text === undefined && text !== "" ? document.read.bytes : undefined;
+  const live: LiveContributions = {
+    ...(modes ? { modes } : {}),
+    ...(size === undefined ? {} : { size: linesAndSize(lineCount(text), size) }),
+    ...facts,
+    kind: shown
+      ? { text: kind, title: t`Place in the text and kind of file`, rows: kindRows }
+      : { text: kind, ...(locked ? {} : { title: t`Kind of file`, rows: () => [eolRow] }) },
+    menu: {
+      name: menuName ?? t`More for this file`,
+      rows: (own) => [
+        ...(shown ? [findRow, wrapRow, "-" as const] : []),
+        own.openIn,
+        ...own.openAs,
+        "-",
+        own.copyPath,
+        ...(shown
+          ? [
+              {
+                label: t`All commands of the editor`,
+                keys: "F1",
+                run: () => editor.current?.run("commands"),
+              },
+            ]
+          : []),
+        askRow([t`Explain it`, t`Make it clearer`, t`Check it against its sources`], (task) =>
+          host.ask(task, editor.current?.selected()),
+        ),
+      ],
+    },
+  };
+  useContribution(host, live, JSON.stringify(live));
+
+  const contextRows = (): readonly MenuRow[] => {
+    const ask = askRow(
+      [t`Explain it`, t`Make it clearer`, t`Check it against its sources`],
+      (task) => host.ask(task, act?.selected() || window.getSelection()?.toString()),
+    );
+    const copy: MenuRow = {
+      label: t`Copy`,
+      keys: "Ctrl+C",
+      run: () => (shown ? act?.run("copy") : void window.document.execCommand("copy")),
+    };
+    if (!shown || !act) return [copy, "-", ask];
+    if (locked) return [copy, "-", { ...findRow, label: t`Find` } as MenuRow, "-", ask];
+    return [
+      { label: t`Cut`, keys: "Ctrl+X", run: () => act.run("cut") },
+      copy,
+      { label: t`Paste`, keys: "Ctrl+V", run: () => act.run("paste") },
+      "-",
+      findRow,
+      {
+        label: t`Change every one like this`,
+        keys: "Ctrl+F2",
+        run: () => act.run("changeAll"),
+      },
+      ...(markdown ? [formatRow(act)] : []),
+      "-",
+      ask,
+    ];
+  };
+
+  return {
+    editorProps: {
+      language,
+      wrap: view.wrap,
+      tabSize: indent === 4 ? 4 : 2,
+      tabs: indent === "tab",
+      handle: editor,
+      onContextMenu: setContext,
+      onReady: () => setReady(true),
+      onKey: (event) => {
+        if (event.altKey && !event.ctrlKey && event.key.toLowerCase() === "z") {
+          change({ wrap: !view.wrap });
+          return true;
+        }
+        return markdown && !locked && editor.current !== null
+          ? runFormatKey(event, editor.current)
+          : false;
+      },
+    },
+    openMenu: setContext,
+    contextMenu: context && (
+      <Menu
+        label={t`Text`}
+        rows={contextRows()}
+        at={context}
+        onClose={(refocus) => {
+          setContext(undefined);
+          if (refocus) editor.current?.focus();
+        }}
+      />
+    ),
+  };
+}

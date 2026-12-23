@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeColumns, parseCsv, summarizeColumns } from "./csv.js";
+import { describeColumns, parseCsv } from "./csv.js";
 
 test("a plain table parses into rows of cells", () => {
   assert.deepEqual(parseCsv("a,b,c\n1,2,3\n4,5,6\n"), [
@@ -61,55 +61,6 @@ test("the delimiter is configurable for TSV", () => {
 test("empty input has no rows", () => {
   assert.deepEqual(parseCsv(""), []);
   assert.deepEqual(parseCsv("\n\n"), []);
-});
-
-test("numeric columns report count, missing, min, max, mean and median over the present values", () => {
-  const rows = [["1"], ["3"], [""], ["2"], ["10"], ["  "]];
-  assert.deepEqual(summarizeColumns(["x"], rows), [
-    { type: "number", count: 4, missing: 2, min: 1, max: 10, mean: 4, median: 2.5 },
-  ]);
-});
-
-test("numbers accept signs, decimals and exponents but not words, units or thousands separators", () => {
-  const num = (values: string[]) =>
-    summarizeColumns(
-      ["x"],
-      values.map((v) => [v]),
-    )[0] as { type: string };
-  assert.equal(num(["-1.5", "+2", ".5", "1e3", "2E-1"]).type, "number");
-  for (const bad of ["1,000", "12 kg", "NaN", "Infinity", "0x10", "1.2.3", "-"])
-    assert.equal(num(["1", bad]).type, "text", bad);
-});
-
-test("text columns report count, missing, distinct and the top five values by frequency then value", () => {
-  const values = ["b", "a", "b", "", "c", "d", "e", "f", "a", "b"];
-  const [summary] = summarizeColumns(
-    ["t"],
-    values.map((v) => [v]),
-  );
-  assert.deepEqual(summary, {
-    type: "text",
-    count: 9,
-    missing: 1,
-    distinct: 6,
-    top: [
-      ["b", 3],
-      ["a", 2],
-      ["c", 1],
-      ["d", 1],
-      ["e", 1],
-    ],
-  });
-});
-
-test("a column with only missing values is text with count 0, and short rows count as missing", () => {
-  assert.deepEqual(summarizeColumns(["a", "b"], [["", "1"], ["x"]]), [
-    { type: "text", count: 1, missing: 1, distinct: 1, top: [["x", 1]] },
-    { type: "number", count: 1, missing: 1, min: 1, max: 1, mean: 1, median: 1 },
-  ]);
-  assert.deepEqual(summarizeColumns(["a"], [[""]]), [
-    { type: "text", count: 0, missing: 1, distinct: 0, top: [] },
-  ]);
 });
 
 test("describeColumns names the kind of each column and counts its different values", () => {

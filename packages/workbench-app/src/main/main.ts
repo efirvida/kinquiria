@@ -191,29 +191,41 @@ async function start(): Promise<void> {
     return true;
   });
 
-  // A project file the person asked to open in the application the system uses for it. The path is the project's own
-  // (confined, never a link out of it), and a program is refused: this opens documents, it never runs code.
-  ipcMain.handle("shell.openPath", async (event, params: unknown) => {
-    if (event.sender !== window.webContents || dialogProjectDir === undefined) return false;
+  /** The absolute path of a project path that exists inside the project, or undefined (never a link out of it). */
+  const insideProject = async (params: unknown): Promise<string | undefined> => {
     const path = (params as { path?: unknown } | undefined)?.path;
-    if (typeof path !== "string" || path === "") return false;
-    const { resolve, relative, isAbsolute, extname } = await import("node:path");
+    if (typeof path !== "string" || path === "" || dialogProjectDir === undefined) return undefined;
+    const { resolve, relative, isAbsolute } = await import("node:path");
     const { realpath } = await import("node:fs/promises");
-    if (
-      /^(exe|bat|cmd|com|msi|scr|ps1|sh|bash|app|desktop|command|jar|appimage)$/i.test(
-        extname(path).slice(1),
-      )
-    )
-      return false;
     try {
       const root = await realpath(dialogProjectDir);
       const target = await realpath(resolve(root, path));
       const inside = relative(root, target);
-      if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) return false;
-      return (await shell.openPath(target)) === "";
+      return inside === "" || inside.startsWith("..") || isAbsolute(inside) ? undefined : target;
     } catch {
-      return false;
+      return undefined;
     }
+  };
+
+  // A project file the person asked to open in the application the system uses for it. A program is refused: this opens
+  // documents, it never runs code.
+  ipcMain.handle("shell.openPath", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const target = await insideProject(params);
+    if (
+      target === undefined ||
+      /\.(exe|bat|cmd|com|msi|scr|ps1|sh|bash|app|desktop|command|jar|appimage)$/i.test(target)
+    )
+      return false;
+    return (await shell.openPath(target)) === "";
+  });
+  // "Show in the file manager": the folder opens with the file or folder selected; nothing is run.
+  ipcMain.handle("shell.showPath", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const target = await insideProject(params);
+    if (target === undefined) return false;
+    shell.showItemInFolder(target);
+    return true;
   });
 
   // The only window the page may open is the provider's own sign-in page, in the system browser.

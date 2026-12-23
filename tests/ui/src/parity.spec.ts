@@ -11,7 +11,7 @@ import { type MapNotesState, openMapNotesParity, seedMapParity } from "./map-par
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity, seedNotebookRunFilesParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
-import { type FilesTreeState, openFilesTreeParity, seedFilesTreeParity, type FilesCloseState, type FilesCsvState, type FilesTextState, openFilesBinaryParity, openFilesCloseParity, seedFilesCloseParity, stubDesktopSession, stubFullDisk, openFilesCsvParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesCsvParity, seedFilesParity, seedFilesTextParity, sortByCycles } from "./files-parity.ts";
+import { FILES_SCREENS, seedFilesProject, stubDesktopSession } from "./files-parity.ts";
 import { seedGrammarParity, seedLatexParity, seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
@@ -59,32 +59,8 @@ const screens = [
   { screen: "library manager", mockup: "library-manager.html", route: "#/library/manage" },
   { screen: "folder import", mockup: "folder-import.html", route: "#/library/import" },
   { screen: "imports inbox", mockup: "imports-inbox.html", route: "#/library/imports" },
-  { screen: "files", mockup: "files.html", route: "#/files" },
-  // A text file open in the editor (files-text.html): its three states, the conflict card, a dirty edit, and a file above the edit limit.
-  // A name being typed in the tree (files-new.html, drafted by the agent: ADR-0060 note): New file, New folder, and an existing name refused.
-  { screen: "files new", mockup: "files-new.html", route: "#/files", mockupHash: "#file" },
-  { screen: "files new folder", mockup: "files-new.html", route: "#/files", mockupHash: "#folder" },
-  { screen: "files new error", mockup: "files-new.html", route: "#/files", mockupHash: "#error" },
-  // Renaming and deleting in the tree (files-tree-actions.html, drafted by the agent for T3.5: not reviewed by the owner): the menu, the name row, a name refused, and the delete question.
-  ...(["menu", "rename", "rename-refused", "delete-file", "delete-unsaved", "delete-folder", "delete-refused"] as const).map((state) => ({ screen: `files tree ${state}`, mockup: "files-tree-actions.html", route: "#/files", mockupHash: `#${state}` })),
-  { screen: "files text", mockup: "files-text.html", route: "#/files", mockupHash: "#conflict" },
-  { screen: "files text edit", mockup: "files-text.html", route: "#/files", mockupHash: "#edit" },
-  { screen: "files text too-large", mockup: "files-text.html", route: "#/files", mockupHash: "#too-large" },
-  // The question asked before a tab with unsaved changes closes (files-close-unsaved.html, ADR-0066 s.4): one file, several, a save that failed, and the tab alone.
-  ...(["one", "many", "save-failed", "tab"] as const).map((state) => ({ screen: `files close unsaved ${state}`, mockup: "files-close-unsaved.html", route: "#/files", mockupHash: `#${state}` })),
-  // A CSV open for editing (files-csv-edit.html, ADR-0060 U3): a cell being edited, the Text mode, and the conflict card over the table.
-  // files-csv-sheet.html supersedes files-csv-edit.html (drawn by the agent, ADR-0060 U3 spreadsheet behaviour): its states.
-  { screen: "files csv edit", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#edit" },
-  { screen: "files csv text", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#text" },
-  { screen: "files csv conflict", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#conflict" },
-  { screen: "files csv select", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#select" },
-  { screen: "files csv find", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#find" },
-  { screen: "files csv rename", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#rename" },
-  { screen: "files csv cell", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#cell" },
-  { screen: "files csv row", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#row" },
-  { screen: "files csv column", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#column" },
-  { screen: "files csv corner", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#corner" },
-  { screen: "files binary", mockup: "files-media.html", route: "#/files", mockupHash: "#binary" },
+  // Files (files.html, files-text.html, files-media.html and what files-shell.js draws on each of them): files-parity.ts has the states and how a person reaches them.
+  ...FILES_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
   { screen: "agent", mockup: "agent.html", route: "#/agent" },
   // The grounded research session of agent.html (#grounded): a session made grounded through the server, one answer with citations.
   { screen: "agent grounded", mockup: "agent.html", route: "#/agent", mockupHash: "#grounded" },
@@ -322,31 +298,8 @@ for (const pair of screens) {
       // ...and, under the toolbar, "N proposals waiting in the review queue": theme proposals wait (fixture.themeProposals).
       await seedThemeProposalsParity(app);
     }
-    if (pair.screen === "files" || pair.screen.startsWith("files new") || pair.screen.startsWith("files tree ")) {
-      await seedFilesParity(app);
-      await seedFilesChanges(app.fixture.projectDir);
-      if (pair.screen.startsWith("files tree ")) await seedFilesTreeParity(app);
-    }
-    // files-text.html: data/batch-notes.txt is not one of the changed files; the same 3 modified and 2 new are other notes.
-    const filesText: FilesTextState | undefined = pair.screen === "files text" ? "conflict" : pair.screen === "files text edit" ? "edit" : pair.screen === "files text too-large" ? "too-large" : undefined;
-    if (filesText !== undefined) {
-      await seedFilesTextParity(app, filesText);
-      await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
-    }
-    const filesClose: FilesCloseState | undefined = pair.screen.startsWith("files close unsaved ") ? (pair.screen.slice("files close unsaved ".length) as FilesCloseState) : undefined;
-    if (filesClose !== undefined) {
-      await seedFilesCloseParity(app);
-      await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
-    }
-    const filesCsv: FilesCsvState | undefined = pair.screen.startsWith("files csv ") ? (pair.screen.slice("files csv ".length) as FilesCsvState) : undefined;
-    if (filesCsv !== undefined) {
-      await seedFilesCsvParity(app);
-      await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
-    }
-    if (pair.screen === "files binary") {
-      await seedFilesBinaryParity(app);
-      await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
-    }
+    const filesScreen = FILES_SCREENS.find(({ screen }) => screen === pair.screen);
+    if (filesScreen !== undefined) await seedFilesProject(app, filesScreen.large);
     // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
     if (INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
@@ -401,13 +354,15 @@ for (const pair of screens) {
       const seen = await watch(page, app.origin);
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
       // notebook.html and notebook-first-use.html draw the dock collapsed to its rail.
-      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys" || pair.screen === "notebook-run-files" || filesText !== undefined || filesClose !== undefined || filesCsv !== undefined || pair.screen === "files binary") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
+      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys" || pair.screen === "notebook-run-files") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
       // PARITY_HEIGHT makes both pages tall, so a long page is photographed whole.
       if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: 1440, height: Number(process.env.PARITY_HEIGHT) });
       if (pair.screen === "agent-dock-grounded") await startGroundedFromTheDock(page);
-      if (filesClose === "save-failed") await stubFullDisk(page);
-      if (filesClose === "many") await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
+      if (filesScreen !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
+      await filesScreen?.prepare?.(page, app);
+      // files.html opens its dock on Review, which holds the suggestions of the agent and is not built: the two pages are compared on Details.
+      if (filesScreen?.mockup === "files.html") await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
       await openApp(page, app, readerRoute ?? pair.route);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
       if (pair.screen === "keywords") {
@@ -472,31 +427,8 @@ for (const pair of screens) {
         // The mockup's dock shows an imported reference: a person opens one from the review.
         await review.getByRole("link", { name: /^\S+:S-\d+$/ }).first().click();
         await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2 })).toBeVisible();
-      } else if (pair.screen === "files") {
-        await openFilesParity(page);
-        // files.html draws the table sorted by cycles, ascending.
-        await sortByCycles(page);
-        await expect(page.getByRole("heading", { level: 1, name: /coupons\.csv/ })).toBeVisible();
-      } else if (pair.screen.startsWith("files new")) {
-        // files-new.html: coupons.csv is open (the folder data/ is its folder), and a name is being typed under data/.
-        await openFilesParity(page);
-        await page.getByRole("button", { name: pair.screen === "files new folder" ? "New folder" : "New file", exact: true }).click();
-        const input = page.getByRole("textbox", { name: pair.screen === "files new folder" ? "New folder name" : "New file name" });
-        await input.fill(pair.screen === "files new folder" ? "analysis" : pair.screen === "files new error" ? "coupons.csv" : "notes.md");
-        if (pair.screen === "files new error") {
-          await input.press("Enter");
-          await expect(page.getByRole("alert").filter({ hasText: "already exists" })).toBeVisible();
-        }
-      } else if (pair.screen.startsWith("files tree ")) {
-        await openFilesTreeParity(page, pair.screen.slice("files tree ".length) as FilesTreeState);
-      } else if (pair.screen === "files binary") {
-        await openFilesBinaryParity(page);
-      } else if (filesCsv !== undefined) {
-        await openFilesCsvParity(page, app.fixture.projectDir, filesCsv);
-      } else if (filesText !== undefined) {
-        await openFilesTextParity(page, app.fixture.projectDir, filesText);
-      } else if (filesClose !== undefined) {
-        await openFilesCloseParity(page, app.fixture.projectDir, filesClose);
+      } else if (filesScreen !== undefined) {
+        await filesScreen.open(page, app);
       } else if (filesManuscript !== undefined) {
         await openManuscriptParity(page, filesManuscript, grammarState ?? "found");
         const buildState = pair.screen.startsWith("files manuscript build ") ? (pair.screen.split(" ")[3] as BuildParityState) : undefined;
@@ -697,7 +629,7 @@ for (const pair of screens) {
         // The app's page is the one in front, as it is for a person: a page behind draws no focus ring.
         await page.bringToFront();
         // A key press tells the page the last input was the keyboard, as it was for the person who pressed Ctrl+W: the focus ring is drawn.
-        if ((filesClose !== undefined && filesClose !== "tab") || pair.screen.startsWith("files tree delete")) await page.keyboard.press("Shift");
+        if (/^files (?:close|delete|save|rename|media leave)/.test(pair.screen)) await page.keyboard.press("Shift");
         await page.screenshot({ path: join(process.env.PARITY_SHOTS, `${slug}-app-${info.project.name}.png`) });
         await mockup.screenshot({ path: join(process.env.PARITY_SHOTS, `${slug}-mockup-${info.project.name}.png`) });
       }
@@ -708,13 +640,10 @@ for (const pair of screens) {
       result.unavailable = result.honestUnavailable.length;
       // The build states of files-manuscript-build.html share the page's host chrome (tabs, comment gutters, the splitters) with files-manuscript.html#build:
       // they take that screen's allowances, none of their own. Each state shows a subset of them, so unused ones are not stale there.
-      // The close question's states share the host chrome of files-text.html#edit (same tree, tabs and status bar): they take that screen's allowances, none of their own.
       // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
       // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files tree ") ? "files new" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : enrichmentState !== undefined ? "library" : pair.screen;
-      // The close question's own entries (the dock-rail ordering, ADR-0062) sit beside the host chrome's, which it takes from files text edit.
-      const entries = pair.screen.startsWith("files close unsaved ") ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
-      const checked = applyAllowlist(allowanceScreen, differences, entries);
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : enrichmentState !== undefined ? "library" : pair.screen;
+      const checked = applyAllowlist(allowanceScreen, differences, allowlist);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;
       result.extra = checked.remaining.filter((d) => d.kind === "extra").length;

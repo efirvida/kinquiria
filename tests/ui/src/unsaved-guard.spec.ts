@@ -62,7 +62,7 @@ test("leaving Notebooks for another activity and coming back keeps the open note
   await typeInNotebook(page, "\n# KEPT");
   await page.getByRole("link", { name: "Library", exact: true }).click();
   await expect(page.getByRole("tablist", { name: "Open notebooks" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Notebooks", exact: true }).click();
+  await page.getByRole("link", { name: "Analysis", exact: true }).click();
   await expect(page.getByRole("tablist", { name: "Open notebooks" }).getByRole("img", { name: "Unsaved changes" })).toBeVisible();
   await expect(page.getByText("# KEPT")).toBeVisible();
   const disk = readFileSync(join(app.fixture.projectDir, "analysis", "coupon-cleaning.ipynb"), "utf8");
@@ -81,7 +81,7 @@ test("a run still going when the Notebooks view is left goes on, and its outputs
   await expect(page.getByRole("button", { name: "Cancel run" })).toBeVisible();
   await page.getByRole("link", { name: "Library", exact: true }).click();
   release();
-  await page.getByRole("link", { name: "Notebooks", exact: true }).click();
+  await page.getByRole("link", { name: "Analysis", exact: true }).click();
   await expect(page.getByRole("group", { name: "Output of cell 2" })).toContainText("finished");
   await expect(page.getByRole("button", { name: "Cancel run" })).toHaveCount(0);
 });
@@ -92,7 +92,7 @@ test("leaving Maps for another activity and coming back keeps the open map and i
   const nodes = await page.locator(".react-flow__node").count();
   await editMap(page);
   await page.getByRole("link", { name: "Library", exact: true }).click();
-  await page.getByRole("link", { name: "Maps and notes", exact: true }).click();
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
   await expect(page.locator(".react-flow__node")).toHaveCount(nodes + 1);
   await expect(unsaved(page)).toBeVisible();
 });
@@ -139,7 +139,7 @@ async function launch(): Promise<Desktop> {
   });
   const page = await app.firstWindow();
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
-  await expect(page.getByRole("status")).toContainText("Connected");
+  await expect(page.getByRole("navigation", { name: "Activities" })).toBeVisible({ timeout: 30_000 });
   return { app, page, projectDir, dir };
 }
 const closeWindow = (app: ElectronApplication) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
@@ -185,11 +185,11 @@ test("a text file unsaved: going to another view by a rail link does not make th
     expect(await alive(app)).toBe(1);
     await ask(page).getByRole("button", { name: "Cancel" }).click();
     expect(readFileSync(join(projectDir, "notes.txt"), "utf8")).toBe("notes line\n");
-    // Don't save lets the window go, and writes nothing.
+    // Don’t save lets the window go, and writes nothing.
     await closeWindow(app);
     const ended = app.waitForEvent("close");
     // The window goes while the click is still being reported: that is the answer working.
-    await ask(page).getByRole("button", { name: "Don't save" }).click().catch(() => undefined);
+    await ask(page).getByRole("button", { name: "Don’t save" }).click().catch(() => undefined);
     await ended;
     expect(readFileSync(join(projectDir, "notes.txt"), "utf8")).toBe("notes line\n");
   });
@@ -289,9 +289,9 @@ test("a text file, a notebook and a map unsaved together are one question that l
 
     await switchProject(page);
     const dialog = ask(page);
-    await expect(dialog).toHaveAccessibleName("3 files have unsaved changes");
+    await expect(dialog).toHaveAccessibleName("3 files have changes that are not saved");
     await expect(dialog.getByRole("list", { name: "Files with unsaved changes" }).getByRole("listitem")).toHaveText(["notes.txt", NOTEBOOK, MAP]);
-    await expect(dialog.getByRole("button")).toHaveText(["", "Don't save", "Cancel", "Save all"]);
+    await expect(dialog.getByRole("button")).toHaveText(["", "Don’t save", "Cancel", "Save all"]);
     await dialog.getByRole("button", { name: "Cancel" }).click();
 
     // A save that fails in one of them: the question stays, names that one, and nothing is dropped.

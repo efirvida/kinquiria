@@ -28,11 +28,17 @@ interface Entry {
   base: string | undefined;
   /** The person's text. */
   text: string | undefined;
+  /** Read with `as: "text"`, so its facts are those of a text and not of what it is. */
+  asText: boolean;
   conflict: { revision: string } | undefined;
   saving: boolean;
   failure: string | undefined;
   handle: DocumentHandle;
 }
+
+/** Read as text whatever it is: a notebook, a map or an SVG a person opens as text, or a rule of the project says so. */
+const wantsText = (read: DocumentRead, viewer: string | undefined): boolean =>
+  viewer === "text" && textOf(read) === undefined && read.limit === undefined;
 
 /** One path's state: its handle once read, or why it could not be. */
 export interface DocumentState {
@@ -52,6 +58,8 @@ export class DocumentStore {
   private readonly entries = new Map<string, Entry>();
   private readonly errors = new Map<string, string>();
   private readonly pending = new Set<string>();
+  /** The viewer the person chose for a tab ("Open as"); it goes with the tab. */
+  private readonly chosen = new Map<string, string>();
   private readonly listeners = new Set<() => void>();
   private version = 0;
 
@@ -79,6 +87,27 @@ export class DocumentStore {
     await this.load(path);
   }
 
+  /**
+   * Opens a path with this viewer from now on, while its tab is open. A buffer that already holds the text stays as it is;
+   * a file read as something else is read again as the text it is, or the other way round.
+   */
+  async openAs(path: string, viewer: string): Promise<void> {
+    this.chosen.set(path, viewer);
+    const entry = this.entries.get(path);
+    if (entry === undefined) return;
+    const text = entry.text !== undefined;
+    const asText = entry.asText;
+    if ((viewer === "text" && !text) || (viewer !== "text" && asText)) await this.load(path);
+    else {
+      this.rebuild(path, entry);
+      this.emit();
+    }
+  }
+
+  viewerOf(path: string): string | undefined {
+    return this.chosen.get(path) ?? this.entries.get(path)?.read.viewer;
+  }
+
   /** Of `paths`, those whose buffer holds text not saved, in the order given: what closing them would lose. */
   dirtyPaths(paths: readonly string[]): string[] {
     return paths.filter((path) => this.entries.get(path)?.handle.dirty === true);
@@ -98,6 +127,9 @@ export class DocumentStore {
       this.errors.delete(path);
       if (entry.conflict?.revision === "absent") entry.conflict = undefined;
       this.entries.set(next, entry);
+      const viewer = this.chosen.get(path);
+      this.chosen.delete(path);
+      if (viewer !== undefined) this.chosen.set(next, viewer);
       this.rebuild(next, entry);
     }
     this.emit();
@@ -105,6 +137,7 @@ export class DocumentStore {
 
   close(path: string): void {
     this.entries.delete(path);
+    this.chosen.delete(path);
     this.errors.delete(path);
     this.emit();
   }
@@ -145,12 +178,17 @@ export class DocumentStore {
   private async load(path: string): Promise<void> {
     this.pending.add(path);
     try {
-      const read = await this.port.request("files.read2", { path, maxBytes: OFFERED_BYTES });
+      const ask = (as: { as?: "text" }) =>
+        this.port.request("files.read2", { path, maxBytes: OFFERED_BYTES, ...as });
+      let read = await ask({});
+      const asText = wantsText(read, this.chosen.get(path) ?? read.viewer);
+      if (asText) read = { ...(await ask({ as: "text" })), viewer: "text" } as DocumentRead;
       const text = textOf(read);
       const next: Entry = {
         read,
         base: text,
         text,
+        asText,
         conflict: undefined,
         saving: false,
         failure: undefined,
@@ -191,7 +229,12 @@ export class DocumentStore {
         text: sent,
         baseRevision: overwrite ?? entry.read.revision,
       });
-      entry.read = { ...entry.read, revision } as DocumentRead;
+      entry.read = {
+        ...entry.read,
+        revision,
+        bytes: new TextEncoder().encode(sent).length,
+        modified: new Date().toISOString(),
+      } as DocumentRead;
       entry.base = sent;
       entry.conflict = undefined;
       entry.failure = undefined;
@@ -215,6 +258,7 @@ export class DocumentStore {
       read: entry.read,
       revision: entry.read.revision,
       text: entry.text,
+      viewer: this.chosen.get(path) ?? entry.read.viewer,
       dirty: this.isDirty(entry),
       conflict: entry.conflict,
       saving: entry.saving,

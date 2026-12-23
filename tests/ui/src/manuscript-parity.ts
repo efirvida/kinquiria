@@ -74,8 +74,8 @@ export async function seedManuscriptParity(app: LibraryApp, grammar: GrammarPari
  */
 export async function openManuscriptParity(page: Page, state: FilesManuscriptState, grammar?: GrammarParityState): Promise<void> {
   const tree = page.getByRole("tree", { name: "Project files" });
-  await tree.getByRole("treeitem", { name: /^manuscript\// }).click();
-  await tree.getByRole("treeitem", { name: /^sections\// }).click();
+  await tree.getByRole("treeitem", { name: /^manuscript( |$)/ }).click();
+  await tree.getByRole("treeitem", { name: /^sections( |$)/ }).click();
   await tree.getByRole("treeitem", { name: /^results\.tex/ }).click();
   const results = page.getByRole("textbox", { name: "results.tex source" });
   await results.waitFor({ state: "attached" });
@@ -274,7 +274,7 @@ export async function openInsertSubmenu(page: Page, options: { atCaret?: boolean
     if (!box) throw new Error("the editor draws no line");
     await line.click({ button: "right", position: { x: box.width - 2, y: box.height / 2 } });
   }
-  await page.getByRole("menu", { name: "Editor, selection" }).getByRole("menuitem", { name: "Insert" }).click();
+  await page.getByRole("menu", { name: /^Editor, (selection|ledger value)$/ }).getByRole("menuitem", { name: "Insert" }).click();
 }
 
 /** Insert > `item` through the context menu, as the owner's pages draw it. */

@@ -1,0 +1,49 @@
+import { useLingui } from "@lingui/react/macro";
+import type { ReactNode } from "react";
+import { BinaryFacts } from "../../../ui/Facts";
+import { Icon } from "../../../ui/Icon";
+import type { DocumentHandle, HostApi } from "../../types";
+import { useLegacyRead } from "../legacyRead";
+
+/** The most of a text the server reads, and so the most that is shown of one that only opens for reading. */
+const MOST = 16 * 1024 * 1024;
+
+/**
+ * The text of a document: its buffer, or, above the edit limit, what the server reads of it. `instead` is what to show
+ * while there is no text: nothing, why it could not be read, or what is known of a file that is not text.
+ */
+export function useWholeText(
+  document: DocumentHandle,
+  host: HostApi,
+): { text: string | undefined; instead: ReactNode; cut: ReactNode } {
+  const { t } = useLingui();
+  const needsRead = document.text === undefined;
+  const { read, error } = useLegacyRead(host, document.path, document.revision, needsRead, MOST);
+  const text = document.text ?? (read?.kind === "text" ? read.text : undefined);
+  const cut =
+    document.text === undefined && read?.kind === "text" && read.truncated ? (
+      <div className="notice is-slim" role="status">
+        <Icon name="info" />
+        <p>{t`Only the first 16 MB are shown.`}</p>
+      </div>
+    ) : null;
+  if (text !== undefined) return { text, instead: null, cut };
+  if (error !== undefined)
+    return {
+      text,
+      cut,
+      instead: (
+        <p className="notice is-error" role="alert">
+          <Icon name="alert" />
+          {error}
+        </p>
+      ),
+    };
+  return {
+    text,
+    cut,
+    instead: read !== undefined && (
+      <BinaryFacts bytes={document.read.bytes} mediaType={document.read.mediaType} />
+    ),
+  };
+}

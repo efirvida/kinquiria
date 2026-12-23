@@ -19,10 +19,8 @@ describe("the viewer registry", () => {
       assert.ok(viewersFor(format).length > 0, `no viewer for ${format}`);
   });
 
-  it("gives every viewer a default mode first, and names its formats", () => {
+  it("names the formats of every viewer", () => {
     for (const viewer of VIEWERS) {
-      assert.ok(viewer.modes.length > 0, `${viewer.id} has no mode`);
-      assert.ok(viewer.modes[0]?.id, `${viewer.id} has no default mode`);
       assert.ok(viewer.formats.length > 0, `${viewer.id} names no format`);
       assert.equal(typeof viewer.load, "function");
       for (const format of viewer.formats) assert.ok(FORMAT_IDS.includes(format));

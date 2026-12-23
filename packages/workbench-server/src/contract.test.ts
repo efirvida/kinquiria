@@ -531,6 +531,7 @@ test("every method's real response and every emitted event pass the protocol val
         await writeFile(join(root, "blob.bin"), Buffer.from([0, 255]));
         await exercise("files.tree", {});
         await exercise("files.find", { query: "table" });
+        await exercise("files.search", { query: "x" });
         await exercise("files.read", { path: "table.csv" });
         await exercise("files.read", { path: "plot.png" });
         await exercise("files.read", { path: "blob.bin" });
@@ -540,6 +541,8 @@ test("every method's real response and every emitted event pass the protocol val
           revision: string;
         };
         assert.equal(csvDoc.format, "csv");
+        await exercise("files.rows", { path: "table.csv", from: 0, count: 10 });
+        await exercise("files.copy", { path: "table.csv" });
         await exercise("files.read2", { path: "plot.png" });
         await exercise("files.read2", { path: "blob.bin" });
         await exercise("files.create", { path: "scratch/new.md", text: "# new\n" });

@@ -13,14 +13,23 @@ const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 const DATE =
   /^(\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?|\d{1,2}\/\d{1,2}\/\d{2,4})$/;
 
+/** A cell with no value: empty, or the `NA` that statistics programs write for it. Both are shown as NA. */
+export const isMissing = (value: string): boolean => {
+  const said = value.trim();
+  return said === "" || said === "NA";
+};
+
+/** The rows of a table; one of a large file that has not arrived yet is `undefined`. */
+export type Rows = readonly (readonly string[] | undefined)[];
+
 export const isNumber = (value: string): boolean => NUMBER.test(value.trim());
 
-/** The type the non-empty values of a column agree on: all numbers, all dates, else text; nothing, empty. */
-export function typeOf(values: readonly string[]): ColumnType {
+/** The type the values that are there of a column agree on: all numbers, all dates, else text; nothing, empty. */
+export function typeOf(rows: Rows, col: number): ColumnType {
   let kind: ColumnType = "empty";
-  for (const raw of values) {
-    const value = raw.trim();
-    if (value === "") continue;
+  for (const row of rows) {
+    const value = (row?.[col] ?? "").trim();
+    if (isMissing(value)) continue;
     const this_: ColumnType = NUMBER.test(value) ? "number" : DATE.test(value) ? "date" : "text";
     if (kind === "empty") kind = this_;
     else if (kind !== this_) return "text";
@@ -34,31 +43,104 @@ export interface Sort {
   readonly dir: "asc" | "desc";
 }
 
+/** What a column's filter keeps ("Show rows where batch …"). */
+export type Filter =
+  | { readonly how: "oneOf"; readonly values: readonly string[] }
+  | { readonly how: "contains" | "equal"; readonly value: string }
+  | { readonly how: "between"; readonly from: string; readonly to: string }
+  | { readonly how: "empty" | "filled" };
+
+/** The test of a filter; "one of" and "equal" compare what is shown, so every cell with no value is one value. */
+export function filterTest(filter: Filter): (value: string) => boolean {
+  switch (filter.how) {
+    case "oneOf": {
+      const values = new Set(filter.values);
+      return (value) => values.has(isMissing(value) ? "" : value);
+    }
+    case "contains": {
+      const words = filter.value.trim().toLowerCase();
+      return (value) => value.toLowerCase().includes(words);
+    }
+    case "equal": {
+      const wanted = filter.value.trim();
+      return (value) =>
+        isNumber(wanted) && isNumber(value)
+          ? Number(value) === Number(wanted)
+          : collator.compare(value.trim(), wanted) === 0;
+    }
+    case "between": {
+      const { from, to } = filter;
+      return (value) => {
+        if (isMissing(value)) return false;
+        const type = isNumber(value) ? "number" : "text";
+        return (
+          (from.trim() === "" || compareValues(value, from.trim(), type) >= 0) &&
+          (to.trim() === "" || compareValues(value, to.trim(), type) <= 0)
+        );
+      };
+    }
+    case "empty":
+      return isMissing;
+    case "filled":
+      return (value) => !isMissing(value);
+  }
+}
+
+/** The different values of a column with how many rows have each, in order; "" stands for no value, and comes last. */
+export function valuesOf(rows: Rows, col: number): readonly (readonly [string, number])[] {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (!row) continue;
+    const value = row[col] ?? "";
+    const key = isMissing(value) ? "" : value;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts].sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : collator.compare(a, b)));
+}
+
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
+/** Compares two values as a column of this type is read: numbers by size, words as people order them. */
+export function compareValues(a: string, b: string, type: ColumnType | undefined): number {
+  return type === "number" && isNumber(a) && isNumber(b)
+    ? Number(a) - Number(b)
+    : collator.compare(a, b);
+}
+
 /**
- * The rows in the order of the sorts, as indexes into `rows` (the first sort first; ties keep the file's order; empty
- * cells go last whichever way it is sorted). Filters are the grid's own and only hide rows, so they are not here.
+ * The rows that pass the filters, in the order of the sorts, as indexes into `rows` (the first sort first; ties keep the
+ * file's order; cells with no value go last whichever way it is ordered, and rows that have not arrived after them).
  */
 export function viewRows(
-  rows: readonly (readonly string[])[],
+  rows: Rows,
   types: readonly ColumnType[],
   sorts: readonly Sort[],
+  filters: Readonly<Record<number, Filter>> = {},
 ): number[] {
-  const kept = rows.map((_, index) => index);
+  const tests = Object.entries(filters).map(
+    ([col, filter]) => [Number(col), filterTest(filter)] as const,
+  );
+  const kept: number[] = [];
+  rows.forEach((row, index) => {
+    // A row that has not arrived cannot be judged: it counts once it is here.
+    if (tests.length === 0 || (row && tests.every(([col, test]) => test(row[col] ?? ""))))
+      kept.push(index);
+  });
   if (sorts.length === 0) return kept;
   return kept.sort((a, b) => {
+    const left = rows[a];
+    const right = rows[b];
+    if (!left || !right) return left ? -1 : right ? 1 : a - b;
     for (const { col, dir } of sorts) {
-      const x = rows[a]?.[col] ?? "";
-      const y = rows[b]?.[col] ?? "";
-      const xe = x.trim() === "";
-      const ye = y.trim() === "";
+      const x = left[col] ?? "";
+      const y = right[col] ?? "";
+      const xe = isMissing(x);
+      const ye = isMissing(y);
       if (xe || ye) {
         if (xe && ye) continue;
         return xe ? 1 : -1;
       }
-      const numeric = types[col] === "number" && isNumber(x) && isNumber(y);
-      const order = numeric ? Number(x) - Number(y) : collator.compare(x, y);
+      const order = compareValues(x, y, types[col]);
       if (order !== 0) return dir === "asc" ? order : -order;
     }
     return a - b;
@@ -132,7 +214,7 @@ export function replaceValue(value: string, pattern: RegExp, replacement: string
 
 /** The cells (view coordinates) that match, row by row. */
 export function findCells(
-  rows: readonly (readonly string[])[],
+  rows: Rows,
   order: readonly number[],
   shownCols: readonly number[],
   pattern: RegExp,

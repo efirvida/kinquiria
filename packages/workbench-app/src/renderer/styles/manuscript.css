@@ -28,7 +28,7 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
 .dock-scroll > .empty { padding: 0; }
 
 /* The built PDF is the Reader's page column. folder-import.css gives every `.stage` in the app a padded flex column; a PDF page's stage is plain. */
-.pane > .pdf-gutter .stage { display: block; gap: 0; padding: 0; }
+.pane > .pdf-gutter .stage, .tab-fill > .pdf-gutter .stage { display: block; gap: 0; padding: 0; }
 
 /*
  * The build states (files-manuscript-build.html): the rules of its stylesheet, tokens only. The red notice (`.notice.is-error`) is

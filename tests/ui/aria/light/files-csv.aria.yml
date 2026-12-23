@@ -2,8 +2,8 @@
   - link "Welcome screen" [disabled]
   - text: Kinquiria
   - link "project" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 1 waiting"'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -12,140 +12,112 @@
     - /url: "#/files"
   - link "Library":
     - /url: "#/library"
-  - link "Maps and notes":
+  - link "Notes":
     - /url: "#/map"
-  - link "Notebooks":
+  - link "Analysis":
     - /url: "#/notebook"
-  - link "Ledger":
+  - link "Claims":
     - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Files side panel":
   - heading "Files" [level=2]
-  - button "New file"
-  - button "New folder"
-  - button "Refresh"
-  - text: project
+  - button "New"
+  - button "More for files"
   - tree "Project files":
-    - treeitem "analysis/" [level=1]
-    - treeitem "bin/" [level=1]
-    - treeitem "data/ modified" [expanded] [level=1]:
-      - text: ""
-      - img "modified"
-    - treeitem "raw/" [level=2]
+    - treeitem "analysis" [level=1]
+    - treeitem "bin" [level=1]
+    - treeitem "data" [expanded] [level=1]
+    - treeitem "raw" [level=2]
     - treeitem "coupons.csv" [level=2] [selected]
     - treeitem "new-notes.txt new" [level=2]:
       - text: ""
       - img "new"
-    - treeitem "figures/" [level=1]
-    - treeitem "libs/" [level=1]
-    - treeitem "manuscript/" [level=1]
-    - treeitem "maps/" [level=1]
-    - treeitem "notes/ modified" [level=1]:
+    - treeitem "figures" [level=1]
+    - treeitem "libs" [level=1]
+    - treeitem "manuscript" [level=1]
+    - treeitem "maps" [level=1]
+    - treeitem "notes has changed files" [level=1]:
       - text: ""
-      - img "modified"
-    - treeitem "papers/" [level=1]
-  - text: Modified 0 New 1
+      - img "has changed files"
+    - treeitem "papers" [level=1]
 - main "File viewer":
+  - heading "data/coupons.csv" [level=1]
   - tablist "Open files":
     - tab "coupons.csv Close coupons.csv" [selected]:
       - text: ""
       - img "Close coupons.csv"
+  - group "Show as":
+    - button "Table" [pressed]
+    - button "Text"
+    - button "Chart"
+  - button "More for this table"
   - tabpanel "coupons.csv Close coupons.csv":
-    - heading "data/coupons.csv" [level=1]
-    - paragraph: /\d+ B ·6 rows × 4 columns ·UTF-8 ·comma ·LF/
-    - searchbox "Find in table"
-    - group "Mode":
-      - button "Table" [pressed]
-      - button "Text"
-    - button "Copy path"
-    - button "Save Ctrl+S" [disabled]
-    - button "Open in notebook" [disabled]
-    - group "coupons.csv, rows 1 to 6 of 6":
-      - region "Tab Panels":
-        - table:
-          - rowgroup:
-            - row "sample batch stress_mpa cycles":
-              - cell
-              - cell "sample"
-              - cell "batch"
-              - cell "stress_mpa"
-              - cell "cycles"
-          - rowgroup:
-            - row /1 S1 B1 \d+\.\d+ \d+/:
-              - cell "1"
-              - cell "S1"
-              - cell "B1"
-              - cell /\d+\.\d+/
-              - cell /\d+/
-            - row /2 S2 B1 \d+\.\d+ \d+/:
-              - cell "2"
-              - cell "S2"
-              - cell "B1"
-              - cell /\d+\.\d+/
-              - cell /\d+/
-            - row /3 S3 B2 \d+/:
-              - cell "3"
-              - cell "S3"
-              - cell "B2"
-              - cell
-              - cell /\d+/
-            - row /4 S4 B2 \d+\.\d+ \d+/:
-              - cell "4"
-              - cell "S4"
-              - cell "B2"
-              - cell /\d+\.\d+/
-              - cell /\d+/
-            - row /5 S5 B3 \d+\.\d+ \d+/:
-              - cell "5"
-              - cell "S5"
-              - cell "B3"
-              - cell /\d+\.\d+/
-              - cell /\d+/
-            - row /6 S6 B3 \d+\.\d+ \d+/:
-              - cell "6"
-              - cell "S6"
-              - cell "B3"
-              - cell /\d+\.\d+/
-              - cell /\d+/
-    - text: Rows 1–6 of 6 No rows referenced by the agent
+    - grid "coupons.csv":
+      - rowgroup:
+        - row "Row number sample batch stress_mpa cycles":
+          - columnheader "Row number": "#"
+          - columnheader "sample"
+          - columnheader "batch"
+          - columnheader "stress_mpa"
+          - columnheader "cycles"
+      - rowgroup:
+        - row /1 S1 B1 \d+\.\d+ \d+/:
+          - rowheader "1"
+          - gridcell "S1" [selected]
+          - gridcell "B1"
+          - gridcell /\d+\.\d+/
+          - gridcell /\d+/
+        - row /2 S2 B1 \d+\.\d+ \d+/:
+          - rowheader "2"
+          - gridcell "S2"
+          - gridcell "B1"
+          - gridcell /\d+\.\d+/
+          - gridcell /\d+/
+        - row /3 S3 B2 NA \d+/:
+          - rowheader "3"
+          - gridcell "S3"
+          - gridcell "B2"
+          - gridcell "NA"
+          - gridcell /\d+/
+        - row /4 S4 B2 \d+\.\d+ \d+/:
+          - rowheader "4"
+          - gridcell "S4"
+          - gridcell "B2"
+          - gridcell /\d+\.\d+/
+          - gridcell /\d+/
+        - row /5 S5 B3 \d+\.\d+ \d+/:
+          - rowheader "5"
+          - gridcell "S5"
+          - gridcell "B3"
+          - gridcell /\d+\.\d+/
+          - gridcell /\d+/
+        - row /6 S6 B3 \d+\.\d+ \d+/:
+          - rowheader "6"
+          - gridcell "S6"
+          - gridcell "B3"
+          - gridcell /\d+\.\d+/
+          - gridcell /\d+/
+    - text: 6 rows
 - complementary "Dock":
   - tablist "Dock panels":
-    - tab "Agent" [selected]
-    - tab "Review"
-    - tab "Claim"
-  - tabpanel "Agent":
-    - heading "Check coupons.csv" [level=2]
-    - button "Session options" [disabled]
-    - article "Agent proposal":
-      - text: Agent proposes
-      - paragraph: Agent proposals on data files are not available yet.
-      - button "Accept" [disabled]
-      - button "Reject" [disabled]
-      - button "Discuss" [disabled]
-    - text: Message the agent
-    - textbox "Message the agent" [disabled]:
-      - /placeholder: Message the agent. Type @ to mention a file, claim or reference.
-    - text: Model
-    - combobox "Model" [disabled]:
-      - option "No session" [disabled] [selected]
-    - text: Thinking level
-    - combobox "Thinking level" [disabled]:
-      - option "No session" [disabled] [selected]
-    - button "Send message" [disabled]
-    - paragraph: Enter to send · Shift+Enter for a new line
+    - tab "Agent"
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - paragraph: coupons.csv
+    - term: Place
+    - definition: data/coupons.csv
+    - term: Size
+    - definition: /6 rows, 4 columns, \d+ B/
+    - term: Text
+    - definition: UTF-8, comma, LF
+    - term: Changed
+    - definition: /today, \d+:\d+/
+    - term: Empty cells
+    - definition: 1, shown as NA
   - button "Hide dock"
 - contentinfo "Status bar":
-  - status "Connected · protocol 1 · project"
-  - button "1 changed"
-  - button "No kernel" [disabled]
-  - button "No environment" [disabled]
-  - button "0 running" [disabled]
-  - button "6 × 4"
-  - button "UTF-8"
-  - button "CSV"
-  - 'button "Sandbox: not reported" [disabled]'
+  - status: Connected · protocol 1 · project
+  - button "6 × 4 · CSV"

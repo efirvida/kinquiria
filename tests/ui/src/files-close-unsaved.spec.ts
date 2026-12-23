@@ -4,10 +4,11 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, expect, type Page } from "@playwright/test";
+import { choose, fileTab, treeRow } from "./files-parity.ts";
 import { makeProjectFolder, root } from "./fixtures.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 
-// ADR-0066 settlement 4: a dirty tab is never dropped silently. The page is files-close-unsaved.html.
+// ADR-0066 settlement 4: a dirty tab is never dropped silently. The questions are drawn by files-shell.js.
 
 const ALPHA = "alpha line\n";
 const BETA = "beta line\n";
@@ -19,14 +20,13 @@ function seed(app: LibraryApp): { alpha: string; beta: string; dir: string } {
   return { alpha: join(dir, "alpha-notes.txt"), beta: join(dir, "beta-notes.txt"), dir };
 }
 
-const tree = (page: Page) => page.getByRole("tree", { name: "Project files" });
 const editor = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
-const tab = (page: Page, name: string) => page.getByRole("tab", { name: new RegExp(`^${name.replace(".", "\\.")}`) });
+const tab = fileTab;
 const mark = (page: Page, name: string) => tab(page, name).locator(".mod-dot");
 const ask = (page: Page) => page.getByRole("alertdialog");
 
 async function open(page: Page, name: string): Promise<void> {
-  await tree(page).getByRole("treeitem", { name: new RegExp(`^${name.replace(".", "\\.")}`) }).click();
+  await treeRow(page, name).click();
   await editor(page, name).waitFor({ state: "attached" });
 }
 /** Types a line at the end of the file, as a person does, and waits for the tab to say so. */
@@ -38,19 +38,18 @@ async function type(page: Page, name: string, text = "typed"): Promise<void> {
   await expect(mark(page, name)).toBeVisible();
 }
 
-test("a tab with unsaved text shows the mark with its name; a clean tab shows its close mark (#tab)", async ({ page, app }) => {
+test("a tab with unsaved text shows the mark with its name, before the one that closes it (#tab)", async ({ page, app }) => {
   seed(app);
   await openApp(page, app, "#/files");
   await open(page, "alpha-notes.txt");
   await open(page, "beta-notes.txt");
-  await expect(mark(page, "alpha-notes.txt")).toHaveCount(0);
-  await expect(page.getByRole("img", { name: "Close alpha-notes.txt" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Close beta-notes.txt" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
   await type(page, "beta-notes.txt");
-  // The dot stands where the close mark is, as the other Files pages draw it (a title, no role); the tab also says the state as its description.
   await expect(mark(page, "beta-notes.txt")).toHaveAttribute("title", "Unsaved changes");
-  await expect(tab(page, "beta-notes.txt").getByRole("img", { name: /^Close/ })).toHaveCount(0);
-  await expect(page.getByRole("tab", { name: /^beta-notes\.txt/ })).toHaveAccessibleDescription("Unsaved changes");
-  await expect(page.getByRole("tab", { name: /^alpha-notes\.txt/ })).not.toHaveAccessibleDescription("Unsaved changes");
+  await expect(tab(page, "beta-notes.txt")).toHaveAccessibleName("beta-notes.txt Unsaved changes Close beta-notes.txt");
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  await expect(mark(page, "alpha-notes.txt")).toHaveCount(0);
   await expect(ask(page)).toHaveCount(0);
 });
 
@@ -59,6 +58,7 @@ test("a clean tab closes at once, with no question", async ({ page, app }) => {
   await openApp(page, app, "#/files");
   await open(page, "alpha-notes.txt");
   await open(page, "beta-notes.txt");
+  await tab(page, "alpha-notes.txt").click();
   await page.getByRole("img", { name: "Close alpha-notes.txt" }).click();
   await expect(tab(page, "alpha-notes.txt")).toHaveCount(0);
   await expect(ask(page)).toHaveCount(0);
@@ -79,10 +79,10 @@ test("Delete on a dirty tab asks; Cancel, the corner Close and Escape leave the 
   const dialog = ask(page);
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAccessibleName("Save changes to beta-notes.txt?");
-  await expect(dialog).toHaveAccessibleDescription(/beta-notes\.txt has changes that are not saved\. If you close it without saving, those changes are lost\./);
+  await expect(dialog).toHaveAccessibleDescription(/beta-notes\.txt has changes that are not saved\. If you close it without saving, they are lost\./);
   await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Save changes to beta-notes.txt?");
-  // The page's controls, and nothing else: the corner Close, Don't save, Cancel, Save; Cancel has the focus.
-  await expect(dialog.getByRole("button")).toHaveText(["", "Don't save", "Cancel", "Save"]);
+  // The page's controls, and nothing else: the corner Close, Don’t save, Cancel, Save; Cancel has the focus.
+  await expect(dialog.getByRole("button")).toHaveText(["", "Don’t save", "Cancel", "Save"]);
   await expect(dialog.getByRole("button", { name: "Close", exact: true })).toHaveAttribute("title", "Close");
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await expect(dialog.getByRole("list")).toHaveCount(0);
@@ -123,14 +123,14 @@ test("Ctrl+W on a dirty tab: Save writes the text and closes it", async ({ page,
   expect(readFileSync(beta, "utf8")).toContain("saved text");
 });
 
-test("Ctrl+W on a dirty tab: Don't save closes it and drops the text", async ({ page, app }) => {
+test("Ctrl+W on a dirty tab: Don’t save closes it and drops the text", async ({ page, app }) => {
   const { beta } = seed(app);
   await openApp(page, app, "#/files");
   await open(page, "alpha-notes.txt");
   await open(page, "beta-notes.txt");
   await type(page, "beta-notes.txt", "dropped text");
   await page.keyboard.press("Control+w");
-  await ask(page).getByRole("button", { name: "Don't save" }).click();
+  await ask(page).getByRole("button", { name: "Don’t save" }).click();
   await expect(ask(page)).toHaveCount(0);
   await expect(tab(page, "beta-notes.txt")).toHaveCount(0);
   expect(readFileSync(beta, "utf8")).toBe(BETA);
@@ -160,7 +160,7 @@ test("a save that fails keeps the tab and its text, says the real reason, and Sa
     await expect(notice.getByRole("heading", { level: 3 })).toHaveText("The file could not be written");
     // The reason is the server's own words: for an operating-system refusal of a write it says only "internal error".
     await expect(notice.getByText("internal error", { exact: true })).toBeVisible();
-    await expect(dialog.getByRole("button")).toHaveText(["", "Don't save", "Cancel", "Save"]);
+    await expect(dialog.getByRole("button")).toHaveText(["", "Don’t save", "Cancel", "Save"]);
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
     await expect(tab(page, "beta-notes.txt")).toBeVisible();
     await expect(mark(page, "beta-notes.txt")).toBeVisible();
@@ -200,6 +200,26 @@ test("leaving Files for another activity and coming back keeps the open tabs, th
   expect(readFileSync(beta, "utf8")).toBe(BETA);
 });
 
+test("closing several tabs with one of them unsaved asks once, and Cancel closes none", async ({ page, app }) => {
+  seed(app);
+  await openApp(page, app, "#/files");
+  await open(page, "alpha-notes.txt");
+  await type(page, "alpha-notes.txt");
+  await open(page, "beta-notes.txt");
+  await type(page, "beta-notes.txt");
+  await treeRow(page, "analysis").click();
+  await tab(page, "beta-notes.txt").click({ button: "right" });
+  await choose(page, "Close the others");
+  await expect(ask(page)).toHaveAccessibleName("Save changes to alpha-notes.txt?");
+  await ask(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(tab(page, "alpha-notes.txt")).toBeVisible();
+  await tab(page, "beta-notes.txt").click({ button: "right" });
+  await choose(page, "Close the others");
+  await ask(page).getByRole("button", { name: "Don’t save" }).click();
+  await expect(tab(page, "alpha-notes.txt")).toHaveCount(0);
+  await expect(mark(page, "beta-notes.txt")).toBeVisible();
+});
+
 // --- The desktop: switching project and closing the window, in the real app (Electron, headless) ---
 
 const appDir = `${root}packages/workbench-app`;
@@ -230,7 +250,7 @@ test("in the desktop app, switching project and closing the window ask first (#m
   try {
     const page = await app.firstWindow();
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
-    await expect(page.getByRole("status")).toContainText("Connected");
+    await expect(page.getByRole("navigation", { name: "Activities" })).toBeVisible({ timeout: 30_000 });
     await page.evaluate(() => { location.hash = "#/files"; });
     await open(page, "alpha-notes.txt");
     await open(page, "beta-notes.txt");
@@ -242,7 +262,7 @@ test("in the desktop app, switching project and closing the window ask first (#m
       await page.getByRole("link", { name: "Library", exact: true }).click();
       await expect(page.getByRole("tab", { name: /alpha-notes/ })).toHaveCount(0);
       await page.getByTitle("Switch project", { exact: true }).click();
-      await expect(ask(page)).toHaveAccessibleName("2 files have unsaved changes");
+      await expect(ask(page)).toHaveAccessibleName("2 files have changes that are not saved");
       await ask(page).getByRole("button", { name: "Cancel" }).click();
       await page.getByRole("link", { name: "Files", exact: true }).click();
       await expect(mark(page, "alpha-notes.txt")).toBeVisible();
@@ -252,9 +272,9 @@ test("in the desktop app, switching project and closing the window ask first (#m
     await test.step("Switch project with two files unsaved asks in the form for many; Cancel stays", async () => {
       await page.getByTitle("Switch project", { exact: true }).click();
       const dialog = ask(page);
-      await expect(dialog).toHaveAccessibleName("2 files have unsaved changes");
+      await expect(dialog).toHaveAccessibleName("2 files have changes that are not saved");
       await expect(dialog.getByRole("list", { name: "Files with unsaved changes" }).getByRole("listitem")).toHaveText(["alpha-notes.txt", "beta-notes.txt"]);
-      await expect(dialog.getByRole("button")).toHaveText(["", "Don't save", "Cancel", "Save all"]);
+      await expect(dialog.getByRole("button")).toHaveText(["", "Don’t save", "Cancel", "Save all"]);
       await dialog.getByRole("button", { name: "Cancel" }).click();
       await expect(ask(page)).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Choose a project" })).toHaveCount(0);

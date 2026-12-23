@@ -561,33 +561,15 @@ const task = tagged("kind", {
   managed_tool: managedToolTask,
 });
 
-const pair: Schema<readonly [string, number]> = {
+/** A stretch of a text: its start and its end, as offsets. */
+const span: Schema<readonly [number, number]> = {
   check: (value, path, problems) => {
     if (!Array.isArray(value) || value.length !== 2)
-      return void problems.push(`${path}: expected a [value, count] pair`);
-    str().check(value[0], `${path}[0]`, problems);
+      return void problems.push(`${path}: expected a [start, end] pair`);
+    int().check(value[0], `${path}[0]`, problems);
     int().check(value[1], `${path}[1]`, problems);
   },
 };
-
-const columnSummary = tagged("type", {
-  number: object({
-    type: lit("number"),
-    count: int(),
-    missing: int(),
-    min: num(),
-    max: num(),
-    mean: num(),
-    median: num(),
-  }),
-  text: object({
-    type: lit("text"),
-    count: int(),
-    missing: int(),
-    distinct: int(),
-    top: array(pair),
-  }),
-});
 
 const fileEntry = object(
   { path: nonEmpty(), name: nonEmpty(), kind: oneOf(["file", "dir"]) },
@@ -596,12 +578,6 @@ const fileEntry = object(
 
 const fileContent = tagged("kind", {
   text: object({ kind: lit("text"), text: str(), truncated: bool() }),
-  csv: object({
-    kind: lit("csv"),
-    columns: array(str()),
-    rows: array(array(str())),
-    totalRows: int(),
-  }),
   image: object({ kind: lit("image"), mediaType: str(), dataUrl: str(), bytes: int() }),
   pdf: object({ kind: lit("pdf"), bytes: int(), byteHash: nonEmpty() }),
   binary: object({ kind: lit("binary"), bytes: int() }, { mediaType: str() }),
@@ -619,6 +595,8 @@ const documentBase = {
   candidates: array(formatId),
   bytes: int(),
   revision: nonEmpty(),
+  /** When the file was last written, as an ISO date. */
+  modified: nonEmpty(),
 };
 const documentContent: Schema<{ text: string } | { json: unknown }> = {
   check: (value, path, problems) => {
@@ -660,7 +638,6 @@ const documentRead = variants("format", {
         delimiter: oneOf([",", "\t"]),
         columns: array(str()),
         totalRows: int(),
-        summary: array(columnSummary),
       }),
     },
     documentOptional,
@@ -2038,7 +2015,8 @@ export const METHODS = {
   },
   "files.tree": {
     params: object({}, { dir: str(), includeHidden: bool() }),
-    result: object({ entries: array(fileEntry), vcs: oneOf(["git", "none"]) }),
+    /** `changed`: what changed in the whole project since the last snapshot, a new folder counting as one. */
+    result: object({ entries: array(fileEntry), vcs: oneOf(["git", "none"]), changed: int() }),
   },
   /** Files whose path contains the words, for the search box: names only, folders the tree hides left out. */
   "files.find": {
@@ -2056,8 +2034,49 @@ export const METHODS = {
   // ADR-0060: the generic document service. `files.read` keeps its `kind`-tagged result until the renderer moves to
   // `files.read2` (R2); both are answered by the same server.
   "files.read2": {
-    params: object({ path: nonEmpty() }, { maxBytes: int() }),
+    // `as: "text"` reads a table, a notebook, a map or an SVG as the text it is (Open as, Text).
+    params: object({ path: nonEmpty() }, { maxBytes: int(), as: lit("text") }),
     result: documentRead,
+  },
+  /**
+   * The rows of a table by range (ADR-0072 decision 9): the way to read one that is too large to be offered whole. `from`
+   * counts data rows from 0; `revision` says which file the rows are of, so a page of a changed file is not mixed in.
+   */
+  "files.rows": {
+    params: object({ path: nonEmpty(), from: int(), count: int() }),
+    result: object({
+      columns: array(str()),
+      rows: array(array(str())),
+      totalRows: int(),
+      delimiter: oneOf([",", "\t", ";"]),
+      revision: nonEmpty(),
+    }),
+  },
+  /**
+   * The lines of the project's text files that hold the words (Search in files). Folders the tree hides, files over 2 MB and
+   * files that are not text are left out; `truncated` says that there are more matches, or more files, than were looked at.
+   */
+  "files.search": {
+    params: object(
+      { query: nonEmpty() },
+      { matchCase: bool(), wholeWord: bool(), regex: bool(), limit: int() },
+    ),
+    result: object({
+      files: array(
+        object({
+          path: nonEmpty(),
+          /** A long line is cut around its first match; `ranges` are the matches in `text`, as offsets. */
+          hits: array(object({ line: int(), text: str(), ranges: array(span) })),
+        }),
+      ),
+      matches: int(),
+      truncated: bool(),
+    }),
+  },
+  /** A copy of a file beside it, under a name that is free (`name-copy.ext`). */
+  "files.copy": {
+    params: object({ path: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision: nonEmpty() }),
   },
   "files.write": {
     params: object(

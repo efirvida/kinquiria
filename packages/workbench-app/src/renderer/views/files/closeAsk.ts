@@ -1,6 +1,6 @@
 import type { UnsavedDocument } from "../../unsaved";
 
-/** What the person answered to "Save changes to X?" (files-close-unsaved.html). */
+/** What the person answered to "Save changes to X?". */
 export type Answer = "save" | "discard" | "cancel";
 
 /** The document that was not saved, and why, in the server's words. */
@@ -11,10 +11,6 @@ export interface Failure {
 
 /** `closed`: what was asked may go on now. Otherwise everything stays open with its edits, and `failure` says why a save did not happen. */
 export type Outcome = { closed: true } | { closed: false; failure?: Failure };
-
-/** The page draws one form for exactly one unsaved document (#one) and another for several (#many); none is no question. */
-export const shapeOf = (dirty: readonly unknown[]): "none" | "one" | "many" =>
-  dirty.length === 0 ? "none" : dirty.length === 1 ? "one" : "many";
 
 /**
  * Applies the answer to the documents of a question. Save writes them in the order listed, each by its own save, and stops at

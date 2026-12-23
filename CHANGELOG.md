@@ -28,7 +28,6 @@ First version of the desktop app (scope: ADR-0066). Not tagged for publication u
 
 - The migration has been run on copies, not on the owner's real projects.
 - Several open-access copies sit behind a Cloudflare challenge and are reported as blocked.
-- Ten transitive packages (`@jspreadsheet/formula`, `@lemonadejs/*`) publish no licence; see ADR-0069.
 - No installer has been published or tested on a clean machine.
 
 ## [Unreleased]

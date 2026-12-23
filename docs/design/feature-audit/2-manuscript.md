@@ -70,9 +70,9 @@ Paths: `R/` = `packages/workbench-app/src/renderer`, `S/` = `packages/workbench-
 | F8 0060 §4b A4 | Dialog before moving to another workspace, with *Remember my choice* | not built: no match for `openInWorkspace` | dialog | none | weekly |
 | F9 0060 §4b.4 | List of remembered choices, Forget, Forget all | not built | "A Settings section", place for the mockup | none | rare |
 | F10 0060 §4b.5 | Coming back to a workspace finds tabs, scroll, dock as left | partly: `R/views/files/useFilesSession.ts` keeps tabs; scroll and dock not verified | all views | none needed | daily |
-| F11 0060 U3, 0072 | CSV as a table: edit, sort, filter, find/replace, hide, freeze, undo | built on Jspreadsheet `R/viewers/csv/CsvTable.tsx` | Files | files-csv-sheet.html, files-csv-edit.html | daily |
-| F12 0072 d.1-10 | The same table on our own grid: themed menu, edit bar, foot counts, `NA`, sort arrow, all rows of a large file | not built: `jspreadsheet-ce` still in `workbench-app/package.json`; large files give 500 rows (`S/files.ts:25,287`) | Files | same pages | daily |
-| F13 0072 d.11-17 | Chart mode: type, then X, Y, Z, colour, size | not built: no match for `echarts` | third mode in the head; selectors in the side panel under the tree | none (`files-csv-chart.html` named, does not exist) | weekly |
+| F11 0060 U3, 0072 | CSV as a table: edit, sort, filter, find/replace, hide, freeze, undo | built, own grid `R/viewers/csv/` | Files | files.html | daily |
+| F12 0072 d.1-10 | The same table on our own grid: themed menu, foot counts, `NA`, sort arrow, all rows of a large file | built 2026-12-23 | Files | files.html | daily |
+| F13 0072 d.11-17 | Chart mode: type, then X, Y, Z, colour, size | built 2026-12-23 as SVG, without ECharts | third mode in the head; selectors in the side panel under the tree | files.html#chart | weekly |
 | F14 0060 U5 | Markdown: WYSIWYG, Code, Split | not built: no WYSIWYG library; `.md` opens as text | mode switch | none | daily |
 | F15 0060 U6 | Images; audio/video player; facts and *Open in system application* for binaries | built `R/viewers/image`, `media`, `binary`; `FileViewer.tsx:229-247` | Files | files-media.html (draft) | weekly |
 | F16 0013 d.11, 0060 §11 | A PDF in Files opens in the reader | not built: size, hash and a dead button "Open in reader — not yet available" (`R/viewers/pdf/PdfViewer.tsx:16-19`), although the reader already takes a project path (`R/views/reader/target.ts:18-27`) | viewer | none | daily |

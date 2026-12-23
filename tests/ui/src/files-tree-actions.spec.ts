@@ -1,14 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { choose, fileTab, treeRow } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 
-/**
- * The Files tree's context menu, Rename and Delete (T3.5): the menu of context-menus.html ("File tree"), F2 and Del on the focused row,
- * the name row of files-tree-actions.html (an agent draft), and the question before a delete. Both themes run each journey.
- */
-const tree = (page: Page) => page.getByRole("tree", { name: "Project files" });
-const row = (page: Page, name: RegExp) => tree(page).getByRole("treeitem", { name });
+/** The Files tree's menu, Rename, Duplicate and Delete (files-shell.js and the tree card of context-menus.html). Both themes run each journey. */
+const row = treeRow;
+const rowsOf = (page: Page, sub = false) => page.locator(`.fx-menu${sub ? ".is-sub" : ":not(.is-sub)"} .menu-item`);
+const field = (page: Page) => page.locator(".fx-name input");
 
 function seed(app: LibraryApp): string {
   const dir = app.fixture.projectDir;
@@ -23,84 +22,99 @@ function seed(app: LibraryApp): string {
 async function start(page: Page, app: LibraryApp): Promise<string> {
   const dir = seed(app);
   await openApp(page, app, "#/files");
-  await row(page, /^data\//).click();
-  await expect(row(page, /^coupons\.csv/)).toBeVisible();
+  await row(page, "data").click();
+  await expect(row(page, "coupons.csv")).toBeVisible();
   return dir;
 }
 
 test("the menu opens from a right-click, the Menu key and Shift+F10, and gives the focus back on Escape", async ({ page, app }) => {
   await start(page, app);
-  const menu = page.getByRole("menu", { name: "File tree, data file" });
-  await row(page, /^coupons\.csv/).click({ button: "right" });
+  const menu = page.locator(".fx-menu:not(.is-sub)");
+  await row(page, "coupons.csv").click({ button: "right" });
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole("menuitem").first()).toBeFocused();
+  await expect(menu).toHaveAccessibleName("data/coupons.csv");
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
-  await expect(row(page, /^coupons\.csv/)).toBeFocused();
+  await expect(row(page, "coupons.csv")).toBeFocused();
   for (const key of ["ContextMenu", "Shift+F10"]) {
     await page.keyboard.press(key);
-    await expect(menu).toBeVisible();
+    await expect(rowsOf(page).first()).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
   }
-  // Rows of the mockup's card, with the hints; what is not built is drawn disabled, with its reason in the title.
+  // Eight rows at most, with the key of the ones that have one.
   await page.keyboard.press("Shift+F10");
-  await expect(menu.getByRole("menuitem")).toHaveText([
-    "OpenEnter",
-    "Open to the sideCtrl+Enter",
-    "Reveal in file manager",
-    "Copy pathCtrl+Alt+C",
-    "New file…",
-    "New folder…",
-    "Rename…F2",
-    "Duplicate",
-    "Add to notebook",
-    "Open in data viewer",
-    "Ask the agent",
-    "Delete…Del",
-  ]);
-  for (const name of ["Open to the side", "Reveal in file manager", "Duplicate", "Add to notebook"]) {
-    const item = menu.getByRole("menuitem", { name });
-    await expect(item).toHaveAttribute("aria-disabled", "true");
-    await expect(item).toHaveAttribute("title", /not yet available — .{10,}/);
-  }
-  await menu.getByRole("menuitem", { name: "Ask the agent" }).hover();
-  await expect(page.getByRole("menu", { name: "Ask the agent" }).getByRole("menuitem")).toHaveText(["Summarise", "Profile data"]);
+  await expect(rowsOf(page)).toHaveText(["Open in", "Open as", "Rename…F2", "Duplicate", "Copy or show", "Ask the agent", "Delete…Del"]);
+  // The keys open a submenu, move in it and come back.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  await expect(rowsOf(page, true)).toHaveText(["Table", "Text", "Always open .csv files as…"]);
+  await expect(rowsOf(page, true).first()).toBeFocused();
+  await expect(rowsOf(page, true).first()).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator(".fx-menu.is-sub")).toHaveCount(0);
+  await expect(rowsOf(page).filter({ hasText: "Open as" })).toBeFocused();
+  // What only the desktop can do is drawn with its reason.
+  await rowsOf(page).filter({ hasText: "Copy or show" }).hover();
+  await expect(rowsOf(page, true)).toHaveText(["Copy pathCtrl+Alt+C", "Show in the file manager"]);
+  await expect(rowsOf(page, true).last()).toHaveAttribute("title", "Only the desktop application can do this.");
+  await rowsOf(page).filter({ hasText: "Ask the agent" }).hover();
+  await expect(rowsOf(page, true)).toHaveText(["Summarise", "Check the data", "Something else…"]);
+});
+
+test("Duplicate makes a copy beside the file, with a name of its own", async ({ page, app }) => {
+  const dir = await start(page, app);
+  await row(page, "coupons.csv").click({ button: "right" });
+  await choose(page, "Duplicate");
+  await expect(row(page, "coupons-copy.csv")).toBeVisible();
+  expect(readFileSync(join(dir, "data/coupons-copy.csv"), "utf8")).toBe("a,b\n1,2\n");
+  await row(page, "coupons.csv").click({ button: "right" });
+  await choose(page, "Duplicate");
+  await expect(row(page, "coupons-copy-2.csv")).toBeVisible();
+  expect(readFileSync(join(dir, "data/coupons.csv"), "utf8")).toBe("a,b\n1,2\n");
+});
+
+test("asking the agent from the menu opens the file and leaves the question in Agent, not sent", async ({ page, app }) => {
+  await start(page, app);
+  await row(page, "coupons.csv").click({ button: "right" });
+  await choose(page, "Ask the agent", "Something else…");
+  const dock = page.getByRole("complementary", { name: "Dock" });
+  await expect(dock.getByRole("tab", { name: "Agent" })).toHaveAttribute("aria-selected", "true");
+  await expect(fileTab(page, "coupons.csv")).toHaveAttribute("aria-selected", "true");
 });
 
 test("F2 renames in place: the tab follows, the file moves on disk, and Esc leaves it as it was", async ({ page, app }) => {
   const dir = await start(page, app);
-  await row(page, /^coupons\.csv/).click();
-  await expect(page.getByRole("tab", { name: /^coupons\.csv/ })).toHaveAttribute("aria-selected", "true");
-  await row(page, /^coupons\.csv/).focus();
+  await row(page, "coupons.csv").click();
+  await expect(fileTab(page, "coupons.csv")).toHaveAttribute("aria-selected", "true");
+  await row(page, "coupons.csv").focus();
   await page.keyboard.press("F2");
-  const input = page.getByRole("textbox", { name: "Rename coupons.csv" });
+  const input = field(page);
   await expect(input).toBeFocused();
   await expect(input).toHaveValue("coupons.csv");
   await page.keyboard.press("Escape");
   await expect(input).toHaveCount(0);
-  await expect(row(page, /^coupons\.csv/)).toBeFocused();
+  await expect(row(page, "coupons.csv")).toBeFocused();
   expect(existsSync(join(dir, "data/coupons.csv"))).toBe(true);
 
   await page.keyboard.press("F2");
   await input.fill("runs.csv");
   await input.press("Enter");
   await expect(input).toHaveCount(0);
-  await expect(row(page, /^runs\.csv/)).toBeVisible();
-  await expect(row(page, /^coupons\.csv/)).toHaveCount(0);
-  await expect(page.getByRole("tab", { name: /^runs\.csv/ })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tab", { name: /^coupons\.csv/ })).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1, name: /runs\.csv/ })).toBeVisible();
+  await expect(row(page, "runs.csv")).toBeVisible();
+  await expect(row(page, "coupons.csv")).toHaveCount(0);
+  await expect(fileTab(page, "runs.csv")).toHaveAttribute("aria-selected", "true");
+  await expect(fileTab(page, "coupons.csv")).toHaveCount(0);
   expect(existsSync(join(dir, "data/coupons.csv"))).toBe(false);
   expect(readFileSync(join(dir, "data/runs.csv"), "utf8")).toBe("a,b\n1,2\n");
-  await expect(row(page, /^runs\.csv/)).toBeFocused();
+  await expect(row(page, "runs.csv")).toBeFocused();
 });
 
 test("a name that is taken or not allowed is refused in words, and the row stays for another try", async ({ page, app }) => {
   const dir = await start(page, app);
-  await row(page, /^coupons\.csv/).focus();
+  await row(page, "coupons.csv").focus();
   await page.keyboard.press("F2");
-  const input = page.getByRole("textbox", { name: "Rename coupons.csv" });
+  const input = field(page);
   await input.fill("spectrum.csv");
   await input.press("Enter");
   await expect(page.getByRole("alert").filter({ hasText: "“spectrum.csv” already exists in data/." })).toBeVisible();
@@ -110,7 +124,7 @@ test("a name that is taken or not allowed is refused in words, and the row stays
   await expect(page.getByRole("alert").filter({ hasText: "A name cannot contain /." })).toBeVisible();
   await input.fill("  ");
   await input.press("Enter");
-  await expect(page.getByRole("alert").filter({ hasText: "Type a name." })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Write a name." })).toBeVisible();
   // The same name asks nothing.
   await input.fill("coupons.csv");
   await input.press("Enter");
@@ -120,23 +134,23 @@ test("a name that is taken or not allowed is refused in words, and the row stays
 
 test("Rename… in the menu renames a folder: the files in it open under the new name, with their unsaved text", async ({ page, app }) => {
   const dir = await start(page, app);
-  await row(page, /^notes\.txt/).click();
+  await row(page, "notes.txt").click();
   const editor = page.getByRole("textbox", { name: "notes.txt", exact: true });
   await editor.waitFor({ state: "attached" });
   await editor.focus();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("more");
-  await page.getByRole("tab", { name: /^notes\.txt/ }).locator(".mod-dot").waitFor();
-  await row(page, /^data\//).click({ button: "right" });
-  await page.getByRole("menu", { name: "File tree, folder" }).getByRole("menuitem", { name: "Rename…" }).click();
-  const input = page.getByRole("textbox", { name: "Rename data" });
+  await fileTab(page, "notes.txt").locator(".mod-dot").waitFor();
+  await row(page, "data").click({ button: "right" });
+  await choose(page, "Rename…");
+  const input = field(page);
   await expect(input).toBeFocused();
   await input.fill("raw");
   await input.press("Enter");
-  await expect(row(page, /^raw\//)).toBeVisible();
-  await expect(row(page, /^notes\.txt/)).toBeVisible();
-  await expect(page.getByRole("tab", { name: /^notes\.txt/ })).toHaveAttribute("title", "raw/notes.txt");
-  await expect(page.getByRole("tab", { name: /^notes\.txt/ }).locator(".mod-dot")).toBeVisible();
+  await expect(row(page, "raw")).toBeVisible();
+  await expect(row(page, "notes.txt")).toBeVisible();
+  await expect(fileTab(page, "notes.txt")).toHaveAttribute("title", "raw/notes.txt");
+  await expect(fileTab(page, "notes.txt").locator(".mod-dot")).toBeVisible();
   expect(existsSync(join(dir, "raw/notes.txt"))).toBe(true);
   expect(existsSync(join(dir, "data"))).toBe(false);
   // The unsaved text is still the person's, and saving writes it where the file now is.
@@ -147,9 +161,9 @@ test("Rename… in the menu renames a folder: the files in it open under the new
 
 test("Del asks first: Cancel keeps the file, Delete removes it from disk and closes its tab", async ({ page, app }) => {
   const dir = await start(page, app);
-  await row(page, /^spectrum\.csv/).click();
-  await expect(page.getByRole("tab", { name: /^spectrum\.csv/ })).toBeVisible();
-  await row(page, /^spectrum\.csv/).focus();
+  await row(page, "spectrum.csv").click();
+  await expect(fileTab(page, "spectrum.csv")).toBeVisible();
+  await row(page, "spectrum.csv").focus();
   await page.keyboard.press("Delete");
   const dialog = page.getByRole("alertdialog", { name: "Delete spectrum.csv?" });
   await expect(dialog).toBeVisible();
@@ -160,32 +174,32 @@ test("Del asks first: Cancel keeps the file, Delete removes it from disk and clo
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
   expect(existsSync(join(dir, "data/spectrum.csv"))).toBe(true);
-  await expect(page.getByRole("tab", { name: /^spectrum\.csv/ })).toBeVisible();
+  await expect(fileTab(page, "spectrum.csv")).toBeVisible();
 
-  await row(page, /^spectrum\.csv/).focus();
+  await row(page, "spectrum.csv").focus();
   await page.keyboard.press("Delete");
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(row(page, /^spectrum\.csv/)).toHaveCount(0);
-  await expect(page.getByRole("tab", { name: /^spectrum\.csv/ })).toHaveCount(0);
+  await expect(row(page, "spectrum.csv")).toHaveCount(0);
+  await expect(fileTab(page, "spectrum.csv")).toHaveCount(0);
   expect(existsSync(join(dir, "data/spectrum.csv"))).toBe(false);
 });
 
 test("the question says when the open file has text that is not saved, and the delete drops it", async ({ page, app }) => {
   const dir = await start(page, app);
-  await row(page, /^notes\.txt/).click();
+  await row(page, "notes.txt").click();
   const editor = page.getByRole("textbox", { name: "notes.txt", exact: true });
   await editor.waitFor({ state: "attached" });
   await editor.focus();
   await page.keyboard.type("unsaved ");
-  await page.getByRole("tab", { name: /^notes\.txt/ }).locator(".mod-dot").waitFor();
-  await row(page, /^notes\.txt/).click({ button: "right" });
-  await page.getByRole("menu", { name: "File tree, file" }).getByRole("menuitem", { name: "Delete…" }).click();
+  await fileTab(page, "notes.txt").locator(".mod-dot").waitFor();
+  await row(page, "notes.txt").click({ button: "right" });
+  await choose(page, "Delete…");
   const dialog = page.getByRole("alertdialog", { name: "Delete notes.txt?" });
   await expect(dialog).toContainText("and so are its changes that are not saved");
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("tab", { name: /^notes\.txt/ })).toHaveCount(0);
+  await expect(fileTab(page, "notes.txt")).toHaveCount(0);
   // Nothing asks about the unsaved text again: it was said once, in the question.
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(existsSync(join(dir, "data/notes.txt"))).toBe(false);
@@ -193,26 +207,26 @@ test("the question says when the open file has text that is not saved, and the d
 
 test("a folder is deleted only when it is empty; one with files in it is refused in the dialog", async ({ page, app }) => {
   const dir = await start(page, app);
-  await row(page, /^papers\//).focus();
+  await row(page, "papers").focus();
   await page.keyboard.press("Delete");
   const dialog = page.getByRole("alertdialog", { name: "Delete papers/?" });
-  await expect(dialog).toContainText("Only a folder with nothing in it can be deleted");
+  await expect(dialog).toContainText("Only an empty folder can be deleted");
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("The folder is not empty.");
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(existsSync(join(dir, "papers/one.txt"))).toBe(true);
 
-  await row(page, /^empty\//).click({ button: "right" });
-  await page.getByRole("menu", { name: "File tree, folder" }).getByRole("menuitem", { name: "Delete…" }).click();
+  await row(page, "empty").click({ button: "right" });
+  await choose(page, "Delete…");
   await page.getByRole("alertdialog", { name: "Delete empty/?" }).getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(row(page, /^empty\//)).toHaveCount(0);
+  await expect(row(page, "empty")).toHaveCount(0);
   expect(existsSync(join(dir, "empty"))).toBe(false);
 });
 
 test("a file that changed on disk after the question opened is refused, and stays", async ({ page, app }) => {
   const dir = await start(page, app);
-  await row(page, /^spectrum\.csv/).focus();
+  await row(page, "spectrum.csv").focus();
   await page.keyboard.press("Delete");
   const dialog = page.getByRole("alertdialog", { name: "Delete spectrum.csv?" });
   await expect(dialog).toBeVisible();
@@ -224,17 +238,17 @@ test("a file that changed on disk after the question opened is refused, and stay
   expect(existsSync(join(dir, "data/spectrum.csv"))).toBe(true);
 });
 
-test("New file… and New folder… in a file's menu start in that file's folder; Ctrl+Alt+C copies the path", async ({ page, app }) => {
+test("New file… in a folder's menu starts in that folder; Ctrl+Alt+C copies the path", async ({ page, app }) => {
   const dir = await start(page, app);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await row(page, /^spectrum\.csv/).click({ button: "right" });
-  await page.getByRole("menuitem", { name: "New file…" }).click();
-  const input = page.getByRole("textbox", { name: "New file name" });
+  await row(page, "data").click({ button: "right" });
+  await choose(page, "New file…");
+  const input = field(page);
   await input.fill("extra.txt");
   await input.press("Enter");
-  await expect(row(page, /^extra\.txt/)).toBeVisible();
+  await expect(row(page, "extra.txt")).toBeVisible();
   expect(existsSync(join(dir, "data/extra.txt"))).toBe(true);
-  await row(page, /^spectrum\.csv/).focus();
+  await row(page, "spectrum.csv").focus();
   await page.keyboard.press("Control+Alt+c");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("data/spectrum.csv");
 });

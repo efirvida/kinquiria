@@ -2,8 +2,8 @@
   - link "Welcome screen" [disabled]
   - text: Kinquiria
   - link "project" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 1 waiting"'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -12,53 +12,48 @@
     - /url: "#/files"
   - link "Library":
     - /url: "#/library"
-  - link "Maps and notes":
+  - link "Notes":
     - /url: "#/map"
-  - link "Notebooks":
+  - link "Analysis":
     - /url: "#/notebook"
-  - link "Ledger":
+  - link "Claims":
     - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Files side panel":
   - heading "Files" [level=2]
-  - button "New file"
-  - button "New folder"
-  - button "Refresh"
-  - text: project
+  - button "New"
+  - button "More for files"
   - tree "Project files":
-    - treeitem "analysis/" [level=1]
-    - treeitem "data/" [level=1]
-    - treeitem "libs/" [level=1]
-    - treeitem "manuscript/" [level=1]
-    - treeitem "maps/" [level=1]
-    - treeitem "papers/" [level=1]
-  - text: Outline
-  - list "Outline of main.tex":
-    - listitem:
-      - button "Introduction"
-    - listitem:
-      - button "Methods"
-    - listitem:
-      - button "Results"
+    - treeitem "analysis" [level=1]
+    - treeitem "data" [level=1]
+    - treeitem "libs" [level=1]
+    - treeitem "manuscript" [level=1]
+    - treeitem "maps" [level=1]
+    - treeitem "papers" [level=1]
+  - region "Outline":
+    - text: ""
+    - list "Outline of main.tex":
+      - listitem:
+        - button "Introduction"
+      - listitem:
+        - button "Methods"
+      - listitem:
+        - button "Results"
 - main "File viewer":
+  - heading "manuscript/main.tex" [level=1]
   - tablist "Open files":
     - tab "main.tex Close main.tex" [selected]:
       - text: ""
       - img "Close main.tex"
+  - group "Mode":
+    - button "Code" [pressed]
+    - button "Visual" [disabled]
+  - button "Build"
+  - button "More for this file"
   - tabpanel "main.tex Close main.tex":
-    - heading "manuscript/main.tex" [level=1]
-    - paragraph: UTF-8 ·LF
-    - group "Mode":
-      - button "Code" [pressed]
-      - button "Visual" [disabled]
-    - button "Build"
-    - button "Copy path"
-    - button "Save Ctrl+S" [disabled]
     - region "LaTeX source":
       - text: main.tex
       - button "Comment on the selection" [disabled]
@@ -77,7 +72,6 @@
     - tab "Proposals" [selected]
     - tab "Comments"
     - tab "Agent"
-  - button "Hide dock"
   - tabpanel "Proposals":
     - heading "Proposals" [level=2]
     - text: 2 open
@@ -102,19 +96,13 @@
       - button "Accept" [disabled]
       - button "Reject"
       - button "Discuss" [disabled]
+  - button "Hide dock"
 - contentinfo "Status bar":
-  - status "Connected · protocol 1 · project"
+  - status: Connected · protocol 1 · project
   - button "no build yet"
   - button "2 agent proposals pending"
   - 'link "grammar: not installed"':
     - /url: "#/settings/latex"
-  - button "No kernel" [disabled]
-  - button "No environment" [disabled]
-  - button "0 running" [disabled]
-  - button "Ln 1, Col 1"
-  - button "UTF-8"
-  - button "LaTeX"
-  - button "LF"
-  - 'button "Sandbox: not reported" [disabled]'
+  - text: Ln 1, Col 1 · LaTeX
 - alert
 - alert

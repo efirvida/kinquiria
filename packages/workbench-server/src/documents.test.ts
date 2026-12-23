@@ -546,3 +546,75 @@ test("a project.yaml that does not parse does not stop a read: defaults and a pr
     assert.equal(result.problems?.length, 1);
   });
 });
+
+// ---- rows by range, a copy, as text ----
+
+test("rows gives any stretch of a table, however the cells are quoted", async () =>
+  withProject(async ({ dir, docs }) => {
+    const lines = ["\ufeffid,note"];
+    for (let i = 0; i < 1300; i++)
+      lines.push(
+        i % 7 === 0 ? `${i},"a ""b"",\nsecond line"` : i % 5 === 0 ? `${i},5" pipe` : `${i}`,
+      );
+    lines.splice(4, 0, "");
+    await writeFile(join(dir, "big.csv"), `${lines.join("\r\n")}\r\n`);
+    const at = async (from: number, count: number) => docs.rows({ path: "big.csv", from, count });
+    const first = await at(0, 2);
+    assert.deepEqual(validateResult("files.rows", first), []);
+    assert.deepEqual(first.columns, ["id", "note"]);
+    assert.equal(first.totalRows, 1300);
+    assert.equal(first.revision, (await docs.read({ path: "big.csv" })).revision);
+    assert.deepEqual(first.rows, [
+      ["0", 'a "b",\nsecond line'],
+      ["1", ""],
+    ]);
+    for (const [from, count] of [
+      [495, 10],
+      [999, 2],
+      [1000, 300],
+      [1290, 50],
+    ] as const) {
+      const { rows } = await at(from, count);
+      assert.equal(rows.length, Math.min(count, 1300 - from));
+      assert.deepEqual(
+        rows.map((row) => row[0]),
+        rows.map((_, i) => String(from + i)),
+      );
+    }
+    assert.deepEqual((await at(5, 1)).rows, [["5", '5" pipe']]);
+    assert.deepEqual((await at(5000, 10)).rows, []);
+    await writeFile(join(dir, "big.csv"), "a;b\n1;2\n");
+    const changed = await at(0, 5);
+    assert.deepEqual([changed.delimiter, changed.rows, changed.totalRows], [";", [["1", "2"]], 1]);
+    assert.equal(await code(at(0, 0)).then((e) => e.constructor.name), "InvalidParams");
+  }));
+
+test("copy writes a file beside it under a free name, and only a file", async () =>
+  withProject(async ({ dir, docs, changes }) => {
+    await mkdir(join(dir, "data"));
+    await writeFile(join(dir, "data", "a.csv"), "x\n1\n");
+    const one = await docs.copy({ path: "data/a.csv" });
+    assert.deepEqual(validateResult("files.copy", one), []);
+    assert.deepEqual(one, { path: "data/a-copy.csv", revision: sha("x\n1\n") });
+    assert.equal((await docs.copy({ path: "data/a.csv" })).path, "data/a-copy-2.csv");
+    assert.deepEqual(changes[0]?.paths, ["data/a-copy.csv"]);
+    assert.equal(await readFile(join(dir, "data", "a-copy.csv"), "utf8"), "x\n1\n");
+    assert.match((await code(docs.copy({ path: "data" }))).message, /only a file/);
+  }));
+
+test("a table, a notebook and an SVG open as the text they are; bytes do not", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "t.csv"), "a,b\n1,2\n");
+    await writeFile(join(dir, "s.svg"), "<svg/>");
+    await writeFile(join(dir, "p.png"), Buffer.from("89504e470d0a1a0a", "hex"));
+    for (const [path, text] of [
+      ["t.csv", "a,b\n1,2\n"],
+      ["s.svg", "<svg/>"],
+    ] as const) {
+      const read = await docs.read({ path, as: "text" });
+      assert.deepEqual(validateResult("files.read2", read), []);
+      assert.deepEqual([read.format, read.viewer, read.content], ["text", "text", { text }]);
+      assert.ok(!Number.isNaN(Date.parse(read.modified)));
+    }
+    assert.equal((await docs.read({ path: "p.png", as: "text" })).format, "image");
+  }));

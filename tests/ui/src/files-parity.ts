@@ -1,13 +1,12 @@
+import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Page } from "@playwright/test";
 import { type LibraryApp, TINY_PNG } from "./library-app.ts";
+import { samplePdf } from "./manuscript-build-fake.ts";
 
-/**
- * The first rows of files.html, sorted by cycles; the other rows of the 48 are generated after them.
- * Columns: coupon_id, batch, stress_max_mpa, r_ratio, cycles, failure_mode, temp_c.
- */
+/** The first rows of files.html as files-table.js has them (columns: coupon_id … temp_c); an empty cell is shown as NA. */
 const SHOWN = [
   "BJ-B2-07,B2,61.5,0.1,0,interface,23.1",
   "BJ-B2-11,B2,58.0,0.1,0,,",
@@ -25,38 +24,18 @@ const SHOWN = [
   "BJ-B2-09,B2,36.0,0.1,1204000,substrate,23.2",
 ];
 
-/** 48 rows and 7 columns, as files.html shows them. Generated rows only fill the count; the mockup draws 14. */
+/** 48 rows and 7 columns, made by the rule of files-table.js: 4 cells are empty. */
 export function couponsCsv(): string {
   const rows = [...SHOWN];
-  for (let index = rows.length; index < 48; index++) {
-    const batch = `B${(index % 3) + 1}`;
-    const stress = (36 + (index % 11) * 2.5).toFixed(1);
-    const mode = index % 4 === 0 ? "cohesive" : index % 7 === 0 ? "substrate" : "interface";
-    rows.push(
-      `BJ-${batch}-${String(index).padStart(2, "0")},${batch},${stress},0.1,${1_300_000 + index * 1000},${mode},${index === 20 || index === 33 ? "" : "23.2"}`,
-    );
+  for (let i = 0; rows.length < 48; i++) {
+    const batch = (i % 3) + 1;
+    const stress = 55.5 - ((i * 7) % 34) * 0.55;
+    const cycles = Math.round(9200 * Math.exp((56 - stress) * 0.235) * (0.75 + ((i * 37) % 11) / 20));
+    const mode = ["interface", "interface", "cohesive", "interface", "substrate"][i % 5];
+    const temp = i === 9 || i === 20 ? "" : (22.9 + ((i * 5) % 7) / 10).toFixed(1);
+    rows.push(`BJ-B${batch}-${String(12 + i).padStart(2, "0")},B${batch},${stress.toFixed(1)},0.1,${cycles},${mode},${temp}`);
   }
   return `coupon_id,batch,stress_max_mpa,r_ratio,cycles,failure_mode,temp_c\n${rows.join("\n")}\n`;
-}
-
-/** The sample project of files.html: the 7-column coupons table and an image to keep open beside it. */
-export async function seedFilesParity(app: LibraryApp): Promise<void> {
-  const project = app.fixture.projectDir;
-  await mkdir(join(project, "figures"), { recursive: true });
-  await writeFile(join(project, "data", "coupons.csv"), couponsCsv());
-  await writeFile(join(project, "figures", "setup.png"), Buffer.from(TINY_PNG, "base64"));
-}
-
-/** The state files.html draws: coupons.csv and setup.png are open, and coupons.csv is the one being read. */
-export async function openFilesParity(page: Page): Promise<void> {
-  const tree = page.getByRole("tree", { name: "Project files" });
-  await tree.getByRole("treeitem", { name: /^data\// }).click();
-  await tree.getByRole("treeitem", { name: /^coupons\.csv/ }).click();
-  await tree.getByRole("treeitem", { name: /^figures\// }).click();
-  await tree.getByRole("treeitem", { name: /^setup\.png/ }).click();
-  await page.getByRole("tab", { name: /^setup\.png/ }).waitFor();
-  await tree.getByRole("treeitem", { name: /^coupons\.csv/ }).click();
-  await page.getByRole("heading", { level: 1, name: /coupons\.csv/ }).waitFor();
 }
 
 /** The 19 lines of files-text.html's batch-notes.txt. */
@@ -93,195 +72,115 @@ export function rawLog(): string {
   return `${lines.join("\n")}\n`;
 }
 
-export type FilesTextState = "conflict" | "edit" | "too-large";
+/** docs/protocol.md of files-text.js. */
+const PROTOCOL = `# Test protocol
 
-/** data/batch-notes.txt, and for the too-large state data/raw-log.txt, written into the sample project. */
-export async function seedFilesTextParity(app: LibraryApp, state: FilesTextState): Promise<void> {
-  await seedFilesParity(app);
-  const data = join(app.fixture.projectDir, "data");
-  await writeFile(join(data, "batch-notes.txt"), BATCH_NOTES);
-  if (state === "too-large") await writeFile(join(data, "raw-log.txt"), rawLog());
-}
+For bonded coupons under variable-amplitude loading.
 
-const ownerTree = (page: Page) => page.getByRole("tree", { name: "Project files" });
+## Before the test
 
-/**
- * The states files-text.html draws, reached the way a person reaches them: coupons.csv then batch-notes.txt are opened;
- * in `edit` the notes are typed in (the tab gets its dot), in `conflict` the file also changes outside, and in
- * `too-large` raw-log.txt is opened after batch-notes.txt.
- */
-export async function openFilesTextParity(page: Page, projectDir: string, state: FilesTextState): Promise<void> {
-  const tree = ownerTree(page);
-  await tree.getByRole("treeitem", { name: /^data\// }).click();
-  await tree.getByRole("treeitem", { name: /^coupons\.csv/ }).click();
-  await page.getByRole("tab", { name: /^coupons\.csv/ }).waitFor();
-  await tree.getByRole("treeitem", { name: /^batch-notes\.txt/ }).click();
-  if (state === "too-large") {
-    await tree.getByRole("treeitem", { name: /^raw-log\.txt/ }).click();
-    await page.getByRole("textbox", { name: "raw-log.txt, read-only" }).waitFor({ state: "attached" });
-    return;
+1. Measure the thickness of each coupon.
+2. Bond within **30 min** of the wipe.
+3. Align the grips and keep the check sheet.
+
+## Loads
+
+| Block | Cycles | Peak, MPa |
+| ----- | ------ | --------- |
+| A     | 5 000  | 38        |
+| B     | 1 200  | 46        |
+
+Stop when stiffness falls below *80 %* of the first cycle.
+`;
+
+/** figures/sn-curve.svg: the drawing of files-media.html#image, with colours of its own as a file has. */
+const SN_CURVE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" color="#1a1a1a" font-family="sans-serif"><path d="M70 30v330h540" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M90 60C170 190 300 262 590 318" fill="none" stroke="currentColor" stroke-width="2"/>${Array.from({ length: 24 }, (_, i) => {
+  const t = i / 23;
+  return `<circle cx="${95 + t * 480}" cy="${(68 + 255 * (1 - Math.exp(-2.6 * t)) * 1.06 + ((i * 37) % 23) - 11).toFixed(0)}" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+}).join("")}<text x="340" y="396" text-anchor="middle" font-size="14">Cycles to failure</text></svg>`;
+
+const code = (source: string, text?: string) => ({
+  cell_type: "code",
+  metadata: {},
+  execution_count: 1,
+  source,
+  outputs: text === undefined ? [] : [{ output_type: "stream", name: "stdout", text }],
+});
+/** notebooks/fatigue-sn-fit.ipynb: the cells files-media.html#notebook draws. */
+const NOTEBOOK = JSON.stringify({
+  nbformat: 4,
+  nbformat_minor: 5,
+  metadata: {},
+  cells: [
+    { cell_type: "markdown", metadata: {}, source: "# Fatigue S–N fit" },
+    code('df = pd.read_csv("data/coupons.csv")\ndf = df[df.cycles > 0]\nlen(df)', "46"),
+    code("fit = basquin(df.stress_max_mpa, df.cycles)\nfit.summary()", "slope      -0.071  ± 0.004\nintercept   2.05   ± 0.02\nn = 46"),
+  ],
+});
+
+/** docs/fatigue-models.canvas: the four cards files-media.html#map draws. */
+const CANVAS = JSON.stringify({
+  nodes: [
+    { id: "a", type: "text", x: 0, y: 30, width: 190, height: 62, text: "Crack initiation sites" },
+    { id: "b", type: "text", x: 330, y: 0, width: 190, height: 62, text: "[[ref:thesis:okonkwo2019]]" },
+    { id: "c", type: "text", x: 330, y: 170, width: 190, height: 82, text: "Mean life is longer under spectrum loading" },
+    { id: "d", type: "text", x: 0, y: 190, width: 190, height: 62, text: "Does the resin lot matter?" },
+  ],
+  edges: [
+    { id: "e1", fromNode: "a", toNode: "b", fromSide: "right", toSide: "left" },
+    { id: "e2", fromNode: "a", toNode: "c", fromSide: "right", toSide: "left" },
+    { id: "e3", fromNode: "b", toNode: "c", fromSide: "bottom", toSide: "top" },
+  ],
+});
+
+/** The sample project of files-shell.js, in a git repository with the five changes its tree marks. */
+export async function seedFilesProject(app: LibraryApp, large = false): Promise<void> {
+  const project = app.fixture.projectDir;
+  const put = async (path: string, content: string | Buffer) => {
+    await mkdir(dirname(join(project, path)), { recursive: true });
+    await writeFile(join(project, path), content);
+  };
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.test", "-c", "commit.gpgsign=false", ...args], {
+      cwd: project,
+      stdio: "ignore",
+      env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" },
+    });
+  await put("data/coupons.csv", "coupon_id\n");
+  await put("data/batch-notes.txt", BATCH_NOTES);
+  await put("data/raw-log.txt", large ? rawLog() : "log\n");
+  await put("data/bench-run-01.mp4", Buffer.alloc(48_200, 1));
+  await put("data/frame-hum.wav", Buffer.alloc(6100, 1));
+  await put("data/frame-log.bin", Buffer.alloc(212_000, 0));
+  await put("docs/protocol.md", PROTOCOL);
+  await put("docs/iso-9664.pdf", samplePdf());
+  await put("docs/fatigue-models.canvas", CANVAS);
+  await put("figures/setup.png", Buffer.from(TINY_PNG, "base64"));
+  await put("figures/fractograph-b2-07.png", Buffer.from(TINY_PNG, "base64"));
+  await put("notebooks/fatigue-sn-fit.ipynb", "{}\n");
+  await put("notebooks/coupon-cleaning.ipynb", NOTEBOOK);
+  await put("main.tex", "\\documentclass{article}\nFailure initiated at the adhesive interface in 41 of 46 coupons.\n");
+  for (const name of ["abstract", "methods", "results"]) await put(`sections/${name}.tex`, `\\section{${name}}\n`);
+  git("init", "-q");
+  git("add", "-A");
+  git("commit", "-q", "-m", "first");
+  await put("data/coupons.csv", couponsCsv());
+  await put("data/spectrum-blocks.csv", "block,cycles\nA,5000\nB,1200\n");
+  await put("figures/sn-curve.svg", SN_CURVE);
+  await put("notebooks/fatigue-sn-fit.ipynb", NOTEBOOK);
+  await put("sections/results.tex", "\\section{Results}\nthe crack followed the interface in batch B2\n");
+  if (large) {
+    const lines = couponsCsv().trimEnd().split("\n");
+    const rows = Array.from({ length: 1300 }, () => lines.slice(1)).flat();
+    await put("data/coupons.csv", `${[lines[0], ...rows].join("\n")}\n`);
   }
-  const editor = page.getByRole("textbox", { name: "batch-notes.txt", exact: true });
-  await editor.waitFor({ state: "attached" });
-  // The caret is on line 13, at the end of the line, as the mockup draws it.
-  await editor.focus();
-  await page.keyboard.press("Control+Home");
-  for (let line = 0; line < 12; line++) await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("End");
-  await page.keyboard.type(" ");
-  await page.getByRole("tab", { name: /^batch-notes\.txt/ }).locator(".mod-dot").waitFor();
-  if (state === "edit") return;
-  appendFileSync(join(projectDir, "data", "batch-notes.txt"), "  - checked outside\n");
-  await page.getByRole("alert").filter({ hasText: "The file changed outside the app" }).waitFor({ timeout: 15_000 });
-}
-
-/** data/batch-notes.txt and data/frame-log.bin (212 kB, with NUL bytes so the server reads it as binary), as files-media.html#binary. */
-export async function seedFilesBinaryParity(app: LibraryApp): Promise<void> {
-  await seedFilesParity(app);
-  const data = join(app.fixture.projectDir, "data");
-  await writeFile(join(data, "batch-notes.txt"), BATCH_NOTES);
-  await writeFile(join(data, "frame-log.bin"), Buffer.alloc(212_000, 0));
-}
-
-/** files-media.html#binary: the binary file is opened after coupons.csv, as a person opens it from the tree. */
-export async function openFilesBinaryParity(page: Page): Promise<void> {
-  const tree = ownerTree(page);
-  await tree.getByRole("treeitem", { name: /^data\// }).click();
-  await tree.getByRole("treeitem", { name: /^coupons\.csv/ }).click();
-  await page.getByRole("tab", { name: /^coupons\.csv/ }).waitFor();
-  await tree.getByRole("treeitem", { name: /^frame-log\.bin/ }).click();
-  await page.getByText("Files cannot show this file.").waitFor();
-}
-
-export type FilesCsvState =
-  | "edit"
-  | "text"
-  | "conflict"
-  | "select"
-  | "find"
-  | "rename"
-  | "cell"
-  | "row"
-  | "column"
-  | "corner";
-
-/** The sample project of files-csv-sheet.html: the same coupons table and image as files.html. */
-export async function seedFilesCsvParity(app: LibraryApp): Promise<void> {
-  await seedFilesParity(app);
-}
-
-// The grid is Jspreadsheet CE (ADR-0060, "CSV table: Jspreadsheet CE"): cells are td[data-x][data-y], heads thead td[data-x].
-const csvCell = (page: Page, row: number, col: number) => page.locator(`.sheet-host tbody td[data-x="${col}"][data-y="${row}"]`);
-const csvHead = (page: Page, col: number) => page.locator(`.sheet-host thead tr:first-child td[data-x="${col}"]`);
-const csvMenu = (page: Page, item: string) => page.locator(".jcontextmenu > div:not(.header)", { hasText: item }).first();
-
-/** files.html draws the table sorted by cycles, ascending: a person sorts from the head's context menu. */
-export async function sortByCycles(page: Page): Promise<void> {
-  await csvHead(page, 4).click({ button: "right" });
-  await csvMenu(page, "Sort ascending").click();
-  await page.getByText("Sorted by").waitFor();
-}
-
-/**
- * The states files-csv-sheet.html draws, reached the way a person reaches them: coupons.csv and setup.png are open, the
- * stress of BJ-B1-03 (row 3) is changed to 60.5 (the tab gets its dot), the table is sorted by cycles as files.html
- * draws it, and then `edit` opens that cell again, `text` switches to Text mode with the caret at the end of line 4,
- * `conflict` has the file change outside, and the others select, find, rename a head or open a context menu.
- */
-export async function openFilesCsvParity(page: Page, projectDir: string, state: FilesCsvState): Promise<void> {
-  await openFilesParity(page);
-  const cell = csvCell(page, 2, 2);
-  await cell.click();
-  await page.keyboard.type("60.5");
-  await page.keyboard.press("Enter");
-  await page.getByRole("tab", { name: /^coupons\.csv/ }).locator(".mod-dot").waitFor();
-  if (state === "text") {
-    await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Text" }).click();
-    const editor = page.getByRole("textbox", { name: "coupons.csv", exact: true });
-    await editor.waitFor({ state: "attached" });
-    await editor.focus();
-    await page.keyboard.press("Control+Home");
-    for (let line = 0; line < 3; line++) await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("End");
-    return;
-  }
-  await sortByCycles(page);
-  await cell.click();
-  if (state === "edit") {
-    await page.keyboard.press("Enter");
-  } else if (state === "conflict") {
-    appendFileSync(join(projectDir, "data", "coupons.csv"), "BJ-B3-17,B3,40.0,0.1,1400000,interface,23.2\n");
-    await page.getByRole("alert").filter({ hasText: "The file changed outside the app" }).waitFor({ timeout: 15_000 });
-  } else if (state === "select") {
-    await page.keyboard.press("Shift+ArrowDown");
-    await page.keyboard.press("Shift+ArrowDown");
-    await page.keyboard.press("Shift+ArrowRight");
-  } else if (state === "find") {
-    await page.keyboard.press("Control+f");
-    const find = page.getByRole("textbox", { name: "Find in cells" });
-    await find.fill("B3");
-    await find.press("Enter");
-  } else if (state === "rename") {
-    await csvHead(page, 5).dblclick();
-    await page.getByRole("textbox", { name: "Column name, failure_mode" }).waitFor();
-  } else if (state === "cell") {
-    await cell.click({ button: "right" });
-  } else if (state === "row") {
-    await page.locator('.sheet-host tbody td.jss_row[data-y="3"]').click({ button: "right" });
-  } else if (state === "column") {
-    await csvHead(page, 1).click({ button: "right" });
-  } else if (state === "corner") {
-    await page.locator(".sheet-host .jss_selectall").click({ button: "right" });
-  }
-}
-
-export type FilesCloseState = "one" | "many" | "save-failed" | "tab";
-
-/** files-close-unsaved.html: the files-text sample, and sections/results.tex, which the page's third tab holds. */
-export async function seedFilesCloseParity(app: LibraryApp): Promise<void> {
-  await seedFilesTextParity(app, "edit");
-  // The mockup's third tab is sections/results.tex at the project's top: the file is written there, not in the manuscript's folder.
-  const sections = join(app.fixture.projectDir, "sections");
-  await mkdir(sections, { recursive: true });
-  await writeFile(join(sections, "results.tex"), "\\section{Results}\nThe S--N curve of the coupons.\n");
-}
-
-/**
- * files-close-unsaved.html: coupons.csv is clean, batch-notes.txt and sections/results.tex have unsaved text, and batch-notes.txt is
- * the tab being read. #one and #save-failed are reached by closing it (Ctrl+W); a save that fails is answered by a stand-in for a
- * full disk, with the page's own words; #many by switching project; #tab by doing nothing more.
- */
-export async function openFilesCloseParity(page: Page, projectDir: string, state: FilesCloseState): Promise<void> {
-  await openFilesTextParity(page, projectDir, "edit");
-  const tree = ownerTree(page);
-  await tree.getByRole("treeitem", { name: /^sections\// }).click();
-  await tree.getByRole("treeitem", { name: /^results\.tex/ }).click();
-  const results = page.getByRole("textbox", { name: /^results\.tex/ });
-  await results.waitFor({ state: "attached" });
-  await results.focus();
-  await page.keyboard.press("Control+End");
-  await page.keyboard.type(" ");
-  await page.getByRole("tab", { name: /^results\.tex/ }).locator(".mod-dot").waitFor();
-  await page.getByRole("tab", { name: /^batch-notes\.txt/ }).click();
-  await page.getByRole("textbox", { name: "batch-notes.txt", exact: true }).waitFor({ state: "attached" });
-  if (state === "tab") return;
-  if (state === "many") {
-    await page.getByTitle("Switch project", { exact: true }).first().click();
-    return;
-  }
-  await page.getByRole("textbox", { name: "batch-notes.txt", exact: true }).focus();
-  await page.keyboard.press("Control+w");
-  await page.getByRole("alertdialog").waitFor();
-  if (state === "one") return;
-  await page.getByRole("alertdialog").getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("alertdialog", { name: "batch-notes.txt was not saved" }).waitFor();
 }
 
 /** A full disk, as the server would say it, for the one request that writes a file: the stand-in of the #save-failed state. */
 export async function stubFullDisk(page: Page): Promise<void> {
   await page.route("**/rpc", async (route) => {
     const body = route.request().postDataJSON() as { id: string; method: string };
-    if (body.method !== "files.write") return route.continue();
+    if (body.method !== "files.write") return route.fallback();
     await route.fulfill({
       contentType: "application/json",
       body: JSON.stringify({ id: body.id, ok: false, error: { code: "io", message: "The disk is full. Free some space, then save again." } }),
@@ -289,11 +188,11 @@ export async function stubFullDisk(page: Page): Promise<void> {
   });
 }
 
-/** The desktop host answers `project.session`; the web build has no such host, so #many gets a stand-in that names the open project. */
+/** The desktop host answers `project.session`; the web build has no such host, so these screens get a stand-in that names the open project. */
 export async function stubDesktopSession(page: Page, projectDir: string, name: string): Promise<void> {
   await page.route("**/rpc", async (route) => {
     const body = route.request().postDataJSON() as { id: string; method: string };
-    if (body.method !== "project.session") return route.continue();
+    if (body.method !== "project.session") return route.fallback();
     await route.fulfill({
       contentType: "application/json",
       body: JSON.stringify({ id: body.id, ok: true, result: { active: { path: projectDir, name }, recent: [], last: null, error: null } }),
@@ -301,67 +200,351 @@ export async function stubDesktopSession(page: Page, projectDir: string, name: s
   });
 }
 
-/** files-tree-actions.html deletes notebooks/, which has files in it: the server refuses it, and the dialog says so. */
-export async function seedFilesTreeParity(app: LibraryApp): Promise<void> {
-  const notebooks = join(app.fixture.projectDir, "notebooks");
-  await mkdir(notebooks, { recursive: true });
-  // files-new.html's data/ holds spectrum-blocks.csv beside coupons.csv: the name a rename of coupons.csv cannot take.
-  await writeFile(join(app.fixture.projectDir, "data", "spectrum-blocks.csv"), "block,cycles\nB1,1\n");
-  await writeFile(join(notebooks, "fatigue-sn-fit.ipynb"), "{}\n");
-  await writeFile(join(notebooks, "coupon-cleaning.ipynb"), "{}\n");
-}
-
-export type FilesTreeState = "menu" | "rename" | "rename-refused" | "delete-file" | "delete-unsaved" | "delete-folder" | "delete-refused";
-
-/**
- * files-tree-actions.html (an agent draft): coupons.csv is open and selected, as in files-new.html, and the tree is asked for what the page
- * draws: the menu on coupons.csv with Ask the agent open, F2 on it, a name already taken, Del on it, Del on batch-notes.txt (which has text
- * not saved, and a tab of its own), and Del on notebooks/ (which has files in it, so the server refuses it).
- */
-export async function openFilesTreeParity(page: Page, state: FilesTreeState): Promise<void> {
-  await openFilesParity(page);
-  const tree = page.getByRole("tree", { name: "Project files" });
-  const row = (name: RegExp) => tree.getByRole("treeitem", { name });
-  if (state === "menu") {
-    await row(/^coupons\.csv/).click({ button: "right" });
-    const menu = page.getByRole("menu", { name: "File tree, data file" });
-    await menu.getByRole("menuitem", { name: "Ask the agent" }).hover();
-    await page.getByRole("menu", { name: "Ask the agent" }).waitFor();
-  } else if (state === "rename" || state === "rename-refused") {
-    await row(/^coupons\.csv/).focus();
-    await page.keyboard.press("F2");
-    const input = page.getByRole("textbox", { name: "Rename coupons.csv" });
-    await input.waitFor();
-    if (state === "rename-refused") {
-      await input.fill("spectrum-blocks.csv");
-      await input.press("Enter");
-      await page.getByRole("alert").filter({ hasText: "already exists" }).waitFor();
+export const treeOf = (page: Page) => page.getByRole("tree", { name: "Project files" });
+/** A row of the tree by its name; the marks and tags at its end are part of the accessible name. */
+export const treeRow = (page: Page, name: string) =>
+  treeOf(page).getByRole("treeitem", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: |$)`) });
+/** Opens files from the tree, unfolding their folders; the last one is the one being read. */
+export async function openFiles(page: Page, ...paths: string[]): Promise<void> {
+  for (const path of paths) {
+    const parts = path.split("/");
+    const name = parts.pop() as string;
+    for (const folder of parts) {
+      const row = treeRow(page, folder);
+      if ((await row.getAttribute("aria-expanded")) === "false") await row.click();
     }
-  } else if (state === "delete-file") {
-    await row(/^coupons\.csv/).focus();
-    await page.keyboard.press("Delete");
-    await page.getByRole("alertdialog", { name: "Delete coupons.csv?" }).waitFor();
-  } else if (state === "delete-unsaved") {
-    await row(/^batch-notes\.txt/).click();
-    const notes = page.getByRole("textbox", { name: "batch-notes.txt", exact: true });
-    await notes.waitFor({ state: "attached" });
-    await notes.focus();
-    await page.keyboard.press("Control+End");
-    await page.keyboard.type(" ");
-    await page.getByRole("tab", { name: /^batch-notes\.txt/ }).locator(".mod-dot").waitFor();
-    await page.getByRole("tab", { name: /^coupons\.csv/ }).click();
-    await page.getByRole("heading", { level: 1, name: /coupons\.csv/ }).waitFor();
-    await row(/^batch-notes\.txt/).focus();
-    await page.keyboard.press("Delete");
-    await page.getByRole("alertdialog", { name: "Delete batch-notes.txt?" }).waitFor();
-  } else {
-    await row(/^notebooks\//).focus();
-    await page.keyboard.press("Delete");
-    const dialog = page.getByRole("alertdialog", { name: "Delete notebooks/?" });
-    await dialog.waitFor();
-    if (state === "delete-refused") {
-      await dialog.getByRole("button", { name: "Delete", exact: true }).click();
-      await dialog.getByRole("alert").waitFor();
-    }
+    await treeRow(page, name).click();
+    await fileTab(page, name).and(page.locator("[aria-selected=true]")).waitFor();
   }
 }
+/** The "×" of a tab and its dot are part of its name. */
+export const fileTab = (page: Page, name: string) =>
+  page.getByRole("tablist", { name: "Open files" }).locator(".tab").filter({ hasText: name });
+
+export const cell = (page: Page, row: number, col: number) => page.locator(`.grid-wrap [data-cell="${row},${col}"]`);
+export const head = (page: Page, name: string) => page.locator(".grid-wrap thead th[data-col]").filter({ hasText: name });
+/** Chooses a row of the open menu, and one of its submenu when `sub` names it. */
+export async function choose(page: Page, label: string, sub?: string): Promise<void> {
+  const row = (within: string, name: string) => page.locator(`${within} .menu-item`).filter({ has: page.locator(".grow").getByText(name, { exact: true }) }).first();
+  await row(".fx-menu:not(.is-sub)", label).click();
+  if (sub !== undefined) await row(".fx-menu.is-sub", sub).click();
+}
+export async function orderByCycles(page: Page): Promise<void> {
+  await head(page, "cycles").click({ button: "right" });
+  await choose(page, "Order", "Smallest first");
+  await page.locator(".viewer-foot").getByText("ordered by").waitFor();
+}
+export const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+/** files.html as it is drawn: a cell was changed, and the rows are ordered by cycles. */
+async function openTable(page: Page): Promise<void> {
+  await openFiles(page, "data/coupons.csv", "figures/setup.png", "data/coupons.csv");
+  await cell(page, 2, 2).click();
+  await page.keyboard.type("60.5");
+  await page.keyboard.press("Enter");
+  await fileTab(page, "coupons.csv").locator(".mod-dot").waitFor();
+  await orderByCycles(page);
+  await cell(page, 2, 2).click();
+}
+/** files-text.html as it is drawn: the notes have text that is not saved, and the caret is on line 13. */
+async function openNotes(page: Page): Promise<void> {
+  await openFiles(page, "data/batch-notes.txt", "data/coupons.csv", "data/batch-notes.txt");
+  await writeInNotes(page);
+}
+async function writeInNotes(page: Page): Promise<void> {
+  const editor = page.getByRole("textbox", { name: "batch-notes.txt", exact: true });
+  await editor.waitFor({ state: "attached" });
+  await editor.focus();
+  await page.keyboard.press("Control+Home");
+  for (let line = 0; line < 12; line++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("End");
+  await page.keyboard.type(" ");
+  await fileTab(page, "batch-notes.txt").locator(".mod-dot").waitFor();
+}
+const changedOutside = (page: Page) =>
+  page.getByRole("alert").filter({ hasText: "The file changed outside the application" }).waitFor({ timeout: 15_000 });
+const openMedia = (path: string) => async (page: Page) => {
+  await openFiles(page, path, "data/coupons.csv", path);
+};
+const more = (page: Page, name: string) => button(page, name).click();
+const agentTab = (page: Page) => page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab", { name: "Agent" }).click();
+
+interface FilesScreen {
+  readonly screen: string;
+  readonly mockup: "files.html" | "files-text.html" | "files-media.html";
+  readonly mockupHash: string;
+  /** The files over the edit limit are written: they take a moment, so only the states that show them ask for them. */
+  readonly large?: boolean;
+  /** What the server or the desktop host answers in this state, before the page opens. */
+  prepare?(page: Page, app: LibraryApp): Promise<void>;
+  /** The state, reached the way a person reaches it. */
+  open(page: Page, app: LibraryApp): Promise<void>;
+}
+
+const table = (state: string, act: FilesScreen["open"], more: Partial<FilesScreen> = {}): FilesScreen => ({
+  screen: `files table ${state}`,
+  mockup: "files.html",
+  mockupHash: `#${state}`,
+  open: async (page, app) => {
+    await openTable(page);
+    await act(page, app);
+  },
+  ...more,
+});
+/** Chooses in the panel of the chart: its kind, or the column of one of its axes. */
+export const axis = async (page: Page, name: string, choice: string) =>
+  void (await page.getByRole("region", { name: "Chart" }).getByRole("combobox", { name, exact: true }).selectOption({ label: choice }));
+export const chartMode = (page: Page) =>
+  page.getByRole("group", { name: "Show as" }).getByRole("button", { name: "Chart" }).click();
+const chart = (state: string, act: (page: Page) => Promise<void>): FilesScreen =>
+  table(state === "" ? "chart" : `chart-${state}`, async (page) => {
+    await chartMode(page);
+    await act(page);
+  });
+const text = (state: string, open: FilesScreen["open"], more: Partial<FilesScreen> = {}): FilesScreen => ({
+  screen: `files text ${state}`,
+  mockup: "files-text.html",
+  mockupHash: `#${state}`,
+  open,
+  ...more,
+});
+const media = (state: string, open: FilesScreen["open"], more: Partial<FilesScreen> = {}): FilesScreen => ({
+  screen: `files media ${state}`,
+  mockup: "files-media.html",
+  mockupHash: `#${state}`,
+  open,
+  ...more,
+});
+/** What files-shell.js draws on every page, on the page of the notes. */
+const shell = (state: string, act: FilesScreen["open"], more: Partial<FilesScreen> = {}): FilesScreen => ({
+  screen: `files ${state}`,
+  mockup: "files-text.html",
+  mockupHash: `#${state}`,
+  open: async (page, app) => {
+    await openNotes(page);
+    await act(page, app);
+  },
+  ...more,
+});
+const protocol = (mode?: string) => async (page: Page) => {
+  await openFiles(page, "docs/protocol.md", "data/coupons.csv", "docs/protocol.md");
+  await page.getByRole("textbox", { name: "protocol.md as a page" }).waitFor();
+  if (mode !== undefined) await page.getByRole("group", { name: "Show as" }).getByRole("button", { name: mode }).click();
+};
+const nameField = (page: Page) => page.locator(".fx-name input");
+
+/** Every screen of Files but the manuscript's, by page and state of the mockups. */
+export const FILES_SCREENS: readonly FilesScreen[] = [
+  { ...table("table", async () => {}), screen: "files" },
+  table("edit", async (page) => page.keyboard.press("F2")),
+  table("select", async (page) => {
+    for (let n = 0; n < 5; n++) await page.keyboard.press("Shift+ArrowDown");
+    for (let n = 0; n < 2; n++) await page.keyboard.press("Shift+ArrowRight");
+  }),
+  table("rename", async (page) => {
+    await head(page, "failure_mode").dblclick();
+    await page.getByRole("textbox", { name: "Name of the column" }).waitFor();
+  }),
+  table("filter", async (page) => {
+    await head(page, "batch").click({ button: "right" });
+    await choose(page, "Filter…");
+    await page.getByRole("dialog", { name: "Filter batch" }).getByRole("checkbox", { name: /^B2/ }).uncheck();
+    await page.getByRole("combobox", { name: "Show rows where batch" }).focus();
+  }),
+  table("filtered", async (page) => {
+    await head(page, "batch").click({ button: "right" });
+    await choose(page, "Filter…");
+    const box = page.getByRole("dialog", { name: "Filter batch" });
+    await box.getByRole("checkbox", { name: /^B1/ }).uncheck();
+    await box.getByRole("checkbox", { name: /^B3/ }).uncheck();
+    await box.getByRole("button", { name: "Filter", exact: true }).click();
+    await head(page, "r_ratio").click({ button: "right" });
+    await choose(page, "Hide column");
+  }),
+  table("find", async (page) => {
+    await page.keyboard.press("Control+f");
+    await page.getByRole("textbox", { name: "Find in cells" }).fill("B3");
+  }),
+  table("conflict", async (page, app) => {
+    appendFileSync(join(app.fixture.projectDir, "data/coupons.csv"), "BJ-B3-17,B3,40.0,0.1,1400000,interface,23.2\n");
+    await changedOutside(page);
+  }),
+  {
+    ...table("too-large", async () => {}, { large: true }),
+    open: async (page) => {
+      await openFiles(page, "data/coupons.csv", "figures/setup.png", "data/coupons.csv");
+      await orderByCycles(page);
+    },
+  },
+  table("text", async (page) => page.getByRole("group", { name: "Show as" }).getByRole("button", { name: "Text" }).click()),
+  chart("", async () => {}),
+  chart("line", (page) => axis(page, "Kind", "Line")),
+  chart("bars", (page) => axis(page, "Kind", "Bars")),
+  chart("histogram", (page) => axis(page, "Kind", "Histogram")),
+  chart("heat", (page) => axis(page, "Kind", "Heat map")),
+  chart("3d", async (page) => {
+    await axis(page, "X", "stress_max_mpa");
+    await axis(page, "Y", "temp_c");
+    await axis(page, "Z", "cycles");
+  }),
+  chart("surface", (page) => axis(page, "Kind", "Surface")),
+  chart("empty", (page) => axis(page, "Y", "Choose a column")),
+  table("menu-cell", async (page) => cell(page, 2, 2).click({ button: "right" })),
+  table("menu-row", async (page) => page.locator('.grid-wrap tbody tr[data-row="4"] > th').click({ button: "right" })),
+  table("menu-column", async (page) => head(page, "cycles").click({ button: "right" })),
+  table("menu-corner", async (page) => page.locator(".grid-wrap [data-corner]").click({ button: "right" })),
+  table("menu-more", async (page) => more(page, "More for this table")),
+
+  text("edit", openNotes),
+  text("conflict", async (page, app) => {
+    await openNotes(page);
+    appendFileSync(join(app.fixture.projectDir, "data/batch-notes.txt"), "  - checked outside\n");
+    await changedOutside(page);
+  }),
+  text(
+    "too-large",
+    async (page) => {
+      await openFiles(page, "data/raw-log.txt", "data/coupons.csv", "data/raw-log.txt");
+      await page.getByRole("textbox", { name: "raw-log.txt, read only" }).waitFor({ state: "attached" });
+    },
+    { large: true },
+  ),
+  text(
+    "rule",
+    async (page) => {
+      await openNotes(page);
+      await page.getByRole("button", { name: "Change the rule…" }).waitFor();
+    },
+    { prepare: async (_, app) => void (await app.call("project.viewers.set", { glob: "*.txt", viewer: "lab-notebook" })) },
+  ),
+  text("markdown", protocol()),
+  text("markdown-source", protocol("Source")),
+  text("markdown-split", protocol("Both")),
+  text("menu-text", async (page) => {
+    await openNotes(page);
+    await page.locator(".ed-monaco .view-line").nth(12).click({ button: "right" });
+  }),
+  text("menu-status", async (page) => {
+    await openNotes(page);
+    await page.getByTitle("Place in the text and kind of file").click();
+  }),
+  text("menu-more", async (page) => {
+    await openNotes(page);
+    await more(page, "More for this file");
+  }),
+  text("agent", async (page) => {
+    await openNotes(page);
+    await agentTab(page);
+  }),
+
+  shell("tree-menu", async (page) => treeRow(page, "batch-notes.txt").click({ button: "right" })),
+  shell("tab-menu", async (page) => fileTab(page, "batch-notes.txt").click({ button: "right" })),
+  shell("new-file", async (page) => {
+    await more(page, "New");
+    await choose(page, "New file…");
+    await nameField(page).fill("notes-b2.txt");
+  }),
+  shell("new-folder", async (page) => {
+    await more(page, "New");
+    await choose(page, "New folder…");
+    await nameField(page).fill("photos");
+  }),
+  shell("new-error", async (page) => {
+    await more(page, "New");
+    await choose(page, "New file…");
+    await nameField(page).fill("batch-notes.txt");
+    await page.keyboard.press("Enter");
+    await page.getByRole("alert").filter({ hasText: "already exists" }).waitFor();
+  }),
+  shell("rename", async (page) => {
+    await treeRow(page, "batch-notes.txt").focus();
+    await page.keyboard.press("F2");
+    await nameField(page).waitFor();
+  }),
+  shell("rename-refused", async (page) => {
+    await treeRow(page, "coupons.csv").focus();
+    await page.keyboard.press("F2");
+    await nameField(page).fill("spectrum-blocks.csv");
+    await page.keyboard.press("Enter");
+    await page.getByRole("alert").filter({ hasText: "already exists" }).waitFor();
+  }),
+  media("delete", async (page) => {
+    await openMedia("data/bench-run-01.mp4")(page);
+    await treeRow(page, "bench-run-01.mp4").focus();
+    await page.keyboard.press("Delete");
+    await page.getByRole("alertdialog", { name: "Delete bench-run-01.mp4?" }).waitFor();
+  }),
+  shell("delete-unsaved", async (page) => {
+    await treeRow(page, "batch-notes.txt").focus();
+    await page.keyboard.press("Delete");
+    await page.getByRole("alertdialog", { name: "Delete batch-notes.txt?" }).waitFor();
+  }),
+  shell("delete-folder", async (page) => {
+    await treeRow(page, "notebooks").focus();
+    await page.keyboard.press("Delete");
+    await page.getByRole("alertdialog", { name: "Delete notebooks/?" }).waitFor();
+  }),
+  shell("delete-refused", async (page) => {
+    await treeRow(page, "notebooks").focus();
+    await page.keyboard.press("Delete");
+    const dialog = page.getByRole("alertdialog", { name: "Delete notebooks/?" });
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+    await dialog.getByRole("alert").waitFor();
+  }),
+  shell("close", async (page) => {
+    await page.keyboard.press("Control+w");
+    await page.getByRole("alertdialog").waitFor();
+  }),
+  shell(
+    "close-many",
+    async (page) => {
+      await fileTab(page, "coupons.csv").click();
+      await cell(page, 2, 2).click();
+      await page.keyboard.type("60.5");
+      await page.keyboard.press("Enter");
+      await fileTab(page, "coupons.csv").locator(".mod-dot").waitFor();
+      await fileTab(page, "batch-notes.txt").click();
+      await page.getByTitle("Switch project", { exact: true }).first().click();
+      await page.getByRole("alertdialog").waitFor();
+    },
+  ),
+  shell(
+    "save-failed",
+    async (page) => {
+      await page.keyboard.press("Control+w");
+      await page.getByRole("alertdialog").getByRole("button", { name: "Save", exact: true }).click();
+      await page.getByRole("alertdialog", { name: "batch-notes.txt was not saved" }).waitFor();
+    },
+    { prepare: stubFullDisk },
+  ),
+  shell("search-files", async (page) => {
+    await page.keyboard.press("Control+Shift+f");
+    await page.getByRole("searchbox", { name: "Search in files" }).fill("interface");
+    await page.locator(".fx-hit").first().waitFor();
+  }),
+
+  media("video", openMedia("data/bench-run-01.mp4")),
+  media("audio", openMedia("data/frame-hum.wav")),
+  media("image", openMedia("figures/sn-curve.svg")),
+  media("pdf", async (page) => {
+    await openMedia("docs/iso-9664.pdf")(page);
+    await page.locator(".pdf-gutter canvas").first().waitFor();
+  }),
+  media("notebook", openMedia("notebooks/fatigue-sn-fit.ipynb")),
+  media("map", openMedia("docs/fatigue-models.canvas")),
+  media("binary", openMedia("data/frame-log.bin")),
+  media("menu-more", async (page) => {
+    await openMedia("notebooks/fatigue-sn-fit.ipynb")(page);
+    await more(page, "More for this file");
+  }),
+  media("leave-notebook", async (page) => {
+    await openMedia("notebooks/fatigue-sn-fit.ipynb")(page);
+    await button(page, "Open in Analysis").click();
+    await page.getByRole("alertdialog", { name: "Open in Analysis?" }).waitFor();
+  }),
+  media("leave-map", async (page) => {
+    await openMedia("docs/fatigue-models.canvas")(page);
+    await button(page, "Open in Notes").click();
+    await page.getByRole("alertdialog", { name: "Open in Notes?" }).waitFor();
+  }),
+];

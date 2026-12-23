@@ -1,8 +1,8 @@
 # ADR-0072 — The CSV viewer is our own grid, and it draws a chart from columns chosen in the side panel
 
 **Date:** 2026-12-10
-**Status:** Accepted (intent; the owner's decisions of 2026-12-10: our own grid, and charts with a type and columns for X, Y, Z, colour and size chosen in the side panel; built together, not yet started; the rest was filled in by the orchestrator and is the proposal the owner reviews)
-**Implementation:** none. The viewer today is Jspreadsheet CE 5.0.4 with jSuites 6.6.1 (`packages/workbench-app/src/renderer/viewers/csv/CsvTable.tsx`). No chart library is installed.
+**Status:** Accepted (intent; the owner's decisions of 2026-12-10: our own grid, and charts with a type and columns for X, Y, Z, colour and size chosen in the side panel; built on 2026-12-23; the rest was filled in by the orchestrator and is the proposal the owner reviews)
+**Implementation:** built (`packages/workbench-app/src/renderer/viewers/csv/`), except decision 14: the chart is drawn as SVG by the application, as `files-table.js` draws it, and ECharts is not installed (see the amendment). Jspreadsheet CE and jSuites are removed.
 **Supersedes:** the grid decision of 2026-11-25 in [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md) ("the owner accepted that its grid does not look exactly like the mockup"), and unit U4 of that record as far as the CSV chart goes
 **Related:** [ADR-0013](0013-desktop-workbench.md) decision 15 (ECharts) and decision 9 (caption and *n*); [ADR-0069](0069-licences-of-shipped-dependencies.md)
 
@@ -96,3 +96,10 @@ Negative: the grid is ours to maintain (selection by ranges, the clipboard, keyb
 ## Amendment 2026-12-23: the simplified page
 
 `files.html` now draws the table, its text and its chart on one page, and replaces `files-csv-sheet.html` and `files-csv-edit.html` as the drawing of decisions 7 and 8. The four actions of the edit bar are in the right-click menus of the row, the column and the cell, with their keys; the bar is gone. The rest of decision 8 stands. Agent's choice under ADR-0075, reversible.
+
+What was built on that page, and the numbers the decisions left to state:
+
+- **The chart is our own SVG, not ECharts** (decision 14), because the page draws it so and no dependency was to be added without asking. It lives with the viewer (`viewers/csv/chart.ts`, `chartDrawing.tsx`). It does not turn in three dimensions. Going to ECharts is still open to the owner.
+- **Stated numbers:** a sample above 5,000 points; 8 values by colour; 24 values on an axis of bars or of a heat map, and the caption says how many have no place; a histogram has ⌈log₂ n⌉ + 1 groups.
+- **A column fills a role of numbers when more than half of its values are numbers.** The rows where it holds something else are left out and counted apart from the ones with no value.
+- **The first chart** takes the first columns that vary and fit, so the mode never opens on an empty page when the table can be drawn.

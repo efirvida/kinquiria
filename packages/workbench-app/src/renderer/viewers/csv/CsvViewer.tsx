@@ -1,99 +1,99 @@
-import { sniffDelimiter } from "@kinquiria/formats";
-import { useEffect, useMemo, useState } from "react";
-import { languageOf } from "../../languages";
+import { useLingui } from "@lingui/react/macro";
+import { useMemo, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
-import { TextEditor } from "../../ui/TextEditor";
-import { useLegacyRead } from "../shared/legacyRead";
-import type { ViewerProps } from "../types";
-import { CsvTable, type TableEdit } from "./CsvTable";
-import { type Delimiter, tableOf } from "./edit";
+import { delimiterOf } from "../index";
+import { TextBody } from "../shared/text/TextBody";
+import type { LiveContributions, ViewerProps } from "../types";
+import { CsvChart } from "./CsvChart";
+import { CsvTable } from "./CsvTable";
+import { tableOf } from "./edit";
+import { useRows } from "./useRows";
+import { type TableEdit, useSheet } from "./useSheet";
+import { useTableFacts } from "./useTableFacts";
 
-type Mode = "table" | "text";
-
-/** The mode switch the viewer puts in the head, beside Copy path (files-csv-edit.html). */
-function Modes({ mode, onMode }: { mode: Mode; onMode(mode: Mode): void }) {
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: the mockup draws the mode switch as a div with role="group"
-    <div className="seg" role="group" aria-label="Mode">
-      <button type="button" aria-pressed={mode === "table"} onClick={() => onMode("table")}>
-        <Icon name="table" size="sm" />
-        Table
-      </button>
-      <button type="button" aria-pressed={mode === "text"} onClick={() => onMode("text")}>
-        <Icon name="file-text" size="sm" />
-        Text
-      </button>
-    </div>
-  );
-}
+type Mode = "table" | "text" | "chart";
+/** How each table was last shown, while the application is open. */
+const shown = new Map<string, Mode>();
+const NO_COLUMNS: readonly string[] = [];
 
 /**
- * A CSV or TSV as an editable table, or as text. Both modes edit the document's shared
- * buffer (ADR-0060 §5): a cell edit rewrites only that cell's bytes in it, and the host saves it. Above the edit limit the
- * buffer is not offered, and the table is only read, from the rows of the old read.
+ * A CSV or TSV as an editable table, or as text (files.html). Both edit the document's shared buffer (ADR-0060 §5): a cell
+ * rewrites only its own bytes in it, and the host saves it. Above the edit limit the table is only read, and its rows come
+ * page after page (ADR-0072 decision 9).
  */
-export default function CsvViewer({ document, host, find }: ViewerProps) {
-  const text = document.text;
-  const editable = text !== undefined;
-  const [mode, setMode] = useState<Mode>("table");
-  const { contribute } = host;
-  useEffect(
-    () =>
-      editable
-        ? contribute({
-            toolbar: <Modes mode={mode} onMode={setMode} />,
-            hideSearch: mode === "text",
-          })
-        : () => {},
-    [contribute, editable, mode],
-  );
-  // The text, not the file's name, says how it is split: a table whose delimiter was changed keeps its extension.
-  const byName: Delimiter =
-    document.read.format === "csv" && document.read.facts.delimiter === "\t" ? "\t" : ",";
-  const delimiter = (text === undefined ? byName : sniffDelimiter(text, byName)) as Delimiter;
+export default function CsvViewer({ document, host, goTo }: ViewerProps) {
+  const { t } = useLingui();
+  const { path, text, setText, read } = document;
+  const name = baseName(path);
+  const [chosen, setChosen] = useState<Mode>(() => shown.get(path) ?? "table");
+  // An answer of Search in files is a line of the text: the text is shown.
+  const seen = useRef<typeof goTo>(undefined);
+  const [asked, setAsked] = useState(false);
+  if (seen.current !== goTo) {
+    seen.current = goTo;
+    if (goTo !== undefined && !asked) setAsked(true);
+  }
+  const mode = asked ? "text" : chosen;
+  const modes: LiveContributions["modes"] = {
+    list: [
+      { id: "table", label: t`Table` },
+      { id: "text", label: t`Text` },
+      { id: "chart", label: t`Chart` },
+    ],
+    on: mode,
+    select: (id) => {
+      shown.set(path, id as Mode);
+      setAsked(false);
+      setChosen(id as Mode);
+    },
+  };
+
+  // The text, not the file's name, says how it is split: a table whose separator was changed keeps its extension.
+  const delimiter = delimiterOf(text, path);
   const table = useMemo(
     () => (text === undefined ? undefined : tableOf(text, delimiter)),
     [text, delimiter],
   );
-  const { setText } = document;
+  const facts = read.format === "csv" ? read.facts : undefined;
+  const large = useRows(host, document, facts?.totalRows ?? 0, table === undefined);
   const edit = useMemo<TableEdit | undefined>(
     () => (text === undefined ? undefined : { text, delimiter, setText }),
     [text, delimiter, setText],
   );
-  const name = baseName(document.path);
-  const { read, error } = useLegacyRead(host, document.path, document.revision, !editable);
+  const sheet = useSheet({
+    path,
+    columns: table?.columns ?? facts?.columns ?? NO_COLUMNS,
+    rows: table?.rows ?? large.rows,
+    edit,
+  });
 
-  if (text !== undefined && table !== undefined) {
-    if (mode === "text")
-      return (
-        <div className="ed-scroll">
-          <TextEditor
-            path={document.path}
-            value={text}
-            language={languageOf(document.path)}
-            readOnly={false}
-            label={name}
-            onChange={setText}
-            onSave={() => void document.save()}
-            onCursor={host.publishSelection}
-          />
-        </div>
-      );
+  const about = useTableFacts(sheet, read.bytes);
+  const kind = path.slice(path.lastIndexOf(".") + 1).toUpperCase();
+
+  if (mode === "text")
     return (
-      <CsvTable
-        name={name}
-        content={{ ...table, totalRows: table.rows.length }}
-        query={find}
-        edit={edit}
+      <TextBody
+        document={document}
+        host={host}
+        goTo={goTo}
+        modes={modes}
+        label={t`${name} as text`}
+        menuName={t`More for this table`}
+        kind={kind}
+        facts={about}
       />
     );
-  }
-  if (read?.kind === "csv") return <CsvTable name={name} content={read} query={find} />;
-  return error === undefined ? null : (
-    <p className="notice is-error" role="alert">
-      <Icon name="alert" />
-      {error}
-    </p>
+  const shared = { name, kind, document, host, sheet, facts: about, modes };
+  return (
+    <>
+      {large.error !== undefined && (
+        <p className="notice is-error" role="alert">
+          <Icon name="alert" />
+          {large.error}
+        </p>
+      )}
+      {mode === "chart" ? <CsvChart {...shared} /> : <CsvTable {...shared} />}
+    </>
   );
 }

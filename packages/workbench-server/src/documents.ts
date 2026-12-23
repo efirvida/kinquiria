@@ -9,6 +9,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import {
+  constants,
+  copyFile,
   link,
   lstat,
   mkdir,
@@ -20,7 +22,7 @@ import {
   unlink,
   writeFile,
 } from "node:fs/promises";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
 import {
   candidatesOf,
   chooseViewer,
@@ -33,12 +35,13 @@ import {
   outlineOf,
   parseCsv,
   SNIFF_BYTES,
-  summarizeColumns,
+  sniffDelimiter,
   titleOf,
   validateContent,
 } from "@kinquiria/formats";
 import { workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
+import { indexRows, type RowIndex, readRows } from "./csv-rows.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import {
   emptyNotebook,
@@ -57,6 +60,9 @@ export const MAX_READ_BYTES = 16 * 1024 * 1024;
 export const DEFAULT_READ_BYTES = 2 * 1024 * 1024;
 /** Above this a table is not parsed for its facts: parsing it whole would stall the server. */
 const MAX_CSV_BYTES = 16 * 1024 * 1024;
+
+/** The most rows one `files.rows` gives. */
+const MAX_ROWS = 5000;
 
 /** The most `files.write` and `files.create` accept, by format. */
 const WRITE_LIMITS: Readonly<Partial<Record<FormatId, number>>> = {
@@ -317,13 +323,19 @@ export function createDocumentService(options: DocumentServiceOptions) {
           ? {}
           : { manuscriptMain: settings.manuscriptMain }),
       });
-      let format = chosen.format;
+      // As text: what a table, a notebook, a map or an SVG is written with. The bytes still decide whether it is text.
+      let format: FormatId =
+        params.as === "text" &&
+        (isTextFormat(chosen.format) || extname(rel).toLowerCase() === ".svg")
+          ? "text"
+          : chosen.format;
       const mediaType = mediaTypeOf(rel);
       const problems = [...settings.problems, ...chosen.problems];
       const where = {
         path: rel,
         bytes,
-        viewer: chosen.viewer,
+        modified: stat.mtime.toISOString(),
+        viewer: params.as === "text" && format === "text" ? "text" : chosen.viewer,
         viewerFrom: chosen.from,
         ...(problems.length === 0 ? {} : { problems }),
         ...(mediaType === undefined ? {} : { mediaType }),
@@ -392,15 +404,9 @@ export function createDocumentService(options: DocumentServiceOptions) {
 
   function csvFacts(text: string | undefined, rel: string) {
     const delimiter = delimiterOf(rel) as "," | "\t";
-    if (text === undefined) return { delimiter, columns: [], totalRows: 0, summary: [] };
+    if (text === undefined) return { delimiter, columns: [], totalRows: 0 };
     const [columns = [], ...body] = parseCsv(text, delimiter);
-    const table = body.map((row) => columns.map((_, index) => row[index] ?? ""));
-    return {
-      delimiter,
-      columns,
-      totalRows: table.length,
-      summary: summarizeColumns(columns, table),
-    };
+    return { delimiter, columns, totalRows: body.length };
   }
 
   /** A notebook or canvas: its parsed JSON as content, or its text and the first problem when it is not valid. */
@@ -447,6 +453,81 @@ export function createDocumentService(options: DocumentServiceOptions) {
     error instanceof Error && error.message !== ""
       ? error.message.slice(0, 200)
       : "not a valid document";
+
+  /** Where the rows of the table being looked at begin: one file, until it changes. */
+  let rowIndex: Promise<RowIndex & { delimiter: string; revision: string }> | undefined;
+  let rowKey = "";
+
+  /** `files.rows`: a stretch of a table's rows, whatever its size (ADR-0072 decision 9). */
+  async function rows(
+    params: Methods["files.rows"]["params"],
+  ): Promise<Methods["files.rows"]["result"]> {
+    if (params.from < 0 || params.count < 1 || params.count > MAX_ROWS)
+      throw new InvalidParams(`from must be 0 or more and count between 1 and ${MAX_ROWS}`);
+    return domainAsync(async () => {
+      const { target, rel } = confine(params.path);
+      const stat = await lstat(target).catch((error: unknown) => {
+        if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+        throw error;
+      });
+      if (!stat.isFile()) throw new MethodError("rejected", "not a file");
+      const key = `${rel}\0${stat.size}\0${stat.mtimeMs}\0${stat.ino}`;
+      if (rowIndex === undefined || rowKey !== key) {
+        rowKey = key;
+        rowIndex = (async () => {
+          const head = (await readHead(target, Math.min(stat.size, SNIFF_BYTES))).toString("utf8");
+          const delimiter = sniffDelimiter(head, delimiterOf(rel) as "," | "\t");
+          const [index, revision] = await Promise.all([
+            indexRows(target, delimiter),
+            hashFile(target),
+          ]);
+          return { ...index, delimiter, revision };
+        })();
+        rowIndex.catch(() => {
+          rowKey = "";
+        });
+      }
+      const index = await rowIndex;
+      return {
+        columns: [...index.columns],
+        rows: await readRows(target, index, index.delimiter, params.from, params.count),
+        totalRows: index.totalRows,
+        delimiter: index.delimiter as "," | "\t" | ";",
+        revision: index.revision,
+      };
+    });
+  }
+
+  /** `files.copy`: a copy beside the file under the first free name (`name-copy.ext`, `name-copy-2.ext`). */
+  function copy(params: Methods["files.copy"]["params"]): Promise<Methods["files.copy"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const { target, rel } = writable(params.path);
+        const stat = await lstat(target).catch((error: unknown) => {
+          if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+          throw error;
+        });
+        if (!stat.isFile()) throw new MethodError("rejected", "only a file is copied");
+        const ext = extname(rel);
+        const stem = basename(rel, ext);
+        for (let n = 1; n <= 999; n++) {
+          const name = `${stem}-copy${n === 1 ? "" : `-${n}`}${ext}`;
+          const to = `${dirname(target)}${sep}${name}`;
+          try {
+            await copyFile(target, to, constants.COPYFILE_EXCL);
+          } catch (error) {
+            if (errno(error) === "EEXIST") continue;
+            throw error;
+          }
+          const path = rel.includes("/") ? `${rel.slice(0, rel.lastIndexOf("/"))}/${name}` : name;
+          const revision = await hashFile(to);
+          announce({ [path]: revision });
+          return { path, revision };
+        }
+        throw new MethodError("rejected", "there are too many copies of this file");
+      }),
+    );
+  }
 
   /** `files.write`: replace an existing file at the revision the person read. */
   function write(
@@ -626,6 +707,8 @@ export function createDocumentService(options: DocumentServiceOptions) {
 
   return {
     read,
+    rows,
+    copy,
     write,
     create,
     mkdir: makeFolder,

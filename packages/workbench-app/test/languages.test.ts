@@ -6,7 +6,7 @@ import { latex } from "../src/renderer/languages/latex.ts";
 describe("the language registry", () => {
   it("picks a language by extension and falls back to plain text", () => {
     assert.equal(languageOf("data/batch-notes.txt").id, "plaintext");
-    assert.equal(languageOf("data/batch-notes.txt").label, "Plain Text");
+    assert.equal(languageOf("data/batch-notes.txt").label, "Plain text");
     assert.equal(languageOf("notes/readme.md").id, "markdown");
     assert.equal(languageOf("a/b/config.JSON").id, "json");
     assert.equal(languageOf("run.py").id, "python");
