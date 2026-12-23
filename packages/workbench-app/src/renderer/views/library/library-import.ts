@@ -169,7 +169,9 @@ export const typeOptions = (): readonly { readonly label: string; readonly value
 
 /** A stored entry type as its label. A missing type reads as Unknown; a stored type the list does not draw is shown as stored. */
 export function kindOf(entryType: string | undefined): string {
-  const value = entryType === undefined || entryType === "" ? "unknown" : entryType;
+  // `document` is what the import of a folder writes for a file whose kind nobody knows.
+  const value =
+    entryType === undefined || entryType === "" || entryType === "document" ? "unknown" : entryType;
   return typeOptions().find((option) => option.value === value)?.label ?? value;
 }
 

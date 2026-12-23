@@ -94,7 +94,7 @@ msgstr "{0, plural, one {# sin leer} other {# sin leer}}"
 #. placeholder {0}: preview.nonPdf
 #: src/renderer/views/library/FolderImport.tsx
 msgid "{0, plural, one {# other file is not a PDF and stays out.} other {# other files are not PDFs and stay out.}}"
-msgstr "{0, plural, one {Hay # archivo más que no es PDF y queda fuera.} other {Hay # archivos más que no son PDF y quedan fuera.}}"
+msgstr "{0, plural, one {# archivo más no es PDF y queda fuera.} other {# archivos más no son PDF y quedan fuera.}}"
 
 #. placeholder {0}: detail.fullText.pages
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -1699,7 +1699,7 @@ msgstr "Incompleto"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Incomplete."
-msgstr "Incompletos."
+msgstr "Incompleto."
 
 #: src/renderer/shell/useForYou.ts
 msgid "Installing environment {creating}"
@@ -2159,7 +2159,7 @@ msgstr "Ninguno"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "None in the file"
-msgstr "Ninguna en el archivo"
+msgstr "Ninguno en el archivo"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "None known"

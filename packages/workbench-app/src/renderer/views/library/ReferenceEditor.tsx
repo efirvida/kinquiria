@@ -144,11 +144,14 @@ function FieldControl({
           disabled={disabled === true}
           onChange={(e) => onChange(e.target.value)}
         >
-          {types.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
+          {/* A stored type keeps its own value, and takes the place of the choice that reads the same. */}
+          {types
+            .filter((option) => option.value === value || option.label !== kindOf(value))
+            .map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           {!types.some((option) => option.value === value) && (
             <option value={value}>{kindOf(value)}</option>
           )}

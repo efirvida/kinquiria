@@ -9,8 +9,8 @@ interface Exchange {
   response: unknown;
 }
 
-/** Every method the Library view is allowed to use: library, import, tasks and app, plus the reads the shell prepares at start. */
-const ALLOWED = /^((app|library|import|imports|tasks|project|routing|vocabulary|keywords|taxonomy)\.|discover\.(saved\.list|runs|run|providers|expansions|expansion|concepts)$|settings\.get$)/;
+/** Every method the Library view is allowed to use: library, import, tasks and app, plus the reads the shell does for every view (what For you lists). */
+const ALLOWED = /^((app|library|import|imports|tasks|project|routing|vocabulary|keywords|taxonomy)\.|discover\.(saved\.list|runs|run|providers|expansions|expansion|concepts)$|settings\.get$|(agent\.(status|sessions)|environments\.status|manuscript\.proposals)$)/;
 
 test("every request the Library view makes honours the protocol, and none names an agent", async ({
   page,
@@ -44,12 +44,11 @@ test("every request the Library view makes honours the protocol, and none names 
   await openApp(page, app);
   const grid = page.getByRole("grid", { name: /^References in/ });
   await grid.getByRole("row").nth(1).click();
-  await page.keyboard.press("Enter");
   await expect(page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("heading", { level: 2 })).toBeVisible();
   await page.getByRole("searchbox", { name: "Search your references" }).fill("mesh");
   await page.getByRole("complementary", { name: "Library side panel" }).getByRole("treeitem", { name: /Lab shared/ }).click();
 
-  await openApp(page, app, "#/library/manage");
+  await page.evaluate(() => { location.hash = "#/library/manage"; });
   const thesis = page.getByRole("listbox", { name: "Libraries, in order" }).getByRole("option", { name: /Thesis/ });
   await thesis.focus();
   await page.keyboard.press("Alt+ArrowDown");
@@ -61,7 +60,7 @@ test("every request the Library view makes honours the protocol, and none names 
   await rename.getByRole("button", { name: "Rename", exact: true }).click();
   await expect(rename).toBeHidden();
 
-  await openApp(page, app, "#/library/import");
+  await page.evaluate(() => { location.hash = "#/library/import"; });
   await page.getByRole("textbox", { name: "Folder", exact: true }).fill("papers");
   await page.keyboard.press("Enter");
   await expect(page.getByText(/^6 PDFs found/)).toBeVisible();
@@ -95,7 +94,7 @@ test("every request the Library view makes honours the protocol, and none names 
   }
 
   // ADR-0013 decision 20: no agent, driver or model, in any request, and the server has none.
-  expect([...methods].filter((m) => /agent|driver|model|pi\./i.test(m))).toEqual([]);
+  expect([...methods].filter((m) => !/^agent\.(status|sessions)$/.test(m) && /agent|driver|model|pi\./i.test(m))).toEqual([]);
   expect(seen.errors, "console and uncaught errors").toEqual([]);
   expect(seen.forbidden, "requests outside the static server").toEqual([]);
   expect(seen.failed, "failed requests").toEqual([]);

@@ -143,6 +143,7 @@ test("a document's kind comes from its entry type, in the Bibliometrics labels; 
   assert.equal(kindOf("article"), "Journal article");
   assert.equal(kindOf("incollection"), "Book chapter");
   assert.equal(kindOf(undefined), "Unknown");
+  assert.equal(kindOf("document"), "Unknown");
   assert.equal(
     typeOptions()
       .map((option) => option.label)

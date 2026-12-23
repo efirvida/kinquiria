@@ -195,7 +195,7 @@ test("the filters narrow the table together, are counted, and are cleared at onc
   await expect(rows).toHaveCount(19);
 });
 
-test("a heading orders the table, the menu chooses the columns, and both stay after a reload", async ({ page, app }) => {
+test("a heading orders the table, the menu chooses the columns, and they stay after a reload", async ({ page, app }) => {
   await openApp(page, app);
   const grid = page.getByRole("grid", { name: /^References in/ });
   const year = grid.getByRole("columnheader", { name: "Year" });
