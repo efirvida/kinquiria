@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { NoteDialog } from "../analysis/NoteDialog";
@@ -102,21 +103,23 @@ export function ScriptPlots({ plots, script }: { plots: readonly Plot[]; script:
           {failure}
         </p>
       )}
-      {noting && (
-        <NoteDialog
-          suggested={t`${name}, plot ${number}`}
-          about={t`About the plot of ${name}, run at ${ranAt}. The plot is kept with it.`}
-          create={(note) =>
-            bridge.request("references.create", { from: "console", ...place, ...note })
-          }
-          onCancel={() => setNoting(false)}
-          onMade={() => {
-            setNoting(false);
-            // It is kept with the note: asking again answers with the same file.
-            void keep();
-          }}
-        />
-      )}
+      {noting &&
+        createPortal(
+          <NoteDialog
+            suggested={t`${name}, plot ${number}`}
+            about={t`About the plot of ${name}, run at ${ranAt}. The plot is kept with it.`}
+            create={(note) =>
+              bridge.request("references.create", { from: "console", ...place, ...note })
+            }
+            onCancel={() => setNoting(false)}
+            onMade={() => {
+              setNoting(false);
+              // It is kept with the note: asking again answers with the same file.
+              void keep();
+            }}
+          />,
+          document.body,
+        )}
     </div>
   );
 }

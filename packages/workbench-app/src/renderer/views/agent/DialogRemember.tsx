@@ -35,7 +35,7 @@ function questionOf(offer: Offer): string {
 function noteOf(offer: Offer, environment: string | undefined, changed: number): string {
   const script = offer.script !== undefined;
   if (offer.kind === "edit") {
-    const lines = plural(changed, { one: "# line changes.", other: "# lines change." });
+    const lines = plural(changed, { one: "One line changes.", other: "# lines change." });
     return `${lines} ${script ? say`Nothing runs.` : say`The cell does not run.`}`;
   }
   if (script)

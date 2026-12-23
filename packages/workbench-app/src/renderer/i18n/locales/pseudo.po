@@ -367,7 +367,7 @@ msgid "{cells}, shown as NA"
 msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
-msgid "{changed, plural, one {# line changes.} other {# lines change.}}"
+msgid "{changed, plural, one {One line changes.} other {# lines change.}}"
 msgstr ""
 
 #: src/renderer/viewers/csv/CsvTable.tsx

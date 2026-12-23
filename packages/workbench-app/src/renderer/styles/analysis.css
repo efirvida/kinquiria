@@ -97,6 +97,6 @@ pre.src { display: block; }
 .an-error > .out-text { margin: 0; }
 .an-plots { display: flex; flex-direction: column; gap: var(--s-2); }
 .runs-table col:nth-child(1) { width: 72px; }
-.runs-table col:nth-child(3) { width: 120px; }
+.runs-table col:nth-child(3) { width: 170px; }
 .runs-table col:nth-child(4) { width: 90px; }
 .runs-table col:nth-child(5) { width: 150px; }

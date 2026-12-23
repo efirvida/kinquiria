@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { StdinField } from "../analysis/StdinField";
+import { imageOf } from "../notebook/Figure";
 import { longText } from "../notebook/longtext";
 import { Ansi, Bundle, ErrorOutput } from "../notebook/Outputs";
 import { duration } from "../notebook/runrecord";
@@ -14,7 +15,7 @@ import { failingLine } from "./failure";
 const textOf = (value: unknown): string | undefined =>
   typeof value === "string" ? value : Array.isArray(value) ? value.join("") : undefined;
 
-/** What the code printed. A figure is in Results: here is the line Python writes for it. */
+/** What the code printed. A figure is in Results, and not here. */
 function Printed({
   entry,
   output,
@@ -55,6 +56,7 @@ function Printed({
     );
   }
   const stream = output.output_type === "stream";
+  if (!stream && imageOf(output.data) !== undefined) return null;
   const text = stream ? settleText(textOf(output.text) ?? "") : textOf(output.data["text/plain"]);
   if (text !== undefined)
     return (
@@ -62,12 +64,7 @@ function Printed({
         <Ansi text={longText(text).text.replace(/\n$/, "")} />
       </pre>
     );
-  if (
-    stream ||
-    output.data["image/png"] !== undefined ||
-    output.data["image/svg+xml"] !== undefined
-  )
-    return null;
+  if (stream) return null;
   return (
     <div className="an-error">
       <Bundle data={output.data} metadata={output.metadata} cell={0} />

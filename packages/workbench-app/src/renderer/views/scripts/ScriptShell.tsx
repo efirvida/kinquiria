@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { go, goFile, HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
@@ -379,18 +380,6 @@ export function ScriptShell({
           onGoTo={(place) => onOpen(place.path, place.line)}
           onFix={fix}
         />
-        {control.dialog}
-        {dialog === "arguments" && kept.data !== undefined && (
-          <ArgumentsDialog
-            path={path}
-            kept={kept.data}
-            onClose={(saved) => {
-              setDialog(undefined);
-              if (saved) kept.reload();
-            }}
-          />
-        )}
-        {dialog === "runs" && <RunsDialog path={path} onClose={() => setDialog(undefined)} />}
       </main>
       <Dock
         path={path}
@@ -403,9 +392,31 @@ export function ScriptShell({
       >
         <Results label={t`Results of the console`}>
           <ScriptPlots key={consoleId ?? ""} plots={plots} script={path} />
-          <Variables key={`v${consoleId ?? ""}`} source={source} state={kernelState} />
+          <Variables
+            key={`v${consoleId ?? ""}`}
+            source={source}
+            state={kernelState}
+            className={plots.length > 0 ? "an-vars" : undefined}
+          />
         </Results>
       </Dock>
+      {createPortal(
+        <>
+          {control.dialog}
+          {dialog === "arguments" && kept.data !== undefined && (
+            <ArgumentsDialog
+              path={path}
+              kept={kept.data}
+              onClose={(saved) => {
+                setDialog(undefined);
+                if (saved) kept.reload();
+              }}
+            />
+          )}
+          {dialog === "runs" && <RunsDialog path={path} onClose={() => setDialog(undefined)} />}
+        </>,
+        window.document.body,
+      )}
     </>
   );
 }

@@ -120,7 +120,7 @@ export function Variables({
   source: KernelSource | undefined;
   /** What the kernel does now. */
   state: Whereabouts;
-  className?: string;
+  className?: string | undefined;
 }) {
   const { t } = useLingui();
   const list = useVariables(source);
