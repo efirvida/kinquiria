@@ -7,7 +7,7 @@
 import { realpathSync } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
-import { type KqUse, type LabelKind, scanLabels, scanLatex } from "@kinquiria/formats";
+import { type KqUse, type LabelKind, outlineOf, scanLabels, scanLatex } from "@kinquiria/formats";
 
 export interface CiteScan {
   /** The keys, each once, in order of appearance. `*` of `\nocite{*}` is not among them. */
@@ -61,7 +61,47 @@ export interface Collected extends CiteScan {
     readonly file: string;
     readonly line: number;
   }[];
+  /** The sections of the manuscript as a reader finds them: a file that is brought in is read where it is brought in. */
+  readonly outline: Section[];
 }
+
+export interface Section {
+  /** 0 `\part` to 4 `\subsubsection`. */
+  readonly level: number;
+  readonly title: string;
+  readonly file: string;
+  readonly line: number;
+  /** As LaTeX numbers it by default: absent for a part, and for a section written with a star. */
+  readonly number?: string;
+}
+
+/** Numbers sections in order: `2.1`, and `A.1` after `\appendix`. */
+function numbering(): (level: number) => string | undefined {
+  const counts: number[] = [];
+  let top: number | undefined;
+  let letters = false;
+  const next = (level: number): string | undefined => {
+    if (level === APPENDIX) {
+      letters = true;
+      counts.length = 0;
+      return undefined;
+    }
+    if (level === 0) return undefined;
+    // A chapter is over the sections of its document; a document without chapters starts at its sections.
+    top = top === undefined ? level : Math.min(top, level);
+    const at = level - top;
+    counts.length = at + 1;
+    for (let index = 0; index < at; index++) counts[index] ??= 0;
+    counts[at] = (counts[at] ?? 0) + 1;
+    return counts
+      .map((count, index) =>
+        letters && index === 0 ? String.fromCharCode(64 + Math.min(count, 26)) : String(count),
+      )
+      .join(".");
+  };
+  return next;
+}
+const APPENDIX = -1;
 
 /** The folder of the generated files (ADR-0068 decision 7): never read as the person's source. */
 export const GENERATED_FOLDER = "kq-generated";
@@ -87,6 +127,8 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   const bibliographies: string[] = [];
   const files: string[] = [];
   const labels: Collected["labels"][number][] = [];
+  const outline: Section[] = [];
+  const numberOf = numbering();
   let nociteAll = false;
   const read = new Set<string>();
 
@@ -150,7 +192,34 @@ export async function collectCitations(projectDir: string, entry: string): Promi
       malformed.push({ macro: use.macro, file: shown, line: use.line });
     for (const use of found.bibliographies)
       for (const file of use.files) if (!bibliographies.includes(file)) bibliographies.push(file);
-    for (const { name: input } of found.inputs) {
+    const lines = text.split("\n");
+    const appendix = lines.findIndex((line) => /^\s*\\appendix(?![A-Za-z])/.test(line)) + 1;
+    const sections = outlineOf(text);
+    if (appendix > 0) {
+      const after = sections.findIndex(({ line }) => line > appendix);
+      sections.splice(after < 0 ? sections.length : after, 0, {
+        level: APPENDIX,
+        title: "",
+        line: appendix,
+      });
+    }
+    const upTo = (line: number) => {
+      while (sections[0] !== undefined && sections[0].line <= line) {
+        const { level, title, line: at } = sections.shift() as (typeof sections)[number];
+        const starred = /\\(?:part|chapter|(?:sub){0,2}section)\*/.test(lines[at - 1] ?? "");
+        const number = starred ? undefined : numberOf(level);
+        if (level !== APPENDIX)
+          outline.push({
+            level,
+            title,
+            file: shown,
+            line: at,
+            ...(number === undefined ? {} : { number }),
+          });
+      }
+    };
+    for (const { name: input, line: at } of found.inputs) {
+      upTo(at);
       const file = extname(input) === "" ? `${input}.tex` : input;
       if (!inputs.includes(file)) inputs.push(file);
       // Only TeX sources can cite; a figure or a package named by \input is not read.
@@ -159,6 +228,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
       if (inside(resolve(folder, GENERATED_FOLDER), resolve(folder, file))) continue;
       await visit(resolve(folder, file), file);
     }
+    upTo(Number.POSITIVE_INFINITY);
   }
 
   await visit(entry, undefined);
@@ -173,5 +243,6 @@ export async function collectCitations(projectDir: string, entry: string): Promi
     bibliographies,
     files,
     labels,
+    outline,
   };
 }

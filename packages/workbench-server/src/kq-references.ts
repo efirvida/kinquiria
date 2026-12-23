@@ -5,11 +5,12 @@
  * decided twice, so a row says in the editor what the PDF would say.
  */
 import { readFile } from "node:fs/promises";
-import { basename, extname } from "node:path";
+import { basename, extname, join } from "node:path";
 import type { Reference } from "@kinquiria/core";
 import { inputsDefinitions } from "@kinquiria/formats";
 import type { Citable } from "./bibliography.js";
 import { type Collected, collectCitations, GENERATED_FOLDER } from "./citations-scan.js";
+import { readJson } from "./kq-artifacts.js";
 import { passageName, pdfPage } from "./kq-cite.js";
 import { checkFigure } from "./kq-figures.js";
 import { checkTable } from "./kq-tables.js";
@@ -27,6 +28,8 @@ export interface FigureChoice {
   readonly insertable: boolean;
   readonly notebook?: string;
   readonly cell?: string;
+  /** The place of the cell in its notebook when it was kept, from 1: a cell's id says nothing to a person. */
+  readonly cellNumber?: number;
   readonly run?: number;
   readonly reason?: string;
 }
@@ -59,11 +62,24 @@ export interface PassageChoice {
   readonly reason?: string;
 }
 
-const where = (reference: Reference & { type: "figure" | "table" }) => ({
-  ...(reference.anchor.notebook === undefined ? {} : { notebook: reference.anchor.notebook }),
-  ...(reference.anchor.cell === undefined ? {} : { cell: reference.anchor.cell }),
-  ...(reference.anchor.run === undefined ? {} : { run: reference.anchor.run }),
-});
+const where = async (
+  projectDir: string,
+  reference: Reference & { type: "figure" | "table" },
+  state: ArtifactState,
+) => {
+  // The other states are of a file that is not there, or that is not one of the project's.
+  const sidecar =
+    state === "kept" || state === "changed"
+      ? await readJson(join(projectDir, `${reference.anchor.artifact}.artifact.json`))
+      : undefined;
+  const at = (sidecar?.source as { cellIndex?: unknown } | undefined)?.cellIndex;
+  return {
+    ...(reference.anchor.notebook === undefined ? {} : { notebook: reference.anchor.notebook }),
+    ...(reference.anchor.cell === undefined ? {} : { cell: reference.anchor.cell }),
+    ...(Number.isInteger(at) ? { cellNumber: (at as number) + 1 } : {}),
+    ...(reference.anchor.run === undefined ? {} : { run: reference.anchor.run }),
+  };
+};
 
 const format = (artifact: string) => extname(artifact).slice(1).toLowerCase();
 
@@ -79,7 +95,7 @@ export async function figureChoices(projectDir: string): Promise<FigureChoice[]>
       format: format(reference.anchor.artifact),
       state: checked.ok ? "kept" : checked.code,
       insertable: checked.ok,
-      ...where(reference),
+      ...(await where(projectDir, reference, checked.ok ? "kept" : checked.code)),
       ...(checked.ok ? {} : { reason: checked.reason }),
     });
   }
@@ -98,7 +114,7 @@ export async function tableChoices(projectDir: string): Promise<TableChoice[]> {
       format: format(reference.anchor.artifact),
       state: checked.ok ? "kept" : checked.code,
       insertable: checked.ok,
-      ...where(reference),
+      ...(await where(projectDir, reference, checked.ok ? "kept" : checked.code)),
       ...(checked.rows === undefined ? {} : { rows: checked.rows, columns: checked.columns }),
       ...(checked.ok ? {} : { reason: checked.reason }),
     });

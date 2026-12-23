@@ -597,8 +597,9 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     });
   }
 
-  const partsOf = ({ files, labels, macros }: Collected) => ({
+  const partsOf = ({ files, labels, macros, outline }: Collected) => ({
     files,
+    outline,
     labels,
     uses: macros.map(({ macro, argument, file, line }) => ({ macro, argument, file, line })),
   });

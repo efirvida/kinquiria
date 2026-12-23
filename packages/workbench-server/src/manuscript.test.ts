@@ -500,6 +500,7 @@ test("a part belongs to the main manuscript that brings it in; the structure has
         { name: "sec:one", kind: "section", file: "manuscript/main.tex", line: 1 },
         { name: "tab:batches", kind: "table", file: "manuscript/sections/results.tex", line: 2 },
       ],
+      outline: [{ level: 2, title: "One", file: "manuscript/main.tex", line: 1, number: "1" }],
       uses: [
         {
           macro: "kqvalue",

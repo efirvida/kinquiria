@@ -91,6 +91,7 @@ const artifactChoiceFields = {
 const artifactChoiceOptional = {
   notebook: nonEmpty(),
   cell: nonEmpty(),
+  cellNumber: int(),
   run: int(),
   reason: nonEmpty(),
 } as const;
@@ -2253,6 +2254,13 @@ export const METHODS = {
     result: object({
       root: nonEmpty(),
       files: array(nonEmpty()),
+      // The sections in reading order: those of a file that is brought in are where it is brought in. `number` as LaTeX gives it.
+      outline: array(
+        object(
+          { level: int(), title: str(), file: nonEmpty(), line: int() },
+          { number: nonEmpty() },
+        ),
+      ),
       // Where a reference or a value of the project is written: `argument` is what is between the braces of the macro.
       uses: array(object({ macro: nonEmpty(), argument: str(), file: nonEmpty(), line: int() })),
       labels: array(
