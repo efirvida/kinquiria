@@ -14,7 +14,7 @@ No record covers the language of the interface. All its text is English and writ
 1. **English and Spanish first.** English is the source. Another language is one more file, with no change of code.
 2. **The person chooses in *Settings > Appearance > Language*:** the system's language, English or Español. It applies at once, to all projects. A system language we do not have shows English.
 3. **Text stays readable in the code.** The English sentence is the key, so a screen can be read and tests can keep finding controls by their English name.
-4. **Lingui.** It extracts the sentences to `.po` files, knows plurals, and its documentation says it supports Vite 8 without Babel. Before adopting it, a trial on one screen must show that it works under our content security policy, in the unit tests that run without Vite, and with the licence rules of ADR-0069.
+4. **Lingui** (6.13, MIT). It extracts the sentences to `.po` files and knows plurals. Tried on 2026-12-23 outside the repository, with our React and Vite versions: one page in English, Spanish and a made-up language, built without Babel, under a policy like ours (`script-src 'self'`), with no `eval` in what was built. Files the unit tests load without Vite use its `runtime-macro`, which its authors still call experimental; there English has to be activated first, in one shared module.
 5. **The server sends a code and its data; the interface writes the sentence.** Errors already carry a code. Text with no code yet is shown in English.
 6. **Dates, numbers and lists follow the language chosen,** through `Intl`.
 7. **Not translated:** what the person or a source wrote, file and format names, code, provider names, key names, and what is stored. A record never depends on the language of the screen.
@@ -29,7 +29,7 @@ The simplification changes most of the text, so translation goes with it: each s
 ## Alternatives
 
 - **react-i18next.** Good and well known, but it uses its own message format by default.
-- **FormatJS.** Close to Lingui. It is the second choice if the trial fails.
+- **FormatJS.** Close to Lingui. It is the second choice.
 - **Our own function.** Rejected: plurals, extraction and checks would be ours to maintain.
 
 ## Consequences
