@@ -116,6 +116,19 @@ const ctx = (workspace: string) => ({
   http: recording,
 });
 
+test("discover_run asks each provider for the number of works the person set", async () =>
+  withWorkspace(async (workspace) => {
+    writeSessionConstraints(workspace, "s6", { limit: 7 });
+    const result = (await runDiscover(
+      { ...(runArgs(workspace, "s6") as object), limit: 90 } as never,
+      ctx(workspace),
+    )) as unknown as { runId: string; constraints?: { applied: Record<string, unknown> } };
+    assert.deepEqual(result.constraints?.applied, { limit: 7 });
+    const coverage = readRun(workspace, result.runId)?.queries[0]?.coverage ?? [];
+    assert.ok(coverage.some(({ requested }) => requested === 7));
+    assert.ok(coverage.every(({ requested }) => requested === undefined || requested === 7));
+  }));
+
 test("discover_run enforces the stored years and providers and says so", async () =>
   withWorkspace(async (workspace) => {
     writeSessionConstraints(workspace, "s5", {

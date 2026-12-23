@@ -185,7 +185,7 @@ describe("runDiscovery", () => {
       },
     };
     const run = await runDiscovery({
-      query: parseQuery("a OR b"),
+      query: parseQuery("a NOT b"),
       connectors: [crossref()],
       http,
       now: NOW,
