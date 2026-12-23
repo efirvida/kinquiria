@@ -18,12 +18,12 @@ import { isAgentCell } from "./chrome";
 import { headingLevel, outputsHidden } from "./collapse";
 import { highlightPython, linesOf } from "./highlight";
 import type { Keeping } from "./keeping";
+import { fileSize } from "./keeping";
 import { NoteDialog, type NoteSubject } from "./NoteDialog";
 import { Outputs } from "./Outputs";
 import type { Completions, RunHow } from "./python";
 import { ReferenceDialog } from "./ReferenceDialog";
 import { duration, FILES_SEEN, type RunFile, runOf, type StoredRun, usageText } from "./runrecord";
-import { fileSize } from "./keeping";
 import { StdinField } from "./StdinField";
 import type { Phase, Row, RunInfo } from "./types";
 
