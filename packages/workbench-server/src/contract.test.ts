@@ -636,6 +636,9 @@ test("every method's real response and every emitted event pass the protocol val
           path: string;
         };
         assert.match(madeNote.path, /contract-free-note\.md$/);
+        await exercise("notes.rename", { path: madeNote.path, title: "Contract note" });
+        await exercise("notes.tag", { path: madeNote.path, tags: ["contract"] });
+        await exercise("notes.delete", { path: madeNote.path });
         const suggested = (await exercise("notes.tagSuggestions", {})) as {
           used: { label: string; count: number }[];
         };

@@ -303,6 +303,118 @@ test("a title is one line of reasonable length", () =>
     await notes.create({ title: "x".repeat(120) });
   }));
 
+test("a rename keeps the file, retitles the note and the links that named its title", () =>
+  withNotes(async ({ dir, notes }) => {
+    const { path } = await notes.create({ title: "Rainflow counting" });
+    await put(dir, "a.md", "# A\n\nSee [[Rainflow counting|this]] and [[rainflow-counting]].\n");
+    await put(dir, "b.md", "# B\n\nNothing.\n");
+    const renamed = await notes.rename({ path, title: "Counting cycles" });
+    assert.equal(renamed.links, 1);
+    assert.equal(
+      await readFile(layoutPath(dir, "notes", "a.md"), "utf8"),
+      "# A\n\nSee [[Counting cycles|this]] and [[rainflow-counting]].\n",
+    );
+    await notes.rename({ path, title: "Cycle blocks" });
+    await put(dir, "c.md", "# C\n\nSee [[Cycle blocks|blocks]] and [[Cycle blocks#Order]].\n");
+    assert.equal((await notes.rename({ path, title: "Blocks of cycles" })).links, 2);
+    assert.equal(
+      await readFile(layoutPath(dir, "notes", "c.md"), "utf8"),
+      "# C\n\nSee [[Blocks of cycles|blocks]] and [[Blocks of cycles#Order]].\n",
+    );
+    const read = await notes.read(path);
+    assert.equal(read.title, "Blocks of cycles");
+    assert.match(read.text, /^# Blocks of cycles$/m);
+    assert.match(read.text, /^id: R-[0-9a-f]{8}$/m);
+    assert.equal(read.backlinks.length, 2);
+    // A plain Markdown file is retitled in its heading, and gets one when it has none.
+    await notes.rename({ path: note("b.md"), title: "Bee" });
+    assert.equal(await readFile(layoutPath(dir, "notes", "b.md"), "utf8"), "# Bee\n\nNothing.\n");
+    await put(dir, "d.md", "Only words.\n");
+    await notes.rename({ path: note("d.md"), title: "Dee" });
+    assert.equal(
+      await readFile(layoutPath(dir, "notes", "d.md"), "utf8"),
+      "# Dee\n\nOnly words.\n",
+    );
+    await assert.rejects(() => notes.rename({ path, title: "two\nlines" }), InvalidParams);
+  }));
+
+test("tags are replaced in the front matter of a reference and of a plain file", () =>
+  withNotes(async ({ dir, notes }) => {
+    const { path } = await notes.create({ title: "Idea", text: "Words.", tags: ["fatigue"] });
+    assert.deepEqual((await notes.read(path)).tags, ["fatigue"]);
+    assert.deepEqual((await notes.tag({ path, tags: ["S–N curve", " s-n CURVE ", "x"] })).tags, [
+      "S–N curve",
+      "x",
+    ]);
+    assert.deepEqual((await notes.read(path)).tags, ["S–N curve", "x"]);
+    assert.match((await notes.read(path)).text, /Words\./);
+    await notes.tag({ path, tags: [] });
+    assert.deepEqual((await notes.read(path)).tags, []);
+    await put(dir, "plain.md", "---\nauthor: me\ntags:\n  - old\n---\n\n# Plain\n");
+    await notes.tag({ path: note("plain.md"), tags: ["new"] });
+    assert.equal(
+      await readFile(layoutPath(dir, "notes", "plain.md"), "utf8"),
+      '---\nauthor: me\ntags: ["new"]\n---\n\n# Plain\n',
+    );
+    await put(dir, "bare.md", "# Bare\n");
+    await notes.tag({ path: note("bare.md"), tags: ["one"] });
+    assert.deepEqual((await notes.read(note("bare.md"))).tags, ["one"]);
+    await assert.rejects(() => notes.tag({ path, tags: ["x".repeat(61)] }), InvalidParams);
+  }));
+
+test("a note in use is not deleted, and the refusal says what uses it", () =>
+  withNotes(async ({ dir, notes, maps }) => {
+    const { path } = await notes.create({ title: "Lead" });
+    await put(dir, "a.md", "# A\n\n[[Lead]]\n");
+    maps.set(path, ["maps/m.canvas"]);
+    await assert.rejects(
+      () => notes.delete(path),
+      (error: Error & { code?: string; data?: { uses?: unknown } }) => {
+        assert.equal(error.code, "rejected");
+        assert.deepEqual(error.data?.uses, [
+          { kind: "map", path: "maps/m.canvas", title: "m" },
+          { kind: "note", path: note("a.md"), title: "A" },
+        ]);
+        return true;
+      },
+    );
+    maps.clear();
+    await notes.delete(note("a.md"));
+    await notes.delete(path);
+    assert.deepEqual(await readdir(layoutPath(dir, "notes")), []);
+    await rejected(() => notes.delete(path), "not_found", "gone");
+    await assert.rejects(() => notes.delete("outside.md"), Error);
+  }));
+
+test("a note about a file or a page is a reference to it, and says where", () =>
+  withNotes(async ({ notes }) => {
+    const place = async (about: Parameters<typeof notes.create>[0]["about"]) => {
+      const { path } = await notes.create({ title: "About", ...(about ? { about } : {}) });
+      return (await notes.read(path)).place;
+    };
+    assert.equal(await place(undefined), undefined);
+    assert.deepEqual(await place({ kind: "file", path: "data/c.csv", from: 12, to: 27 }), {
+      label: "data/c.csv, rows 12 to 27",
+      file: "data/c.csv",
+    });
+    assert.equal(
+      (await place({ kind: "file", path: "src/a.py", from: 3, to: 3 }))?.label,
+      "src/a.py, line 3",
+    );
+    assert.equal((await place({ kind: "file", path: "src/a.py" }))?.label, "src/a.py");
+    assert.equal(
+      (await place({ kind: "link", url: "https://example.org/x" }))?.url,
+      "https://example.org/x",
+    );
+    await assert.rejects(
+      () => place({ kind: "file", path: "a.txt", from: 9, to: 2 }),
+      InvalidParams,
+    );
+    // What the reference refuses is refused here: no path out of the project, no other scheme.
+    await assert.rejects(() => place({ kind: "file", path: "../x" }), Error);
+    await assert.rejects(() => place({ kind: "link", url: "file:///etc/passwd" }), Error);
+  }));
+
 test("through the server: a map's file node counts as a use, a save announces the note, and a refused path writes nothing", () =>
   withHarness(async (h) => {
     const listed = await h.call("notes.list", {});

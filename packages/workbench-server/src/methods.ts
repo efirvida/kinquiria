@@ -1376,6 +1376,8 @@ export const APPEARANCE_KEYS = [
   // The language of the interface (ADR-0076) and the names under the side bar's icons (ADR-0075).
   "appearance.language",
   "appearance.sideNames",
+  /** Pages of a PDF in the dark theme: in the theme's colours, or in the document's own (ADR-0071 decision 9). */
+  "appearance.pdfPages",
 ] as const;
 /** The languages of the interface; `system` follows the computer. */
 export const INTERFACE_LANGUAGES = ["system", "en", "es"] as const;
