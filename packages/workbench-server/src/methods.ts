@@ -507,7 +507,21 @@ const environmentSummary = object(
 );
 const environmentsResult = object(
   {
-    pixi: object({ found: bool() }, { path: nonEmpty(), version: nonEmpty(), reason: nonEmpty() }),
+    // `managed` is true for the pixi the application keeps; `release` is what a download would fetch (absent when the release
+    // has no build for this computer).
+    pixi: object(
+      { found: bool() },
+      {
+        path: nonEmpty(),
+        version: nonEmpty(),
+        reason: nonEmpty(),
+        managed: bool(),
+        release: object(
+          { version: nonEmpty(), host: nonEmpty(), bytes: int() },
+          { programBytes: int() },
+        ),
+      },
+    ),
     platform: nonEmpty(),
     environments: array(environmentSummary),
   },
@@ -530,7 +544,7 @@ const managedToolTask = object(
     kind: lit("managed_tool"),
     owner: lit("app"),
     state: oneOf(TASK_STATES),
-    tool: oneOf(["tectonic", "ltex-plus"]),
+    tool: oneOf(["tectonic", "ltex-plus", "pixi"]),
   },
   {
     progress: object({ done: int(), total: int() }),
@@ -2365,6 +2379,18 @@ export const METHODS = {
   "environments.status": { params: empty, result: environmentsResult },
   // Looks for pixi again, for a person who has just installed it.
   "environments.check": { params: empty, result: environmentsResult },
+  // Fetches the pixi the application keeps (ADR-0061, amendment of 2026-12-23). `consent` must be the literal `true`: the person
+  // confirmed. The work is the `managed_tool` task; a failed or cancelled run leaves nothing on disk.
+  "environments.pixi.download": {
+    params: object({ consent: lit(true) }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "environments.pixi.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  // Deletes the application's own pixi; the environments stay. Refused while it downloads or while an environment is being made.
+  "environments.pixi.remove": { params: empty, result: environmentsResult },
   // Creates an environment from the packages asked for, plus the kernel's; answers when it is done.
   "environments.create": {
     params: object({ name: nonEmpty(), packages: array(nonEmpty()) }, { makeDefault: bool() }),

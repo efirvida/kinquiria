@@ -65,17 +65,22 @@ export interface PixiInfo {
   readonly path?: string;
   readonly version?: string;
   readonly reason?: string;
+  /** The one the application downloaded and keeps, not one the person installed. */
+  readonly managed?: boolean;
 }
 
 /**
- * Where pixi is: `KINQUIRIA_PIXI`, the folder pixi's own installer uses, then the PATH. Read-only: it asks the
- * program found for its version and nothing else, and downloads nothing.
+ * Where pixi is: `KINQUIRIA_PIXI`, the folder pixi's own installer uses, the PATH, and last the one the application
+ * keeps, so that a pixi the person installed is always the one used. Read-only: it asks the program found for its version
+ * and nothing else, and downloads nothing.
  */
 export async function findPixi(where: {
   readonly env: NodeJS.ProcessEnv;
   readonly home: string;
   readonly platform: NodeJS.Platform | string;
   readonly exec: Exec;
+  /** Where the application keeps its own pixi, whether it is there or not. */
+  readonly managed?: string;
 }): Promise<PixiInfo> {
   const { env, home, platform, exec } = where;
   const binary = platform === "win32" ? "pixi.exe" : "pixi";
@@ -83,12 +88,18 @@ export async function findPixi(where: {
     env.KINQUIRIA_PIXI,
     join(home, ".pixi", "bin", binary),
     ...(env.PATH ?? "").split(delimiter).map((dir) => (dir === "" ? "" : join(dir, binary))),
+    where.managed,
   ].filter((path): path is string => path !== undefined && path !== "" && existsSync(path));
   for (const path of candidates) {
     const answer = await exec(path, ["--version"]);
     if (answer.code === 0) {
       const version = answer.stdout.trim().replace(/^pixi\s+/, "");
-      return { found: true, path, ...(version === "" ? {} : { version }) };
+      return {
+        found: true,
+        path,
+        ...(version === "" ? {} : { version }),
+        ...(path === where.managed ? { managed: true } : {}),
+      };
     }
   }
   return { found: false, reason: "pixi was not found: install it, then check again" };
@@ -140,6 +151,8 @@ export interface EnvironmentsOptions {
   readonly env?: NodeJS.ProcessEnv;
   readonly exec?: Exec;
   readonly now?: () => Date;
+  /** Where the application keeps its own pixi once the person has let it download one (`pixi-tool.ts`). */
+  readonly managedPixi?: string;
   /** Reads JSON from a URL, for api.anaconda.org (the summaries); a test passes its own. Absent: the global `fetch`. */
   readonly fetchJson?: (url: string) => Promise<unknown>;
   /** Called when the state a view shows changed (a creation began, advanced or ended). */
@@ -186,7 +199,13 @@ export function createEnvironments(options: EnvironmentsOptions) {
 
   async function locatePixi(force = false): Promise<PixiInfo> {
     if (pixiInfo?.found === true && !force) return pixiInfo;
-    pixiInfo = await findPixi({ env, home, platform, exec });
+    pixiInfo = await findPixi({
+      env,
+      home,
+      platform,
+      exec,
+      ...(options.managedPixi === undefined ? {} : { managed: options.managedPixi }),
+    });
     return pixiInfo;
   }
 
@@ -628,6 +647,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
 
   return {
     locatePixi,
+    /** An environment is being made or changed, so pixi is in use. */
+    busy: () => creating !== undefined,
     status,
     list,
     defaultEnvironment,

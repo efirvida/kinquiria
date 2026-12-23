@@ -1,5 +1,5 @@
 /**
- * What every tool the application fetches and keeps has in common (the managed Tectonic of M0, LTeX+ of M8a; ADR-0066
+ * What every tool the application fetches and keeps has in common (the managed Tectonic of M0, LTeX+ of M8a, pixi; ADR-0066
  * second amendment, T2.4 "first-use fetch"). One pinned release per tool, and a download that:
  *
  * - runs only with the person's confirmation (`download` takes `consent: true`) and only for the pinned asset of this computer;
@@ -33,7 +33,7 @@ export interface PinnedRelease {
   readonly assets: Readonly<Record<string, ReleaseAsset>>;
 }
 
-export type ManagedToolName = "tectonic" | "ltex-plus";
+export type ManagedToolName = "tectonic" | "ltex-plus" | "pixi";
 
 export interface ToolTask {
   readonly id: string;

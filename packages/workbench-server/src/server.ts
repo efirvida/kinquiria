@@ -70,6 +70,7 @@ import { createNotebookPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
 import { driverPackagePort } from "./package-port.js";
+import { createPixiTool } from "./pixi-tool.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
 import { createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
@@ -534,12 +535,26 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   };
 
   // The environments notebooks run in (ADR-0048): created by the person with pixi, in the app's data folder.
+  // The pixi the application fetches with the person's confirmation, for who has none of their own.
+  const pixi = createPixiTool({
+    home: join(dataDir, "tools", "pixi"),
+    env,
+    emit: (task) => {
+      emit({ event: "task.updated", data: { task } });
+      if (task.state === "done") emit({ event: "environments.changed", data: {} });
+    },
+  });
   const environments = createEnvironments({
     dataDir,
+    managedPixi: pixi.path,
     projectDir: options.projectDir,
     ...(options.environments ?? {}),
     changed: () => emit({ event: "environments.changed", data: {} }),
   });
+  const environmentsStatus = async () => {
+    const status = await environments.status();
+    return { ...status, pixi: { ...status.pixi, ...pixi.release() } };
+  };
   // The host's Python is a stop-gap for tests and development (ADR-0044 amendment): asked for with a fixed
   // interpreter in the options or KINQUIRIA_PYTHON_KERNEL=host. Otherwise the kernel runs in the default environment
   // and, with none, says so and does not fall back to the host.
@@ -1072,11 +1087,25 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.keepOutput": (params) => notebook.keepOutput(params),
     "notebook.artifacts": (params) => notebook.artifacts(params),
     "references.create": (params) => references.create(params),
-    "environments.status": () => domainAsync(async () => await environments.status()),
+    "environments.status": () => domainAsync(async () => await environmentsStatus()),
     "environments.check": () =>
       domainAsync(async () => {
         await environments.locatePixi(true);
-        return await environments.status();
+        return await environmentsStatus();
+      }),
+    "environments.pixi.download": (params) => pixi.download(params),
+    "environments.pixi.cancel": (params) => pixi.cancel(params),
+    "environments.pixi.remove": () =>
+      domainAsync(async () => {
+        if (environments.busy())
+          throw new MethodError(
+            "rejected",
+            "An environment is being made with pixi. Remove it when that has ended.",
+          );
+        await pixi.remove();
+        await environments.locatePixi(true);
+        emit({ event: "environments.changed", data: {} });
+        return await environmentsStatus();
       }),
     "environments.create": (params) =>
       domainAsync(async () => {
@@ -1085,7 +1114,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           packages: params.packages,
           makeDefault: params.makeDefault ?? true,
         });
-        return await environments.status();
+        return await environmentsStatus();
       }),
     "environments.search": (params) =>
       domainAsync(async () =>
@@ -1097,12 +1126,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "environments.add": (params) =>
       domainAsync(async () => {
         await environments.add({ name: params.name, packages: params.packages });
-        return await environments.status();
+        return await environmentsStatus();
       }),
     "environments.setDefault": (params) =>
       domainAsync(async () => {
         await environments.setDefault(params.name);
-        return await environments.status();
+        return await environmentsStatus();
       }),
     "environments.packages": (params) =>
       domainAsync(async () => ({ packages: await environments.packages(params.name) })),
@@ -1119,6 +1148,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ...embeddings.list(),
         ...tectonic.list(),
         ...ltex.list(),
+        ...pixi.list(),
       ],
     }),
     "library.attachFile": (params) => fullText.attachFile(params),
@@ -1180,6 +1210,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await enrichment.close();
       await embeddings.close();
       await tectonic.close();
+      await pixi.close();
       await grammar.close();
       await ltex.close();
       await agent.close();

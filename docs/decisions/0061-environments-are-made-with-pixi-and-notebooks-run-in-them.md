@@ -43,4 +43,4 @@ The owner decided it on 2026-12-23. It replaces "the app never downloads pixi" i
 - It is kept in the application's own folder. A pixi the person installed is used first, and is never changed.
 - Without the network the screen says so.
 
-Not built yet.
+Built on 2026-12-23 in the server: pixi 0.87.0, one asset and checksum for each platform (`pixi-tool.ts`), `environments.pixi.download` (needs `consent: true`), `.cancel` and `.remove`, and `pixi.managed` and `pixi.release` in `environments.status`. The question and its row are drawn in *Welcome* and *Settings* (unit U8 of `odd/tasks/ux-app.md`) and in the first use of a notebook.

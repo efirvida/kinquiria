@@ -17,7 +17,7 @@ import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
 import { seedLedger } from "./ledger-test-fixture.js";
-import { serveFakeLtexRelease } from "./managed-tool-fake.js";
+import { serveFakeLtexRelease, serveFakePixiRelease } from "./managed-tool-fake.js";
 import { EVENTS, METHODS } from "./methods.js";
 import {
   type MethodName,
@@ -84,7 +84,6 @@ const needsKernel = (name: string) =>
     "environments.add",
     "environments.setDefault",
     "environments.packages",
-    "environments.changed",
   ].includes(name);
 // What only a refresh that reaches a provider writes: the contract run is offline, so citations.test.ts emits it
 // with a faked provider and checks it against validateEvent.
@@ -154,6 +153,7 @@ test("every method's real response and every emitted event pass the protocol val
   // The managed Tectonic is fetched from a stand-in release on 127.0.0.1: nothing here reaches a network.
   const fakeRelease = await serveFakeRelease("good");
   const fakeLtex = await serveFakeLtexRelease("good");
+  const fakePixi = await serveFakePixiRelease("good");
   try {
     await withHarness(
       async ({ raw, call, finished, events, fixture }) => {
@@ -403,6 +403,15 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("manuscript.tectonic.clearCache", {});
         await exercise("manuscript.tectonic.remove", {});
         assert.equal((await call("manuscript.toolchain", {})).managed?.installed, false);
+        // The managed pixi: fetched with consent from the stand-in release, then removed.
+        const pixiFetch = (await exercise("environments.pixi.download", { consent: true })) as {
+          taskId: string;
+        };
+        const pixiTask = await finished(pixiFetch.taskId, "managed_tool");
+        assert.equal(pixiTask.state, "done", JSON.stringify(pixiTask));
+        assert.equal(pixiTask.tool, "pixi");
+        await exercise("environments.pixi.cancel", { taskId: pixiFetch.taskId });
+        await exercise("environments.pixi.remove", {});
         // The managed LTeX+: not installed, fetched with consent from the stand-in release, then removed.
         assert.equal(
           ((await exercise("manuscript.ltex.status", {})) as { installed: boolean }).installed,
@@ -934,12 +943,13 @@ test("every method's real response and every emitted event pass the protocol val
       },
       {
         embedding: { support: embedding.support, autoDelayMs: 60_000 },
-        env: { ...fakeRelease.env, ...fakeLtex.env },
+        env: { ...fakeRelease.env, ...fakeLtex.env, ...fakePixi.env },
       },
     );
   } finally {
     await fakeRelease.close();
     await fakeLtex.close();
+    await fakePixi.close();
   }
 });
 

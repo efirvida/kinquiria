@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { crc32, deflateRawSync, gzipSync } from "node:zlib";
 import { RELEASE_OVERRIDE_ENV as LTEX_OVERRIDE_ENV } from "./ltex-tool.js";
+import { PIXI_RELEASE_OVERRIDE_ENV } from "./pixi-tool.js";
 
 export type FakeMode =
   /** The archive, as it is. */
@@ -236,5 +237,23 @@ export async function serveFakeLtexRelease(mode: FakeMode): Promise<FakeRelease>
     mode,
     envName: LTEX_OVERRIDE_ENV,
     name: "ltex-fake.tar.gz",
+  });
+}
+
+// ---- the pixi release ------------------------------------------------------------------------------------------------------
+
+/** A stand-in for the pixi release: one program that answers `--version`, padded so progress has bytes to count. */
+export async function serveFakePixiRelease(mode: FakeMode): Promise<FakeRelease> {
+  const program = Buffer.concat([
+    Buffer.from('#!/bin/sh\necho "pixi 0.87.0"\nexit 0\n'),
+    randomBytes(4_000_000),
+  ]);
+  return serveArchive({
+    archive: tarGzTree([
+      { name: mode === "bad-entry" ? "not-pixi" : "pixi", body: program, mode: 0o755 },
+    ]),
+    mode,
+    envName: PIXI_RELEASE_OVERRIDE_ENV,
+    name: "pixi-fake.tar.gz",
   });
 }
