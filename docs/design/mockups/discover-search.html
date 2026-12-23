@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Discover — Kinquiria</title>
+<script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="discover-search.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
+    </symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+<symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M6 20v-5M12 20V6M18 20v-9"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-circle-dashed" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500" style="stroke-dasharray:3 3"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-help-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1.1.9-1.1 1.7M12 16.8v.1"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4.5v4h4M12 8v4.5l3 1.8"/></symbol>
+<symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+<symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+<symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+</defs></svg>
+<div class="app">
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Search and commands"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end"><div class="theme-select"></div></div>
+  </header>
+  <div class="workbench">
+    <nav class="activitybar has-labels" aria-label="Activities">
+      <a class="act" href="agent.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg><span>Agent</span></a>
+      <a class="act" href="files.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg><span>Files</span></a>
+      <a class="act" href="library.html" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg><span>Library</span></a>
+      <a class="act" href="map.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg><span>Notes</span></a>
+      <a class="act" href="analysis.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-bar-chart"/></svg><span>Analysis</span></a>
+      <a class="act" href="ledger.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg><span>Claims</span></a>
+      <span class="spacer"></span>
+      <a class="act" href="settings-models.html"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg><span>Settings</span></a>
+    </nav>
+    <aside class="sidepanel" aria-label="Library side panel" data-current="discover"></aside>
+    <script src="library-sidepanel.js"></script>
+    <main class="main lit-main" aria-label="Discover">
+      <section class="lit-start" id="start" aria-label="New search" hidden>
+        <h1>What do you want to find?</h1>
+        <div class="seg" role="group" aria-label="Start from"><button type="button" aria-pressed="true" data-k="question">A question</button><button type="button" aria-pressed="false" data-k="words">Words</button><button type="button" aria-pressed="false" data-k="works">Works I have</button></div>
+        <div class="lit-mode" data-mode="question">
+          <textarea class="textarea" aria-label="Your question" rows="3">Which fatigue models are validated for bonded composite joints under variable-amplitude loading?</textarea>
+          <p class="meta">The agent writes the searches, runs them and suggests which works are relevant. You decide.</p>
+        </div>
+        <div class="lit-mode" data-mode="words" hidden>
+          <div class="lit-words"><span class="chip">cohesive zone model <span class="meta">or 2 synonyms</span></span><b>and</b><span class="chip">variable amplitude</span><b>and</b><span class="chip">adhesive joint <span class="meta">or bonded joint</span></span><input class="input" type="text" aria-label="Add a word, a keyword, a theme or an author" placeholder="Add a word, keyword, theme or author"></div>
+          <p class="meta">Suggestions come from your vocabulary. Click <b>and</b> to change it to <b>or</b>.</p>
+        </div>
+        <div class="lit-mode" data-mode="works" hidden>
+          <div class="lit-works"><button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis · 214 works <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><button class="btn btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Use a .bib or PDFs…</button></div>
+          <div class="seg" role="group" aria-label="Direction"><button type="button" aria-pressed="true" data-k="citing">Works that cite them</button><button type="button" aria-pressed="false" data-k="cited">Works they cite</button><button type="button" aria-pressed="false" data-k="both">Both</button></div>
+          <p class="meta">10 of the 214 works have no DOI and cannot be asked about.</p>
+        </div>
+        <div class="lit-go"><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>2015–2026 · 5 sources</button><span class="grow"></span><button class="btn btn-primary" type="button" id="go"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Search</button></div>
+        <h2 class="section-label">Your last searches</h2>
+        <ul class="lit-recent"><li><button type="button" class="recent"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg><span class="grow"><b>Fatigue models for bonded joints under variable amplitude</b><span class="meta">today · 64 found</span></span><span class="chip chip-selected">33 to decide</span></button></li><li><button type="button" class="recent"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg><span class="grow"><b>Humidity ageing of toughened epoxies</b><span class="meta">yesterday · 41 found</span></span><span class="meta">done</span></button></li><li><button type="button" class="recent"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg><span class="grow"><b>Works that cite my thesis library</b><span class="meta">19 Dec · 8 found</span></span><span class="chip chip-selected">6 to decide</span></button></li></ul>
+      </section>
+      <section class="lit-results" id="results" aria-label="Search results">
+        <div class="lit-head">
+          <button class="btn btn-ghost btn-icon" type="button" id="back" aria-label="New search" title="New search"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+          <div class="grow"><h1 class="lit-q">Which fatigue models are validated for bonded composite joints under variable-amplitude loading?</h1>
+          <p class="meta">2015–2026 · 64 found · 4 of 5 sources answered, <button class="lnk" type="button" id="cov" aria-expanded="false" aria-controls="cov-t">Semantic Scholar did not</button></p></div>
+          <div class="menu-anchor"><button class="btn btn-sm" type="button" id="save" aria-haspopup="menu" aria-expanded="false" aria-controls="save-menu"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg>Save</button><div class="menu menu-form" id="save-menu" role="menu" aria-label="Save this search" hidden><div class="save-form"><label class="field-label" for="sname">Name</label><input class="input" id="sname" value="fatigue models, variable amplitude"><label class="save-watch"><input type="checkbox" checked> Look for new works every week</label><p class="meta">While Kinquiria is open. New works wait here; nothing enters your library by itself.</p><button class="btn btn-primary btn-sm" type="button" data-close>Save search</button></div></div></div>
+          <div class="menu-anchor"><button class="btn btn-sm btn-ghost btn-icon" type="button" id="more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu " id="more-menu" role="menu" aria-label="More" hidden><button class="menu-item" type="button" role="menuitem" ><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">See and edit the 3 queries…</span></button><button class="menu-item" type="button" role="menuitem" ><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span class="grow">Run again</span></button><button class="menu-item" type="button" role="menuitem" ><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">What the agent looks for…</span></button><div class="menu-sep" role="separator"></div><button class="menu-item" type="button" role="menuitem" ><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span class="grow">Export the list…</span></button></div></div>
+        </div>
+        <p class="lit-cov meta" id="cov-t" hidden>Semantic Scholar limited the requests, so works that only it has are missing. 2 works are not listed: their DOI does not exist.</p>
+        <div class="lit-bar">
+          <div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-k="all">All <span class="n">64</span></button><button type="button" aria-pressed="false" data-k="relevant">Relevant <span class="n">9</span></button><button type="button" aria-pressed="false" data-k="unclear">Unclear <span class="n">8</span></button><button type="button" aria-pressed="false" data-k="none">Not assessed <span class="n">33</span></button><button type="button" aria-pressed="false" data-k="not">Not relevant <span class="n">14</span></button></div>
+          <span class="grow"></span>
+          <button class="btn btn-primary btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add 8 relevant to library…</button>
+        </div>
+        <div class="table-scroll" role="region" aria-label="Works found" tabindex="0"><table class="table lit-table" role="grid" aria-label="Works found"><colgroup><col><col style="width:150px"><col style="width:112px"></colgroup><thead class="sr-only"><tr><th scope="col">Work</th><th scope="col">Relevance</th><th scope="col">Library</th></tr></thead><tbody>
+<tr tabindex="0" data-v="relevant" data-by="agent" aria-selected="true" class="is-selected"><td class="lit"><span class="lit-t">Cohesive-zone calibration under spectrum loading in joints</span><span class="meta">A. Brandt et al. · 2023 · Int. J. Fatigue</span></td><td class="lit-v"><span class="verdict v-relevant"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span>Relevant</span></span><span class="by-ai" title="Suggested by the agent"><svg class="i i-sm" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="sr-only">suggested by the agent</span></span></td><td class="lit-a"></td></tr>
+<tr tabindex="-1" data-v="relevant" data-by="agent" aria-selected="false"><td class="lit"><span class="lit-t">Nonlinear damage accumulation in adhesively bonded T-joints</span><span class="meta">S. Okafor et al. · 2023 · Eng. Struct.</span></td><td class="lit-v"><span class="verdict v-relevant"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span>Relevant</span></span><span class="by-ai" title="Suggested by the agent"><svg class="i i-sm" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="sr-only">suggested by the agent</span></span></td><td class="lit-a"></td></tr>
+<tr tabindex="-1" data-v="relevant" data-by="you" aria-selected="false"><td class="lit"><span class="lit-t">Mode-mixity effects on fatigue delamination in bonded laminates</span><span class="meta">L. Petrov, A. Haas · 2022 · Compos. Part B</span></td><td class="lit-v"><span class="verdict v-relevant"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span>Relevant</span></span><span class="meta">you</span></td><td class="lit-a"></td></tr>
+<tr tabindex="-1" data-v="relevant" data-by="agent" data-lib="1" aria-selected="false"><td class="lit"><span class="lit-t">Rainflow counting versus cycle-block approaches for variable-amplitude joint tests</span><span class="meta">S. Okonkwo, T. Berg · 2018 · Fatigue Fract. Eng. M.</span></td><td class="lit-v"><span class="verdict v-relevant"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span>Relevant</span></span><span class="by-ai" title="Suggested by the agent"><svg class="i i-sm" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="sr-only">suggested by the agent</span></span></td><td class="lit-a"><span class="meta">In your library</span></td></tr>
+<tr tabindex="-1" data-v="unclear" data-by="agent" aria-selected="false"><td class="lit"><span class="lit-t">Residual strength of bonded repairs after block loading</span><span class="meta">M. Varga, L. Chen · 2020 · Int. J. Adhes. Adhes.</span></td><td class="lit-v"><span class="verdict v-unclear"><svg class="i" aria-hidden="true"><use href="#i-help-circle"/></svg><span>Unclear</span></span><span class="by-ai" title="Suggested by the agent"><svg class="i i-sm" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="sr-only">suggested by the agent</span></span></td><td class="lit-a"></td></tr>
+<tr tabindex="-1" data-v="unclear" data-by="you" aria-selected="false"><td class="lit"><span class="lit-t">Machine-learning surrogate for S–N curves of adhesive joints</span><span class="meta">R. Haddad, E. Novak · 2024 · Comput. Mater. Sci.</span></td><td class="lit-v"><span class="verdict v-unclear"><svg class="i" aria-hidden="true"><use href="#i-help-circle"/></svg><span>Unclear</span></span><span class="meta">you</span></td><td class="lit-a"></td></tr>
+<tr tabindex="-1" data-v="none" data-by="" aria-selected="false"><td class="lit"><span class="lit-t">Spectrum fatigue testing of single-lap joints: round-robin results</span><span class="meta">D. Ferreira, N. Ito · 2021 · Exp. Mech.</span></td><td class="lit-v"><span class="verdict v-none"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg><span>Not assessed</span></span></td><td class="lit-a"></td></tr>
+<tr tabindex="-1" data-v="not" data-by="you" aria-selected="false"><td class="lit"><span class="lit-t">Fatigue of bolted composite joints under random loading</span><span class="meta">P. Lund, A. Reyes · 2021 · Compos. Struct.</span></td><td class="lit-v"><span class="verdict v-not"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg><span>Not relevant</span></span><span class="meta">you</span></td><td class="lit-a"></td></tr>
+<tr tabindex="-1" data-v="not" data-by="agent" aria-selected="false"><td class="lit"><span class="lit-t">Thermal fatigue of solder joints in power electronics</span><span class="meta">K. Ibarra, S. Lund · 2022 · Microelectron. Reliab.</span></td><td class="lit-v"><span class="verdict v-not"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg><span>Not relevant</span></span><span class="by-ai" title="Suggested by the agent"><svg class="i i-sm" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="sr-only">suggested by the agent</span></span></td><td class="lit-a"></td></tr>
+        </tbody></table></div>
+      </section>
+    </main>
+    <aside class="dock" aria-label="Dock" id="dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Details</button>
+        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+      </div>
+      <div class="dock-body" role="tabpanel" aria-label="Details"><div class="dock-scroll">
+        <h2 class="lit-dt" id="d-title">Cohesive-zone calibration under spectrum loading in joints</h2>
+        <p class="meta" id="d-meta">A. Brandt et al. · 2023 · Int. J. Fatigue</p>
+        <section class="lit-why" aria-label="Relevance"><p class="why-h"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><b id="d-v">Relevant</b> <span class="meta">suggested by the agent, from the title and abstract</span></p>
+        <p id="d-why">Calibrates a damage law on block-spectrum tests of 38 single-lap joints and compares it with a baseline.</p>
+        <div class="why-a" role="group" aria-label="Your judgment"><button class="btn btn-sm" type="button" data-v="relevant" title="Key R in the list"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Relevant</button><button class="btn btn-sm" type="button" data-v="unclear" title="Key U in the list"><svg class="i" aria-hidden="true"><use href="#i-help-circle"/></svg>Unclear</button><button class="btn btn-sm" type="button" data-v="not" title="Key N in the list"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg>Not relevant</button></div></section>
+        <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add to library…</button>
+        <h3 class="section-label">Abstract</h3>
+        <p class="lit-abs">The calibration of cohesive-zone parameters for fatigue crack growth is usually done under constant-amplitude loading. We calibrate a bilinear traction–separation law on block-spectrum tests of 38 single-lap joints and compare the predicted crack growth with a Paris-type baseline.</p>
+        <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Keywords</span><span class="meta">3</span></summary><p class="ref-line">cohesive zone · spectrum loading · fatigue</p></details>
+        <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Found by</span><span class="meta">OpenAlex, Crossref</span></summary><p class="ref-line">Query 2 of 3. An open copy is known.</p></details>
+        <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span><span class="meta">DOI, publisher</span></summary><p class="ref-line">DOI 10.1016/j.ijfatigue.2023.107001, not checked with the registry</p></details>
+      </div></div>
+    </aside>
+  </div>
+  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
+</div>
+<script>
+/* Two states: #start (a new search) and the results of one. */
+(() => {
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const LABEL = { relevant: ['check-circle', 'Relevant'], unclear: ['help-circle', 'Unclear'], not: ['ban', 'Not relevant'] };
+  const show = () => { const s = location.hash === '#start'; $('#start').hidden = !s; $('#results').hidden = s; $('#dock').hidden = s; $('.workbench').classList.toggle('no-dock', s); };
+  addEventListener('hashchange', show); show();
+  $('#back').onclick = () => { location.hash = 'start'; };
+  $('#go').onclick = () => { location.hash = ''; }; $$('.recent').forEach((b) => { b.onclick = $('#go').onclick; });
+  $$('.seg').forEach((g) => g.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    g.querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    if (g.getAttribute('aria-label') === 'Start from') $$('.lit-mode').forEach((m) => { m.hidden = m.dataset.mode !== b.dataset.k; });
+    if (g.getAttribute('aria-label') === 'Show') $$('.lit-table tbody tr').forEach((r) => { r.hidden = b.dataset.k !== 'all' && r.dataset.v !== b.dataset.k; });
+  }));
+  const rows = $$('.lit-table tbody tr'); let cur = rows[0];
+  const detail = () => { $('#d-title').textContent = cur.querySelector('.lit-t').textContent; $('#d-meta').textContent = cur.querySelector('.lit .meta').textContent; $('#d-v').textContent = cur.querySelector('.verdict span').textContent;
+    $('.why-h .meta').textContent = cur.dataset.by === 'agent' ? 'suggested by the agent, from the title and abstract' : cur.dataset.by === 'you' ? 'decided by you' : ''; $('.why-h .i').style.display = cur.dataset.by === 'agent' ? '' : 'none'; $('#d-why').hidden = cur !== rows[0]; };
+  const pick = (r) => { cur.setAttribute('aria-selected', 'false'); cur.classList.remove('is-selected'); cur.tabIndex = -1; cur = r; r.setAttribute('aria-selected', 'true'); r.classList.add('is-selected'); r.tabIndex = 0; detail(); };
+  const judge = (v) => { cur.dataset.v = v; cur.dataset.by = 'you'; const c = cur.querySelector('.lit-v'); c.innerHTML = `<span class="verdict v-${v}"><svg class="i" aria-hidden="true"><use href="#i-${LABEL[v][0]}"/></svg><span>${LABEL[v][1]}</span></span><span class="meta">you</span>`; detail(); };
+  rows.forEach((r) => r.addEventListener('click', () => pick(r)));
+  $$('.why-a [data-v]').forEach((b) => { b.onclick = () => judge(b.dataset.v); });
+  $('.lit-table').addEventListener('keydown', (e) => { const seen = rows.filter((r) => !r.hidden), i = seen.indexOf(cur), k = { r: 'relevant', u: 'unclear', n: 'not' }[e.key.toLowerCase()];
+    if (k) judge(k); else if (e.key === 'ArrowDown' && seen[i + 1]) { pick(seen[i + 1]); cur.focus(); e.preventDefault(); } else if (e.key === 'ArrowUp' && seen[i - 1]) { pick(seen[i - 1]); cur.focus(); e.preventDefault(); } });
+  $('#cov').onclick = () => { const t = $('#cov-t'); t.hidden = !t.hidden; $('#cov').setAttribute('aria-expanded', String(!t.hidden)); };
+  ['save', 'more'].forEach((id) => SharedUI.popover({ button: document.getElementById(id), panel: document.getElementById(id + '-menu'), inside: '.menu-anchor' }));
+  $('.sidepanel a[href="discover.html"]')?.setAttribute('href', 'discover-search.html#start');
+  $$('.sidepanel details').forEach((d) => { if (d.textContent.includes('Saved searches')) d.open = true; });
+})();
+</script>
+</body>
+</html>

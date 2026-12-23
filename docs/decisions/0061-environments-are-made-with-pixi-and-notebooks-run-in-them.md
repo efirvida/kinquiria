@@ -33,3 +33,14 @@ The search of the Packages tab filters the installed list and, after a pause, as
 - Creating an environment needs pixi and the network (conda-forge). Without pixi the screen says so and *Create environment* is disabled with the reason; it looks again when the window gets the focus.
 - Windows: the interpreter's layout is `condaLayout` (ADR-0042), but `EnvironmentSandbox` is POSIX-only; creating works there, running a command is a later slice.
 - Open: a way to create another environment and to choose the default among several; they need a mockup of the form and of the choice.
+
+## Amendment of 2026-12-23: the application can download pixi
+
+The owner decided it on 2026-12-23. It replaces "the app never downloads pixi" in decision 1 and the correction of 2026-12-08 in [ADR-0066](0066-first-version-scope.md), because the first version must not need a terminal.
+
+- When no pixi is found, the application offers to download it. Nothing is downloaded until the person confirms; the question says what it is, its size and where it comes from.
+- The version is fixed by the application and its checksum is checked before it is used, as for Tectonic. A file that does not match is deleted and the person is told.
+- It is kept in the application's own folder. A pixi the person installed is used first, and is never changed.
+- Without the network the screen says so.
+
+Not built yet.
