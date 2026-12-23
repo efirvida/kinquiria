@@ -26,7 +26,8 @@ test("Spanish has every sentence and every value English has", () => {
   const po = readFileSync(new URL("../src/renderer/i18n/locales/es.po", import.meta.url), "utf8");
   const pairs = [...po.matchAll(/^msgid "(.+)"\nmsgstr "(.*)"$/gm)];
   assert.ok(pairs.length > 50);
-  const names = (text: string) => [...new Set(text.match(/\{\w+/g) ?? [])].sort();
+  // A value is followed by a comma or closes; the first word of a plural's sentence is not one.
+  const names = (text: string) => [...new Set(text.match(/\{\w+(?=[,}])/g) ?? [])].sort();
   for (const [, en, es] of pairs) {
     assert.ok(es, `no Spanish for: ${en}`);
     assert.deepEqual(names(es ?? ""), names(en ?? ""), en);
