@@ -194,8 +194,8 @@ function report(): void {
 }
 
 test.afterAll(() => report());
-const extraApps: { close(): Promise<void>; release(): void }[] = [];
-test.afterEach(async () => { for (const app of extraApps.splice(0)) { app.release(); await app.close(); } });
+const extraApps: { close(): Promise<void>; release?(): void }[] = [];
+test.afterEach(async () => { for (const app of extraApps.splice(0)) { app.release?.(); await app.close(); } });
 
 /** The Library pages whose mockups draw the side panel's "Documents to review" row with its waiting chip (14). */
 const INBOX_PANEL = ["imports inbox", "library", "bibliometrics", "library manager", "folder import", "discover", "keyword-review", "keywords", "taxonomy", "vocabulary-map", "vocabulary migration", "reader"];
@@ -432,14 +432,17 @@ for (const pair of screens) {
         const grid = page.getByRole("grid", { name: /^References in/ });
         // ADR-0013 defaults References to the ordered project-path aggregate (12 + 6 sources).
         await expect(grid.getByRole("row")).toHaveCount(19);
-        const mockupTree = mockup.getByRole("tree", { name: "Libraries and collections" });
-        const mockupAll = mockupTree.getByRole("treeitem", { name: /All libraries in the path/ });
-        await expect(mockupAll).toHaveAttribute("aria-selected", "true");
-        await mockupTree.getByRole("treeitem", { name: /Lab shared/ }).click();
-        await expect(mockup.getByRole("grid", { name: "References in Lab shared" }).getByRole("row")).toHaveCount(6);
-        await expect(mockup.getByRole("searchbox", { name: "Filter this library" })).toBeVisible();
-        await mockupAll.click();
-        await expect(mockup.getByRole("grid", { name: "References in All libraries in the path" }).getByRole("row")).toHaveCount(9);
+        // A mockup state with its dialog open covers the page behind it: only the others can be clicked through.
+        if (enrichmentState !== "enrich-library-failed") {
+          const mockupTree = mockup.getByRole("tree", { name: "Libraries and collections" });
+          const mockupAll = mockupTree.getByRole("treeitem", { name: /All libraries in the path/ });
+          await expect(mockupAll).toHaveAttribute("aria-selected", "true");
+          await mockupTree.getByRole("treeitem", { name: /Lab shared/ }).click();
+          await expect(mockup.getByRole("grid", { name: "References in Lab shared" }).getByRole("row")).toHaveCount(6);
+          await expect(mockup.getByRole("searchbox", { name: "Filter this library" })).toBeVisible();
+          await mockupAll.click();
+          await expect(mockup.getByRole("grid", { name: "References in All libraries in the path" }).getByRole("row")).toHaveCount(9);
+        }
         await openReference(page);
         // The request is refused for want of a network grant, and the block says so; the dialog's pass fails and says why.
         if (enrichmentState === "offline") {

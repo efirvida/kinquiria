@@ -226,6 +226,33 @@
         </table>
       </div>
 
+<div class="scrim" id="enr-scrim" hidden></div>
+<div class="dialog is-modal fta" id="enr" role="dialog" aria-modal="true" aria-labelledby="enr-title" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <div class="dialog-head">
+    <svg class="i i-lg" aria-hidden="true"><use href="#i-refresh"/></svg>
+    <div>
+      <h2 class="dialog-title" id="enr-title">Enrich references in All libraries in the path</h2>
+      <p class="dialog-note">Asks the databases, Crossref first and then OpenAlex, for what each reference lacks: abstract, venue, volume, pages, publisher and identifiers. It fills only what is missing. A field you typed or cleared is never replaced.</p>
+    </div>
+  </div>
+  <p class="precount"><span><b>31</b> references are not enriched</span><span><b>29</b> can be looked up by DOI</span><span><b>2</b> have no DOI and are skipped</span></p>
+  <div class="fta-run" id="enr-run">
+    <div class="prog-top"><b>Reference 12 of 29</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Running in the background</span><span class="meta">41 %</span></div>
+    <span class="progress" role="progressbar" aria-label="Enriching references" aria-valuemin="0" aria-valuemax="29" aria-valuenow="12" aria-valuetext="Reference 12 of 29"><span style="width:41%"></span></span>
+    <p class="current-file"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Looking up</span><code>thesis:S-0017</code></p>
+    <dl class="counts" aria-label="Running counts">
+      <div><dt><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Enriched</span></dt><dd>9</dd></div>
+      <div><dt><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Nothing to add</span></dt><dd>1</dd></div>
+      <div><dt><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Not found</span></dt><dd>1</dd></div>
+      <div><dt><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span></dt><dd>1</dd></div>
+    </dl>
+  </div>
+  <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>References are looked up one after another. Closing this window keeps it running; the task lives in the server. <b>Cancel</b> stops after the reference in progress; what was recorded stays. Running it again skips what is already enriched.</span></p>
+  <div class="dialog-actions">
+    <button class="btn" type="button" id="enr-cancel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Cancel</button>
+  </div>
+</div>
     </main>
 
     <aside class="dock" aria-label="Dock">
@@ -479,33 +506,6 @@
   </div>
 </div>
 
-<div class="scrim" id="enr-scrim" hidden></div>
-<div class="dialog is-modal fta" id="enr" role="dialog" aria-modal="true" aria-labelledby="enr-title" hidden>
-  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-  <div class="dialog-head">
-    <svg class="i i-lg" aria-hidden="true"><use href="#i-refresh"/></svg>
-    <div>
-      <h2 class="dialog-title" id="enr-title">Enrich references in thesis</h2>
-      <p class="dialog-note">Asks the databases, Crossref first and then OpenAlex, for what each reference lacks: abstract, venue, volume, pages, publisher and identifiers. It fills only what is missing. A field you typed or cleared is never replaced.</p>
-    </div>
-  </div>
-  <p class="precount"><span><b>31</b> references are not enriched</span><span><b>29</b> can be looked up by DOI</span><span><b>2</b> have no DOI and are skipped</span></p>
-  <div class="fta-run" id="enr-run">
-    <div class="prog-top"><b>Reference 12 of 29</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Running in the background</span><span class="meta">41 %</span></div>
-    <span class="progress" role="progressbar" aria-label="Enriching references" aria-valuemin="0" aria-valuemax="29" aria-valuenow="12" aria-valuetext="Reference 12 of 29"><span style="width:41%"></span></span>
-    <p class="current-file"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Looking up</span><code>thesis:S-0017</code></p>
-    <dl class="counts" aria-label="Running counts">
-      <div><dt><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Enriched</span></dt><dd>9</dd></div>
-      <div><dt><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Nothing to add</span></dt><dd>1</dd></div>
-      <div><dt><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Not found</span></dt><dd>1</dd></div>
-      <div><dt><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span></dt><dd>1</dd></div>
-    </dl>
-  </div>
-  <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>References are looked up one after another. Closing this window keeps it running; the task lives in the server. <b>Cancel</b> stops after the reference in progress; what was recorded stays. Running it again skips what is already enriched.</span></p>
-  <div class="dialog-actions">
-    <button class="btn" type="button" id="enr-cancel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Cancel</button>
-  </div>
-</div>
 
 <script>
 /* Mockup only: switch dock tabs and expand the abstract. */
