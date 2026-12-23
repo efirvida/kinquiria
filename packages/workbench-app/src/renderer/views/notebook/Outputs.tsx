@@ -1,3 +1,4 @@
+import { settleText } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode } from "react";
 import { HREF } from "../../route";
@@ -11,7 +12,6 @@ import { type AnsiSpan, ansiSpans } from "./ansi";
 import { failingLine, gotoBlocked, missingModule, richKind, traceBody } from "./cellchrome";
 import { type Keeping, keptState } from "./keeping";
 import { longText } from "./longtext";
-import { settleText } from "./outputflow";
 import { MAX_ROWS, type TableData, tableOf } from "./table";
 import type { NbOutput } from "./types";
 

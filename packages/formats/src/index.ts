@@ -80,3 +80,4 @@ export {
   writeMacro,
 } from "./latex-macros.js";
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
+export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";

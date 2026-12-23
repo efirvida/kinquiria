@@ -1,5 +1,5 @@
+import { settleText } from "@kinquiria/formats";
 import { latexSource } from "../../ui/math-tree";
-import { settleText } from "./outputflow";
 import { tableOf } from "./table";
 import type { NbOutput } from "./types";
 
