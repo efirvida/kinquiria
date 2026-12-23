@@ -7,7 +7,7 @@
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { basename, delimiter, dirname, extname, join, resolve } from "node:path";
 import { layoutPath } from "@kinquiria/core";
-import { type HttpClient, lookupCrossrefWork } from "@kinquiria/discovery";
+import type { HttpClient } from "@kinquiria/discovery";
 import {
   type AcrossHit,
   catalogAcrossLibraries,
@@ -38,9 +38,9 @@ import {
   dashboardWorks,
   describeSource,
   discardInboxDocument,
+  enrichmentOf,
   exclusionsInForce,
   guardedSourceStore,
-  INBOX_FIELDS,
   type InboxExclusion,
   type InboxField,
   type InboxRecord,
@@ -52,7 +52,6 @@ import {
   inboxRecords,
   inboxTypedFields,
   ingest,
-  ingestProviderJson,
   inspectLibrary,
   isProviderPage,
   LibraryCatalog,
@@ -94,6 +93,7 @@ import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { createBibliometricsService } from "./bibliometrics.js";
 import { assignKeys, type CiteCandidate, citationKeyStore, type KeyMap } from "./citation-keys.js";
 import { refusingHttp } from "./discover.js";
+import { lookupDoiFields, NO_GRANT_MESSAGE, storedFields } from "./doi-lookup.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { pdfToReview } from "./folder-import.js";
@@ -236,94 +236,6 @@ async function attachPromotedPdf(input: {
 }
 
 type InboxRow = Methods["imports.list"]["result"]["documents"][number];
-type LookupFields = Methods["imports.lookupDoi"]["result"]["fields"];
-type LookupProvider = Methods["imports.lookupDoi"]["result"]["providers"][number];
-
-/**
- * The fields the library model stores, and only those (S14). One rule for the inbox list and for a
- * provider's answer, so neither can present a field the model does not hold.
- */
-function storedFields(source: Record<string, unknown>): Record<string, unknown> {
-  const fields: Record<string, unknown> = {};
-  for (const name of INBOX_FIELDS) {
-    const value = source[name];
-    if (
-      typeof value === "string" ||
-      (Array.isArray(value) && value.every((item) => typeof item === "string"))
-    )
-      fields[name] = value;
-  }
-  return fields;
-}
-
-/** What a record does not know stays absent: an empty value is not an answer. */
-function knownFields(source: Record<string, unknown>): LookupFields {
-  const fields = storedFields(source);
-  for (const [name, value] of Object.entries(fields)) {
-    const empty =
-      typeof value === "string" ? value.trim() === "" : Array.isArray(value) && value.length === 0;
-    if (empty) delete fields[name];
-  }
-  return fields as LookupFields;
-}
-
-const providerName = (provider: LookupProvider) =>
-  provider === "crossref" ? "Crossref" : "OpenAlex";
-
-/** Every client without a network grant refuses with this phrase; it is never a "nothing found". */
-const NO_NETWORK = /no network grant/i;
-const NO_GRANT_MESSAGE = "this build has no network grant; online lookup is unavailable";
-
-/**
- * One provider's answer as the fields the library stores, read through the adapter that reads provider
- * payloads. `undefined` when the record holds none of them; what went wrong is reported in `problems`.
- */
-function providerFields(
-  payload: string,
-  provider: LookupProvider,
-  problems: string[],
-): LookupFields | undefined {
-  const ingested = ingestProviderJson(payload, { provider });
-  for (const problem of ingested.problems) problems.push(`${providerName(provider)}: ${problem}`);
-  const entry = ingested.entries[0];
-  if (entry === undefined) return undefined;
-  const fields = knownFields(entry.fields as Record<string, unknown>);
-  return Object.keys(fields).length === 0 ? undefined : fields;
-}
-
-/**
- * OpenAlex holds DOIs registered with other agencies too (DataCite, for instance). One work, by DOI, read
- * through the same adapter that reads its result pages, so a field means the same thing in both answers.
- */
-async function lookupOpenAlexDoi(
-  doi: string,
-  http: HttpClient,
-): Promise<{ status: "found"; body: string } | { status: "not_found" | "failed"; detail: string }> {
-  const url = new URL("https://api.openalex.org/works");
-  url.searchParams.set("filter", `doi:${doi}`);
-  url.searchParams.set("per_page", "1");
-  let response: Awaited<ReturnType<HttpClient["get"]>>;
-  try {
-    response = await http.get(url.toString(), { headers: { accept: "application/json" } });
-  } catch (error) {
-    return { status: "failed", detail: (error as Error).message };
-  }
-  if (response.status === 404)
-    return { status: "not_found", detail: "OpenAlex does not know this DOI" };
-  if (response.status < 200 || response.status >= 300)
-    return { status: "failed", detail: `HTTP ${response.status}` };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(response.body);
-  } catch {
-    return { status: "failed", detail: "the answer is not JSON" };
-  }
-  const results = (parsed as { results?: unknown }).results;
-  if (!Array.isArray(results) || results.length === 0)
-    return { status: "not_found", detail: "OpenAlex does not know this DOI" };
-  return { status: "found", body: response.body };
-}
-
 /** One document as the documents-to-review list shows it: what it says now, and where it came from. */
 function inboxRow(record: InboxRecord): InboxRow {
   const { document } = record;
@@ -1342,6 +1254,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
               origin,
             })),
           keywords: d.keywords,
+          enrichment: enrichmentOf(opened.catalog.state.enrichments, source.id),
           ...(d.venue === undefined ? {} : { venue: d.venue }),
           ...(d.year === undefined ? {} : { year: d.year }),
           ...(d.abstract === undefined ? {} : { abstract: d.abstract }),
@@ -1838,51 +1751,27 @@ export function createLibraryService(options: LibraryServiceOptions) {
       return domainAsync(async () => {
         const normal = normalizeIdentifier("doi", params.doi);
         if (normal === undefined) throw new InvalidParams(`"${params.doi}" is not a valid DOI`);
-        const doi = normal.value;
-        const network = options.http ?? refusingHttp();
-        const problems: string[] = [];
-        // A provider that could not be asked is not an answer: it never becomes "nothing found".
-        const failures: string[] = [];
-        const providers: LookupProvider[] = [];
-
-        providers.push("crossref");
-        const crossref = await lookupCrossrefWork(doi, network);
-        if (crossref.status === "found") {
-          const fields = providerFields(
-            JSON.stringify({ message: { items: [crossref.work] } }),
-            "crossref",
-            problems,
-          );
-          if (fields !== undefined)
-            return { status: "found", doi, providers, provider: "crossref", fields, problems };
-          problems.push("Crossref: the record holds none of the library's fields");
-        } else if (crossref.status === "invalid") {
+        const found = await lookupDoiFields(normal.value, options.http ?? refusingHttp());
+        if (found.status === "invalid")
           throw new InvalidParams(`"${params.doi}" is not a valid DOI`);
-        } else if (NO_NETWORK.test(crossref.detail)) {
+        if (found.status === "no_grant")
           throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
-        } else if (crossref.status === "failed") {
-          failures.push(`Crossref: ${crossref.detail}`);
-        }
-
-        providers.push("openalex");
-        const openalex = await lookupOpenAlexDoi(doi, network);
-        if (openalex.status === "found") {
-          const fields = providerFields(openalex.body, "openalex", problems);
-          if (fields !== undefined)
-            return { status: "found", doi, providers, provider: "openalex", fields, problems };
-          problems.push("OpenAlex: the record holds none of the library's fields");
-        } else if (openalex.status === "failed") {
-          if (NO_NETWORK.test(openalex.detail))
-            throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
-          failures.push(`OpenAlex: ${openalex.detail}`);
-        }
-
-        if (failures.length > 0)
+        if (found.status === "unreachable")
           throw new MethodError(
             "offline",
-            `offline: provider unreachable; check the network connection (${failures.join("; ")})`,
+            `offline: provider unreachable; check the network connection (${found.reason})`,
           );
-        return { status: "nothing_found", doi, providers, fields: {}, problems };
+        const { providers, problems } = found;
+        return found.status === "found"
+          ? {
+              status: "found",
+              doi: normal.value,
+              providers,
+              provider: found.provider,
+              fields: found.fields,
+              problems,
+            }
+          : { status: "nothing_found", doi: normal.value, providers, fields: {}, problems };
       });
     },
 

@@ -29,6 +29,7 @@ import {
   type EmbeddingSupport,
   transformersSupport,
 } from "./embedding-tasks.js";
+import { createEnrichmentService } from "./enrichment.js";
 import { createEnvironments, type EnvironmentsOptions } from "./environments.js";
 import { domainAsync, type ErrorData, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
@@ -329,6 +330,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
     ...(options.browser ? { browser: options.browser } : {}),
+  });
+  const enrichment = createEnrichmentService({
+    http: options.http ?? refusingHttp(),
+    now,
+    target: library.importTarget,
+    writable: library.writableTargets,
+    changed,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
   });
   const discover = createDiscoverService({
     env: providerEnv,
@@ -1097,6 +1106,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       tasks: [
         ...imports.list().tasks,
         ...fullText.list(),
+        ...enrichment.list(),
         ...embeddings.list(),
         ...tectonic.list(),
         ...ltex.list(),
@@ -1107,6 +1117,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.fullTexts.start": (params) => fullText.start(params),
     "library.fullTexts.cancel": (params) => fullText.cancel(params),
     "library.fullTexts.skipSite": (params) => fullText.skipSite(params),
+    "library.enrich": (params) => enrichment.get(params),
+    "library.enrichments.preview": (params) => enrichment.preview(params),
+    "library.enrichments.start": (params) => enrichment.start(params),
+    "library.enrichments.cancel": (params) => enrichment.cancel(params),
     "agent.status": () => agent.status(),
     "agent.sessions": () => agent.sessions(),
     "agent.session.create": (params) => agent.create(params),
@@ -1153,6 +1167,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await reader.close();
       await imports.close();
       await fullText.close();
+      await enrichment.close();
       await embeddings.close();
       await tectonic.close();
       await grammar.close();

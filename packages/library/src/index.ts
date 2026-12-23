@@ -48,6 +48,7 @@ export * from "./retrieval-chunks.js";
 export * from "./retrieval-index.js";
 export * from "./retrieval-vectors.js";
 export * from "./retrieve.js";
+export * from "./enrichments.js";
 export * from "./source-edits.js";
 export * from "./source-query.js";
 export * from "./source-query-conformance.js";

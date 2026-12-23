@@ -73,6 +73,12 @@ import {
   validateSourceVersionRecord,
 } from "./records.js";
 import {
+  ENRICHMENT_DIRECTORY,
+  type EnrichmentRecord,
+  foldEnrichments,
+  validateEnrichmentRecord,
+} from "./enrichments.js";
+import {
   foldSourceEdits,
   orderedSourceEdits,
   SOURCE_EDIT_DIRECTORY,
@@ -147,6 +153,8 @@ interface Loaded {
     readonly acquisitions: readonly AcquisitionRecord[];
     /** The person's edits of accepted references (ADR-0057); `sources` and the rest already reflect them. */
     readonly sourceEdits: readonly SourceEditRecord[];
+    /** What databases filled in, and the attempts that failed (ADR-0010); `sources` and the rest reflect them under the edits. */
+    readonly enrichments: readonly EnrichmentRecord[];
     /** The acts of excluding and restoring sources (ADR-0058); `sources` and the rest already reflect them. */
     readonly exclusions: readonly ExclusionRecord[];
   };
@@ -176,6 +184,7 @@ const DIRECTORIES = {
   affiliationProposals: "library/affiliation-proposals",
   affiliationDecisions: "library/affiliation-decisions",
   sourceEdits: SOURCE_EDIT_DIRECTORY,
+  enrichments: ENRICHMENT_DIRECTORY,
   exclusions: EXCLUSION_DIRECTORY,
 } as const;
 
@@ -317,7 +326,7 @@ function readCatalogState(root: string): Loaded {
   const conceptDecisions = byNumericId(
     take<ConceptDecisionRecord>(DIRECTORIES.conceptDecisions, validateConceptDecisionRecord),
   );
-  const state: Omit<Loaded["state"], "sourceEdits" | "exclusions"> = {
+  const state: Omit<Loaded["state"], "sourceEdits" | "enrichments" | "exclusions"> = {
     acquisitions: sortById(
       take<AcquisitionRecord>(DIRECTORIES.acquisitions, validateAcquisitionRecord),
     ),
@@ -390,13 +399,20 @@ function readCatalogState(root: string): Loaded {
   const sourceEdits = orderedSourceEdits(
     take<SourceEditRecord>(DIRECTORIES.sourceEdits, validateSourceEditRecord),
   );
+  const enrichments = orderedSourceEdits(
+    take<EnrichmentRecord>(DIRECTORIES.enrichments, validateEnrichmentRecord),
+  );
   const exclusions = orderedExclusions(
     take<ExclusionRecord>(DIRECTORIES.exclusions, validateExclusionRecord),
   );
   return {
     state: {
-      ...foldExclusions(foldSourceEdits(state, sourceEdits), exclusions),
+      ...foldExclusions(
+        foldSourceEdits(foldEnrichments(state, enrichments), sourceEdits),
+        exclusions,
+      ),
       sourceEdits,
+      enrichments,
       exclusions,
     },
     problems,

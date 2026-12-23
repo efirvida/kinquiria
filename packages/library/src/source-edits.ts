@@ -15,18 +15,10 @@
  * KEYWORDS are not here: they are declared labels and never rewritten (ADR-0011); a keyword a person
  * adds goes to the library's `vocabulary/assertions.jsonl` as `manual`.
  */
-import { ACTIVITY_KIND, EVENT_SCHEMA_VERSION, EVENT_TYPE } from "@kinquiria/core";
-import {
-  CANONICALIZATION_VERSION,
-  canonicalJson,
-  FileLedger,
-  sha256Hex,
-  TRANSACTION_PHASE,
-  type TransactionRecord,
-} from "@kinquiria/ledger";
-import { asBytes, Counters, idsOnDisk } from "./admission.js";
+import { Counters, idsOnDisk } from "./admission.js";
 import type { CatalogState } from "./catalog.js";
 import { normalizeIdentifier } from "./normalize.js";
+import { commitRecordFile } from "./record-commit.js";
 import {
   AUTHOR_ROLE,
   type AuthorRecord,
@@ -164,9 +156,15 @@ export function workKindOfEntryType(entryType: string): WorkKind {
   }
 }
 
+/**
+ * What lays field values over a source: a person's edit, or what a database filled (enrichments.ts).
+ * Both are folded by the same code and differ only in the origin they leave on what they create.
+ */
+export type FieldAssertion = Pick<SourceEditRecord, "id" | "sourceId" | "changes">;
+
 /** The edits in force per source, per field: the latest change of each field wins. */
 export function editsInForce(
-  edits: readonly SourceEditRecord[],
+  edits: readonly FieldAssertion[],
 ): ReadonlyMap<string, ReadonlyMap<SourceEditField, SourceEditValue>> {
   const bySource = new Map<string, Map<SourceEditField, SourceEditValue>>();
   for (const edit of orderedSourceEdits(edits)) {
@@ -177,7 +175,7 @@ export function editsInForce(
   return bySource;
 }
 
-export function orderedSourceEdits(edits: readonly SourceEditRecord[]): SourceEditRecord[] {
+export function orderedSourceEdits<T extends { readonly id: string }>(edits: readonly T[]): T[] {
   const n = (id: string) => Number(/-(\d+)$/.exec(id)?.[1] ?? 0);
   return [...edits].sort((a, b) => n(a.id) - n(b.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
@@ -198,7 +196,7 @@ const NORMALIZED_SCHEMES = ["doi", "isbn", "issn"] as const;
 /** The record state with the person's edits laid over it. Records without an edit are returned as they are. */
 export function foldSourceEdits<
   S extends Pick<CatalogState, "sources" | "versions" | "authors" | "authorships">,
->(state: S, edits: readonly SourceEditRecord[]): S {
+>(state: S, edits: readonly FieldAssertion[], origin: "person" | "enrichment" = "person"): S {
   if (edits.length === 0) return state;
   const inForce = editsInForce(edits);
   const lastEdit = new Map<string, string>();
@@ -233,7 +231,7 @@ export function foldSourceEdits<
                   {
                     scheme,
                     value: normalized?.value ?? text,
-                    origin: `person:${editId}`,
+                    origin: `${origin}:${editId}`,
                     validationStatus: normalized === undefined ? "declared" : "normalized",
                   },
                   ...kept,
@@ -291,7 +289,7 @@ export function foldSourceEdits<
               displayName,
               orcids: [],
               aliases: [],
-              provenance: { importId: "", origin: `person:${editId}` },
+              provenance: { importId: "", origin: `${origin}:${editId}` },
             };
             authors.push(created);
           }
@@ -302,7 +300,7 @@ export function foldSourceEdits<
             authorId,
             position: position + 1,
             role: AUTHOR_ROLE.author,
-            provenance: { importId: "", origin: `person:${editId}` },
+            provenance: { importId: "", origin: `${origin}:${editId}` },
           });
         });
     }
@@ -450,53 +448,15 @@ export async function recordSourceEdit(
   const invalid = validateSourceEditRecord(record);
   if (invalid.length > 0)
     return { accepted: false, problems: invalid.map((p) => `${p.path} ${p.message}`) };
-  const path = `${SOURCE_EDIT_DIRECTORY}/${id}.json`;
-  const file = asBytes(record);
-  const digest = sha256Hex(canonicalJson(record));
-  const transactionId = `tx-${digest.slice(7, 19)}`;
-  const eventId = `ev-${digest.slice(19, 31)}`;
-  const note = `person edit of ${draft.sourceId}: ${draft.changes.map((c) => c.field).join(", ")} (${id})`;
-  const event = {
-    schemaVersion: EVENT_SCHEMA_VERSION,
-    id: eventId,
-    ts: record.ts,
-    type: EVENT_TYPE.derivation,
-    activity: {
-      kind: ACTIVITY_KIND.extraction,
-      instrument: "library.source-edit.v1",
-      capabilityVersion: "library.adr0057",
-    },
-    used: [],
-    generated: [{ kind: "source" as const, id: record.sourceId }],
-    agent: { id: record.actor.id },
-    outcome: "success",
-    note,
-  };
-  const transaction: TransactionRecord = {
-    schemaVersion: 1,
-    transactionId,
-    phase: TRANSACTION_PHASE.commit,
-    ts: record.ts,
-    author: { id: record.actor.id },
-    baseRevisions: [],
-    changes: [
-      {
-        path,
-        operation: "create" as const,
-        newByteHash: sha256Hex(file.bytes),
-        newCanonicalHash: file.canonicalHash,
-      },
-    ],
-    canonicalization: CANONICALIZATION_VERSION,
-    eventId,
-    note,
-  };
-  const admission = await new FileLedger(root).commitTransaction({
-    transaction,
-    event,
-    contents: { [path]: file.bytes },
+  const committed = await commitRecordFile(root, {
+    path: `${SOURCE_EDIT_DIRECTORY}/${id}.json`,
+    record,
+    actor: record.actor,
+    instrument: "library.source-edit.v1",
+    capabilityVersion: "library.adr0057",
+    note: `person edit of ${draft.sourceId}: ${draft.changes.map((c) => c.field).join(", ")} (${id})`,
   });
-  return admission.accepted
+  return committed.accepted
     ? { accepted: true, editId: id, problems: [] }
-    : { accepted: false, problems: [...admission.problems] };
+    : { accepted: false, problems: committed.problems };
 }

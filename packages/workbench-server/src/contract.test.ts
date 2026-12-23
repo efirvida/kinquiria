@@ -801,6 +801,15 @@ test("every method's real response and every emitted event pass the protocol val
         };
         await exercise("library.fullTexts.skipSite", { taskId: pass.taskId, host: "doi.org" });
         await exercise("library.fullTexts.cancel", { taskId: pass.taskId });
+        // Like the DOI lookup, enriching one reference needs a provider: without a grant it refuses and records nothing.
+        const enrich = await raw("library.enrich", { libraryId: "thesis", sourceId: "S-0001" });
+        seen.add("library.enrich");
+        assert.equal(errorOf(enrich).code, "network_not_granted");
+        await exercise("library.enrichments.preview", { libraryId: "thesis" });
+        const enrichment = (await exercise("library.enrichments.start", {
+          libraryId: "thesis",
+        })) as { taskId: string };
+        await exercise("library.enrichments.cancel", { taskId: enrichment.taskId });
         await finished(pass.taskId, "full_texts");
         await exercise("library.attachFile", {
           libraryId: "thesis",

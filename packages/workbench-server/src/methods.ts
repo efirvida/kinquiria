@@ -284,6 +284,21 @@ const hit = object(
   { degraded: lit("abstract-only") },
 );
 
+/**
+ * What the databases did for a reference (ADR-0010): `not_enriched` until an enrichment has run for it, with the
+ * reason the latest attempt failed, if one did; `enriched` with the database, the day and the fields it filled.
+ */
+const enrichmentState = object(
+  { status: oneOf(["enriched", "not_enriched"]) },
+  {
+    provider: nonEmpty(),
+    at: nonEmpty(),
+    fields: array(sourceEditField),
+    reason: str(),
+    triedAt: nonEmpty(),
+  },
+);
+
 /** One reference as the detail shows it: the answer of `library.source` and of every edit of it. */
 const sourceDetail = object({
   qualifiedRef: nonEmpty(),
@@ -296,6 +311,8 @@ const sourceDetail = object({
       authors: array(str()),
       identifiers: array(assertion),
       keywords: array(str()),
+      /** Whether a database has been asked for this reference, and what it filled. */
+      enrichment: enrichmentState,
     },
     {
       venue: str(),
@@ -425,6 +442,25 @@ const fullTextsTask = object(
     error: str(),
   },
 );
+/** Asking the databases for what a library's references lack (ADR-0010 decision 2), one reference after another. */
+const enrichmentTask = object(
+  {
+    id: nonEmpty(),
+    kind: lit("enrichment"),
+    owner: lit("app"),
+    state: oneOf(TASK_STATES),
+    libraryId: str(),
+  },
+  {
+    progress: object({
+      done: int(),
+      total: int(),
+      counts: object({ enriched: int(), nothing_to_add: int(), not_found: int(), failed: int() }),
+      current: array(str()),
+    }),
+    error: str(),
+  },
+);
 /** Vectors for a library's search index (settings.index.embed): the model download and the embedding run. */
 export const EMBEDDING_PHASES = ["downloading_model", "embedding"] as const;
 const embeddingTask = object(
@@ -505,6 +541,7 @@ const managedToolTask = object(
 const task = tagged("kind", {
   folder_import: folderImportTask,
   full_texts: fullTextsTask,
+  enrichment: enrichmentTask,
   embedding: embeddingTask,
   managed_tool: managedToolTask,
 });
@@ -1689,6 +1726,37 @@ export const METHODS = {
     params: object({ taskId: nonEmpty() }),
     result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
   },
+  "library.enrich": {
+    params: object({ libraryId, sourceId: nonEmpty() }),
+    result: object(
+      {
+        status: oneOf(["enriched", "nothing_to_add", "not_found", "failed"]),
+        /** The fields this run filled; empty when the reference already stated everything the database held. */
+        filled: array(sourceEditField),
+        /** What each database said when asked (ADR-0010 decision 3). */
+        coverage: array(
+          object(
+            { provider: nonEmpty(), outcome: oneOf(["answered", "not_found", "failed"]) },
+            { detail: str() },
+          ),
+        ),
+        problems: array(str()),
+      },
+      { provider: nonEmpty(), reason: str() },
+    ),
+  },
+  "library.enrichments.preview": {
+    params: object({}, { libraryId }),
+    result: object({ notEnriched: int(), lookable: int(), skipped: int() }),
+  },
+  "library.enrichments.start": {
+    params: object({}, { libraryId }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "library.enrichments.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
   "library.fullText": {
     params: object({ libraryId, sourceId: nonEmpty() }),
     result: object({
@@ -2589,5 +2657,6 @@ export type AppInfo = Methods["app.info"]["result"];
 export type Task = Events["task.updated"]["task"];
 export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;
 export type FullTextsTask = Extract<Task, { kind: "full_texts" }>;
+export type EnrichmentTask = Extract<Task, { kind: "enrichment" }>;
 export type EmbeddingTask = Extract<Task, { kind: "embedding" }>;
 export type ManagedToolTask = Extract<Task, { kind: "managed_tool" }>;

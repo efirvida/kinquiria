@@ -1,0 +1,192 @@
+/**
+ * What the metadata providers know about one DOI (ADR-0010 decision 2): Crossref first, as the DOI's own
+ * registry, then OpenAlex, which knows DOIs of other agencies. Only the fields the library stores come
+ * back, and a record that does not know a field leaves it absent (ADR-0005). Nothing is written here; the
+ * editor offers the answer to a person (S14) and enrichment records it (`enrichment.ts`).
+ */
+import { type HttpClient, lookupCrossrefWork } from "@kinquiria/discovery";
+import { type EnrichmentCoverage, INBOX_FIELDS, ingestProviderJson } from "@kinquiria/library";
+import type { Methods } from "./methods.js";
+
+export type LookupFields = Methods["imports.lookupDoi"]["result"]["fields"];
+export type LookupProvider = Methods["imports.lookupDoi"]["result"]["providers"][number];
+
+/**
+ * The fields the library model stores, and only those (S14). One rule for the inbox list and for a
+ * provider's answer, so neither can present a field the model does not hold.
+ */
+export function storedFields(source: Record<string, unknown>): Record<string, unknown> {
+  const fields: Record<string, unknown> = {};
+  for (const name of INBOX_FIELDS) {
+    const value = source[name];
+    if (
+      typeof value === "string" ||
+      (Array.isArray(value) && value.every((item) => typeof item === "string"))
+    )
+      fields[name] = value;
+  }
+  return fields;
+}
+
+/** What a record does not know stays absent: an empty value is not an answer. */
+function knownFields(source: Record<string, unknown>): LookupFields {
+  const fields = storedFields(source);
+  for (const [name, value] of Object.entries(fields)) {
+    const empty =
+      typeof value === "string" ? value.trim() === "" : Array.isArray(value) && value.length === 0;
+    if (empty) delete fields[name];
+  }
+  return fields as LookupFields;
+}
+
+export const providerName = (provider: LookupProvider) =>
+  provider === "crossref" ? "Crossref" : "OpenAlex";
+
+export const NO_GRANT_MESSAGE = "this build has no network grant; online lookup is unavailable";
+
+/** Every client without a network grant refuses with this phrase; it is never a "nothing found". */
+const NO_NETWORK = /no network grant/i;
+
+/**
+ * One provider's answer as the fields the library stores, read through the adapter that reads provider
+ * payloads. `undefined` when the record holds none of them; what went wrong is reported in `problems`.
+ */
+function providerFields(
+  payload: string,
+  provider: LookupProvider,
+  problems: string[],
+): LookupFields | undefined {
+  const ingested = ingestProviderJson(payload, { provider });
+  for (const problem of ingested.problems) problems.push(`${providerName(provider)}: ${problem}`);
+  const entry = ingested.entries[0];
+  if (entry === undefined) return undefined;
+  const fields = knownFields(entry.fields as Record<string, unknown>);
+  return Object.keys(fields).length === 0 ? undefined : fields;
+}
+
+/**
+ * OpenAlex holds DOIs registered with other agencies too (DataCite, for instance). One work, by DOI, read
+ * through the same adapter that reads its result pages, so a field means the same thing in both answers.
+ */
+async function lookupOpenAlexDoi(
+  doi: string,
+  http: HttpClient,
+): Promise<{ status: "found"; body: string } | { status: "not_found" | "failed"; detail: string }> {
+  const url = new URL("https://api.openalex.org/works");
+  url.searchParams.set("filter", `doi:${doi}`);
+  url.searchParams.set("per_page", "1");
+  let response: Awaited<ReturnType<HttpClient["get"]>>;
+  try {
+    response = await http.get(url.toString(), { headers: { accept: "application/json" } });
+  } catch (error) {
+    return { status: "failed", detail: (error as Error).message };
+  }
+  if (response.status === 404)
+    return { status: "not_found", detail: "OpenAlex does not know this DOI" };
+  if (response.status < 200 || response.status >= 300)
+    return { status: "failed", detail: `HTTP ${response.status}` };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(response.body);
+  } catch {
+    return { status: "failed", detail: "the answer is not JSON" };
+  }
+  const results = (parsed as { results?: unknown }).results;
+  if (!Array.isArray(results) || results.length === 0)
+    return { status: "not_found", detail: "OpenAlex does not know this DOI" };
+  return { status: "found", body: response.body };
+}
+
+/** The providers asked, in order, and what each said (ADR-0010 decision 3). */
+interface Asked {
+  readonly providers: readonly LookupProvider[];
+  readonly coverage: readonly EnrichmentCoverage[];
+  /** A provider that answered with something unusable. It is never read as "nothing found". */
+  readonly problems: readonly string[];
+}
+
+export type DoiLookup =
+  | (Asked & {
+      readonly status: "found";
+      readonly provider: LookupProvider;
+      readonly fields: LookupFields;
+    })
+  | (Asked & { readonly status: "nothing_found" })
+  /** Nobody answered and at least one provider could not be reached. */
+  | (Asked & { readonly status: "unreachable"; readonly reason: string })
+  /** The build has no network grant: nothing was asked. */
+  | { readonly status: "no_grant" }
+  | { readonly status: "invalid" };
+
+/** The DOI a source states, if it states one. */
+export const doiOf = (source: {
+  readonly externalIds: readonly { scheme: string; value: string }[];
+}) => source.externalIds.find((assertion) => assertion.scheme === "doi")?.value;
+
+/** `doi` is already normal: lower case, without a resolver prefix. */
+export async function lookupDoiFields(doi: string, network: HttpClient): Promise<DoiLookup> {
+  const problems: string[] = [];
+  const failures: string[] = [];
+  const providers: LookupProvider[] = [];
+  const coverage: EnrichmentCoverage[] = [];
+  const asked = (): Asked => ({ providers, coverage, problems });
+  const said = (
+    provider: LookupProvider,
+    outcome: EnrichmentCoverage["outcome"],
+    detail?: string,
+  ) =>
+    coverage.push({
+      provider: providerName(provider),
+      outcome,
+      ...(detail === undefined ? {} : { detail }),
+    });
+
+  providers.push("crossref");
+  const crossref = await lookupCrossrefWork(doi, network);
+  if (crossref.status === "found") {
+    const fields = providerFields(
+      JSON.stringify({ message: { items: [crossref.work] } }),
+      "crossref",
+      problems,
+    );
+    said(
+      "crossref",
+      "answered",
+      fields === undefined ? "the record holds none of the library's fields" : undefined,
+    );
+    if (fields !== undefined) return { status: "found", provider: "crossref", fields, ...asked() };
+    problems.push("Crossref: the record holds none of the library's fields");
+  } else if (crossref.status === "invalid") {
+    return { status: "invalid" };
+  } else if (NO_NETWORK.test(crossref.detail)) {
+    return { status: "no_grant" };
+  } else if (crossref.status === "failed") {
+    failures.push(`Crossref: ${crossref.detail}`);
+    said("crossref", "failed", crossref.detail);
+  } else {
+    said("crossref", "not_found", crossref.detail);
+  }
+
+  providers.push("openalex");
+  const openalex = await lookupOpenAlexDoi(doi, network);
+  if (openalex.status === "found") {
+    const fields = providerFields(openalex.body, "openalex", problems);
+    said(
+      "openalex",
+      "answered",
+      fields === undefined ? "the record holds none of the library's fields" : undefined,
+    );
+    if (fields !== undefined) return { status: "found", provider: "openalex", fields, ...asked() };
+    problems.push("OpenAlex: the record holds none of the library's fields");
+  } else if (openalex.status === "failed") {
+    if (NO_NETWORK.test(openalex.detail)) return { status: "no_grant" };
+    failures.push(`OpenAlex: ${openalex.detail}`);
+    said("openalex", "failed", openalex.detail);
+  } else {
+    said("openalex", "not_found", openalex.detail);
+  }
+
+  return failures.length > 0
+    ? { status: "unreachable", reason: failures.join("; "), ...asked() }
+    : { status: "nothing_found", ...asked() };
+}

@@ -11,6 +11,7 @@ import { validate } from "./schema.js";
 
 export {
   type AppInfo,
+  type EnrichmentTask,
   type EventName,
   type Events,
   FOLDER_IMPORT_STATUSES,

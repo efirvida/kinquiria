@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
-import { StatusLabel } from "../../ui/StatusLabel";
+import { TaskRun, useBackgroundPass } from "./TaskRun";
 import type { FullTextsTask } from "./types";
 
 type Yours = NonNullable<FullTextsTask["yours"]>[number];
@@ -50,7 +50,6 @@ export function FullTextsDialog({
   const total = progress?.total ?? precount?.lookable ?? 0;
   const done = progress?.done ?? 0;
   const finished = task !== undefined && !["queued", "running"].includes(task.state);
-  const percent = total === 0 ? (finished ? 100 : 0) : Math.round((done / total) * 100);
   const counts = progress?.counts ?? { stored: 0, no_open_copy: 0, open_it_yourself: 0, failed: 0 };
   const current = progress?.current ?? [];
   return (
@@ -76,69 +75,22 @@ export function FullTextsDialog({
           </span>
         </p>
       )}
-      <div className="fta-run">
-        <div className="prog-top">
-          {finished ? (
-            <>
-              <b>
-                {done} of {total} done
-              </b>
-              {task?.state === "done" && (
-                <StatusLabel tone="on" icon="check-circle">
-                  Finished
-                </StatusLabel>
-              )}
-              {task?.state === "cancelled" && (
-                <StatusLabel tone="off" icon="minus-circle">
-                  Cancelled
-                </StatusLabel>
-              )}
-              {task?.state === "failed" && (
-                <StatusLabel tone="error" icon="x-circle">
-                  Failed
-                </StatusLabel>
-              )}
-            </>
-          ) : (
-            <>
-              <b>
-                Reference {Math.min(done + 1, Math.max(total, 1))} of {total}
-              </b>
-              <StatusLabel tone="on" icon="clock">
-                Running in the background
-              </StatusLabel>
-            </>
-          )}
-          <span className="meta">{percent} %</span>
-        </div>
-        <span
-          className="progress"
-          role="progressbar"
-          aria-label="Getting full texts"
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={done}
-          aria-valuetext={`Reference ${done} of ${total}`}
-        >
-          <span style={{ width: `${percent}%` }} />
-        </span>
-        {!finished && current[0] !== undefined && (
-          <p className="current-file">
-            <Icon name="file-text" />
-            <span>Looking up</span>
-            <code>{current[0]}</code>
-            {current.length > 1 && (
-              <span className="meta">and {current.length - 1} more at the same time</span>
-            )}
-          </p>
-        )}
-        {task?.error !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {task.error}
-          </p>
-        )}
-        {!finished && task?.waiting !== undefined && (
+      <TaskRun
+        label="Getting full texts"
+        state={task?.state}
+        done={done}
+        total={total}
+        current={current}
+        verb="Looking up"
+        error={task?.error}
+        counts={[
+          { tone: "on", icon: "check-circle", label: "Stored", value: counts.stored },
+          { tone: "off", icon: "minus-circle", label: "No open copy", value: counts.no_open_copy },
+          { tone: "warn", icon: "lock", label: "Open it yourself", value: counts.open_it_yourself },
+          { tone: "error", icon: "x-circle", label: "Failed", value: counts.failed },
+        ]}
+      >
+        {task?.waiting !== undefined && (
           <div className="notice is-warn fta-wait" role="status">
             <Icon name="lock" />
             <div>
@@ -165,41 +117,7 @@ export function FullTextsDialog({
             </div>
           </div>
         )}
-        <dl className="counts" aria-label="Running counts">
-          <div>
-            <dt>
-              <StatusLabel tone="on" icon="check-circle">
-                Stored
-              </StatusLabel>
-            </dt>
-            <dd>{counts.stored}</dd>
-          </div>
-          <div>
-            <dt>
-              <StatusLabel tone="off" icon="minus-circle">
-                No open copy
-              </StatusLabel>
-            </dt>
-            <dd>{counts.no_open_copy}</dd>
-          </div>
-          <div>
-            <dt>
-              <StatusLabel tone="warn" icon="lock">
-                Open it yourself
-              </StatusLabel>
-            </dt>
-            <dd>{counts.open_it_yourself}</dd>
-          </div>
-          <div>
-            <dt>
-              <StatusLabel tone="error" icon="x-circle">
-                Failed
-              </StatusLabel>
-            </dt>
-            <dd>{counts.failed}</dd>
-          </div>
-        </dl>
-      </div>
+      </TaskRun>
       {yours.length > 0 && (
         <div className="fta-yours">
           <h3 className="fta-sub" id="fta-yours-title">
@@ -279,60 +197,30 @@ export function FullTextsDialog({
  */
 export function useFullTexts(libraryId: string | null) {
   const bridge = useBridge();
-  const [open, setOpen] = useState(false);
-  const [taskId, setTaskId] = useState<string>();
-  const [tasks, setTasks] = useState<Record<string, FullTextsTask>>({});
   const [attached, setAttached] = useState<ReadonlySet<string>>(new Set());
-  const [error, setError] = useState<string>();
   const [attachError, setAttachError] = useState<string>();
   const scope = libraryId === null ? {} : { libraryId };
-  // The count is only for the dialog: asking before it opens would also ask for a read-only library.
-  const precount = useRequest("library.fullTexts.preview", open ? scope : null);
-  const listed = useRequest("tasks.list", {});
-  useEffect(() => {
-    const known = (listed.data?.tasks ?? []).filter(
-      (task): task is FullTextsTask => task.kind === "full_texts",
-    );
-    setTasks((current) => ({ ...Object.fromEntries(known.map((t) => [t.id, t])), ...current }));
-  }, [listed.data]);
-  useEvent("task.updated", ({ task }) => {
-    if (task.kind === "full_texts") setTasks((current) => ({ ...current, [task.id]: task }));
-  });
-  useEvent("library.changed", precount.reload);
-
-  const running = Object.values(tasks).find(
-    (task) =>
-      task.libraryId === (libraryId ?? "") && (task.state === "queued" || task.state === "running"),
+  const pass = useBackgroundPass<FullTextsTask>(
+    "full_texts",
+    libraryId,
+    () => bridge.request("library.fullTexts.start", scope),
+    () => {
+      setAttachError(undefined);
+      setAttached(new Set());
+    },
   );
-  const task = taskId === undefined ? running : tasks[taskId];
-
-  const start = async () => {
-    setError(undefined);
-    setAttachError(undefined);
-    // The dialog opens on the click; the pass shows up in it as soon as the server answers.
-    setOpen(true);
-    if (running !== undefined) {
-      setTaskId(running.id);
-      return;
-    }
-    setTaskId(undefined);
-    setAttached(new Set());
-    try {
-      const started = await bridge.request("library.fullTexts.start", scope);
-      setTaskId(started.taskId);
-    } catch (failure) {
-      setOpen(false);
-      setError(messageOf(failure));
-    }
-  };
+  const { task } = pass;
+  // The count is only for the dialog: asking before it opens would also ask for a read-only library.
+  const precount = useRequest("library.fullTexts.preview", pass.open ? scope : null);
+  useEvent("library.changed", precount.reload);
   const native = bridge as unknown as Native;
   return {
-    error,
+    error: pass.error,
     button: {
-      onClick: () => void start(),
-      running: running !== undefined,
+      onClick: () => void pass.start(),
+      running: pass.running !== undefined,
     },
-    dialog: open
+    dialog: pass.open
       ? {
           precount: precount.data,
           task,
@@ -367,7 +255,7 @@ export function useFullTexts(libraryId: string | null) {
             if (task !== undefined)
               void bridge.request("library.fullTexts.cancel", { taskId: task.id });
           },
-          onClose: () => setOpen(false),
+          onClose: pass.close,
         }
       : undefined,
   };
