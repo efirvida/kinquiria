@@ -232,7 +232,13 @@ export {
 } from "./project-migration.js";
 export * from "./project-selection.js";
 export type { ProposalStatus, ProposalView } from "./proposals.js";
-export { decideProposal, listProposals, PROPOSAL_ACTOR, proposeChange } from "./proposals.js";
+export {
+  decideProposal,
+  listProposals,
+  PROPOSAL_ACTOR,
+  proposeChange,
+  undoDecision,
+} from "./proposals.js";
 export type {
   LoadedProfiles,
   ProfileFolders,

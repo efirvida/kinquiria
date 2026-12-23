@@ -38,6 +38,8 @@ const defaults: Record<string, Value> = {
   "packages.mirror": "",
   "tools.texEngine": "tectonic",
   "manuscript.engine": "pdflatex",
+  "manuscript.autoBuild": true,
+  "manuscript.quietSeconds": 3,
   "manuscript.language": DEFAULT_LANGUAGE,
   "sources.contactEmail": "",
   "notifications.onlyMine": false,
@@ -141,6 +143,8 @@ export function validateSetting(key: string, value: unknown): void {
     valid = typeof value === "string" && (value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
   else if (key === "manuscript.engine")
     valid = value === "pdflatex" || value === "xelatex" || value === "lualatex";
+  else if (key === "manuscript.quietSeconds")
+    valid = Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= 60;
   else if (key === "manuscript.language") valid = isLtexLanguage(value);
   else if (key === "tools.texEngine") valid = value === "tectonic" || value === "texlive";
   else valid = typeof value === "boolean";

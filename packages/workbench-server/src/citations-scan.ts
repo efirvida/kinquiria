@@ -7,7 +7,7 @@
 import { realpathSync } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
-import { type KqUse, scanLatex } from "@kinquiria/formats";
+import { type KqUse, type LabelKind, scanLabels, scanLatex } from "@kinquiria/formats";
 
 export interface CiteScan {
   /** The keys, each once, in order of appearance. `*` of `\nocite{*}` is not among them. */
@@ -53,6 +53,14 @@ export interface Collected extends CiteScan {
   readonly inputs: string[];
   /** Every `.bib` file named by `\bibliography`, `\addbibresource` and the like, as written (`refs` is `refs.bib`). */
   readonly bibliographies: string[];
+  /** Every file that was read, project-relative: the manuscript and the ones it brings in. */
+  readonly files: string[];
+  readonly labels: {
+    readonly name: string;
+    readonly kind: LabelKind;
+    readonly file: string;
+    readonly line: number;
+  }[];
 }
 
 /** The folder of the generated files (ADR-0068 decision 7): never read as the person's source. */
@@ -77,6 +85,8 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   const malformed: Collected["malformed"][number][] = [];
   const inputs: string[] = [];
   const bibliographies: string[] = [];
+  const files: string[] = [];
+  const labels: Collected["labels"][number][] = [];
   let nociteAll = false;
   const read = new Set<string>();
 
@@ -126,6 +136,9 @@ export async function collectCitations(projectDir: string, entry: string): Promi
     }
     const found = scanLatex(text);
     const shown = relative(root, real).split(sep).join("/");
+    files.push(shown);
+    for (const { name: label, kind, line } of scanLabels(text).labels)
+      labels.push({ name: label, kind, file: shown, line });
     for (const key of found.keys) if (!keys.includes(key)) keys.push(key);
     for (const cite of found.cites)
       for (const key of cite.keys)
@@ -149,5 +162,16 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   }
 
   await visit(entry, undefined);
-  return { keys, places, nociteAll, notes, macros, malformed, inputs, bibliographies };
+  return {
+    keys,
+    places,
+    nociteAll,
+    notes,
+    macros,
+    malformed,
+    inputs,
+    bibliographies,
+    files,
+    labels,
+  };
 }
