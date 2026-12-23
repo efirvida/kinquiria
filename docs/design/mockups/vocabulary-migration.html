@@ -135,188 +135,32 @@
     <script src="library-sidepanel.js"></script>
 
     <main class="main keywords-view" aria-label="Keywords">
-      <nav class="tabbar library-views" role="tablist" aria-label="Keyword views">
-        <a class="tab" role="tab" id="tab-keyword-list" href="keywords.html" aria-label="Keywords" aria-selected="true" tabindex="0" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Keywords</a>
-        <a class="tab" role="tab" id="tab-keyword-map" href="vocabulary-map.html" aria-label="Map" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg>Map</a>
-      </nav>
-
-      <section class="vm-banner" id="vm-banner" aria-labelledby="vm-banner-title">
-        <svg class="i i-lg" aria-hidden="true"><use href="#i-alert"/></svg>
-        <div>
-          <h2 id="vm-banner-title">This project has its own vocabulary from before</h2>
-          <p id="vm-banner-text">Preferred terms, themes and review proposals now belong to the library they describe. The ones saved in this project do not show until you move them. Moving changes nothing until you confirm, and no file is deleted.</p>
-        </div>
-        <div class="vm-actions">
-          <button class="btn btn-primary" type="button" id="vm-open"><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg>Review the move…</button>
-        </div>
-      </section>
-
-      <div class="vm-empty" id="vm-empty">
-        <p>Preferred terms, themes and proposals saved in this project are not shown until they have moved into their libraries.</p>
-      </div>
+      <h1 class="sr-only">Keywords</h1>
+      <div class="vt-empty" id="vm-empty"><p>The old keywords and terms show here after you move them.</p></div>
     </main>
 
     <aside class="dock keyword-dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
-        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-migration" aria-controls="panel-migration"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Move</button>
+        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-keyword" aria-controls="panel-keyword"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Details</button>
       </div>
-      <div class="dock-body" role="tabpanel" id="panel-migration" aria-labelledby="tab-migration">
-        <div class="dock-head"><h2>What moving does</h2></div>
-        <div class="dock-scroll">
-          <section class="ref-sec" aria-labelledby="vm-d1">
-            <h3 class="ref-label" id="vm-d1">Where each record goes</h3>
-            <p class="dialog-note">A record goes to the library whose sources it describes. A preferred term that joins labels of two libraries is divided, one preferred term in each. Libraries are never merged.</p>
-          </section>
-          <section class="ref-sec" aria-labelledby="vm-d2">
-            <h3 class="ref-label" id="vm-d2">What stays in the project</h3>
-            <p class="dialog-note">Labels that belong to no library, records that need a read-only library, and records a library already holds differently. The plan lists each with its reason.</p>
-          </section>
-          <section class="ref-sec" aria-labelledby="vm-d3">
-            <h3 class="ref-label" id="vm-d3">Safe to repeat</h3>
-            <p class="dialog-note">The plan changes nothing. Running the move twice changes nothing the second time. The old files are only archived when you ask, into a folder you can restore from.</p>
-          </section>
-        </div>
-      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden></div>
+      <div class="dock-body" role="tabpanel" id="panel-keyword" aria-labelledby="tab-keyword"><div class="vt-empty"><p>Select a keyword to see its variants, its references and where it is used.</p></div></div>
     </aside>
 
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Keywords in thesis"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>318 keywords</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Proposals waiting in the review queue"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>16 pending</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
-    </div>
-
-<div class="scrim vm-scrim" hidden>
-  <div class="dialog modal vm-dialog" role="dialog" aria-modal="true" aria-labelledby="vm-title">
-    <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-    <h2 class="dialog-title" id="vm-title">Move the project vocabulary into its libraries</h2>
-    <ol class="vm-steps" aria-label="Steps">
-      <li id="vm-s1" aria-current="step"><span class="n">1</span>Plan</li>
-      <li id="vm-s2"><span class="n">2</span>Move</li>
-      <li id="vm-s3"><span class="n">3</span>Archive</li>
-    </ol>
-
-    <div class="vm-body">
-      <div class="vm-panel" id="vm-p1">
-        <p class="dialog-note">This is what would move. Nothing has changed yet.</p>
-        <h3>By library</h3>
-        <table class="table" aria-label="What moves into each library">
-          <colgroup><col><col style="width:110px"><col style="width:96px"><col style="width:96px"><col style="width:84px"></colgroup>
-          <thead><tr><th scope="col">Library</th><th scope="col" class="r">Preferred terms</th><th scope="col" class="r">Proposals</th><th scope="col" class="r">Keywords</th><th scope="col">Themes</th></tr></thead>
-          <tbody>
-            <tr><td><span class="cell-lead"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="cell-title">thesis</span></span></td><td class="r tnum">18</td><td class="r tnum">9</td><td class="r tnum">4</td><td>Tree</td></tr>
-            <tr><td><span class="cell-lead"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="cell-title">fatigue-lab</span></span></td><td class="r tnum">5</td><td class="r tnum">2</td><td class="r tnum">0</td><td>—</td></tr>
-            <tr><td><span class="cell-lead"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span class="cell-title">Shared reading list</span><span class="chip">Read-only</span></span></td><td class="r tnum">0</td><td class="r tnum">0</td><td class="r tnum">0</td><td>—</td></tr>
-          </tbody>
-        </table>
-
-        <h3>Divided between libraries<span class="count">1</span></h3>
-        <ul class="vm-list">
-          <li><span><b>finite element method</b> <span class="meta">C-0007</span></span><span class="why">thesis C-0007 · 3 labels · fatigue-lab C-0012 · 2 labels</span></li>
-        </ul>
-
-        <h3>Theme references<span class="count">17</span></h3>
-        <ul class="vm-list">
-          <li><span>Pointed at the id in the new library</span><span class="why tnum">14</span></li>
-          <li><span>Replaced by keyword labels (the part went to another library)</span><span class="why tnum">2</span></li>
-          <li><span>Dropped (no library has it)</span><span class="why tnum">1</span></li>
-        </ul>
-
-        <h3>Stay in the project<span class="count">3</span></h3>
-        <ul class="vm-list">
-          <li><span><b>cohesive zone</b> <span class="meta">C-0031</span></span><span class="why">Conflict: thesis holds a different preferred term with that label</span></li>
-          <li><span><b>fracture</b> <span class="meta">P-0044</span></span><span class="why">Needs Shared reading list, which is read-only</span></li>
-          <li><span><b>crack tip</b> <span class="meta">label</span></span><span class="why">Printed in no library</span></li>
-        </ul>
-      </div>
-
-      <div class="vm-panel" id="vm-p2" hidden>
-        <p class="dialog-note" id="vm-moved-note">Moved. Each library lists what it took in its own history, which is how a second run finds it again.</p>
-        <ul class="vm-list" aria-label="What moved">
-          <li><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span>thesis</span><span class="why tnum">18 preferred terms · 9 proposals · 4 keywords · themes</span></li>
-          <li><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span>fatigue-lab</span><span class="why tnum">5 preferred terms · 2 proposals</span></li>
-          <li><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg><span>Stayed in the project</span><span class="why tnum">3 records</span></li>
-        </ul>
-        <p class="dialog-note">Nothing was written to a read-only library.</p>
-      </div>
-
-      <div class="vm-panel" id="vm-p3" hidden>
-        <p class="dialog-note">Archiving moves the project’s own vocabulary files into <code>vocabulary-migrated-2026-10-31-1042/</code>. Nothing is deleted, and you can move them back.</p>
-        <h3>Left over<span class="count">3</span></h3>
-        <ul class="vm-list">
-          <li><span>3 records could not move and will only exist in the archive</span><span class="why">See “Stay in the project” in step 1</span></li>
-        </ul>
-        <label class="vm-check"><input type="checkbox" id="vm-ack">I understand that these 3 records will only be in the archive. A list of them is saved there as <code>leftovers.txt</code>.</label>
-      </div>
-    </div>
-
-    <div class="dialog-actions">
-      <span class="vm-foot-note" id="vm-foot-note">Moving twice changes nothing the second time.</span>
-      <button class="btn" type="button" id="vm-cancel">Cancel</button>
-      <button class="btn btn-primary" type="button" id="vm-next">Move now</button>
-    </div>
-  </div>
+  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
 </div>
+
+<script src="vocabulary-ui.js"></script>
+<script src="vocabulary-migration.js"></script>
 <script>
-/* Mockup preview only: the three steps are drawn from sample data; nothing is moved or archived. */
-(() => {
-  const $ = s => document.querySelector(s);
-  const scrim = $('.vm-scrim');
-  const dialog = SharedUI.modal({ root: scrim, initial: $('#vm-next') });
-  $('.vm-scrim .dialog-close').addEventListener('click', dialog.close);
-  let step = 1;
-  const next = $('#vm-next');
-  const text = {
-    1: ['Move now', 'Moving twice changes nothing the second time.'],
-    2: ['Archive the old files…', 'The old files stay where they are until you archive them.'],
-    3: ['Archive', 'Nothing is deleted.']
-  };
-  function show(n) {
-    step = n;
-    [1, 2, 3].forEach(i => {
-      $('#vm-p' + i).hidden = i !== n;
-      const li = $('#vm-s' + i);
-      li.toggleAttribute('aria-current', i === n);
-      if (i === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
-      li.classList.toggle('is-done', i < n);
-    });
-    next.textContent = text[n][0];
-    $('#vm-foot-note').textContent = text[n][1];
-    /* Step 2: the move is done, so there is nothing to decline; the corner button leaves, never a text Close. */
-    $('#vm-cancel').hidden = n === 2;
-    next.disabled = n === 3 && !$('#vm-ack').checked;
-  }
-  function banner(done, title, body) {
-    const b = $('#vm-banner');
-    b.classList.toggle('is-done', done);
-    $('#vm-banner-title').textContent = title;
-    $('#vm-banner-text').textContent = body;
-    b.querySelector('use').setAttribute('href', done ? '#i-check-circle' : '#i-alert');
-  }
-  $('#vm-open').addEventListener('click', event => { show(step === 3 ? 3 : step); dialog.open($('#vm-next'), event.currentTarget); });
-  $('#vm-cancel').addEventListener('click', () => dialog.close());
-  $('#vm-ack').addEventListener('change', () => { next.disabled = !$('#vm-ack').checked; });
-  next.addEventListener('click', () => {
-    if (step === 1) {
-      show(2);
-      banner(true, 'Moved into 2 libraries', '34 records moved. 3 stay in the project until you resolve or archive them.');
-      $('#vm-open').lastChild.textContent = 'Archive old files…';
-      $('#vm-empty').querySelector('p').textContent = 'The moved vocabulary now shows in each library’s Keywords and Taxonomy views.';
-    } else if (step === 2) show(3);
-    else {
-      dialog.close();
-      banner(true, 'Old files archived', 'The project’s own vocabulary files are in vocabulary-migrated-2026-10-31-1042/. Nothing was deleted.');
-      $('#vm-open').hidden = true;
-    }
-  });
-  show(1);
-})();
+/* Keywords in a project whose vocabulary has not moved yet: the same state as keywords.html#old-project. #plan opens the dialog. */
+document.getElementById('panel-agent').innerHTML = VocabularyUI.agentPanel({ about: 'the vocabulary of this project', you: 'What changes if I move it?', agent: 'Terms and themes go to the library whose references use them. 3 cannot move, and the plan says why. I cannot move them for you.' });
+const migration = VocabularyMigration.mount({ before: document.getElementById('vm-empty'), onMoved: () => { document.querySelector('#vm-empty p').innerHTML = 'Moved. Open <a href="keywords.html">Keywords</a> to see them.'; } });
+SharedUI.dockTabs();
+if (location.hash === '#plan') migration.open(1);
 </script>
 </body>
 </html>

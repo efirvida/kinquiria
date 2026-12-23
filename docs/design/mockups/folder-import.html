@@ -99,204 +99,75 @@
     <aside class="sidepanel" aria-label="Library side panel" data-current="references"></aside>
     <script src="library-sidepanel.js"></script>
 
-    <main class="main literature-main" aria-label="Import">
-            <nav class="tabbar library-views" role="tablist" aria-label="Library views">
+    <main class="main literature-main lb-states" aria-label="Import">
+      <nav class="tabbar library-views" role="tablist" aria-label="Library views">
         <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
         <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
-        <a class="tab" role="tab" id="tab-import" href="folder-import.html" aria-controls="panel-import" aria-label="Import" aria-selected="true" tabindex="0" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import</a>
+        <a class="tab" role="tab" id="tab-import" href="folder-import.html" aria-label="Import" aria-selected="true" tabindex="0" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import</a>
       </nav>
-
       <div class="imp" role="tabpanel" id="panel-import" aria-labelledby="tab-import" tabindex="0">
-        <header class="imp-head">
-          <h1>Import a folder of PDFs</h1>
-          <p class="muted">Every file gets a row in the review, and nothing is dropped. The three stages are shown together here; in the app they follow one another.</p>
-        </header>
+        <header class="imp-head"><h1>Import a folder of PDFs</h1></header>
 
-        <section class="card stage" aria-labelledby="setup-title">
-          <div class="stage-head"><span class="stage-num" aria-hidden="true">1</span><h2 id="setup-title">Setup</h2></div>
-          <dl class="form-grid">
-            <dt id="folder-label">Folder</dt>
-            <dd>
-              <div class="row">
-                <input class="input" id="folder" type="text" value="papers/" readonly aria-labelledby="folder-label">
-                <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Choose folder…</button>
-              </div>
-              <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Subfolders are included. Symbolic links are not followed.</span></p>
-            </dd>
-            <dt id="dest-label">Destination library</dt>
-            <dd>
-              <div class="row">
-                <select class="select" id="dest" aria-labelledby="dest-label"><option selected>thesis</option></select>
-                <span class="meta">first writable library in the path</span>
-              </div>
-              <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Read-only libraries are not offered: lab-shared is read-only here, and personal is missing.</span></p>
-            </dd>
-            <dt id="doi-label">Look up DOIs online</dt>
-            <dd>
-              <div class="row">
-                <button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="doi-label"></button>
-                <span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>Off</span>
-                <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Needs a network grant</span>
-              </div>
-              <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>While this is off, a DOI found in a PDF is kept and not resolved. The file is then <i>From PDF header</i> or <i>Kept as file only</i>, and the reason says why.</span></p>
-            </dd>
-          </dl>
-          <p class="precount"><span><b>52</b> PDFs found in <code>papers/</code> and its subfolders</span><span><b>2</b> already in the library, by content hash</span><span><b>4</b> other files are not PDFs and are skipped</span></p>
-          <div class="stage-actions"><button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg>Start import</button></div>
+        <section class="lb-stage" id="stage-setup" aria-label="Folder to import">
+          <div class="lb-field"><span id="folder-label">Folder</span><span class="lb-folder"><span class="trunc" id="folder" title="papers/">papers/</span><button class="btn btn-sm" type="button">Choose folder…</button></span></div>
+          <p class="lb-count"><b>52 PDFs</b> found, subfolders included. 2 are already in a library. 4 other files are not PDFs and stay out.</p>
+          <p class="muted" id="setup-note">The documents wait in Documents to review, where you choose a library for each. The PDFs in your folder are not moved or changed.</p>
+          <p class="lb-warn" id="setup-offline" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>The network is off for this project: what the files say is kept, and nothing is looked up. You can complete them later.</p>
+          <div class="lb-acts"><button class="btn btn-primary" type="button" id="import-start">Start import</button></div>
         </section>
 
-        <section class="card stage" aria-labelledby="progress-title">
-          <div class="stage-head"><span class="stage-num" aria-hidden="true">2</span><h2 id="progress-title">Progress</h2><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Running in the background</span></div>
-          <div class="prog-top"><b>File 18 of 52</b><span class="meta">35 %</span></div>
+        <section class="lb-stage" id="stage-progress" aria-label="Progress" hidden>
+          <div class="prog-top"><b id="prog-title">File 18 of 52</b><span class="meta">35 %</span></div>
           <span class="progress" role="progressbar" aria-label="Importing papers/" aria-valuemin="0" aria-valuemax="52" aria-valuenow="18" aria-valuetext="File 18 of 52"><span style="width:35%"></span></span>
-          <p class="current-file"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Reading</span><code>papers/fatigue/okonkwo2019-stiffness.pdf</code></p>
-          <dl class="counts" aria-label="Running counts">
-            <div><dt><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span></dt><dd>11</dd></div>
-            <div><dt><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>From PDF header</span></dt><dd>3</dd></div>
-            <div><dt><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Needs a decision</span></dt><dd>1</dd></div>
-            <div><dt><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Kept as file only</span></dt><dd>2</dd></div>
-            <div><dt><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span></dt><dd>0</dd></div>
-            <div><dt><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Already in the library</span></dt><dd>1</dd></div>
-          </dl>
-          <div class="stage-actions">
-            <button class="btn" type="button" disabled><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Resume</button>
-            <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Cancel</button>
-          </div>
-          <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span><b>Cancel</b> stops after the current file. What was imported stays, because records are append-only. <b>Resume</b> runs the import again: files already imported come back as <i>Already in the library</i>, so nothing is duplicated. The task lives in the server, so reloading the window keeps it.</span></p>
-          <p class="meta" id="progress-done-label">When the import is finished</p>
-          <div class="stage-actions" id="progress-done-actions" role="group" aria-labelledby="progress-done-label">
-            <button class="btn" type="button" disabled title="The import is finished"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Resume</button>
-            <button class="btn" type="button" disabled title="The import is finished"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Cancel</button>
-          </div>
+          <p class="current-file" id="prog-file"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Reading</span><span class="trunc">fatigue/okonkwo2019-stiffness.pdf</span></p>
+          <p class="muted" id="prog-note">11 ready, 1 to confirm, 5 incomplete, 1 already in a library. You can leave this page: it goes on, and <b>For you</b> shows how far it is.</p>
+          <div class="lb-acts"><button class="btn" type="button" id="import-cancel">Stop</button><button class="btn btn-primary" type="button" id="import-resume" hidden>Go on</button><a class="btn" href="imports-inbox.html">See the documents so far</a></div>
         </section>
 
-        <section class="card stage" aria-labelledby="review-title">
-          <div class="stage-head"><span class="stage-num" aria-hidden="true">3</span><h2 id="review-title">Review</h2><span class="meta tnum">Showing 7 of 52 files</span></div>
-          <p class="summary"><b>52 files:</b> 31 identified, 9 from the PDF header, 4 need a decision, 5 kept as file only, 1 failed, 2 already in the library; 4 files were not PDFs.</p>
-          <div class="filters" role="group" aria-label="Filter by outcome">
-            <button class="chip" type="button" aria-pressed="true">All <b>52</b></button>
-            <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified <b>31</b></button>
-            <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>From PDF header <b>9</b></button>
-            <button class="chip chip-inconclusive" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Needs a decision <b>4</b></button>
-            <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Kept as file only <b>5</b></button>
-            <button class="chip chip-refuted" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed <b>1</b></button>
-            <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Already in the library <b>2</b></button>
-          </div>
-          <div class="tbl">
-            <table class="table is-two-line rev" aria-label="One row per file">
-              <colgroup><col><col style="width:160px"><col style="width:236px"></colgroup>
-              <thead>
-                <tr><th scope="col">File</th><th scope="col">Outcome</th><th scope="col">Action</th></tr>
-              </thead>
-              <tbody>
-                <tr data-outcome="identified">
-                  <td><span class="file"><span class="cell-title" title="fatigue/okonkwo2019-stiffness.pdf">fatigue/okonkwo2019-stiffness.pdf</span></span><span class="cell-meta" title="The DOI resolved, so the metadata comes from the publisher’s record.">The DOI resolved, so the metadata comes from the publisher’s record.</span></td>
-                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span></td>
-                  <td><a href="library.html">thesis:S-0212</a></td>
-                </tr>
-                <tr data-outcome="identified_from_header">
-                  <td><span class="file"><span class="cell-title" title="smith2019.pdf">smith2019.pdf</span></span><span class="cell-meta" title="The metadata comes from the PDF itself. A DOI was found but not resolved: online lookup is off.">The metadata comes from the PDF itself. A DOI was found but not resolved: online lookup is off.</span></td>
-                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>From PDF header</span></td>
-                  <td><div class="rev-acts"><a href="library.html">thesis:S-0214</a><button class="btn btn-sm" type="button">Check metadata</button></div></td>
-                </tr>
-                <tr data-outcome="ambiguous">
-                  <td><span class="file"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-expanded="true" aria-controls="detail-whitfield" aria-label="Candidates for whitfield-cohesive.pdf" id="toggle-whitfield"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><span class="cell-title" title="fatigue/whitfield-cohesive.pdf">fatigue/whitfield-cohesive.pdf</span></span><span class="cell-meta" title="Two records could match. Admission left a pending decision.">Two records could match. Admission left a pending decision.</span></td>
-                  <td><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Needs a decision</span></td>
-                  <td><span class="meta">2 candidates, below</span></td>
-                </tr>
-                <tr class="is-expand" id="detail-whitfield">
-                  <td class="detail-cell" colspan="3">
-                    <b>Candidates for <code>whitfield-cohesive.pdf</code></b>
-                    <ul class="cands" aria-label="Candidates">
-                      <li class="cand">
-                        <div><div class="cand-title">Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints</div><div class="cand-meta">Whitfield et al. · 2021 · Int. J. Fatigue · <code>10.1016/j.ijfatigue.2021.106123</code></div></div>
-                        <button class="btn btn-sm cand-pick" type="button">Use this candidate</button>
-                      </li>
-                      <li class="cand">
-                        <div><div class="cand-title">Cohesive-zone calibration for mixed-mode fatigue delamination in bonded composite joints</div><div class="cand-meta">Whitfield et al. · 2020 · Conference proceedings · <code>10.1016/j.prostr.2020.11.044</code></div></div>
-                        <button class="btn btn-sm cand-pick" type="button">Use this candidate</button>
-                      </li>
-                    </ul>
-                    <div class="detail-actions">
-                      <button class="btn btn-sm" type="button" id="keep-new-whitfield">Keep as a new source</button>
-                    </div>
-                    <div class="decision" id="decision-whitfield" role="status" aria-live="polite"></div>
-                  </td>
-                </tr>
-                <tr data-outcome="unidentified">
-                  <td><span class="file"><span class="cell-title" title="scans/scan-0042.pdf">scans/scan-0042.pdf</span></span><span class="cell-meta" title="No DOI or title could be read from the file. The source holds the file and its name.">No DOI or title could be read from the file. The source holds the file and its name.</span></td>
-                  <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Kept as file only</span></td>
-                  <td><div class="rev-acts"><div class="id-field"><label class="sr-only" for="ident-0042">DOI or title for scan-0042.pdf</label><input class="input" id="ident-0042" type="text" placeholder="DOI or title" aria-describedby="ident-0042-msg"><button class="btn btn-sm" type="button" id="ident-0042-go">Identify</button></div></div><p class="field-msg" id="ident-0042-msg" role="alert" hidden></p></td>
-                </tr>
-                <tr data-outcome="failed">
-                  <td><span class="file"><span class="cell-title" title="standards/astm-d5528.pdf">standards/astm-d5528.pdf</span></span><span class="cell-meta" title="Reason: the file is encrypted and could not be read."><b>Reason:</b> the file is encrypted and could not be read.</span></td>
-                  <td><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span></td>
-                  <td><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Retry</button></td>
-                </tr>
-                <tr data-outcome="skipped_known">
-                  <td><span class="file"><span class="cell-title" title="inbox/rainflow-haverkamp.pdf">inbox/rainflow-haverkamp.pdf</span></span><span class="cell-meta" title="Same content hash as an existing source. Nothing was added.">Same content hash as an existing source. Nothing was added.</span></td>
-                  <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Already in the library</span></td>
-                  <td><a href="library.html">thesis:S-0087</a></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <section class="lb-stage is-wide" id="stage-review" aria-label="Result" hidden>
+          <div class="lb-result"><p><b>49 documents</b> wait in Documents to review. Every file has a row here.</p><a class="btn btn-primary" href="imports-inbox.html">Go to Documents to review</a></div>
+          <div class="toolbar lb-flat" role="toolbar" aria-label="Files"><div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-show="">All <span class="tnum">52</span></button><button type="button" aria-pressed="false" data-show="ready">Ready <span class="tnum">31</span></button><button type="button" aria-pressed="false" data-show="confirm">To confirm <span class="tnum">4</span></button><button type="button" aria-pressed="false" data-show="incomplete">Incomplete <span class="tnum">14</span></button><button type="button" aria-pressed="false" data-show="failed">Not read <span class="tnum">1</span></button><button type="button" aria-pressed="false" data-show="known">Already in a library <span class="tnum">2</span></button></div></div>
+          <table class="table is-two-line rev" role="grid" aria-label="One row per file">
+            <colgroup><col><col style="width:180px"></colgroup>
+            <thead><tr><th scope="col">File</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+              <tr data-file="okonkwo" data-group="ready" aria-selected="false" tabindex="-1"><td><span class="cell-title" title="fatigue/okonkwo2019-stiffness.pdf">fatigue/okonkwo2019-stiffness.pdf</span><span class="cell-meta" title="Okonkwo et al. · 2019 · found by DOI">Okonkwo et al. · 2019 · found by DOI</span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</span></td></tr>
+              <tr data-file="smith" data-group="incomplete" aria-selected="false" tabindex="-1"><td><span class="cell-title" title="smith2019.pdf">smith2019.pdf</span><span class="cell-meta" title="Smith, J. · 2019 · its DOI is not in the sources">Smith, J. · 2019 · its DOI is not in the sources</span></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Incomplete</span></td></tr>
+              <tr data-file="whitfield" data-group="confirm" aria-selected="true" tabindex="0"><td><span class="cell-title" title="fatigue/whitfield-cohesive.pdf">fatigue/whitfield-cohesive.pdf</span><span class="cell-meta" title="2 works could be this file">2 works could be this file</span></td><td><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-help-circle"/></svg>To confirm</span></td></tr>
+              <tr data-file="scan" data-group="incomplete" aria-selected="false" tabindex="-1"><td><span class="cell-title" title="scans/scan-0042.pdf">scans/scan-0042.pdf</span><span class="cell-meta" title="No title or DOI could be read">No title or DOI could be read</span></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Incomplete</span></td></tr>
+              <tr data-file="astm" data-group="failed" aria-selected="false" tabindex="-1"><td><span class="cell-title" title="standards/astm-d5528.pdf">standards/astm-d5528.pdf</span><span class="cell-meta" title="The file is locked with a password">The file is locked with a password</span></td><td><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Not read</span></td></tr>
+              <tr data-file="haverkamp" data-group="known" aria-selected="false" tabindex="-1"><td><span class="cell-title" title="inbox/rainflow-haverkamp.pdf">inbox/rainflow-haverkamp.pdf</span><span class="cell-meta" title="The same file is in thesis">The same file is in thesis</span></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Already in a library</span></td></tr>
+            </tbody>
+          </table>
+          <p class="meta" id="rev-more"></p>
+          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Left out: not PDFs</span><span class="meta">4</span></summary><p class="muted">papers/readme.txt, papers/.DS_Store, papers/fatigue/data.xlsx, papers/scans/index.html</p></details>
         </section>
       </div>
     </main>
 
-    <aside class="dock" aria-label="Dock">
+    <aside class="dock lb-dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
-        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-reference" aria-controls="panel-reference"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Reference</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-reference" aria-controls="panel-reference"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Details</button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-reference" aria-labelledby="tab-reference">
-        <div class="dock-scroll ref-scroll" role="region" aria-label="Selected reference" tabindex="0">
-
-          <section class="ref-sec" aria-labelledby="ref-title">
-            <div class="ref-kind">
-              <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Journal article</span>
-              <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>From PDF header</span>
-            </div>
-            <h2 class="ref-title" id="ref-title">Fatigue behaviour of adhesively bonded scarf repairs</h2>
-            <dl class="ref-dl is-wide">
-              <dt>Reference</dt><dd><span class="id">thesis:S-0214</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy the qualified reference thesis:S-0214" title="Copy the qualified reference"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button></dd>
-              <dt>Library</dt><dd><span class="chip lib-chip" title="thesis · id thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis</span></dd>
-              <dt>DOI</dt><dd><span class="id">10.1016/j.ijadhadh.2019.03.004</span></dd>
-            </dl>
-            <p class="note-caption">The DOI was found in the PDF and not resolved, because online lookup was off.</p>
-          </section>
-
-          <section class="ref-sec" aria-labelledby="ft-label">
-            <div class="ref-block">
-              <div class="ref-block-head">
-                <h3 class="name" id="ft-label">Full text</h3>
-                <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>PDF attached</span>
-              </div>
-              <p class="origin">Imported from <code>papers/smith2019.pdf</code> · import I-0007 · 2026-10-25</p>
-              <div class="search-row"><span id="search-label">Searchable</span><span class="st st-sm is-on" aria-labelledby="search-label search-value"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span id="search-value">Full text</span></span></div>
-              <div class="ref-block-meta"><span>1.8 MB · 11 pages</span></div>
-            </div>
-          </section>
-        </div>
+        <p class="muted lb-pad" id="file-none">Select a file of the result to see it here.</p>
+        <div class="dock-scroll ref-scroll" id="file-body" role="region" aria-label="Selected file" tabindex="0" hidden></div>
       </div>
-
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
-        <div class="dock-head">
-          <h2>Import review</h2>
-          <span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Idle</span>
-        </div>
+        <div class="dock-head"><h2>Import</h2></div>
         <div class="dock-scroll" role="region" aria-label="Agent session" tabindex="0">
           <div class="msg msg-user">
-            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:42</span></div>
-            <div class="msg-body"><p>Which files from papers/ need a decision?</p></div>
+            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:42</span></div>
+            <div class="msg-body"><p>What do I do with the scans?</p></div>
           </div>
           <div class="msg msg-agent">
             <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:42</span></div>
-            <div class="msg-body"><p>4 of 52 files need a decision. I cannot pick a candidate for you yet, but I can list them with the reason each one is ambiguous.</p></div>
+            <div class="msg-body"><p>A scan has no text to read. Type its DOI or its title, and the rest is looked up. You can also keep it as it is.</p></div>
           </div>
         </div>
         <div class="composer">
+          <p class="lb-about meta" id="agent-about" hidden><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg><span class="trunc"></span></p>
           <div class="composer-box">
             <label class="sr-only" for="prompt">Message the agent</label>
             <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a file, claim or reference."></textarea>
@@ -309,121 +180,88 @@
     </aside>
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Library thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis · 214 records</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Importing papers/"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Importing papers/ · file 18 of 52</button>
-    </div>
-    <div>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div>
+    </div><div>
+    </div></footer>
 </div>
 
+<script src="menu.js"></script>
+<script src="library-ui.js"></script>
 <script>
-/* Mockup only: switch dock tabs and open or close the candidates of an ambiguous file. */
-(function () {
-  SharedUI.dockTabs();
-  document.querySelectorAll('.rev [aria-controls]').forEach(function (toggle) {
-    toggle.addEventListener('click', function () {
-      var open = toggle.getAttribute('aria-expanded') === 'true';
-      toggle.setAttribute('aria-expanded', open ? 'false' : 'true');
-      document.getElementById(toggle.getAttribute('aria-controls')).hidden = open;
-      toggle.querySelector('use').setAttribute('href', open ? '#i-chevron-right' : '#i-chevron-down');
-    });
-  });
-})();
-</script>
-<script>
-/* Mockup only: identify a "Kept as file only" row by typing its DOI or title, and decide an ambiguous file.
-   The answers follow the server: accepted, or a refusal in problems[] (not a valid DOI, nothing typed, already decided).
-   Reach the decided state of a candidate with ?decided=1. Sample people and times, labelled as such. */
-(function () {
-  function icon(name) { return '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
-  var input = document.getElementById('ident-0042'), go = document.getElementById('ident-0042-go');
-  var msg = document.getElementById('ident-0042-msg'), row = input.closest('tr'), typed = null;
-  function refuse(text) {
-    msg.innerHTML = icon('alert') + '<span>' + text + '</span>';
-    msg.hidden = false;
-    input.setAttribute('aria-invalid', 'true');
-  }
-  function accept(value, isDoi) {
-    typed = { value: value, isDoi: isDoi };
-    var chip = '<span class="chip typed-chip">' + icon('pencil') + 'Typed by you · not resolved</span>';
-    row.children[0].querySelector('.cell-meta').innerHTML = 'Typed by you: ' + (isDoi ? 'DOI <code>' + value + '</code>' : 'title “' + value + '”') + '. Nothing was looked up.';
-    row.children[0].insertAdjacentHTML('beforeend', '<div class="typed-line">' + chip + '</div>');
-    row.children[2].querySelector('.rev-acts').insertAdjacentHTML('beforeend', '<a href="library.html">thesis:S-0215</a>');
-    var toggle = '<button class="btn btn-ghost btn-icon btn-sm" type="button" aria-expanded="true" aria-controls="detail-0042" aria-label="Typed identification of scan-0042.pdf" id="toggle-0042">' + icon('chevron-down') + '</button>';
-    row.children[0].querySelector('.file').insertAdjacentHTML('afterbegin', toggle);
-    row.insertAdjacentHTML('afterend', '<tr class="is-expand" id="detail-0042"><td class="detail-cell" colspan="3"><b>Typed identification of <code>scan-0042.pdf</code></b>' +
-      '<dl class="typed-dl"><dt>' + (isDoi ? 'DOI' : 'Title') + '</dt><dd>' + (isDoi ? '<code>' + value + '</code>' : value) + '</dd><dt>Typed by</dt><dd>You · 2026-10-31 11:04</dd>' +
-      '<dt>Status</dt><dd>' + chip + '</dd></dl><p class="meta">What you typed is kept as written. It was not checked against any record, so the metadata of this source is only the file name.</p></td></tr>');
-    document.getElementById('toggle-0042').addEventListener('click', toggleDetail);
-  }
-  function toggleDetail(event) {
-    var t = event.currentTarget, open = t.getAttribute('aria-expanded') === 'true';
-    t.setAttribute('aria-expanded', open ? 'false' : 'true');
-    document.getElementById(t.getAttribute('aria-controls')).hidden = open;
-    t.querySelector('use').setAttribute('href', open ? '#i-chevron-right' : '#i-chevron-down');
-  }
-  function submit() {
-    var value = input.value.trim();
-    msg.hidden = true;
-    input.removeAttribute('aria-invalid');
-    if (typed) return refuse('Already decided: you typed this on 2026-10-31 11:04. It cannot be typed again.');
-    if (!value) return refuse('Nothing typed.');
-    var looksDoi = /^(doi:|https?:\/\/(dx\.)?doi\.org\/)?10\./i.test(value);
-    if (looksDoi && !/^(doi:|https?:\/\/(dx\.)?doi\.org\/)?10\.\d{4,9}\/\S+$/i.test(value)) return refuse('“' + value + '” is not a valid DOI; a DOI looks like 10.1234/abcd');
-    accept(looksDoi ? value.replace(/^(doi:|https?:\/\/(dx\.)?doi\.org\/)/i, '') : value, looksDoi);
-  }
-  go.addEventListener('click', submit);
-  input.addEventListener('keydown', function (event) { if (event.key === 'Enter') submit(); });
-
-  var decision = document.getElementById('decision-whitfield'), picks = document.querySelectorAll('.cand-pick'), row2 = document.querySelector('[data-outcome="ambiguous"]');
-  function notice(kind, name, text) { return '<div class="notice' + (kind ? ' is-' + kind : '') + '">' + icon(name) + '<span>' + text + '</span></div>'; }
-  var decided = null;
-  function decide(index, who, when) {
-    decided = { index: index };
-    var keep = index < 0;
-    var title = keep ? '' : picks[index].closest('.cand').querySelector('.cand-title').textContent;
-    decision.innerHTML = notice(null, 'check-circle', 'Decided by ' + who + ' · ' + when + ': ' + (keep ? 'kept as a new source.' : 'candidate ' + (index + 1) + ', “' + title + '”.'));
-    row2.children[1].innerHTML = '<span class="st st-sm is-on">' + icon('check-circle') + 'Identified</span>';
-    row2.children[2].innerHTML = keep ? '<a href="library.html">thesis:S-0216</a>' : '<span class="meta" title="' + when + '">Decided by ' + who + '</span>';
-  }
-  document.getElementById('keep-new-whitfield').addEventListener('click', function () {
-    if (decided) decision.innerHTML = notice('error', 'alert', 'Already decided by ' + decision.dataset.who + ' on ' + decision.dataset.when + '. The choice cannot be changed here.');
-    else { decision.dataset.who = 'you'; decision.dataset.when = '2026-10-31 11:04'; decide(-1, 'you', '2026-10-31 11:04'); }
-  });
-  picks.forEach(function (button, index) {
-    button.addEventListener('click', function () {
-      if (decided) decision.innerHTML = notice('error', 'alert', 'Already decided by ' + decision.dataset.who + ' on ' + decision.dataset.when + '. The choice cannot be changed here.');
-      else { decision.dataset.who = 'you'; decision.dataset.when = '2026-10-31 11:04'; decide(index, 'you', '2026-10-31 11:04'); }
-    });
-  });
-  if (new URLSearchParams(location.search).get('decided')) { decision.dataset.who = 'Ada Lovelace'; decision.dataset.when = '2026-10-30 16:20'; decide(0, 'Ada Lovelace', '2026-10-30 16:20'); }
-})();
-</script>
-<script>
-/* Literature mockup navigation: functional views, never open library instances. */
-(function () {
+/* Import a folder of PDFs (folder-import.html). Mockup only: sample files.
+   One stage at a time: #setup (the start), #setup-offline, #running, #cancelled, #review; #identify and #not-read select those files.
+   ?decided=1 shows a file somebody else already decided. */
+(() => {
   'use strict';
-  var nav = document.querySelector('.library-views');
-  if (!nav) return;
-  var links = SharedUI.rovingTabs(nav);
-  if (!document.getElementById('panel-libraries')) return;
-  function syncManager() {
-    links.forEach(function (link) {
-      var on = link.id === 'tab-libraries';
-      link.setAttribute('aria-selected', String(on));
-      link.tabIndex = on ? 0 : -1;
-      if (on) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    });
-  }
-  window.addEventListener('hashchange', syncManager);
-  syncManager();
-})();
+  const $ = id => document.getElementById(id), { icon, esc } = LibraryUI;
+  SharedUI.dockTabs(); SharedUI.rovingTabs(document.querySelector('.library-views'));
+  const rows = [...document.querySelectorAll('.rev tbody tr')], buttons = [...document.querySelectorAll('.seg [data-show]')];
+  const chip = document.querySelector('a[href="imports-inbox.html"] .chip');
+  const TOTAL = { '': 52, ready: 31, confirm: 4, incomplete: 14, failed: 1, known: 2 };
+  const CANDS = [['Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints', 'Whitfield et al. · 2021 · Int. J. Fatigue', '10.1016/j.ijfatigue.2021.106123'], ['Cohesive-zone calibration for mixed-mode fatigue delamination in bonded composite joints', 'Whitfield et al. · 2020 · Conference proceedings', '10.1016/j.prostr.2020.11.044']];
+  let selected, decided = new URLSearchParams(location.search).get('decided') ? { by: 'Ada Lovelace', what: 0 } : null, typed;
 
+  const states = { ready: ['is-on', 'check-circle', 'Ready'], failed: ['is-error', 'x-circle', 'Not read'] };
+  const setState = (row, name, why) => { const [cls, ico, word] = states[name]; row.dataset.group = name; row.cells[1].innerHTML = '<span class="st st-sm ' + cls + '">' + icon(ico) + word + '</span>'; if (why) row.querySelector('.cell-meta').textContent = why; };
+  function select(row) {
+    selected = row;
+    rows.forEach(other => { other.setAttribute('aria-selected', String(other === row)); other.tabIndex = other === row ? 0 : -1; });
+    $('file-none').hidden = !!row; $('file-body').hidden = !row;
+    if (!row) return;
+    const file = row.dataset.file, name = row.querySelector('.cell-title').title;
+    const head = '<section class="ref-sec"><div class="ref-kind"><span class="chip">' + icon('file-text') + 'PDF</span></div><h2 class="ref-title lb-wrap">' + esc(name.split('/').pop()) + '</h2><p class="ref-line lb-wrap">papers/' + esc(name) + '</p>';
+    const open = '<div class="ref-actions"><a class="btn" href="reader.html">' + icon('book-open') + 'Open PDF</a></div>';
+    const body = {
+      whitfield: () => decided ? '<div class="lb-state" id="decision-whitfield" role="status"><p>' + icon('check-circle') + '<span><b>Settled by ' + decided.by + '.</b> ' + (decided.what < 0 ? 'Kept as a new work.' : esc(CANDS[decided.what][0])) + '</span></p></div>' + open
+        : '<article class="proposal lb-app-proposal" aria-label="Which work is it?"><div class="proposal-head">' + icon('help-circle') + '<span class="label">Which work is it?</span></div><ul class="cands" aria-label="Works that could be this file">' + CANDS.map(([title, line, doi]) => '<li><b>' + title + '</b><p class="meta">' + line + '<br>' + doi + '</p><button class="btn btn-sm cand-pick" type="button">It is this one</button></li>').join('') + '</ul><button class="btn btn-sm btn-ghost" type="button" id="keep-new-whitfield">Neither: keep it as a new work</button></article>' + open,
+      scan: () => typed ? '<div class="lb-state"><p>' + icon('check-circle') + '<span><b>Found.</b> ' + esc(typed) + '</span></p></div>' + open
+        : '<label class="field-label lb-gap" for="ident-0042">DOI or title</label><div class="lb-find"><input class="input" id="ident-0042" aria-describedby="ident-0042-msg"><button class="btn" type="button" id="ident-0042-go">Find</button></div><p class="field-msg" id="ident-0042-msg" role="alert" hidden></p>' + open,
+      astm: () => '<div class="lb-state is-bad"><p>' + icon('lock') + '<span><b>Not read.</b> The file is locked with a password. Save a copy without it, then try again.</span></p><button class="btn btn-sm" type="button" id="file-retry">' + icon('refresh') + 'Try again</button></div>',
+      smith: () => '<p class="lb-gap">The title and the author come from the file. No source knows its DOI, 10.5555/misc.2019.501.</p>' + open,
+      haverkamp: () => '<p class="lb-gap">The same file belongs to <a href="library.html">Haverkamp et al., 2018</a>, in thesis. Nothing was added.</p>',
+      okonkwo: () => '<p class="lb-gap">Okonkwo et al., 2019. Its details come from Crossref.</p>' + open
+    }[file]();
+    $('file-body').innerHTML = head + body + '</section>';
+    document.querySelectorAll('.cand-pick').forEach((button, i) => { button.onclick = () => settle(i); });
+    if ($('keep-new-whitfield')) $('keep-new-whitfield').onclick = () => settle(-1);
+    if ($('ident-0042-go')) { $('ident-0042-go').onclick = identify; $('ident-0042').onkeydown = event => { if (event.key === 'Enter') identify(); }; }
+    if ($('file-retry')) $('file-retry').onclick = () => { row.querySelector('.cell-meta').textContent = 'Tried again just now: still locked with a password'; };
+  }
+  function settle(what) { decided = { by: 'you', what }; setState(selected, 'ready', 'Settled by you'); select(selected); }
+  function identify() {
+    const value = $('ident-0042').value.trim(), msg = $('ident-0042-msg');
+    const wrong = !value ? 'Type a DOI or a title.' : /^10\./.test(value) && !/^10\.\d{4,9}\/\S+$/.test(value) ? 'This is not a full DOI. A DOI looks like 10.1234/abcd.' : '';
+    msg.hidden = !wrong; msg.textContent = wrong; $('ident-0042').setAttribute('aria-invalid', String(!!wrong));
+    if (wrong) return $('ident-0042').focus();
+    typed = value; setState(selected, 'ready', 'You typed: ' + value); select(selected);
+  }
+  function filter(group) {
+    rows.forEach(row => { row.hidden = !!group && row.dataset.group !== group; });
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.show === group)));
+    const shown = rows.filter(row => !row.hidden);
+    $('rev-more').textContent = TOTAL[group] > shown.length ? 'Showing ' + shown.length + ' of ' + TOTAL[group] + ' files.' : '';
+    if (!shown.includes(selected)) select(shown[0]);
+  }
+  buttons.forEach(button => { button.onclick = () => filter(button.dataset.show); });
+  rows.forEach(row => { row.onclick = () => select(row); row.onkeydown = event => { const seen = rows.filter(other => !other.hidden), next = seen[seen.indexOf(row) + ({ ArrowDown: 1, ArrowUp: -1 }[event.key] || NaN)]; if (next) { event.preventDefault(); select(next); next.focus(); } }; });
+
+  function show() {
+    const hash = location.hash.slice(1), review = ['review', 'identify', 'not-read'].includes(hash) || (!hash && !!decided), progress = hash === 'running' || hash === 'cancelled';
+    $('stage-setup').hidden = review || progress; $('stage-progress').hidden = !progress; $('stage-review').hidden = !review;
+    $('setup-offline').hidden = hash !== 'setup-offline';
+    const stopped = hash === 'cancelled';
+    $('prog-title').textContent = stopped ? 'Stopped after file 18 of 52' : 'File 18 of 52';
+    $('prog-file').hidden = stopped; $('import-cancel').hidden = stopped; $('import-resume').hidden = !stopped;
+    if (stopped) $('prog-note').textContent = 'What was read stays. Going on starts at file 19, and nothing is added twice.';
+    chip.textContent = review ? 63 : progress ? 31 : 14;
+    if (review) { select(rows.find(row => row.dataset.file === { identify: 'scan', 'not-read': 'astm' }[hash]) || rows[2]); if (decided) setState(rows[2], 'ready', 'Settled by ' + decided.by); filter(''); } else select(null);
+  }
+  $('import-start').onclick = () => { location.hash = 'running'; };
+  $('import-cancel').onclick = () => { location.hash = 'cancelled'; };
+  $('import-resume').onclick = () => { location.hash = 'running'; };
+  window.addEventListener('hashchange', show);
+  show();
+})();
 </script>
 </body>
 </html>

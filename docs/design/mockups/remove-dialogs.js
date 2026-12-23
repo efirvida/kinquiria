@@ -22,7 +22,7 @@
   const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const READ_ONLY = 'Read-only library: nothing can be removed from it';
   const SAMPLE_DEPENDANTS = { claims: ['C-004', 'C-011'], evidenceLinks: ['EL-0001'], notes: 3 };
-  const REFUSAL = 'Not deleted. Claims or evidence rest on this reference: C-004, C-011 and EL-0001. Retract it in the ledger and settle them first, or exclude it instead.';
+  const REFUSAL = 'Not deleted. Claims C-004 and C-011 rest on this reference. Settle them first, or exclude it instead.';
 
   /* The pages that open the reference modal (Keywords, Taxonomy, Vocabulary map) do not draw every icon used here. */
   const ICONS = {

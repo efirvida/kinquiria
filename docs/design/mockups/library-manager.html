@@ -99,176 +99,48 @@
     <script src="library-sidepanel.js"></script>
 
     <main class="main literature-main" aria-label="Libraries">
-            <nav class="tabbar library-views" role="tablist" aria-label="Library views">
+      <nav class="tabbar library-views" role="tablist" aria-label="Library views">
         <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
         <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
-        <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="true" tabindex="0" aria-current="page" aria-controls="libraries"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
+        <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="true" tabindex="0" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
       </nav>
-
       <div class="mgr" role="tabpanel" id="libraries" aria-labelledby="tab-libraries" tabindex="0">
-
         <section class="mgr-sec" aria-labelledby="reg-title">
           <div class="mgr-head">
-            <h1 id="reg-title">Registered libraries</h1>
-            <button class="btn btn-primary btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New library…</button>
-            <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Add an existing folder…</button>
+            <h1 id="reg-title">Libraries of this project</h1>
+            <button class="btn btn-primary btn-sm" type="button" id="add-library"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add library</button>
           </div>
-          <div class="tbl">
-            <table class="table" aria-label="Registered libraries">
-              <colgroup><col style="width:104px"><col style="width:104px"><col><col style="width:62px"><col style="width:84px"><col style="width:132px"><col style="width:84px"></colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Id</th>
-                  <th scope="col">Location on disk</th>
-                  <th scope="col" class="r">Sources</th>
-                  <th scope="col">State</th>
-                  <th scope="col">In this path</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="cell-title">thesis</td><td class="cell-mono">thesis</td><td class="cell-mono" title="~/research/thesis-library">~/research/thesis-library</td><td class="r">214</td>
-                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</span></td>
-                  <td><span class="pos-cell">1 · first</span></td>
-                  <td><span class="cell-actions">
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Rename thesis…" title="Rename…"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Show thesis in the file manager" title="Show in file manager"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove thesis from the list" title="Remove from the list"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-                  </span></td>
-                </tr>
-                <tr>
-                  <td class="cell-title">lab-shared</td><td class="cell-mono">lab-shared</td><td class="cell-mono" title="/mnt/lab/shared-library">/mnt/lab/shared-library</td><td class="r">1,032</td>
-                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</span></td>
-                  <td><span class="pos-cell">2 · <svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>read-only</span></td>
-                  <td><span class="cell-actions">
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Rename lab-shared…" title="Rename…"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Show lab-shared in the file manager" title="Show in file manager"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove lab-shared from the list" title="Remove from the list"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-                  </span></td>
-                </tr>
-                <tr>
-                  <td class="cell-title">personal</td><td class="cell-mono">personal-notes</td><td class="cell-mono" title="~/notes/personal-library">~/notes/personal-library</td><td class="r"><span title="The folder is missing, so the sources cannot be counted">—</span></td>
-                  <td><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>Missing</span></td>
-                  <td><span class="pos-cell">3</span></td>
-                  <td><span class="cell-actions">
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Rename personal…" title="Rename…"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Show personal in the file manager" title="Show in file manager"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove personal from the list" title="Remove from the list"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-                  </span></td>
-                </tr>
-                <tr>
-                  <td class="cell-title">archive-2019</td><td class="cell-mono">archive-2019</td><td class="cell-mono" title="~/archive/2019-library">~/archive/2019-library</td><td class="r">87</td>
-                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</span></td>
-                  <td><span class="muted">not in this path</span></td>
-                  <td><span class="cell-actions">
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Rename archive-2019…" title="Rename…"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Show archive-2019 in the file manager" title="Show in file manager"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
-                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove archive-2019 from the list" title="Remove from the list"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-                  </span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="mgr-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span><b>Rename…</b> asks you to confirm, because it changes existing metadata. <b>Remove from the list</b> deletes no file. This table shows this project only: the registry does not record which other projects use a library.</span></p>
-        </section>
-
-        <section class="mgr-sec path-pane" aria-labelledby="path-title">
-          <div class="mgr-head">
-            <h2 id="path-title">This project reads, in order</h2>
-            <span class="chip" title="Access control is not built yet"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Sharing is recorded, not enforced</span>
-          </div>
-          <ol class="path-list" aria-labelledby="path-title">
-            <li class="path-row">
-              <span class="grip" aria-hidden="true" title="Drag to reorder"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></span>
-              <span class="pos" aria-hidden="true">1</span>
-              <span class="path-name"><b id="path-thesis">thesis</b><span class="meta">214 sources · read and write</span></span>
-              <span class="ro"><span id="ro-thesis-l">Read-only</span><button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="ro-thesis-l path-thesis"></button><span class="lock"><svg class="i" aria-hidden="true"><use href="#i-lock-open"/></svg>Off</span></span>
-              <span class="share"><label for="share-thesis">Share</label><select class="select" id="share-thesis"><option selected>never</option><option>group</option><option>user</option><option>public</option></select></span>
-              <span class="moves"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move thesis up" title="Move up" disabled><svg class="i" aria-hidden="true"><use href="#i-chevron-up"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move thesis down" title="Move down"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove thesis from this project" title="Remove from this project"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span>
-            </li>
-            <li class="path-row">
-              <span class="grip" aria-hidden="true" title="Drag to reorder"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></span>
-              <span class="pos" aria-hidden="true">2</span>
-              <span class="path-name"><b id="path-lab">lab-shared</b><span class="meta">1,032 sources · read only</span></span>
-              <span class="ro"><span id="ro-lab-l">Read-only</span><button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="ro-lab-l path-lab"></button><span class="lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>On</span></span>
-              <span class="share"><label for="share-lab">Share</label><select class="select" id="share-lab"><option>never</option><option selected>group</option><option>user</option><option>public</option></select></span>
-              <span class="moves"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move lab-shared up" title="Move up"><svg class="i" aria-hidden="true"><use href="#i-chevron-up"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move lab-shared down" title="Move down"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove lab-shared from this project" title="Remove from this project"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span>
-            </li>
-            <li class="path-row">
-              <span class="grip" aria-hidden="true" title="Drag to reorder"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></span>
-              <span class="pos" aria-hidden="true">3</span>
-              <span class="path-name"><b id="path-personal">personal</b><span class="meta">folder missing · cannot be read</span></span>
-              <span class="ro"><span id="ro-personal-l">Read-only</span><button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="ro-personal-l path-personal"></button><span class="lock"><svg class="i" aria-hidden="true"><use href="#i-lock-open"/></svg>Off</span></span>
-              <span class="share"><label for="share-personal">Share</label><select class="select" id="share-personal"><option selected>never</option><option>group</option><option>user</option><option>public</option></select></span>
-              <span class="moves"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move personal up" title="Move up"><svg class="i" aria-hidden="true"><use href="#i-chevron-up"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move personal down" title="Move down" disabled><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove personal from this project" title="Remove from this project"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span>
-            </li>
-          </ol>
-          <div class="add-path">
-            <button class="btn btn-sm" type="button" aria-expanded="true" aria-controls="add-list"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a library to the path</button>
-            <p class="meta" id="add-list">Not in this path: <b>archive-2019</b> · 87 sources</p>
-            <button class="btn btn-sm" type="button" aria-label="Add archive-2019 to the path">Add</button>
-          </div>
-          <p class="precedence">When the same work is in two libraries, the higher one is listed first; nothing is merged.</p>
-          <div class="path-foot">
-            <p class="mgr-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Saving writes this project’s <code>libraries.json</code>. It is your edit, so it asks for no confirmation.</span></p>
-            <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Save path</button>
-          </div>
+          <p class="muted">Read in this order. When a work is in two libraries, the higher one is used; nothing is merged.</p>
+          <ol class="path-list" id="lib-path" role="listbox" aria-label="Libraries, in order"></ol>
+          <div id="mgr-undo" role="status"></div>
+          <details class="ref-fold" id="not-here"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Not in this project</span><span class="meta" id="not-count">1</span></summary><ul class="path-list" id="lib-out" aria-label="Libraries not in this project"></ul></details>
         </section>
       </div>
-
     </main>
 
-    <aside class="dock" aria-label="Dock">
+    <aside class="dock lb-dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
-        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-reference" aria-controls="panel-reference"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Reference</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-reference" aria-controls="panel-reference"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Details</button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-reference" aria-labelledby="tab-reference">
-        <div class="dock-scroll ref-scroll" role="region" aria-label="Selected reference" tabindex="0">
-
-          <section class="ref-sec" aria-labelledby="ref-title">
-            <div class="ref-kind">
-              <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Journal article</span>
-              <span class="meta">Added 2025-03-14</span>
-            </div>
-            <h2 class="ref-title" id="ref-title">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</h2>
-            <dl class="ref-dl is-wide">
-              <dt>Reference</dt><dd><span class="id">thesis:S-0012</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy the qualified reference thesis:S-0012" title="Copy the qualified reference"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button></dd>
-              <dt>Library</dt><dd><span class="chip lib-chip" title="thesis · id thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis</span><span class="meta">first in this path</span></dd>
-              <dt>DOI</dt><dd><span class="id">10.1016/j.compstruct.2019.04.071</span></dd>
-            </dl>
-          </section>
-
-          <section class="ref-sec" aria-labelledby="ft-label">
-            <div class="ref-block">
-              <div class="ref-block-head">
-                <h3 class="name" id="ft-label">Full text</h3>
-                <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>PDF attached</span>
-              </div>
-              <div class="ref-block-meta"><span>2.4 MB · 14 pages</span></div>
-            </div>
-          </section>
-        </div>
+        <p class="muted lb-pad" id="lib-nothing" hidden>Select a library to see it here.</p>
+        <div class="dock-scroll ref-scroll" id="lib-details" role="region" aria-label="Selected library" tabindex="0"></div>
       </div>
-
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
-        <div class="dock-head">
-          <h2>Literature scan</h2>
-          <span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Working</span>
-        </div>
+        <div class="dock-head"><h2>Libraries</h2></div>
         <div class="dock-scroll" role="region" aria-label="Agent session" tabindex="0">
           <div class="msg msg-user">
-            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:42</span></div>
-            <div class="msg-body"><p>Which of these papers are also in lab-shared?</p></div>
+            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:42</span></div>
+            <div class="msg-body"><p>Which library should come first?</p></div>
           </div>
           <div class="msg msg-agent">
             <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:42</span></div>
-            <div class="msg-body"><p>3 groups share an identifier across thesis and lab-shared. I list them as separate records, because nothing is merged. The first is <code>thesis:S-0012</code> and <code>lab-shared:S-0431</code>.</p></div>
+            <div class="msg-body"><p>thesis is the only one you can write in, so new works go there. Keep it first, and leave Lab shared below it.</p></div>
           </div>
         </div>
         <div class="composer">
+          <p class="lb-about meta" id="agent-about" hidden><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg><span class="trunc"></span></p>
           <div class="composer-box">
             <label class="sr-only" for="prompt">Message the agent</label>
             <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a file, claim or reference."></textarea>
@@ -281,85 +153,147 @@
     </aside>
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Libraries in this project's path"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>3 libraries in this path</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="The folder of the library personal is missing"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>personal is missing</button>
-    </div>
-    <div>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div>
+    </div><div>
+    </div></footer>
 </div>
 
-<div class="scrim" id="af-scrim" hidden></div>
-<div class="dialog is-modal" id="add-folder" role="dialog" aria-modal="true" aria-labelledby="af-title" hidden>
-  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-  <div class="dialog-head">
-    <svg class="i i-lg" aria-hidden="true"><use href="#i-folder-open"/></svg>
-    <div>
-      <h2 class="dialog-title" id="af-title">Add an existing library</h2>
-      <p class="dialog-note">Choose the folder of a library you already have. It can be anywhere on this computer, and any project can read it.</p>
-    </div>
-  </div>
-  <div class="af-pick">
-    <button class="btn" type="button" id="af-choose"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Choose folder…</button>
-    <div class="af-chosen" id="af-chosen" role="status"><span class="meta">No folder chosen.</span></div>
-  </div>
-  <div class="dialog-actions">
-    <button class="btn" type="button" id="af-cancel">Cancel</button>
-    <button class="btn btn-primary" type="button" id="af-add" disabled>Add library</button>
-  </div>
-</div>
-
+<script src="menu.js"></script>
+<script src="library-ui.js"></script>
 <script>
-/* Mockup only: dock tabs and folder dialog. Functional navigation follows real links/hashes. */
-(function () {
-  SharedUI.dockTabs();
-  /* Add an existing folder…: the folder is chosen with the system chooser, never typed. #folder-ok and #folder-bad show the two outcomes. */
-  var dlg = document.getElementById('add-folder'), scrim = document.getElementById('af-scrim');
-  var chosen = document.getElementById('af-chosen'), addButton = document.getElementById('af-add');
-  function icon(name) { return '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
-  var folderDialog = SharedUI.modal({
-    root: dlg, layers: [dlg, scrim], initial: document.getElementById('af-choose'),
-    onClose: function () { chosen.innerHTML = '<span class="meta">No folder chosen.</span>'; addButton.disabled = true; }
-  });
-  function choose(ok) {
-    chosen.innerHTML = '<b class="mono">thesis-2019</b><span class="meta mono">/home/ada/Research/libraries/thesis-2019</span>' + (ok
-      ? '<span class="st st-sm is-on">' + icon('check-circle') + 'Library · 214 sources</span>'
-      : '<span class="st st-sm is-error">' + icon('alert') + 'This folder is not a library: an existing named library is required.</span>');
-    addButton.disabled = !ok;
-  }
-  document.querySelector('.mgr-head .btn:not(.btn-primary)').addEventListener('click', function () { folderDialog.open(); });
-  document.getElementById('af-choose').addEventListener('click', function () { choose(true); });
-  dlg.querySelector('.dialog-close').addEventListener('click', folderDialog.close);
-  document.getElementById('af-cancel').addEventListener('click', folderDialog.close);
-  addButton.addEventListener('click', folderDialog.close);
-  if (location.hash === '#folder-ok') { folderDialog.open(); choose(true); }
-  if (location.hash === '#folder-bad') { folderDialog.open(); choose(false); }
-  if (location.hash === '#folder') folderDialog.open();
-})();
-</script>
-<script>
-/* Literature mockup navigation: functional views, never open library instances. */
-(function () {
+/* The libraries of this project (library-manager.html). Mockup only: sample libraries. A change is kept at once and can be undone.
+   States: #libraries (the list), #missing (a library whose folder is gone), #add-folder and #folder-bad (choose an existing folder),
+   #new-library, #rename, #sharing, #remove (what stays), #one (the only library of a new project). */
+(() => {
   'use strict';
-  var nav = document.querySelector('.library-views');
-  if (!nav) return;
-  var links = SharedUI.rovingTabs(nav);
-  if (!document.getElementById('libraries')) return;
-  function syncManager() {
-    links.forEach(function (link) {
-      var on = link.id === 'tab-libraries';
-      link.setAttribute('aria-selected', String(on));
-      link.tabIndex = on ? 0 : -1;
-      if (on) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    });
-  }
-  syncManager();
-})();
+  const $ = id => document.getElementById(id), { icon, esc, menu, contextMenu, dialog } = LibraryUI;
+  SharedUI.dockTabs(); SharedUI.rovingTabs(document.querySelector('.library-views'));
+  const SHARE = { never: 'Only me', group: 'My group', user: 'Named people', public: 'Everyone' };
+  let libs = [
+    { id: 'thesis', name: 'thesis', folder: '~/research/thesis-library', count: 214, share: 'never', here: true, first: 'Added 2025-03-14' },
+    { id: 'lab', name: 'Lab shared', folder: '/mnt/lab/shared-library', count: 1082, ro: true, share: 'group', here: true },
+    { id: 'personal', name: 'personal', folder: '~/notes/personal-library', missing: true, share: 'never', here: true },
+    { id: 'archive-2019', name: 'archive-2019', folder: '~/archive/2019-library', count: 87, share: 'never', here: false }
+  ];
+  let selected = 'thesis';
+  const get = id => libs.find(lib => lib.id === id), here = () => libs.filter(lib => lib.here);
+  const howMany = lib => lib.missing ? 'Folder not found' : lib.count.toLocaleString('en-US') + ' references';
 
+  const row = (lib, i) => '<li class="path-row" role="option" data-id="' + lib.id + '" draggable="true" aria-selected="' + (lib.id === selected) + '" tabindex="' + (lib.id === selected ? 0 : -1) + '">' +
+    '<span class="grip" title="Drag to change the order">' + icon('grip') + '</span><span class="pos">' + (i + 1) + '</span>' +
+    '<span class="path-name"><b>' + esc(lib.name) + '</b><span class="meta" title="' + esc(lib.folder) + '">' + esc(lib.folder) + '</span></span>' +
+    '<span class="meta tnum">' + (lib.missing ? '<span class="st st-sm is-error">' + icon('link-off') + 'Folder not found</span>' : howMany(lib)) + '</span>' +
+    '<span class="meta lb-ro">' + (lib.ro ? icon('lock') + 'Read-only' : '') + '</span></li>';
+  function draw() {
+    $('lib-path').innerHTML = here().map(row).join('');
+    const out = libs.filter(lib => !lib.here);
+    $('not-count').textContent = out.length;
+    $('not-here').hidden = !out.length;
+    $('lib-out').innerHTML = out.map(lib => '<li class="path-row lb-out" data-id="' + lib.id + '"><span class="path-name"><b>' + esc(lib.name) + '</b><span class="meta">' + esc(lib.folder) + ' · ' + howMany(lib) + '</span></span><button class="btn btn-sm" type="button" data-add aria-label="Add ' + esc(lib.name) + ' to this project">Add</button><button class="btn btn-sm btn-ghost btn-icon" type="button" data-forget aria-label="Take ' + esc(lib.name) + ' off this list" title="Take off this list. The folder stays.">' + icon('x') + '</button></li>').join('');
+    details();
+  }
+  function change(text, act) {
+    const before = JSON.stringify(libs), was = selected;
+    act(); draw();
+    $('mgr-undo').innerHTML = '<div class="rm-notice">' + icon('check-circle') + '<div class="rm-notice-text"><p>' + text + '</p></div><button class="btn btn-sm" type="button">Undo</button></div>';
+    $('mgr-undo').querySelector('button').onclick = () => { libs = JSON.parse(before); selected = was; $('mgr-undo').innerHTML = ''; draw(); };
+  }
+  function move(id, by) {
+    const list = here(), i = list.findIndex(lib => lib.id === id), other = list[i + by];
+    if (!other) return;
+    change(esc(get(id).name) + ' is now number ' + (i + by + 1) + '.', () => { const a = libs.indexOf(get(id)), b = libs.indexOf(other); [libs[a], libs[b]] = [libs[b], libs[a]]; });
+    focusRow();
+  }
+  const focusRow = () => $('lib-path').querySelector('[aria-selected="true"]')?.focus();
+  const rowsOf = () => {
+    const lib = get(selected), i = here().indexOf(lib);
+    return [
+      ...(i > 0 ? [{ label: 'Move up', icon: 'chevron-up', key: 'Alt ↑', act: () => move(lib.id, -1) }] : []),
+      ...(i < here().length - 1 ? [{ label: 'Move down', icon: 'chevron-down', key: 'Alt ↓', act: () => move(lib.id, 1) }] : []),
+      ...(lib.missing ? [{ label: 'Find the folder…', icon: 'folder-open', act: () => addFolder('locate') }] : [
+        { label: 'Rename…', icon: 'pencil', key: 'F2', act: rename },
+        { label: 'Show in file manager', icon: 'folder-open' },
+        { label: 'Share…', icon: 'share', act: sharing }]),
+      { sep: true },
+      { label: 'Remove from this project…', icon: 'x', key: 'Del', act: remove }
+    ];
+  };
+  function details() {
+    const lib = get(selected);
+    $('lib-nothing').hidden = !!lib; $('lib-details').hidden = !lib;
+    if (!lib) return;
+    $('lib-details').innerHTML = '<section class="ref-sec"><div class="ref-kind"><span class="chip">' + icon('library') + 'Library</span><span class="grow"></span><button class="btn btn-ghost btn-icon btn-sm" type="button" id="lib-row-more" aria-label="More for this library" title="More">' + icon('more') + '</button></div><h2 class="ref-title">' + esc(lib.name) + '</h2><p class="ref-line">' + howMany(lib) + '</p>' +
+      (lib.missing ? '<div class="lb-state is-bad"><p>' + icon('link-off') + '<span><b>Its folder is not there.</b> It may be on a disk that is not connected. Its references cannot be read until it is found.</span></p></div><div class="ref-actions"><button class="btn btn-primary" type="button" id="lib-locate">' + icon('folder-open') + 'Find the folder…</button></div>' : '<div class="ref-actions"><a class="btn" href="library.html?library=' + (lib.id === 'lab' ? 'group-shared' : lib.id) + '">' + icon('book-open') + 'Open its references</a></div>') + '</section>' +
+      '<section class="ref-sec" aria-label="Settings of this library"><div class="lb-set"><span id="ro-l">Read-only in this project</span><button class="switch" type="button" role="switch" id="lib-ro" aria-checked="' + !!lib.ro + '" aria-labelledby="ro-l"></button></div>' +
+      (lib.ro ? '<p class="meta">Nothing here adds, edits or removes its references.</p>' : '') +
+      '<dl class="ref-dl"><dt>Folder</dt><dd class="lb-wrap">' + esc(lib.folder) + '</dd><dt>Shared with</dt><dd>' + SHARE[lib.share] + '</dd></dl></section>';
+    menu($('lib-row-more'), 'This library', rowsOf);
+    $('lib-ro').onclick = () => change(esc(lib.name) + (lib.ro ? ' can be changed from this project.' : ' is read-only in this project.'), () => { get(lib.id).ro = !lib.ro; });
+    if ($('lib-locate')) $('lib-locate').onclick = () => addFolder('locate');
+  }
+  const pick = id => { selected = id; draw(); focusRow(); };
+  $('lib-path').addEventListener('click', event => { const li = event.target.closest('[data-id]'); if (li) pick(li.dataset.id); });
+  $('lib-path').addEventListener('contextmenu', event => { const li = event.target.closest('[data-id]'); if (!li) return; pick(li.dataset.id); contextMenu(event, 'This library', rowsOf, $('lib-path').querySelector('[aria-selected="true"]')); });
+  $('lib-path').addEventListener('keydown', event => {
+    const list = here(), i = list.indexOf(get(selected)), by = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (by) { event.preventDefault(); if (event.altKey) move(selected, by); else if (list[i + by]) pick(list[i + by].id); }
+    else if (event.key === 'F2') rename(); else if (event.key === 'Delete') remove();
+  });
+  let dragged;
+  $('lib-path').addEventListener('dragstart', event => { dragged = event.target.closest('[data-id]').dataset.id; });
+  $('lib-path').addEventListener('dragover', event => event.preventDefault());
+  $('lib-path').addEventListener('drop', event => {
+    const target = event.target.closest('[data-id]');
+    if (!target || target.dataset.id === dragged) return;
+    change(esc(get(dragged).name) + ' was moved.', () => { const lib = get(dragged), to = libs.indexOf(get(target.dataset.id)); libs.splice(libs.indexOf(lib), 1); libs.splice(to, 0, lib); selected = dragged; });
+  });
+  $('lib-out').addEventListener('click', event => {
+    const id = event.target.closest('[data-id]')?.dataset.id;
+    if (event.target.closest('[data-add]')) change(esc(get(id).name) + ' is in this project.', () => { get(id).here = true; selected = id; });
+    if (event.target.closest('[data-forget]')) change(esc(get(id).name) + ' is off the list. Its folder was not touched.', () => { libs = libs.filter(lib => lib.id !== id); });
+  });
+
+  /* ---------- dialogs ---------- */
+  const from = () => $('lib-row-more') || $('add-library');
+  function rename() {
+    const lib = get(selected);
+    dialog('rename', { title: 'Rename library', icon: 'pencil', note: 'Everyone who uses this library sees the new name. The folder keeps its name.', body: '<label class="field-label" for="new-name">Name</label><input class="input lb-full" id="new-name" value="' + esc(lib.name) + '">', actions: [{ label: 'Cancel' }, { label: 'Rename', primary: true, act: d => { const name = d.querySelector('#new-name').value.trim(); if (!name) return false; change('Renamed to ' + esc(name) + '.', () => { get(lib.id).name = name; }); } }] }).openFrom(from());
+  }
+  function sharing() {
+    const lib = get(selected);
+    dialog('share', { title: 'Share ' + esc(lib.name), icon: 'share', note: 'This says who it is meant for. It does not lock the folder: whoever can open the folder can read it.',
+      body: '<div class="choices" role="radiogroup" aria-label="Shared with">' + Object.entries(SHARE).map(([value, label]) => '<label class="choice"><input type="radio" name="share" value="' + value + '"' + (value === lib.share ? ' checked' : '') + '><span>' + label + '</span></label>').join('') + '</div>',
+      actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, act: d => { const to = d.querySelector('input:checked').value; change('Shared with: ' + SHARE[to].toLowerCase() + '.', () => { get(lib.id).share = to; }); } }] }).openFrom(from());
+  }
+  function remove() {
+    const lib = get(selected);
+    dialog('remove-lib', { title: 'Remove ' + esc(lib.name) + ' from this project?', icon: 'x', note: 'The library and its folder stay as they are. Other projects keep using it.',
+      body: lib.missing ? '' : '<p class="lb-warn">' + icon('alert') + (lib.id === 'thesis' ? '31 claims and 1 manuscript of this project cite its references. They stay, but their sources cannot be opened until you add it again.' : '4 claims of this project cite its references. They stay, but their sources cannot be opened until you add it again.') + '</p>',
+      actions: [{ label: 'Cancel' }, { label: 'Remove', danger: true, act: () => change(esc(lib.name) + ' was removed from this project.', () => { get(lib.id).here = false; selected = here()[0]?.id; }) }] }).openFrom(from());
+  }
+  function newLibrary() {
+    dialog('new-library', { title: 'New library', icon: 'plus', body: '<div class="lb-field"><label for="nl-name">Name</label><input class="input" id="nl-name" placeholder="For example: thesis"></div><div class="lb-field"><span>Folder</span><span class="lb-folder"><span class="trunc" title="~/research">~/research</span><button class="btn btn-sm" type="button">Change…</button></span></div>',
+      actions: [{ label: 'Cancel' }, { label: 'Create', primary: true, act: d => { const name = d.querySelector('#nl-name').value.trim(); if (!name) { d.querySelector('#nl-name').focus(); return false; } change(esc(name) + ' was created and added last.', () => { libs.push({ id: name, name, folder: '~/research/' + name, count: 0, share: 'never', here: true }); selected = name; }); } }] }).openFrom($('add-library'));
+  }
+  function addFolder(state = 'ok') {
+    const bad = state === 'bad', locate = state === 'locate';
+    dialog('add-folder', { title: locate ? 'Find the folder of personal' : 'Add an existing library', icon: 'folder-open', note: 'Choose the folder that holds the library.',
+      body: '<div class="lb-folder"><span class="trunc" id="folder" title="' + (bad ? '~/papers' : '~/group/composites-library') + '">' + (bad ? '~/papers' : locate ? '/media/backup/personal-library' : '~/group/composites-library') + '</span><button class="btn btn-sm" type="button">Choose folder…</button></div>' +
+        (bad ? '<p class="lb-warn" id="folder-bad" role="alert">' + icon('alert') + '<span>This folder has PDFs but no library. To bring them in, <a href="folder-import.html">import the folder</a>.</span></p>' : '<p class="st is-on" id="folder-ok" role="status">' + icon('check-circle') + (locate ? 'This is personal, with 61 references.' : 'Composites group, 342 references.') + '</p>'),
+      actions: [{ label: 'Cancel' }, ...(bad ? [] : [{ label: locate ? 'Use this folder' : 'Add', primary: true, act: () => change(locate ? 'personal was found.' : 'Composites group was added last.', () => { if (locate) Object.assign(get('personal'), { missing: false, count: 61, folder: '/media/backup/personal-library' }); else { libs.push({ id: 'composites', name: 'Composites group', folder: '~/group/composites-library', count: 342, share: 'group', here: true }); selected = 'composites'; } }) }])] }).openFrom($('add-library'));
+  }
+  menu($('add-library'), 'Add library', [{ label: 'New library…', icon: 'plus', act: newLibrary }, { label: 'Add an existing folder…', icon: 'folder-open', act: () => addFolder() }]);
+
+  function show() {
+    const hash = location.hash.slice(1);
+    selected = hash === 'missing' ? 'personal' : hash === 'remove' ? 'lab' : selected;
+    if (hash === 'one') { libs = [libs[0]]; selected = 'thesis'; }
+    draw();
+    ({ 'add-folder': () => addFolder(), 'folder-bad': () => addFolder('bad'), 'new-library': newLibrary, rename, sharing, remove }[hash] || (() => {}))();
+  }
+  show();
+  window.addEventListener('hashchange', show);
+})();
 </script>
 </body>
 </html>

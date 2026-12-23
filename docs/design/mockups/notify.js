@@ -28,10 +28,11 @@
     { id: 'ask', label: 'The agent is waiting', count: 1, live: 'polite', items: [
       { origin: 'agent', icon: 'i-sparkle', title: 'May the agent download from data.mendeley.com?', time: '4 min', meta: 'Fatigue limit, GFRP laminate', answers: ['Allow', 'Deny'], href: 'agent.html#permission' }
     ] },
-    { id: 'decide', label: 'For you to decide', count: 3, live: 'polite', items: [
+    { id: 'decide', label: 'For you to decide', count: 4, live: 'polite', items: [
       { origin: 'agent', icon: 'i-sparkle', title: '2 suggestions in results.tex', time: '14 min', href: 'files-manuscript-review.html' },
       { origin: 'app', icon: 'i-library', title: '14 documents to review', time: '1 h', href: 'imports-inbox.html' },
-      { origin: 'agent', icon: 'i-tag', title: '16 keywords to review', time: 'yesterday', href: 'keyword-review.html' }
+      { origin: 'agent', icon: 'i-tag', title: '16 keywords to review', time: 'yesterday', href: 'keyword-review.html' },
+      { origin: 'app', icon: 'i-alert', title: 'A reference may be retracted', time: '3 d', meta: 'Haverkamp 2018: 2 claims rest on it', href: 'library.html#retraction' }
     ] },
     { id: 'run', label: 'Working', count: 2, live: 'off', items: [
       { origin: 'agent', icon: 'i-sparkle', title: 'Literature search', time: '0:41', progress: { agent: true, label: 'Literature search, length unknown' }, cancel: 'literature search' },
@@ -39,7 +40,7 @@
     ] },
     { id: 'earlier', label: 'Earlier', live: 'polite', items: [
       { origin: 'app', icon: 'i-alert', failed: true, title: 'Environment fatigue-gpu was not installed', time: 'just now', meta: 'The sandbox blocked the network', href: 'environments.html' },
-      { origin: 'app', icon: 'i-download', read: true, title: '11 of 14 PDFs downloaded', time: '9:41', meta: '3 are not available', href: 'library.html' },
+      { origin: 'app', icon: 'i-download', read: true, title: '11 of 14 PDFs downloaded', time: '9:41', meta: '3 are not available', href: 'library.html#complete-done' },
       { origin: 'agent', icon: 'i-sparkle', read: true, title: 'Independent review of C-011 finished', time: '8:47', meta: '6 checks to record', href: 'agent-review.html' }
     ] }
   ];
@@ -75,12 +76,12 @@
 
   var CENTER = '<div class="nc-head"><h2 id="nc-title">For you</h2>' +
     '<a class="btn btn-ghost btn-icon btn-sm" href="settings-notifications.html" aria-label="Notification settings" title="Notification settings">' + icon('i-settings') + '</a></div>' +
-    '<p class="sr-only" role="status" id="nc-live">4 things wait for you. 2 are running.</p>' +
+    '<p class="sr-only" role="status" id="nc-live">5 things wait for you. 2 are running.</p>' +
     '<div class="nc-body" tabindex="0" role="group" aria-label="What waits, what runs and what happened">' + GROUPS.map(groupHtml).join('') + '</div>';
 
   var BELL = '<div class="bell">' +
-    '<button class="btn btn-ghost btn-icon" id="bell-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="nc" aria-label="For you: 4 waiting" title="For you: 4 waiting">' + icon('i-bell') + '</button>' +
-    '<span class="bell-badge" aria-hidden="true">4</span></div>';
+    '<button class="btn btn-ghost btn-icon" id="bell-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="nc" aria-label="For you: 5 waiting" title="For you: 5 waiting">' + icon('i-bell') + '</button>' +
+    '<span class="bell-badge" aria-hidden="true">5</span></div>';
 
   var RING = '<svg class="ring" viewBox="0 0 16 16" aria-hidden="true"><circle class="trk" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg>';
 

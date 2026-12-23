@@ -13,10 +13,6 @@
 <link rel="stylesheet" href="vocabulary.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
-<script src="keyword-picker.js"></script>
-<script src="term-editor.js"></script>
-<script src="theme-editor.js"></script>
-<script src="vocabulary-fixture.js"></script>
 <script src="palette.js" defer></script>
 </head>
 <body>
@@ -137,394 +133,186 @@
     <script src="library-sidepanel.js"></script>
 
     <main class="main" aria-label="Review queue">
-      <div class="tabbar" role="tablist" aria-label="Open views">
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>Review queue · thesis <span class="tab-close" role="img" aria-label="Close Review queue · thesis"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
-      </div>
-
-      <div class="subbar" role="group" aria-label="Queue summary">
-        <span class="note"><b class="tnum">16 pending</b><span class="sep" aria-hidden="true">·</span><span class="tnum"><b>3</b> unstable</span><span class="sep" aria-hidden="true">·</span><span class="tnum"><b>2</b> cannot tell</span><span class="sep" aria-hidden="true">·</span><span class="tnum"><b>1</b> blocked by rule</span></span>
+      <h1 class="sr-only">Review queue</h1>
+      <div class="toolbar vt-toolbar" role="toolbar" aria-label="Queue filters">
+        <div class="menu-anchor"><button class="btn btn-sm" type="button" id="rq-filter" aria-haspopup="menu" aria-expanded="false" aria-controls="rq-filter-menu"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span>Filters</span></button>
+          <div class="menu vt-menu-start" id="rq-filter-menu" role="menu" aria-label="Filters" hidden>
+            <p class="menu-note">Show only</p>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="same"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Words that mean the same</button>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="keyword"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>New keywords</button>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="theme"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>New themes</button>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="import"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>From an imported vocabulary</button>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="person"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>People</button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="unsure"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>The agent was not sure</button>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="blocked"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Cannot be accepted</button>
+          </div></div>
         <span class="grow"></span>
-        <span class="note"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Only a person accepts, rejects or splits.</span>
+        <span class="meta tnum" id="rq-count" role="status"></span>
+        <div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="rq-more" aria-haspopup="menu" aria-expanded="false" aria-controls="rq-more-menu" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+          <div class="menu" id="rq-more-menu" role="menu" aria-label="More" hidden>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" id="rq-decided"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Show decided ones</button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitem" id="rq-suggest"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Suggest missing keywords…</button>
+            <button class="menu-item" type="button" role="menuitem" id="rq-import"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Import a vocabulary…</button>
+          </div></div>
       </div>
-      <div class="toolbar is-chips" role="toolbar" aria-label="Queue filters">
-        <button class="chip chip-selected" type="button" aria-pressed="true">All <span class="num">16</span></button>
-        <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>Same concept <span class="num">10</span></button>
-        <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Inferred keywords <span class="num">2</span></button>
-        <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Vocabulary imports <span class="num">2</span></button>
-        <button class="chip" type="button" aria-pressed="false" id="tp-chip"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg>Proposed themes <span class="num">2</span></button>
-        <span class="vsep" aria-hidden="true"></span>
-        <button class="chip" type="button" aria-pressed="false" title="Flipped when the label order was swapped"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Unstable <span class="num">3</span></button>
-        <button class="chip" type="button" aria-pressed="false" title="The model abstained"><svg class="i" aria-hidden="true"><use href="#i-help-circle"/></svg>Cannot tell <span class="num">2</span></button>
-      </div>
-
-      <div class="rq-list">
-        <div class="rq-group-head"><h2>Same concept (pairs)</h2><span class="count">10</span><span class="meta">Showing 7 of 10</span></div>
-        <article class="rq is-agent-item" aria-labelledby="rq-1">
-          <div class="rq-main">
-            <h3 class="rq-title" id="rq-1"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span class="lb">spectrum loading</span><span class="rq-eq" aria-label="same concept as">≡</span><span class="lb">variable amplitude loading</span></h3>
-            <p class="rq-meta"><span class="tag tag-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>agent · Sonnet 5.5</span><span>11 and 14 sources, 4 in both</span><span>read with abstracts</span></p>
-            <p class="rq-why">Agent: both labels describe a load history whose amplitude varies; 4 sources use them interchangeably in the abstract.</p>
-          </div>
-          <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" title="Accept: records the binding with your name and the date"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button><button class="btn btn-sm" type="button" title="Split: keep the labels apart and record why"><svg class="i" aria-hidden="true"><use href="#i-split"/></svg>Split</button></div>
-        </article>
-        <article class="rq " aria-labelledby="rq-2">
-          <div class="rq-main">
-            <h3 class="rq-title" id="rq-2"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span class="lb">Wöhler curve</span><span class="rq-eq" aria-label="same concept as">≡</span><span class="lb">S–N curve</span></h3>
-            <p class="rq-meta"><span class="tag">controlled vocabulary · OpenAlex</span><span>6 and 19 sources, 3 in both</span><span>listed as aliases of one topic · no model involved</span></p>
-          </div>
-          <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" title="Accept: records the binding with your name and the date"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button><button class="btn btn-sm" type="button" title="Split: keep the labels apart and record why"><svg class="i" aria-hidden="true"><use href="#i-split"/></svg>Split</button></div>
-        </article>
-        <article class="rq " aria-labelledby="rq-3">
-          <div class="rq-main">
-            <h3 class="rq-title" id="rq-3"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span class="lb">glass fibre</span><span class="rq-eq" aria-label="same concept as">≡</span><span class="lb">glass fiber</span></h3>
-            <p class="rq-meta"><span class="tag">TF-IDF candidate</span><span>similarity 0.91</span><span>12 and 4 sources, none in both</span><span>spelling variant</span></p>
-          </div>
-          <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" title="Accept: records the binding with your name and the date"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button><button class="btn btn-sm" type="button" title="Split: keep the labels apart and record why"><svg class="i" aria-hidden="true"><use href="#i-split"/></svg>Split</button></div>
-        </article>
-        <article class="rq is-agent-item" aria-labelledby="rq-4">
-          <div class="rq-main">
-            <h3 class="rq-title" id="rq-4"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span class="lb">rainflow counting</span><span class="rq-eq" aria-label="same concept as">≡</span><span class="lb">rainflow cycle counting</span></h3>
-            <p class="rq-meta"><span class="tag tag-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>decision model · selection</span><span>12 and 3 sources, 2 in both</span><span>packet: with abstract</span></p>
-            <p class="rq-meta"><svg class="i i-sm" aria-hidden="true"><use href="#i-shuffle"/></svg><span>Outcome <code>same_concept</code></span><span>stable across 2 orders</span></p>
-          </div>
-          <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" title="Accept: records the binding with your name and the date"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button><button class="btn btn-sm" type="button" title="Split: keep the labels apart and record why"><svg class="i" aria-hidden="true"><use href="#i-split"/></svg>Split</button></div>
-        </article>
-        <article class="rq is-agent-item is-selected" aria-current="true" aria-labelledby="rq-5">
-          <div class="rq-main">
-            <h3 class="rq-title" id="rq-5"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span class="lb">debonding</span><span class="rq-eq" aria-label="same concept as">≡</span><span class="lb">delamination</span></h3>
-            <p class="rq-meta"><span class="tag tag-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>decision model · selection</span><span>5 and 22 sources, 1 in both</span><span>packet: titles only</span></p>
-            <p class="rq-note is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><b>Unstable:</b> flipped when the label order was swapped (<code>same_concept</code> → <code>different</code>). Treat as inconclusive: a person decides.</span></p>
-          </div>
-          <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" title="Accept: records the binding with your name and the date"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button><button class="btn btn-sm" type="button" title="Split: keep the labels apart and record why"><svg class="i" aria-hidden="true"><use href="#i-split"/></svg>Split</button></div>
-        </article>
-        <article class="rq is-agent-item" aria-labelledby="rq-6">
-          <div class="rq-main">
-            <h3 class="rq-title" id="rq-6"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span class="lb">bond line</span><span class="rq-eq" aria-label="same concept as">≡</span><span class="lb">adhesive layer</span></h3>
-            <p class="rq-meta"><span class="tag tag-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>decision model · selection</span><span>7 and 3 sources, none in both</span><span>packet: titles only</span></p>
-            <p class="rq-note "><svg class="i" aria-hidden="true"><use href="#i-help-circle"/></svg><span><b>Model could not tell: needs a person.</b> “Cannot tell” is a valid outcome, not an error. Nothing is proposed.</span></p>
-          </div>
-          <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" title="Accept: records the binding with your name and the date"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button><button class="btn btn-sm" type="button" title="Split: keep the labels apart and record why"><svg class="i" aria-hidden="true"><use href="#i-split"/></svg>Split</button></div>
-        </article>
-        <article class="rq is-blocked" aria-labelledby="rq-7">
-          <div class="rq-main">
-            <h3 class="rq-title" id="rq-7"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span class="lb">FEM</span><span class="rq-eq" aria-label="same concept as">≡</span><span class="lb">finite elements</span></h3>
-            <p class="rq-meta"><span class="tag">TF-IDF candidate</span><span>similarity 0.78</span><span>17 and 6 sources, 5 in both</span></p>
-            <p class="rq-note is-blocked"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Blocked by rule:</b> label ‘FEM’ is already bound to concept <a class="wikilink-text" href="#">finite element method</a>. A label belongs to at most one concept.</span></p>
-          </div>
-          <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" disabled title="Blocked by a rule; it cannot be accepted"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button><button class="btn btn-sm" type="button" disabled title="Nothing to split"><svg class="i" aria-hidden="true"><use href="#i-split"/></svg>Split</button></div>
-        </article>
-        <div class="rq-more"><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg>Show 3 more</button><span class="tnum">2 unstable · 1 cannot tell, all from the decision model</span></div>
-
-        <div class="rq-group-head"><h2>Inferred keywords</h2><span class="count">2</span><span class="meta">Phrase checked against the source text: addressed · not_stated · other</span></div>
-        <article class="rq " aria-labelledby="rq-8">
-          <div class="rq-main">
-            <h3 class="rq-title" id="rq-8"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Add <span class="lb">stiffness degradation</span> to Okonkwo 2019</h3>
-            <p class="rq-meta"><span class="tag">TF-IDF candidate</span><span>score 0.41 in the abstract</span><span>checked against: abstract</span></p>
-            <p class="rq-meta"><span class="tag">addressed</span><span class="rq-why"><q>We propose a stiffness-degradation model in which the joint compliance grows…</q></span></p>
-          </div>
-          <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" title="Accept: records the binding with your name and the date"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button></div>
-        </article>
-        <article class="rq is-agent-item" aria-labelledby="rq-9">
-          <div class="rq-main">
-            <h3 class="rq-title" id="rq-9"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Add <span class="lb">load sequence effects</span> to Haverkamp 2018</h3>
-            <p class="rq-meta"><span class="tag tag-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>agent · Sonnet 5.5</span><span>checked against: abstract</span></p>
-            <p class="rq-meta"><span class="tag tag-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>not_stated</span><span class="rq-why">The abstract never states this phrase. It is the agent’s inference, so it stays inferred if accepted.</span></p>
-          </div>
-          <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" title="Accept: records the binding with your name and the date"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button></div>
-        </article>
-
-        <div class="rq-group-head"><h2>Vocabulary imports</h2><span class="count">2</span><span class="meta">Stay pending until a person approves</span></div>
-        <article class="rq " aria-labelledby="rq-10">
-          <div class="rq-main">
-            <h3 class="rq-title" id="rq-10"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>MSC2020 <span class="lb">74R20</span> Anelastic fracture and damage</h3>
-            <p class="rq-meta"><span class="tag">controlled vocabulary · MSC2020</span><span>matches 5 sources</span><span>proposed as a new concept</span></p>
-            <p class="rq-note is-plain"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Importing the code adds a pending concept; sources keep their own keywords.</span></p>
-          </div>
-          <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" title="Accept: adds the concept with your name and the date"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button></div>
-        </article>
-        <article class="rq " aria-labelledby="rq-11">
-          <div class="rq-main">
-            <h3 class="rq-title" id="rq-11"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>OpenAlex topic <span class="lb">Fatigue and fracture mechanics</span></h3>
-            <p class="rq-meta"><span class="tag">controlled vocabulary · OpenAlex</span><span>matches 38 sources</span><span>proposed as a label of <a class="wikilink-text" href="#">fatigue life prediction</a></span></p>
-            <p class="rq-note is-plain"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Imported as pending. Accepting adds one label to an existing concept; nothing else changes.</span></p>
-          </div>
-          <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" title="Accept: adds the label with your name and the date"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button></div>
-        </article>
-
-        <div class="rq-group-head"><h2 id="tp-head">Proposed themes</h2><span class="count" id="tp-count">2</span><span class="meta">Accepting opens the theme editor; nothing is created until you save</span></div>
-        <div id="tp-list" aria-labelledby="tp-head"></div>
-      </div>
-
-      <div class="foot-denom">
-        <span class="grow">Showing <b>13</b> of <b>16</b> pending · decisions are recorded with who and when · rejected proposals stay in history</span>
-      </div>
+      <div class="rq-list" id="rq-list"></div>
+      <div class="vt-empty" id="rq-empty" hidden></div>
     </main>
 
-    <aside class="dock" aria-label="Dock">
+    <aside class="dock keyword-dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
-        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-proposal" aria-controls="panel-proposal"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>Proposal</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-review" aria-controls="panel-review"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>Review</button>
       </div>
-      <div class="dock-body" role="tabpanel" id="panel-proposal" aria-labelledby="tab-proposal">
-        <div class="dock-head">
-          <h2>Proposal</h2>
-          <span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Model selection</span>
-          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="More actions" title="More actions"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
-        </div>
-        <div class="dock-scroll ref-scroll">
-          <section class="ref-sec" aria-labelledby="pd-title">
-            <h3 class="ref-label" id="pd-title">Same concept?</h3>
-            <p class="rq-title"><span class="lb">debonding</span><span class="rq-eq" aria-label="same concept as">≡</span><span class="lb">delamination</span></p>
-            <p class="rq-note is-warn" style="margin-top:8px"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><b>Unstable.</b> The outcome changed when the order of the two labels was swapped. Treat it as inconclusive.</span></p>
-          </section>
-
-          <section class="ref-sec" aria-labelledby="pd-probes">
-            <h3 class="ref-label" id="pd-probes">Probes <span class="count">2 orders · titles only</span></h3>
-            <table class="probe">
-              <thead><tr><th scope="col">Order</th><th scope="col">Shown first</th><th scope="col">Outcome</th></tr></thead>
-              <tbody>
-                <tr><td>1</td><td>debonding</td><td><code>same_concept</code></td></tr>
-                <tr><td>2</td><td>delamination</td><td><code>different</code></td></tr>
-              </tbody>
-            </table>
-            <p class="meta" style="margin-top:6px">Possible outcomes: <code>same_concept</code> · <code>related_not_same</code> · <code>different</code> · <code>cannot_tell</code>. The decision model has not been validated yet; every selection is a proposal.</p>
-          </section>
-
-          <section class="ref-sec" aria-labelledby="pd-evid">
-            <h3 class="ref-label" id="pd-evid">Evidence <span class="count">1 source uses both</span></h3>
-            <ul class="evid-list">
-              <li><span class="trunc">Mode-mixity effects on fatigue delamination in bonded laminates</span><span class="year">2022</span></li>
-              <li><span class="trunc">Interface debonding in glass-fibre adhesive joints under block loading</span><span class="year">2020</span></li>
-              <li><span class="trunc">Delamination growth in scarf repairs of composite laminates</span><span class="year">2023</span></li>
-            </ul>
-            <p class="meta" style="margin-top:6px">The packet held titles only. With the abstracts the model may decide differently.</p>
-          </section>
-
-          <section class="ref-sec" aria-labelledby="pd-rules">
-            <h3 class="ref-label" id="pd-rules">Rules</h3>
-            <ul class="th-list">
-              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>‘debonding’ is not bound to any concept.</span></li>
-              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>‘delamination’ is bound to <a class="wikilink-text" href="#">delamination</a> only; accepting binds ‘debonding’ to it as well.</span></li>
-            </ul>
-          </section>
-        </div>
-
-        <div class="dock-foot">
-          <button class="btn btn-sm btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button>
-          <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button>
-          <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-split"/></svg>Split</button>
-          <span class="grow"></span>
-          <button class="btn btn-ghost btn-sm btn-ask" type="button" title="Starts an agent task: read the abstracts of the 3 sources and report back as a new proposal"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent</button>
-        </div>
-      </div>
-      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
-        <div class="dock-head">
-          <h2>Vocabulary</h2>
-          <span class="chip">Idle</span>
-          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
-        </div>
-        <div class="dock-scroll">
-          <div class="msg msg-user">
-            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:31</span></div>
-            <div class="msg-body"><p>Why was “debonding” and “delamination” unstable?</p></div>
-          </div>
-          <div class="msg msg-agent">
-            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:31</span></div>
-            <div class="msg-body"><p>The decision model saw only the titles. “Debonding” appears mostly in titles about interface failure and “delamination” about laminate plies, so the two orders disagreed. I can read the abstracts of the 3 sources and send a second proposal. Nothing changes until you decide.</p></div>
-          </div>
-        </div>
-        <div class="composer">
-          <div class="composer-box">
-            <label class="sr-only" for="prompt">Message the agent</label>
-            <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a keyword, concept or reference."></textarea>
-            <div class="composer-bar">
-              <label class="sr-only" for="model">Model</label>
-              <select class="select" id="model"><option>Sonnet 5.5</option><option>Opus 5.5</option><option>Fable 5.1</option><option>Haiku 5.5</option></select>
-              <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
-            </div>
-          </div>
-          <p class="composer-hint">Enter to send · Shift+Enter for a new line</p>
-        </div>
-      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden></div>
+      <div class="dock-body" role="tabpanel" id="panel-review" aria-labelledby="tab-review"></div>
     </aside>
 
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Proposals waiting for a person"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>16 pending · 3 unstable · 2 cannot tell</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Keyword groups and concepts in thesis"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>318 groups · 112 concepts</button>
-    </div>
-    <div>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
 </div>
 
+<script src="vocabulary-ui.js"></script>
+<script src="keyword-picker.js"></script>
+<script src="term-editor.js"></script>
+<script src="theme-editor.js"></script>
+<script src="vocabulary-fixture.js"></script>
 <script>
-/* Mockup only: switch dock tabs, the segmented controls and the taxonomy mode. */
-(function () {
+/* Mockup only: suggestions about the vocabulary; nothing is saved. Select one, decide in Review (or with A and R in the list).
+   States: #unsure, #cannot-tell, #blocked, #keyword, #theme, #import, #person, #filters, #edit (edit before accepting), #empty. */
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const {icon, esc, plural, menu, fold, say} = VocabularyUI, fixture = VocabularyFixture;
+  $('#panel-agent').innerHTML = VocabularyUI.agentPanel({ about: 'debonding and delamination', you: 'Why were you not sure about these two?',
+    agent: 'I read only the titles. “Debonding” is mostly about the interface and “delamination” about the plies, so my two answers differed. I can read the 3 abstracts and suggest again. Nothing changes until you decide.' });
+  const GROUPS = [['same', 'link', 'Words that mean the same'], ['keyword', 'tag', 'New keywords'], ['theme', 'list-tree', 'New themes'], ['import', 'book-open', 'From an imported vocabulary'], ['person', 'user', 'People']];
+  const AGENT = 'the agent', SPELL = 'their spelling';
+  /* by: who suggests it. n: references of each word and of both. how: the two answers of the agent, one for each order. */
+  const pair = (id, a, b, by, n, extra) => ({ id, kind: 'same', a, b, by, n, title: esc(a) + ' <span class="rq-eq">and</span> ' + esc(b), name: n[1] > n[0] ? b : a, ...extra });
+  const SAME = 'The same', items = [
+    pair('p1', 'spectrum loading', 'variable amplitude loading', AGENT, [11, 14, 4], { read: 'abstracts', why: 'Both describe loads whose amplitude varies. 4 references use them for the same thing.', how: [SAME, SAME] }),
+    pair('p2', 'Wöhler curve', 'S–N curve', 'OpenAlex', [6, 19, 3], { why: 'OpenAlex lists them as two names of one subject.' }),
+    pair('p3', 'glass fibre', 'glass fiber', SPELL, [12, 4, 0], { why: 'British and American spelling of the same words.' }),
+    pair('p4', 'rainflow counting', 'rainflow cycle counting', AGENT, [12, 3, 2], { read: 'abstracts', why: 'The same method for counting load cycles.', how: [SAME, SAME] }),
+    pair('p5', 'debonding', 'delamination', AGENT, [5, 22, 1], { read: 'titles', flag: 'unsure', note: 'Not sure: the answer changed when the two words were asked in the other order.', why: 'Both name a separation of bonded parts.', how: [SAME, 'Different'] }),
+    pair('p6', 'bond line', 'adhesive layer', AGENT, [7, 3, 0], { read: 'titles', flag: 'unsure', note: 'The agent could not tell. It needs you.', why: 'No reference uses both, and the titles do not say.', how: ['Cannot tell', 'Cannot tell'] }),
+    pair('p7', 'FEM', 'finite elements', SPELL, [17, 6, 5], { flag: 'blocked', note: 'Cannot be accepted: “FEM” is already a variant of finite element method. A word belongs to one term only.', why: 'They look alike and 5 references use both.' }),
+    pair('p8', 'lap shear strength', 'single-lap shear strength', AGENT, [8, 5, 2], { read: 'titles', flag: 'unsure', note: 'Not sure: the answer changed when the two words were asked in the other order.', why: 'The second may name only one joint geometry.', how: [SAME, 'Related, not the same'] }),
+    pair('p9', 'hygrothermal ageing', 'environmental ageing', AGENT, [7, 13, 3], { read: 'titles', flag: 'unsure', note: 'Not sure: the answer changed when the two words were asked in the other order.', why: 'Heat and moisture are one part of the environment.', how: ['Related, not the same', SAME] }),
+    { id: 'k1', kind: 'keyword', by: 'its abstract', title: 'stiffness degradation', where: 'for Okonkwo 2019', quote: 'We propose a stiffness-degradation model in which the joint compliance grows…', from: 'Okonkwo 2019, abstract', does: 'Adds the keyword to Okonkwo 2019, marked as not printed by its authors.' },
+    { id: 'k2', kind: 'keyword', by: AGENT, title: 'load sequence effects', where: 'for Haverkamp 2018', note: 'The abstract does not say these words. They are the agent’s own reading.', why: 'The reference compares two ways of ordering the load blocks.', does: 'Adds the keyword to Haverkamp 2018, marked as not printed by its authors.' },
+    ...fixture.themeProposals.filter(p => p.state === 'pending').map(p => ({ id: p.id, kind: 'theme', by: AGENT, title: p.name, where: p.parentThemeId ? 'under ' + p.parentThemeId : 'at the top level', theme: p,
+      why: p.definition, does: 'Creates the theme. References with its keywords are then suggested for it, for you to confirm.' })),
+    { id: 'i1', kind: 'import', by: 'MSC2020', title: 'Anelastic fracture and damage', where: 'as a new preferred term', why: 'Subject 74R20. It fits 5 references.', does: 'Adds the subject as a preferred term. Your references keep their own keywords.' },
+    { id: 'i2', kind: 'import', by: 'OpenAlex', title: 'Fatigue and fracture mechanics', where: 'as a variant of fatigue life prediction', why: 'It fits 38 references.', does: 'Adds one variant to the term. Nothing else changes.' },
+    { id: 'a1', kind: 'person', by: 'similar names', title: 'C. Okonkwo <span class="rq-eq">and</span> Chidi Okonkwo', where: '5 and 2 references', why: 'Same surname and initial, 3 co-authors in common, and the same department in 2019 and 2021. Only one of them has an ORCID.', does: 'Counts their 7 references as one author’s in Bibliometrics. The names stay as printed, and you can undo it.' },
+  ].map(item => ({ ...item, state: 'waiting' }));
+  const filters = new Set(); let current = items[0], showDecided = false, folded = new Set();
+  const waiting = () => items.filter(i => i.state === 'waiting');
+  const shows = i => (showDecided || i.state === 'waiting' || i === current) && (() => {
+    const kinds = GROUPS.map(g => g[0]).filter(k => filters.has(k)), flags = ['unsure', 'blocked'].filter(k => filters.has(k));
+    return (!kinds.length || kinds.includes(i.kind)) && (!flags.length || flags.includes(i.flag));
+  })();
+  const facts = i => i.n ? i.n[0] + ' and ' + i.n[1] + ' references, ' + (i.n[2] ? i.n[2] + (i.n[2] === 1 ? ' has' : ' have') + ' both' : 'none has both') : i.where || '';
+  const byLine = i => i.by === AGENT ? '<span class="rq-by is-agent">' + icon('sparkle') + 'the agent</span>' : '<span>from ' + i.by + '</span>';
+  const stateLine = i => i.state === 'waiting' ? '' : '<span class="st st-sm ' + (i.state === 'accepted' ? 'is-on' : 'is-off') + '">' + icon(i.state === 'accepted' ? 'check-circle' : i.state === 'apart' ? 'split' : 'x') + { accepted: 'Accepted', rejected: 'Rejected', apart: 'Kept apart' }[i.state] + '</span>';
+
+  function list() {
+    const n = waiting().length;
+    $('#rq-count').textContent = n + ' to review';
+    $('#rq-list').innerHTML = GROUPS.map(([kind, ico, label]) => {
+      const rows = items.filter(i => i.kind === kind && shows(i));
+      if (!rows.length) return '';
+      return '<details class="rq-group" data-kind="' + kind + '"' + (folded.has(kind) ? '' : ' open') + '><summary>' + icon('chevron-right', 'i i-sm twisty') + '<h2>' + label + '</h2><span class="meta tnum">' + rows.filter(i => i.state === 'waiting').length + '</span></summary>'
+        + rows.map(i => '<article class="rq-row' + (i === current ? ' is-selected' : '') + (i.state === 'waiting' ? '' : ' is-decided') + '" data-id="' + i.id + '" tabindex="' + (i === current ? 0 : -1) + '" aria-labelledby="rq-' + i.id + '"' + (i === current ? ' aria-current="true"' : '') + '>'
+          + '<h3 id="rq-' + i.id + '">' + icon(ico) + '<span>' + i.title + '</span></h3><p class="rq-facts">' + byLine(i) + '<span>' + facts(i) + '</span>'
+          + (i.flag ? '<span class="rq-flag is-' + i.flag + '">' + icon(i.flag === 'blocked' ? 'lock' : 'help-circle') + (i.flag === 'blocked' ? 'cannot be accepted' : i.how[0] === 'Cannot tell' ? 'could not tell' : 'not sure') + '</span>' : '') + stateLine(i) + '</p></article>').join('') + '</details>';
+    }).join('');
+    const none = !items.some(shows);
+    $('#rq-list').hidden = none; $('#rq-empty').hidden = !none;
+    $('#rq-empty').innerHTML = n ? '<p>Nothing matches these filters.</p><button class="btn" type="button" id="rq-clear">Clear filters</button>'
+      : '<p><b>Nothing to review.</b></p><p>What the agent suggests about your keywords and themes waits here until you accept or reject it.</p><button class="btn" type="button" id="rq-ask">' + icon('sparkle', 'i ico-agent') + 'Suggest missing keywords…</button>';
+    if ($('#rq-clear')) $('#rq-clear').onclick = () => { filters.clear(); paintFilters(); draw(); };
+    if ($('#rq-ask')) $('#rq-ask').onclick = event => VocabularyUI.suggestDialog(event.currentTarget);
+    $$('.rq-group').forEach(g => g.addEventListener('toggle', () => { if (g.open) folded.delete(g.dataset.kind); else folded.add(g.dataset.kind); }));
+    /* The numbers of the side panel move with the queue. */
+    $$('.sidepanel a[href="keyword-review.html"] .chip, .sidepanel details:has(a[href="keyword-review.html"]) > summary .chip').forEach(chip => { chip.textContent = n; chip.title = n + ' wait for you'; chip.style.display = n ? '' : 'none'; });
+  }
+
+  function card() {
+    const i = current, host = $('#panel-review');
+    if (!i || !shows(i)) { host.innerHTML = '<div class="vt-empty"><p>Select a suggestion to see why it was made and to decide.</p></div>'; return; }
+    const agent = i.by === AGENT, decided = i.state !== 'waiting', p = i.theme;
+    const chips = (label, forms) => forms && forms.length ? '<div class="th-kws"><span class="meta">' + label + '</span>' + forms.map(f => '<span class="tag">' + esc(f) + '</span>').join('') + '</div>' : '';
+    host.innerHTML = '<div class="dock-scroll ref-scroll"><section class="proposal rq-card' + (agent ? '' : ' is-plain') + '" aria-labelledby="pd-title">'
+      + '<div class="proposal-head">' + (agent ? icon('sparkle', 'i ico-agent') + '<span class="label">The agent suggests</span>' : '<span class="what">Suggested from ' + i.by + '</span>') 
+      + (i.kind === 'same' || i.kind === 'theme' ? '<div class="menu-anchor kt-more-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="pd-more" aria-haspopup="menu" aria-expanded="false" aria-controls="pd-more-menu" aria-label="More about this suggestion" title="More">' + icon('more') + '</button><div class="menu" id="pd-more-menu" role="menu" aria-label="More about this suggestion" hidden>'
+        + '<button class="menu-item" type="button" role="menuitem" id="pd-edit"' + (i.flag === 'blocked' ? ' disabled' : '') + '>' + icon('pencil') + 'Edit before accepting…</button>'
+        + (i.kind === 'same' ? '<button class="menu-item" type="button" role="menuitem" id="pd-apart">' + icon('split') + 'Keep apart, and do not ask again</button>' : '')
+        + (agent ? '<button class="menu-item" type="button" role="menuitem" id="pd-again">' + icon('sparkle', 'i ico-agent') + 'Ask it to read more and try again</button>' : '') + '</div></div>' : '') + '</div>'
+      + '<h2 class="ref-title" id="pd-title">' + { same: i.title + ' mean the same', keyword: 'Add “' + i.title + '”', theme: 'New theme: ' + esc(i.title), import: i.title, person: i.title + ' are one person' }[i.kind] + '</h2>'
+      + '<p class="kt-line">' + facts(i) + '</p>'
+      + (i.note ? '<p class="rq-note ' + (i.flag === 'blocked' ? 'is-blocked' : 'is-warn') + '">' + icon(i.flag === 'blocked' ? 'lock' : 'alert') + '<span>' + i.note + '</span></p>' : '')
+      + (i.why ? '<p class="rq-why">' + i.why + '</p>' : '') + (i.quote ? '<blockquote class="rq-quote">' + i.quote + '<cite>' + i.from + '</cite></blockquote>' : '')
+      + (p ? chips('Includes', p.includes) + chips('Excludes', p.excludes) : '')
+      + (i.kind === 'same' && i.flag !== 'blocked' && !decided ? '<fieldset class="rq-name"><legend class="field-label">Word to keep in the list</legend>' + [i.a, i.b].map(w => '<label><input type="radio" name="keep" value="' + esc(w) + '"' + (w === i.name ? ' checked' : '') + '>' + esc(w) + '</label>').join('') + '</fieldset>' : '')
+      + (decided ? '<div class="ref-actions">' + stateLine(i) + '<button class="btn btn-sm" type="button" id="pd-undo">Undo</button></div>'
+        : '<div class="ref-actions"><button class="btn btn-primary" type="button" id="pd-accept" title="Key A in the list"' + (i.flag === 'blocked' ? ' disabled aria-describedby="pd-title"' : '') + '>' + icon('check') + 'Accept</button><button class="btn" type="button" id="pd-reject" title="Key R in the list">' + icon('x') + 'Reject</button></div>')
+      + '</section>'
+      + (i.does || i.kind === 'same' ? fold('What accepting does', '', '<p class="ref-line">' + (i.does || 'Makes one preferred term with the two words. Your references keep the words their authors printed.') + '</p>') : '')
+      + (p ? fold('Why, and from where', plural(p.evidence.length, 'quote'), '<p class="ref-line">' + esc(p.rationale) + '</p>' + p.evidence.map(e => '<blockquote class="rq-quote">' + esc(e.quote) + '<cite>' + esc(fixture.proposalRefs[e.ref]) + ', ' + e.field + '</cite></blockquote>').join('')) : '')
+      + (i.n ? fold('References', i.n[2] ? i.n[2] + ' with both' : 'none with both', '<ul class="evid-list">' + ['Mixed-mode fatigue of bonded composite joints|2021', 'Cohesive laws for adhesive layers under spectrum loading|2020', 'Variable amplitude fatigue of thick adhesive bond lines|2023'].map(r => { const [t, y] = r.split('|'); return '<li><span class="trunc">' + t + '</span><span class="year">' + y + '</span></li>'; }).join('') + '</ul>') : '')
+      + (i.how ? fold('How the agent checked', 'asked twice', '<p class="ref-line">It read the ' + i.read + ' and was asked twice, with the words in each order.</p><table class="probe"><thead><tr><th scope="col">First word</th><th scope="col">Answer</th></tr></thead><tbody><tr><td>' + esc(i.a) + '</td><td>' + i.how[0] + '</td></tr><tr><td>' + esc(i.b) + '</td><td>' + i.how[1] + '</td></tr></tbody></table><p class="ref-line">Sonnet 5.5. On 60 pairs you marked, it was right on 51 (measured 2026-12-20).</p>') : '') + '</div>';
+    if ($('#pd-more')) menu('pd-more');
+    const on = (id, act) => { const el = $(id); if (el) el.onclick = act; };
+    on('#pd-accept', () => decide('accepted')); on('#pd-reject', () => decide('rejected')); on('#pd-apart', () => decide('apart')); on('#pd-edit', edit);
+    on('#pd-undo', () => { i.state = 'waiting'; draw(); });
+    on('#pd-again', () => say('The agent is reading the abstracts. Its new answer will replace this suggestion.'));
+  }
+  function draw() { list(); card(); }
+  function decide(state) {
+    if (!current || current.state !== 'waiting' || (state === 'accepted' && current.flag === 'blocked')) return;
+    const done = current, seen = items.filter(shows), at = seen.indexOf(done);
+    done.state = state;
+    current = [...seen.slice(at + 1), ...seen.slice(0, at)].find(i => i.state === 'waiting') || null;
+    draw(); focusRow();
+    say({ accepted: 'Accepted', rejected: 'Rejected', apart: 'Kept apart' }[state] + ': ' + done.title, () => { done.state = 'waiting'; current = done; draw(); focusRow(); });
+  }
+  const focusRow = () => { const row = $('.rq-row.is-selected'); if (row) row.focus(); };
+  function edit() {
+    const i = current, all = fixture.entries();
+    if (i.kind === 'theme') ThemeEditor.open({ title: 'New theme', submit: 'Accept', note: 'Suggested by the agent. Change what you need, then accept.', name: i.theme.name, parent: i.theme.parentThemeId, definition: i.theme.definition,
+      includes: i.theme.includes, excludes: i.theme.excludes || [], themes: fixture.themes.map(t => t.name), vocabulary: all.map(r => ({ form: r.name, count: r.count, term: r.kind === 'term' })), onSave: () => decide('accepted') });
+    else TermEditor.open({ title: 'New preferred term', submit: 'Accept', name: i.name, chosen: [i.a, i.b], keywords: [{ form: i.a, count: i.n[0] }, { form: i.b, count: i.n[1] }, ...fixture.keywords.filter(k => ![i.a, i.b].includes(k.form)).map(k => ({ form: k.form, count: k.count }))],
+      ownerOf: form => fixture.termOf(form)?.name, onSave: () => decide('accepted') });
+  }
+  $('#rq-list').addEventListener('click', event => { const row = event.target.closest('.rq-row'); if (row) { current = items.find(i => i.id === row.dataset.id); draw(); focusRow(); } });
+  $('#rq-list').addEventListener('keydown', event => {
+    const row = event.target.closest('.rq-row'); if (!row) return;
+    const rows = $$('.rq-row').filter(r => r.checkVisibility()), at = rows.indexOf(row), next = { ArrowDown: rows[at + 1], ArrowUp: rows[at - 1] }[event.key], key = event.key.toLowerCase();
+    if (next) { event.preventDefault(); current = items.find(i => i.id === next.dataset.id); draw(); focusRow(); }
+    else if (key === 'a') decide('accepted'); else if (key === 'r') decide('rejected');
+  });
+  function paintFilters() {
+    $$('[data-filter]').forEach(b => b.setAttribute('aria-checked', String(filters.has(b.dataset.filter))));
+    $('#rq-filter').classList.toggle('has-filters', filters.size > 0); $('#rq-filter span').textContent = filters.size ? 'Filters · ' + filters.size : 'Filters';
+  }
+  ['rq-filter', 'rq-more'].forEach(menu);
+  $$('[data-filter]').forEach(b => b.onclick = () => { const k = b.dataset.filter; if (!filters.delete(k)) filters.add(k); paintFilters(); if (!shows(current)) current = items.find(shows) || null; draw(); });
+  $('#rq-decided').onclick = event => { showDecided = !showDecided; event.currentTarget.setAttribute('aria-checked', String(showDecided)); draw(); };
+  $('#rq-suggest').onclick = () => VocabularyUI.suggestDialog($('#rq-more'));
+  $('#rq-import').onclick = () => VocabularyUI.importDialog($('#rq-more'));
   SharedUI.dockTabs();
-  document.querySelectorAll('.seg').forEach(function (seg) {
-    seg.addEventListener('click', function (event) {
-      var button = event.target.closest('button');
-      if (!button || !seg.contains(button)) return;
-      seg.querySelectorAll('button').forEach(function (other) { other.setAttribute('aria-pressed', other === button ? 'true' : 'false'); });
-      var table = document.querySelector('[data-mode]');
-      if (seg.hasAttribute('data-mode-switch') && table) {
-        var mode = button.getAttribute('data-value');
-        table.setAttribute('data-mode', mode);
-        var text = document.getElementById('mode-text');
-        if (text) text.innerHTML = mode === 'confirmed'
-          ? '<b>Mode: confirmed only.</b> Only assignments a person confirmed are counted; model proposals are left out.'
-          : '<b>Mode: all.</b> Person-confirmed and model-proposed assignments are both shown, in separate columns.';
-      }
-    });
-  });
-})();
-</script>
-<script>
-/* Accept on a pairing opens the preferred term editor (term-editor.js), the same dialog as Keywords:
-   the person confirms the preferred term and may add or remove variants before anything is recorded.
-   Accepting an inferred keyword or a new imported concept binds nothing, so it stays a direct action. */
-(() => {
-  const normalize = value => value.trim().toLowerCase().replace(/[–—]/g, '-');
-  const icon = name => '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
-  const counts = new Map();
-  const pairs = [];
-  document.querySelectorAll('article.rq').forEach(article => {
-    const labels = [...article.querySelectorAll('.rq-title .lb')].map(label => label.textContent.trim());
-    const sources = [...article.querySelectorAll('.rq-meta span')].map(span => span.textContent.match(/^(\d+) and (\d+) sources/)).find(Boolean);
-    if (labels.length === 2) {
-      labels.forEach((label, i) => counts.set(normalize(label), sources ? Number(sources[i + 1]) : 0));
-      pairs.push({ article, labels, name: sources && Number(sources[1]) > Number(sources[2]) ? labels[0] : labels[1] });
-    }
-  });
-  /* The OpenAlex topic proposed as a label of an existing concept is a pairing too. */
-  const topic = document.querySelector('#rq-11')?.closest('article');
-  if (topic) {
-    const concept = topic.querySelector('.rq-meta .wikilink-text').textContent.trim();
-    const label = topic.querySelector('.rq-title .lb').textContent.trim();
-    counts.set(normalize(label), 38); if (!counts.has(normalize(concept))) counts.set(normalize(concept), 41);
-    pairs.push({ article: topic, labels: [concept, label], name: concept });
-  }
-  [['spectrum loading', 11], ['stiffness degradation', 8], ['finite element method', 31], ['cohesive zone model', 23], ['scarf repair', 3]]
-    .forEach(([form, count]) => { if (!counts.has(form)) counts.set(form, count); });
-  const keywords = [...counts].map(([form, count]) => ({ form, count })).sort((a, b) => b.count - a.count);
-  const accepted = new Map();
-  function accept(pair, button) {
-    TermEditor.open({
-      title: 'Accept as a preferred term',
-      submit: 'Accept',
-      name: pair.name,
-      chosen: pair.labels.map(normalize),
-      keywords,
-      ownerOf: form => accepted.get(form),
-      onSave: ({ name, variants }) => {
-        variants.forEach(form => accepted.set(form, name));
-        const actions = pair.article.querySelector('.rq-actions');
-        actions.innerHTML = '<span class="st st-sm is-on">' + icon('check-circle') + 'Accepted as <b>' + name.replace(/[<&]/g, '') + '</b> · ' + variants.length + ' variants</span>';
-        pair.article.classList.add('is-decided');
-      },
-    });
-  }
-  pairs.forEach(pair => {
-    const button = pair.article.querySelector('.rq-actions .btn-primary');
-    if (!button || button.disabled) return;
-    button.lastChild.nodeValue = 'Accept…';
-    button.setAttribute('aria-haspopup', 'dialog');
-    button.title = 'Accept: choose the preferred term and its variants, then it is recorded with your name and the date';
-    button.onclick = () => accept(pair, button);
-  });
-  /* The dock shows the selected proposal; its Accept is the same action. */
-  const dockAccept = [...document.querySelectorAll('.dock button.btn-primary')].find(button => button.textContent.trim() === 'Accept');
-  const dockLabels = [...document.querySelectorAll('.dock .rq-title .lb')].map(label => label.textContent.trim()).join('|');
-  const dockPair = pairs.find(pair => pair.labels.join('|') === dockLabels);
-  if (dockAccept && dockPair) {
-    dockAccept.lastChild.nodeValue = 'Accept…';
-    dockAccept.setAttribute('aria-haspopup', 'dialog');
-    dockAccept.onclick = () => accept(dockPair, dockAccept);
-  }
-})();
-</script>
-<script>
-/* Proposed themes (taxonomy.themes.list, state pending): the agent's answer to "Ask the agent to propose themes" in Taxonomy.
-   Accept… opens the shared theme editor (theme-editor.js) prefilled from the proposal; Save records the theme with the proposal id.
-   Reject records who and when and the row leaves the queue; a rejection is not theme history. Rows are drawn from VocabularyFixture.themeProposals. */
-(() => {
-  const fixture = VocabularyFixture;
-  const icon = name => '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
-  const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const host = document.getElementById('tp-list');
-  const vocabulary = fixture.entries().map(row => ({ form: row.name, count: row.count, term: row.kind === 'term' }));
-  const themeNames = fixture.themes.map(theme => theme.name);
-  const pending = fixture.themeProposals.filter(proposal => proposal.state === 'pending');
-  let left = pending.length;
-
-  function row(proposal) {
-    const id = 'rq-' + proposal.id, evidence = proposal.evidence;
-    const quote = (item, hidden, n) => '<p class="rq-meta"' + (hidden ? ' hidden id="' + id + '-q' + n + '"' : '') + '><span class="rq-why"><q>' + esc(item.quote) + '</q></span><span>' + esc(fixture.proposalRefs[item.ref]) + ' · ' + esc(item.field) + '</span></p>';
-    const chips = (label, forms) => forms.length ? '<p class="rq-meta"><span>' + label + '</span>' + forms.map(form => '<span class="tag">' + esc(form) + '</span>').join('') + '</p>' : '';
-    const extra = evidence.slice(1).map((_, i) => id + '-q' + (i + 1)).join(' ');
-    return '<article class="rq is-agent-item" aria-labelledby="' + id + '" data-proposal="' + proposal.id + '">'
-      + '<div class="rq-main">'
-      + '<h3 class="rq-title" id="' + id + '">' + icon('list-tree') + 'Add theme <span class="lb">' + esc(proposal.name) + '</span></h3>'
-      + '<p class="rq-meta"><span class="tag tag-agent">' + icon('sparkle') + 'agent · ' + esc(proposal.model) + '</span><span>' + (proposal.parentThemeId ? 'under ' + fixture.themePath(proposal.parentThemeId).map(esc).join(' › ') : 'top level') + '</span><span>proposed ' + proposal.ts.slice(0, 10) + '</span></p>'
-      + '<p class="rq-why">' + esc(proposal.definition) + '</p>'
-      + chips('Includes', proposal.includes) + chips('Excludes', proposal.excludes || [])
-      + '<p class="rq-why"><span class="tag">rationale</span> ' + esc(proposal.rationale) + '</p>'
-      + '<p class="rq-meta"><span>checked against: ' + evidence.length + (evidence.length === 1 ? ' source' : ' sources') + '</span></p>'
-      + quote(evidence[0], false, 0) + evidence.slice(1).map((item, i) => quote(item, true, i + 1)).join('')
-      + (evidence.length > 1 ? '<button class="btn btn-ghost btn-sm abstract-more" type="button" aria-expanded="false" aria-controls="' + extra + '"><span>Show all ' + evidence.length + '</span>' + icon('chevron-down') + '</button>' : '')
-      + '</div>'
-      + '<div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" aria-haspopup="dialog" title="Accept: choose the name, parent, Includes and Excludes in the theme editor, then it is recorded with your name and the date">' + icon('check') + 'Accept…</button><button class="btn btn-sm" type="button" title="Reject: the proposal leaves the queue; who and when are recorded">' + icon('x') + 'Reject</button></div>'
-      + '</article>';
-  }
-  host.innerHTML = pending.map(row).join('');
-
-  /* Every count of the queue moves together: the section, its chip, All, the summary, the footer, the status bar and the side panel. */
-  const bump = (element, delta) => { if (element) element.textContent = element.textContent.replace(/\d+/, n => Number(n) + delta); };
-  function decided(article) {
-    left -= 1;
-    [document.getElementById('tp-count'), document.querySelector('#tp-chip .num'), document.querySelector('.is-chips .chip:first-child .num'),
-      document.querySelector('.subbar b.tnum'), ...document.querySelectorAll('.foot-denom b'), ...document.querySelectorAll('.statusbar .sb-item'),
-      document.querySelector('.sidepanel a[href="keyword-review.html"] .chip')]
-      .filter(element => element && (element.matches('.statusbar .sb-item') ? /pending/.test(element.textContent) : true))
-      .forEach(element => bump(element, -1));
-    const chip = document.querySelector('.sidepanel a[href="keyword-review.html"] .chip');
-    if (chip) chip.title = chip.textContent + ' proposals wait for a person';
-    if (!host.querySelector('article[data-proposal]')) host.innerHTML = '<article class="rq"><div class="rq-main"><p class="rq-note is-plain">' + icon('info') + '<span>No theme proposals. Ask the agent from <a href="taxonomy.html">Taxonomy</a>.</span></p></div></article>';
-  }
-  /* The footer counts the rows shown (13 of 16): its first number moves with each row that leaves, its second with the queue. */
-  host.addEventListener('click', event => {
-    const more = event.target.closest('.abstract-more');
-    if (more) {
-      const open = more.getAttribute('aria-expanded') !== 'true', total = more.getAttribute('aria-controls').split(' ').length + 1;
-      more.getAttribute('aria-controls').split(' ').forEach(id => { document.getElementById(id).hidden = !open; });
-      more.setAttribute('aria-expanded', String(open));
-      more.querySelector('span').textContent = open ? 'Show fewer' : 'Show all ' + total;
-      return;
-    }
-    const article = event.target.closest('article[data-proposal]');
-    if (!article) return;
-    const proposal = pending.find(item => item.id === article.dataset.proposal);
-    const button = event.target.closest('.rq-actions .btn');
-    if (!button) return;
-    if (button.classList.contains('btn-primary')) {
-      ThemeEditor.open({
-        title: 'Accept ' + proposal.name + ' as a theme',
-        note: 'Proposed by the agent. Nothing is created until you save; saving records you and the date.',
-        name: proposal.name, parent: proposal.parentThemeId, definition: proposal.definition,
-        includes: proposal.includes, excludes: proposal.excludes || [], themes: themeNames, vocabulary,
-        onSave: theme => {
-          article.querySelector('.rq-actions').innerHTML = '<span class="st st-sm is-on">' + icon('check-circle') + 'Accepted as theme <b>' + esc(theme.name) + '</b> · E. Firvida · 2026-10-31</span>';
-          article.classList.add('is-decided'); decided(article);
-        },
-      });
-    } else {
-      article.remove(); decided(article);
-    }
-  });
+  const at = { '#unsure': 'p5', '#cannot-tell': 'p6', '#blocked': 'p7', '#keyword': 'k2', '#theme': 'tp-1', '#import': 'i1', '#person': 'a1', '#edit': 'p1' }[location.hash];
+  if (at) current = items.find(i => i.id === at);
+  if (location.hash === '#empty') { items.forEach(i => { i.state = 'rejected'; }); current = null; }
+  draw();
+  if (at) $('.rq-row.is-selected').scrollIntoView({ block: 'center' });
+  if (location.hash === '#edit') edit();
+  if (location.hash === '#filters') $('#rq-filter').click();
 })();
 </script>
 </body>

@@ -3,304 +3,163 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>fatigue-sn-fit — Notebooks — Kinquiria</title>
+<title>fatigue-sn-fit — Analysis — Kinquiria</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
 <link rel="stylesheet" href="notebook.css">
 <link rel="stylesheet" href="notebook-output.css">
+<link rel="stylesheet" href="analysis.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
 <script src="palette.js" defer></script>
 </head>
-<body>
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <defs>
-    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
-    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+<body data-kind="notebook">
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
       <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
       <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
     </symbol>
-
-    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
-    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
-    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
-    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
-    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
-    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
-    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
-    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
-    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
-    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
-    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
-    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
-    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
-    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
-    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
-    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
-    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
-    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
-    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
-    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
-    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
-    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
-    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
-    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
-    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
-    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
-    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
-    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
-    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
-    <symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
-    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
-    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
-    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></symbol>
-    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/></symbol>
-    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
-    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
-    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
-    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
-    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
-    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
-    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
-    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
-    <symbol id="i-orcid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" style="fill:currentColor;stroke:none"/><path d="M8.6 10.8v5.6M12 10.8h1.8a2.8 2.8 0 0 1 0 5.6H12z" style="stroke:var(--surface)"/><circle cx="8.6" cy="8" r=".4" style="fill:var(--surface);stroke:var(--surface)"/></symbol>
-    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5"/></symbol>
-    <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M6 20v-5M12 20V6M18 20v-9"/></symbol>
-    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5l11 7-11 7z"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6"/></symbol>
-    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
-    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1"/></symbol>
-    <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 7.5V5h14v2.5M12 5v14M9 19h6"/></symbol>
-    <symbol id="i-frame" viewBox="0 0 24 24"><path d="M3.5 8.5V6A2.5 2.5 0 0 1 6 3.5h2.5M15.5 3.5H18A2.5 2.5 0 0 1 20.5 6v2.5M20.5 15.5V18a2.5 2.5 0 0 1-2.5 2.5h-2.5M8.5 20.5H6A2.5 2.5 0 0 1 3.5 18v-2.5"/></symbol>
-    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.5 9.5 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-2.6 3.3M6.6 7.6C4.6 9 3.2 10.9 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-.9M10 10a2.5 2.5 0 0 0 3.4 3.4"/></symbol>
-    <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
-    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4.5h6M10 4.5v5L7 13h10l-3-3.5v-5M12 13v6.5"/></symbol>
-    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
-    <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M6 4l12 6.5-5.2 1.6L11 18z"/></symbol>
-    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
-    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v15.5h16M8 15v-3M12 15V8M16 15v-5"/></symbol>
-    <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.3 4.5v15M14.7 4.5v15"/></symbol>
-    <symbol id="i-diff" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v6M9 11h6M9 16.5h6"/></symbol>
-  </defs>
-</svg>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
+<symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+<symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4.5h6M10 4.5v5L7 13h10l-3-3.5v-5M12 13v6.5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5l11 7-11 7z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5"/></symbol>
+</defs></svg>
+<!-- Everything a cell can give back, one kind a cell: a question (input), progress and coloured text, a long output that is cut and says so, formatted text and an
+     interactive figure, a result kept and then changed, a missing package, and a run that was refused. Same page and same parts as notebook.html. -->
 <div class="app">
-
   <header class="titlebar">
     <div class="titlebar-start">
       <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
       <span class="lockup"><span class="b">Kinquiria</span></span>
       <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
     </div>
-    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
-    <div class="titlebar-end">
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
-    </div>
+    <button class="palette-trigger" type="button" title="Search and commands"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end"><div class="theme-select"></div></div>
   </header>
-
-  <div class="workbench has-rail">
-
+  <div class="workbench">
     <nav class="activitybar" aria-label="Activities" data-current="analysis"></nav>
     <script src="activitybar.js"></script>
-
-
-    <aside class="sidepanel" aria-label="Notebooks side panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Analysis</h2>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="New notebook" title="New notebook"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+    <aside class="sidepanel" aria-label="Analysis side panel" data-part="files" data-open="fatigue-sn-fit"></aside>
+    <main class="main an-main" aria-label="Notebook fatigue-sn-fit">
+      <h1 class="sr-only">fatigue-sn-fit</h1>
+      <div class="tabbar" role="tablist" aria-label="Open files">
+        <button class="tab" role="tab" aria-selected="false" type="button" onclick="location.href='analysis.html'"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>fit_sn.py</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" aria-description="Unsaved changes"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="tab-name">fatigue-sn-fit.ipynb</span> <span class="mod-dot" title="Unsaved changes. Ctrl+S saves; every run saves first"></span></button>
       </div>
-      <div class="panel-body">
-        <div class="panel-section">
-          <div class="section-label">In this project<span class="count">4</span></div>
-          <ul class="tree" role="tree" aria-label="Notebooks">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">fatigue-sn-fit</span><span class="trail"><span class="ico-box" title="1 cell written by the agent is waiting to be run"><svg class="i i-sm ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg></span><span class="badge-count" title="Kernel attached">fatigue-fe</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">coupon-cleaning</span></li>
-            <li class="tree-row" role="treeitem" aria-level="1"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">fractography</span><span class="trail"><span class="badge-count">base</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">mesh-convergence</span><span class="trail"><span class="badge-count">fatigue-fe</span></span></li>
-          </ul>
-        </div>
-      </div>
-
-      <section class="card kernel-card" aria-labelledby="kernel-title">
-        <div class="kernel-head">
-          <svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>
-          <h3 class="card-title" id="kernel-title">Kernel</h3>
-          <span class="chip kernel-state"><span class="kdot" aria-hidden="true"></span>Idle</span>
-        </div>
-        <dl class="kernel-list">
-          <div><dt>Environment</dt><dd>fatigue-fe</dd></div>
-          <div><dt>Lockfile</dt><dd class="mono">e7f3a91c</dd></div>
-          <div><dt>Python</dt><dd>3.12.4</dd></div>
-          <div><dt>Sandbox</dt><dd><span class="sandbox is-ok"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</span></dd></div>
-          <div><dt>Started</dt><dd class="tnum">11:02 · 3 runs</dd></div>
-        </dl>
-        <div class="card-actions">
-          <button class="btn btn-sm" type="button" disabled aria-disabled="true" title="Not available: no cell is running"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg>Interrupt</button>
-          <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Restart</button>
-        </div>
-      </section>
-
-      <section class="card jobs-card" aria-labelledby="jobs-title">
-        <div class="jobs-head">
-          <svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>
-          <h3 class="card-title" id="jobs-title">Jobs</h3>
-        </div>
-        <div class="job is-running">
-          <div class="job-head"><span class="job-name">Bootstrap 95 % interval</span><span class="job-state"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>running</span></div>
-          <dl class="kernel-list">
-            <div><dt>Deadline</dt><dd class="tnum">14:40 · 38 min left</dd></div>
-            <div><dt>Grace</dt><dd class="tnum">60 s</dd></div>
-            <div><dt>Provider</dt><dd>local sandbox</dd></div>
-            <div><dt>Logs</dt><dd class="mono">runs/0413/job.log</dd></div>
-          </dl>
-        </div>
-        <div class="job is-finished">
-          <div class="job-head"><span class="job-name">Fatigue sweep, B1–B3</span><span class="job-state is-ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>succeeded</span></div>
-          <dl class="kernel-list">
-            <div><dt>Harvest</dt><dd class="tnum">3 files · 2.4 MiB</dd></div>
-            <div><dt>Archive</dt><dd class="mono">sweep-b1-b3.tar.zst</dd></div>
-          </dl>
-          <div class="card-actions">
-            <button class="btn btn-sm" type="button" disabled aria-disabled="true" title="Not yet available: opening a job’s outputs is not built yet"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Open outputs</button>
-          </div>
-        </div>
-      </section>
-    </aside>
-
-    <main class="main" aria-label="Notebook fatigue-sn-fit">
-      <div class="tabbar" role="tablist" aria-label="Open notebooks">
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg>fatigue-sn-fit.ipynb <span class="tab-close" role="img" aria-label="Close fatigue-sn-fit.ipynb"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
-      </div>
-
-      <div class="nb-toolbar" role="toolbar" aria-label="Notebook actions">
-        <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Run all</button>
-        <button class="btn btn-sm btn-icon btn-ghost" type="button" aria-label="Interrupt kernel" title="Not available: no cell is running" disabled aria-disabled="true"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button>
-        <button class="btn btn-sm btn-icon btn-ghost" type="button" aria-label="Restart kernel" title="Restart kernel"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
-        <span class="tb-sep" aria-hidden="true"></span>
-        <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Code</button>
-        <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Markdown</button>
-        <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-eye-off"/></svg>Clear outputs</button>
+      <div class="toolbar" role="toolbar" aria-label="Notebook actions">
+        <div class="btn-split"><button class="btn btn-primary btn-sm" type="button" title="Run every cell, in order"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Run all</button><div class="menu-anchor"><button class="btn btn-primary btn-sm btn-icon" type="button" data-menu="run" aria-label="Ways to run" title="Ways to run"><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div></div>
+        <button class="btn btn-sm btn-ghost btn-icon" type="button" disabled aria-label="Interrupt kernel" title="Interrupt (I I): nothing is running"><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg></button>
+        <button class="btn btn-sm btn-ghost btn-icon" type="button" data-act="restart" aria-label="Restart kernel" title="Restart (0 0)"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+        <button class="btn btn-sm btn-ghost" type="button" data-menu="add" title="Add a cell"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Cell <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
         <span class="grow"></span>
-        <span class="meta tnum">3 of 4 code cells run</span>
-        <span class="tb-sep" aria-hidden="true"></span>
-        <span class="chip" title="Kernel attached to this notebook"><span class="kdot" aria-hidden="true"></span>fatigue-fe · Python 3.12 · idle</span>
+        <button class="btn btn-sm btn-ghost" type="button" data-menu="where" data-align="end" title="Where this runs"><span class="kdot"></span><span class="where-text">fatigue-fe · idle</span> <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+        <button class="btn btn-sm btn-ghost btn-icon" type="button" data-menu="more" data-align="end" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
       </div>
-
+      <section id="nb-notice" class="notice" aria-label="About this notebook" hidden></section>
       <div class="nb-scroll">
         <div class="nb">
 
-          <!-- Code cell 1: waiting for the person. The running cell called input(); the answer goes back to it. -->
-          <section class="cell cell-code" aria-label="Code cell, running, asking for input">
-            <div class="cell-gutter">
-              <button class="cell-run" type="button" aria-label="Run cell" title="Run cell"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
-              <span class="count tnum">[*]</span>
-              <span class="cell-state" title="Running"><svg class="i i-sm" aria-hidden="true"><use href="#i-clock"/></svg><span class="tnum">running</span></span>
-            </div>
+          <section class="cell cell-code" id="cell-1" aria-label="Code cell 1, running, asking for input">
+            <div class="cell-gutter"><div class="cell-no"><button class="cell-run" type="button" aria-label="Run cell" title="Run cell (Ctrl+Enter)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button><span class="count tnum">[*]</span></div><span class="cell-state">asking</span></div>
             <div class="cell-main">
-              <pre class="src" aria-label="Python source"><code>name = <span class="b">input</span>(<span class="s">"Operator initials: "</span>)
-<span class="b">print</span>(<span class="k">f</span><span class="s">"batch logged by {name}"</span>)</code></pre>
-              <div class="out" aria-label="Output of cell 1">
-                <form class="stdin" aria-label="Input requested by cell 1">
-                  <label class="stdin-prompt" for="stdin-1">Operator initials:</label>
-                  <input id="stdin-1" class="input stdin-field" type="text" autocomplete="off" spellcheck="false">
-                  <button class="btn btn-sm btn-primary" type="submit"><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg>Send</button>
-                </form>
-                <p class="meta nb-note">The cell is waiting for this answer. Interrupt stops it.</p>
-              </div>
+              <pre class="src" tabindex="0" aria-label="Python source"><code><span class="line">name = <span class="b">input</span>(<span class="s">"Operator initials: "</span>)</span><span class="line"><span class="b">print</span>(<span class="s">f"batch logged by {name}"</span>)</span></code></pre>
+              <div class="out" aria-label="Output of cell 1"><form class="stdin" aria-label="Input requested by cell 1" onsubmit="return false"><label class="stdin-prompt" for="stdin-1">Operator initials:</label><input id="stdin-1" class="input stdin-field" type="text" autocomplete="off" spellcheck="false"><button class="btn btn-sm btn-primary" type="submit">Send</button></form><p class="meta">The cell waits for this answer.</p></div>
             </div>
           </section>
-
-          <!-- Code cell 2: coloured text. The output keeps the colours the library chose; the words carry the meaning. -->
-          <section class="cell cell-code" aria-label="Code cell, run 2, coloured text">
-            <div class="cell-gutter">
-              <button class="cell-run" type="button" aria-label="Run cell" title="Run cell"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
-              <span class="count tnum">[2]</span>
-              <span class="cell-state is-ok" title="Succeeded in 0.3 s"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="tnum">0.3 s</span></span>
-            </div>
+          <section class="cell cell-code" id="cell-2" aria-label="Code cell 2, run 4, coloured text">
+            <div class="cell-gutter"><div class="cell-no"><button class="cell-run" type="button" aria-label="Run cell" title="Run cell (Ctrl+Enter)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button><span class="count tnum">[4]</span></div><button class="cell-time tnum" type="button" aria-expanded="false" aria-controls="details-2" aria-label="Finished in 8.1 s. Run details" title="Finished in 8.1 s. Run details"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>8.1 s</button></div>
             <div class="cell-main">
-              <pre class="src" aria-label="Python source"><code><span class="k">from</span> rich <span class="k">import</span> print
-<span class="b">print</span>(<span class="s">"[green]B1[/] fitted"</span>, <span class="s">"[red]B4[/] file missing"</span>)</code></pre>
-              <div class="out" aria-label="Output of cell 2">
-                <pre class="out-text"><span class="ansi-fg-2">B1</span> fitted <span class="ansi-fg-1">B4</span> file missing
-<span class="ansi-bold">fit</span>   <span class="ansi-fg-4">n = 46</span>   <span class="ansi-underline">R² = 0.883</span></pre>
-                <p class="meta nb-note">stderr</p>
-                <pre class="out-text nb-stderr">DeprecationWarning: np.find_common_type is deprecated</pre>
-              </div>
+              <pre class="src" tabindex="0" aria-label="Python source"><code><span class="line"><span class="k">from</span> tqdm <span class="k">import</span> tqdm</span><span class="line"><span class="k">for</span> size <span class="k">in</span> tqdm([<span class="n">2</span>, <span class="n">1</span>, <span class="n">0.5</span>, <span class="n">0.25</span>]):</span><span class="line">    solve(size)</span><span class="line"><span class="b">print</span>(<span class="s">"[green]B1[/] fitted"</span>, <span class="s">"[red]B4[/] file missing"</span>)</span></code></pre>
+              <div class="out" aria-label="Output of cell 2"><span class="progress" role="progressbar" aria-label="4 of 4 sizes" aria-valuemin="0" aria-valuemax="4" aria-valuenow="4"><span style="width:100%"></span></span><pre class="out-text"><span class="ansi-fg-2">B1</span> fitted <span class="ansi-fg-1">B4</span> file missing
+<span class="ansi-bold">fit</span>   <span class="ansi-fg-4">n = 46</span>   <span class="ansi-underline">R² = 0.883</span></pre><pre class="out-text nb-stderr" aria-label="Warning"><span class="ansi-bold">Warning</span>  np.find_common_type is deprecated</pre></div>
+              <div class="run-details" id="details-2" role="group" aria-label="Run details of cell 2" hidden><dl><dt>Run</dt><dd>0420, today 11:50, by you</dd><dt>Used</dt><dd class="tnum">8.1 s, 7.9 s of processor, 310 MB of memory</dd><dt>Environment</dt><dd>fatigue-fe, Python 3.12.4, packages <code title="It identifies the exact versions of every package">e7f3a91c</code></dd><dt>Files read</dt><dd>none of this project</dd><dt>Files written</dt><dd>none</dd></dl><p class="meta">A file that another program opens is not seen here.</p></div>
             </div>
           </section>
-
-          <!-- Code cell 3: Markdown, LaTeX and SVG outputs -->
-          <section class="cell cell-code" aria-label="Code cell, run 3, rich output">
-            <div class="cell-gutter">
-              <button class="cell-run" type="button" aria-label="Run cell" title="Run cell"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
-              <span class="count tnum">[3]</span>
-              <span class="cell-state is-ok" title="Succeeded in 0.3 s"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="tnum">0.3 s</span></span>
-            </div>
+          <section class="cell cell-code" id="cell-3" aria-label="Code cell 3, run 5, long output">
+            <div class="cell-gutter"><div class="cell-no"><button class="cell-run" type="button" aria-label="Run cell" title="Run cell (Ctrl+Enter)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button><span class="count tnum">[5]</span></div><button class="cell-time tnum" type="button" aria-expanded="false" aria-controls="details-3" aria-label="Finished in 31 s. Run details" title="Finished in 31 s. Run details"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>31 s</button></div>
             <div class="cell-main">
-              <pre class="src" aria-label="Python source"><code><span class="k">from</span> IPython.display <span class="k">import</span> Markdown, SVG
-<span class="f">display</span>(<span class="f">Markdown</span>(<span class="s">"**Basquin:** $S = A\,N^b$ with *b* = -0.088"</span>))
-<span class="f">display</span>(<span class="f">SVG</span>(<span class="s">"sn-curve.svg"</span>))</code></pre>
-              <div class="out" aria-label="Output of cell 3">
-                <div class="out-md"><p><strong>Basquin:</strong> <math><mi>S</mi><mo>=</mo><mi>A</mi><mspace width="0.17em"></mspace><msup><mi>N</mi><mi>b</mi></msup></math> with <em>b</em> = -0.088</p><math display="block"><mi>S</mi><mo>=</mo><mi>A</mi><mspace width="0.17em"></mspace><msup><mi>N</mi><mi>b</mi></msup></math></div>
-                <figure class="plot"><svg class="nb-image" viewBox="0 0 160 60" width="160" height="60" role="img" aria-label="S-N curve"><polyline points="8,10 150,50" fill="none" stroke="currentColor" stroke-width="2"/></svg></figure>
-              </div>
+              <pre class="src" tabindex="0" aria-label="Python source"><code><span class="line"><span class="k">for</span> step <span class="k">in</span> <span class="b">range</span>(<span class="n">40000</span>):</span><span class="line">    <span class="b">print</span>(<span class="s">"step"</span>, step, <span class="s">"residual"</span>, relax())</span></code></pre>
+              <div class="out" aria-label="Output of cell 3"><pre class="out-text out-long" tabindex="0" aria-label="Long output of cell 3">step    1   residual 0.3720
+step    2   residual 0.3460
+step    3   residual 0.3217
+step    4   residual 0.2992
+step    5   residual 0.2783
+step    6   residual 0.2588
+step    7   residual 0.2407
+step    8   residual 0.2238
+step    9   residual 0.2082
+step   10   residual 0.1936
+step   11   residual 0.1800
+step   12   residual 0.1674
+step   13   residual 0.1557
+step   14   residual 0.1448
+step   15   residual 0.1347</pre><p class="meta">39 985 more lines. The output reached 1 MB, so 214 KB in the middle were not kept.</p></div>
+              <div class="run-details" id="details-3" role="group" aria-label="Run details of cell 3" hidden><dl><dt>Run</dt><dd>0421, today 11:51, by you</dd><dt>Used</dt><dd class="tnum">31 s, 30 s of processor, 120 MB of memory</dd><dt>Environment</dt><dd>fatigue-fe, Python 3.12.4, packages <code title="It identifies the exact versions of every package">e7f3a91c</code></dd><dt>Files read</dt><dd>none of this project</dd><dt>Files written</dt><dd>none</dd></dl><p class="meta">A file that another program opens is not seen here.</p></div>
             </div>
           </section>
-
-
-          <div class="add-cell"><button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Code</button><button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Markdown</button></div>
+          <section class="cell cell-code is-selected" id="cell-4" aria-label="Code cell 4, run 6, formatted text and a figure">
+            <div class="cell-gutter"><div class="cell-no"><button class="cell-run" type="button" aria-label="Run cell" title="Run cell (Ctrl+Enter)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button><span class="count tnum">[6]</span></div><button class="cell-time tnum" type="button" aria-expanded="false" aria-controls="details-4" aria-label="Finished in 0.3 s. Run details" title="Finished in 0.3 s. Run details"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>0.3 s</button><span class="cell-stale" title="The cell changed after it ran, so this output is from an earlier text">changed since</span></div>
+            <div class="cell-main">
+              <pre class="src" tabindex="0" aria-label="Python source"><code><span class="line"><span class="k">from</span> IPython.display <span class="k">import</span> Markdown</span><span class="line">display(Markdown(<span class="s">"**Basquin:** $S = A\\,N^b$ with *b* = -0.088"</span>))</span><span class="line">fig.<span class="f">show</span>()</span></code></pre>
+              <div class="out" aria-label="Output of cell 4"><div class="out-md"><p><strong>Basquin:</strong> <math><mi>S</mi><mo>=</mo><mi>A</mi><mspace width="0.17em"></mspace><msup><mi>N</mi><mi>b</mi></msup></math> with <em>b</em> = -0.088</p><math display="block"><mi>S</mi><mo>=</mo><mi>A</mi><mspace width="0.17em"></mspace><msup><mi>N</mi><mi>b</mi></msup></math></div><div class="out-frame" role="group" aria-label="Interactive figure"><p><b>An interactive figure of plotly.</b> It is shown on its own, without access to your files or to the network.</p></div><div class="out-actions" role="group" aria-label="Actions for this output"><button class="btn btn-sm" type="button" data-act="keep"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Keep</button><button class="btn btn-sm btn-ghost" type="button" data-act="note"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Make a note</button></div><p class="kept" role="status"><span class="kept-label"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Kept</span> <span>The output changed since you kept it.</span> <button class="btn btn-sm" type="button">Keep this one too</button></p></div>
+              <div class="run-details" id="details-4" role="group" aria-label="Run details of cell 4" hidden><dl><dt>Run</dt><dd>0422, today 11:52, by you</dd><dt>Used</dt><dd class="tnum">0.3 s, 0.2 s of processor, 131 MB of memory</dd><dt>Environment</dt><dd>fatigue-fe, Python 3.12.4, packages <code title="It identifies the exact versions of every package">e7f3a91c</code></dd><dt>Files read</dt><dd>none of this project</dd><dt>Files written</dt><dd>none</dd></dl><p class="meta">A file that another program opens is not seen here.</p></div>
+            </div>
+          </section>
+          <section class="cell cell-code" id="cell-5" aria-label="Code cell 5, run 7, failed">
+            <div class="cell-gutter"><div class="cell-no"><button class="cell-run" type="button" aria-label="Run cell" title="Run cell (Ctrl+Enter)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button><span class="count tnum">[7]</span></div><button class="cell-time is-fail tnum" type="button" aria-expanded="false" aria-controls="details-5" aria-label="Failed after 0.1 s. Run details" title="Failed after 0.1 s. Run details"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>0.1 s</button></div>
+            <div class="cell-main">
+              <pre class="src" tabindex="0" aria-label="Python source"><code><span class="line"><span class="k">import</span> meshio</span><span class="line">mesh = meshio.<span class="f">read</span>(<span class="s">"data/scarf.msh"</span>)</span></code></pre>
+              <div class="out" aria-label="Output of cell 5"><pre class="out-text is-error">ModuleNotFoundError: No module named 'meshio'
+  at line 1 of this cell</pre><div class="error-actions"><a class="btn btn-sm" href="environments.html#add"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add meshio to fatigue-fe…</a><button class="btn btn-sm btn-ghost" type="button" data-line="1"><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg>Go to line 1</button></div></div>
+              <div class="run-details" id="details-5" role="group" aria-label="Run details of cell 5" hidden><dl><dt>Run</dt><dd>0423, today 11:53, by you</dd><dt>Used</dt><dd class="tnum">0.1 s, 0.1 s of processor, 131 MB of memory</dd><dt>Environment</dt><dd>fatigue-fe, Python 3.12.4, packages <code title="It identifies the exact versions of every package">e7f3a91c</code></dd><dt>Files read</dt><dd>none of this project</dd><dt>Files written</dt><dd>none</dd></dl><p class="meta">A file that another program opens is not seen here.</p></div>
+            </div>
+          </section>
+          <section class="cell cell-code" id="cell-6" aria-label="Code cell 6, not run">
+            <div class="cell-gutter"><div class="cell-no"><button class="cell-run" type="button" aria-label="Run cell" title="Run cell (Ctrl+Enter)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button><span class="count tnum">[&nbsp;]</span></div><span class="cell-state">not run</span></div>
+            <div class="cell-main">
+              <pre class="src" tabindex="0" aria-label="Python source"><code><span class="line">solve(<span class="n">0.125</span>)</span></code></pre>
+              <div class="out" aria-label="Output of cell 6"><div class="notice is-warn" role="status"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div class="conflict-body"><h3 class="conflict-title">This cell did not run</h3><p>The packages of fatigue-fe are not the ones on its list, so the result could not be repeated.</p><div class="card-actions"><button class="btn btn-sm" type="button">Repair the environment…</button></div></div></div></div>
+            </div>
+          </section>
+          <div class="add-cell"><button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Code</button><button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Text</button></div>
         </div>
       </div>
     </main>
-
-    <aside class="dock-rail" aria-label="Dock, collapsed">
-      <button class="rail-btn" type="button" aria-label="Open the Agent panel, 1 cell waiting" title="Agent · 1 cell waiting"><svg class="i i-lg" style="color:var(--agent)" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="rail-badge">1</span></button>
+    <aside class="dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-results" aria-controls="panel-results"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Results</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-results" aria-labelledby="tab-results"><div class="dock-scroll" tabindex="0" role="region" aria-label="Results of the kernel">
+        <div data-part="variables" data-first="1"></div>
+        
+        <div data-part="jobs"></div>
+      </div></div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" data-part="agent" hidden></div>
     </aside>
-
   </div>
-
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="One cell written by the agent has not been run"><svg class="i" style="color:var(--agent)" aria-hidden="true"><use href="#i-sparkle"/></svg>1 agent cell not run</button>
-    </div>
-    <div>
-      <button class="sb-item" type="button" title="Go to cell">Cell 3 of 5</button>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
 </div>
-
-<script>
-  /* Mockup only: open the notebook scrolled to the selected cell, so the fit, the kept output and the agent's cell are in view. */
-  (function () {
-    var cell = document.querySelector('.cell.is-selected'), box = document.querySelector('.nb-scroll');
-    if (cell && box) box.scrollTop = cell.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 16;
-  })();
-</script>
+<script src="menu.js"></script>
+<script src="notebook-page.js"></script>
+<script src="analysis-place.js"></script>
 </body>
 </html>

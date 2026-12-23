@@ -7,6 +7,8 @@
    The keywords field in the same dialog is one text field with suggestions (keyword-suggest.js): #kw-suggest (a term
    is being typed and the suggestions are open), #kw-picked (one was chosen and a new term typed after it),
    #kw-nomatch (a typed term matches nothing and stays as typed) and #kw-unavailable (no keyword list can be read).
+   #imported (what a .bib file brought), #match (a work found only by its title, to accept or reject), #conflict (a DOI another
+   library already holds).
    Discard: #discard (the confirmation for a document of a folder import) and #discard-excluded (for a document
    excluded from a library). Open PDF opens the reader on the document's stored PDF copy; a .bib entry has none. */
 (() => {
@@ -20,22 +22,18 @@
   const discardResult = document.getElementById('discard-result');
   const empty = document.querySelector('.inbox-empty');
   const offline = document.querySelector('.inbox-offline');
-  const counts = {
-    waiting: document.getElementById('count-waiting'),
-    identified: document.getElementById('count-identified'),
-    unidentified: document.getElementById('count-unidentified')
-  };
+  const GROUPS = ['ready', 'confirm', 'incomplete'];
+  const { menu, contextMenu } = LibraryUI;
+  let group = '';
   const sidepanelChip = document.querySelector('a.tree-row[href="imports-inbox.html"] .chip');
-  const statusReview = document.getElementById('sb-review');
   const refBody = document.querySelector('.ref-scroll');
   const refNone = document.getElementById('ref-none');
 
-  const SAMPLE_NOW = '2026-10-31 11:04';
   const LIBRARIES = { thesis: 'Thesis', 'review-2024': 'Review 2024', 'survey-2022': 'Survey 2022', 'lab-shared': 'Lab shared', 'archive-2019': 'Archive 2019' };
   /* Sample records that already belong to a library: a DOI or ISBN held there refuses a second record. */
   const HELD = {
-    doi: { '10.5555/thesis.1': { library: 'Thesis', id: 'thesis:S-0001', href: 'library.html' } },
-    isbn: { '9780555599999': { library: 'Review 2024', id: 'review-2024:S-0077', href: 'library.html' } }
+    doi: { '10.5555/thesis.1': { library: 'Thesis', href: 'library.html' } },
+    isbn: { '9780555599999': { library: 'Review 2024', href: 'library.html' } }
   };
 
   const icon = name => '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
@@ -44,38 +42,63 @@
 
   /* The sidepanel chip and the counts follow the rows, so the page never disagrees with the list. */
   function updateCounts(override) {
-    const list = waiting();
-    const identified = list.filter(row => row.dataset.outcome === 'identified').length;
-    const values = override || { waiting: list.length, identified, unidentified: list.length - identified };
-    counts.waiting.textContent = values.waiting;
-    counts.identified.textContent = values.identified;
-    counts.unidentified.textContent = values.unidentified;
+    const list = rows.filter(row => row.dataset.state === 'waiting');
+    const values = override || { waiting: list.length, ready: 0, confirm: 0, incomplete: 0 };
+    if (!override) list.forEach(row => { values[row.dataset.group] += 1; });
+    ['waiting', ...GROUPS].forEach(name => { document.getElementById('count-' + name).textContent = values[name] ?? '—'; });
     if (sidepanelChip) {
       sidepanelChip.textContent = values.waiting;
       sidepanelChip.title = values.waiting === 0 ? 'No documents wait for a person to add them to a library'
         : values.waiting + ' documents wait for a person to add them to a library';
     }
-    statusReview.lastChild.textContent = typeof values.waiting === 'number' ? values.waiting + ' documents to review' : 'Documents to review unavailable';
   }
 
   /* Reference panel (dock): the selected document, its identifiers and where it came from. */
   function showSelected(row) {
-    rows.forEach(other => other.setAttribute('aria-selected', String(other === row)));
+    rows.forEach(other => { other.setAttribute('aria-selected', String(other === row)); other.tabIndex = other === row ? 0 : -1; });
     document.getElementById('ref-kind').lastChild.textContent = row.dataset.kind;
     document.getElementById('ref-title').textContent = row.dataset.title || 'No title could be read';
     document.getElementById('ref-doi').textContent = row.dataset.doi || 'None in the file';
     document.getElementById('ref-source').textContent = row.dataset.source;
     document.getElementById('ref-imported').textContent = row.dataset.imported;
     const from = excludedFrom(row);
-    document.getElementById('ref-state').lastChild.textContent = row.dataset.state === 'done' ? 'Added to a library' : from ? 'Excluded from ' + from : 'Not in a library yet';
-    document.getElementById('ref-caption').textContent = from
-      ? 'Excluded from ' + from + '. Adding it back to ' + from + ' restores the same reference, with its edits and keywords. Nothing adds it for you.'
-      : 'Not in a library yet. Nothing adds it for you: choose a library, and it becomes one reference there.';
+    document.getElementById('ref-state').textContent = row.dataset.state === 'done' ? 'Added to a library' : from ? 'Excluded from ' + from : 'Not in a library yet';
+    const line = [row.dataset.authors, row.dataset.year, row.dataset.venue].filter(Boolean).join(' · ');
+    document.getElementById('ref-line').textContent = line || 'Only the file and its name are known.';
+    showQuestion(row, from);
     const open = document.getElementById('ref-open');
     const hasPdf = row.dataset.from === 'pdf';
-    if (hasPdf) { open.href = 'reader.html'; open.removeAttribute('aria-disabled'); open.title = 'Opens in the reader inside the app'; }
-    else { open.removeAttribute('href'); open.setAttribute('aria-disabled', 'true'); open.title = 'Open PDF: no PDF is attached'; }
+    open.hidden = !hasPdf;
   }
+
+  /* What the person has to settle before the document is added: a work found only by its title (ADR-0010: a title match only
+     proposes), a DOI another library holds, or details that are missing. Nothing is chosen for them. */
+  const TITLE_MATCH = {
+    ferreira2009: { title: 'Bonded joint testing: a report', line: 'Ferreira, L. · 2009 · Laboratory report', doi: '10.5555/rep.2009.041', same: 'Same author and year. The title differs in its word order.' },
+    draft2019: { title: 'A fatigue model for scarf repairs', line: 'Adler, K. · 2020 · Compos. Part B', doi: '10.5555/cpb.2020.077', same: 'Only 3 words of the title are the same.' }
+  };
+  function showQuestion(row, from) {
+    const host = document.getElementById('ref-question'), found = TITLE_MATCH[row.dataset.doc];
+    const add = document.getElementById('ref-add');
+    const asks = row.dataset.group === 'confirm' && row.dataset.state === 'waiting';
+    add.classList.toggle('btn-primary', !asks);
+    add.hidden = row.dataset.state === 'done';
+    host.innerHTML = !asks ? (from ? '<p class="note-caption">Adding it back to ' + from + ' restores its edits, keywords and notes.</p>' : row.dataset.group === 'incomplete' && row.dataset.state === 'waiting' ? '<div class="lb-state"><p>' + icon('minus-circle') + '<span><b>Incomplete.</b> ' + (row.dataset.doi ? 'No source knows the DOI in its text.' : 'No title or DOI could be read.') + ' You can type what is missing, or add it as it is.</span></p></div>' : '')
+      : found ? '<article class="proposal lb-app-proposal" aria-label="Title match"><div class="proposal-head">' + icon('help-circle') + '<span class="label">Is it this work?</span></div><p class="lb-found-t"><b>' + escape(found.title) + '</b></p><p class="meta">' + escape(found.line) + '<br>' + found.doi + '</p><p class="lb-prop-text">' + found.same + ' Found by Crossref.</p><div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-answer="yes">' + icon('check') + 'Accept</button><button class="btn btn-sm" type="button" data-answer="no">Reject</button></div></article>'
+      : '<article class="proposal lb-app-proposal" aria-label="Same DOI"><div class="proposal-head">' + icon('alert') + '<span class="label">Same DOI as a reference you have</span></div><table class="table is-wrap lb-differ" aria-label="Both records"><thead><tr><td></td><th scope="col">This document</th><th scope="col">Lab shared</th></tr></thead><tbody><tr><th scope="row">Year</th><td>2023</td><td>2022</td></tr><tr><th scope="row">Authors</th><td>Hassan, R.</td><td>Hassan, R. and Lee, S.</td></tr><tr><th scope="row">PDF</th><td>Yes</td><td>None</td></tr></tbody></table><div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-answer="same">Same work</button><button class="btn btn-sm" type="button" data-answer="two">Two works</button></div><p class="meta">Same work: a copy goes to the library you choose, and Lab shared is not changed.</p></article>';
+  }
+  document.getElementById('ref-question').addEventListener('click', event => {
+    const answer = event.target.closest('[data-answer]')?.dataset.answer;
+    if (!answer) return;
+    const row = selectedRow(), found = TITLE_MATCH[row.dataset.doc];
+    row.dataset.group = answer === 'no' ? 'incomplete' : 'ready';
+    if (answer === 'yes') { row.dataset.doi = found.doi; row.dataset.title = found.title; row.querySelector('.cell-title').textContent = found.title; }
+    const [word, why, name] = { yes: ['Ready', 'Confirmed by you', 'check-circle'], no: ['Incomplete', 'You rejected the match', 'minus-circle'], same: ['Ready', 'Same work, says you', 'check-circle'], two: ['Ready', 'A different work, says you', 'check-circle'] }[answer];
+    const state = row.cells[1];
+    state.innerHTML = '<span class="st st-sm ' + (answer === 'no' ? 'is-off' : 'is-on') + '">' + icon(name) + word + '</span><span class="cell-meta">' + why + '</span>';
+    updateCounts(); showSelected(row);
+    if (answer === 'same') openAdd(row, document.getElementById('ref-add'));
+  });
 
   /* The library a document was excluded from (its name), or undefined. */
   const excludedFrom = row => row.dataset.excluded ? LIBRARIES[row.dataset.excluded] : undefined;
@@ -98,7 +121,7 @@
   const keywordsInput = document.getElementById('ed-keywords-in');
   const keywordsNote = document.getElementById('ed-keywords-note');
   const LIBRARY_KEYWORDS = VocabularyFixture.entries().map(row => ({ form: row.name, count: row.count, term: row.kind === 'term', variants: row.kind === 'term' ? row.term.variants : [] }));
-  const KEYWORDS_UNAVAILABLE = 'Unavailable: the library’s keyword list could not be read, so there are no suggestions. Type the keywords, separated by commas.';
+  const KEYWORDS_UNAVAILABLE = 'No suggestions right now. Type the keywords, separated by commas.';
   const keywordSuggest = KeywordSuggest.mount(keywordsInput, {
     items: LIBRARY_KEYWORDS,
     menu: document.getElementById('ed-keywords-menu'),
@@ -155,7 +178,7 @@
   function fillEditor(row) {
     active = row;
     initials = {};
-    document.getElementById('ed-note').textContent = 'Imported ' + row.dataset.imported + ' from ' + row.dataset.source + '. Fields you type are marked as typed; the file itself is not changed.';
+    document.getElementById('ed-note').textContent = 'Imported ' + row.dataset.imported + ' from ' + row.dataset.source + '. The file itself is not changed.';
     FIELDS.forEach(name => {
       const control = document.getElementById('ed-' + name + '-in');
       const value = readValue(row, name);
@@ -198,7 +221,7 @@
     if (state === 'nothing')
       return ['is-warn', 'alert', 'Nothing was found for DOI ' + doi + ': Crossref does not know it and OpenAlex does not either. Nothing was changed.'];
     if (state === 'unavailable')
-      return ['', 'lock', 'Unavailable: this build has no network grant; online lookup is unavailable. The fields stay as they are.'];
+      return ['', 'lock', 'The network is off for this project, so nothing was asked. The fields stay as they are.'];
     if (!doiShaped()) return ['', 'info', 'Fill is off until the DOI field holds a DOI.'];
     return undefined;
   }
@@ -207,7 +230,7 @@
     const asking = state === 'busy';
     fillLabel.textContent = asking ? 'Asking…' : 'Fill the other fields';
     fillButton.title = state === 'unavailable'
-      ? 'Unavailable: this build has no network grant; online lookup is unavailable'
+      ? 'The network is off for this project'
       : doiShaped() ? 'Ask Crossref and OpenAlex for every field this DOI knows' : 'Fill is off until the DOI field holds a DOI';
     fillButton.disabled = asking || state === 'unavailable' || !doiShaped();
     if (state === 'unavailable') fillButton.setAttribute('aria-disabled', 'true');
@@ -257,8 +280,8 @@
         refusal.hidden = false;
         refusal.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg><div><p><b>Not saved.</b> ' +
           (name === 'doi' ? 'DOI' : 'ISBN') + ' <code>' + escape(document.getElementById('ed-' + name + '-in').value.trim()) + '</code> already belongs to <b>' + escape(hit.library) +
-          '</b>, as <code>' + escape(hit.id) + '</code>. The same work would be kept twice, so this document is refused here.</p>' +
-          '<div class="refusal-actions"><a class="btn btn-sm" href="' + hit.href + '">Open ' + escape(hit.id) + '</a>' +
+          '</b>. The same work would be kept twice.</p>' +
+          '<div class="refusal-actions"><a class="btn btn-sm" href="' + hit.href + '">Open that reference</a>' +
           '<button class="btn btn-sm" type="button" id="ed-discard">Discard this document</button></div></div>';
         document.getElementById('ed-discard').onclick = () => { editModal.close(); openDiscard(active); };
         document.getElementById('ed-' + name + '-in').focus();
@@ -272,7 +295,7 @@
       active.querySelector('td .cell-title').title = title;
     }
     savedRow = active;
-    setResult(active, 'Metadata saved by you · ' + SAMPLE_NOW + '. Typed fields stay marked as typed.');
+    setResult(active, 'Your changes are saved.');
     editModal.close();
   });
   document.getElementById('ed-cancel').addEventListener('click', editModal.close);
@@ -282,7 +305,6 @@
   const addScrim = document.getElementById('al-scrim');
   const addButton = document.getElementById('al-add');
   let addTarget = null;
-  let nextId = 218;
 
   const addModal = SharedUI.modal({
     root: addDialog, layers: [addDialog, addScrim], initial: null,
@@ -291,8 +313,19 @@
 
   addDialog.querySelector('.dialog-close').addEventListener('click', addModal.close);
 
+  /* All the ready ones at once: one library for all. A document that was excluded before waits for its own decision. */
+  const readyRows = () => waiting().filter(row => row.dataset.group === 'ready' && !row.dataset.excluded);
+  function openAddReady(from) {
+    addTarget = readyRows();
+    addNote.innerHTML = 'Add <b>' + addTarget.length + ' documents</b>? Each becomes one reference in the library you choose. The ones to confirm stay here.';
+    addDialog.querySelectorAll('input[name="al-target"]').forEach(input => { input.checked = false; });
+    addButton.disabled = true;
+    addModal.open(addDialog.querySelector('input:not(:disabled)'), from);
+  }
+  const addNote = document.getElementById('al-note'), ADD_ONE = addNote.innerHTML;
   function openAdd(row, from) {
-    addTarget = row;
+    addTarget = [row];
+    addNote.innerHTML = ADD_ONE;
     document.getElementById('al-doc').textContent = row.dataset.title || row.dataset.source;
     /* A document excluded from a library is added back there by default (the same reference returns). */
     addDialog.querySelectorAll('input[name="al-target"]').forEach(input => { input.checked = input.value === row.dataset.excluded; });
@@ -304,21 +337,18 @@
   document.getElementById('al-cancel').addEventListener('click', addModal.close);
   addButton.addEventListener('click', () => {
     const picked = addDialog.querySelector('input[name="al-target"]:checked');
-    const id = picked.value + ':S-0' + nextId++;
-    setResult(addTarget, 'Added to ' + LIBRARIES[picked.value] + ' as ' + id + '. Recorded by you · ' + SAMPLE_NOW + '.', true);
-    addTarget.dataset.state = 'done';
+    addTarget.forEach(row => { setResult(row, 'Added to ' + LIBRARIES[picked.value] + '.', true); row.dataset.state = 'done'; });
     addModal.close();
     updateCounts();
-    if (addTarget === document.querySelector('tr[aria-selected="true"]')) showSelected(addTarget);
+    const shown = document.querySelector('tr[aria-selected="true"]');
+    if (addTarget.includes(shown)) showSelected(shown);
   });
 
   function setResult(row, text, done) {
     const result = row.querySelector('.inbox-result');
     result.hidden = false;
     result.innerHTML = icon(done ? 'check-circle' : 'check') + '<span>' + escape(text) + '</span>';
-    if (done) {
-      row.querySelector('.inbox-actions').querySelectorAll('button').forEach(button => { if (!button.disabled) button.hidden = true; });
-    }
+    if (done) row.querySelector('.inbox-actions').hidden = true;
   }
 
   /* Discard: a document leaves Documents to review for good, after a confirmation (remove-dialogs.js). */
@@ -339,20 +369,52 @@
     });
   }
 
-  /* Wiring: rows select, the row buttons open the two dialogs, the dock repeats them for the selected document. */
+  /* Wiring: a row selects; its actions show on the selected, hovered or focused row, and a right-click gives the same rows. */
+  const actionRows = row => [
+    { label: 'Add to library…', icon: 'library', act: () => openAdd(row, document.getElementById('ref-more')) },
+    { label: 'Edit metadata…', icon: 'pencil', act: () => openEditor(row, document.getElementById('ref-more')) },
+    ...(row.dataset.from === 'pdf' ? [{ label: 'Open PDF', icon: 'book-open', act: () => { location.href = 'reader.html'; } }] : []),
+    { sep: true },
+    { label: 'Discard…', icon: 'trash', key: 'Del', act: () => openDiscard(row, document.getElementById('ref-more')) }
+  ];
   rows.forEach(row => {
-    row.addEventListener('click', event => {
-      if (event.target.closest('button, a')) return;
-      showSelected(row);
-    });
-    row.querySelector('.inbox-edit').addEventListener('click', event => { showSelected(row); openEditor(row, event.currentTarget); });
-    row.querySelector('.inbox-add').addEventListener('click', event => { showSelected(row); openAdd(row, event.currentTarget); });
-    row.querySelector('.inbox-discard').addEventListener('click', event => { showSelected(row); openDiscard(row, event.currentTarget); });
+    row.addEventListener('click', event => { if (!event.target.closest('button, a')) showSelected(row); });
+    row.addEventListener('contextmenu', event => { showSelected(row); contextMenu(event, 'This document', () => actionRows(row), row); });
+    row.querySelector('.inbox-more').addEventListener('click', () => showSelected(row));
+    menu(row.querySelector('.inbox-more'), 'This document', () => actionRows(row));
+  });
+  table.tBodies[0].addEventListener('keydown', event => {
+    if (event.target.closest('button, a')) return;
+    const seen = waiting(), i = seen.indexOf(selectedRow());
+    const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: seen.length - 1 }[event.key];
+    if (seen[next]) { event.preventDefault(); showSelected(seen[next]); seen[next].focus(); }
+    else if (event.key === 'Enter') openAdd(selectedRow(), selectedRow());
+    else if (event.key === 'Delete') openDiscard(selectedRow(), selectedRow());
   });
   const selectedRow = () => rows.find(row => row.getAttribute('aria-selected') === 'true') || rows[0];
   document.getElementById('ref-edit').addEventListener('click', event => openEditor(selectedRow(), event.currentTarget));
   document.getElementById('ref-add').addEventListener('click', event => openAdd(selectedRow(), event.currentTarget));
-  document.getElementById('ref-discard').addEventListener('click', event => openDiscard(selectedRow(), event.currentTarget));
+  menu(document.getElementById('ref-more'), 'This document', () => actionRows(selectedRow()).slice(1));
+  menu(document.getElementById('inbox-more'), 'More', () => [
+    ...(readyRows().length ? [{ label: 'Add the ' + readyRows().length + ' ready to a library…', icon: 'library', act: () => openAddReady(document.getElementById('inbox-more')) }, { sep: true }] : []),
+    { label: 'Import a .bib file…', icon: 'upload', act: () => { location.hash = '#imported'; } },
+    { label: 'Import a folder of PDFs…', icon: 'folder-open', act: () => { location.href = 'folder-import.html'; } }
+  ]);
+
+  /* The groups and the search. */
+  const search = document.getElementById('inbox-search');
+  const buttons = [...document.querySelectorAll('.seg [data-show]')];
+  function filter() {
+    const query = search.value.trim().toLowerCase();
+    rows.forEach(row => { row.hidden = row.dataset.state === 'discarded' || !!group && (row.dataset.group !== group || row.dataset.state !== 'waiting') || !row.textContent.toLowerCase().includes(query); });
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.show === group)));
+    document.getElementById('inbox-none').hidden = rows.some(row => !row.hidden);
+  }
+  buttons.forEach(button => button.addEventListener('click', () => { group = button.dataset.show; filter(); const first = waiting()[0]; if (first) showSelected(first); }));
+  search.addEventListener('input', filter);
+  document.getElementById('inbox-retry').onclick = () => { location.hash = ''; };
+  const imported = document.getElementById('imported');
+  imported.querySelector('button').onclick = () => { imported.hidden = true; };
 
   /* States: an empty list, a list the server did not answer for, and the fill control in every state it
      can be in. The fill states open the editor on the document whose DOI was read from its text and never
@@ -369,9 +431,10 @@
     if (location.hash === '#discard' || location.hash === '#discard-excluded') {
       const row = rows.find(candidate => candidate.dataset.doc === (location.hash === '#discard' ? 'ruiz2020' : 'tanaka2014'));
       showSelected(row);
-      openDiscard(row, document.getElementById('ref-discard'));
+      openDiscard(row, document.getElementById('ref-more'));
       return;
     }
+    if (location.hash === '#add-ready') { openAddReady(document.getElementById('inbox-more')); return; }
     const state = FILL_STATES[location.hash];
     const keywordState = KEYWORD_STATES.includes(location.hash);
     if (state === undefined && !keywordState) {
@@ -394,13 +457,16 @@
     scroll.hidden = false;
     discardResult.hidden = true;
     empty.hidden = true;
+    imported.hidden = hash !== '#imported';
+    document.querySelector('.inbox > .toolbar').hidden = hash === '#empty' || hash === '#offline';
     offline.hidden = true;
-    if (hash !== '#empty') rows.forEach(row => { row.hidden = false; });
+    group = hash === '#match' || hash === '#conflict' ? 'confirm' : '';
+    filter();
     if (hash === '#offline') {
       scroll.hidden = true;
       offline.hidden = false;
-      updateCounts({ waiting: '—', identified: '—', unidentified: '—' });
-      if (sidepanelChip) { sidepanelChip.textContent = '—'; sidepanelChip.title = 'Unavailable: the workbench server did not answer'; }
+      updateCounts({ waiting: '—' });
+      if (sidepanelChip) { sidepanelChip.textContent = '—'; sidepanelChip.title = 'It cannot be read right now'; }
       return;
     }
     if (hash === '#empty') {
@@ -414,5 +480,6 @@
   }
   window.addEventListener('hashchange', showHashState);
   showHashState();
-  if (FILL_STATES[location.hash] === undefined) showSelected(rows[0]);
+  const START = { '#match': 'ferreira2009', '#conflict': 'hassan2023', '#imported': 'brandt2016' };
+  if (FILL_STATES[location.hash] === undefined && !location.hash.startsWith('#kw-') && !location.hash.startsWith('#discard')) showSelected(rows.find(row => row.dataset.doc === START[location.hash]) || rows[0]);
 })();

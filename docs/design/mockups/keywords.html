@@ -12,14 +12,8 @@
 <link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="vocabulary.css">
 <link rel="stylesheet" href="notifications.css">
+<link rel="stylesheet" href="vocabulary-migration.css">
 <script src="notify.js" defer></script>
-<script src="keyword-scope.js"></script>
-<script src="project-cell.js"></script>
-<script src="keyword-picker.js"></script>
-<script src="term-editor.js"></script>
-<script src="vocabulary-fixture.js"></script>
-<script src="reference-modal.js"></script>
-<script src="keyword-dock.js"></script>
 <script src="palette.js" defer></script>
 </head>
 <body>
@@ -141,202 +135,164 @@
     <script src="library-sidepanel.js"></script>
 
     <main class="main keywords-view" aria-label="Keywords">
-      <div class="toolbar kt-toolbar" role="toolbar" aria-label="Keyword filters">
+      <h1 class="sr-only">Keywords</h1>
+      <div class="toolbar vt-toolbar" role="toolbar" aria-label="Keyword filters">
         <div id="kt-scope"></div>
         <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Filter keywords" aria-label="Filter keywords"></div>
-        <div class="kt-menu-anchor">
-          <button class="btn btn-sm" type="button" id="kt-filter" aria-haspopup="menu" aria-expanded="false" aria-controls="kt-filter-menu"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>Filter<svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-          <div class="menu kt-filter-menu" id="kt-filter-menu" role="menu" aria-label="Filter keywords by" hidden>
-            <p class="menu-note">Origin</p>
-            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="extracted"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Extracted from sources</button>
-            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="inferred"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Inferred by the agent</button>
-            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="manual"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Written by you</button>
-            <hr class="menu-sep">
+        <div class="menu-anchor"><button class="btn btn-sm" type="button" id="kt-filter" aria-haspopup="menu" aria-expanded="false" aria-controls="kt-filter-menu"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span>Filters</span></button>
+          <div class="menu vt-menu-start" id="kt-filter-menu" role="menu" aria-label="Filters" hidden>
+            <p class="menu-note">Given by</p>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="extracted"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>The authors</button>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="inferred"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>The agent</button>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="manual"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>You</button>
+            <div class="menu-sep" role="separator"></div>
             <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="loose"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Not in a preferred term</button>
-            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="pending"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Has a pending proposal</button>
-            <hr class="menu-sep">
-            <p class="menu-note">In this project</p>
-            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="selected"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Selected by you</button>
-            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="cited"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Cited in the project</button>
-          </div>
-        </div>
-        <label class="kt-switch"><button class="switch" type="button" role="switch" aria-checked="false" id="kt-show-variants"></button>Show variants</label>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="pending"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Waiting for review</button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="selected"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Chosen for this project</button>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="cited"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Cited in this project</button>
+          </div></div>
         <span class="grow"></span>
-        <span class="meta tnum" id="keyword-count">10 of 10</span>
-        <button class="btn btn-sm btn-ghost btn-icon" type="button" aria-label="Sort: documents" title="Sort: documents"><svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button>
-        <div class="menu-anchor">
-          <button class="btn btn-sm btn-primary" type="button" id="kt-new" aria-haspopup="menu" aria-expanded="false" aria-controls="kt-new-menu"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New<svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+        <div class="menu-anchor"><button class="btn btn-sm btn-primary" type="button" id="kt-new" aria-haspopup="menu" aria-expanded="false" aria-controls="kt-new-menu"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
           <div class="menu" id="kt-new-menu" role="menu" aria-label="New" hidden>
-            <button class="menu-item" type="button" role="menuitem" id="new-term"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>New preferred term…</button>
             <button class="menu-item" type="button" role="menuitem" id="new-keyword"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>New keyword…</button>
-          </div>
-        </div>
+            <button class="menu-item" type="button" role="menuitem" id="new-term"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>New preferred term…</button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitem" id="new-import"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Import a vocabulary…</button>
+          </div></div>
+        <div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="kt-more" aria-haspopup="menu" aria-expanded="false" aria-controls="kt-more-menu" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+          <div class="menu" id="kt-more-menu" role="menu" aria-label="More" hidden>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" id="kt-show-variants"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Show variants</button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-sort="count">Sort by references<span class="check"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+            <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-sort="name">Sort by name<span class="check"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitem" id="kt-suggest"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Suggest missing keywords…</button>
+          </div></div>
       </div>
+      <p class="vt-locked" id="kt-locked" hidden></p>
 
       <div class="table-scroll">
-        <table class="table" aria-label="Keywords in thesis">
-          <colgroup><col><col style="width:96px"><col style="width:240px"><col style="width:112px"></colgroup>
+        <table class="table" aria-label="Keywords">
+          <colgroup><col><col style="width:100px"><col style="width:260px"><col style="width:112px"></colgroup>
           <thead>
             <tr>
               <th scope="col">Keyword</th>
-              <th scope="col" class="r">Documents</th>
-              <th scope="col">Provenance</th>
+              <th scope="col" class="r">References</th>
+              <th scope="col">Given by</th>
               <th scope="col">Project</th>
             </tr>
           </thead>
           <tbody id="keyword-rows"></tbody>
         </table>
+        <div class="vt-empty" id="kt-empty" hidden></div>
       </div>
-
-      <div class="foot-denom">
-        <span class="grow" id="kt-denom"><b>10</b> keywords, <b>2</b> of them preferred terms · <b>412</b> labels as printed · <b>214</b> sources, <b>12</b> without keywords</span>
-      </div>
+      <p class="foot-denom" id="kt-denom" role="status"></p>
     </main>
 
     <aside class="dock keyword-dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
-        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-keyword" aria-controls="panel-keyword"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Keyword</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-keyword" aria-controls="panel-keyword"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Details</button>
       </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden></div>
       <div class="dock-body" role="tabpanel" id="panel-keyword" aria-labelledby="tab-keyword">
         <div id="kd-multi" hidden>
-          <div class="dock-head">
-            <h2>2 keywords selected</h2>
-            <button class="btn btn-ghost btn-sm" type="button" id="kd-clear">Clear selection</button>
-          </div>
-          <div class="dock-scroll">
-            <section class="ref-sec" aria-labelledby="kd-multi-list">
-              <h3 class="ref-label" id="kd-multi-list">Selected <span class="count">2</span></h3>
-              <ul class="kt-list" id="kd-multi-rows"></ul>
-            </section>
-          </div>
-          <div class="dock-foot">
-            <button class="btn" type="button" id="kd-multi-project"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>Add 2 to project</span></button>
-            <button class="btn btn-primary" type="button" id="bind-selection"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Make a preferred term…</button>
-          </div>
+          <div class="dock-scroll ref-scroll"><section class="ref-sec" aria-labelledby="kd-multi-title">
+            <h2 class="ref-title" id="kd-multi-title">2 keywords selected</h2>
+            <div class="ref-actions"><button class="btn btn-primary" type="button" id="bind-selection" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Make a preferred term…</button></div>
+            <div class="ref-actions"><button class="btn" type="button" id="kd-multi-project"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>Add 2 to project</span></button><button class="btn btn-ghost" type="button" id="kd-clear">Clear selection</button></div>
+            <ul class="kt-list" id="kd-multi-rows"></ul>
+          </section></div>
         </div>
         <div id="kd-single"></div>
-      </div>
-      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
-        <div class="dock-head">
-          <h2>Vocabulary</h2>
-          <span class="chip">Idle</span>
-          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
-        </div>
-        <div class="dock-scroll">
-          <div class="msg msg-user">
-            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:31</span></div>
-            <div class="msg-body"><p>Find synonyms for “cohesive zone model” that are not in the library yet.</p></div>
-          </div>
-          <div class="msg msg-agent">
-            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:31</span></div>
-            <div class="msg-body"><p>I looked at the 23 sources in this group and found two labels in their abstracts that may belong to the same group. I did not bind anything: they are in the <a href="keyword-review.html">review queue</a> as proposals for you to accept or reject.</p></div>
-          </div>
-        </div>
-        <div class="composer">
-          <div class="composer-box">
-            <label class="sr-only" for="prompt">Message the agent</label>
-            <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a keyword, group or reference."></textarea>
-            <div class="composer-bar">
-              <label class="sr-only" for="model">Model</label>
-              <select class="select" id="model"><option>Sonnet 5.5</option><option>Opus 5.5</option><option>Fable 5.1</option><option>Haiku 5.5</option></select>
-              <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
-            </div>
-          </div>
-          <p class="composer-hint">Enter to send · Shift+Enter for a new line</p>
-        </div>
+        <div class="vt-empty" id="kd-none" hidden><p>Select a keyword to see its variants, its references and where it is used. Select several with Ctrl or Shift to join them.</p></div>
       </div>
     </aside>
 
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Keywords in thesis"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>318 keywords</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Proposals waiting in the review queue"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>14 pending</button>
-    </div>
-    <div>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
 </div>
 
-<div class="scrim keyword-scrim" hidden>
-  <div class="dialog modal kt-editor" role="dialog" aria-modal="true" aria-labelledby="keyword-title">
-    <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-    <h2 class="dialog-title" id="keyword-title">New keyword</h2>
-    <form>
-      <div class="dialog-field">
-        <label class="field-label" for="keyword-name">Keyword</label>
-        <input class="input" id="keyword-name" autocomplete="off" required aria-describedby="keyword-check">
-        <p class="kt-check" id="keyword-check" aria-live="polite"></p>
-      </div>
-      <p class="dialog-note">A keyword you write is marked as yours. It has no documents until you add it to a reference.</p>
-      <div class="dialog-actions"><button class="btn" type="button" id="keyword-cancel">Cancel</button><button class="btn btn-primary" type="submit" disabled>Add keyword</button></div>
-    </form>
-  </div>
-</div>
-<style>
-.keyword-scrim:not([hidden]) { display: grid; place-items: center; }
-</style>
+<script src="vocabulary-ui.js"></script>
+<script src="keyword-scope.js"></script>
+<script src="project-cell.js"></script>
+<script src="keyword-picker.js"></script>
+<script src="term-editor.js"></script>
+<script src="vocabulary-fixture.js"></script>
+<script src="reference-modal.js"></script>
+<script src="keyword-dock.js"></script>
+<script src="vocabulary-migration.js"></script>
 <script>
-/* Mockup preview only: session-local preferred terms and keywords, never persisted or attributed to a real person. */
+/* Mockup only: keywords and terms of the sample vocabulary; nothing is saved.
+   States: #library (all of thesis), #read-only (a shared library), #empty (a library without keywords), #filters, #several (two selected),
+   #new-term, #new-keyword, #edit-term, #import, #suggest, #old-project (its vocabulary has not moved yet). */
 (() => {
   const $ = selector => document.querySelector(selector);
-  const icon = name => '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
-  const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const normalize = value => value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[-–—]/g, ' ').replace(/\s+/g, ' ');
-  const {keywords, terms, termOf, inProjectOf, entries, provenance, where, project, cited} = VocabularyFixture;
-  let selected = [0], anchor = 0, visible = [], descending = true, showVariants = false;
-  let scope;
-  const filters = new Set();
-  const dock = KeywordDock.mount($('#kd-single'), { referenceBefore: $('.keyword-scrim'), onChange: ({kind}) => { if (kind === 'term') { selected = [0]; anchor = 0; } else if (scope === 'project') selected = [0]; render(); } });
+  const {icon, esc, plural, menu, origin, say, dialog} = VocabularyUI;
+  const {keywords, terms, termOf, inProjectOf, entries, where, project, cited, normalize} = VocabularyFixture;
+  document.getElementById('panel-agent').innerHTML = VocabularyUI.agentPanel({ about: 'the keywords of thesis', you: 'Find other words for “cohesive zone model” in my references.',
+    agent: 'I looked at 38 references and found two words that may mean the same. They are in the <a href="keyword-review.html">review queue</a> for you to accept or reject. I changed nothing.' });
+  let selected = [0], anchor = 0, visible = [], sort = 'count', showVariants = false, bare = location.hash === '#empty' || location.hash === '#old-project';
+  const filters = new Set(), search = $('[aria-label="Filter keywords"]');
+  /* The list is a sample: the library has 298 more. */
+  const total = () => entries().length + 298;
+  const scopeControl = KeywordScope.mount($('#kt-scope'), {
+    library: 'thesis', total: total(), inProject: entries().filter(row => inProjectOf(row.name)).length,
+    onChange: () => { selected = [0]; anchor = 0; render(); },
+  });
+  const dock = KeywordDock.mount($('#kd-single'), { page: 'keywords', readOnly: scopeControl.readOnly,
+    onChange: ({kind}) => { if (kind === 'term' || scopeControl.value() === 'project') { selected = [0]; anchor = 0; } render(); } });
+
+  const TESTS = { extracted: r => r.extracted, inferred: r => r.inferred, manual: r => r.manual, loose: r => r.kind !== 'term', pending: r => r.pending, selected: r => project.has(r.name), cited: r => cited[r.name] };
   function matches(row) {
-    const query = normalize($('[aria-label="Filter keywords"]').value);
+    const query = normalize(search.value), origins = ['extracted', 'inferred', 'manual'].filter(key => filters.has(key));
     if (query && ![row.name, ...row.members.map(m => m.form)].some(text => normalize(text).includes(query))) return false;
-    if (filters.has('extracted') && !row.extracted) return false;
-    if (filters.has('inferred') && !row.inferred) return false;
-    if (filters.has('manual') && !row.manual) return false;
-    if (filters.has('loose') && row.kind === 'term') return false;
-    if (filters.has('pending') && !row.pending) return false;
-    if (scope === 'project' && !inProjectOf(row.name)) return false;
-    if (filters.has('selected') && !project.has(row.name)) return false;
-    if (filters.has('cited') && !cited[row.name]) return false;
-    return true;
+    if (origins.length && !origins.some(key => TESTS[key](row))) return false;
+    return [...filters].every(key => origins.includes(key) || TESTS[key](row));
   }
-  function toggleProject(names) {
-    VocabularyFixture.toggleProject(names);
-    if (scope === 'project') selected = [0];
-    render();
+  /* The rows of the chosen library: the shared one is a sample of nine. */
+  function scopeRows() {
+    const all = entries(), scope = scopeControl.value();
+    if (bare) return [];
+    return scope === 'project' ? all.filter(row => inProjectOf(row.name)) : scope === 'shared' ? all.filter(row => row.count > 7).slice(0, 9) : all;
   }
   function render() {
-    const all = entries();
-    visible = all.filter(matches);
-    if (!descending) visible.reverse();
-    $('#keyword-count').textContent = visible.length + ' of ' + all.length;
-    const inProject = all.filter(row => inProjectOf(row.name)).length;
-    scopeControl.setCounts(all.length, inProject);
-    $('#kt-denom').innerHTML = '<b>' + all.length + '</b> keywords, <b>' + terms.length + '</b> of them preferred terms · <b>' + inProject + '</b> in this project · <b>412</b> labels as printed · <b>214</b> sources, <b>12</b> without keywords';
+    const from = scopeRows(), locked = scopeControl.readOnly();
+    visible = from.filter(matches);
+    if (sort === 'name') visible.sort((a, b) => a.name.localeCompare(b.name));
+    scopeControl.setCounts(total(), entries().filter(row => inProjectOf(row.name)).length);
+    $('#kt-locked').hidden = !locked;
+    $('#kt-locked').innerHTML = locked ? icon('lock') + '<span>' + locked + '. You can choose its keywords for this project, but not change them.</span>' : '';
+    $('#kt-new').disabled = !!locked; $('#kt-new').title = locked;
+    $('#kt-denom').innerHTML = '<span><b>' + visible.length + '</b> of ' + (bare ? 0 : { project: from.length, library: total(), shared: 1204, all: total() + 1204 }[scopeControl.value()]).toLocaleString('en') + ' keywords' + ' · <b>214</b> references, ' + (bare ? '214' : '12') + ' without keywords</span>';
+    $('.keywords-view .table').hidden = !visible.length;
+    $('#kt-empty').hidden = !!visible.length;
+    $('#kt-empty').innerHTML = from.length ? '<p>No keyword matches.</p><button class="btn" type="button" id="kt-reset">Clear filters</button>'
+      : location.hash === '#old-project' ? '<p>The old keywords and terms show here after you move them.</p>'
+      : '<p>Keywords come from your references: the ones their authors print, the ones the agent suggests and you accept, and the ones you write.</p><button class="btn" type="button" id="kt-start">' + icon('sparkle', 'i ico-agent') + 'Suggest keywords…</button>';
+    if ($('#kt-reset')) $('#kt-reset').onclick = () => { search.value = ''; filters.clear(); paintFilters(); render(); };
+    if ($('#kt-start')) $('#kt-start').onclick = event => VocabularyUI.suggestDialog(event.currentTarget);
     $('#keyword-rows').innerHTML = visible.map((row, i) => {
-      const lead = row.kind === 'term' ? icon('layers') : icon('tag');
-      const meta = row.kind === 'term' ? '<span class="cell-meta">' + row.members.length + ' variants</span>' : '';
-      const pending = row.pending ? '<span class="kt-pending" title="' + esc(row.pending) + '">' + icon('clock') + 'pending</span>' : '';
-      let html = '<tr tabindex="0" data-index="' + i + '" aria-selected="' + selected.includes(i) + '"><td><span class="cell-lead">' + lead + '<span class="cell-title" title="' + esc(row.name) + '">' + esc(row.name) + '</span>' + meta + pending + '</span></td><td class="r tnum">' + row.count + '</td><td>' + provenance(row) + '</td><td>' + ProjectCell.html({ name: row.name, selected: project.has(row.name), cited: cited[row.name] ? where(row.name) : '' }) + '</td></tr>';
-      if (row.kind === 'term' && showVariants) html += row.members.map(member => '<tr class="is-child"><td><span class="cell-lead">' + icon('corner-down') + '<span class="cell-title">' + esc(member.form) + '</span></span></td><td class="r tnum">' + member.count + '</td><td>' + provenance(member) + '</td><td></td></tr>').join('');
+      const term = row.kind === 'term', isOn = selected.includes(i);
+      let html = '<tr tabindex="' + (i === anchor ? 0 : -1) + '" data-index="' + i + '" aria-selected="' + isOn + '"><td><span class="cell-lead">' + icon(term ? 'layers' : 'tag') + '<span class="cell-title" title="' + esc(row.name) + '">' + esc(row.name) + '</span>'
+        + (term ? '<span class="cell-meta">' + row.members.length + ' variants</span>' : '') + (row.pending ? '<span class="kt-pending" title="' + esc(row.pending) + '">' + icon('clock') + 'to review</span>' : '')
+        + '</span></td><td class="r tnum">' + row.count + '</td><td>' + origin(row) + '</td><td>' + ProjectCell.html({ name: row.name, selected: project.has(row.name), cited: cited[row.name] ? where(row.name) : '' }) + '</td></tr>';
+      if (term && showVariants) html += row.members.map(m => '<tr class="is-child"><td><span class="cell-lead">' + icon('corner-down') + '<span class="cell-title">' + esc(m.form) + '</span></span></td><td class="r tnum">' + m.count + '</td><td>' + origin(m) + '</td><td></td></tr>').join('');
       return html;
     }).join('');
-    $('#keyword-rows').querySelectorAll('tr[data-index]').forEach(row => {
-      const index = Number(row.dataset.index);
-      row.onclick = event => { if (event.target.closest('.pc')) return; pick(index, event); };
-      row.onkeydown = event => {
-        if (!['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
-        event.preventDefault();
-        const next = event.key === 'ArrowDown' ? Math.min(index + 1, visible.length - 1) : event.key === 'ArrowUp' ? Math.max(index - 1, 0) : index;
-        pick(next, event); $('#keyword-rows').querySelector('tr[data-index="' + next + '"]')?.focus();
-      };
-    });
     details();
   }
+  const rowAt = index => $('#keyword-rows tr[data-index="' + index + '"]');
+  $('#keyword-rows').addEventListener('click', event => { const row = event.target.closest('tr[data-index]'); if (row && !event.target.closest('button.pc')) { pick(Number(row.dataset.index), event); rowAt(anchor)?.focus(); } });
+  $('#keyword-rows').addEventListener('keydown', event => {
+    const row = event.target.closest('tr[data-index]');
+    if (!row || event.target !== row || !['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    const index = Number(row.dataset.index), next = event.key === 'ArrowDown' ? Math.min(index + 1, visible.length - 1) : event.key === 'ArrowUp' ? Math.max(index - 1, 0) : index;
+    pick(next, event); rowAt(next)?.focus();
+  });
   function pick(index, event) {
     if (event.shiftKey) selected = Array.from({length: Math.abs(index - anchor) + 1}, (_, n) => Math.min(index, anchor) + n);
     else if (event.ctrlKey || event.metaKey) { selected = selected.includes(index) ? selected.filter(i => i !== index) : [...selected, index]; anchor = index; }
@@ -344,75 +300,69 @@
     render();
   }
   function details() {
-    const picked = selected.map(i => visible[i]).filter(Boolean), row = picked[0] || visible[0];
-    $('#kd-multi').hidden = picked.length < 2; $('#kd-single').hidden = picked.length >= 2;
-    $('#kd-multi .dock-head h2').textContent = picked.length + ' keywords selected';
+    const picked = selected.map(i => visible[i]).filter(Boolean);
+    $('#kd-multi').hidden = picked.length < 2; $('#kd-single').hidden = picked.length !== 1; $('#kd-none').hidden = picked.length > 0;
+    if (picked.length === 1) dock.show(picked[0]);
+    if (picked.length < 2) return;
     const missing = picked.filter(item => !inProjectOf(item.name));
-    $('#kd-multi-project span').textContent = missing.length ? 'Add ' + missing.length + ' to project' : 'Remove ' + picked.length + ' from project';
+    $('#kd-multi-title').textContent = picked.length + ' keywords selected';
+    $('#bind-selection').disabled = !!scopeControl.readOnly();
+    $('#kd-multi-project span').textContent = missing.length ? 'Add ' + missing.length + ' to project' : 'Remove from project';
     $('#kd-multi-project').onclick = () => toggleProject(picked.map(item => item.name));
-    $('#kd-multi-list .count').textContent = picked.length;
-    $('#kd-multi-rows').innerHTML = picked.map(item => '<li><span class="kt-li-main"><span class="kt-li-name">' + icon(item.kind === 'term' ? 'layers' : 'tag') + esc(item.name) + '</span></span><span class="kt-count tnum">' + item.count + '</span></li>').join('');
-    if (row) dock.show(row);
+    $('#kd-multi-rows').innerHTML = picked.map(item => '<li><span class="kt-li-name">' + icon(item.kind === 'term' ? 'layers' : 'tag') + esc(item.name) + '</span><span class="kt-count tnum">' + item.count + '</span></li>').join('');
   }
+  function toggleProject(names) { VocabularyFixture.toggleProject(names); if (scopeControl.value() === 'project') selected = [0]; render(); }
+  ProjectCell.bind($('#keyword-rows'), name => toggleProject([name]));
 
   const afterTerm = () => { selected = [0]; anchor = 0; render(); };
-  /* New: one primary action with a menu, so the toolbar fits. */
-  const newButton = $('#kt-new'), newMenu = $('#kt-new-menu');
-  const closeNew = () => { newMenu.hidden = true; newButton.setAttribute('aria-expanded', 'false'); };
-  newButton.onclick = () => { const open = newMenu.hidden; newMenu.hidden = !open; newButton.setAttribute('aria-expanded', String(open)); };
-  newMenu.addEventListener('click', closeNew);
-  document.addEventListener('click', event => { if (!event.target.closest('#kt-new, #kt-new-menu')) closeNew(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !newMenu.hidden) { closeNew(); newButton.focus(); } });
-  $('#new-term').onclick = () => KeywordDock.editTerm([], afterTerm);
+  const newTerm = () => KeywordDock.editTerm([], afterTerm);
+  ['kt-filter', 'kt-new', 'kt-more'].forEach(menu);
+  $('#new-term').onclick = newTerm;
   $('#bind-selection').onclick = () => KeywordDock.editTerm(selected.map(i => visible[i]).filter(Boolean), afterTerm);
+  $('#new-import').onclick = () => VocabularyUI.importDialog($('#kt-new'));
+  $('#kt-suggest').onclick = () => VocabularyUI.suggestDialog($('#kt-more'));
 
-  /* New keyword: written by a person, checked against every keyword and preferred term first. */
-  const keywordForm = $('.keyword-scrim form'), keywordName = $('#keyword-name');
+  /* New keyword: checked against every keyword and preferred term first. */
+  const newKeyword = dialog({ title: 'New keyword', ok: 'Add keyword', note: 'It is marked as yours. Add it to references from their Details.',
+    body: '<div class="dialog-field"><label class="field-label" for="keyword-name">Keyword</label><input class="input" id="keyword-name" autocomplete="off" required aria-describedby="keyword-check"><p class="kt-check" id="keyword-check" aria-live="polite"></p></div>',
+    onOpen: () => { $('#keyword-name').value = ''; checkKeyword(); },
+    onOk: () => { keywords.push({form: normalize($('#keyword-name').value), extracted: 0, inferred: 0, manual: 0, count: 0, printed: []}); render(); } });
   function checkKeyword() {
-    const value = normalize(keywordName.value), check = $('#keyword-check');
-    const asKeyword = keywords.find(row => row.form === value), asTerm = terms.find(term => normalize(term.name) === value);
-    let ok = false;
-    if (!value) { check.className = 'kt-check'; check.textContent = ''; }
-    else if (asTerm) { check.className = 'kt-check is-error'; check.innerHTML = icon('alert') + 'Already a preferred term: ' + esc(asTerm.name) + '.'; }
-    else if (asKeyword) { const owner = termOf(asKeyword.form); check.className = 'kt-check is-error'; check.innerHTML = icon('alert') + 'Already exists: ' + esc(asKeyword.form) + ' · ' + asKeyword.count + ' documents' + (owner ? ', a variant of ' + esc(owner.name) : '') + '.'; }
-    else { ok = true; check.className = 'kt-check is-ok'; check.innerHTML = icon('check-circle') + 'Not in the vocabulary yet.'; }
-    keywordName.setAttribute('aria-invalid', String(!!value && !ok));
-    keywordForm.querySelector('[type="submit"]').disabled = !ok;
-    return ok;
+    const input = $('#keyword-name'), value = normalize(input.value), check = $('#keyword-check');
+    const asKeyword = keywords.find(row => row.form === value), asTerm = terms.find(term => normalize(term.name) === value), owner = asKeyword && termOf(asKeyword.form);
+    const problem = asTerm ? 'Already a preferred term.' : asKeyword ? 'Already there, in ' + plural(asKeyword.count, 'reference') + (owner ? ', as a variant of ' + esc(owner.name) : '') + '.' : '';
+    check.className = 'kt-check' + (problem ? ' is-error' : value ? ' is-ok' : '');
+    check.innerHTML = !value ? '' : problem ? icon('alert') + problem : icon('check-circle') + 'Not in the vocabulary yet.';
+    input.setAttribute('aria-invalid', String(!!problem));
+    newKeyword.root.querySelector('[type="submit"]').disabled = !value || !!problem;
   }
-  const keywordModal = SharedUI.modal({ root: $('.keyword-scrim'), initial: keywordName });
-  $('.keyword-scrim .dialog-close').onclick = keywordModal.close;
-  $('#new-keyword').onclick = () => { keywordName.value = ''; checkKeyword(); keywordModal.open(); };
-  keywordName.oninput = checkKeyword;
-  $('#keyword-cancel').onclick = keywordModal.close;
-  keywordForm.onsubmit = event => {
-    event.preventDefault(); if (!checkKeyword()) return;
-    keywords.push({form: normalize(keywordName.value), extracted: 0, inferred: 0, manual: 0, count: 0, printed: []});
-    keywordModal.hide(); render(); keywordModal.restore();
-  };
+  $('#keyword-name').oninput = checkKeyword;
+  $('#new-keyword').onclick = () => newKeyword($('#kt-new'));
 
-  const filterButton = $('#kt-filter'), filterMenu = $('#kt-filter-menu');
-  SharedUI.popover({ button: filterButton, panel: filterMenu, inside: '.kt-menu-anchor' });
-  filterMenu.querySelectorAll('[data-filter]').forEach(item => item.onclick = () => {
-    const on = item.getAttribute('aria-checked') !== 'true'; item.setAttribute('aria-checked', String(on));
-    on ? filters.add(item.dataset.filter) : filters.delete(item.dataset.filter);
-    filterButton.classList.toggle('is-active', filters.size > 0);
-    filterButton.lastElementChild.previousSibling.textContent = filters.size ? 'Filter · ' + filters.size : 'Filter';
-    selected = [0]; render();
+  function paintFilters() {
+    document.querySelectorAll('[data-filter]').forEach(item => item.setAttribute('aria-checked', String(filters.has(item.dataset.filter))));
+    $('#kt-filter').classList.toggle('has-filters', filters.size > 0);
+    $('#kt-filter span').textContent = filters.size ? 'Filters · ' + filters.size : 'Filters';
+  }
+  document.querySelectorAll('[data-filter]').forEach(item => item.onclick = () => {
+    const key = item.dataset.filter; if (!filters.delete(key)) filters.add(key);
+    selected = [0]; anchor = 0; paintFilters(); render();
   });
   $('#kt-show-variants').onclick = event => { showVariants = !showVariants; event.currentTarget.setAttribute('aria-checked', String(showVariants)); render(); };
-  $('#kd-clear').onclick = () => { selected = [0]; anchor = 0; render(); };
-  $('[aria-label="Filter keywords"]').oninput = () => { selected = [0]; render(); };
-  $('[aria-label="Sort: documents"]').onclick = () => { descending = !descending; render(); };
+  document.querySelectorAll('[data-sort]').forEach(item => item.addEventListener('click', () => {
+    sort = item.dataset.sort; document.querySelectorAll('[data-sort]').forEach(other => other.setAttribute('aria-checked', String(other === item))); render();
+  }));
+  $('#kd-clear').onclick = () => { selected = [anchor]; render(); };
+  search.oninput = () => { selected = [0]; anchor = 0; render(); };
   SharedUI.dockTabs();
-  ProjectCell.bind($('#keyword-rows'), name => toggleProject([name]));
-  /* Scope: opens on the project's keywords when it has any (ADR-0038). */
-  const scopeControl = KeywordScope.mount($('#kt-scope'), {
-    library: 'thesis', total: entries().length, inProject: entries().filter(row => inProjectOf(row.name)).length,
-    onChange: value => { scope = value; selected = [0]; anchor = 0; render(); },
-  });
-  scope = scopeControl.value();
   render();
+  ({
+    '#library': () => scopeControl.set('library'), '#read-only': () => scopeControl.set('shared'), '#empty': () => scopeControl.set('library'),
+    '#filters': () => $('#kt-filter').click(), '#several': () => { scopeControl.set('library'); selected = [5, 9]; render(); },
+    '#new-term': newTerm, '#edit-term': () => $('#edit-term').click(), '#new-keyword': () => newKeyword($('#kt-new')),
+    '#import': () => VocabularyUI.importDialog($('#kt-new')), '#suggest': () => VocabularyUI.suggestDialog($('#kt-more')),
+    '#old-project': () => VocabularyMigration.mount({ before: $('.keywords-view .table-scroll'), onMoved: () => { bare = false; render(); } }),
+  }[location.hash] || (() => {}))();
 })();
 </script>
 </body>

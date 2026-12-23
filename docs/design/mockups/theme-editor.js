@@ -30,14 +30,14 @@
     + '<label class="field-label" for="th-parent">Parent theme</label><select class="select" id="th-parent"></select>'
     + '<label class="field-label" for="th-definition">Definition</label><textarea class="textarea" id="th-definition" rows="6"></textarea></section>'
     + '<section class="th-col" aria-labelledby="th-inc-l"><h3 class="ref-label" id="th-inc-l">Includes</h3>'
-    + '<p class="field-help">A source joins the theme when one of its keywords is here. A preferred term counts all its variants.</p>'
+    + '<p class="field-help">A reference is suggested for the theme when it has one of these keywords. A preferred term counts all its variants.</p>'
     + '<div class="th-picker" id="th-includes-picker"></div></section>'
     + '<section class="th-col" aria-labelledby="th-exc-l"><h3 class="ref-label" id="th-exc-l">Excludes</h3>'
-    + '<p class="field-help">A keyword here keeps the source out of the theme.</p>'
+    + '<p class="field-help">A reference with one of these is left out.</p>'
     + '<div class="th-picker" id="th-excludes-picker"></div></section>'
     + '</form>'
     + '<div class="dialog-actions th-editor-foot">'
-    + '<p class="meta">' + icon('info') + '<span>Keywords come from the sources; make new ones or preferred terms in <a href="keywords.html">Keywords</a>.</span></p>'
+    + '<p class="meta">' + icon('info') + '<span>A keyword is missing? Add it in <a href="keywords.html">Keywords</a>.</span></p>'
     + '<button class="btn" type="button" id="th-cancel">Cancel</button>'
     + '<button class="btn btn-primary" type="button" id="th-save">' + icon('save') + '<span>Save</span></button>'
     + '</div></div></div>';
@@ -64,7 +64,7 @@
       if (!scrim) build();
       options = next;
       $('#th-edit-title').textContent = next.title || 'New theme';
-      $('#th-edit-note').innerHTML = icon('info') + esc(next.note || 'Saving adds a line to the theme’s history: what changed, who and when.');
+      $('#th-edit-note').innerHTML = icon('info') + esc(next.note || 'The change is added to the theme’s history.');
       $('#th-save span').textContent = next.submit || 'Save';
       $('#th-label').value = next.name || '';
       $('#th-definition').value = next.definition || '';

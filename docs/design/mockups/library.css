@@ -443,3 +443,162 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
    sideways, so Get full texts… and the sort button are never left under the dock. */
 .toolbar[aria-label="Library filters"] { overflow-x: auto; scrollbar-width: none; }
 .toolbar[aria-label="Library filters"] > :not(.grow) { flex: none; }
+
+/* ---------- The Library simplified (2026-12-23): parts of library.html, library-manager.html, folder-import.html, imports-inbox.html,
+   library-bibliometrics.html and reviews.html. All names start with lb-, so the vocabulary and reader pages do not change. ---------- */
+.lb-menu { position: fixed; right: auto; min-width: 200px; max-width: 320px; }
+.lb-menu .menu-item { padding-right: var(--s-3); }
+.lb-menu .menu-item[aria-expanded="true"] { background: var(--sunken); }
+.lb-menu .hint { padding-left: var(--s-4); }
+.lb-menu .menu-note { max-width: 280px; padding: var(--s-2); }
+.lb-dialog.dialog.is-modal { top: 9vh; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden; }
+.lb-dialog.dialog.is-modal[hidden] { display: none; }
+.lb-dialog.dialog.is-modal.is-wide { width: min(640px, calc(100vw - 32px)); }
+.lb-dialog > * { flex: none; }
+.lb-dialog > .lb-dialog-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin-top: var(--s-3); padding: 2px; }
+.lb-dialog-body > * + * { margin-top: var(--s-3); }
+.lb-dialog-body > .field-label + * { margin-top: 0; }
+.lb-dialog-body .notice { display: flex; align-items: flex-start; gap: var(--s-2); }
+.lb-dialog-body .notice .btn { margin-top: var(--s-2); }
+.lb-field { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: var(--s-2); }
+.lb-field > :first-child { font-size: var(--text-sm); color: var(--ink-muted); }
+.lb-check { display: flex; align-items: center; gap: var(--s-2); min-height: 24px; }
+.lb-check input { margin: 0; accent-color: var(--primary); }
+.lb-filters { position: fixed; right: auto; width: 304px; padding: var(--s-3); }
+.lb-filters:not([hidden]) { display: flex; flex-direction: column; gap: var(--s-2); }
+.lb-filters .select { width: 100%; }
+.lb-filters > .btn { align-self: flex-end; }
+.lb-range { display: flex; align-items: center; gap: var(--s-2); }
+.lb-range .input { width: 64px; }
+.lb-mark { flex: none; }
+.lb-none { padding: var(--s-6) var(--s-4); text-align: center; color: var(--ink-muted); }
+.lb-none .btn { margin-top: var(--s-3); }
+.lb-empty { width: min(560px, 100% - 48px); margin: 0 auto; padding: 72px 0 var(--s-6); }
+.lb-empty h1 { font-size: var(--text-2xl); font-weight: 600; }
+.lb-empty p { margin-top: var(--s-2); color: var(--ink-muted); line-height: 1.5; }
+.lb-empty-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-5); }
+.lb-authors { margin-top: var(--s-2); }
+.lb-about { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: var(--s-2); }
+.lb-about[hidden] { display: none; }
+#ref-body > .ref-kind { margin-bottom: var(--s-2); }
+#ref-notice:not(:empty) { margin-bottom: var(--s-3); }
+.lb-dock .ref-fold :is(.ref-dl, .keywords, .note-list), .lb-dock .ref-fold > .muted, .imp .ref-fold > .muted { margin-top: var(--s-2); }
+.lb-dock .ref-fold > .btn { margin-top: var(--s-2); }
+/* One line on the state of what is shown, with its one action. */
+.lb-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); margin-top: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); }
+.lb-state p { display: flex; gap: var(--s-2); }
+.lb-state .i { flex: none; margin-top: 2px; }
+.lb-state.is-warn { background: var(--inconclusive-soft); }
+.lb-state.is-warn p > .i { color: var(--inconclusive); }
+.lb-state.is-bad { background: var(--refuted-soft); }
+.lb-state.is-bad p > .i { color: var(--refuted); }
+/* A suggestion of the application itself (not of the agent): the one card, with the teal bar. */
+.lb-app-proposal { border-left-color: var(--primary); }
+.lb-app-proposal .proposal-head > .i, .lb-app-proposal .proposal-head .label { color: var(--primary); }
+.lb-dock .proposal .card-actions { flex-wrap: wrap; }
+.lb-prop-text { margin: var(--s-2) 0; line-height: 1.5; }
+.lb-rests { margin-bottom: var(--s-2); }
+.lb-rests li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: var(--s-2); padding: 3px 0; }
+.lb-rests span { color: var(--ink-muted); }
+.lb-reason { margin-top: var(--s-3); }
+.lb-reason .input { width: 100%; }
+.lb-warn { display: flex; align-items: flex-start; gap: 6px; line-height: 1.45; }
+.lb-warn .i { flex: none; margin-top: 2px; color: var(--inconclusive); }
+/* Complete this library: one line for each kind of work. */
+.lb-steps { border: 1px solid var(--border); border-radius: var(--radius-control); }
+.lb-step { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); }
+.lb-step + .lb-step { border-top: 1px solid var(--border); }
+.lb-step > .i { flex: none; color: var(--primary); }
+.lb-step input { margin: 0; accent-color: var(--primary); }
+.lb-step-text { flex: 1 1 auto; min-width: 0; }
+.lb-step-text b { font-weight: 500; }
+.lb-step-text .meta { display: block; margin-top: 1px; line-height: 1.4; }
+.fta .lb-step .progress { flex: none; width: 110px; height: 4px; }
+.lb-yourself .dialog-list { margin-top: var(--s-2); }
+.lb-find { display: flex; gap: var(--s-2); }
+.lb-find .input { flex: 1; min-width: 0; }
+.lb-found { padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--paper); }
+.lb-found > * + * { margin-top: var(--s-2); }
+.lb-found p > .i { vertical-align: -3px; color: var(--inconclusive); }
+.lb-pick { list-style: none; }
+.lb-records li > span, .lb-records .meta { display: block; }
+.lb-records b { font-weight: 500; }
+.lb-history td, .lb-history th[scope="row"], .lb-differ td, .lb-differ th { height: auto; padding: var(--s-2); vertical-align: top; overflow-wrap: anywhere; line-height: 1.4; }
+.lb-history .cell-meta { display: block; }
+.lb-differ th { width: 64px; }
+.table.lb-differ th, .table.lb-history th[scope="row"] { position: static; background: none; font-weight: 500; text-align: left; color: var(--ink-muted); }
+.lb-of { flex: none; min-width: 56px; text-align: right; }
+.lb-differ label { display: flex; align-items: flex-start; gap: var(--s-2); }
+.lb-differ input { flex: none; margin: 3px 0 0; accent-color: var(--primary); }
+#tab-review[hidden] { display: none; }
+.lb-empty[hidden], .literature-main:has(> .lb-empty) > :is(.toolbar, .table-scroll)[hidden] { display: none; }
+/* A page header of one line, and the row actions that show on the selected, hovered or focused row only. */
+.lb-head { flex: none; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px var(--s-3); padding: var(--s-3) var(--s-3) 0; }
+.lb-head h1 { font-size: var(--text-lg); font-weight: 600; line-height: 1.3; }
+.lb-pad { padding: var(--s-3); }
+.lb-pad:not(p):not(:has(> :not([hidden]))) { display: none; }
+.lb-notices { flex: none; display: flex; flex-direction: column; gap: var(--s-2); padding: 0 var(--s-3); }
+.lb-notices:has(> :not([hidden])) { padding-bottom: var(--s-2); }
+.lb-notices > [hidden], .lb-notices > .notice[hidden] { display: none; }
+.lb-notices .notice { display: flex; align-items: flex-start; gap: var(--s-2); }
+.lb-notices .notice > .i { flex: none; margin-top: 2px; color: var(--refuted); }
+.lb-notices .notice .btn { margin-top: var(--s-2); }
+.lb-more > summary { cursor: pointer; color: var(--ink-muted); }
+.lb-more p { margin-top: 2px; }
+.inbox .seg .tnum { color: var(--ink-muted); }
+.inbox-scroll:has(+ .lb-pad) { flex: 1; }
+.inbox-table .lb-plain { font-weight: 400; }
+.lb-row-acts { justify-content: flex-end; visibility: hidden; }
+tr[aria-selected="true"] .lb-row-acts, tr:hover .lb-row-acts, tr:focus-within .lb-row-acts { visibility: visible; }
+.lb-row-acts[hidden] { display: none; }
+:is(.inbox-table, .lb-states) .st.is-warn { color: var(--inconclusive); }
+.lb-dock .ref-actions > [hidden] { display: none; }
+.lb-found-t { line-height: 1.4; }
+.lb-dock .ref-sec .proposal { margin-top: var(--s-3); }
+.table.lb-differ { table-layout: fixed; }
+.table.lb-differ thead th { width: auto; padding: var(--s-1) var(--s-2); }
+.table.lb-differ thead td { width: 72px; padding: 0; }
+.toolbar .field:has(#inbox-search) { width: 180px; }
+/* Bibliometrics: three views of one selection, and one chart over the whole page. */
+.bibliometrics .dashboard-scroll { padding-top: var(--s-3); }
+.bibliometrics .analytical-columns { margin-top: var(--s-3); }
+.bibliometrics .analysis-stack { gap: var(--s-3); }
+.bibliometrics .analysis-block { padding: var(--s-3) var(--s-4); }
+.bibliometrics .analysis-head { align-items: center; }
+.lb-block-acts { display: inline-flex; flex: none; margin-right: calc(-1 * var(--s-2)); }
+.lb-net-head.analysis-head { justify-content: flex-start; flex-wrap: wrap; }
+.lb-net-head .lb-block-acts { margin-left: auto; }
+.lb-net-head .select { max-width: 280px; }
+.lb-numbers { max-height: 280px; overflow: auto; }
+.lb-h { font-size: var(--text-lg); font-weight: 600; }
+.lb-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); margin-top: var(--s-2); }
+.lb-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lb-legend i { width: 10px; height: 10px; border-radius: var(--radius-full); }
+.lb-legend .lb-scale { width: 80px; border-radius: 2px; background: linear-gradient(to right, color-mix(in srgb, var(--series-1) 25%, var(--surface)), var(--series-1)); }
+.lb-legend .lb-unknown { border: 1px solid var(--ink-muted); }
+.bibliometrics #net-chart .lb-heat { fill: var(--series-1); fill-opacity: .13; stroke: none; }
+.lb-works li { padding: var(--s-2) 0; }
+.lb-works li + li { border-top: 1px solid var(--border); }
+.lb-works .rank-link { padding: 0; border: 0; background: none; color: var(--primary); font: inherit; line-height: 1.4; text-align: left; }
+.lb-back { max-width: 100%; margin: 0 0 var(--s-2) calc(-1 * var(--s-2)); }
+.lb-gap-top { margin-top: var(--s-2); }
+.lb-dock .ref-actions + .ref-label, .lb-dock .ref-line + .ref-label { margin-top: var(--s-3); }
+.workbench.lb-full-chart { grid-template-columns: var(--activitybar-w) minmax(0, 1fr); }
+.lb-full-chart > .sidepanel, .lb-full-chart > .dock, .lb-full-chart .dashboard-kpis, .lb-full-chart .analysis-block:not(.is-full), .lb-full-chart .main > :is(.tabbar, .toolbar) { display: none; }
+.lb-full-chart .analysis-grid { display: block; }
+.lb-full-chart .analysis-stack:not(:has(.is-full)) { display: none; }
+.lb-full-chart #net-chart svg { height: calc(100vh - 340px); }
+.bibliometrics :is(.lb-restore, .rank-disclosure)[hidden] { display: none; }
+.bibliometrics .denominator + .ref-fold { margin-top: var(--s-3); }
+.lb-dock .proposal .card-actions + .meta { margin-top: var(--s-2); }
+.lb-rank { cursor: pointer; }
+.lb-rank:hover .rank-link { text-decoration: underline; }
+.lb-rank[aria-selected="true"] .rank-link { font-weight: 600; }
+.inbox > .toolbar[hidden] { display: none; }
+.lb-notices .notice { padding: var(--s-2) var(--s-3); border: 1px solid var(--refuted); border-radius: var(--radius-control); background: var(--refuted-soft); }
+.inbox .lb-head:has(+ .toolbar[hidden]) { padding-bottom: var(--s-3); }
+.bibliometrics .country-geography { display: block; width: 100%; height: auto; margin-top: var(--s-2); }
+.bibliometrics .country-shapes path { fill: color-mix(in srgb, var(--ink) 10%, var(--surface)); stroke: var(--border-strong); stroke-width: .5; }
+.bibliometrics .country-shapes path.has-data { fill: var(--series-1); cursor: pointer; }
+.bibliometrics .country-labels { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-top: var(--s-2); }
+.bibliometrics .dashboard-scroll[aria-busy="true"] > section:not(.dashboard-loading):not(.dashboard-heading):not(.dashboard-filters) { opacity: 1; }
