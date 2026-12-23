@@ -69,7 +69,7 @@
     <aside class="sidepanel" aria-label="Library side panel" data-current="discover"></aside>
     <script src="library-sidepanel.js"></script>
     <main class="main lit-main" aria-label="Discover">
-      <section class="lit-start" id="start" aria-label="New search" hidden>
+      <section class="lit-start" id="new-search" aria-label="New search" hidden>
         <h1>What do you want to find?</h1>
         <div class="seg" role="group" aria-label="Start from"><button type="button" aria-pressed="true" data-k="question">A question</button><button type="button" aria-pressed="false" data-k="works">Works I have</button><button type="button" aria-pressed="false" data-k="words">Build a search</button></div>
         <div class="lit-mode" data-mode="question">
@@ -167,7 +167,7 @@
 (() => {
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const LABEL = { relevant: ['check-circle', 'Relevant'], unclear: ['help-circle', 'Unclear'], not: ['ban', 'Not relevant'] };
-  const show = () => { const s = /^#(start|build)/.test(location.hash); $('#start').hidden = !s; $('#results').hidden = s; $('#dock').hidden = s; $('#vdock').hidden = !s || $('#start').querySelector('[data-mode="words"]').hidden; $('.workbench').classList.toggle('no-dock', s && $('#vdock').hidden); };
+  const show = () => { const s = /^#(start|build)/.test(location.hash); $("#new-search").hidden = !s; $('#results').hidden = s; $('#dock').hidden = s; $('#vdock').hidden = !s || $("#new-search").querySelector('[data-mode="words"]').hidden; $('.workbench').classList.toggle('no-dock', s && $('#vdock').hidden); };
   addEventListener('hashchange', show); show();
   $('#edit-q').onclick = () => { location.hash = 'build'; };
   $('#back').onclick = () => { location.hash = 'start'; };

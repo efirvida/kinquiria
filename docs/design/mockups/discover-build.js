@@ -147,7 +147,7 @@ const LitBuild = (() => {
     $$('[aria-label="Start from"] [data-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
     $$('.lit-mode').forEach((m) => { m.hidden = m.dataset.mode !== k; });
     $$('#opts [data-for]').forEach((o) => { o.hidden = !o.dataset.for.split(' ').includes(k); });
-    $('#start').classList.toggle('is-build', k === 'words'); $('#go').disabled = false;
+    $("#new-search").classList.toggle('is-build', k === 'words'); $('#go').disabled = false;
     $('#opts-t').textContent = k === 'works' ? '2015–2026 · 1 step' : '2015–2026 · 5 sources'; open(k === 'words');
   }
   const open = (on) => { $('#opts').hidden = !on; $('#opts-b').setAttribute('aria-expanded', String(on)); };
