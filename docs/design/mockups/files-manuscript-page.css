@@ -45,6 +45,13 @@ html[data-state="complete"] #cite-pop, html[data-state="complete-insert"] #inser
 .ms-visual h2 { font-size: 24px; line-height: 1.25; } .ms-visual h3 { margin: var(--s-5) 0 var(--s-2); font-size: 17px; }
 .ms-visual .eq { justify-content: center; margin: var(--s-4) 0; } .ms-visual .chip { vertical-align: middle; font-family: var(--font-sans); }
 
+/* What only this application puts into a text: one press opens the window below. Plain LaTeX stays in the menus. In a narrow pane only the icons are left. */
+#source { container: source / inline-size; }
+.ms-bar { display: flex; align-items: center; gap: 2px; flex: none; height: 36px; padding: 0 var(--s-2); border-bottom: 1px solid var(--border); overflow: hidden; }
+.ms-bar[hidden] { display: none; }
+.ms-bar .btn { gap: 6px; padding: 0 var(--s-2); font-weight: 400; }
+@container source (max-width: 500px) { .ms-bar .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
 /* Insert: one window for every kind. The list on the left; on the right, what the chosen one is and what goes into the text. */
 .pick-list { max-height: 280px; overflow: auto; margin-top: var(--s-2); border: 1px solid var(--border); border-radius: var(--radius-control); }
 .pick { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: var(--s-1) var(--s-3); padding: var(--s-2) var(--s-3); cursor: pointer; }

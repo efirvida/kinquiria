@@ -188,7 +188,7 @@
   /* ---------- Insert: one window, one list per kind ---------- */
   const PICK = {
     citation: { title: 'Insert a citation', from: 'your library', ico: 'quote', rows: [['A stiffness-degradation model for glass-fibre adhesive joints', 'Okonkwo et al., 2019', '\\cite{okonkwo2019}'], ['Rainflow counting versus cycle-block approaches', 'Haverkamp et al., 2018', '\\cite{haverkamp2018}'], ['Mesh sensitivity of cohesive elements', 'Nakamura et al., 2020', '\\cite{nakamura2020}'], ['Group “spectrum loading”', '12 sources of the library, cited together', '\\cite{[[kw:spectrum loading]]}']] },
-    passage: { title: 'Insert a passage from a source', from: 'the passages you noted', ico: 'quote', rows: [['“Stiffness loss is fitted per load block, not per cycle”', 'Okonkwo 2019, p. 3', '\\kqcite{P-51c0}'], ['“Glass/epoxy coupons only, R = 0.1 throughout”', 'Okonkwo 2019, p. 7', '\\kqcite{P-51d2}']] },
+    passage: { title: 'Insert a passage from a source', from: 'the passages you noted', ico: 'text-quote', rows: [['“Stiffness loss is fitted per load block, not per cycle”', 'Okonkwo 2019, p. 3', '\\kqcite{P-51c0}'], ['“Glass/epoxy coupons only, R = 0.1 throughout”', 'Okonkwo 2019, p. 7', '\\kqcite{P-51d2}']] },
     label: { title: 'Insert a reference to a label', from: 'the labels of this manuscript', ico: 'hash', rows: [['eq:miner', 'Equation, line 21', '\\eqref{eq:miner}'], ['fig:life', 'Figure, line 29', '\\ref{fig:life}'], ['tab:batches', 'Table, results.tex line 23', '\\ref{tab:batches}']] },
     value: { title: 'Insert a value', from: 'your accepted claims', ico: 'list-checks', rows: [['Mean life to failure, 48 coupons', 'C-004/mean · cycles', '\\kqvalue{C-004/mean}', '231 400'], ['Coupons in the fit', 'C-004/n', '\\kqvalue{C-004/n}', '48'], ['Standard deviation of life', 'C-004/sd · cycles', '\\kqvalue{C-004/sd}', '58 900'], ['Coupons that failed at the interface', 'C-007 was changed by hand and is no longer the accepted one', '', '', true]] },
     figure: { title: 'Insert a figure', from: 'the figures you kept', ico: 'image', rows: [['Cycles to failure by batch', 'fatigue-sn-fit.ipynb, cell 5', '\\begin{figure}[t]\n  \\centering\n  \\kqfigure[width=.9\\linewidth]{R-3f9a1c72}\n  \\caption{\\kqcaption{R-3f9a1c72}}\\label{fig:R-3f9a1c72}\n\\end{figure}'], ['S–N curve of 46 coupons', 'fatigue-sn-fit.ipynb, cell 2. An SVG file: the build makes an image of it at 300 ppi', '\\kqfigure{R-1d77f0a4}'], ['Residuals against fitted life', 'It changed since it was kept. Keep it again in the notebook', '', '', true], ['Coupon thickness before and after cleaning', 'Its file is missing', '', '', true]] },
@@ -255,7 +255,10 @@
   context(code, (t) => MENUS[kindOf(t)]());
   const openMenu = (kind) => { const t = kind === 'text' ? $('#sentence') : $(`#code [data-obj="${kind}"]`); if (kind === 'text') t.classList.add('sel'); t.scrollIntoView({ block: 'center' }); const m = MENUS[kind](); contextAt(t, m.rows, m.label); };
 
-  $$('.pick-row-open').forEach((b) => b.addEventListener('click', () => insert(b.dataset.insert)));
+  $$('[data-insert]').forEach((b) => b.addEventListener('click', () => insert(b.dataset.insert)));
+  const bar = $('#ms-bar'), tools = $$('button', bar);
+  const showBar = (on) => { mode.bar = on; bar.hidden = !on; };
+  bar.addEventListener('keydown', (event) => { const i = tools.indexOf(event.target), n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tools.length - 1 }[event.key]; if (n === undefined) return; event.preventDefault(); const to = tools[(n + tools.length) % tools.length]; tools.forEach((t) => { t.tabIndex = t === to ? 0 : -1; }); to.focus(); });
 
   /* A press on a mark in the text shows it; a press on a comment's number selects its card. */
   code.addEventListener('click', (event) => {
@@ -271,14 +274,14 @@
   const fig = $('#code [data-obj="figure"]'); fig.addEventListener('mouseenter', () => hover()); fig.addEventListener('mouseleave', () => { $('#ms-hover').hidden = true; });
 
   /* ---------- "…" ---------- */
-  const mode = { suggest: false, visual: false };
+  const mode = { suggest: false, visual: false, bar: true };
   function suggest(on) { mode.suggest = on; $('#suggesting').hidden = !on; say(on ? 'Your changes become suggestions' : 'Your changes go straight into the text'); }
   $('#suggesting').addEventListener('click', () => suggest(false));
   function visual(on) { mode.visual = on; code.hidden = on; const v = $('#visual'); v.hidden = !on;
     if (on) v.innerHTML = `<h2>Fatigue life of bonded composite joints under variable-amplitude loading</h2><p class="meta">M. Alvarez, J. Okafor, L. Brandt</p><h3>Abstract</h3><p>Bonded glass-fibre joints see variable-amplitude loading in service, yet design rules rely on constant-amplitude tests. Across 48 coupons the mean life to failure rose to <b>231&#8239;400</b> cycles, markedly longer than the baseline layup. These results shows that the layup is robust.</p><h3>1&ensp;Introduction</h3><p>Cumulative fatigue damage is commonly modelled as a linear sum over load blocks (Okonkwo et al., 2019).</p><div class="eq"><i>D</i>&ensp;=&ensp;∑ <span class="frac"><span><i>n<sub>i</sub></i></span><span><i>N<sub>i</sub></i></span></span>&ensp;≤&ensp;1</div><p>where <i>n<sub>i</sub></i> is the number of cycles at stress range Δ<i>σ<sub>i</sub></i> (Figure 1).</p>`; }
   const exportTex = () => ask({ title: 'One .tex for the journal', wide: true, note: 'Makes a folder with one .tex, its bibliography and its figures. It builds without this application.', body: '<div class="choices"><label class="choice"><input type="checkbox" checked><span><b>Leave out the % comments</b><span class="meta">Reviewers could read them</span></span></label><label class="choice"><input type="checkbox" checked><span><b>Include the PDF</b></span></label></div><p class="dialog-note">2 suggestions and 4 comments are open. They do not go into the folder.</p>', actions: [{ label: 'Cancel' }, { label: 'Choose the folder…', kind: 'btn-primary', focus: true }] });
   const exportWord = () => ask({ title: 'Export to Word', wide: true, note: 'For a coauthor who writes in Word. The manuscript stays in LaTeX: changes made in Word do not come back.', body: '<div class="choices"><label class="choice"><input type="radio" name="w" checked><span><b>The style of the journal</b><span class="meta">Composite Structures</span></span></label><label class="choice"><input type="radio" name="w"><span><b>A Word file as the model…</b></span></label></div>', actions: [{ label: 'Cancel' }, { label: 'Export…', kind: 'btn-primary', focus: true }] });
-  const moreRows = () => [{ label: 'Save', key: 'Ctrl+S', say: 'Saved' }, { label: 'Find and replace', key: 'Ctrl+F' }, '-', { label: 'Suggest instead of editing', checked: mode.suggest, run: () => suggest(!mode.suggest) }, { label: 'Visual editor', checked: mode.visual, run: () => visual(!mode.visual) }, '-', { label: 'Check before submitting…', icon: 'list-checks', href: 'submission-check.html' }, { label: 'Export', sub: [{ label: 'One .tex for the journal…', run: exportTex }, { label: 'Word document…', run: exportWord }, { label: 'The PDF…' }] }, Files.openAs('tex'), '-', { label: 'All commands of the editor', key: 'F1' }];
+  const moreRows = () => [{ label: 'Save', key: 'Ctrl+S', say: 'Saved' }, { label: 'Find and replace', key: 'Ctrl+F' }, '-', { label: 'Suggest instead of editing', checked: mode.suggest, run: () => suggest(!mode.suggest) }, { label: 'Visual editor', checked: mode.visual, run: () => visual(!mode.visual) }, { label: 'Insert bar', checked: mode.bar, run: () => showBar(!mode.bar) }, '-', { label: 'Check before submitting…', icon: 'list-checks', href: 'submission-check.html' }, { label: 'Export', sub: [{ label: 'One .tex for the journal…', run: exportTex }, { label: 'Word document…', run: exportWord }, { label: 'The PDF…' }] }, Files.openAs('tex'), '-', { label: 'All commands of the editor', key: 'F1' }];
   popup($('#ms-more'), moreRows, 'More for this manuscript');
 
   $('#panel-agent').innerHTML = `<p class="fx-empty">${icon('sparkle')}<br>Ask about the text you selected, or ask for a change. Changes come back as suggestions.</p>`;
@@ -292,6 +295,7 @@
   Object.assign(own, {
     log: () => { setBuild('failed'); openPanel('log'); }, writing: () => openPanel('writing'),
     'writing-clean': () => lang('clean'), 'writing-checking': () => lang('checking'), 'writing-missing': () => lang('missing'), 'writing-stopped': () => lang('stopped'),
+    'no-bar': () => showBar(false),
     'complete-insert': () => { at(25); $('.code-line[data-ln="25"]').scrollIntoView({ block: 'center' }); },
     complete: () => { at(20); $('.code-line[data-ln="20"]').scrollIntoView({ block: 'center' }); }, hover: () => hover(), 'hover-lost': () => hover(true), visual: () => visual(true), suggesting: () => suggest(true), translate, 'agent-writes': rewrite,
     'first-use': () => { $('[data-only]').hidden = false; $('#notices').innerHTML = `<div class="notice is-slim" role="status">${icon('info')}<p>Line 5 was added to the preamble. Figures, tables and values need it.</p><button class="btn btn-ghost btn-sm" type="button" data-close>OK</button></div>`; at(5); },
@@ -303,6 +307,6 @@
   });
   Files.states(own, () => {
     $$('.fx-ask').forEach((d) => d.remove()); Files.closeMenu(false); panel.hidden = true; $('#notices').innerHTML = ''; $('[data-only]').hidden = true; $('#ms-hover').hidden = true; $$('.sel').forEach((s) => s.classList.remove('sel'));
-    stale = false; order = ['agent-1', 'tc-1', 'nair', 'karlsson', 'lost']; filter = 'All'; $('#ghost').hidden = false; const a = $('#added'); if (a) a.remove(); const t = $('#translated'); if (t) t.remove(); number(); mode.suggest = false; $('#suggesting').hidden = true; visual(false); setBuild('built'); lang('found'); at(15); FilesDock('review'); drawReview(); details(); FilesDock('review'); $('#source-body').scrollTop = 0;
+    stale = false; order = ['agent-1', 'tc-1', 'nair', 'karlsson', 'lost']; filter = 'All'; $('#ghost').hidden = false; const a = $('#added'); if (a) a.remove(); const t = $('#translated'); if (t) t.remove(); number(); mode.suggest = false; $('#suggesting').hidden = true; visual(false); showBar(true); setBuild('built'); lang('found'); at(15); FilesDock('review'); drawReview(); details(); FilesDock('review'); $('#source-body').scrollTop = 0;
   });
 })();

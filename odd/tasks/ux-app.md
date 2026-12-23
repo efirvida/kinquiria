@@ -37,8 +37,14 @@ Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.
 ## Asked by the owner on 2026-12-23, after the units above
 
 - [ ] U11. Put things into the manuscript by looking at them. Drawn in `files-manuscript.html`: the insert window with a preview (`#insert-citation`, `#insert-figure`, `#insert-table`, `#insert-value`…), *Search and preview…* at the end of the completion after `\cite{` (`#complete`), and the six kinds after `\` (`#complete-insert`).
-  Still to draw: a bar over the text with only what plain LaTeX lacks (Citation, Passage, Value, Figure, Table, Label), each button opening that window; icons alone in a narrow pane; *Insert bar* in "…" to hide it. Then the record (ADR-0081) and the application (`viewers/manuscript/InsertDialog.tsx`, `CitePopup.tsx`, `useCompletions.ts`). Opened inside `\cite{`, the window replaces only the key.
+  The bar over the text is drawn too, with only what plain LaTeX lacks (Citation, Passage, Value, Figure, Table, Label); icons alone in a narrow pane; *Insert bar* in "…" hides it (`#no-bar`). Then the record (ADR-0081) and the application (`viewers/manuscript/InsertDialog.tsx`, `CitePopup.tsx`, `useCompletions.ts`). Opened inside `\cite{`, the window replaces only the key.
 
 ## Found on the way
 
 - Opening a project blocks the server in one go: about 2.5 s with the computer very loaded (first burst of requests in `shell.spec.ts`). Find what loads then and load it apart.
+
+## Unfinished work in other branches (2026-12-23)
+
+- `work/ux-settings` (U8): Welcome is merged here; Settings is wip. Missing: allowlist, pictures, specs, Spanish, `start.html`.
+- `work/ux-reader` (U7): the reader is built, wip (6 of 28 journeys fail, parity without its entries, dark not run); Notes and maps not started.
+- `work/ux-discover` (U9): logic and server only; the page follows `discover-search.html`; the renderer may not build. A Crossref OR search asks for one page too many.
