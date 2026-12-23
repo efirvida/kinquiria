@@ -3,15 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>fatigue-sn-fit, a grounded answer in the Agent dock — Notebooks — Kinquiria</title>
+<title>Agent beside a notebook — Kinquiria</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<script src="menu.js"></script>
+<script src="agent-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
 <link rel="stylesheet" href="notebook.css">
-<link rel="stylesheet" href="notifications.css">
 <link rel="stylesheet" href="agent.css">
 <link rel="stylesheet" href="agent-dock-grounded.css">
+<link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
 <script src="palette.js" defer></script>
 </head>
@@ -25,83 +28,35 @@
     </symbol>
 
     <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
-    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
-    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
-    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
-    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
-    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
-    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
-    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
     <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
-    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
-    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
-    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
-    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
     <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
-    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
-    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
-    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
     <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
-    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
-    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
-    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
-    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
-    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
-    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
-    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
-    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
-    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
-    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
-    <symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
-    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
-    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
-    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></symbol>
-    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/></symbol>
-    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
-    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
-    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
-    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
-    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
-    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
-    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
-    <symbol id="i-orcid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" style="fill:currentColor;stroke:none"/><path d="M8.6 10.8v5.6M12 10.8h1.8a2.8 2.8 0 0 1 0 5.6H12z" style="stroke:var(--surface)"/><circle cx="8.6" cy="8" r=".4" style="fill:var(--surface);stroke:var(--surface)"/></symbol>
-    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5"/></symbol>
-    <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M6 20v-5M12 20V6M18 20v-9"/></symbol>
-    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5l11 7-11 7z"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6"/></symbol>
-    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
-    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1"/></symbol>
-    <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 7.5V5h14v2.5M12 5v14M9 19h6"/></symbol>
-    <symbol id="i-frame" viewBox="0 0 24 24"><path d="M3.5 8.5V6A2.5 2.5 0 0 1 6 3.5h2.5M15.5 3.5H18A2.5 2.5 0 0 1 20.5 6v2.5M20.5 15.5V18a2.5 2.5 0 0 1-2.5 2.5h-2.5M8.5 20.5H6A2.5 2.5 0 0 1 3.5 18v-2.5"/></symbol>
-    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.5 9.5 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-2.6 3.3M6.6 7.6C4.6 9 3.2 10.9 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-.9M10 10a2.5 2.5 0 0 0 3.4 3.4"/></symbol>
-    <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
-    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4.5h6M10 4.5v5L7 13h10l-3-3.5v-5M12 13v6.5"/></symbol>
-    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
-    <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M6 4l12 6.5-5.2 1.6L11 18z"/></symbol>
-    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
-    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v15.5h16M8 15v-3M12 15V8M16 15v-5"/></symbol>
-    <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.3 4.5v15M14.7 4.5v15"/></symbol>
-    <symbol id="i-diff" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v6M9 11h6M9 16.5h6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
 <div class="app">
@@ -114,14 +69,7 @@
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
     <div class="titlebar-end">
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+      <div class="theme-select"></div>
     </div>
   </header>
 
@@ -130,216 +78,72 @@
     <nav class="activitybar" aria-label="Activities" data-current="analysis"></nav>
     <script src="activitybar.js"></script>
 
-
-    <aside class="sidepanel" aria-label="Notebooks side panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Analysis</h2>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="New notebook" title="New notebook"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-      </div>
-      <div class="panel-body">
-        <div class="panel-section">
-          <div class="section-label">In this project<span class="count">4</span></div>
-          <ul class="tree" role="tree" aria-label="Notebooks">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">fatigue-sn-fit</span><span class="trail"><span class="ico-box" title="1 cell written by the agent is waiting to be run"><svg class="i i-sm ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg></span><span class="badge-count" title="Kernel attached">fatigue-fe</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">coupon-cleaning</span></li>
-            <li class="tree-row" role="treeitem" aria-level="1"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">fractography</span><span class="trail"><span class="badge-count">base</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">mesh-convergence</span><span class="trail"><span class="badge-count">fatigue-fe</span></span></li>
-          </ul>
-        </div>
-      </div>
-
-      <section class="card kernel-card" aria-labelledby="kernel-title">
-        <div class="kernel-head">
-          <svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>
-          <h3 class="card-title" id="kernel-title">Kernel</h3>
-          <span class="chip kernel-state"><span class="kdot" aria-hidden="true"></span>Idle</span>
-        </div>
-        <dl class="kernel-list">
-          <div><dt>Environment</dt><dd>fatigue-fe</dd></div>
-          <div><dt>Lockfile</dt><dd class="mono">e7f3a91c</dd></div>
-          <div><dt>Python</dt><dd>3.12.4</dd></div>
-          <div><dt>Sandbox</dt><dd><span class="sandbox is-ok"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</span></dd></div>
-          <div><dt>Started</dt><dd class="tnum">11:02 · 3 runs</dd></div>
-        </dl>
-        <div class="card-actions">
-          <button class="btn btn-sm" type="button" disabled aria-disabled="true" title="Not available: no cell is running"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg>Interrupt</button>
-          <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Restart</button>
-        </div>
-      </section>
-
-      <section class="card jobs-card" aria-labelledby="jobs-title">
-        <div class="jobs-head">
-          <svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>
-          <h3 class="card-title" id="jobs-title">Jobs</h3>
-        </div>
-        <div class="job is-running">
-          <div class="job-head"><span class="job-name">Bootstrap 95 % interval</span><span class="job-state"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>running</span></div>
-          <dl class="kernel-list">
-            <div><dt>Deadline</dt><dd class="tnum">14:40 · 38 min left</dd></div>
-            <div><dt>Grace</dt><dd class="tnum">60 s</dd></div>
-            <div><dt>Provider</dt><dd>local sandbox</dd></div>
-            <div><dt>Logs</dt><dd class="mono">runs/0413/job.log</dd></div>
-          </dl>
-        </div>
-        <div class="job is-finished">
-          <div class="job-head"><span class="job-name">Fatigue sweep, B1–B3</span><span class="job-state is-ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>succeeded</span></div>
-          <dl class="kernel-list">
-            <div><dt>Harvest</dt><dd class="tnum">3 files · 2.4 MiB</dd></div>
-            <div><dt>Archive</dt><dd class="mono">sweep-b1-b3.tar.zst</dd></div>
-          </dl>
-          <div class="card-actions">
-            <button class="btn btn-sm" type="button" disabled aria-disabled="true" title="Not yet available: opening a job’s outputs is not built yet"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Open outputs</button>
-          </div>
-        </div>
-      </section>
+    <aside class="sidepanel" aria-label="Analysis side panel">
+      <div class="panel-head"><h2 class="panel-title">Analysis</h2></div>
+      <div class="panel-body"><div class="panel-section"><div class="section-label">Notebooks</div><ul class="tree" aria-label="Notebooks"><li><a class="tree-row" href="notebook.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">fatigue-sn-fit</span></a></li><li><a class="tree-row" href="notebook.html"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">coupon-cleaning</span></a></li><li><a class="tree-row" href="notebook.html"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg><span class="label">fractography</span></a></li></ul></div></div>
     </aside>
 
     <main class="main" aria-label="Notebook fatigue-sn-fit">
-      <div class="tabbar" role="tablist" aria-label="Open notebooks">
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg>fatigue-sn-fit.ipynb <span class="tab-close" role="img" aria-label="Close fatigue-sn-fit.ipynb"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
-      </div>
+      <h1 class="sr-only">fatigue-sn-fit.ipynb</h1>
+      <div class="tabbar" role="tablist" aria-label="Open notebooks"><button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg>fatigue-sn-fit.ipynb</button></div>
       <div class="nb-toolbar" role="toolbar" aria-label="Notebook actions">
         <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Run all</button>
-        <button class="btn btn-sm btn-icon btn-ghost" type="button" aria-label="Interrupt kernel" title="Not available: no cell is running" disabled aria-disabled="true"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" aria-label="Interrupt kernel" title="Interrupt: nothing is running" disabled><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button>
         <button class="btn btn-sm btn-icon btn-ghost" type="button" aria-label="Restart kernel" title="Restart kernel"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
-        <span class="tb-sep" aria-hidden="true"></span>
-        <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Code</button>
-        <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Markdown</button>
-        <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-eye-off"/></svg>Clear outputs</button>
+        <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Cell</button>
         <span class="grow"></span>
-        <span class="meta tnum">2 of 2 code cells run</span>
-        <span class="tb-sep" aria-hidden="true"></span>
-        <span class="chip" title="Kernel attached to this notebook"><span class="kdot" aria-hidden="true"></span>fatigue-fe · Python 3.12 · idle</span>
+        <div class="menu-anchor"><button class="btn btn-sm btn-ghost" type="button" id="where" aria-haspopup="menu" aria-expanded="false" aria-controls="where-menu"><span class="kdot" aria-hidden="true"></span>fatigue-fe · idle<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><div class="menu" id="where-menu" role="menu" aria-label="Where this runs" hidden><button class="menu-item" type="button" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span class="grow">Restart…</span></button><button class="menu-item" type="button" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg><span class="grow">Manage environments…</span></button></div></div>
       </div>
-      <div class="nb-scroll">
-        <div class="nb">
+      <div class="nb-scroll"><div class="nb">
+        <section class="cell cell-code" aria-label="Code cell, run 1"><div class="cell-gutter"><button class="cell-run" type="button" aria-label="Run cell" title="Run cell (Ctrl+Enter)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button><span class="count tnum">[1]</span><span class="cell-state is-ok" title="Finished in 0.3 s"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="tnum">0.3 s</span></span></div><div class="cell-main"><pre class="src" aria-label="Python source"><code><span class="k">import</span> pandas <span class="k">as</span> pd
+<span class="k">import</span> numpy <span class="k">as</span> np
 
-          <section class="cell cell-code" aria-label="Code cell, run 1">
-            <div class="cell-gutter">
-              <button class="cell-run" type="button" aria-label="Run cell" title="Run cell (Ctrl+Enter)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
-              <span class="count tnum">[1]</span>
-              <span class="cell-state is-ok" title="Succeeded in 0.3 s"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="tnum">0.3 s</span></span>
-            </div>
-            <div class="cell-main">
-              <pre class="src has-lines" aria-label="Python source"><code><span class="line"><span class="ln">1</span><span class="k">import</span> pandas <span class="k">as</span> pd</span>
-<span class="line"><span class="ln">2</span><span class="k">import</span> numpy <span class="k">as</span> np</span>
-<span class="line"><span class="ln">3</span></span>
-<span class="line"><span class="ln">4</span>coupons = pd.<span class="f">read_csv</span>(<span class="s">"data/coupons.csv"</span>)</span>
-<span class="line"><span class="ln">5</span>coupons.<span class="f">head</span>()</span></code></pre>
-              <div class="run-meta">
-                <span class="run-badge" title="Run 0410 of fatigue-sn-fit.ipynb, cell 1"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg><span class="run-id tnum">Run 0410</span><span class="state ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>succeeded</span></span>
-                <span class="chip env-chip" title="Environment fatigue-fe, lockfile digest e7f3a91c"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>fatigue-fe · <code>e7f3a91c</code></span>
-                <span class="cell-usage tnum">0.3 s · 0.2 s CPU · 96 MiB peak</span>
-              </div>
-            </div>
-          </section>
-
-          <!-- Selected cell, being edited: line numbers, and the completions the kernel offers at the cursor -->
-          <section class="cell cell-code is-selected" aria-label="Code cell, run 2, selected">
-            <div class="cell-gutter">
-              <button class="cell-run" type="button" aria-label="Run cell" title="Run cell (Ctrl+Enter)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
-              <span class="count tnum">[2]</span>
-              <span class="cell-state is-ok" title="Succeeded in 1.2 s"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="tnum">1.2 s</span></span>
-            </div>
-            <div class="cell-main">
-              <div class="src-wrap">
-                <div class="src has-lines is-editing" role="textbox" aria-multiline="true" aria-label="Python source" aria-controls="complete-list" aria-expanded="true" aria-haspopup="listbox"><code><span class="line"><span class="ln">1</span>valid = coupons[coupons[<span class="s">"cycles"</span>] &gt; <span class="n">0</span>]</span>
-<span class="line"><span class="ln">2</span>logN = np.<span class="f">log10</span>(valid[<span class="s">"cycles"</span>])</span>
-<span class="line is-current"><span class="ln">3</span>b, logA = np.<span class="f">poly</span><span class="caret" aria-hidden="true"></span></span></code></div>
-                <ul class="complete" id="complete-list" role="listbox" aria-label="Completions">
-                  <li role="option" aria-selected="true"><span class="c-kind" title="function"><svg class="i i-sm" aria-hidden="true"><use href="#i-hash"/></svg></span><span class="c-name"><b>poly</b>fit</span><span class="c-detail">(x, y, deg, rcond, full, w, cov)</span></li>
-                  <li role="option" aria-selected="false"><span class="c-kind" title="function"><svg class="i i-sm" aria-hidden="true"><use href="#i-hash"/></svg></span><span class="c-name"><b>poly</b>val</span><span class="c-detail">(p, x)</span></li>
-                  <li role="option" aria-selected="false"><span class="c-kind" title="function"><svg class="i i-sm" aria-hidden="true"><use href="#i-hash"/></svg></span><span class="c-name"><b>poly</b>der</span><span class="c-detail">(p, m=1)</span></li>
-                  <li role="option" aria-selected="false"><span class="c-kind" title="class"><svg class="i i-sm" aria-hidden="true"><use href="#i-box"/></svg></span><span class="c-name"><b>poly</b>1d</span><span class="c-detail">class</span></li>
-                </ul>
-              </div>
-              <p class="meta nb-hint tnum">Ctrl+Enter runs the cell · Shift+Enter runs it and goes to the next · Tab accepts a completion · Esc leaves the cell</p>
-              <div class="run-meta">
-                <span class="run-badge" title="Run 0411 of fatigue-sn-fit.ipynb, cell 2"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg><span class="run-id tnum">Run 0411</span><span class="state ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>succeeded</span></span>
-                <span class="chip env-chip" title="Environment fatigue-fe, lockfile digest e7f3a91c"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>fatigue-fe · <code>e7f3a91c</code></span>
-                <span class="cell-usage tnum">1.2 s · 1.1 s CPU · 212 MiB peak</span>
-              </div>
-              <div class="out" aria-label="Output of cell 2">
-                <pre class="out-text">b = -0.088   A = 125.9 MPa   R² = 0.883   n = 46</pre>
-              </div>
-            </div>
-          </section>
-
-          <div class="add-cell"><button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Code</button><button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Markdown</button></div>
-        </div>
-      </div>
+coupons = pd.<span class="f">read_csv</span>(<span class="s">"data/coupons.csv"</span>)
+coupons.shape</code></pre><div class="out" aria-label="Output of cell 1"><pre class="out-text">(48, 7)</pre></div></div></section>
+        <section class="cell cell-code is-selected" aria-label="Code cell, run 2, selected"><div class="cell-gutter"><button class="cell-run" type="button" aria-label="Run cell" title="Run cell (Ctrl+Enter)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button><span class="count tnum">[2]</span><span class="cell-state is-ok" title="Finished in 1.2 s"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="tnum">1.2 s</span></span></div><div class="cell-main"><pre class="src" aria-label="Python source"><code>valid = coupons[coupons[<span class="s">"cycles"</span>] &gt; <span class="n">0</span>]
+logN = np.<span class="f">log10</span>(valid[<span class="s">"cycles"</span>])
+logS = np.<span class="f">log10</span>(valid[<span class="s">"stress_max_mpa"</span>])
+b, logA = np.<span class="f">polyfit</span>(logN, logS, <span class="n">1</span>)</code></pre><div class="out" aria-label="Output of cell 2"><pre class="out-text">b = -0.088   A = 125.9 MPa   R² = 0.883   n = 46</pre></div></div></section>
+      </div></div>
     </main>
 
     <aside class="dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
-        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Variables</button>
-        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="tab-count">1</span></button>
+        <button class="tab" data-kind="agent" role="tab" aria-selected="true" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="false" type="button" id="tab-vars" aria-controls="panel-vars"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Variables</button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent">
-        <div class="dock-head">
-          <h2>Agent</h2>
-        </div>
+        <div class="dock-head"><h2 class="trunc" title="What do my sources say about the Basquin exponent?">What do my sources say about the Basquin exponent?</h2><a class="btn btn-ghost btn-icon btn-sm" href="agent.html#grounded" aria-label="Open this conversation in Agent" title="Open this conversation in Agent"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg></a></div>
         <div class="dock-scroll" tabindex="0" role="region" aria-label="Agent conversation">
-          <!-- One grounded turn, the session page's components at dock width (ADR-0029, amendment: the dock draws the grounded turn). No selection toolbar, no note dialog, no "Make a note" anywhere: notes from an answer are made in the session page. -->
-          <div class="msg msg-user">
-            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You</div>
-            <div class="msg-body"><p>What do my sources say about the Basquin exponent for GFRP?</p></div>
-          </div>
-
-          <div class="msg msg-agent">
-            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</div>
-
-            <div class="stack-6">
-              <div class="trace-label"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>From your sources<span class="rest"><svg class="i" style="vertical-align:-2px" aria-hidden="true"><use href="#i-lock"/></svg> read-only</span></div>
-              <details class="trace">
-                <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc">Searched your libraries for “Basquin exponent, glass/epoxy” · <span class="tnum">5 passages</span></span><span class="end tnum">0.2 s</span></summary>
-                <div class="detail"><p>Your question, turned into a search for the Basquin exponent in glass/epoxy laminates. 5 passages from 3 sources in Library ‘thesis’ and ‘fatigue-extra’, matched on the words of your question. They were found, not checked against any claim.</p></div>
-              </details>
-            </div>
-
-            <div class="msg-body">
-<p>Two sources in your libraries give a Basquin exponent for glass/epoxy laminates. Okonkwo et al. report <code>b = −0.092</code> at R = 0.1<span class="cite-wrap"><a class="cite cite-n" href="reader.html" aria-describedby="cc-1">[1]</a><span class="cite-card" id="cc-1" role="tooltip">
-                  <span class="cite-src">Okonkwo et al. 2019 · p. 7 · §4.1</span>
-                  <span class="cite-quote">“…Table 3 gives σ′f = 548 MPa and b = −0.092 for the quasi-isotropic laminate at R = 0.1…”</span>
-                  <span class="cite-foot"><span>Passage located. Support not checked.</span></span>
-                </span></span>;
-                Reyes and Lindqvist fit <code>b = −0.087</code> on a different layup<span class="cite-wrap"><a class="cite cite-n" href="reader.html" aria-describedby="cc-2">[2]</a><span class="cite-card" id="cc-2" role="tooltip">
-                  <span class="cite-src">Reyes &amp; Lindqvist 2021 · p. 4 · §3.2</span>
-                  <span class="cite-quote">“…a Basquin exponent of −0.087 was obtained for the [0/90]s glass/epoxy coupons…”</span>
-                  <span class="cite-foot"><span>Passage located. Support not checked.</span></span>
-                </span></span>.
-                The values are close, but they are not for the same laminate. Suresh defines the relation and gives no GFRP value<span class="cite-wrap"><a class="cite cite-n" href="reader.html" aria-describedby="cc-3">[3]</a><span class="cite-card" id="cc-3" role="tooltip">
-                  <span class="cite-src">Suresh 1998, Fatigue of Materials · ch. 4 · p. 135</span>
-                  <span class="cite-quote">“…the stress amplitude is related to the reversals to failure by a power law whose exponent b is a material constant…”</span>
-                  <span class="cite-foot"><span>Passage located. Support not checked.</span></span>
-                </span></span>.</p>
-            </div>
-
-            <p class="gap"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><b>Not found in the selected sources:</b> the exponent under variable-amplitude loading — I will not assume one.</span></p>
-
-            <section class="sources" aria-label="Sources cited in this answer">
-              <div class="trace-label"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>Cited in this answer<span class="rest tnum">3 sources</span></div>
-              <ol class="source-list">
-                <li><span class="n tnum">1</span><span class="src-main"><span class="src-title">Okonkwo et al. 2019</span><span class="src-loc">p. 7 · §4.1 · Table 3</span></span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Open source 1 at the passage" title="Open at the passage"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg></button></li>
-                <li><span class="n tnum">2</span><span class="src-main"><span class="src-title">Reyes &amp; Lindqvist 2021</span><span class="src-loc">p. 4 · §3.2</span></span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Open source 2 at the passage" title="Open at the passage"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg></button></li>
-                <li><span class="n tnum">3</span><span class="src-main"><span class="src-title">Suresh 1998, Fatigue of Materials</span><span class="src-loc">ch. 4 · p. 135</span></span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Open source 3 at the passage" title="Open at the passage"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg></button></li>
-              </ol>
-            </section>
-          </div>
+          <div class="msg msg-user"><div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">09:14</span></div><div class="msg-body"><p>What do my sources say about the Basquin exponent for GFRP?</p></div></div>
+          <div class="msg msg-agent"><div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">09:14</span></div><details class="trace"><summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-book-open"/></svg><span class="trunc">Looked in your sources</span><span class="end tnum">5 passages</span></summary><ul class="detail steps"><li>Searched thesis, fatigue-extra and your notes for the Basquin exponent of glass/epoxy.</li><li>Found 5 passages in 3 sources. They were found, not checked against any claim.</li></ul></details><div class="msg-body"><p>Two sources in your libraries give a Basquin exponent for glass/epoxy laminates. Okonkwo et al. report <code>b = −0.092</code> at R = 0.1<span class="cite-wrap"><a class="cite cite-n" href="reader.html" aria-describedby="cc-1">[1]</a><span class="cite-card" id="cc-1" role="tooltip"><span class="cite-src">Okonkwo et al. 2019 · page 7 · §4.1</span><span class="cite-quote">“…Table 3 gives σ′f = 548 MPa and b = −0.092 for the quasi-isotropic laminate at R = 0.1…”</span><span class="cite-foot">Passage found. Support not checked.</span></span></span>; Reyes and Lindqvist fit <code>b = −0.087</code> on a different layup<span class="cite-wrap"><a class="cite cite-n" href="reader.html" aria-describedby="cc-2">[2]</a><span class="cite-card" id="cc-2" role="tooltip"><span class="cite-src">Reyes &amp; Lindqvist 2021 · page 4 · §3.2</span><span class="cite-quote">“…a Basquin exponent of −0.087 was obtained for the [0/90]s glass/epoxy coupons…”</span><span class="cite-foot">Passage found. Support not checked.</span></span></span>. Your fit in cell 2, <code>b = −0.088</code>, lies between them.</p></div><p class="gap"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><b>Not found in the selected sources:</b> the exponent under variable-amplitude loading. I will not assume one.</span></p><section class="sources" aria-label="Sources cited in this answer"><h3 class="ag-h">Cited in this answer</h3><ol class="source-list"><li><span class="n tnum">1</span><span class="src-main"><a class="src-title" href="reader.html" aria-label="Open source 1 at the passage: Okonkwo et al. 2019">Okonkwo et al. 2019</a><span class="src-loc">page 7</span></span></li><li><span class="n tnum">2</span><span class="src-main"><a class="src-title" href="reader.html" aria-label="Open source 2 at the passage: Reyes &amp; Lindqvist 2021">Reyes &amp; Lindqvist 2021</a><span class="src-loc">page 4</span></span></li></ol></section></div>
         </div>
+        <div class="composer"><div class="composer-box" data-composer="dock">
+              <div class="mention" id="at-dock" role="listbox" aria-label="Mention something in the project" hidden><div role="group" aria-label="In use now"><p class="mention-group" aria-hidden="true">In use now</p><div class="mention-row" role="option" id="at-dock-0" aria-selected="false" data-name="results.tex"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><b>results.tex</b><span class="meta trunc">The manuscript you have open</span></div></div><div role="group" aria-label="References"><p class="mention-group" aria-hidden="true">References</p><div class="mention-row" role="option" id="at-dock-1" aria-selected="false" data-name="Okonkwo 2019"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg><b>Okonkwo 2019</b><span class="meta trunc">A stiffness-degradation model for glass-fibre joints</span></div><div class="mention-row" role="option" id="at-dock-2" aria-selected="false" data-name="Reyes 2021"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg><b>Reyes 2021</b><span class="meta trunc">Fatigue of glass/epoxy coupons</span></div></div><div role="group" aria-label="Notes"><p class="mention-group" aria-hidden="true">Notes</p><div class="mention-row" role="option" id="at-dock-3" aria-selected="false" data-name="S–N fit, what we use"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg><b>S–N fit, what we use</b><span class="meta trunc">Note</span></div></div><div role="group" aria-label="Claims"><p class="mention-group" aria-hidden="true">Claims</p><div class="mention-row" role="option" id="at-dock-4" aria-selected="false" data-name="C-004"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg><b>C-004</b><span class="meta trunc">Fatigue life exceeds the baseline by 30 %</span></div></div><div role="group" aria-label="Files"><p class="mention-group" aria-hidden="true">Files</p><div class="mention-row" role="option" id="at-dock-5" aria-selected="false" data-name="coupons.csv"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><b>coupons.csv</b><span class="meta trunc">data</span></div></div></div>
+              <p class="dk-about">About <b>cell 2</b><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Do not send cell 2" title="Do not send cell 2" id="about-off"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></p><label class="sr-only" for="prompt-dock">Ask your sources</label>
+              <textarea class="textarea" id="prompt-dock" rows="2" placeholder="Ask your sources. Type @ to name a source, a note, a claim or a file."></textarea>
+              <div class="composer-bar">
+                <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Attach a file" title="Attach a file"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg></button>
+                <div class="menu-anchor"><button class="btn btn-ghost btn-sm model-pick" type="button" id="model-dock" aria-haspopup="menu" aria-expanded="false" aria-controls="model-dock-menu" title="Model, and how long it thinks"><span>Sonnet 5.5 · medium</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><div class="menu is-up" id="model-dock-menu" role="menu" aria-label="Model, and how long it thinks" hidden><button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-group="model" data-name="Sonnet 5.5">Sonnet 5.5<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="model" data-name="Opus 5.5">Opus 5.5<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="model" data-name="Haiku 5.5">Haiku 5.5<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><div class="menu-sep" role="separator"></div><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="think" data-name="off">Thinks: off<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="think" data-name="low">Thinks: low<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-group="think" data-name="medium">Thinks: medium<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="think" data-name="high">Thinks: high<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button></div></div>
+                <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+              </div>
+            </div></div>
       </div>
+      <div class="dock-body" role="tabpanel" id="panel-vars" aria-labelledby="tab-vars" hidden><div class="dock-scroll"><table class="table" aria-label="Variables"><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col" class="r">Value</th></tr></thead><tbody><tr><td class="mono">b</td><td>float64</td><td class="r mono">-0.0878</td></tr><tr><td class="mono">coupons</td><td>DataFrame</td><td class="r mono">48 × 7</td></tr><tr><td class="mono">logA</td><td>float64</td><td class="r mono">2.1002</td></tr><tr><td class="mono">valid</td><td>DataFrame</td><td class="r mono">46 × 7</td></tr></tbody></table></div></div>
     </aside>
-
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="One cell written by the agent has not been run"><svg class="i" style="color:var(--agent)" aria-hidden="true"><use href="#i-sparkle"/></svg>1 agent cell not run</button>
-    </div>
-    <div>
-      <button class="sb-item" type="button" title="Go to cell">Cell 3 of 5</button>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div>
+    </div><div>
+    </div></footer>
 </div>
+
+<script>
+/* Mockup only: the conversation of agent.html#grounded, seen from the dock of a notebook. The agent is told what is selected (cell 2). */
+SharedUI.dockTabs();
+AgentUI.menu('where');
+AgentUI.composer(document.querySelector('[data-composer]'));
+document.getElementById('about-off').addEventListener('click', function (event) { event.currentTarget.parentElement.remove(); document.getElementById('prompt-dock').focus(); });
+</script>
 </body>
 </html>

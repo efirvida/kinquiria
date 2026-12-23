@@ -26,7 +26,7 @@
   // href turns the action into a link to the page it leads to.
   var GROUPS = [
     { id: 'ask', label: 'The agent is waiting', count: 1, live: 'polite', items: [
-      { origin: 'agent', icon: 'i-sparkle', title: 'May the agent download from data.mendeley.com?', time: '4 min', meta: 'Fatigue limit, GFRP laminate', answers: ['Allow', 'Deny'], href: 'agent.html' }
+      { origin: 'agent', icon: 'i-sparkle', title: 'May the agent download from data.mendeley.com?', time: '4 min', meta: 'Fatigue limit, GFRP laminate', answers: ['Allow', 'Deny'], href: 'agent.html#permission' }
     ] },
     { id: 'decide', label: 'For you to decide', count: 3, live: 'polite', items: [
       { origin: 'agent', icon: 'i-sparkle', title: '2 suggestions in results.tex', time: '14 min', href: 'files-manuscript-review.html' },
@@ -40,7 +40,7 @@
     { id: 'earlier', label: 'Earlier', live: 'polite', items: [
       { origin: 'app', icon: 'i-alert', failed: true, title: 'Environment fatigue-gpu was not installed', time: 'just now', meta: 'The sandbox blocked the network', href: 'environments.html' },
       { origin: 'app', icon: 'i-download', read: true, title: '11 of 14 PDFs downloaded', time: '9:41', meta: '3 are not available', href: 'library.html' },
-      { origin: 'agent', icon: 'i-sparkle', read: true, title: 'Independent review of C-004 finished', time: '8:47', meta: '2 of 4 checks done', href: 'ledger.html' }
+      { origin: 'agent', icon: 'i-sparkle', read: true, title: 'Independent review of C-011 finished', time: '8:47', meta: '6 checks to record', href: 'agent-review.html' }
     ] }
   ];
 

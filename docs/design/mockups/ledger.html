@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=1440">
 <title>Claims — Kinquiria</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<script src="menu.js"></script>
+<script src="agent-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
@@ -23,67 +26,39 @@
     </symbol>
 
     <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
-    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
-    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
-    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
-    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
-    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
-    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
-    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
     <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
-    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
-    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
-    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
-    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
-    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
-    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
-    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
-    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
-    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
-    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
-    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
-    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
-    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
-    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
-    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
-    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
-    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
-    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
-    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
-    <symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
-    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
-    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
-    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></symbol>
-    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/></symbol>
-    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
-    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
-    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
-    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
-    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
-    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-    <!-- Ledger additions -->
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
     <symbol id="i-circle-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6" style="fill:currentColor;stroke:none"/></symbol>
     <symbol id="i-circle-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" style="fill:currentColor;stroke:none"/></symbol>
-    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
-    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
     <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4.5h11l-2 4 2 4H6"/></symbol>
-    <symbol id="i-git-commit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M3 12h5.8M15.2 12H21"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5l11 7-11 7z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
 <div class="app">
@@ -105,335 +80,109 @@
     <nav class="activitybar" aria-label="Activities" data-current="claims"></nav>
     <script src="activitybar.js"></script>
 
-    <aside class="sidepanel" aria-label="Ledger side panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Claims</h2>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Save current filters as a view" title="Save current filters as a view"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg></button>
-      </div>
+    <aside class="sidepanel" aria-label="Claims side panel">
+      <div class="panel-head"><h2 class="panel-title">Claims</h2><button class="btn btn-ghost btn-icon btn-sm" type="button" id="claim-new" aria-label="New claim" title="New claim"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
       <div class="panel-body">
         <div class="panel-section">
-          <div class="section-label">Kind</div>
-          <ul class="lg-checks" aria-label="Kind of record">
-            <li><label><input type="checkbox" checked><svg class="i" aria-hidden="true"><use href="#i-target"/></svg><span class="label">Claims</span><span class="badge-count">24</span></label></li>
-            <li><label><input type="checkbox"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">Sources</span><span class="badge-count">31</span></label></li>
-            <li><label><input type="checkbox"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span class="label">Runs</span><span class="badge-count">9</span></label></li>
-            <li><label><input type="checkbox"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="label">Artifacts</span><span class="badge-count">14</span></label></li>
-          </ul>
+          <ul role="tree" class="tree" aria-label="Claims to show"><li role="treeitem" class="tree-row" tabindex="0" aria-selected="true" data-show="all"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><span class="label">All claims</span><span class="trail"><span class="badge-count">10</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="drafts"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg><span class="label">Drafts to accept</span><span class="trail"><span class="badge-count">2</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="unsettled"><svg class="i" aria-hidden="true"><use href="#i-circle-half"/></svg><span class="label">Failed or inconclusive</span><span class="trail"><span class="badge-count">7</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="findings"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg><span class="label">Open comments</span><span class="trail"><span class="badge-count">1</span></span></li></ul>
         </div>
-
-        <div class="panel-section">
-          <div class="section-label">Check state</div>
-          <div class="lg-filter">
-            <label class="sr-only" for="dim">Check dimension</label>
-            <select class="select" id="dim">
-              <option>Locator</option>
-              <option selected>Semantic support</option>
-              <option>Execution</option>
-              <option>Method</option>
-            </select>
-            <div class="lg-states" role="group" aria-label="Semantic support state">
-              <button class="chip" type="button" aria-pressed="false"><span class="dot s-supported"></span>pass <span class="tnum">12</span></button>
-              <button class="chip" type="button" aria-pressed="false"><span class="dot s-inconclusive"></span>inconclusive <span class="tnum">3</span></button>
-              <button class="chip" type="button" aria-pressed="false"><span class="dot s-refuted"></span>fail <span class="tnum">1</span></button>
-              <button class="chip" type="button" aria-pressed="false"><span class="dot s-notrun"></span>not run <span class="tnum">8</span></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel-section">
-          <div class="section-label">Scope</div>
-          <div class="lg-filter">
-            <label class="sr-only" for="scope">Scope</label>
-            <select class="select" id="scope">
-              <option selected>Any scope</option>
-              <option>Single-lap joints · 13</option>
-              <option>DCB and MMB coupons · 6</option>
-              <option>Scarf repair · 5</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="panel-section">
-          <div class="section-label">Review</div>
-          <ul class="lg-checks" aria-label="Review filters">
-            <li><label><input type="checkbox"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg><span class="label">Has open findings</span><span class="badge-count">3</span></label></li>
-            <li><label><input type="checkbox"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg><span class="label">Needs a person to promote</span><span class="badge-count">4</span></label></li>
-          </ul>
-        </div>
-
-        <div class="panel-section">
-          <div class="section-label">Saved views</div>
-          <ul role="tree" class="tree" aria-label="Saved views">
-            <li role="treeitem" class="tree-row" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><span class="label">All claims</span><span class="trail"><span class="badge-count">24</span></span></li>
-            <li role="treeitem" class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">Drafts to promote</span><span class="trail"><span class="badge-count">4</span></span></li>
-            <li role="treeitem" class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">Refuted or inconclusive</span><span class="trail"><span class="badge-count">4</span></span></li>
-            <li role="treeitem" class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">Open findings</span><span class="trail"><span class="badge-count">3</span></span></li>
-            <li role="treeitem" class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">Chapter 4 claims</span><span class="trail"><span class="badge-count">11</span></span></li>
-            <li role="treeitem" class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">Retracted</span><span class="trail"><span class="badge-count">2</span></span></li>
-          </ul>
-        </div>
+        <details class="panel-section is-folded lg-group"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Saved views</span><span class="count" id="saved-n">1</span></summary>
+          <ul role="tree" class="tree" aria-label="Saved views" id="saved"><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="saved"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">Scarf repair</span><span class="trail"><span class="badge-count">2</span></span></li></ul></details>
+        <details class="panel-section is-folded lg-group" id="records"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">What claims rest on</span><span class="count">11</span></summary>
+          <ul role="tree" class="tree" aria-label="What claims rest on"><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="sources"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg><span class="label">Sources</span><span class="trail"><span class="badge-count">5</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="runs"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span class="label">Runs</span><span class="trail"><span class="badge-count">3</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="results"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="label">Results</span><span class="trail"><span class="badge-count">3</span></span></li></ul></details>
       </div>
     </aside>
 
-    <main class="main" aria-label="Ledger">
-      <div class="tabbar" role="tablist" aria-label="Open views">
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg>Claims <span class="tab-close" role="img" aria-label="Close Ledger"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
-        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg>Drafts to promote</button>
-      </div>
-
-      <section class="lg-summary" aria-labelledby="sum-h">
-        <div class="lg-sum-head">
-          <h3 id="sum-h">Check states</h3>
-          <span class="meta">Per dimension, across all 24 claims in the project. There is no overall score.</span>
-        </div>
-        <ul class="lg-sum">
-          <li class="lg-sum-row">
-            <span class="lg-sum-name">Locator</span>
-            <span class="lg-bar" aria-hidden="true"><span class="seg-p" style="flex:20"></span><span class="seg-i" style="flex:1"></span><span class="seg-f" style="flex:1"></span><span class="seg-n" style="flex:2"></span></span>
-            <span class="lg-sum-counts"><span class="lg-n"><span class="dot s-supported"></span><b>20</b> pass</span> · <span class="lg-n"><span class="dot s-inconclusive"></span><b>1</b> inconclusive</span> · <span class="lg-n"><span class="dot s-refuted"></span><b>1</b> fail</span> · <span class="lg-n"><span class="dot s-notrun"></span><b>2</b> not run</span> <span class="lg-of">(of 24 claims)</span></span>
-          </li>
-          <li class="lg-sum-row">
-            <span class="lg-sum-name">Semantic support</span>
-            <span class="lg-bar" aria-hidden="true"><span class="seg-p" style="flex:12"></span><span class="seg-i" style="flex:3"></span><span class="seg-f" style="flex:1"></span><span class="seg-n" style="flex:8"></span></span>
-            <span class="lg-sum-counts"><span class="lg-n"><span class="dot s-supported"></span><b>12</b> pass</span> · <span class="lg-n"><span class="dot s-inconclusive"></span><b>3</b> inconclusive</span> · <span class="lg-n"><span class="dot s-refuted"></span><b>1</b> fail</span> · <span class="lg-n"><span class="dot s-notrun"></span><b>8</b> not run</span> <span class="lg-of">(of 24 claims)</span></span>
-          </li>
-          <li class="lg-sum-row">
-            <span class="lg-sum-name">Execution</span>
-            <span class="lg-bar" aria-hidden="true"><span class="seg-p" style="flex:5"></span><span class="seg-i" style="flex:2"></span><span class="seg-n" style="flex:17"></span></span>
-            <span class="lg-sum-counts"><span class="lg-n"><span class="dot s-supported"></span><b>5</b> pass</span> · <span class="lg-n"><span class="dot s-inconclusive"></span><b>2</b> inconclusive</span> · <span class="lg-n is-zero"><span class="dot s-refuted"></span><b>0</b> fail</span> · <span class="lg-n"><span class="dot s-notrun"></span><b>17</b> not run</span> <span class="lg-of">(of 24 claims)</span></span>
-          </li>
-          <li class="lg-sum-row">
-            <span class="lg-sum-name">Method</span>
-            <span class="lg-bar" aria-hidden="true"><span class="seg-p" style="flex:4"></span><span class="seg-i" style="flex:1"></span><span class="seg-n" style="flex:19"></span></span>
-            <span class="lg-sum-counts"><span class="lg-n"><span class="dot s-supported"></span><b>4</b> pass</span> · <span class="lg-n"><span class="dot s-inconclusive"></span><b>1</b> inconclusive</span> · <span class="lg-n is-zero"><span class="dot s-refuted"></span><b>0</b> fail</span> · <span class="lg-n"><span class="dot s-notrun"></span><b>19</b> not run</span> <span class="lg-of">(of 24 claims)</span></span>
-          </li>
-        </ul>
-      </section>
-
-      <div class="toolbar" role="toolbar" aria-label="Ledger filters">
-        <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Filter claims" aria-label="Filter claims"></div>
-        <button class="chip chip-selected" type="button" aria-label="Kind: claims, remove this filter"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>Kind: claims <svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <main class="main" aria-label="Claims">
+      <h1 class="sr-only">Claims</h1>
+      <div class="toolbar" role="toolbar" aria-label="Claims filters">
+        <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Filter claims" aria-label="Filter claims" id="find"></div>
+        <div class="menu-anchor"><button class="btn btn-sm" type="button" id="filters" aria-haspopup="dialog" aria-expanded="false" aria-controls="filters-panel"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span>Filters</span></button>
+          <div class="lg-pop" id="filters-panel" role="dialog" aria-label="Filters" hidden>
+            <label class="field-label" for="dim">Check</label><select class="select" id="dim"><option value="">Any</option><option value="0">Passage found</option><option value="1">Source supports it</option><option value="2">Result repeated</option><option value="3">Method is sound</option></select>
+            <label class="field-label" for="out">Outcome</label><select class="select" id="out"><option value="">Any</option><option value="p">Passed</option><option value="i">Inconclusive</option><option value="f">Failed</option><option value="n">Not checked</option></select>
+            <label class="field-label" for="scope">Applies to</label><select class="select" id="scope"><option value="">Anything</option><option>Single-lap</option><option>DCB, MMB</option><option>Scarf repair</option></select>
+            <label class="lg-tick"><input type="checkbox" id="f-against"> Has evidence against it</label>
+            <label class="lg-tick"><input type="checkbox" id="f-retracted"> Rests on a retracted source</label>
+            <button class="btn btn-sm btn-ghost" type="button" id="filters-clear">Clear filters</button>
+          </div></div>
         <span class="grow"></span>
-        <span class="meta tnum">24 claims</span>
-        <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-sort"/></svg>Sort: id</button>
+        <span class="meta tnum" id="count" role="status"></span>
+        <div class="menu-anchor"><button class="btn btn-sm btn-ghost btn-icon" type="button" id="more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+          <div class="menu" id="more-menu" role="menu" aria-label="More" hidden>
+            <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-sort="id" data-group=sort>Sort by number<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-sort="last" data-group=sort>Sort by last check<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-sort="against" data-group=sort>Sort by evidence against<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-col="last" ><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Last check</button><button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-col="ver" ><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Version</button><div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitem" id="view-save"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="grow">Save this view…</span></button>
+          </div></div>
       </div>
+      <div class="gap lg-damage" id="damage" role="alert" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div><p><b>C-012 was changed outside the application.</b> Its statement no longer matches what was recorded on 18 December.</p>
+        <div class="diff" id="damage-diff" hidden><span class="ctx"><span class="gutter" aria-hidden="true">-</span>Mode mixity has <del class="tc by-1">no significant</del> effect on the fatigue threshold</span>
+<span class="ctx"><span class="gutter" aria-hidden="true">+</span>Mode mixity has <ins class="tc by-1">a small</ins> effect on the fatigue threshold</span></div>
+        <div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-fixed="The recorded text of C-012 is back.">Bring back the recorded text</button><button class="btn btn-sm" type="button" data-fixed="Kept as a new version of C-012. Its checks have to be done again.">Keep the change</button><button class="btn btn-sm btn-ghost" type="button" id="damage-show" aria-expanded="false" aria-controls="damage-diff">See the change</button></div></div></div>
+      <p class="saved-line lg-fixed" id="fixed" role="status" hidden></p>
 
-      <div class="table-scroll lg-table">
-        <table class="table" aria-label="Claims">
-          <colgroup><col style="width:108px"><col><col style="width:84px"><col style="width:66px"><col style="width:104px"><col style="width:32px"><col style="width:120px"></colgroup>
-          <thead>
-            <tr>
-              <th scope="col">Claim</th>
-              <th scope="col">Statement</th>
-              <th scope="col">Scope</th>
-              <th scope="col">Evidence</th>
-              <th scope="col">Last check</th>
-              <th scope="col">Rev</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><button class="claim-chip" type="button" aria-label="Claim C-004. Locator: pass. Semantic support: inconclusive. Execution: not run. Method: not run." title="C-004 · locator pass · semantic support inconclusive · execution not run · method not run">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span></span></button></td>
-              <td class="lg-stmt" title="Mean fatigue life of the adhesive joints exceeds the baseline by at least 30 % under variable-amplitude loading">Mean fatigue life of the adhesive joints exceeds the baseline by at least 30 % under variable-amplitude loading</td>
-              <td title="Single-lap">Single-lap</td>
-              <td><span class="lg-ev" role="img" aria-label="2 supporting, 0 refuting"><span class="is-supported"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>2</span><span class="faint"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>0</span></span></td>
-              <td class="lg-last" title="Semantic support, agent panel"><span>Semantic</span> · 1 d</td>
-              <td class="r mono">r3</td>
-              <td><span class="tag lg-status"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg> promoted</span></td>
-            </tr>
-            <tr>
-              <td><button class="claim-chip" type="button" aria-label="Claim C-007. Locator: pass. Semantic support: pass. Execution: pass. Method: inconclusive." title="C-007 · locator pass · semantic support pass · execution pass · method inconclusive">C-007 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span></span></button></td>
-              <td class="lg-stmt" title="Secant stiffness loss precedes visible crack initiation in digital image correlation">Secant stiffness loss precedes visible crack initiation in digital image correlation</td>
-              <td title="Single-lap">Single-lap</td>
-              <td><span class="lg-ev" role="img" aria-label="4 supporting, 0 refuting"><span class="is-supported"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>4</span><span class="faint"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>0</span></span></td>
-              <td class="lg-last" title="Method, assessed by Priya Nair"><span>Method</span> · 3 d</td>
-              <td class="r mono">r5</td>
-              <td><span class="tag lg-status"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg> promoted</span></td>
-            </tr>
-            <tr>
-              <td><button class="claim-chip" type="button" aria-label="Claim C-011. Locator: pass. Semantic support: fail. Execution: not run. Method: not run." title="C-011 · locator pass · semantic support fail · execution not run · method not run">C-011 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-refuted"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span></span></button></td>
-              <td class="lg-stmt" title="Rainflow counting predicts block-spectrum life of bonded joints within a factor of 2">Rainflow counting predicts block-spectrum life of bonded joints within a factor of 2</td>
-              <td title="Single-lap">Single-lap</td>
-              <td><span class="lg-ev" role="img" aria-label="1 supporting, 2 refuting"><span class="is-supported"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>1</span><span class="is-refuted"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>2</span></span></td>
-              <td class="lg-last" title="Semantic support, agent panel"><span>Semantic</span> · 2 d</td>
-              <td class="r mono">r4</td>
-              <td><span class="tag lg-status"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg> promoted</span></td>
-            </tr>
-            <tr>
-              <td><button class="claim-chip" type="button" aria-label="Claim C-012. Locator: pass. Semantic support: pass. Execution: not run. Method: not run." title="C-012 · locator pass · semantic support pass · execution not run · method not run">C-012 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span></span></button></td>
-              <td class="lg-stmt" title="Mode mixity has no significant effect on the fatigue threshold energy release rate">Mode mixity has no significant effect on the fatigue threshold energy release rate</td>
-              <td title="DCB, MMB">DCB, MMB</td>
-              <td><span class="lg-ev" role="img" aria-label="3 supporting, 0 refuting"><span class="is-supported"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>3</span><span class="faint"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>0</span></span></td>
-              <td class="lg-last" title="Semantic support, agent panel"><span>Semantic</span> · 4 d</td>
-              <td class="r mono">r2</td>
-              <td><span class="tag lg-status"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg> promoted</span></td>
-            </tr>
-            <tr>
-              <td><button class="claim-chip" type="button" aria-label="Claim C-015. Locator: not run. Semantic support: not run. Execution: not run. Method: not run." title="C-015 · locator not run · semantic support not run · execution not run · method not run">C-015 <span class="dots" aria-hidden="true"><span class="dot s-notrun"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span></span></button></td>
-              <td class="lg-stmt" title="A bond-line thickness between 0.1 and 0.3 mm does not change the life ratio">A bond-line thickness between 0.1 and 0.3 mm does not change the life ratio</td>
-              <td title="Single-lap">Single-lap</td>
-              <td><span class="lg-ev" role="img" aria-label="0 supporting, 0 refuting"><span class="faint"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>0</span><span class="faint"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>0</span></span></td>
-              <td class="lg-last faint">no check yet</td>
-              <td class="r mono">r1</td>
-              <td><span class="tag lg-status is-draft">draft</span></td>
-            </tr>
-            <tr>
-              <td><button class="claim-chip" type="button" aria-label="Claim C-016. Locator: pass. Semantic support: inconclusive. Execution: pass. Method: not run." title="C-016 · locator pass · semantic support inconclusive · execution pass · method not run">C-016 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-supported"></span><span class="dot s-notrun"></span></span></button></td>
-              <td class="lg-stmt" title="Cohesive-zone parameters calibrated on mode I data transfer to mixed-mode fatigue">Cohesive-zone parameters calibrated on mode I data transfer to mixed-mode fatigue</td>
-              <td title="DCB, MMB">DCB, MMB</td>
-              <td><span class="lg-ev" role="img" aria-label="2 supporting, 0 refuting"><span class="is-supported"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>2</span><span class="faint"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>0</span></span></td>
-              <td class="lg-last" title="Execution, run r-0412"><span>Execution</span> · 5 d</td>
-              <td class="r mono">r6</td>
-              <td><span class="tag lg-status"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg> promoted</span></td>
-            </tr>
-            <tr class="lg-retracted">
-              <td><button class="claim-chip" type="button" aria-label="Claim C-018. Locator: pass. Semantic support: inconclusive. Execution: not run. Method: not run." title="C-018 · locator pass · semantic support inconclusive · execution not run · method not run">C-018 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span></span></button></td>
-              <td class="lg-stmt" title="A 0.2 mm bond-line maximises the fatigue life of the scarf repair">A 0.2 mm bond-line maximises the fatigue life of the scarf repair</td>
-              <td title="Scarf repair">Scarf repair</td>
-              <td><span class="lg-ev" role="img" aria-label="1 supporting, 0 refuting"><span class="is-supported"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>1</span><span class="faint"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>0</span></span></td>
-              <td class="lg-last" title="Semantic support, agent panel"><span>Semantic</span> · 6 d</td>
-              <td class="r mono">r2</td>
-              <td><span class="tag lg-status"><svg class="i i-sm" aria-hidden="true"><use href="#i-minus-circle"/></svg> retracted</span></td>
-            </tr>
-            <tr aria-selected="true">
-              <td><button class="claim-chip" type="button" aria-label="Claim C-019. Locator: pass. Semantic support: not run. Execution: not run. Method: not run." title="C-019 · locator pass · semantic support not run · execution not run · method not run">C-019 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span></span></button></td>
-              <td class="lg-stmt" title="Humidity ageing shifts the S–N slope of the adhesive joint by less than 10 %">Humidity ageing shifts the S–N slope of the adhesive joint by less than 10 %</td>
-              <td title="Single-lap">Single-lap</td>
-              <td><span class="lg-ev" role="img" aria-label="2 supporting, 0 refuting"><span class="is-supported"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>2</span><span class="faint"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>0</span></span></td>
-              <td class="lg-last" title="Locator, locator-check 0.4"><span>Locator</span> · 20 m</td>
-              <td class="r mono">r3</td>
-              <td><span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg> draft · agent</span></td>
-            </tr>
-            <tr>
-              <td><button class="claim-chip" type="button" aria-label="Claim C-021. Locator: pass. Semantic support: pass. Execution: pass. Method: pass." title="C-021 · locator pass · semantic support pass · execution pass · method pass">C-021 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-supported"></span></span></button></td>
-              <td class="lg-stmt" title="Static strength of the scarf repair recovers at least 90 % of the pristine joint">Static strength of the scarf repair recovers at least 90 % of the pristine joint</td>
-              <td title="Scarf repair">Scarf repair</td>
-              <td><span class="lg-ev" role="img" aria-label="3 supporting, 0 refuting"><span class="is-supported"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>3</span><span class="faint"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>0</span></span></td>
-              <td class="lg-last" title="Method, assessed by Tomás Herrera"><span>Method</span> · 1 d</td>
-              <td class="r mono">r4</td>
-              <td><span class="tag lg-status"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg> promoted</span></td>
-            </tr>
-            <tr>
-              <td><button class="claim-chip" type="button" aria-label="Claim C-023. Locator: pass. Semantic support: pass. Execution: inconclusive. Method: not run." title="C-023 · locator pass · semantic support pass · execution inconclusive · method not run">C-023 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button></td>
-              <td class="lg-stmt" title="Cycle-block loading underestimates damage relative to rainflow-counted spectra">Cycle-block loading underestimates damage relative to rainflow-counted spectra</td>
-              <td title="Single-lap">Single-lap</td>
-              <td><span class="lg-ev" role="img" aria-label="2 supporting, 0 refuting"><span class="is-supported"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>2</span><span class="faint"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>0</span></span></td>
-              <td class="lg-last" title="Execution, run r-0409"><span>Execution</span> · 2 d</td>
-              <td class="r mono">r3</td>
-              <td><span class="tag lg-status"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg> promoted</span></td>
-            </tr>
-          </tbody>
+      <div class="table-scroll lg-table" role="region" aria-label="Claims" tabindex="0" id="list">
+        <table class="table is-wrap" aria-label="Claims" id="claims">
+          <colgroup><col><col style="width:128px"><col style="width:176px"><col data-c="last" style="width:120px" hidden><col data-c="ver" style="width:76px" hidden></colgroup>
+          <thead><tr><th scope="col">Claim</th><th scope="col">Evidence</th><th scope="col">Checks</th><th scope="col" data-c="last" hidden>Last check</th><th scope="col" data-c="ver" hidden>Version</th></tr></thead>
+          <tbody></tbody>
         </table>
+        <table class="table lg-other" aria-label="Sources claims rest on" data-kind="sources" hidden><thead><tr><th scope="col">Source</th><th scope="col">Claims that rest on it</th><th scope="col"></th></tr></thead><tbody><tr><td><a href="reader.html">Okonkwo et al. 2019</a></td><td>C-004, C-007, C-016</td><td><button class="btn btn-sm btn-ghost" type="button" data-retract="Okonkwo et al. 2019">Mark as retracted…</button></td></tr><tr><td><a href="reader.html">Haverkamp et al. 2018</a></td><td>C-011, C-023</td><td><button class="btn btn-sm btn-ghost" type="button" data-retract="Haverkamp et al. 2018">Mark as retracted…</button></td></tr><tr><td><a href="reader.html">Duarte et al. 2023</a></td><td>C-011, C-021</td><td><button class="btn btn-sm btn-ghost" type="button" data-retract="Duarte et al. 2023">Mark as retracted…</button></td></tr><tr><td><a href="reader.html">Moreau et al. 2017</a></td><td>C-011, C-019</td><td><button class="btn btn-sm btn-ghost" type="button" data-retract="Moreau et al. 2017">Mark as retracted…</button></td></tr><tr><td><a href="reader.html">Castel et al. 2014</a></td><td>C-018</td><td><span class="st st-sm lg-bad"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Retracted by the journal</span></td></tr></tbody></table>
+        <table class="table lg-other" aria-label="Runs claims rest on" data-kind="runs" hidden><thead><tr><th scope="col">Run</th><th scope="col">Claims that rest on it</th><th scope="col">Repeated</th></tr></thead><tbody><tr><td><a href="notebook.html">fatigue-sn-fit, 11:42</a></td><td>C-007</td><td>Yes, same result</td></tr><tr><td><a href="notebook.html">cohesive-calibration, 5 days ago</a></td><td>C-016</td><td>Yes, same result</td></tr><tr><td><a href="notebook.html">block-spectrum, 2 days ago</a></td><td>C-023</td><td>Yes, different result</td></tr></tbody></table>
+        <table class="table lg-other" aria-label="Results claims rest on" data-kind="results" hidden><thead><tr><th scope="col">Result</th><th scope="col">Claims that rest on it</th><th scope="col">Made by</th></tr></thead><tbody><tr><td>Life ratio against thickness</td><td>C-007</td><td>fatigue-sn-fit</td></tr><tr><td>Calibrated parameters</td><td>C-016</td><td>cohesive-calibration</td></tr><tr><td>Damage sum per block</td><td>C-023</td><td>block-spectrum</td></tr></tbody></table>
+        <div class="lg-empty" id="none" hidden><p>No claim matches these filters.</p><button class="btn btn-sm" type="button" id="none-clear">Clear filters</button></div>
+        <div class="lg-empty" id="empty" hidden><h2>No claims yet</h2><p>A claim is one sentence you want to defend, with the passages for and against it.</p><p class="lg-empty-acts"><button class="btn btn-primary" type="button" id="empty-new">New claim</button><a class="btn" href="agent.html#start"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent to draft some</a></p></div>
       </div>
-
-      <div class="lg-pager">
-        <span class="meta tnum">Rows 1–10 of 24 · evidence counts are supporting and refuting links</span>
-        <span class="grow"></span>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Previous page" title="Previous page" aria-disabled="true"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
-        <span class="meta tnum">Page 1 of 3</span>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Next page" title="Next page"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-      </div>
+      <details class="lg-summary is-folded" id="summary"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">All checks of this project</span><span class="meta" id="sum-meta"></span></summary><table class="table lg-sum" aria-label="Checks of all claims, by kind"><thead><tr><th scope="col">Check</th><th scope="col">Passed</th><th scope="col">Inconclusive</th><th scope="col">Failed</th><th scope="col">Not checked</th></tr></thead><tbody></tbody></table></details>
     </main>
 
     <aside class="dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
-        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
+        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-claim" aria-controls="panel-claim"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Details</button>
       </div>
-      <div class="dock-body" role="tabpanel" aria-label="Claim">
-        <div class="dock-head">
-          <button class="claim-chip" type="button" aria-label="Claim C-019. Locator: pass. Semantic support: not run. Execution: not run. Method: not run." title="C-019 · locator pass · semantic support not run · execution not run · method not run">C-019 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span></span></button>
-          <span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>draft · agent</span>
-          <span class="grow"></span>
-          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Claim options" title="Claim options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+      <div class="dock-body" role="tabpanel" id="panel-claim" aria-labelledby="tab-claim">
+        <div class="dock-scroll" id="detail" tabindex="0" role="region" aria-label="Claim"></div>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
+        <div class="dock-scroll" tabindex="0" role="region" aria-label="Agent conversation">
+          <div id="review-asked" hidden><div class="msg msg-user"><div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>You</div><div class="msg-body"><p>Check this claim.</p></div></div></div>
+          <div class="msg msg-agent"><div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</div><div class="msg-body"><p id="agent-says">Ask me about this claim: what supports it, what contradicts it, or what is still missing.</p></div></div>
         </div>
-
-        <div class="dock-scroll">
-          <section aria-label="Statement and scope">
-            <p class="claim-statement">Humidity ageing shifts the S–N slope of the adhesive joint by less than 10 %.</p>
-            <p class="claim-scope"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg><span><b>Scope</b> glass-fibre/epoxy single-lap joints · toughened adhesive T1 · aged 28 d at 23 °C, 50 % RH</span></p>
-            <p class="claim-scope lg-prov"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span>Drafted by the agent · today 11:42 · from the literature scan · 2 evidence links</span></p>
-          </section>
-
-          <section class="dialog" role="group" aria-labelledby="promote-title">
-            <div class="dialog-head">
-              <svg class="i i-lg" aria-hidden="true"><use href="#i-check-circle"/></svg>
-              <div>
-                <h3 class="dialog-title" id="promote-title">Promote draft C-019?</h3>
-                <p class="dialog-note">Needs a person. The agent cannot promote its own draft. Your confirmation is recorded with your name, the time and the revision.</p>
-              </div>
-            </div>
-            <ul class="dialog-list lg-record">
-              <li><span class="muted">Confirmed by</span><span class="lg-rec-val">you, when you press Confirm</span></li>
-              <li><span class="muted">Revision</span><span class="lg-rec-val mono">r3</span></li>
-              <li><span class="muted">Effect</span><span class="lg-rec-val">can be cited in manuscripts; no check changes</span></li>
-            </ul>
-            <div class="dialog-actions">
-              <button class="btn" type="button">Cancel</button>
-              <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Confirm</button>
-            </div>
-          </section>
-
-          <section aria-labelledby="find-h">
-            <div class="dock-sec-head"><h3 id="find-h">Review findings</h3><span class="meta tnum">3 · 1 open</span></div>
-            <ol class="lg-life" aria-label="Finding lifecycle, open then addressed then confirmed">
-              <li class="lg-step is-open"><svg class="i" aria-hidden="true"><use href="#i-circle-dot"/></svg>Open <b class="tnum">1</b></li>
-              <li class="lg-arrow" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></li>
-              <li class="lg-step is-addressed"><svg class="i" aria-hidden="true"><use href="#i-circle-half"/></svg>Addressed <b class="tnum">1</b></li>
-              <li class="lg-arrow" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></li>
-              <li class="lg-step is-confirmed"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Confirmed <b class="tnum">1</b></li>
-            </ol>
-            <p class="meta lg-life-note">A finding is addressed when a newer revision changes what it points at, and confirmed when its reviewer re-checks that revision.</p>
-
-            <div class="stack lg-findings">
-              <article class="lg-finding by-2 is-open" aria-label="Finding F-3, open">
-                <div class="lg-f-top"><span class="avatar avatar-sm" aria-hidden="true">PN</span><span class="lg-who">Priya Nair</span><span class="mono meta">F-3</span><span class="lg-state is-open"><svg class="i" aria-hidden="true"><use href="#i-circle-dot"/></svg>open</span></div>
-                <p class="lg-f-text">Evidence 2 reports 14 days at 70 % RH, but the scope says 28 days at 50 % RH. One of them is wrong.</p>
-                <ol class="lg-trail" aria-label="Lifecycle of F-3">
-                  <li class="is-done"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>raised on r3</li>
-                  <li>addressed</li>
-                  <li>confirmed</li>
-                </ol>
-                <div class="card-actions lg-f-actions"><button class="btn btn-sm" type="button">Open in Review<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button></div>
-              </article>
-
-              <article class="lg-finding is-addressed" aria-label="Finding F-2, addressed">
-                <div class="lg-f-top"><span class="avatar avatar-sm avatar-agent" aria-hidden="true"><svg class="i i-sm" aria-hidden="true"><use href="#i-sparkle"/></svg></span><span class="lg-who is-agent">Agent panel</span><span class="mono meta">F-2</span><span class="lg-state is-addressed"><svg class="i" aria-hidden="true"><use href="#i-circle-half"/></svg>addressed</span></div>
-                <p class="lg-f-text">The scope does not name the adhesive, and T1 and T2 behave differently under humidity.</p>
-                <ol class="lg-trail" aria-label="Lifecycle of F-2">
-                  <li class="is-done"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>raised on r2</li>
-                  <li class="is-done"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>addressed on r3</li>
-                  <li>confirmed</li>
-                </ol>
-              </article>
-
-              <article class="lg-finding by-1 is-confirmed" aria-label="Finding F-1, confirmed">
-                <div class="lg-f-top"><span class="avatar avatar-sm" aria-hidden="true">TH</span><span class="lg-who">Tomás Herrera</span><span class="mono meta">F-1</span><span class="lg-state is-confirmed"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>confirmed</span></div>
-                <p class="lg-f-text">The locator of evidence 1 points at page 6, but the sentence is on page 7.</p>
-                <ol class="lg-trail" aria-label="Lifecycle of F-1">
-                  <li class="is-done"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>raised on r1</li>
-                  <li class="is-done"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>addressed on r2</li>
-                  <li class="is-done"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>confirmed on r3</li>
-                </ol>
-              </article>
-            </div>
-          </section>
-        </div>
+        <div class="composer"><div class="composer-box"><p class="lg-about">About <b id="about-id"></b></p><label class="sr-only" for="prompt">Message the agent</label><textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent"></textarea><div class="composer-bar"><button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button></div></div></div>
       </div>
     </aside>
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Claims in this project"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg>24 claims · 4 drafts</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Findings that no newer revision has addressed"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg>3 open findings</button>
-    </div>
-    <div>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div>
+    </div><div>
+    </div></footer>
 </div>
-
+<div class="scrim" id="edit-scrim" hidden></div>
+<div class="dialog is-modal lg-modal" id="edit" role="dialog" aria-modal="true" aria-labelledby="edit-title" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="edit-title">New claim</h2><p class="dialog-note" id="edit-note">One sentence that evidence can support or contradict.</p>
+  <div class="dialog-field"><label class="field-label" for="e-text">What do you claim?</label><textarea class="textarea" id="e-text" rows="3" data-initial></textarea></div><div class="dialog-field"><label class="field-label" for="e-scope">Applies to</label><input class="input" id="e-scope"><p class=field-help>The materials, specimens and conditions it is true for. Evidence is judged against this.</p></div><div class="dialog-field"><span class="field-label">Evidence</span><ul class="dialog-list" id="e-ev" hidden><li><span class="grow">Moreau et al. 2017, page 3</span><select class="select" aria-label="How it bears on the claim"><option>For</option><option>Against</option><option>Only mentions it</option></select></li></ul><div class="card-actions"><button class="btn btn-sm" type="button" id="e-pass"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>From a passage…</button><button class="btn btn-sm" type="button" id="e-note"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>From a note…</button></div></div>
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="e-save">Save as a draft</button></div>
+</div><div class="scrim" id="check-scrim" hidden></div>
+<div class="dialog is-modal lg-modal" id="check" role="dialog" aria-modal="true" aria-labelledby="check-title" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="check-title">Record a check</h2>
+  <div class="dialog-field"><label class="field-label" for="c-dim">What did you check?</label><select class="select" id="c-dim" data-initial><option>Passage found</option><option>Source supports it</option><option>Result repeated</option><option>Method is sound</option></select></div><fieldset class="lg-outs"><legend class="field-label">What did you find?</legend><label><input type="radio" name="o" value="p" checked> It passes</label><label><input type="radio" name="o" value="i"> Inconclusive</label><label><input type="radio" name="o" value="f"> It fails</label></fieldset><div class="dialog-field"><label class="field-label" for="c-why">Why</label><textarea class="textarea" id="c-why" rows="2"></textarea></div><div class="dialog-field"><label class="field-label" for="c-lim">What it does not cover (optional)</label><input class="input" id="c-lim"></div>
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="c-save">Record</button></div>
+</div><div class="scrim" id="retract-scrim" hidden></div>
+<div class="dialog is-modal lg-modal" id="retract" role="dialog" aria-modal="true" aria-labelledby="retract-title" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="retract-title">Mark a source as retracted?</h2><p class="dialog-note" id="retract-note">These claims rest on it. They stay, and each one says so until you replace the evidence.</p>
+  <ul class="dialog-list" id="r-list"></ul><div class="dialog-field"><label class="field-label" for="r-why">Reason</label><input class="input" id="r-why" data-initial placeholder="Retraction notice, DOI or your own reason"></div>
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-danger" type="button" id="r-go">Mark as retracted</button></div>
+</div><div class="scrim" id="save-scrim" hidden></div>
+<div class="dialog is-modal lg-modal" id="save" role="dialog" aria-modal="true" aria-labelledby="save-title" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="save-title">Save this view</h2>
+  <div class="dialog-field"><label class="field-label" for="s-name">Name</label><input class="input" id="s-name" data-initial value="My view"></div>
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="s-go">Save</button></div>
+</div>
+<script src="claims.js"></script>
 </body>
 </html>
