@@ -1,0 +1,12 @@
+/* Keywords, Review queue, Taxonomy, the page of a theme and the map. Their look is the mockups' own vocabulary.css; this file
+   only repairs what the app's other sheets change after it. */
+
+/* workbench.css gives every .modal a 440px width after the mockup sheets; these dialogs keep the widths of the mockups. */
+.modal.th-editor { width: min(1080px, calc(100vw - 64px)); }
+.modal.kt-editor { width: min(520px, calc(100vw - 32px)); }
+.modal.vm-dialog { width: min(760px, calc(100vw - 64px)); }
+
+/* taxonomy.html writes this rule in its own page. */
+.thv .twisty-btn { display: inline-flex; padding: 0; border: 0; background: none; color: inherit; }
+/* A project whose old vocabulary still waits can have keywords in its libraries already: the table under the banner. */
+.vm-banner + .table-scroll { margin-top: var(--s-3); }

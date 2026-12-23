@@ -14,12 +14,20 @@ export function LibraryDock({
   tab,
   onTab,
   icon = "file-text",
+  label,
+  id = "reference",
+  className = "lb-dock",
   about,
   children,
 }: {
   tab: LibraryDockTab;
   onTab(tab: LibraryDockTab): void;
   icon?: IconName;
+  /** The name of the second tab when it is not Details. */
+  label?: string;
+  /** What the mockup of the page calls that tab (`tab-…`, `panel-…`). */
+  id?: string;
+  className?: string;
   /** What the person asked the agent about. */
   about?: AgentContext | undefined;
   /** The Details of the page. */
@@ -27,16 +35,16 @@ export function LibraryDock({
 }) {
   const { t } = useLingui();
   return (
-    <aside className="dock lb-dock" aria-label={t`Dock`}>
-      <Tabs<LibraryDockTab>
+    <aside className={`dock ${className}`} aria-label={t`Dock`}>
+      <Tabs<string>
         prefix=""
         label={t`Dock panels`}
         tabs={[
           { id: "agent", label: t`Agent`, icon: "sparkle" },
-          { id: "reference", label: t`Details`, icon },
+          { id, label: label ?? t`Details`, icon },
         ]}
-        selected={tab}
-        onSelect={onTab}
+        selected={tab === "agent" ? tab : id}
+        onSelect={(chosen) => onTab(chosen === "agent" ? "agent" : "reference")}
       />
       <div
         className="dock-body"
@@ -50,8 +58,8 @@ export function LibraryDock({
       <div
         className="dock-body"
         role="tabpanel"
-        id="panel-reference"
-        aria-labelledby="tab-reference"
+        id={`panel-${id}`}
+        aria-labelledby={`tab-${id}`}
         hidden={tab !== "reference"}
       >
         {children}

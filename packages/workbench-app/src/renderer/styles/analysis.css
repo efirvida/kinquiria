@@ -5,6 +5,7 @@
 
 /* ---------- analysis.css also says how the docks, notes and lines of this place look: elsewhere they stay as they were. ---------- */
 .dock:where(:not(.an-dock)) .dock-scroll { gap: var(--s-3); }
+.dock:where(:not(.an-dock)) .ref-scroll { gap: 0; }
 .dock:where(:not(.an-dock)) .ref-fold { border-top: 1px solid var(--border); padding: var(--s-2) 0; }
 .dock:where(:not(.an-dock)) .dock-sec-head { margin-bottom: 6px; }
 .menu:where(:not(.an-menu)) > .menu-note { max-width: none; padding: 4px var(--s-2) 2px; }

@@ -1,4 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { msg, plural } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
 
 export type KeywordCheck = Methods["keywords.manual.check"]["result"];
 type Request = <M extends "keywords.manual.check" | "keywords.manual.create">(
@@ -22,18 +25,23 @@ export const createKeyword = (request: Request, label: string, libraryId: string
  */
 export function checkLine(
   check: KeywordCheck | undefined,
-  typed: string,
 ): { tone: "ok" | "error"; text: string } | undefined {
   if (check === undefined) return undefined;
   const { existing } = check;
-  if (existing === undefined) return { tone: "ok", text: "Not in the vocabulary yet." };
+  if (existing === undefined) return { tone: "ok", text: i18n._(msg`Not in the vocabulary yet.`) };
   if (existing.reason === "preferred-term")
-    return {
-      tone: "error",
-      text: `Already a preferred term: ${existing.preferredTerm?.label ?? existing.label ?? typed}.`,
-    };
+    return { tone: "error", text: i18n._(msg`Already a preferred term.`) };
+  const count = existing.documentCount;
+  const there = i18n._(
+    plural(
+      { count },
+      { one: "Already there, in # reference", other: "Already there, in # references" },
+    ),
+  );
+  const owner = existing.preferredTerm?.label;
   return {
     tone: "error",
-    text: `Already exists: ${existing.label ?? typed} · ${existing.documentCount} documents${existing.preferredTerm ? `, a variant of ${existing.preferredTerm.label}` : ""}.`,
+    text:
+      owner === undefined ? `${there}.` : i18n._(msg`${{ there }}, as a variant of ${{ owner }}.`),
   };
 }

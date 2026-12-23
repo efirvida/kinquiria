@@ -3,14 +3,12 @@ import { test } from "node:test";
 import { provenanceIndex } from "../src/renderer/views/library/keyword-group-list.ts";
 import {
   bulkLabel,
-  cellTitle,
-  dockStateText,
-  dockToggle,
   keywordItem,
   mergeStates,
   type ProjectItem,
   type ProjectState,
   placeRoute,
+  placesText,
   planChange,
   singleItem,
 } from "../src/renderer/views/library/project-selection.ts";
@@ -43,32 +41,11 @@ test("a keyword held by two libraries is selected if either selects it and lists
   assert.equal(row.state.selected, true);
 });
 
-test("the dock says what the project holds and what its button does", () => {
-  assert.equal(dockStateText(none), "Not in this project");
-  assert.equal(dockStateText(picked), "Selected by you");
-  assert.equal(dockStateText({ selected: false, cited: [note] }), "Cited in 1 place");
+test("the places that cite a keyword are named by their kind and label", () => {
   assert.equal(
-    dockStateText({ selected: true, cited: [note, theme] }),
-    "Selected, and cited in 2 places",
+    placesText([note, theme]),
+    "note spectrum-loading-hypotheses, theme Variable-amplitude loading",
   );
-  assert.deepEqual(dockToggle(none), {
-    action: "add",
-    label: "Add",
-    title: "Add it to this project.",
-  });
-  assert.equal(dockToggle(cited).action, "add");
-  assert.match(dockToggle(cited).title, /stays in the project/);
-  assert.equal(dockToggle({ selected: true, cited: [note] }).label, "Remove");
-});
-
-test("the Project cell names where a cited keyword is cited", () => {
-  assert.equal(
-    cellTitle(cited),
-    "In this project: cited in note spectrum-loading-hypotheses, theme Variable-amplitude loading. Remove the citations to take it out.",
-  );
-  assert.equal(cellTitle(picked), "Selected for this project. Click to remove.");
-  assert.match(cellTitle({ selected: true, cited: [note] }), /^Selected, and cited in note /);
-  assert.equal(cellTitle(none), "Add to this project.");
 });
 
 test("several rows are added when any is not in the project, else the selected ones are removed", () => {
@@ -86,7 +63,7 @@ test("several rows are added when any is not in the project, else the selected o
     remove?.refs.map((ref) => ref.id),
     ["b"],
   );
-  assert.equal(bulkLabel([item("b", picked), item("c", cited)]), "Remove 2 from project");
+  assert.equal(bulkLabel([item("b", picked), item("c", cited)]), "Remove from project");
   // Only cited rows: nothing to remove while they are cited.
   assert.equal(planChange([item("c", cited)]), undefined);
   assert.equal(planChange([]), undefined);

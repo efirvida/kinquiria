@@ -87,6 +87,8 @@ export function LibrarySwitcher({
 }) {
   const { t, i18n } = useLingui();
   const route = useRoute();
+  // The page of a theme is a page of the Taxonomy.
+  const here = route === "theme" ? "taxonomy" : route;
   const saved = useRequest("discover.saved.list", {});
   useEvent("discover.changed", saved.reload);
   const active = path.find((location) => location.id === selected);
@@ -293,7 +295,7 @@ export function LibrarySwitcher({
           {...section}
           label={t`Vocabulary`}
           end={proposals}
-          opened={vocabulary.some((item) => item.route === route)}
+          opened={vocabulary.some((item) => item.route === here)}
         >
           <nav className="tree" aria-label={t`Vocabulary`}>
             {vocabulary.map((item) => (
@@ -301,7 +303,7 @@ export function LibrarySwitcher({
                 key={item.route}
                 className="tree-row"
                 href={HREF[item.route]}
-                aria-current={route === item.route ? "page" : undefined}
+                aria-current={here === item.route ? "page" : undefined}
               >
                 <Icon name={item.icon} />
                 <span className="label">{item.label}</span>

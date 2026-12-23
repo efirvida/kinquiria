@@ -1,6 +1,9 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { msg } from "@lingui/core/runtime-macro";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { messageOf, refusalOf } from "../../bridge/refusal.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
 
 type Request = (
   method: "keywords.variants.ask",
@@ -47,7 +50,7 @@ export type GroupingsOutcome =
   | { readonly state: "failed"; readonly reason: string };
 
 /** What a person does when no model answers; the server's own reason may not say where. */
-const SETTINGS_HINT = "Connect a model in Settings › Models.";
+const settingsHint = () => i18n._(msg`Connect a model in Settings › Models.`);
 
 /**
  * "Ask the agent" in the Review queue: start the background task that groups a library's keywords into preferred
@@ -68,7 +71,7 @@ export async function askGroupings(
     if (refusalOf(error).code !== "agent_unavailable") return { state: "failed", reason };
     return {
       state: "unavailable",
-      reason: /Settings/.test(reason) ? reason : `${reason.replace(/\.?$/, ".")} ${SETTINGS_HINT}`,
+      reason: /Settings/.test(reason) ? reason : `${reason.replace(/\.?$/, ".")} ${settingsHint()}`,
     };
   }
 }

@@ -1,31 +1,28 @@
 /**
- * Moving the project's own vocabulary into its libraries (ADR-0038 decision 6), drawn by
- * docs/design/mockups/vocabulary-migration.html: a banner on the Keywords screen, the Move panel in the
- * dock, and a three-step dialog (plan, move, archive). Nothing here invents a record: the plan and the
- * run's report are the server's, and a step only advances when the server answered.
+ * Moving an old project's vocabulary into its libraries (ADR-0038 decision 6, ADR-0041), drawn by
+ * docs/design/mockups/vocabulary-migration.js: the banner of the Keywords page and its three-step dialog. The plan and the
+ * report are the server's, and a step only advances when the server answered.
  */
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { createPortal } from "react-dom";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
-import { panelId, Tabs, tabId } from "../../ui/Tabs";
 import { isReadOnly, type Location, nameOf } from "./types";
 import {
+  alreadyMoved,
   hasMigration,
   libraryRows,
   type MigrationReport,
-  movedBanner,
-  movedRows,
+  movedPhrase,
   splitRows,
   stayedCount,
   stayedRows,
   themeReferenceCounts,
 } from "./vocabulary-migration";
-
-const messageOf = (failure: unknown) =>
-  failure instanceof Error ? failure.message : String(failure);
-const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`;
 
 export interface MigrationModel {
   readonly loading: boolean;
@@ -85,78 +82,78 @@ export const migrationPending = (model: MigrationModel): boolean =>
 export const migrationUnknown = (model: MigrationModel): boolean =>
   model.plan === undefined && model.error === undefined;
 
-const IDLE = {
-  title: "This project has its own vocabulary from before",
-  body: "Preferred terms, themes and review proposals now belong to the library they describe. The ones saved in this project do not show until you move them. Moving changes nothing until you confirm, and no file is deleted.",
-  empty:
-    "Preferred terms, themes and proposals saved in this project are not shown until they have moved into their libraries.",
-  action: "Review the move…",
-};
-
-/** The banner and the empty list of the Keywords screen while the project's vocabulary still waits. */
-export function VocabularyMigrationMain({
+/** The banner over the list of keywords while old files wait, and once after they were put away. */
+export function VocabularyMigrationBanner({
   model,
   libraries,
 }: {
   model: MigrationModel;
   libraries: readonly Location[];
 }) {
+  const { t } = useLingui();
   const [open, setOpen] = useState<number>();
-  const moved = model.moved === undefined ? undefined : movedBanner(model.moved);
-  const done = model.archived !== undefined;
-  const banner = done
-    ? {
-        title: "Old files archived",
-        body: `The project's own vocabulary files are in ${model.archived?.folders.map((folder) => `${folder}/`).join(", ")}. Nothing was deleted.`,
-        empty: "The moved vocabulary now shows in each library's Keywords and Taxonomy views.",
-        action: undefined,
-      }
-    : moved === undefined
-      ? IDLE
-      : {
-          title: moved.title,
-          body: moved.body,
-          empty: "The moved vocabulary now shows in each library's Keywords and Taxonomy views.",
-          action: "Archive old files…",
-        };
+  const { plan, moved, archived } = model;
+  if (archived === undefined && !migrationPending(model)) return null;
+  const report = moved ?? plan;
+  const earlier = moved === undefined && plan !== undefined && alreadyMoved(plan);
+  const done = archived !== undefined || moved !== undefined || earlier;
+  const stayed = report === undefined ? 0 : stayedCount(report);
+  const took = moved?.libraries.length ?? 0;
+  const [title, text] =
+    archived !== undefined
+      ? [
+          t`Old files put away`,
+          t`They are in ${archived.folders.map((folder) => `${folder}/`).join(", ")}. Nothing was deleted.`,
+        ]
+      : done
+        ? [
+            took > 0
+              ? t`Moved into ${plural(took, { one: "# library", other: "# libraries" })}`
+              : t`Already moved`,
+            stayed > 0
+              ? t`${plural(stayed, { one: "# term stays in the project until you solve it or put the old files away.", other: "# terms stay in the project until you solve them or put the old files away." })}`
+              : t`The old files stay where they are until you put them away.`,
+          ]
+        : [
+            t`This project has a vocabulary of its own from an earlier version`,
+            t`Terms and themes now live in the library they describe. The old ones do not show until you move them. No file is deleted.`,
+          ];
   return (
-    <section className="keywords-view">
+    <>
       <section
-        className={`vm-banner${moved === undefined ? "" : " is-done"}`}
+        className={`vm-banner${done ? " is-done" : ""}`}
         id="vm-banner"
         aria-labelledby="vm-banner-title"
       >
-        <Icon name={moved === undefined ? "alert" : "check-circle"} size="lg" />
+        <Icon name={done ? "check-circle" : "alert"} size="lg" />
         <div>
-          <h2 id="vm-banner-title">{banner.title}</h2>
-          <p id="vm-banner-text">{banner.body}</p>
+          <h2 id="vm-banner-title">{title}</h2>
+          <p id="vm-banner-text">{text}</p>
         </div>
-        {banner.action !== undefined && (
+        {archived === undefined && (
           <div className="vm-actions">
             <button
               className="btn btn-primary"
               type="button"
               id="vm-open"
-              onClick={() => setOpen(moved === undefined ? 1 : 2)}
+              aria-haspopup="dialog"
+              onClick={() => setOpen(done ? 3 : 1)}
             >
-              <Icon name="arrow-right" />
-              {banner.action}
+              {done ? t`Put the old files away…` : t`Review the move…`}
             </button>
           </div>
         )}
       </section>
-      <div className="vm-empty" id="vm-empty">
-        <p>{banner.empty}</p>
-      </div>
-      {open !== undefined && model.plan !== undefined && (
+      {open !== undefined && report !== undefined && (
         <MigrationDialog
           model={model}
+          report={report}
           libraries={libraries}
           initial={open}
           onClose={() => setOpen(undefined)}
         />
       )}
-    </section>
+    </>
   );
 }
 
@@ -193,68 +190,62 @@ function tableRows(libraries: readonly Location[], report: MigrationReport) {
   return [...inPath, ...elsewhere];
 }
 
-const STEPS = ["Plan", "Move", "Archive"] as const;
-
-/** Step 1 plans, step 2 reports the run, step 3 archives the old files; each step waits for the server. */
+/** Step 1 shows the plan, step 2 what moved, step 3 puts the old files away; each step waits for the server. */
 function MigrationDialog({
   model,
+  report,
   libraries,
   initial,
   onClose,
 }: {
   model: MigrationModel;
+  report: MigrationReport;
   libraries: readonly Location[];
   initial: number;
   onClose(): void;
 }) {
+  const { t } = useLingui();
   const [step, setStep] = useState(initial);
   const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const report = model.moved ??
-    model.plan ?? {
-      libraries: [],
-      splits: [],
-      conflicts: [],
-      skipped: [],
-      alreadyMigrated: 0,
-      themeReferences: [],
-    };
-  const stayed = stayedCount(model.moved ?? report);
-  const nextLabel = step === 1 ? "Move now" : step === 2 ? "Archive the old files…" : "Archive";
+  const stayed = stayedCount(report);
+  const splits = splitRows(report);
+  const themes = themeReferenceCounts(report);
+  const name = (id: string) => {
+    const location = libraries.find((item) => item.id === id);
+    return location === undefined ? id : nameOf(location);
+  };
+  const steps = [t`Check the plan`, t`Move`, t`Put the old files away`];
+  const next = step === 1 ? t`Move now` : step === 2 ? t`Put the old files away…` : t`Put away`;
   const note =
     step === 1
-      ? "Moving twice changes nothing the second time."
+      ? t`You can run this again; it moves nothing twice.`
       : step === 2
-        ? "The old files stay where they are until you archive them."
-        : "Nothing is deleted.";
-  const advance = () => {
-    if (busy) return;
+        ? t`The old files stay where they are until then.`
+        : "";
+  const advance = async () => {
+    if (step === 2) return setStep(3);
     setFailure(undefined);
-    if (step === 1) {
-      setBusy(true);
-      void model
-        .run()
-        .then(
-          () => setStep(2),
-          (error: unknown) => setFailure(messageOf(error)),
-        )
-        .finally(() => setBusy(false));
-      return;
-    }
-    if (step === 2) {
-      setStep(3);
-      return;
-    }
     setBusy(true);
-    void model
-      .archive(acknowledged)
-      .then(onClose, (error: unknown) => setFailure(messageOf(error)))
-      .finally(() => setBusy(false));
+    try {
+      if (step === 1) {
+        await model.run();
+        setStep(2);
+      } else {
+        await model.archive(acknowledged);
+        onClose();
+      }
+    } catch (error) {
+      setFailure(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
   };
-  return (
+  const count = (n: number) => <span className="meta tnum">{n}</span>;
+  return createPortal(
     <Modal
-      title="Move the project vocabulary into its libraries"
+      title={t`Move the vocabulary into its libraries`}
       className="vm-dialog"
       labelledBy="vm-title"
       onCancel={() => {
@@ -262,277 +253,230 @@ function MigrationDialog({
       }}
     >
       <h2 className="dialog-title" id="vm-title">
-        Move the project vocabulary into its libraries
+        <Trans>Move the vocabulary into its libraries</Trans>
       </h2>
-      <ol className="vm-steps" aria-label="Steps">
-        {STEPS.map((label, at) => (
+      <ol className="vm-steps" aria-label={t`Steps`}>
+        {steps.map((label, at) => (
           <li
             key={label}
-            id={`vm-s${at + 1}`}
             className={at + 1 < step ? "is-done" : undefined}
-            {...(at + 1 === step ? { "aria-current": "step" as const } : {})}
+            aria-current={at + 1 === step ? "step" : undefined}
           >
             <span className="n">{at + 1}</span>
             {label}
           </li>
         ))}
       </ol>
-
-      <div className="vm-body">
-        <div className="vm-panel" id="vm-p1" hidden={step !== 1}>
-          <p className="dialog-note">This is what would move. Nothing has changed yet.</p>
-          <h3>By library</h3>
-          <table className="table" aria-label="What moves into each library">
-            <colgroup>
-              <col />
-              <col style={{ width: 110 }} />
-              <col style={{ width: 96 }} />
-              <col style={{ width: 96 }} />
-              <col style={{ width: 84 }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col">Library</th>
-                <th scope="col" className="r">
-                  Preferred terms
-                </th>
-                <th scope="col" className="r">
-                  Proposals
-                </th>
-                <th scope="col" className="r">
-                  Keywords
-                </th>
-                <th scope="col">Themes</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tableRows(libraries, report).map((row) => (
-                <tr key={row.key}>
-                  <td>
-                    <span className="cell-lead">
-                      <Icon name={row.readOnly ? "lock" : "library"} />
-                      <span className="cell-title">{row.name}</span>
-                      {row.readOnly && <span className="chip">Read-only</span>}
-                    </span>
-                  </td>
-                  <td className="r tnum">{row.concepts}</td>
-                  <td className="r tnum">{row.proposals}</td>
-                  <td className="r tnum">{row.assertions}</td>
-                  <td>{row.taxonomy ? "Tree" : "—"}</td>
+      {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region (docs/design/mockups/vocabulary-migration.js) */}
+      <div
+        className="vm-body"
+        role="region"
+        aria-label={t`Step`}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
+        tabIndex={0}
+      >
+        {step === 1 && (
+          <div className="vm-panel" id="vm-p1">
+            <p className="dialog-note">
+              <Trans>
+                Each term goes to the library whose references use it. Nothing has changed yet.
+              </Trans>
+            </p>
+            <table className="table" aria-label={t`What moves into each library`}>
+              <colgroup>
+                <col />
+                <col style={{ width: 120 }} />
+                <col style={{ width: 110 }} />
+                <col style={{ width: 90 }} />
+                <col style={{ width: 80 }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <Trans>Library</Trans>
+                  </th>
+                  <th scope="col" className="r">
+                    <Trans>Preferred terms</Trans>
+                  </th>
+                  <th scope="col" className="r">
+                    <Trans>To review</Trans>
+                  </th>
+                  <th scope="col" className="r">
+                    <Trans>Keywords</Trans>
+                  </th>
+                  <th scope="col">
+                    <Trans>Themes</Trans>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <h3>
-            Divided between libraries<span className="count">{splitRows(report).length}</span>
-          </h3>
-          {splitRows(report).length > 0 && (
-            <ul className="vm-list">
-              {splitRows(report).map((split) => (
-                <li key={split.id}>
-                  <span>
-                    <b>{split.label}</b> <span className="meta">{split.id}</span>
-                  </span>
-                  <span className="why">
-                    {split.parts
-                      .map(
-                        (part) =>
-                          `${part.library} ${part.id} · ${plural(part.forms.length, "label")}`,
-                      )
-                      .join(" · ")}
-                  </span>
+              </thead>
+              <tbody>
+                {tableRows(libraries, report).map((row) => (
+                  <tr key={row.key}>
+                    <td>
+                      <span className="cell-lead">
+                        <Icon name={row.readOnly ? "lock" : "library"} />
+                        <span className="cell-title">{row.name}</span>
+                      </span>
+                    </td>
+                    <td className="r tnum">{row.concepts}</td>
+                    <td className="r tnum">{row.proposals}</td>
+                    <td className="r tnum">{row.assertions}</td>
+                    <td>{row.taxonomy ? t`All` : t`None`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="vm-folds">
+              {stayed > 0 && (
+                <Fold label={t`Cannot move`} end={count(stayed)} opened>
+                  <ul className="vm-list">
+                    {stayedRows(report).map((row) => (
+                      <li key={`${row.kind}-${row.id}-${row.reason}`}>
+                        <span>
+                          <b>{row.kind === "taxonomy" ? t`The themes` : row.label}</b>
+                        </span>
+                        <span className="why">{row.reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Fold>
+              )}
+              {splits.length > 0 && (
+                <Fold label={t`Divided between two libraries`} end={count(splits.length)}>
+                  <ul className="vm-list">
+                    {splits.map((split) => (
+                      <li key={split.id}>
+                        <span>
+                          <b>{split.label}</b>
+                        </span>
+                        <span className="why tnum">
+                          {split.parts
+                            .map(
+                              (part) =>
+                                t`${name(part.library)}: ${plural(part.forms.length, { one: "# variant", other: "# variants" })}`,
+                            )
+                            .join(" · ")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </Fold>
+              )}
+              {report.themeReferences.length > 0 && (
+                <Fold label={t`Keywords of the themes`} end={count(report.themeReferences.length)}>
+                  <ul className="vm-list">
+                    <li>
+                      <span>
+                        <Trans>Kept</Trans>
+                      </span>
+                      <span className="why tnum">{themes.rewritten}</span>
+                    </li>
+                    <li>
+                      <span>
+                        <Trans>
+                          Kept as plain keywords, because their term goes to another library
+                        </Trans>
+                      </span>
+                      <span className="why tnum">{themes.replaced}</span>
+                    </li>
+                    <li>
+                      <span>
+                        <Trans>Left out, because no library has them</Trans>
+                      </span>
+                      <span className="why tnum">{themes.dropped}</span>
+                    </li>
+                  </ul>
+                </Fold>
+              )}
+            </div>
+          </div>
+        )}
+        {step === 2 && (
+          <div className="vm-panel" id="vm-p2">
+            <p className="dialog-note">
+              <Trans>Moved. Nothing was written to a read-only library.</Trans>
+            </p>
+            <ul className="vm-list" aria-label={t`What moved`}>
+              {libraryRows(report).map((row) => (
+                <li key={row.library}>
+                  <Icon name="check-circle" />
+                  <span>{name(row.library)}</span>
+                  <span className="why tnum">{movedPhrase(row)}</span>
                 </li>
               ))}
-            </ul>
-          )}
-
-          <h3>
-            Theme references<span className="count">{report.themeReferences.length}</span>
-          </h3>
-          <ul className="vm-list">
-            <li>
-              <span>Pointed at the id in the new library</span>
-              <span className="why tnum">{themeReferenceCounts(report).rewritten}</span>
-            </li>
-            <li>
-              <span>Replaced by keyword labels (the part went to another library)</span>
-              <span className="why tnum">{themeReferenceCounts(report).replaced}</span>
-            </li>
-            <li>
-              <span>Dropped (no library has it)</span>
-              <span className="why tnum">{themeReferenceCounts(report).dropped}</span>
-            </li>
-          </ul>
-
-          <h3>
-            Stay in the project<span className="count">{stayedCount(report)}</span>
-          </h3>
-          {stayedRows(report).length > 0 && (
-            <ul className="vm-list">
-              {stayedRows(report).map((row) => (
-                <li key={`${row.conflict ? "conflict" : "skipped"}-${row.kind}-${row.id}`}>
-                  <span>
-                    <b>{row.label}</b> <span className="meta">{row.id}</span>
-                  </span>
-                  <span className="why">
-                    {row.conflict ? `Conflict: ${row.reason}` : row.reason}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="vm-panel" id="vm-p2" hidden={step !== 2}>
-          <p className="dialog-note" id="vm-moved-note">
-            Moved. Each library lists what it took in its own history, which is how a second run
-            finds it again.
-          </p>
-          <ul className="vm-list" aria-label="What moved">
-            {movedRows(model.moved ?? report).map((row) => (
-              <li key={row.library}>
-                <Icon name="check-circle" />
-                <span>{row.library}</span>
-                <span className="why tnum">{row.summary}</span>
+              <li>
+                <Icon name="minus-circle" />
+                <span>
+                  <Trans>Stayed in the project</Trans>
+                </span>
+                <span className="why tnum">{stayed}</span>
               </li>
-            ))}
-            <li>
-              <Icon name="minus-circle" />
-              <span>Stayed in the project</span>
-              <span className="why tnum">
-                {plural(stayedCount(model.moved ?? report), "record")}
-              </span>
-            </li>
-          </ul>
-          <p className="dialog-note">Nothing was written to a read-only library.</p>
-        </div>
-
-        <div className="vm-panel" id="vm-p3" hidden={step !== 3}>
-          <p className="dialog-note">
-            Archiving moves the project's own vocabulary files into{" "}
-            <code>vocabulary-migrated-&lt;time&gt;/</code>. Nothing is deleted, and you can move
-            them back.
-          </p>
-          <h3>
-            Left over<span className="count">{stayed}</span>
-          </h3>
-          <ul className="vm-list">
-            <li>
-              <span>
-                {plural(stayed, "record")} could not move and will only exist in the archive
-              </span>
-              <span className="why">See “Stay in the project” in step 1</span>
-            </li>
-          </ul>
-          <label className="vm-check">
-            <input
-              type="checkbox"
-              id="vm-ack"
-              checked={acknowledged}
-              onChange={(event) => setAcknowledged(event.currentTarget.checked)}
-            />
-            <span>
-              I understand that these {plural(stayed, "record")} will only be in the archive. A list
-              of them is saved there as <code>leftovers.txt</code>.
-            </span>
-          </label>
-        </div>
+            </ul>
+          </div>
+        )}
+        {step === 3 && (
+          <div className="vm-panel" id="vm-p3">
+            <p className="dialog-note">
+              <Trans>
+                The old files go to a folder <code>vocabulary-migrated-…/</code> of the project,
+                named with the date. Nothing is deleted, and you can move them back.
+              </Trans>
+            </p>
+            {stayed > 0 && (
+              <label className="vm-check">
+                <input
+                  type="checkbox"
+                  id="vm-ack"
+                  data-autofocus
+                  checked={acknowledged}
+                  onChange={(event) => setAcknowledged(event.currentTarget.checked)}
+                />
+                <span>
+                  {stayed === 1 ? (
+                    <Trans>
+                      The one that could not move will only be there. It is saved as{" "}
+                      <code>leftovers.txt</code>.
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      The {stayed} that could not move will only be there. A list of them is saved
+                      as <code>leftovers.txt</code>.
+                    </Trans>
+                  )}
+                </span>
+              </label>
+            )}
+          </div>
+        )}
       </div>
-
-      <p className="notice is-error" role="alert" hidden={failure === undefined}>
-        {failure}
-      </p>
+      {failure !== undefined && (
+        <p className="notice is-error" role="alert">
+          <Icon name="alert" />
+          {failure}
+        </p>
+      )}
       <div className="dialog-actions">
         <span className="vm-foot-note" id="vm-foot-note">
           {note}
         </span>
-        {/* Step 2: the move is done, so there is nothing to decline; the corner button leaves, never a text Close. */}
-        <button
-          className="btn"
-          type="button"
-          id="vm-cancel"
-          disabled={busy}
-          hidden={step === 2}
-          onClick={onClose}
-        >
-          Cancel
-        </button>
+        {/* Step 2: the move is done, so there is nothing to decline; the corner button leaves. */}
+        {step !== 2 && (
+          <button className="btn" type="button" id="vm-cancel" disabled={busy} onClick={onClose}>
+            <Trans>Cancel</Trans>
+          </button>
+        )}
         <button
           className="btn btn-primary"
           type="button"
           id="vm-next"
+          data-autofocus={step === 1 ? true : undefined}
           disabled={busy || (step === 3 && stayed > 0 && !acknowledged)}
-          onClick={advance}
+          onClick={() => void advance()}
         >
-          {nextLabel}
+          {next}
         </button>
       </div>
-    </Modal>
-  );
-}
-
-/** The banner after the old files were archived: the normal Keywords list shows under it (vocabulary-migration.html, step 3). */
-export function VocabularyMigrationArchived({ model }: { model: MigrationModel }) {
-  if (model.archived === undefined) return null;
-  return (
-    <section className="vm-banner is-done" id="vm-banner" aria-labelledby="vm-banner-title">
-      <Icon name="check-circle" size="lg" />
-      <div>
-        <h2 id="vm-banner-title">Old files archived</h2>
-        <p id="vm-banner-text">{`The project's own vocabulary files are in ${model.archived.folders.map((folder) => `${folder}/`).join(", ")}. Nothing was deleted.`}</p>
-      </div>
-    </section>
-  );
-}
-
-const MOVE_WHY: readonly { readonly title: string; readonly body: string }[] = [
-  {
-    title: "Where each record goes",
-    body: "A record goes to the library whose sources it describes. A preferred term that joins labels of two libraries is divided, one preferred term in each. Libraries are never merged.",
-  },
-  {
-    title: "What stays in the project",
-    body: "Labels that belong to no library, records that need a read-only library, and records a library already holds differently. The plan lists each with its reason.",
-  },
-  {
-    title: "Safe to repeat",
-    body: "The plan changes nothing. Running the move twice changes nothing the second time. The old files are only archived when you ask, into a folder you can restore from.",
-  },
-];
-
-/** The dock while the migration state is on screen: the Move panel, and what moving does. */
-export function VocabularyMigrationDock() {
-  const tab = "move" as const;
-  return (
-    <aside className="dock keyword-dock" aria-label="Dock">
-      <Tabs<"move">
-        prefix="keyword-dock"
-        label="Dock panels"
-        tabs={[{ id: "move", label: "Move", icon: "info" }]}
-        selected={tab}
-        onSelect={() => undefined}
-      />
-      <div
-        className="dock-body"
-        role="tabpanel"
-        id={panelId("keyword-dock", tab)}
-        aria-labelledby={tabId("keyword-dock", tab)}
-      >
-        <div className="dock-head">
-          <h2>What moving does</h2>
-        </div>
-        <div className="dock-scroll">
-          {MOVE_WHY.map((section, index) => (
-            <section className="ref-sec" key={section.title} aria-labelledby={`vm-d${index + 1}`}>
-              <h3 className="ref-label" id={`vm-d${index + 1}`}>
-                {section.title}
-              </h3>
-              <p className="dialog-note">{section.body}</p>
-            </section>
-          ))}
-        </div>
-      </div>
-    </aside>
+    </Modal>,
+    document.body,
   );
 }

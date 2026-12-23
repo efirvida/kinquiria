@@ -5,11 +5,13 @@
  * the keyword list is one node and a row of a preferred term carries the sources of all its variants.
  */
 
+import { msg, plural } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
 import type { KeywordListRow, ProvenanceIndex } from "./keyword-group-list.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { keywordItem, type ProjectItem, singleItem } from "./project-selection.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-import { type Change, historyLine } from "./taxonomy.ts";
+import type { Change } from "./taxonomy.ts";
 
 /** One row of the keyword list as the map needs it: the node, with the sources that carry it. */
 export interface MapKeyword {
@@ -30,6 +32,8 @@ export interface MapEdge {
   readonly b: string;
   /** Sources in common; 0 for the lines of a theme. */
   readonly weight: number;
+  /** Some of those references have a keyword because the agent suggested it. */
+  readonly inferred?: boolean;
 }
 
 /** A theme drawn on the map: not a keyword, so it is never counted among the keywords shown. */
@@ -55,7 +59,6 @@ export interface ThemeInput {
 
 export const HUB = "theme:";
 export const hubId = (themeId: string) => `${HUB}${themeId}`;
-export const isHub = (id: string | undefined): boolean => id?.startsWith(HUB) === true;
 
 export interface MapNode {
   readonly id: string;
@@ -97,22 +100,33 @@ export function itemsOf(graph: MapGraph): MapItem[] {
   ];
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-export { plural };
-
-/** One sentence per kind of line: the tooltip, the keyboard name and the panel's heading say the same thing. */
+/** One sentence per kind of line: the tooltip and the keyboard name say the same thing. */
 export function sentence(edge: MapEdge, label: (id: string) => string): string {
-  if (edge.kind === "includes") return `${label(edge.a)} is an include of theme ${label(edge.b)}`;
-  if (edge.kind === "parent") return `${label(edge.a)} is a child of theme ${label(edge.b)}`;
-  return `${label(edge.a)} and ${label(edge.b)}`;
+  const a = label(edge.a);
+  const b = label(edge.b);
+  if (edge.kind === "includes") return i18n._(msg`${{ a }} is a keyword of the theme ${{ b }}`);
+  if (edge.kind === "parent") return i18n._(msg`${{ a }} is under the theme ${{ b }}`);
+  return i18n._(msg`${{ a }} and ${{ b }}`);
 }
+
+/** "3 keywords in view": how much of a theme the map shows. */
+export const inView = (count: number): string =>
+  i18n._(plural({ count }, { one: "# keyword in view", other: "# keywords in view" }));
+/** "5 shared references". */
+export const sharedPhrase = (count: number): string =>
+  i18n._(plural({ count }, { one: "# shared reference", other: "# shared references" }));
 
 /** The accessible name of a button of the keyboard group. */
 export function itemName(item: MapItem, label: (id: string) => string): string {
-  if (item.kind === "hub")
-    return `Theme: ${item.hub.label}, ${plural(item.hub.includes.length, "keyword", "keywords")} in view`;
-  return `Connection: ${sentence(item.edge, label)}${item.kind === "co" ? `, ${plural(item.edge.weight, "shared article", "shared articles")}` : ""}`;
+  if (item.kind === "hub") {
+    const name = item.hub.label;
+    const held = inView(item.hub.includes.length);
+    return i18n._(msg`Theme: ${{ name }}, ${{ held }}`);
+  }
+  const line = sentence(item.edge, label);
+  if (item.kind !== "co") return i18n._(msg`Connection: ${{ line }}`);
+  const shared = sharedPhrase(item.edge.weight);
+  return i18n._(msg`Connection: ${{ line }}, ${{ shared }}`);
 }
 
 /** The ids of the nodes a selectable item joins (a hub is its own). */
@@ -142,6 +156,29 @@ export function cooccurrence(keywords: readonly MapKeyword[]): MapEdge[] {
     const [a = "", b = ""] = key.split("\u0000");
     return { key: `${a}||${b}`, kind: "co" as const, a, b, weight };
   });
+}
+
+/**
+ * The keywords and the links between them, also counting the references the agent's accepted suggestions gave a keyword
+ * to. A link that counts any of those says so: the map draws it dashed.
+ */
+export function withSuggested(
+  keywords: readonly MapKeyword[],
+  suggested: (id: string) => readonly string[],
+): { readonly keywords: readonly MapKeyword[]; readonly edges: readonly MapEdge[] } {
+  const declared = new Map(cooccurrence(keywords).map((edge) => [edge.key, edge.weight] as const));
+  const all = keywords.map((keyword) => {
+    const more = suggested(keyword.id);
+    return more.length === 0
+      ? keyword
+      : { ...keyword, sources: new Set([...keyword.sources, ...more]) };
+  });
+  return {
+    keywords: all,
+    edges: cooccurrence(all).map((edge) =>
+      (declared.get(edge.key) ?? 0) < edge.weight ? { ...edge, inferred: true } : edge,
+    ),
+  };
 }
 
 /** The legend's "No theme" entry: keywords no theme includes carry no colour, and can be hidden like a theme. */
@@ -260,28 +297,19 @@ export function neighbours(
   return out.sort((x, y) => y.weight - x.weight || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
 }
 
-/**
- * What the taxonomy's change log says about a theme, newest first, as the panel lists it (`Theme: what · who`). With a
- * keyword, only the changes that added it to the theme's own Includes ("Added to the theme").
- */
-export function themeHistory(
+/** The changes of one theme, newest first; with a keyword, only the ones that added it to the theme's own Includes. */
+export function themeChanges(
   history: readonly Change[],
-  theme: { readonly id: string; readonly label: string },
+  themeId: string,
   added?: (entry: string) => boolean,
-): { readonly time: string; readonly text: string }[] {
-  return history
-    .filter((change) => {
-      if (change.themeId !== theme.id) return false;
-      if (added === undefined) return true;
-      return (
-        (change.after?.includes.some(added) ?? false) &&
-        !(change.before?.includes.some(added) ?? false)
-      );
-    })
-    .map((change) => {
-      const line = historyLine(change);
-      return { time: line.time, text: `${theme.label}: ${line.text}` };
-    });
+): readonly Change[] {
+  return history.filter(
+    (change) =>
+      change.themeId === themeId &&
+      (added === undefined ||
+        ((change.after?.includes.some(added) ?? false) &&
+          !(change.before?.includes.some(added) ?? false))),
+  );
 }
 
 /** Node diameter and label size grow with the square root of the sources (graph-view.js sizing and labelSizing). */
@@ -586,7 +614,7 @@ export function exportSvg(
       num(Number(match)),
     );
     if (edge.kind === "co")
-      return `<path d="${d}" fill="none" stroke="${colours.edge}" stroke-opacity=".5" stroke-width="${edgeWidth(edge.weight)}"/>`;
+      return `<path d="${d}" fill="none" stroke="${colours.edge}" stroke-opacity=".5" stroke-width="${edgeWidth(edge.weight)}"${edge.inferred ? ' stroke-dasharray="4 3"' : ""}/>`;
     return `<path d="${d}" fill="none" stroke="${colours.primary}" stroke-opacity=".6" stroke-width="${THEME_LINE_WIDTH[edge.kind]}" stroke-dasharray="${DASH[edge.kind].join(" ")}" stroke-linecap="round"/>`;
   };
   const body = [

@@ -240,16 +240,7 @@ export function keywordOptions(
     .sort((a, b) => b.count - a.count || (a.form < b.form ? -1 : a.form > b.form ? 1 : 0));
 }
 
-/** The origin counts of a row in words: "21 extracted · 2 inferred · manual"; the kinds with no documents are left out. */
-export function provenanceParts(
-  row: Pick<KeywordMember, "extracted" | "inferred" | "manual">,
-): { kind: "extracted" | "inferred" | "manual"; count: number }[] {
-  return (["extracted", "inferred", "manual"] as const).flatMap((kind) =>
-    row[kind] > 0 ? [{ kind, count: row[kind] }] : [],
-  );
-}
-
-/** The entries of the Filter menu (keywords.html `#kt-filter-menu`); a row passes when it satisfies every one switched on. */
+/** The entries of the Filter menu (keywords.html `#kt-filter-menu`). */
 export type KeywordFilter =
   | "extracted"
   | "inferred"
@@ -293,12 +284,28 @@ export function rowMatches(
     )
   )
     return false;
-  if (filters.has("extracted") && row.extracted === 0) return false;
-  if (filters.has("inferred") && row.inferred === 0) return false;
-  if (filters.has("manual") && row.manual === 0 && !row.written) return false;
+  // Given by the authors, the agent or the person: any of the ones switched on; the other filters all have to hold.
+  const given = {
+    extracted: row.extracted > 0,
+    inferred: row.inferred > 0,
+    manual: row.manual > 0 || row.written,
+  };
+  const wantedOrigins = (["extracted", "inferred", "manual"] as const).filter((key) =>
+    filters.has(key),
+  );
+  if (wantedOrigins.length > 0 && !wantedOrigins.some((key) => given[key])) return false;
   if (filters.has("loose") && row.kind === "term") return false;
   if (filters.has("pending") && !facts.pending) return false;
   if (filters.has("selected") && !facts.selected) return false;
   if (filters.has("cited") && facts.cited === 0) return false;
   return true;
 }
+
+/** The row a theme's entry names: a normal form, a variant or a preferred term's id. */
+export const rowOfEntry = (
+  rows: readonly KeywordListRow[],
+  entry: string,
+): KeywordListRow | undefined =>
+  rows.find(
+    (row) => row.concept?.id === entry || row.normalForm === entry || row.forms.includes(entry),
+  );

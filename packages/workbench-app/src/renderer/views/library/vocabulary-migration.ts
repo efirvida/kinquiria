@@ -3,7 +3,11 @@
  * docs/design/mockups/vocabulary-migration.html draws it. The report is the server's
  * (`vocabulary.migration.plan` and `.run`); nothing here adds a record the server did not report.
  */
+
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { msg, plural } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
 
 export type MigrationReport = Methods["vocabulary.migration.plan"]["result"];
 
@@ -103,52 +107,23 @@ export function stayedRows(report: MigrationReport): readonly StayedRow[] {
   ];
 }
 
-/** Preferred terms, proposals and keyword assertions: the records that move, never the theme tree. */
-export function movedRecordCount(report: MigrationReport): number {
-  return report.libraries.reduce(
-    (total, row) => total + row.concepts + row.proposals + row.assertions,
-    0,
-  );
-}
-
 export function stayedCount(report: MigrationReport): number {
   return report.conflicts.length + report.skipped.length;
 }
 
-export function movedRows(
-  report: MigrationReport,
-): readonly { readonly library: string; readonly summary: string }[] {
-  return report.libraries.map(({ library, concepts, proposals, assertions, taxonomy }) => {
-    const parts = [`${concepts} preferred terms`, `${proposals} proposals`];
-    if (assertions > 0) parts.push(`${assertions} keywords`);
-    if (taxonomy) parts.push("themes");
-    return { library, summary: parts.join(" · ") };
-  });
-}
+/** Nothing is left to move: an earlier run took it, and only the old files wait. */
+export const alreadyMoved = (report: MigrationReport): boolean =>
+  report.libraries.length === 0 && report.alreadyMigrated > 0;
 
-/** The banner after a run: what moved, and what still waits in the project. */
-export function movedBanner(report: MigrationReport): {
-  readonly title: string;
-  readonly body: string;
-} {
-  const stayed = stayedCount(report);
-  const waiting =
-    stayed === 0
-      ? ""
-      : // vocabulary-migration.html: "34 records moved. 3 stay in the project until you resolve or archive them."
-        ` ${stayed} stay in the project until you resolve or archive ${stayed === 1 ? "it" : "them"}.`;
-  const moved = movedRecordCount(report);
-  const libraries = report.libraries.length;
-  if (moved === 0)
-    return {
-      title: "Already moved",
-      body:
-        stayed === 0
-          ? "Nothing was left to move."
-          : `Nothing was left to move. ${stayed} records stay in the project anyway.`,
-    };
-  return {
-    title: `Moved into ${libraries} ${libraries === 1 ? "library" : "libraries"}`,
-    body: `${moved} records moved.${waiting}`,
-  };
-}
+/** What a library took, in words. */
+export const movedPhrase = (row: LibraryPlanRow): string =>
+  [
+    ...(row.concepts > 0
+      ? [i18n._(plural({ terms: row.concepts }, { one: "# term", other: "# terms" }))]
+      : []),
+    ...(row.proposals > 0 ? [i18n._(msg`${{ proposals: row.proposals }} to review`)] : []),
+    ...(row.assertions > 0
+      ? [i18n._(plural({ keywords: row.assertions }, { one: "# keyword", other: "# keywords" }))]
+      : []),
+    ...(row.taxonomy ? [i18n._(msg`all the themes`)] : []),
+  ].join(" · ");
