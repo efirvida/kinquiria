@@ -22,7 +22,7 @@ interface Exchange {
 const SHELL_READS = new Set(["agent.status", "agent.sessions"]);
 
 /** Every method the Notebook view is allowed to use, with those the bell reads. */
-const ALLOWED = /^(agent|app|environments|notebook|notes|tasks|project|routing|vocabulary)\.|^(settings\.get|manuscript\.proposals|imports\.list)$/;
+const ALLOWED = /^(agent|app|console|environments|notebook|notes|scripts|tasks|project|routing|vocabulary)\.|^(settings\.get|manuscript\.proposals|imports\.list)$/;
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
 async function record(page: Page) {
