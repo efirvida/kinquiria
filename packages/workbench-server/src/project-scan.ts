@@ -64,6 +64,8 @@ export const skippedName = (name: string): boolean =>
   name.startsWith(".") ||
   name === "node_modules" ||
   name === "__pycache__" ||
+  // The packages of an environment kept in the project are not its scripts.
+  name === "site-packages" ||
   name === "kq-generated";
 
 /** Whether any part of a project-relative path is skipped. */

@@ -13,12 +13,7 @@ import { createDocumentService, type DocumentService, revisionOf } from "./docum
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
 import type { Methods } from "./methods.js";
-import {
-  createProjectScanner,
-  defaultFolder,
-  type ProjectScanner,
-  skippedPath,
-} from "./project-scan.js";
+import { createProjectScanner, defaultFolder, type ProjectScanner } from "./project-scan.js";
 
 const MAX_CANVAS_BYTES = 8 * 1024 * 1024;
 /** A note is read this far for its title and excerpt; a long note would be wasted work. */
@@ -300,24 +295,8 @@ export function createMapService(options: MapServiceOptions) {
   }
 
   /** The watcher saw these project paths change: announce the `.canvas` ones that are new to us. */
-  async function noteChanged(paths: readonly string[]): Promise<void> {
-    for (const path of paths) {
-      if (!isCanvas(path) || skippedPath(path)) continue;
-      try {
-        const { target, rel } = confine(path);
-        const revision = await readFile(target).then(revisionOf, (error: unknown) => {
-          if (errno(error) === "ENOENT") return "absent";
-          throw error;
-        });
-        if (documents.announced(rel) !== revision) {
-          documents.note(rel, revision);
-          options.changed(rel, revision);
-        }
-      } catch {
-        // Outside the project, a symlink, unreadable: not ours to announce.
-      }
-    }
-  }
+  const noteChanged = (paths: readonly string[]): Promise<void> =>
+    documents.noticed(paths.filter(isCanvas), options.changed);
 
   return { list, read, save, create, noteChanged, filesNamed };
 }

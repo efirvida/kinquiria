@@ -52,6 +52,7 @@ import {
 } from "./ipynb.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
 import type { Methods } from "./methods.js";
+import { skippedPath } from "./project-scan.js";
 import { readViewerSettings } from "./viewers.js";
 
 /** Text the server reads whole, and so the most `maxBytes` may ask for. */
@@ -194,6 +195,30 @@ export function createDocumentService(options: DocumentServiceOptions) {
     } catch (error) {
       await unlink(temporary).catch(() => undefined);
       throw error;
+    }
+  }
+
+  /**
+   * The watcher saw these paths change: `changed` hears of those whose content is not what was last announced. Each is
+   * read in turn with the writes here: read beside one, a file as it was just before a save would be announced after it,
+   * and the page would take its own older text for a change made outside.
+   */
+  async function noticed(
+    paths: readonly string[],
+    changed: (path: string, revision: string) => void,
+  ): Promise<void> {
+    for (const path of paths) {
+      if (skippedPath(path)) continue;
+      await serial(async () => {
+        const { target, rel } = confine(path);
+        const revision = await readFile(target).then(revisionOf, (error: unknown) => {
+          if (errno(error) === "ENOENT") return ABSENT;
+          throw error;
+        });
+        if (announced.get(rel) === revision) return;
+        announced.set(rel, revision);
+        changed(rel, revision);
+      }).catch(() => undefined); // Outside the project, a symlink, unreadable: not ours to announce.
     }
   }
 
@@ -742,10 +767,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     commit,
     writeNew,
     announce: (path: string, revision: string) => announce({ [path]: revision }),
-    /** Remember a revision a watcher saw, without announcing it again as a change made here. */
-    note: (path: string, revision: string) => void announced.set(path, revision),
-    /** The revision last announced for a path, if any. */
-    announced: (path: string): string | undefined => announced.get(path),
+    noticed,
     revisionOf,
   };
 }
