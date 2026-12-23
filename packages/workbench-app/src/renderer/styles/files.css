@@ -49,3 +49,5 @@
 .ch > .fx-empty { margin: auto; }
 .ch-tip { white-space: pre-line; }
 .ch-side > .meta { margin-top: var(--s-2); }
+/* The bar stays on one line in the languages with longer words. */
+.find-bar .field { flex-basis: 100px; }

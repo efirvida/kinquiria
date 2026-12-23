@@ -1309,6 +1309,10 @@ msgstr "Place in the text and kind of file"
 msgid "Places in the side bar"
 msgstr "Places in the side bar"
 
+#: src/renderer/languages/index.ts
+msgid "Plain text"
+msgstr "Plain text"
+
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "Play (Space)"
 msgstr "Play (Space)"

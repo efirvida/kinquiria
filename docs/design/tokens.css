@@ -63,6 +63,10 @@
   --pdf-rule: #c7c7c7;
   --pdf-fill: #f0f0f0;
 
+  /* The frame of a video is black in both themes. */
+  --video-frame: #000000;
+  --on-video: #ffffff;
+
   /* PDF highlights (ADR-0056 decision 15): a person's five colours. The page is white in both themes, so the
      fills are the same in both; each is a pastel under the page's dark text (>= 4.5:1) with a darker rule that is
      the highlight's non-colour mark. Never used for anything but a highlight and its swatch. */

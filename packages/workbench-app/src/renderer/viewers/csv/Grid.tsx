@@ -539,6 +539,9 @@ export function Grid({
     if (inHead) {
       if (key === "ArrowDown" && order.length > 0)
         return act(() => select({ row: 0, col: at.col }));
+      if (ctrl && key === "Home" && order.length > 0) return act(() => select({ row: 0, col: 0 }));
+      if (ctrl && key === "End" && order.length > 0)
+        return act(() => select({ row: order.length - 1, col: cols.length - 1 }));
       const col =
         key === "ArrowLeft"
           ? ctrl
@@ -584,7 +587,8 @@ export function Grid({
       </tr>
     );
   let next = 0;
-  const body = drawnRows.map((n) => {
+  // One flat list: a row keeps its element, and its focus, when the rows around it change.
+  const body = drawnRows.flatMap((n) => {
     const before = spacer(n - next, `before ${n}`);
     next = n + 1;
     const inside = many && n >= range.r0 && n <= range.r1;

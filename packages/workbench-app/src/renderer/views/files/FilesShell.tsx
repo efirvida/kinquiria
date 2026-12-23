@@ -182,9 +182,12 @@ export function FilesShell({
       const index = current.indexOf(path);
       const remaining = current.filter((candidate) => candidate !== path);
       documents.close(path);
+      // Several tabs can close in one go, before the next drawing.
+      tabsRef.current = remaining;
       setTabs(remaining);
       if (path === activeRef.current) {
         const next = remaining[Math.min(index, remaining.length - 1)];
+        activeRef.current = next;
         setActive(next);
         // The tab that had the focus is gone with the dialog: the next tab takes it, as a person closing by keyboard expects.
         setTimeout(() => {
@@ -280,11 +283,12 @@ export function FilesShell({
     setCreating(undefined);
     if (kind === "file") openPath(checked.path);
     else {
-      // The folder and every folder on the way to it are open, and the new one is chosen.
+      // The folder and every folder on the way to it are open, and the new one is chosen and has the focus.
       const parts = checked.path.split("/");
       for (let depth = 1; depth <= parts.length; depth++)
         tree.expand(parts.slice(0, depth).join("/"));
       setChosen({ path: checked.path, dir: true });
+      setFocusTo({ path: checked.path });
     }
     return undefined;
   };

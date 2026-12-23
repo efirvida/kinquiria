@@ -1,4 +1,7 @@
+import { msg } from "@lingui/core/runtime-macro";
 import type { languages } from "monaco-editor/editor/editor.api";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../i18n/language.ts";
 
 /** What Monaco needs to colour and edit a language: its configuration and its Monarch tokenizer. */
 export interface LanguageSyntax {
@@ -9,7 +12,7 @@ export interface LanguageSyntax {
 export interface LanguageDef {
   /** Monaco's language id. */
   readonly id: string;
-  /** The name the status bar shows. */
+  /** Its own name; `nameOf` says it in the language of the person. */
   readonly label: string;
   readonly extensions: readonly string[];
   /** Absent for plain text. Loaded the first time a file of the language is open, so it stays out of every other chunk. */
@@ -56,3 +59,7 @@ export function languageOf(path: string): LanguageDef {
   const extension = dot <= 0 ? "" : name.slice(dot);
   return LANGUAGES.find((language) => language.extensions.includes(extension)) ?? PLAIN;
 }
+
+/** The name of a language as the screen shows it: only the plain text has one to translate. */
+export const nameOf = (language: LanguageDef): string =>
+  language.id === PLAIN.id ? i18n._(msg`Plain text`) : language.label;

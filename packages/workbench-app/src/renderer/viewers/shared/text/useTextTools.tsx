@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
-import { LANGUAGES, type LanguageDef, languageOf } from "../../../languages";
+import { LANGUAGES, type LanguageDef, languageOf, nameOf } from "../../../languages";
 import { Menu, type MenuRow } from "../../../ui/Menu";
 import type { TextEditorHandle } from "../../../ui/TextEditor";
 import { eolOf, kindOfText, lineCount, linesAndSize } from "../../index";
@@ -118,7 +118,7 @@ export function useTextTools({
     {
       label: t`Language`,
       sub: LANGUAGES.map((one) => ({
-        label: one.label,
+        label: nameOf(one),
         radio: true,
         checked: one.id === language.id,
         run: () => change({ language: one.id }),
@@ -147,7 +147,7 @@ export function useTextTools({
   ];
   const kind = kindOfText(
     document,
-    view.language === undefined && kindName !== undefined ? kindName : language.label,
+    view.language === undefined && kindName !== undefined ? kindName : nameOf(language),
   );
   const size = document.text === undefined && text !== "" ? document.read.bytes : undefined;
   const live: LiveContributions = {
