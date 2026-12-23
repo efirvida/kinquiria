@@ -4,12 +4,12 @@ import { appendFileSync, copyFileSync, mkdirSync, readdirSync, readFileSync, wri
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
-import { fakeKernel, openApp, test, watch } from "./library-app.ts";
+import { openApp, test, watch } from "./library-app.ts";
 import { seedInferredParity, seedKeywordMapParity, seedKeywordParity, seedPanelCounts, seedQueuePair, seedReviewQueueParity, seedTaxonomyParity, seedThemeProposalsParity } from "./keyword-parity.ts";
 import { seedLiteratureParity } from "./literature-parity.ts";
 import { type MapNotesState, openMapNotesParity, seedMapParity } from "./map-parity.ts";
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
-import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity, seedNotebookRunFilesParity } from "./notebook-parity.ts";
+import { ASK_EDIT, ASK_RUN, driveEnvironments, driveNotebook, ENVIRONMENT_STATES, NOTEBOOK_STATES, notebookAgent, seedAnalysis } from "./analysis-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { type FilesTreeState, openFilesTreeParity, seedFilesTreeParity, type FilesCloseState, type FilesCsvState, type FilesTextState, openFilesBinaryParity, openFilesCloseParity, seedFilesCloseParity, stubDesktopSession, stubFullDisk, openFilesCsvParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesCsvParity, seedFilesParity, seedFilesTextParity, sortByCycles } from "./files-parity.ts";
 import { seedGrammarParity, seedLatexParity, seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
@@ -117,21 +117,17 @@ const screens = [
   { screen: "map notes conflict", mockup: "map-notes.html", route: "#/map", mockupHash: "#conflict" },
   { screen: "map notes new", mockup: "map-notes.html", route: "#/map", mockupHash: "#new" },
   { screen: "map notes empty", mockup: "map-notes.html", route: "#/map", mockupHash: "#empty" },
+  // Analysis (ADR-0061, 0062, 0064, 0073): the notebook at rest and in the states of notebook.html, the outputs, the keys and the first use.
   { screen: "notebook", mockup: "notebook.html", route: "#/notebook" },
-  // A notebook with no environment: the create-environment screen (ADR-0050).
-  // What "Files this run touched" says for a run that opened files, none, a file that was not there and a cut list (notebook-run-files.html, an agent draft; ADR-0043).
-  { screen: "notebook-run-files", mockup: "notebook-run-files.html", route: "#/notebook" },
-  { screen: "notebook-first-use", mockup: "notebook-first-use.html", route: "#/notebook" },
-  // The notebook's command-mode keys (ADR-0064): a collapsed heading, hidden output, a Markdown cell beside its source and the restart question.
-  { screen: "notebook-keys", mockup: "notebook-keys.html", route: "#/notebook" },
-  // The notebook with its dock open on Variables, and a cell being edited with the kernel's completions (ADR-0062).
-  { screen: "notebook-dock", mockup: "notebook-dock.html", route: "#/notebook" },
-  // The same notebook with its dock on the Agent tab, holding one grounded turn (ADR-0029 amendment 13).
-  { screen: "agent-dock-grounded", mockup: "agent-dock-grounded.html", route: "#/notebook" },
+  ...NOTEBOOK_STATES.map((state) => ({ screen: `notebook ${state}`, mockup: "notebook.html", route: "#/notebook", mockupHash: `#${state.replace("-dialog", "")}` })),
+  { screen: "notebook output", mockup: "notebook-output.html", route: "#/notebook" },
+  { screen: "notebook keys", mockup: "notebook-keys.html", route: "#/notebook" },
+  { screen: "notebook first-use", mockup: "notebook-first-use.html", route: "#/notebook" },
+  // The same place with one grounded turn in the Agent tab (ADR-0029 amendment 13): the tab is the mockup's own.
+  { screen: "notebook grounded", mockup: "notebook.html", route: "#/notebook", mockupHash: "#agent" },
   { screen: "ledger", mockup: "ledger.html", route: "#/ledger" },
   { screen: "environments", mockup: "environments.html", route: "#/environments" },
-  { screen: "environments-new", mockup: "environments-new.html", route: "#/environments" },
-  { screen: "environments-add", mockup: "environments-add.html", route: "#/environments" },
+  ...ENVIRONMENT_STATES.map((state) => ({ screen: `environments ${state}`, mockup: "environments.html", route: "#/environments", mockupHash: `#${state}` })),
   ...["models", "providers", "sources", "tools", "notifications"].map((name) => ({ screen: `Settings ${name}`, mockup: `settings-${name}.html`, route: `#/settings/${name}` })),
   // Appearance (ADR-0065) and its two reachable states: #large (150 %, 24 px) and #classics (every classic installed, Dracula chosen).
   // Editor and LaTeX (settings-latex.html): what a computer with TeX Live 2025 shows (#found), with none (#none) and the system installer's steps (#steps).
@@ -266,8 +262,9 @@ test.use({ agent: JSON.parse(readFileSync(join(root, "packages/workbench-server/
 for (const pair of screens) {
   if (!("route" in pair)) continue;
   // The agent screen replays its own script, so that the session is the one agent.html draws.
-  // notebook-keys.html draws the restart question, which a kernel's Restart asks: this pair has the fake kernel the e2e journeys use.
-  const group = (register: () => void) => (pair.screen === "notebook-keys" ? test.describe("with a kernel", () => { test.use({ kernel: fakeKernel }); register(); }) : pair.screen === "agent" || pair.screen === "agent grounded" || pair.screen === "agent-dock-grounded" ? test.describe("agent session", () => { test.use({ agent: pair.screen === "agent" ? agentParityScript : groundedParityScript }); register(); }) : register());
+  const script = pair.screen === "agent" ? agentParityScript : pair.screen === "agent grounded" || pair.screen === "notebook grounded" ? groundedParityScript
+    : pair.screen === "notebook ask" ? notebookAgent(ASK_RUN) : pair.screen === "notebook ask-edit" ? notebookAgent(ASK_EDIT) : pair.screen.startsWith("notebook") ? notebookAgent() : undefined;
+  const group = (register: () => void) => (script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
   group(() => test(`parity ${pair.screen}`, async ({ page, app: shared, browser }, info) => {
     let readerRoute: string | undefined;
     // The discover states of a search in progress need providers that answer when the test says: their own app, with the discover.html project's data.
@@ -308,13 +305,8 @@ for (const pair of screens) {
       // vocabulary-migration.html draws the Review queue chip in the side panel: a proposal waits.
       await seedQueuePair(app);
     }
-    if (pair.screen === "notebook" || pair.screen === "notebook-first-use") await seedNotebookParity(app);
-    if (pair.screen === "notebook-dock" || pair.screen === "agent-dock-grounded") await seedNotebookDockParity(app);
-    if (pair.screen === "notebook-keys") await seedNotebookKeysParity(app);
-    if (pair.screen === "notebook-run-files") await seedNotebookRunFilesParity(app);
+    if (/^(notebook|environments)/.test(pair.screen)) await seedAnalysis(app, pair.screen);
     if (pair.screen === "ledger") await seedLedger(app.fixture.thesisRoot);
-    // The mockup's environment, made through the server by a pixi that needs no network.
-    if (pair.screen === "environments" || pair.screen === "environments-new" || pair.screen === "environments-add") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
     if (pair.screen === "taxonomy") {
       await seedTaxonomyParity(app);
       // taxonomy.html draws the Review queue chip in the side panel: a proposal waits.
@@ -400,12 +392,12 @@ for (const pair of screens) {
       await mockup.evaluate(() => document.fonts.ready);
       const seen = await watch(page, app.origin);
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
-      // notebook.html and notebook-first-use.html draw the dock collapsed to its rail.
-      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys" || pair.screen === "notebook-run-files" || filesText !== undefined || filesClose !== undefined || filesCsv !== undefined || pair.screen === "files binary") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
+      // These pages draw the dock collapsed to its rail.
+      if (filesText !== undefined || filesClose !== undefined || filesCsv !== undefined || pair.screen === "files binary") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
       // PARITY_HEIGHT makes both pages tall, so a long page is photographed whole.
       if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: 1440, height: Number(process.env.PARITY_HEIGHT) });
-      if (pair.screen === "agent-dock-grounded") await startGroundedFromTheDock(page);
+      if (pair.screen === "notebook grounded") await startGroundedFromTheDock(page);
       if (filesClose === "save-failed") await stubFullDisk(page);
       if (filesClose === "many") await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       await openApp(page, app, readerRoute ?? pair.route);
@@ -547,76 +539,17 @@ for (const pair of screens) {
       } else if (pair.screen.startsWith("map notes ")) {
         await expect(page.locator(".react-flow__node")).toHaveCount(10);
         await openMapNotesParity(page, app.fixture.projectDir, pair.screen.slice("map notes ".length) as MapNotesState);
-      } else if (pair.screen === "notebook-dock") {
-        // The mockup has fatigue-sn-fit open, its second code cell being edited with completions open.
-        const notebooks = page.getByRole("tree", { name: "Notebooks", exact: true });
-        await notebooks.getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
-        await expect(page.getByRole("main", { name: "Notebook fatigue-sn-fit" })).toBeVisible();
-        await expect(page.getByRole("table", { name: "Variables in the kernel" })).toBeVisible();
-        const second = page.getByRole("region", { name: "Code cell, run 2" });
-        await second.focus();
-        await page.keyboard.press("Enter");
-        await expect(second.getByRole("textbox", { name: "Python source" })).toBeFocused();
-        await page.keyboard.press("Control+End");
-        await page.keyboard.type("\nb, logA = np.poly");
-        await expect(second.locator(".suggest-widget .monaco-list-row").first()).toBeVisible();
-        await page.getByRole("row", { name: /coupons/ }).click();
-      } else if (pair.screen === "agent-dock-grounded") {
-        // The mockup is fatigue-sn-fit with its dock on the Agent tab, after one grounded question.
-        await askGroundedInTheDock(page, { kernel: true });
-        // ...and its second code cell being edited with the kernel's completions open, as in notebook-dock.html.
-        const second = page.getByRole("region", { name: "Code cell, run 2" });
-        await second.focus();
-        await page.keyboard.press("Enter");
-        await expect(second.getByRole("textbox", { name: "Python source" })).toBeFocused();
-        await page.keyboard.press("Control+End");
-        await page.keyboard.type("\nb, logA = np.poly");
-        await expect(second.locator(".suggest-widget .monaco-list-row").first()).toBeVisible();
-      } else if (pair.screen === "notebook-first-use") {
-        await expect(page.getByRole("main", { name: "Create an environment" })).toBeVisible();
+      } else if (pair.screen === "notebook grounded") {
+        await askGroundedInTheDock(page);
+      } else if (pair.screen.startsWith("notebook")) {
+        await driveNotebook(page, app, pair.screen.slice("notebook ".length));
+      } else if (pair.screen.startsWith("environments")) {
+        await driveEnvironments(page, app, pair.screen.slice("environments ".length));
       } else if (pair.screen === "ledger") {
         // The mockup's dock shows draft C-019: a person selects its row.
         const claims = page.getByRole("table", { name: "Claims", exact: true });
         await claims.getByRole("button", { name: /^Claim C-019\./ }).click();
         await expect(page.getByRole("heading", { level: 3, name: "Promote draft C-019?" })).toBeVisible();
-      } else if (pair.screen === "environments") {
-        await expect(page.getByRole("main", { name: "Environment fatigue-fe" })).toBeVisible();
-      } else if (pair.screen === "environments-add") {
-        // The mockup is the state after typing “meshio” in the search and pressing Add on its first row.
-        await page.getByRole("main", { name: "Environment fatigue-fe" }).getByRole("searchbox", { name: "Search packages" }).fill("meshio");
-        await page.getByRole("button", { name: "Add meshio to fatigue-fe" }).click();
-        await expect(page.getByRole("group", { name: "Add meshio to fatigue-fe?" })).toBeVisible();
-      } else if (pair.screen === "environments-new") {
-        // The mockup has the form open on a name the person has typed.
-        await page.getByRole("button", { name: "New environment" }).click();
-        await page.getByLabel("Environment name").fill("fatigue-fe-py313");
-        await expect(page.getByRole("main", { name: "New environment" })).toBeVisible();
-      } else if (pair.screen === "notebook" || pair.screen === "notebook-run-files") {
-        // The mockup has one notebook open, fatigue-sn-fit, selected, with its second code cell selected.
-        const notebooks = page.getByRole("tree", { name: "Notebooks", exact: true });
-        // The first notebook opens by itself; the mockup has only fatigue-sn-fit open, so that one is closed and fatigue-sn-fit opened.
-        await page.getByRole("img", { name: "Close coupon-cleaning.ipynb" }).click();
-        await notebooks.getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
-        await page.getByRole("tab", { name: /^fatigue-sn-fit\.ipynb/ }).click();
-        await expect(page.getByRole("main", { name: "Notebook fatigue-sn-fit" })).toBeVisible();
-        await page.getByRole("region", { name: "Code cell, run 2" }).getByLabel("Python source").click();
-        await expect(page.getByRole("region", { name: "Code cell, run 2, selected" })).toBeVisible();
-      } else if (pair.screen === "notebook-keys") {
-        // As notebook.html: one notebook open, fatigue-sn-fit. Then the states notebook-keys.html draws, reached by the keys it is about.
-        const notebooks = page.getByRole("tree", { name: "Notebooks", exact: true });
-        await page.getByRole("img", { name: "Close coupon-cleaning.ipynb" }).click();
-        await notebooks.getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
-        await page.getByRole("tab", { name: /^fatigue-sn-fit\.ipynb/ }).click();
-        const cells = page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ });
-        await expect(cells).toHaveCount(4);
-        // Shift+R on the last Markdown cell draws it beside its source; the heading of the S–N fit is the selected cell; 0 0 asks.
-        await cells.nth(3).focus();
-        await page.keyboard.press("Shift+r");
-        await expect(cells.nth(3).getByLabel("Markdown source")).toBeVisible();
-        await cells.nth(1).focus();
-        await page.keyboard.press("0");
-        await page.keyboard.press("0");
-        await expect(page.getByRole("alertdialog", { name: "Restart the kernel?" })).toBeVisible();
       } else if (pair.screen.startsWith("Settings")) {
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         // The mockup shows the Scopus key box open: that is a state, reached by pressing "Set key…".
@@ -693,7 +626,7 @@ for (const pair of screens) {
       if (process.env.PARITY_SHOTS) {
         const slug = pair.screen.replaceAll(" ", "-");
         // The reader is on page 2 (the page number follows the scroll): scrolling it back would change what is compared.
-        if (pair.screen !== "reader") await page.evaluate(() => { for (const element of document.querySelectorAll("*")) if (element.scrollTop > 0) element.scrollTop = 0; });
+        if (!/^(reader$|notebook)/.test(pair.screen)) await page.evaluate(() => { for (const element of document.querySelectorAll("*")) if (element.scrollTop > 0) element.scrollTop = 0; });
         // The app's page is the one in front, as it is for a person: a page behind draws no focus ring.
         await page.bringToFront();
         // A key press tells the page the last input was the keyboard, as it was for the person who pressed Ctrl+W: the focus ring is drawn.
@@ -711,9 +644,10 @@ for (const pair of screens) {
       // The close question's states share the host chrome of files-text.html#edit (same tree, tabs and status bar): they take that screen's allowances, none of their own.
       // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
       // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files tree ") ? "files new" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : enrichmentState !== undefined ? "library" : pair.screen;
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files tree ") ? "files new" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("files close unsaved ") ? "files text edit" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : enrichmentState !== undefined ? "library" : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("environments ") ? "environments" : pair.screen;
       // The close question's own entries (the dock-rail ordering, ADR-0062) sit beside the host chrome's, which it takes from files text edit.
-      const entries = pair.screen.startsWith("files close unsaved ") ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
+      // The states of the Analysis pages take the allowances of the page at rest, and their own beside them.
+      const entries = /^(files close unsaved|notebook|environments) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;
