@@ -60,6 +60,7 @@ test("Open PDF: from the dock, from the reference modal, and from a document wai
   // The reference modal of the Keywords dock holds the same Full text block, with the same Open PDF.
   await openApp(page, app, "#/library/keywords");
   const modal = page.locator(".ref-modal");
+  await dock(page).locator("#kd-references > summary").click();
   const docs = page.locator(".kt-doc");
   await expect(docs.first()).toBeVisible();
   let found = false;

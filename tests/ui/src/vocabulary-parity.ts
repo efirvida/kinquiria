@@ -61,7 +61,7 @@ const nothing = async () => {};
 const KEYWORDS: Record<string, State> = {
   library: {
     hash: "#library",
-    drive: (page) => scope(page, /^thesis/),
+    drive: (page) => scope(page, /^thesis/i),
   },
   filters: { hash: "#filters", drive: openFilters },
   several: {
@@ -69,21 +69,19 @@ const KEYWORDS: Record<string, State> = {
     async drive(page, app) {
       await KEYWORDS.library?.drive(page, app);
       const rows = page.getByRole("table", { name: "Keywords" }).locator("tbody tr");
-      await rows.nth(1).click();
-      await rows.nth(2).click({ modifiers: ["ControlOrMeta"] });
+      await rows.filter({ hasText: "meshes" }).click();
+      await rows.filter({ hasText: "solvers" }).click({ modifiers: ["ControlOrMeta"] });
     },
   },
   "new term": {
     hash: "#new-term",
     async drive(page) {
-      await scope(page, /^thesis/);
       await toolbarMenu(page, "New", "New preferred term…");
     },
   },
   "edit term": {
     hash: "#edit-term",
     async drive(page) {
-      await scope(page, /^thesis/);
       await dock(page).locator("#edit-term").click();
     },
   },
@@ -100,7 +98,12 @@ const KEYWORDS: Record<string, State> = {
     bare: true,
     async drive(page, app) {
       // A library with one reference and no keyword: the project's own libraries hold some.
-      const { id } = (await app.call("library.create", { name: "New work" })) as { id: string };
+      const { id, root } = (await app.call("library.create", { name: "New work" })) as {
+        id: string;
+        root: string;
+      };
+      await app.call("library.register", { root });
+      await app.call("library.path.save", { resolution: ["thesis", "lab-shared", id] });
       writeFileSync(
         join(app.fixture.projectDir, "bare.bib"),
         "@article{bare, title={Bonded joints in service}, doi={10.5555/bare}, author={Haverkamp, Ida}, year={2018}}",
@@ -165,7 +168,7 @@ const MAP: Record<string, State> = {
   theme: {
     hash: "#theme",
     drive: async (page) => {
-      await page.getByRole("button", { name: /^Variable-amplitude loading/ }).focus();
+      await page.getByRole("button", { name: /^Theme: Variable-amplitude loading/ }).focus();
       await page.keyboard.press("Enter");
     },
   },

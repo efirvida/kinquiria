@@ -5073,5 +5073,355 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "theme",
+    "item": "button \"Look for open problems…\" in main \"Theme\" {} icons=[\"i-sparkle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: open problems of the field have no records and no methods yet (ADR-0017)."
+  },
+  {
+    "screen": "theme",
+    "item": "tab \"Open problems #\" in main \"Theme\" > tablist \"Parts of the theme\" {\"selected\":false} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: open problems of the field have no records and no methods yet (ADR-0017)."
+  },
+  {
+    "screen": "theme",
+    "item": "tab \"Details\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-help-circle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "tab \"Review\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "theme",
+    "item": "tab \"Details\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-list-tree\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "region \"Variable-amplitude loading\" in complementary \"Dock\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "button \"More about this theme\" in complementary \"Dock\" > region \"Variable-amplitude loading\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "heading \"<reference title>\" in complementary \"Dock\" > region \"Variable-amplitude loading\" {\"level\":2} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "button \"Edit…\" in complementary \"Dock\" > region \"Variable-amplitude loading\" {} icons=[\"i-pencil\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "heading \"Includes\" in complementary \"Dock\" {\"level\":4} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "list \"\" in complementary \"Dock\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "heading \"Excludes\" in complementary \"Dock\" {\"level\":4} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "keywords",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "columnheader \"Open problems\" in main \"Taxonomy\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: open problems of the field have no records and no methods yet (ADR-0017)."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "migration",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"lap shear strength and single-lap shear strength\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"hygrothermal ageing and environmental ageing\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"From an imported vocabulary\" in main \"Review queue\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"Anelastic fracture and damage\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"Fatigue and fracture mechanics\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"People\" in main \"Review queue\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method proposes that two names are the same person."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"C. Okonkwo and Chidi Okonkwo\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method proposes that two names are the same person."
+  },
+  {
+    "screen": "keyword review",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"crack growth and crack propagation\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"bonded joint and adhesive bonded joint\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"stiffness degradation and stiffness loss\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
+  },
+  {
+    "screen": "keywords empty",
+    "item": "link \"Review queue #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The number beside Review queue is data: nothing waits in this project."
+  },
+  {
+    "screen": "keywords empty",
+    "item": "link \"Review queue\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The number beside Review queue is data: nothing waits in this project."
+  },
+  {
+    "screen": "migration plan",
+    "item": "button \"This <project>\" in main \"Keywords\" {\"expanded\":false} icons=[\"i-pin\",\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
+    "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
+  },
+  {
+    "screen": "migration plan",
+    "item": "searchbox \"Filter keywords\" in main \"Keywords\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
+    "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
+  },
+  {
+    "screen": "migration plan",
+    "item": "button \"Filters\" in main \"Keywords\" {\"expanded\":false} icons=[\"i-filter\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
+    "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
+  },
+  {
+    "screen": "migration plan",
+    "item": "button \"New\" in main \"Keywords\" {\"expanded\":false} icons=[\"i-plus\",\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
+    "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
+  },
+  {
+    "screen": "migration plan",
+    "item": "button \"More\" in main \"Keywords\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
+    "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
+  },
+  {
+    "screen": "taxonomy empty",
+    "item": "link \"Review queue #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The number beside Review queue is data: nothing waits in this project."
+  },
+  {
+    "screen": "taxonomy empty",
+    "item": "link \"Review queue\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The number beside Review queue is data: nothing waits in this project."
+  },
+  {
+    "screen": "vocabulary map",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "keywords suggest",
+    "item": "radio \"# references without keywords # have the full text, # only the abstract.\" in page {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The line under the choice says what the project has: how many of these references have a full text. In the parity project none has, so it says that the agent reads titles and abstracts."
+  },
+  {
+    "screen": "keywords suggest",
+    "item": "radio \"All # references Takes longer. It never repeats a suggestion you rejected.\" in page {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: the server asks the agent only about references without keywords; no method reads all of them again."
+  },
+  {
+    "screen": "keywords suggest",
+    "item": "radio \"# references without keywords It reads their title and abstract, # references at a time.\" in page {\"checked\":\"true\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The line under the choice says what the project has: how many of these references have a full text. In the parity project none has, so it says that the agent reads titles and abstracts."
+  },
+  {
+    "screen": "taxonomy keyword",
+    "item": "button \"Add to <project>\" in complementary \"Dock\" > region \"spectrum loading\" {} icons=[\"i-pin\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The keyword of the mockup is cited in its project; the one of the parity project is not, so it can be added."
+  },
+  {
+    "screen": "keywords new term",
+    "item": "searchbox \"Filter Keywords in <library>\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The name of the libraries is data: the parity project has two, the one of the mockup has one."
+  },
+  {
+    "screen": "keywords new term",
+    "item": "searchbox \"Filter Keywords in All libraries\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The name of the libraries is data: the parity project has two, the one of the mockup has one."
+  },
+  {
+    "screen": "keywords edit term",
+    "item": "searchbox \"Filter Keywords in <library>\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The name of the libraries is data: the parity project has two, the one of the mockup has one."
+  },
+  {
+    "screen": "keywords edit term",
+    "item": "searchbox \"Filter Keywords in All libraries\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The name of the libraries is data: the parity project has two, the one of the mockup has one."
+  },
+  {
+    "screen": "keyword review unsure",
+    "item": "radio \"debonding\" in complementary \"Dock\" > region \"debonding and delamination mean the same\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The pair of the parity project joins a preferred term that is already there, so its name is not asked; the same choice is drawn for the pair of the page at rest."
+  },
+  {
+    "screen": "keyword review unsure",
+    "item": "radio \"delamination\" in complementary \"Dock\" > region \"debonding and delamination mean the same\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The pair of the parity project joins a preferred term that is already there, so its name is not asked; the same choice is drawn for the pair of the page at rest."
+  },
+  {
+    "screen": "keyword review filters",
+    "item": "menuitemcheckbox \"From an imported vocabulary\" in menu \"Filters\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
+  },
+  {
+    "screen": "keyword review filters",
+    "item": "menuitemcheckbox \"People\" in menu \"Filters\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method proposes that two names are the same person."
   }
 ]
