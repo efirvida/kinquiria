@@ -46,7 +46,7 @@ export {
   PDF_EXTRACTOR_ID,
   registerPdfExtractor,
 } from "./acquire-tools.js";
-export { appConfigHome, appDataHome } from "./app-folders.js";
+export { appConfigHome, appDataHome, credentialsFile } from "./app-folders.js";
 export type { AcceptContext, AcceptRequest, Candidate } from "./candidates-tool.js";
 export { acceptCandidate, listCandidates } from "./candidates-tool.js";
 export {

@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { RuntimeSandbox } from "@kinquiria/compute";
-import { appConfigHome, appDataHome } from "@kinquiria/harness";
+import { appConfigHome, appDataHome, credentialsFile } from "@kinquiria/harness";
 import { createCredentialsStore } from "./credentials.js";
 import { transformersSupport } from "./embedding-tasks.js";
 import { findPixi, run } from "./environments.js";
@@ -32,8 +32,7 @@ export async function probeReadiness(options: ReadinessOptions = {}): Promise<St
   const env = options.env ?? process.env;
   const dataDir = options.dataDir ?? appDataHome(env, options.home);
   const configDir = options.configDir ?? appConfigHome(env, options.home);
-  const credentialsPath =
-    env.KINQUIRIA_CREDENTIALS ?? join(configDir, "secrets", "credentials.json");
+  const credentialsPath = credentialsFile(env, configDir);
   const catalog = () => defaultCatalog;
   const credentials = createCredentialsStore(credentialsPath, env, () =>
     catalog().map((c) => c.id),

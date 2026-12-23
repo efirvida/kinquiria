@@ -1,19 +1,15 @@
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { fetchHttp } from "@kinquiria/discovery";
 import {
   DISCOVERY_PROVIDERS, VERDICTS, discoverStatus, discoverSummary, libraryLookup,
   expandFromSeeds, getDiscover, nestedAnswerText, nestedCallOptions, nestedRequest, importDiscover, judgeDiscover,
   readWork, runDiscover, screenRun, RateLimited,
+  credentialsFile,
 } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 const workspace = { ...string, description: "Explicit authorized local workspace root" };
 const keys = { type: "array", items: string, minItems: 1, maxItems: 50, uniqueItems: true };
 const caveats = " Judgments are proposals; reaching a candidate is not relevance; empty results are not evidence of absence. Nothing is imported without a person.";
-function credentialsPath(env) {
-  return env.KINQUIRIA_CREDENTIALS || join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "kinquiria", "credentials.json");
-}
 function result(details) {
   return { content: [{ type: "text", text: JSON.stringify(details) }], details };
 }
@@ -44,7 +40,7 @@ export function createDiscoverExtension(services = {}) {
       const env = services.env ?? process.env;
       const client = services.http ?? fetchHttp({ userAgent: "kinquiria research harness" });
       return {
-        env, credentialsPath: services.credentialsPath ?? credentialsPath(env),
+        env, credentialsPath: services.credentialsPath ?? credentialsFile(env),
         http: { get: (url, init) => client.get(url, { ...init, ...(signal ? { signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal } : {}) }) },
         ...(signal ? { signal } : {}),
         ...(services.now ? { now: services.now } : {}),

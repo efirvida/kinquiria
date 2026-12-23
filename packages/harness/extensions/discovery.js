@@ -1,15 +1,7 @@
-import { homedir } from "node:os";
-import { join } from "node:path";
-import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, enrichReferences, extractPdfReferences,
+import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, credentialsFile, enrichReferences, extractPdfReferences,
   extractStructure, lookupOrcid, planAcquisition, runAcquisition, searchProviders } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
-
-/** Where provider keys live when they are not in the environment. Owner-only file; never inside a workspace. */
-function credentialsPath(env) {
-  if (env.KINQUIRIA_CREDENTIALS) return env.KINQUIRIA_CREDENTIALS;
-  return join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "kinquiria", "credentials.json");
-}
 
 function result(details) {
   return { content: [{ type: "text", text: JSON.stringify(details) }], details };
@@ -34,7 +26,7 @@ export default function discovery(pi) {
     async execute(_id, params, signal, _onUpdate, ctx) {
       signal?.throwIfAborted();
       const ui = { hasUI: Boolean(ctx?.hasUI), input: (title, placeholder) => ctx.ui.input(title, placeholder, { signal }) };
-      return result(await credentialAction(params, { credentialsPath: credentialsPath(process.env), env: process.env, ui }));
+      return result(await credentialAction(params, { credentialsPath: credentialsFile(process.env), env: process.env, ui }));
     },
   });
   pi.registerTool({
@@ -61,7 +53,7 @@ export default function discovery(pi) {
     },
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
-      return result(await searchProviders(params, { credentialsPath: credentialsPath(process.env), env: process.env }));
+      return result(await searchProviders(params, { credentialsPath: credentialsFile(process.env), env: process.env }));
     },
   });
   pi.registerTool({
@@ -86,7 +78,7 @@ export default function discovery(pi) {
     },
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
-      return result(await acquireForSource(params, { env: process.env, credentialsPath: credentialsPath(process.env) }));
+      return result(await acquireForSource(params, { env: process.env, credentialsPath: credentialsFile(process.env) }));
     },
   });
   const batchProperties = {
@@ -126,7 +118,7 @@ export default function discovery(pi) {
     },
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
-      return result(await runAcquisition(params, { env: process.env, credentialsPath: credentialsPath(process.env), ...(signal ? { signal } : {}) }));
+      return result(await runAcquisition(params, { env: process.env, credentialsPath: credentialsFile(process.env), ...(signal ? { signal } : {}) }));
     },
   });
   pi.registerTool({

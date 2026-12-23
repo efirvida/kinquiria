@@ -158,7 +158,7 @@ test("on a \\gsval value: the menu of the 'LaTeX editor — on a \\gsval value' 
   expect(drawn.classes).not.toContain("has-icons");
   await source(page).focus();
   await page.keyboard.press("Control+End");
-  await page.keyboard.type("\n\\gsval{C-004/mean}");
+  await page.keyboard.type("\n\\kqvalue{C-004/mean}");
   for (let at = 0; at < 6; at++) await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Shift+F10");
   const shown = await readApp(page, "Editor, ledger value");

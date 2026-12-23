@@ -16,7 +16,8 @@
     - /url: "#/map"
   - link "Notebooks":
     - /url: "#/notebook"
-  - link "Ledger" [disabled]
+  - link "Ledger":
+    - /url: "#/ledger"
   - link "Environments":
     - /url: "#/environments"
   - link "Settings":
@@ -67,6 +68,7 @@
       - text: /\d+/
       - 'button "Sort: year" [disabled]'
       - button "Get full texts…"
+      - button "Enrich references…"
     - region "References":
       - grid "References in All libraries in the path":
         - rowgroup:
@@ -314,6 +316,10 @@
       - text: Opens in the reader, in this window
       - button "Open DOI in browser" [disabled]
       - button "Replace file…" [disabled]
+    - region "Enrichment":
+      - heading "Enrichment" [level=3]
+      - text: Not enriched No database has been asked about this reference. A missing abstract, venue or identifier here is unknown, not absent.
+      - button "Enrich this reference"
     - region "Notes on this reference":
       - heading "Notes on this reference" [level=3]
       - text: —

@@ -7,6 +7,7 @@ import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
 import {
   appConfigHome,
   appDataHome,
+  credentialsFile,
   currentThemes,
   LIBRARY_REGISTRY_ENV,
   writeSessionConstraints,
@@ -275,10 +276,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     target: library.importTarget,
   });
 
-  const credentialsPath =
-    options.credentialsPath ??
-    env.KINQUIRIA_CREDENTIALS ??
-    join(configDir, "secrets", "credentials.json");
+  const credentialsPath = options.credentialsPath ?? credentialsFile(env, configDir);
   const baseCatalog = options.catalog ?? defaultCatalog;
   const plugins = createPluginsService({
     port: options.packages ?? driverPackagePort(configDir),

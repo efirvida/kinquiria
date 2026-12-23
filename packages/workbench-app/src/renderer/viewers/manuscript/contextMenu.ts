@@ -2,7 +2,7 @@ import type { MenuItem } from "../../ui/ContextMenu";
 
 /**
  * What the right click landed on (context-menus.html: "LaTeX editor — on a selection", "— on a grammar finding", "— on a
- * \gsval value"). A grammar finding is one LTeX+ reported (`grammar.ts`): its `rule` is what the card's note says (the
+ * \kqvalue value"). A grammar finding is one LTeX+ reported (`grammar.ts`): its `rule` is what the card's note says (the
  * checker's own message, the mockup's "Subject–verb agreement"), `suggestions` are the replacements the card lists first, and
  * `word` is what "Add to dictionary" would add (absent when the finding covers more than one word).
  */
@@ -25,9 +25,9 @@ export interface EditorActions {
 const NO_CLAIMS = "claims are not built (ADR-0033)";
 const NO_AGENT = "the manuscript has no agent session yet";
 
-/** The `\gsval{…}` that holds `offset`, if one does: where its braces begin and end. */
+/** The `\kqvalue{…}` that holds `offset`, if one does: where its braces begin and end. */
 export function valueAt(text: string, offset: number): { from: number; to: number } | undefined {
-  for (const found of text.matchAll(/\\gsval\{[^}\n]*\}/g)) {
+  for (const found of text.matchAll(/\\kqvalue\{[^}\n]*\}/g)) {
     const from = found.index ?? 0;
     const to = from + found[0].length;
     if (offset >= from && offset <= to) return { from, to };

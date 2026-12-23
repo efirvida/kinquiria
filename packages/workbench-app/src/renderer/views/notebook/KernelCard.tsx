@@ -50,9 +50,7 @@ export function KernelCard({
           ) : info?.environment === undefined ? (
             <dd title={NOT_REPORTED}>Not reported</dd>
           ) : (
-            <dd title="No scientific environment: the cells use the host toolchain only">
-              {info.environment}
-            </dd>
+            <dd title="The environment the cells run in">{info.environment}</dd>
           )}
         </div>
         <div>

@@ -16,7 +16,8 @@
     - /url: "#/map"
   - link "Notebooks":
     - /url: "#/notebook"
-  - link "Ledger" [disabled]
+  - link "Ledger":
+    - /url: "#/ledger"
   - link "Environments":
     - /url: "#/environments"
   - link "Settings":

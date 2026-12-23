@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { appConfigHome, appDataHome } from "./app-folders.js";
+import { appConfigHome, appDataHome, credentialsFile } from "./app-folders.js";
 
 let home: string;
 beforeEach(() => {
@@ -44,4 +44,16 @@ describe("the two folders of the app", () => {
     assert.equal(appDataHome({ KINQUIRIA_HOME: "/h" }, home), "/h");
     assert.equal(appDataHome({ KINQUIRIA_HOME: "" }, home), join(home, ".kinquiria"));
   });
+});
+
+it("the app and the agent's tools name one file of provider keys", () => {
+  const home = { KINQUIRIA_CONFIG_HOME: "/cfg" };
+  assert.equal(credentialsFile(home), join("/cfg", "secrets", "credentials.json"));
+  assert.equal(credentialsFile(home, "/own"), join("/own", "secrets", "credentials.json"));
+  assert.equal(credentialsFile({ ...home, KINQUIRIA_CREDENTIALS: "/keys.json" }), "/keys.json");
+  // The tools must not build the path themselves: they once read a folder the app does not write.
+  for (const tool of ["discover", "discovery", "grounding"]) {
+    const source = readFileSync(new URL(`../extensions/${tool}.js`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /credentials\.json/, tool);
+  }
 });

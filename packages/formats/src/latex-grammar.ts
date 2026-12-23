@@ -78,8 +78,6 @@ export const GRAMMAR_COMMANDS: Readonly<Record<string, GrammarCommandAction>> = 
   out["\\label{}"] = "ignore";
   for (const name of Object.keys(KQ_MACROS) as KqMacroName[])
     for (const s of signatures(name, KQ_MACROS[name].optional)) out[s] = KQ_ACTIONS[name];
-  // The ledger value of the mockups' own macro, `\gsval{entity/field}`.
-  out["\\gsval{}"] = "dummy";
   return out;
 })();
 
