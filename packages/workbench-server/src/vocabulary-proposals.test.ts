@@ -157,6 +157,37 @@ test("a person splits: the labels stay apart, the reason is kept and nothing is 
     assert.deepEqual((await h.call("vocabulary.concepts.list", {})).concepts, []);
   }));
 
+test("a person undoes a decision: the proposal waits again and only what accepting bound leaves the concept", () =>
+  withHarness(async (h) => {
+    await seed(h);
+    await h.call("vocabulary.proposals.generate", {});
+    const id =
+      (await h.call("vocabulary.proposals.list", {})).proposals.find((p) => p.origin === "acronym")
+        ?.id ?? "";
+    const stateOf = async () =>
+      (await h.call("vocabulary.proposals.list", {})).proposals.find((p) => p.id === id)?.state;
+    const concepts = async () => (await h.call("vocabulary.concepts.list", {})).concepts;
+    await h.call("vocabulary.proposal.accept", { proposalId: id });
+    await h.call("vocabulary.proposal.reopen", { proposalId: id });
+    assert.equal(await stateOf(), "pending");
+    assert.deepEqual(await concepts(), [], "the concept that accepting made is gone");
+    // One of the two words had a term already: undoing takes out the other word only.
+    const forms = (await h.call("keywords.provenance", {})).keywords.map((k) => k.normalForm);
+    const other = forms.find((form) => !["fem", "finite element method"].includes(form)) ?? "";
+    await h.call("vocabulary.concept.bind", { preferredLabel: "FEM", forms: ["fem", other] });
+    await h.call("vocabulary.proposal.accept", { proposalId: id });
+    assert.equal((await concepts())[0]?.forms.length, 3);
+    await h.call("vocabulary.proposal.reopen", { proposalId: id });
+    assert.deepEqual([...((await concepts())[0]?.forms ?? [])].sort(), ["fem", other].sort());
+    await h.call("vocabulary.proposal.reject", { proposalId: id });
+    await h.call("vocabulary.proposal.reopen", { proposalId: id });
+    assert.equal(await stateOf(), "pending");
+    assert.equal(
+      errorOf(await h.raw("vocabulary.proposal.reopen", { proposalId: id })).code,
+      "rejected",
+    );
+  }));
+
 test("decisions survive a restart: they are lines in the library's vocabulary folder", () =>
   withHarness(async (h) => {
     await seed(h);

@@ -67,6 +67,8 @@ const historyEntry = object(
     after: snapshot,
     /** Assignment lines: how many sources the entry stands for (consecutive lines of one person within 60 seconds are one entry); `ts` is the newest. */
     count: int(),
+    /** Assignment lines about one source: its title. */
+    title: str(),
     /** Assignment lines: the sources, newest first. */
     sourceRefs: array(str()),
     /** A move: the theme the sources left; `themeId` is the one they joined. */
@@ -82,7 +84,12 @@ const assignment = object(
     by: str(),
     ts: str(),
   },
-  { year: int(), firstAuthor: str() },
+  {
+    year: int(),
+    firstAuthor: str(),
+    /** The keyword or preferred term of the theme that the source has. */
+    matches: str(),
+  },
 );
 const summary = object({
   sources: int(),
@@ -153,16 +160,26 @@ export const VOCABULARY_TAXONOMY_METHODS = {
       confirmed: int(),
       /** Proposed assignments that are withdrawn. */
       proposed: int(),
+      /** Themes below it, which move to the top level. */
+      children: int(),
     }),
   },
   /**
    * A person deletes a theme; the deletion is appended to the log with the theme as it was. Its
-   * confirmed assignments become "Not classified" and its proposals are withdrawn.
-   * Errors: `not_found`, `reserved_theme`, `has_children` (delete or move the child themes first).
+   * confirmed assignments become "Not classified", its proposals are withdrawn and the themes below it
+   * move to the top level. Errors: `not_found`, `reserved_theme`.
    */
   "taxonomy.theme.delete": {
     params: object({ themeId }, { libraryId }),
-    result: object({ themeId, confirmed: int(), proposed: int() }),
+    result: object({ themeId, confirmed: int(), proposed: int(), children: int() }),
+  },
+  /**
+   * A person takes back their last `changes` changes to this taxonomy, whatever they were: a theme saved, moved or
+   * deleted, a reference confirmed, moved or added. The log keeps them; they stop counting. `rejected` when there are not so many.
+   */
+  "taxonomy.undo": {
+    params: object({ changes: int() }, { libraryId }),
+    result: object({}),
   },
   /** Propose themes for the sources of the project path from their keywords and concepts. Deterministic, offline; confirms nothing. */
   "taxonomy.assign.run": {

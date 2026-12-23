@@ -221,490 +221,42 @@
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared workbench layout explicitly makes the side panel resizable."
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
   },
   {
     "screen": "keywords",
     "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared workbench layout explicitly makes the dock resizable."
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
   },
   {
     "screen": "keywords",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
-    "reason": "Decision 24 adds a Hide dock control to the shared dock tab strip."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared workbench layout explicitly makes the side panel resizable."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared workbench layout explicitly makes the dock resizable."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
-    "reason": "Decision 24 adds a Hide dock control to the shared dock tab strip."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "tab \"Review queue · <library> Close Review queue · <library>\" in main \"Review queue\" > tablist \"Open views\" {\"selected\":true} icons=[\"i-inbox\",\"i-x\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
-    "reason": "Decision 18 requires the cross-library project-path view; the app's default tab names that aggregate."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "button \"Accept\" in main \"Review queue\" {} icons=[\"i-check\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
-    "reason": "The Accept and Reject buttons of the inferred-keyword and vocabulary-import rows (ADR-0011 decisions 4 and 2), which have no source of proposals yet. The pair rows and the dock keep their own buttons, which match."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "button \"Reject\" in main \"Review queue\" {} icons=[\"i-x\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
-    "reason": "The Accept and Reject buttons of the inferred-keyword and vocabulary-import rows (ADR-0011 decisions 4 and 2), which have no source of proposals yet. The pair rows and the dock keep their own buttons, which match."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "heading \"MSC# #R# Anelastic fracture and damage\" in main \"Review queue\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
-    "reason": "Decision 2: vocabulary-backed proposals (MSC2020, OpenAlex topics) are stored as pending with their origin. No controlled vocabulary can be imported yet, so no such row can wait in the queue; the group is drawn with its reason."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "heading \"OpenAlex topic Fatigue and fracture mechanics\" in main \"Review queue\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
-    "reason": "Decision 2: vocabulary-backed proposals (MSC2020, OpenAlex topics) are stored as pending with their origin. No controlled vocabulary can be imported yet, so no such row can wait in the queue; the group is drawn with its reason."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "link \"fatigue life prediction\" in main \"Review queue\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
-    "reason": "Decision 2: vocabulary-backed proposals (MSC2020, OpenAlex topics) are stored as pending with their origin. No controlled vocabulary can be imported yet, so no such row can wait in the queue; the group is drawn with its reason."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared workbench layout explicitly makes the side panel resizable."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared workbench layout explicitly makes the dock resizable."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "tab \"Review queue · All libraries in the path Close Review queue · All libraries in the path\" in main \"Review queue\" > tablist \"Open views\" {\"selected\":true} icons=[\"i-inbox\",\"i-x\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
-    "reason": "Decision 18 requires the cross-library project-path view; the app's default tab names that aggregate."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
-    "reason": "Decision 24 adds a Hide dock control to the shared dock tab strip."
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
   },
   {
     "screen": "taxonomy",
-    "item": "tab \"Taxonomy · <library> Close Taxonomy · <library>\" in main \"Taxonomy\" > tablist \"Open views\" {\"selected\":true} icons=[\"i-list-tree\",\"i-x\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
-    "reason": "Decision 18: the side panel and tab name the whole library path and its live counts, not the mockup's single-thesis sample."
-  },
-  {
-    "screen": "taxonomy",
-    "item": "heading \"Fatigue of bonded joints\" in main \"Taxonomy\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-10",
-    "reason": "Decision 10 moves taxonomy versions, assignments and review to project vocabulary storage, which has no service yet; the app shows the mockup's regions with uncounted headings and unavailable controls instead of the sample theme data."
-  },
-  {
-    "screen": "taxonomy",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared workbench layout explicitly makes the side panel resizable."
-  },
-  {
-    "screen": "taxonomy",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared workbench layout explicitly makes the dock resizable."
-  },
-  {
-    "screen": "taxonomy",
-    "item": "tab \"Taxonomy · All libraries in the path Close Taxonomy · All libraries in the path\" in main \"Taxonomy\" > tablist \"Open views\" {\"selected\":true} icons=[\"i-list-tree\",\"i-x\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
-    "reason": "Decision 18: the side panel and tab name the whole library path and its live counts, not the mockup's single-thesis sample."
-  },
-  {
-    "screen": "taxonomy",
-    "item": "heading \"Taxonomy\" in main \"Taxonomy\" {\"level\":2} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-10",
-    "reason": "Decision 10 moves taxonomy versions, assignments and review to project vocabulary storage, which has no service yet; the app shows the mockup's regions with uncounted headings and unavailable controls instead of the sample theme data."
-  },
-  {
-    "screen": "taxonomy",
-    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
-    "reason": "Decision 24 adds a Hide dock control to the shared dock tab strip."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"All in <library> #\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-3",
-    "reason": "The app says \"All in the path\" when the path holds more than one library; the mockup names one library."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: cohesive zone model and FEM, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: cohesive zone model and adhesive joint, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: cohesive zone model and fatigue life prediction, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: cohesive zone model and crack growth rate, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: cohesive zone model and damage mechanics, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: fatigue life prediction and damage accumulation, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: FEM and damage mechanics, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: variable amplitude loading and damage accumulation, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: variable amplitude loading and crack growth rate, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: mooring line fatigue and fatigue life prediction, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: wind turbine and IEA #MW wind turbine, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: wind turbine and FEM, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: wind turbine and fatigue life prediction, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"All in the path #\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-3",
-    "reason": "The app says \"All in the path\" when the path holds more than one library; the mockup names one library."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: FEM and cohesive zone model, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: adhesive joint and cohesive zone model, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: fatigue life prediction and cohesive zone model, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: crack growth rate and cohesive zone model, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: damage mechanics and cohesive zone model, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: damage mechanics and FEM, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: FEM and wind turbine, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: damage accumulation and fatigue life prediction, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: fatigue life prediction and mooring line fatigue, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: fatigue life prediction and wind turbine, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: damage accumulation and variable amplitude loading, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: crack growth rate and variable amplitude loading, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "button \"Connection: IEA #MW wind turbine and wind turbine, # shared articles\" in main \"Vocabulary map\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The app names a connection by its two keywords in alphabetical order of id; the mockup writes the pair in another order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "ordering in main \"Vocabulary map\": [\"button \\\"In <project> #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"i-pin\\\"]\",\"switch \\\"Inferred keywords\\\" in main \\\"Vocabulary map\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"switch \\\"Theme links\\\" in main \\\"Vocabulary map\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"button \\\"Export as SVG, with caption and denominators\\\" in main \\\"Vocabulary map\\\" {} icons=[\\\"i-download\\\"]\",\"slider \\\"Min. co-occurrence\\\" in main \\\"Vocabulary map\\\" {} icons=[]\",\"button \\\"Theme: Fatigue models, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: S–N and stress-life, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Damage accumulation, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Cohesive zone models, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Loading and spectra, # keywords in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Variable-amplitude loading, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Validation and test methods, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Wind turbines, # keywords in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Offshore wind turbines, # keywords in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Floating wind turbines, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: S–N and stress-life is a child of theme Fatigue models\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: Damage accumulation is a child of theme Fatigue models\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: Cohesive zone models is a child of theme Fatigue models\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: Variable-amplitude loading is a child of theme Loading and spectra\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: Offshore wind turbines is a child of theme Wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: Floating wind turbines is a child of theme Offshore wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: S–N curve is an include of theme Fatigue models\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: S–N curve is an include of theme S–N and stress-life\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: damage accumulation is an include of theme Damage accumulation\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: cohesive zone model is an include of theme Cohesive zone models\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: variable amplitude loading is an include of theme Variable-amplitude loading\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: FEM is an include of theme Validation and test methods\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: wind turbine is an include of theme Wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: IEA #MW wind turbine is an include of theme Wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: NREL Phase VI is an include of theme Wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: monopile foundation is an include of theme Offshore wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: floating platform is an include of theme Offshore wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: mooring line fatigue is an include of theme Floating wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: cohesive zone model and mixed-mode delamination, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: cohesive zone model and traction–separation law, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: cohesive zone model and single-lap joint, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: adhesive joint and fatigue life prediction, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: adhesive joint and single-lap joint, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: adhesive joint and FEM, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: fatigue life prediction and S–N curve, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: fatigue life prediction and single-lap joint, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: FEM and traction–separation law, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: FEM and single-lap joint, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: damage accumulation and damage mechanics, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: mixed-mode delamination and traction–separation law, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: damage mechanics and traction–separation law, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: monopile foundation and wind turbine, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: floating platform and monopile foundation, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: IEA #MW wind turbine and NREL Phase VI, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Fatigue models #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"Loading and spectra #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"Environment and ageing #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"Validation and test methods #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"Wind turbines #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"No theme #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"Zoom out\\\" in main \\\"Vocabulary map\\\" {} icons=[\\\"i-minus\\\"]\",\"button \\\"Zoom in\\\" in main \\\"Vocabulary map\\\" {} icons=[\\\"i-plus\\\"]\",\"button \\\"Fit to view\\\" in main \\\"Vocabulary map\\\" {} icons=[\\\"i-target\\\"]\",\"button \\\"Expand the map (Esc to return)\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-maximize\\\"]\",\"button \\\"Save as canvas\\\" in main \\\"Vocabulary map\\\" {} icons=[\\\"i-save\\\"]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The keyboard group lists connections by the app's pair names (alphabetical order of id), so their order differs from the mockup's hand-written order."
-  },
-  {
-    "screen": "vocabulary-map",
-    "item": "ordering in main \"Vocabulary map\": [\"button \\\"In <project> #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"i-pin\\\"]\",\"switch \\\"Inferred keywords\\\" in main \\\"Vocabulary map\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"switch \\\"Theme links\\\" in main \\\"Vocabulary map\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"button \\\"Export as SVG, with caption and denominators\\\" in main \\\"Vocabulary map\\\" {} icons=[\\\"i-download\\\"]\",\"slider \\\"Min. co-occurrence\\\" in main \\\"Vocabulary map\\\" {} icons=[]\",\"button \\\"Theme: Fatigue models, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: S–N and stress-life, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Damage accumulation, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Cohesive zone models, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Loading and spectra, # keywords in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Variable-amplitude loading, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Validation and test methods, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Wind turbines, # keywords in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Offshore wind turbines, # keywords in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Theme: Floating wind turbines, # keyword in view\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: S–N and stress-life is a child of theme Fatigue models\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: Damage accumulation is a child of theme Fatigue models\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: Cohesive zone models is a child of theme Fatigue models\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: Variable-amplitude loading is a child of theme Loading and spectra\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: Offshore wind turbines is a child of theme Wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: Floating wind turbines is a child of theme Offshore wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: S–N curve is an include of theme Fatigue models\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: S–N curve is an include of theme S–N and stress-life\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: damage accumulation is an include of theme Damage accumulation\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: cohesive zone model is an include of theme Cohesive zone models\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: variable amplitude loading is an include of theme Variable-amplitude loading\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: FEM is an include of theme Validation and test methods\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: wind turbine is an include of theme Wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: IEA #MW wind turbine is an include of theme Wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: NREL Phase VI is an include of theme Wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: monopile foundation is an include of theme Offshore wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: floating platform is an include of theme Offshore wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: mooring line fatigue is an include of theme Floating wind turbines\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: cohesive zone model and mixed-mode delamination, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: cohesive zone model and traction–separation law, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: cohesive zone model and single-lap joint, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: adhesive joint and FEM, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: FEM and traction–separation law, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: FEM and single-lap joint, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: adhesive joint and fatigue life prediction, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: fatigue life prediction and S–N curve, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: fatigue life prediction and single-lap joint, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: adhesive joint and single-lap joint, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: damage accumulation and damage mechanics, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: damage mechanics and traction–separation law, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: mixed-mode delamination and traction–separation law, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: monopile foundation and wind turbine, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: IEA #MW wind turbine and NREL Phase VI, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Connection: floating platform and monopile foundation, # shared articles\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[]\",\"button \\\"Fatigue models #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"Loading and spectra #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"Environment and ageing #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"Validation and test methods #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"Wind turbines #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"No theme #\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"drawing:circle:cx=7;cy=7;r=5\\\"]\",\"button \\\"Zoom out\\\" in main \\\"Vocabulary map\\\" {} icons=[\\\"i-minus\\\"]\",\"button \\\"Zoom in\\\" in main \\\"Vocabulary map\\\" {} icons=[\\\"i-plus\\\"]\",\"button \\\"Fit to view\\\" in main \\\"Vocabulary map\\\" {} icons=[\\\"i-target\\\"]\",\"button \\\"Expand the map (Esc to return)\\\" in main \\\"Vocabulary map\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-maximize\\\"]\",\"button \\\"Save as canvas\\\" in main \\\"Vocabulary map\\\" {} icons=[\\\"i-save\\\"]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-2",
-    "reason": "The keyboard group lists connections by the app's pair names (alphabetical order of id), so their order differs from the mockup's hand-written order."
-  },
-  {
-    "screen": "vocabulary migration",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
   },
   {
-    "screen": "vocabulary migration",
+    "screen": "taxonomy",
     "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "The shared workbench layout explicitly makes the dock resizable."
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
   },
   {
-    "screen": "vocabulary migration",
+    "screen": "taxonomy",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
-    "reason": "Decision 24 adds a Hide dock control to the shared dock tab strip."
-  },
-  {
-    "screen": "vocabulary migration",
-    "item": "tablist \"Keyword views\" in main \"Keywords\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0041-vocabulary-views-and-the-map-route.md#decision-1",
-    "reason": "The Keywords screen has no Keywords|Map tab strip in any state (L78, L88); the mockup predates that."
-  },
-  {
-    "screen": "vocabulary migration",
-    "item": "tab \"Keywords\" in main \"Keywords\" > tablist \"Keyword views\" {\"selected\":true} icons=[\"i-tag\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0041-vocabulary-views-and-the-map-route.md#decision-1",
-    "reason": "Part of the removed Keywords|Map tab strip."
-  },
-  {
-    "screen": "vocabulary migration",
-    "item": "tab \"Map\" in main \"Keywords\" > tablist \"Keyword views\" {\"selected\":false} icons=[\"i-scatter\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0041-vocabulary-views-and-the-map-route.md#decision-1",
-    "reason": "Part of the removed Keywords|Map tab strip."
-  },
-  {
-    "screen": "vocabulary migration",
-    "item": "link \"Keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-tag\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0041-vocabulary-views-and-the-map-route.md#decision-2",
-    "reason": "No keyword number is drawn while no keyword list is on screen."
-  },
-  {
-    "screen": "vocabulary migration",
-    "item": "link \"Keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-tag\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0041-vocabulary-views-and-the-map-route.md#decision-2",
-    "reason": "The same row without its count while the migration is pending."
-  },
-  {
-    "screen": "vocabulary migration",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true,\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0041-vocabulary-views-and-the-map-route.md#decision-3",
-    "reason": "The shared status bar draws the Tasks item; the mockup omits it."
-  },
-  {
-    "screen": "vocabulary migration",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-lock\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0041-vocabulary-views-and-the-map-route.md#decision-3",
-    "reason": "The shared status bar draws the Sandboxed indicator; the mockup omits it."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "button \"Accept…\" in main \"Review queue\" {} icons=[\"i-check\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
-    "reason": "The OpenAlex topic card of Vocabulary imports (its Accept… button, one more than the app draws) and the order of the page around the cards that card and the MSC card add. Vocabulary imports cannot be proposed yet: the app draws that group as an honest unavailable notice (ADR-0011 decision 2)."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "ordering in main \"Review queue\": [\"tablist \\\"Open views\\\" in main \\\"Review queue\\\" {} icons=[]\",\"button \\\"All #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[]\",\"button \\\"Same concept #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-link\\\"]\",\"button \\\"Inferred keywords #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-tag\\\"]\",\"button \\\"Vocabulary imports #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-book-open\\\"]\",\"button \\\"Proposed themes #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-list-tree\\\"]\",\"button \\\"Unstable #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-alert\\\"]\",\"button \\\"Cannot tell #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-help-circle\\\"]\",\"heading \\\"Same concept (pairs)\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"heading \\\"spectrum loading same concept as variable amplitude loading\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"Wöhler curve same concept as S–N curve\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"glass fibre same concept as glass fiber\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"rainflow counting same concept as rainflow cycle counting\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"debonding same concept as delamination\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"bond line same concept as adhesive layer\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"FEM same concept as finite elements\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"link \\\"finite element method\\\" in main \\\"Review queue\\\" {} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {\\\"disabled\\\":true} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {\\\"disabled\\\":true} icons=[\\\"i-split\\\"]\",\"button \\\"Show # more\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-chevron-down\\\"]\",\"heading \\\"Inferred keywords\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"heading \\\"Add stiffness degradation to Okonkwo #\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"heading \\\"Add load sequence effects to Haverkamp #\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"heading \\\"Vocabulary imports\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"heading \\\"Proposed themes\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"heading \\\"Add theme Finite element modelling\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Show all #\\\" in main \\\"Review queue\\\" {\\\"expanded\\\":false} icons=[\\\"i-chevron-down\\\"]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"heading \\\"Add theme Fixed-foundation fatigue\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Show all #\\\" in main \\\"Review queue\\\" {\\\"expanded\\\":false} icons=[\\\"i-chevron-down\\\"]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
-    "reason": "The OpenAlex topic card of Vocabulary imports (its Accept… button, one more than the app draws) and the order of the page around the cards that card and the MSC card add. Vocabulary imports cannot be proposed yet: the app draws that group as an honest unavailable notice (ADR-0011 decision 2)."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "ordering in main \"Review queue\": [\"tablist \\\"Open views\\\" in main \\\"Review queue\\\" {} icons=[]\",\"button \\\"All #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[]\",\"button \\\"Same concept #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-link\\\"]\",\"button \\\"Inferred keywords #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-tag\\\"]\",\"button \\\"Vocabulary imports #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-book-open\\\"]\",\"button \\\"Proposed themes #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-list-tree\\\"]\",\"button \\\"Unstable #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-alert\\\"]\",\"button \\\"Cannot tell #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-help-circle\\\"]\",\"heading \\\"Same concept (pairs)\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"heading \\\"spectrum loading same concept as variable amplitude loading\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"Wöhler curve same concept as S–N curve\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"glass fibre same concept as glass fiber\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"rainflow counting same concept as rainflow cycle counting\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"debonding same concept as delamination\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"bond line same concept as adhesive layer\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"FEM same concept as finite elements\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"link \\\"finite element method\\\" in main \\\"Review queue\\\" {} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {\\\"disabled\\\":true} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {\\\"disabled\\\":true} icons=[\\\"i-split\\\"]\",\"button \\\"Show # more\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-chevron-down\\\"]\",\"heading \\\"Inferred keywords\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"heading \\\"Add stiffness degradation to Okonkwo #\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"heading \\\"Add load sequence effects to Haverkamp #\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"heading \\\"Vocabulary imports\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"heading \\\"Proposed themes\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"heading \\\"Add theme Finite element modelling\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Show all #\\\" in main \\\"Review queue\\\" {\\\"expanded\\\":false} icons=[\\\"i-chevron-down\\\"]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"heading \\\"Add theme Fixed-foundation fatigue\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Show all #\\\" in main \\\"Review queue\\\" {\\\"expanded\\\":false} icons=[\\\"i-chevron-down\\\"]\",\"button \\\"Accept…\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
-    "reason": "The OpenAlex topic card of Vocabulary imports (its Accept… button, one more than the app draws) and the order of the page around the cards that card and the MSC card add. Vocabulary imports cannot be proposed yet: the app draws that group as an honest unavailable notice (ADR-0011 decision 2)."
-  },
-  {
-    "screen": "keywords",
-    "item": "button \"All in <library> #\" in main \"Keywords\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-3",
-    "reason": "The app says \"All in the path\" (and names the table after that scope) when the path holds more than one library; the mockup names one library."
-  },
-  {
-    "screen": "keywords",
-    "item": "table \"Keywords in <library>\" in main \"Keywords\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-3",
-    "reason": "The app says \"All in the path\" (and names the table after that scope) when the path holds more than one library; the mockup names one library."
-  },
-  {
-    "screen": "keywords",
-    "item": "button \"All in the path #\" in main \"Keywords\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-3",
-    "reason": "The app says \"All in the path\" (and names the table after that scope) when the path holds more than one library; the mockup names one library."
-  },
-  {
-    "screen": "keywords",
-    "item": "table \"Keywords in All libraries in the path\" in main \"Keywords\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0054-vocabulary-map-labels-and-order.md#decision-3",
-    "reason": "The app says \"All in the path\" (and names the table after that scope) when the path holds more than one library; the mockup names one library."
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
   },
   {
     "screen": "imports inbox",
@@ -1183,20 +735,6 @@
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
   },
   {
-    "screen": "vocabulary migration",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "keyword-review",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "agent",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
@@ -1232,20 +770,6 @@
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
-    "screen": "keywords",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "taxonomy",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "Settings models",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
@@ -1268,13 +792,6 @@
   },
   {
     "screen": "Settings notifications",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "vocabulary-map",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -7873,5 +7390,439 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "migration",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "migration",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "migration",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "keyword review",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "keyword review",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "keyword review",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "theme",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "theme",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "theme",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "vocabulary map",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "vocabulary map",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "vocabulary map",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "theme",
+    "item": "button \"Look for open problems…\" in main \"Theme\" {} icons=[\"i-sparkle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: open problems of the field have no records and no methods yet (ADR-0017)."
+  },
+  {
+    "screen": "theme",
+    "item": "tab \"Open problems #\" in main \"Theme\" > tablist \"Parts of the theme\" {\"selected\":false} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: open problems of the field have no records and no methods yet (ADR-0017)."
+  },
+  {
+    "screen": "theme",
+    "item": "tab \"Details\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-help-circle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "tab \"Review\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "theme",
+    "item": "tab \"Details\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-list-tree\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "region \"Variable-amplitude loading\" in complementary \"Dock\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "button \"More about this theme\" in complementary \"Dock\" > region \"Variable-amplitude loading\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "heading \"<reference title>\" in complementary \"Dock\" > region \"Variable-amplitude loading\" {\"level\":2} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "button \"Edit…\" in complementary \"Dock\" > region \"Variable-amplitude loading\" {} icons=[\"i-pencil\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "heading \"Includes\" in complementary \"Dock\" {\"level\":4} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "list \"\" in complementary \"Dock\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "theme",
+    "item": "heading \"Excludes\" in complementary \"Dock\" {\"level\":4} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+  },
+  {
+    "screen": "keywords",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "columnheader \"Open problems\" in main \"Taxonomy\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
+    "reason": "Not built: open problems of the field have no records and no methods yet (ADR-0017)."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "migration",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"lap shear strength and single-lap shear strength\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"hygrothermal ageing and environmental ageing\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"From an imported vocabulary\" in main \"Review queue\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"Anelastic fracture and damage\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"Fatigue and fracture mechanics\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"People\" in main \"Review queue\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method proposes that two names are the same person."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"C. Okonkwo and Chidi Okonkwo\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method proposes that two names are the same person."
+  },
+  {
+    "screen": "keyword review",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"crack growth and crack propagation\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"bonded joint and adhesive bonded joint\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
+  },
+  {
+    "screen": "keyword review",
+    "item": "heading \"stiffness degradation and stiffness loss\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
+  },
+  {
+    "screen": "keywords empty",
+    "item": "link \"Review queue #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The number beside Review queue is data: nothing waits in this project."
+  },
+  {
+    "screen": "keywords empty",
+    "item": "link \"Review queue\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The number beside Review queue is data: nothing waits in this project."
+  },
+  {
+    "screen": "migration plan",
+    "item": "button \"This <project>\" in main \"Keywords\" {\"expanded\":false} icons=[\"i-pin\",\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
+    "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
+  },
+  {
+    "screen": "migration plan",
+    "item": "searchbox \"Filter keywords\" in main \"Keywords\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
+    "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
+  },
+  {
+    "screen": "migration plan",
+    "item": "button \"Filters\" in main \"Keywords\" {\"expanded\":false} icons=[\"i-filter\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
+    "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
+  },
+  {
+    "screen": "migration plan",
+    "item": "button \"New\" in main \"Keywords\" {\"expanded\":false} icons=[\"i-plus\",\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
+    "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
+  },
+  {
+    "screen": "migration plan",
+    "item": "button \"More\" in main \"Keywords\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
+    "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
+  },
+  {
+    "screen": "taxonomy empty",
+    "item": "link \"Review queue #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The number beside Review queue is data: nothing waits in this project."
+  },
+  {
+    "screen": "taxonomy empty",
+    "item": "link \"Review queue\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The number beside Review queue is data: nothing waits in this project."
+  },
+  {
+    "screen": "vocabulary map",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "keywords suggest",
+    "item": "radio \"# references without keywords # have the full text, # only the abstract.\" in page {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The line under the choice says what the project has: how many of these references have a full text. In the parity project none has, so it says that the agent reads titles and abstracts."
+  },
+  {
+    "screen": "keywords suggest",
+    "item": "radio \"All # references Takes longer. It never repeats a suggestion you rejected.\" in page {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: the server asks the agent only about references without keywords; no method reads all of them again."
+  },
+  {
+    "screen": "keywords suggest",
+    "item": "radio \"# references without keywords It reads their title and abstract, # references at a time.\" in page {\"checked\":\"true\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The line under the choice says what the project has: how many of these references have a full text. In the parity project none has, so it says that the agent reads titles and abstracts."
+  },
+  {
+    "screen": "taxonomy keyword",
+    "item": "button \"Add to <project>\" in complementary \"Dock\" > region \"spectrum loading\" {} icons=[\"i-pin\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The keyword of the mockup is cited in its project; the one of the parity project is not, so it can be added."
+  },
+  {
+    "screen": "keywords new term",
+    "item": "searchbox \"Filter Keywords in <library>\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The name of the libraries is data: the parity project has two, the one of the mockup has one."
+  },
+  {
+    "screen": "keywords new term",
+    "item": "searchbox \"Filter Keywords in All libraries\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The name of the libraries is data: the parity project has two, the one of the mockup has one."
+  },
+  {
+    "screen": "keywords edit term",
+    "item": "searchbox \"Filter Keywords in <library>\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The name of the libraries is data: the parity project has two, the one of the mockup has one."
+  },
+  {
+    "screen": "keywords edit term",
+    "item": "searchbox \"Filter Keywords in All libraries\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The name of the libraries is data: the parity project has two, the one of the mockup has one."
+  },
+  {
+    "screen": "keyword review unsure",
+    "item": "radio \"debonding\" in complementary \"Dock\" > region \"debonding and delamination mean the same\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The pair of the parity project joins a preferred term that is already there, so its name is not asked; the same choice is drawn for the pair of the page at rest."
+  },
+  {
+    "screen": "keyword review unsure",
+    "item": "radio \"delamination\" in complementary \"Dock\" > region \"debonding and delamination mean the same\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The pair of the parity project joins a preferred term that is already there, so its name is not asked; the same choice is drawn for the pair of the page at rest."
+  },
+  {
+    "screen": "keyword review filters",
+    "item": "menuitemcheckbox \"From an imported vocabulary\" in menu \"Filters\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
+  },
+  {
+    "screen": "keyword review filters",
+    "item": "menuitemcheckbox \"People\" in menu \"Filters\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
+    "reason": "Not built: no method proposes that two names are the same person."
   }
 ]

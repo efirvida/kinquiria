@@ -10,6 +10,8 @@ export interface TabSpec<Id extends string> {
   closeLabel?: string;
   /** A count after the label (the Agent tab's cells waiting), left out when it is zero. */
   count?: number;
+  /** The count is the size of the tab's content, not something that waits: plain digits, drawn when it is zero too. */
+  plainCount?: boolean;
   /** What the count counts, in words. */
   countTitle?: string;
 }
@@ -93,10 +95,15 @@ export function Tabs<Id extends string>({
           ) : (
             tab.label
           )}
-          {tab.count !== undefined && tab.count > 0 && (
-            <span className="tab-count" title={tab.countTitle}>
-              {tab.count}
-            </span>
+          {tab.plainCount === true ? (
+            <span className="meta tnum">{tab.count}</span>
+          ) : (
+            tab.count !== undefined &&
+            tab.count > 0 && (
+              <span className="tab-count" title={tab.countTitle}>
+                {tab.count}
+              </span>
+            )
           )}
           {tab.closeLabel && (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the mockup draws the close icon as an image (role img) inside the tab, so it has no key handler

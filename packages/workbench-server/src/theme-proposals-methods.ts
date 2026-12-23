@@ -1,5 +1,5 @@
 /** The "propose themes" protocol schemas. Browser-safe: no Node or harness import (the renderer bundles the protocol). */
-import { array, int, nonEmpty, object, oneOf } from "./schema.js";
+import { array, bool, int, nonEmpty, object, oneOf } from "./schema.js";
 
 const libraryId = nonEmpty();
 const proposalState = oneOf(["pending", "accepted", "rejected"] as const);
@@ -11,7 +11,8 @@ export const THEME_PROPOSALS_METHODS = {
    * optional parent, definition, the keywords it includes and quotes of sources as evidence (an
    * abstention is allowed). No theme is saved: proposals wait in `taxonomy.themes.list`.
    * `sourceRefs` (at most 25 qualified refs) restricts the sample; absent, the sample is the first 25
-   * sources of the library, those with an abstract first. `keywordCount` is how many keywords it was
+   * sources of the library, those with an abstract first; with `withoutTheme`, only of the sources no
+   * theme has, confirmed or proposed. `keywordCount` is how many keywords it was
    * given (the most used 200 at most), `sampleCount` how many sources it was shown. `taskId` is the
    * agent session: progress arrives as `agent.state` / `agent.item`, the proposals as
    * `vocabulary.proposals.changed`. Errors: `agent_unavailable` (no model reachable; the message says
@@ -19,7 +20,7 @@ export const THEME_PROPOSALS_METHODS = {
    * `read_only_library`, `invalid_params` (more than 25 refs).
    */
   "taxonomy.themes.ask": {
-    params: object({}, { sourceRefs: array(nonEmpty()), libraryId }),
+    params: object({}, { sourceRefs: array(nonEmpty()), withoutTheme: bool(), libraryId }),
     result: object({ taskId: nonEmpty(), keywordCount: int(), sampleCount: int() }),
   },
   /**
@@ -56,6 +57,8 @@ export const THEME_PROPOSALS_METHODS = {
             excludes: array(nonEmpty()),
             decidedBy: nonEmpty(),
             decidedTs: nonEmpty(),
+            /** The theme a person saved from it. */
+            themeId: nonEmpty(),
           },
         ),
       ),
@@ -67,6 +70,14 @@ export const THEME_PROPOSALS_METHODS = {
    * id), `read_only_library`.
    */
   "taxonomy.themes.reject": {
+    params: object({ id: nonEmpty() }, { libraryId }),
+    result: object({}),
+  },
+  /**
+   * A person undoes their decision: the proposal is pending again, and the change is logged. A theme saved from it
+   * stays; `taxonomy.theme.delete` takes it out. Errors: `not_found` (no decided proposal with that id), `read_only_library`.
+   */
+  "taxonomy.themes.reopen": {
     params: object({ id: nonEmpty() }, { libraryId }),
     result: object({}),
   },

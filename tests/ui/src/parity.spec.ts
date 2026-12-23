@@ -4,10 +4,9 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { openApp, test, watch } from "./library-app.ts";
-import { seedInferredParity, seedKeywordMapParity, seedKeywordParity, seedPanelCounts, seedQueuePair, seedReviewQueueParity, seedTaxonomyParity, seedThemeProposalsParity } from "./keyword-parity.ts";
+import { seedPanelCounts } from "./keyword-parity.ts";
 import { seedLiteratureParity } from "./literature-parity.ts";
 import { type MapNotesState, openMapNotesParity, seedMapParity } from "./map-parity.ts";
-import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { ASK_EDIT, ASK_EDIT_SCRIPT, ASK_RUN, ASK_RUN_SCRIPT, driveEnvironments, driveNotebook, driveScript, ENVIRONMENT_STATES, NOTEBOOK_STATES, notebookAgent, SCRIPT_STATES, seedAnalysis } from "./analysis-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { FILES_SCREENS, seedFilesProject, stubDesktopSession } from "./files-parity.ts";
@@ -19,6 +18,7 @@ import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } 
 import { MANUSCRIPT_SCREENS, seedManuscript } from "./manuscript-parity.ts";
 import { fakeLatexmk, release } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
+import { openVocabularyPage, seedVocabulary, VOCABULARY_SCREENS, vocabularyState } from "./vocabulary-parity.ts";
 import { LIBRARY_SCREENS, libraryState, openLibraryPage, seedReference, startWithSources } from "./library-parity.ts";
 import { DISCOVER_STATES, type DiscoverState, driveDiscoverParity, seedDiscover, startDiscoverParityApp } from "./discover-parity.ts";
 import { startServer } from "./server.ts";
@@ -51,7 +51,7 @@ function allMockupSymbols(): Record<string, string> {
 const screens = [
   // The five Library pages of the simplified mockups (ADR-0075), each at rest and in the states the application reaches.
   ...LIBRARY_SCREENS,
-  { screen: "keywords", mockup: "keywords.html", route: "#/library/keywords" },
+  ...VOCABULARY_SCREENS,
   // Files (files.html, files-text.html, files-media.html and what files-shell.js draws on each of them): files-parity.ts has the states and how a person reaches them.
   ...FILES_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
   { screen: "agent", mockup: "agent.html", route: "#/agent" },
@@ -113,11 +113,6 @@ const screens = [
   { screen: "Settings appearance", mockup: "settings-appearance.html", route: "#/settings/appearance" },
   { screen: "Settings appearance large", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#large" },
   { screen: "Settings appearance classics", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#classics" },
-  { screen: "keyword-review", mockup: "keyword-review.html", route: "#/library/review-queue" },
-  { screen: "taxonomy", mockup: "taxonomy.html", route: "#/library/taxonomy" },
-  { screen: "vocabulary-map", mockup: "vocabulary-map.html", route: "#/library/vocabulary-map" },
-  // The Keywords screen while the project still holds its own vocabulary (ADR-0038 decision 6).
-  { screen: "vocabulary migration", mockup: "vocabulary-migration.html", route: "#/library/keywords" },
   { screen: "reader", mockup: "reader.html", route: "#/reader?path=papers%2Fokonkwo-2019.pdf" },
   ...["ledger", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
 ];
@@ -147,7 +142,7 @@ const extraApps: { close(): Promise<void>; release?(): void }[] = [];
 test.afterEach(async () => { for (const app of extraApps.splice(0)) { app.release?.(); await app.close(); } });
 
 /** The Library pages whose mockups draw the side panel's "Documents to review" row with its waiting chip (14). */
-const INBOX_PANEL = ["discover", "keyword-review", "keywords", "taxonomy", "vocabulary-map", "vocabulary migration", "reader"];
+const INBOX_PANEL = ["discover", "reader"];
 
 /** The fourteen documents imports-inbox.html draws, in its order, recorded the way the server records an import. */
 async function seedInboxParity(app: { fixture: { projectDir: string } }): Promise<void> {
@@ -212,6 +207,9 @@ for (const pair of screens) {
     // The discover states of a search in progress need providers that answer when the test says: their own app, with the discover.html project's data.
     const discoverState = pair.screen in DISCOVER_STATES ? (pair.screen as DiscoverState) : undefined;
     const library = libraryState(pair.screen);
+    const vocabulary = vocabularyState(pair.screen);
+    // The pages of the Library draw the same side panel, and their states share the allowances of the page.
+    const ofLibrary = library ?? vocabulary;
     const sources = library?.sources;
     const app = sources !== undefined ? await startWithSources(sources) : discoverState === undefined ? shared : await startDiscoverParityApp();
     if (sources !== undefined) extraApps.push({ close: () => app.close(), release: () => {} });
@@ -222,40 +220,16 @@ for (const pair of screens) {
       await seedInboxParity(app);
     }
     // The vocabulary fixture imports hundreds of sources through the server before the page opens: about 2 minutes on a loaded machine, as long as the default timeout.
-    if (pair.screen === "vocabulary-map") test.setTimeout(300_000);
-    if (pair.screen === "keywords") {
-      await seedKeywordParity(app);
-    }
-    if (pair.screen === "vocabulary-map") {
-      await seedKeywordMapParity(app, { select: true, fixture: true });
-      await seedReviewQueueParity(app);
-    }
-    if (pair.screen === "keyword-review") {
-      await seedReviewQueueParity(app);
-      await seedInferredParity(app);
-      // keyword-review.html draws the Taxonomy count in the side panel: a taxonomy exists.
-      await seedTaxonomyParity(app);
-    }
+    if (vocabulary?.page === "vocabulary map") test.setTimeout(300_000);
+    if (vocabulary !== undefined) await seedVocabulary(app, vocabulary);
     if (pair.screen === "map" || pair.screen.startsWith("map notes ")) await seedMapParity(app);
     if (pair.screen === "agent grounded") await seedGrounded(app);
-    if (pair.screen === "vocabulary migration") {
-      await seedLegacyVocabulary(app);
-      // vocabulary-migration.html draws the Review queue chip in the side panel: a proposal waits.
-      await seedQueuePair(app);
-    }
     if (/^(notebook|script|environments)/.test(pair.screen)) await seedAnalysis(app, pair.screen);
     if (pair.screen === "ledger") await seedLedger(app.fixture.thesisRoot);
-    if (pair.screen === "taxonomy") {
-      await seedTaxonomyParity(app);
-      // taxonomy.html draws the Review queue chip in the side panel: a proposal waits.
-      await seedQueuePair(app);
-      // ...and, under the toolbar, "N proposals waiting in the review queue": theme proposals wait (fixture.themeProposals).
-      await seedThemeProposalsParity(app);
-    }
     const filesScreen = FILES_SCREENS.find(({ screen }) => screen === pair.screen);
     if (filesScreen !== undefined) await seedFilesProject(app, filesScreen.large);
     // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
-    if (library !== undefined || INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
+    if (ofLibrary !== undefined || INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
     if (pair.screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, pair.screen.endsWith("large") ? "large" : pair.screen.endsWith("classics") ? "classics" : "default");
     if (pair.screen.startsWith("Settings latex")) await seedLatexParity(app, pair.screen === "Settings latex" || pair.screen.startsWith("Settings latex grammar") ? "found" : pair.screen === "Settings latex managed" ? "managed" : "none");
@@ -309,30 +283,11 @@ for (const pair of screens) {
       // files.html opens its dock on Review, which holds the suggestions of the agent and is not built: the two pages are compared on Details.
       if (filesScreen?.mockup === "files.html") await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
       // The mark and the project of the title bar are links in the desktop application.
-      if (library !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
+      if (ofLibrary !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       await openApp(page, app, readerRoute ?? pair.route);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
-      if (pair.screen === "keywords") {
-        const table = page.getByRole("table", { name: "Keywords in All libraries in the path", exact: true });
-        await expect(table.locator("tbody tr").first().locator("td").first()).toContainText("FEM");
-        await expect(page.getByRole("heading", { level: 2, name: "FEM", exact: true })).toBeVisible();
-        await expect(page.getByRole("navigation", { name: "Vocabulary", exact: true }).getByRole("link", { name: /Keywords/ }).locator(".badge-count")).toBeVisible();
-      } else if (pair.screen === "vocabulary-map") {
-        const nodes = page.getByRole("figure", { name: /^Vocabulary map:/ }).locator(".gc-node");
-        await expect(nodes.first()).toBeVisible();
-        // The mockup shows "cohesive zone model" selected: a person clicks it.
-        await nodes.filter({ hasText: "cohesive zone model" }).locator("circle").click();
-        await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2, name: "cohesive zone model" })).toBeVisible();
-      } else if (pair.screen === "vocabulary migration") {
-        await expect(page.getByRole("heading", { name: "This project has its own vocabulary from before" })).toBeVisible();
-      } else if (pair.screen === "keyword-review") {
-        await expect(page.getByRole("article").first()).toBeVisible();
-      } else if (pair.screen === "taxonomy") {
-        const themes = page.getByRole("table", { name: "Themes and their sources", exact: true });
-        await expect(themes.locator("tbody tr").nth(1)).toBeVisible();
-        // The mockup's dock describes Variable-amplitude loading: a person selects it.
-        await themes.getByRole("row", { name: /^Variable-amplitude loading/ }).click();
-        await expect(page.getByRole("list", { name: "Articles in this theme" }).getByRole("listitem")).toHaveCount(5);
+      if (vocabulary !== undefined) {
+        await openVocabularyPage(page, app, vocabulary);
       } else if (library !== undefined) {
         await openLibraryPage(page, library.page);
         await library.state?.drive(page, app);
@@ -479,16 +434,16 @@ for (const pair of screens) {
       const differences = compare(mock.items, actual.items, result.honestUnavailable);
       result.unavailable = result.honestUnavailable.length;
       // Editor and LaTeX has no allowance of its own: it is a Settings page with the Settings host chrome (the retired Manuscripts entry and the side panel's splitter), which "Settings notifications" lists and nothing else.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : (library?.page ?? pair.screen);
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("Settings latex") ? "Settings notifications" : pair.screen.startsWith("map notes ") ? "map" : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : (ofLibrary?.page ?? pair.screen);
       // The states of the Analysis pages take the allowances of the page at rest, and their own beside them.
-      const entries = library?.state !== undefined || /^(notebook|script|environments) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
+      const entries = ofLibrary?.state !== undefined || /^(notebook|script|environments) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;
       result.extra = checked.remaining.filter((d) => d.kind === "extra").length;
       result.status = result.missing + result.extra ? "drift" : "match";
       await info.attach("parity-inventory", { body: JSON.stringify({ mock: mock.items, app: actual.items, differences, honestUnavailable: result.honestUnavailable, stale: checked.stale }, null, 2), contentType: "application/json" });
-      expect.soft(allowanceScreen === pair.screen ? checked.stale : allowlist.filter((entry) => library !== undefined && entry.screen === pair.screen && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)), "stale parity allowances").toEqual([]);
+      expect.soft(allowanceScreen === pair.screen ? checked.stale : allowlist.filter((entry) => ofLibrary !== undefined && entry.screen === pair.screen && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)), "stale parity allowances").toEqual([]);
       expect.soft(blocked, "mockup remote requests").toEqual([]);
       expect.soft(seen.forbidden, "app remote requests").toEqual([]);
       expect(checked.remaining.map((d) => `${d.kind}: ${d.item}`), `Structural drift: ${pair.screen} (${info.project.name})`).toEqual([]);

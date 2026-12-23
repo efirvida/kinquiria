@@ -3,7 +3,7 @@ import { openApp, test } from "./library-app.ts";
 
 /*
  * T91: the keywords of a reference are its declared labels plus the manual keywords that name it (ADR-0057), new or
- * attached. The Keywords dock lists their references, and bibliometrics counts them. Both themes (the two projects).
+ * attached. The Keywords dock list their references, and bibliometrics counts them. Both themes (the two projects).
  */
 
 const NO_KEYWORDS = "Krylov subspace methods in practice"; // thesis, no keywords
@@ -50,8 +50,9 @@ test("manual keywords, typed or attached, list their references in the Keywords 
   const table = page.getByRole("main", { name: "Keywords", exact: true }).getByRole("table");
   for (const [label, count, title] of [["weld seam", 1, NO_KEYWORDS], ["meshes", attached.length, NO_KEYWORDS]] as const) {
     await table.locator("tbody tr").filter({ has: page.locator(".cell-title", { hasText: new RegExp(`^${label}$`, "i") }) }).first().click();
-    const documents = dock(page).getByRole("region", { name: /^Documents/ });
-    await expect(documents.locator(".count")).toHaveText(String(count));
+    const documents = dock(page).locator("#kd-references");
+    await expect(documents.locator("summary .meta")).toHaveText(String(count));
+    if (!(await documents.evaluate((element) => (element as HTMLDetailsElement).open))) await documents.locator("summary").click();
     await expect(documents).toContainText(title);
     if (label === "meshes") await expect(documents).toContainText(ADAPTIVE);
   }

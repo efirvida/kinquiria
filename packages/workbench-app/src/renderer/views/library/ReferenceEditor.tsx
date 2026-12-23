@@ -8,7 +8,6 @@ import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { usePdfSelection } from "../reader/use-selection";
 import { useDoiFill } from "./doi-fill";
-import { useKeywordLibrary } from "./KeywordDock";
 import { KeywordSuggest } from "./KeywordSuggest";
 import { keywordGroupList, type ProvenanceIndex } from "./keyword-group-list";
 import type { Suggestable } from "./keyword-suggest";
@@ -40,6 +39,7 @@ import {
   whenOf,
 } from "./library-import";
 import { type InboxRow, type Location, nameOf, type SourceDetail } from "./types";
+import { useVocabulary } from "./useVocabulary";
 
 const NO_LOCATIONS: readonly Location[] = [];
 
@@ -680,10 +680,7 @@ function useKeywordChoices(libraryId: string) {
     () => libraries.data?.path ?? NO_LOCATIONS,
     [libraries.data],
   );
-  const { index, concepts, provenance, error, conceptsError } = useKeywordLibrary(
-    path,
-    libraryId,
-  ).state;
+  const { index, concepts, provenance, error, conceptsError } = useVocabulary(path, libraryId);
   const items = useMemo(
     () => keywordChoices(index, concepts, provenance),
     [index, concepts, provenance],

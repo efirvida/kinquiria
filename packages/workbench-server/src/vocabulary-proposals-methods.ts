@@ -84,4 +84,9 @@ export const VOCABULARY_PROPOSALS_METHODS = {
     params: object({ proposalId }, { reason: str(), libraryId }),
     result: object({ pending: int() }),
   },
+  /** A person undoes their decision: the proposal is pending again, and the forms accepting bound leave the concept. */
+  "vocabulary.proposal.reopen": {
+    params: object({ proposalId }, { libraryId }),
+    result: object({ pending: int() }),
+  },
 } as const;

@@ -188,7 +188,7 @@ test("when the extra variants fail to bind, the proposal is reported accepted bu
   };
   await assert.rejects(
     acceptTerm(request, pair, { name: "x", variants: [...pair.forms, "random loading"] }, []),
-    /The proposal was accepted, but these variants were not added: random loading\. Write denied/,
+    /Accepted, but these variants were not added: random loading\. Write denied/,
   );
   assert.deepEqual(calls, ["vocabulary.proposal.accept", "vocabulary.concept.bind"]);
 });
@@ -245,7 +245,7 @@ test("when the bind fails after the split, the message says the proposal was spl
       { name: "loading", variants: ["spectrum loading", "random loading"] },
       [],
     ),
-    /The proposal was split, but the preferred term was not saved: Write denied/,
+    /Kept apart, but the preferred term was not saved: Write denied/,
   );
   assert.deepEqual(calls, ["vocabulary.proposal.split", "vocabulary.concept.bind"]);
 });

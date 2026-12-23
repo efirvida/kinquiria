@@ -9,7 +9,7 @@ export const NOTES_TAG_METHODS = {
    * hidden folder (ADR-0067 d.4), so the Files tree does not list them; this is how a view lists them. `path` is
    * project-relative, as every method takes it (`files.read`). `origin` says where the note lives, from the `type` of
    * its reference (ADR-0063): a passage of a source, a notebook's cell, figure or table, or free. `uses`: how many
-   * maps have it on a canvas and other notes link to it.
+   * maps have it on a canvas and other notes link to it. `tags`: the tags of its front matter, as written.
    */
   "notes.list": {
     params: object({}),
@@ -20,6 +20,7 @@ export const NOTES_TAG_METHODS = {
           name: nonEmpty(),
           origin: oneOf(["free", "source", "cell"]),
           uses: int(),
+          tags: array(str()),
         }),
       ),
     }),

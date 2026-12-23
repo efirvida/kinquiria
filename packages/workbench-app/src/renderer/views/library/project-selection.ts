@@ -1,3 +1,7 @@
+import { msg } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
+
 /**
  * What the project selects and cites (ADR-0038 decisions 4 and 5), in the words of the mockups
  * (docs/design/mockups/project-cell.js, keyword-dock.js, vocabulary-fixture.js `toggleProject`). Pure: no React, no bridge.
@@ -73,49 +77,13 @@ export function singleItem(
   return { name, refs: ref === undefined ? [] : [ref], state: state ?? NOT_IN_PROJECT };
 }
 
+/** What the project selects when it selects a theme; none while its library is not known. */
+export const themeRef = (libraryId: string | undefined, id: string): ProjectRef | undefined =>
+  libraryId === undefined ? undefined : { libraryId, kind: "theme", id };
+
 /** "note spectrum-loading-hypotheses, theme Variable-amplitude loading" (`where` in the mockup fixture). */
 export function placesText(cited: readonly ProjectPlace[]): string {
   return cited.map((place) => `${place.kind} ${place.label}`).join(", ");
-}
-
-const places = (count: number) => `${count} ${count === 1 ? "place" : "places"}`;
-
-/** The dock's Project fact. */
-export function dockStateText(state: ProjectState): string {
-  const count = state.cited.length;
-  if (state.selected)
-    return count > 0 ? `Selected, and cited in ${places(count)}` : "Selected by you";
-  return count > 0 ? `Cited in ${places(count)}` : "Not in this project";
-}
-
-/** The dock's toggle: Remove only takes out the person's selection; a cited item stays while it is cited. */
-export function dockToggle(state: ProjectState): {
-  action: "add" | "remove";
-  label: string;
-  title: string;
-} {
-  if (state.selected)
-    return { action: "remove", label: "Remove", title: "Remove it from your selection." };
-  return {
-    action: "add",
-    label: "Add",
-    title:
-      state.cited.length > 0
-        ? "Select it too, so it stays in the project if the citations are removed."
-        : "Add it to this project.",
-  };
-}
-
-/** The title of the Project cell (project-cell.js). */
-export function cellTitle(state: ProjectState): string {
-  const where = placesText(state.cited);
-  if (state.selected)
-    return where === ""
-      ? "Selected for this project. Click to remove."
-      : `Selected, and cited in ${where}. Click to remove from your selection.`;
-  if (state.cited.length > 0)
-    return `In this project: cited in ${where}. Remove the citations to take it out.`;
-  return "Add to this project.";
 }
 
 export interface ProjectChange {
@@ -134,10 +102,12 @@ export function planChange(items: readonly ProjectItem[]): ProjectChange | undef
   return refs.length === 0 ? undefined : { action: addable ? "add" : "remove", refs };
 }
 
-/** The label of the multi-selection button: "Add 2 to project", or "Remove 3 from project" when all are in. */
+/** The label of the multi-selection button: "Add 2 to project", or "Remove from project" when all are in. */
 export function bulkLabel(items: readonly ProjectItem[]): string {
   const missing = items.filter((item) => !inProject(item.state)).length;
-  return missing > 0 ? `Add ${missing} to project` : `Remove ${items.length} from project`;
+  return missing > 0
+    ? i18n._(msg`Add ${{ missing }} to project`)
+    : i18n._(msg`Remove from project`);
 }
 
 /** The place a citation link opens, by the sort of place. */

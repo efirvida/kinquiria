@@ -80,14 +80,15 @@ function ChoicePicker({
   items,
   chosen,
   filterId,
-  filterLabel = "Filter keywords",
-  noMatch = "No keyword matches.",
-  empty = "Pick keywords below.",
+  filterLabel,
+  noMatch,
+  empty,
   disabled = false,
   takenBy,
   takenText,
   onChange,
 }: KeywordChoiceProps) {
+  const { t } = useLingui();
   const [filter, setFilter] = useState("");
   const shown = items.filter((item) => itemMatches(item, filter));
   const nameOf = (form: string) => items.find((item) => item.form === form)?.label ?? form;
@@ -95,7 +96,7 @@ function ChoicePicker({
   return (
     <>
       {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div (keyword-picker.js); a fieldset would add its own box and legend. */}
-      <div className="tag-edit kt-picked" role="group" aria-label={`Picked: ${label}`}>
+      <div className="tag-edit kt-picked" role="group" aria-label={t`Picked: ${label}`}>
         {chosen.length > 0 ? (
           chosen.map((form) => (
             <span className="tag" key={form}>
@@ -103,7 +104,7 @@ function ChoicePicker({
               <button
                 className="tag-x"
                 type="button"
-                aria-label={`Remove ${nameOf(form)}`}
+                aria-label={t`Remove ${nameOf(form)}`}
                 disabled={disabled}
                 onClick={() => remove(form)}
               >
@@ -112,7 +113,7 @@ function ChoicePicker({
             </span>
           ))
         ) : (
-          <span className="meta">{empty}</span>
+          <span className="meta">{empty ?? t`Pick keywords below.`}</span>
         )}
       </div>
       <div className="field kt-pick-filter">
@@ -121,8 +122,9 @@ function ChoicePicker({
           className="input"
           type="search"
           id={filterId}
-          placeholder={filterLabel}
-          aria-label={`Filter ${label}`}
+          data-autofocus=""
+          placeholder={filterLabel ?? t`Filter keywords`}
+          aria-label={t`Filter ${label}`}
           aria-disabled={disabled || undefined}
           disabled={disabled}
           value={filter}
@@ -138,7 +140,7 @@ function ChoicePicker({
               key={item.form}
               className={owner === undefined ? undefined : "is-taken"}
               title={
-                owner === undefined ? undefined : (takenText?.(owner) ?? `Already in ${owner}`)
+                owner === undefined ? undefined : (takenText?.(owner) ?? t`Already in ${owner}`)
               }
             >
               <input
@@ -159,13 +161,13 @@ function ChoicePicker({
                 {item.label ?? item.form}
               </span>
               {owner !== undefined && (
-                <span className="meta">{takenText?.(owner) ?? `in ${owner}`}</span>
+                <span className="meta">{takenText?.(owner) ?? t`in ${owner}`}</span>
               )}
               <span className="kt-count tnum">{item.count}</span>
             </label>
           );
         })}
-        {shown.length === 0 && <p className="meta kt-empty">{noMatch}</p>}
+        {shown.length === 0 && <p className="meta kt-empty">{noMatch ?? t`No keyword matches.`}</p>}
       </div>
     </>
   );

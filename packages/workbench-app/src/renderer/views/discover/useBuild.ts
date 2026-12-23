@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
-import { useKeywordLibrary } from "../library/KeywordDock";
+import type { BuildTerm } from "../../route";
 import { keywordChoices } from "../library/ReferenceEditor";
 import type { Location } from "../library/types";
+import { useVocabulary } from "../library/useVocabulary";
 import {
   addTerm,
   type Candidates,
@@ -33,10 +34,14 @@ export function useBuild(
   operations: Operations,
   libraryId?: string,
   active = false,
+  /** What another page asked to search with: each one is a concept of the search. */
+  asked: readonly BuildTerm[] = [],
 ) {
   const bridge = useBridge();
   const providers = useRequest("discover.providers", {});
-  const [groups, setGroups] = useState<readonly Group[]>([]);
+  const [groups, setGroups] = useState<readonly Group[]>(() =>
+    asked.map((term) => ({ join: "AND", not: false, terms: [term] })),
+  );
   const [expansion, setExpansion] = useState<Expansion>("concepts");
   const [yearFrom, setYearFrom] = useState(2015);
   const [yearTo, setYearTo] = useState(new Date().getFullYear());
@@ -51,7 +56,7 @@ export function useBuild(
   // The field's kinds are read once the person is on this tab: the library's keywords and preferred terms the way the
   // reference editor reads them, its themes, and its authors. Each kind that cannot be read says why.
   const [wanted, setWanted] = useState(false);
-  const keyword = useKeywordLibrary(path, wanted ? libraryId : undefined).state;
+  const keyword = useVocabulary(path, wanted ? libraryId : undefined);
   const taxonomy = useRequest("taxonomy.get", wanted && libraryId ? { libraryId } : null);
   const authors = useRequest("library.bibliometrics", wanted && libraryId ? { libraryId } : null);
   const proposals = useRequest(

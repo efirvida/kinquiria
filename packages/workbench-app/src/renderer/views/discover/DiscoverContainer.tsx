@@ -1,5 +1,6 @@
 import { type Ref, useEffect, useImperativeHandle, useState, useSyncExternalStore } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { takePendingBuild } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
 import { panelId, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
@@ -63,10 +64,18 @@ export function DiscoverContainer({
   // discover.html draws the dock 380 px wide, as the Files mockups do, unless the person has dragged it.
   useDockDefault(380);
   const bridge = useBridge();
-  const [mode, setMode] = useState<Mode>("ask");
+  // A keyword, a term or a theme that asks for its literature opens the builder with itself in it.
+  const [asked] = useState(takePendingBuild);
+  const [mode, setMode] = useState<Mode>(asked === undefined ? "ask" : "build");
   const operations = useOperation();
   const sources = useSources(path, operations);
-  const build = useBuild(path, operations, sources.destination || undefined, mode === "build");
+  const build = useBuild(
+    path,
+    operations,
+    sources.destination || undefined,
+    mode === "build",
+    asked,
+  );
   const runs = useRequest("discover.runs", {});
   const agentStatus = useRequest("agent.status", {});
   useEvent("providers.changed", agentStatus.reload);

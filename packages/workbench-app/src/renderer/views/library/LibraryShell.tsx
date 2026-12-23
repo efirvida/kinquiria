@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { useEvent, useRequest } from "../../bridge/bridge";
 import { go, HREF, type Route, takePendingReference, useRoute } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
@@ -22,8 +22,6 @@ import { activeLibrary } from "./bibliometrics";
 import { CompleteLibrary } from "./CompleteLibrary";
 import { ImportDetails, ImportMain } from "./FolderImport";
 import { ImportsDock, ImportsMain, useImportsInbox } from "./ImportsInbox";
-import { KeywordDock, type KeywordScreenState, Keywords } from "./Keywords";
-import { buildKeywordIndex, collectKeywordSources } from "./keywords";
 import type { AgentContext } from "./LibraryAgent";
 import { LibraryContainer } from "./LibraryContainer";
 import { DockScroll, LibraryDock, type LibraryDockTab } from "./LibraryDock";
@@ -31,24 +29,15 @@ import { LibraryDetails, LibraryManager } from "./LibraryManager";
 import { LibrarySwitcher } from "./LibrarySwitcher";
 import { inboxCounts } from "./library-import";
 import { ReferenceBody } from "./ReferenceDock";
-import { ReviewQueueDock, ReviewQueueMain, useReviewQueue } from "./ReviewQueue";
-import { EMPTY_SELECTION, type Selection } from "./selection";
-import { TaxonomyDock, TaxonomyMain, useTaxonomy } from "./Taxonomy";
-import { ALL_LIBRARIES, isWritable, type Location, nameOf, type SourceDetail } from "./types";
+import { isWritable, type SourceDetail } from "./types";
 import { useBibImport } from "./useBibImport";
 import { useBibliometrics } from "./useBibliometrics";
 import { useFolderImport } from "./useFolderImport";
 import { useLibraryManager } from "./useLibraryManager";
 import { useReferenceActions } from "./useReferenceActions";
-import { useVocabularyMap, VocabularyMapDock, VocabularyMapMain } from "./VocabularyMap";
-import {
-  migrationPending,
-  migrationUnknown,
-  useVocabularyMigration,
-  VocabularyMigrationArchived,
-  VocabularyMigrationDock,
-  VocabularyMigrationMain,
-} from "./VocabularyMigration";
+import { useReviewQueue } from "./useReviewQueue";
+import { useVocabulary } from "./useVocabulary";
+import { isVocabularyRoute, VocabularyPages } from "./VocabularyPages";
 
 // The reader brings pdf.js (and its worker); it loads only when someone opens a PDF, so the Library stays light.
 const ReaderShell = lazy(() => import("../reader/ReaderShell"));
@@ -113,13 +102,8 @@ export function LibraryShell() {
   const [about, setAbout] = useState<AgentContext>();
   const [dialog, setDialog] = useState<"add" | "complete">();
   const actions = useReferenceActions();
-  const [keywordState, setKeywordState] = useState<KeywordScreenState>({ loading: true });
-  const [keywordSelection, setKeywordSelection] = useState<Selection>(EMPTY_SELECTION);
-  const queue = useReviewQueue();
+  const queue = useReviewQueue(route === "review-queue");
   const inbox = useImportsInbox();
-  const taxonomy = useTaxonomy(route === "taxonomy");
-  const concepts = useRequest("vocabulary.concepts.list", {});
-  useEvent("vocabulary.changed", concepts.reload);
   const [sessionId, setSessionId] = useState<string>();
   const runs = useRequest("discover.runs", {});
   const providers = useRequest("discover.providers", {});
@@ -148,31 +132,15 @@ export function LibraryShell() {
   const path = libraries.data?.path ?? [];
   // `null` is the ADR-0013 cross-library References scope; an explicit id selects one path entry.
   const scopeLocation = libraryId === null ? undefined : activeLibrary(path, libraryId);
-  // With one library in the path "every library" is that library, and the mockups name it.
-  const onlyLibrary = libraryId === null && path.length === 1 ? path[0] : undefined;
-  const keywordScopeName =
-    onlyLibrary !== undefined
-      ? nameOf(onlyLibrary)
-      : scopeLocation === undefined
-        ? ALL_LIBRARIES
-        : nameOf(scopeLocation);
-  const vocabularyMap = useVocabularyMap(
-    route === "vocabulary-map",
-    path,
-    scopeLocation?.id ?? null,
-  );
-  // The theme count of the Taxonomy row: the same rule as the Taxonomy status item (reserved routes are not themes).
+  // The keywords of every library: the side panel counts them, and the pages of the vocabulary open on them.
+  const everything = useVocabulary(path, null);
+  const inScope = useVocabulary(path, scopeLocation?.id);
+  const counted = scopeLocation === undefined ? everything : inScope;
+  // The theme count of the Taxonomy row: the three places that always exist are not themes.
   const themeList = useRequest("taxonomy.get", {});
   useEvent("taxonomy.changed", themeList.reload);
   useEvent("vocabulary.changed", themeList.reload);
   const taxonomyCount = themeList.data?.themes.filter((theme) => !theme.reserved).length;
-  // The number of the Keywords row: the keyword groups in the scope, on every Library page (the Keywords screen counts the same).
-  const keywordCount = useKeywordGroupCount(path, scopeLocation?.id ?? null);
-  // While the project still holds legacy vocabulary, Keywords shows the move instead of the list (ADR-0038 decision 6);
-  // the plan is asked on every Library page because the side panel's Keywords count depends on it too.
-  const migration = useVocabularyMigration(true);
-  const migrating = migrationPending(migration);
-  const migrationWaiting = migrationUnknown(migration);
   const waitingDocuments =
     inbox.error === undefined && inbox.loaded ? inboxCounts(inbox.documents).waiting : undefined;
   const bib = useBibImport(path);
@@ -205,10 +173,6 @@ export function LibraryShell() {
       import: t`Import`,
       imports: t`Documents to review`,
       discover: t`Discover`,
-      keywords: t`Keywords`,
-      "review-queue": t`Review queue`,
-      taxonomy: t`Taxonomy`,
-      "vocabulary-map": t`Vocabulary map`,
     }[route as string] ?? t`Library`;
   const failed = libraries.error !== undefined && libraries.data === undefined;
   let screen = null;
@@ -240,35 +204,6 @@ export function LibraryShell() {
             }}
           />
         );
-        break;
-      case "keywords":
-        screen = migrationWaiting ? (
-          <section className="keywords-view">
-            <p role="status">
-              <Trans>Loading keywords…</Trans>
-            </p>
-          </section>
-        ) : migrating ? (
-          <VocabularyMigrationMain model={migration} libraries={path} />
-        ) : (
-          <Keywords
-            path={path}
-            libraryId={scopeLocation?.id ?? null}
-            selection={keywordSelection}
-            onSelect={setKeywordSelection}
-            onStateChange={setKeywordState}
-            banner={<VocabularyMigrationArchived model={migration} />}
-          />
-        );
-        break;
-      case "review-queue":
-        screen = <ReviewQueueMain queue={queue} />;
-        break;
-      case "taxonomy":
-        screen = <TaxonomyMain state={taxonomy} />;
-        break;
-      case "vocabulary-map":
-        screen = <VocabularyMapMain model={vocabularyMap} libraryName={keywordScopeName} />;
         break;
       case "manage":
         screen = (
@@ -313,11 +248,8 @@ export function LibraryShell() {
       className="tabbar library-views"
       // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws this nav as role=tablist (docs/design/mockups/library.html)
       role="tablist"
-      aria-label={
-        route === "review-queue" || route === "taxonomy" ? t`Open views` : t`Library views`
-      }
+      aria-label={t`Library views`}
       onKeyDown={(event) => {
-        if (route === "review-queue" || route === "taxonomy") return;
         const links = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'));
         const index = links.indexOf(document.activeElement as HTMLElement);
         const next =
@@ -339,73 +271,29 @@ export function LibraryShell() {
         links[next]?.focus();
       }}
     >
-      {route === "review-queue" ? (
-        <button
+      {tabs.map((tab, index) => (
+        <a
+          key={tab.id}
           className="tab"
           role="tab"
-          type="button"
-          id="tab-main-review-queue"
-          aria-selected="true"
-          aria-controls="panel-main-review-queue"
-          tabIndex={0}
+          id={`tab-main-${tab.id}`}
+          href={HREF[tab.id]}
+          aria-label={tab.label}
+          aria-selected={route === tab.id}
+          aria-current={route === tab.id ? "page" : undefined}
+          tabIndex={route === tab.id || (discover && index === 0) ? 0 : -1}
         >
-          <Icon name="inbox" />
-          Review queue · {keywordScopeName}
-          <span
-            className="tab-close"
-            role="img"
-            aria-label={`Close Review queue · ${keywordScopeName}`}
-          >
-            <Icon name="x" size="sm" />
-          </span>
-        </button>
-      ) : route === "taxonomy" ? (
-        <button
-          className="tab"
-          role="tab"
-          type="button"
-          id="tab-main-taxonomy"
-          aria-selected="true"
-          aria-controls="panel-main-taxonomy"
-          tabIndex={0}
-        >
-          <Icon name="list-tree" />
-          Taxonomy · {keywordScopeName}
-          <span
-            className="tab-close"
-            role="img"
-            aria-label={`Close Taxonomy · ${keywordScopeName}`}
-          >
-            <Icon name="x" size="sm" />
-          </span>
-        </button>
-      ) : (
-        <>
-          {tabs.map((tab, index) => (
-            <a
-              key={tab.id}
-              className="tab"
-              role="tab"
-              id={`tab-main-${tab.id}`}
-              href={HREF[tab.id]}
-              aria-label={tab.label}
-              aria-selected={route === tab.id}
-              aria-current={route === tab.id ? "page" : undefined}
-              tabIndex={route === tab.id || (discover && index === 0) ? 0 : -1}
-            >
-              {tab.icon && <Icon name={tab.icon} />}
-              {tab.label}
-            </a>
-          ))}
-          {pdfs.tabs.map((target) => (
-            <PdfTab
-              key={readerHref(target)}
-              target={target}
-              selected={reading && pdfs.active !== undefined && sameTarget(pdfs.active, target)}
-            />
-          ))}
-        </>
-      )}
+          {tab.icon !== undefined && <Icon name={tab.icon} />}
+          {tab.label}
+        </a>
+      ))}
+      {pdfs.tabs.map((target) => (
+        <PdfTab
+          key={readerHref(target)}
+          target={target}
+          selected={reading && pdfs.active !== undefined && sameTarget(pdfs.active, target)}
+        />
+      ))}
     </nav>
   );
 
@@ -426,8 +314,8 @@ export function LibraryShell() {
           onAddReference={() => setDialog("add")}
           onImportBib={bib.start}
           waitingDocuments={waitingDocuments}
-          keywordGroupCount={migrating || migrationWaiting ? undefined : keywordCount}
-          pendingProposals={queue.counts?.pending}
+          keywordGroupCount={counted.loading ? undefined : counted.groups.length}
+          pendingProposals={queue.waiting}
           taxonomyCount={taxonomyCount}
           onSaved={(id) => {
             go("discover");
@@ -459,12 +347,23 @@ export function LibraryShell() {
           <ReaderShell views={viewsNav} />
         </Suspense>
       )}
-      {route !== "reader" && (
+      {isVocabularyRoute(route) && (
+        <VocabularyPages
+          route={route}
+          path={path}
+          libraryId={scopeLocation?.id ?? null}
+          everything={everything}
+          queue={queue}
+          failure={failed ? libraries.error : undefined}
+          onFullTexts={() => setDialog("complete")}
+        />
+      )}
+      {route !== "reader" && !isVocabularyRoute(route) && (
         <main
           className={`main literature-main${route === "bibliometrics" ? " bibliometrics" : route === "imports" ? " inbox" : ""}`}
           aria-label={mainLabel}
         >
-          {route !== "imports" && route !== "vocabulary-map" && route !== "keywords" && viewsNav}
+          {route !== "imports" && viewsNav}
           {route === "bibliometrics" && failed && (
             <p className="notice is-error" role="alert">
               <Icon name="alert" />
@@ -553,29 +452,10 @@ export function LibraryShell() {
       )}
       {route === "imports" ? (
         <ImportsDock inbox={inbox} path={path} />
-      ) : route === "vocabulary-map" ? (
-        <VocabularyMapDock model={vocabularyMap} />
-      ) : route === "keywords" || route === "review-queue" || route === "taxonomy" ? (
-        route === "keywords" && (migrating || migrationWaiting) ? (
-          migrating ? (
-            <VocabularyMigrationDock />
-          ) : (
-            <aside className="dock keyword-dock" aria-label={t`Dock`} />
-          )
-        ) : route === "keywords" ? (
-          <KeywordDock
-            state={keywordState}
-            selection={keywordSelection}
-            onSelect={setKeywordSelection}
-          />
-        ) : route === "taxonomy" ? (
-          <TaxonomyDock state={taxonomy} />
-        ) : (
-          <ReviewQueueDock queue={queue} />
-        )
       ) : (
         !discover &&
-        route !== "reader" && (
+        route !== "reader" &&
+        !isVocabularyRoute(route) && (
           <LibraryDock
             tab={dock}
             onTab={setDock}
@@ -620,41 +500,4 @@ export function LibraryShell() {
       )}
     </DiscoverSelectionProvider>
   );
-}
-
-/** The keyword groups of the scope, counted as the Keywords screen counts them; undefined until they are known. */
-function useKeywordGroupCount(
-  path: readonly Location[],
-  libraryId: string | null,
-): number | undefined {
-  const bridge = useBridge();
-  const [count, setCount] = useState<number>();
-  const [revision, setRevision] = useState(0);
-  useEvent("project.changed", () => setRevision((value) => value + 1));
-  useEvent("keywords.changed", () => setRevision((value) => value + 1));
-  useEvent("library.changed", () => setRevision((value) => value + 1));
-  const pathKey = JSON.stringify(path.map(({ id, status }) => [id, status]));
-  // biome-ignore lint/correctness/useExhaustiveDependencies: pathKey stands for path
-  useEffect(() => {
-    let current = true;
-    const controller = new AbortController();
-    const ids = path
-      .filter((location) => location.status === "ok" || location.status === "unnamed")
-      .map((location) => location.id);
-    const scope = libraryId === null ? {} : { libraryId };
-    setCount(undefined);
-    void collectKeywordSources(bridge, scope, ids, controller.signal).then(
-      (rows) => {
-        if (current) setCount(buildKeywordIndex(rows).groups.length);
-      },
-      () => {
-        if (current) setCount(undefined);
-      },
-    );
-    return () => {
-      current = false;
-      controller.abort();
-    };
-  }, [bridge, libraryId, pathKey, revision]);
-  return count;
 }

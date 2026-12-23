@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   forwardRef,
   useCallback,
@@ -17,13 +18,14 @@ import {
   fitView,
   HUB_FONT,
   HUB_SIDE,
+  inView,
   labelSize,
   type MapEdge,
   type MapGraph,
   neighbours,
   type Point,
-  plural,
   sentence,
+  sharedPhrase,
   THEME_LINE_WIDTH,
 } from "./vocabulary-map";
 
@@ -98,6 +100,7 @@ export const GraphCanvas = forwardRef<
   },
   handle,
 ) {
+  const { t } = useLingui();
   const host = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setView] = useState({ zoom: 1, x: 0, y: 0 });
@@ -237,7 +240,8 @@ export const GraphCanvas = forwardRef<
       <>
         {sentence(edge, label)}
         <br />
-        <b>{plural(edge.weight, "article", "articles")}</b> in common
+        <b>{sharedPhrase(edge.weight)}</b>
+        {edge.inferred && <Trans> · suggested keywords</Trans>}
       </>
     ) : (
       sentence(edge, label)
@@ -273,7 +277,11 @@ export const GraphCanvas = forwardRef<
           className={`gc-edge${edge.kind === "co" ? "" : ` is-${edge.kind}`}${incident ? " is-incident" : ""}${faded ? " is-faded" : ""}`}
           d={curve}
           strokeWidth={width}
-          {...(edge.kind === "co" ? {} : { strokeDasharray: DASH[edge.kind].join(" ") })}
+          {...(edge.kind === "co"
+            ? edge.inferred
+              ? { strokeDasharray: "4 3" }
+              : {}
+            : { strokeDasharray: DASH[edge.kind].join(" ") })}
           style={style}
         />
         {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer hit area over a drawn edge; the figure is described by its label (docs/design/mockups/library-chart.html) */}
@@ -295,7 +303,7 @@ export const GraphCanvas = forwardRef<
     // biome-ignore lint/a11y/noStaticElementInteractions: the canvas is a drawing that pans with the pointer; its label says what it is (docs/design/mockups/library-chart.html)
     <div
       ref={host}
-      className={`gc-canvas${panning ? " is-panning" : ""}`}
+      className={`gc-canvas km-canvas${panning ? " is-panning" : ""}`}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         drag.current = { x: event.clientX, y: event.clientY, moved: false };
@@ -356,10 +364,10 @@ export const GraphCanvas = forwardRef<
                     <>
                       <b>{node.label}</b>
                       <br />
-                      {node.value} of {totalSources} sources
+                      {t`${node.value} of ${totalSources} references`}
                       {node.group === undefined
-                        ? ""
-                        : ` · ${(groups[node.group] ?? "").toLowerCase()}`}
+                        ? ` · ${t`no theme`}`
+                        : ` · ${groups[node.group] ?? ""}`}
                     </>,
                   );
                 }}
@@ -417,7 +425,7 @@ export const GraphCanvas = forwardRef<
                     <>
                       <b>{hub.label}</b>
                       <br />
-                      Theme · {plural(hub.includes.length, "keyword", "keywords")} in view
+                      <Trans>Theme</Trans> · {inView(hub.includes.length)}
                     </>,
                   );
                 }}
@@ -445,7 +453,7 @@ export const GraphCanvas = forwardRef<
                         y={base - HUB_FONT - PILL_PAD + 2}
                         width={width + PILL_PAD * 2}
                         height={HUB_FONT + PILL_PAD * 2 + 1}
-                        rx={(HUB_FONT + PILL_PAD * 2 + 1) / 2}
+                        rx={2}
                       />
                       <text x={x} y={base} fontSize={HUB_FONT} fontWeight={700}>
                         {hub.label}
