@@ -5430,5 +5430,26 @@
     "kind": "missing",
     "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
     "reason": "A draft is a staged file with no revisions, so it cannot carry the findings the mockup draws on draft C-019; the page draws them on an admitted claim (tests/ui/src/ledger.spec.ts)."
+  },
+  {
+    "screen": "bibliometrics",
+    "item": "button \"Enrich this reference\" in complementary \"Dock\" > region \"Enrichment\" {} icons=[\"i-refresh\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#note-2026-12-23-enrichment-by-doi-is-built",
+    "reason": "The reference dock is the Library's own. Its Enrichment block (ADR-0010 decision 2) is drawn in library-enrichment.html; library-bibliometrics.html predates it."
+  },
+  {
+    "screen": "bibliometrics",
+    "item": "heading \"Enrichment\" in complementary \"Dock\" > region \"Enrichment\" {\"level\":3} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#note-2026-12-23-enrichment-by-doi-is-built",
+    "reason": "The reference dock is the Library's own. Its Enrichment block (ADR-0010 decision 2) is drawn in library-enrichment.html; library-bibliometrics.html predates it."
+  },
+  {
+    "screen": "bibliometrics",
+    "item": "region \"Enrichment\" in complementary \"Dock\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#note-2026-12-23-enrichment-by-doi-is-built",
+    "reason": "The reference dock is the Library's own. Its Enrichment block (ADR-0010 decision 2) is drawn in library-enrichment.html; library-bibliometrics.html predates it."
   }
 ]

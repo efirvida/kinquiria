@@ -16,7 +16,8 @@
     - /url: "#/map"
   - link "Notebooks":
     - /url: "#/notebook"
-  - link "Ledger" [disabled]
+  - link "Ledger":
+    - /url: "#/ledger"
   - link "Environments":
     - /url: "#/environments"
   - link "Settings":
@@ -57,6 +58,8 @@
     - button "Run all" [disabled]
     - button "Interrupt kernel" [disabled]
     - button "Restart kernel" [disabled]
+    - button "Restart and run all" [disabled]
+    - button "Restart and clear outputs" [disabled]
     - button "Code"
     - button "Markdown"
     - button "Clear outputs"

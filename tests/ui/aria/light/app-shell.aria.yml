@@ -16,7 +16,8 @@
     - /url: "#/map"
   - link "Notebooks":
     - /url: "#/notebook"
-  - link "Ledger" [disabled]
+  - link "Ledger":
+    - /url: "#/ledger"
   - link "Environments":
     - /url: "#/environments"
   - link "Settings":
@@ -66,6 +67,7 @@
       - text: "0"
       - 'button "Sort: year" [disabled]'
       - button "Get full texts…"
+      - button "Enrich references…"
     - region "References":
       - grid "References in All libraries in the path":
         - rowgroup:
