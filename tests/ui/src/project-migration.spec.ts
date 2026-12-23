@@ -18,6 +18,8 @@ const NOW = () => new Date("2026-12-08T12:00:00Z");
 async function tree(base: string, path = ""): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const name of (await readdir(join(base, path))).sort()) {
+    // The index of the open project writes and removes its journal at any moment.
+    if (name.endsWith("-journal")) continue;
     const rel = path === "" ? name : `${path}/${name}`;
     const stat = await lstat(join(base, rel));
     if (stat.isSymbolicLink()) out[rel] = `link:${await readlink(join(base, rel))}`;

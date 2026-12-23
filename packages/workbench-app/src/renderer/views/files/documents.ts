@@ -1,7 +1,7 @@
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { messageOf, refusalOf } from "../../bridge/refusal.ts";
-import type { DocumentHandle, DocumentRead } from "../../viewers/types.ts";
+import type { DocumentHandle, DocumentRead, NotSaved } from "../../viewers/types.ts";
 
 /** The part of the bridge the buffer uses. */
 export interface Port {
@@ -196,6 +196,22 @@ export class DocumentStore {
     this.emit();
   }
 
+  /** Asks the server, for work that goes on when no file is on screen. */
+  request: Port["request"] = (method, params) => this.port.request(method, params);
+
+  /** Saves every one of `paths` whose buffer holds text not saved; the first that was refused or waits for a choice ends it. */
+  async saveAll(paths: readonly string[]): Promise<NotSaved | undefined> {
+    for (const path of paths) {
+      while (this.entries.get(path)?.saving) await this.next();
+      if (this.entries.get(path)?.conflict === undefined) await this.save(path);
+      const entry = this.entries.get(path);
+      if (entry?.conflict !== undefined) return { path, conflict: true, reason: "" };
+      if (entry?.failure !== undefined && this.isDirty(entry))
+        return { path, conflict: false, reason: entry.failure };
+    }
+    return undefined;
+  }
+
   /** The announcements of `files.changed`; `revisions` is what the server knows of each path it changed itself. */
   async changed(
     paths: readonly string[],
@@ -210,7 +226,8 @@ export class DocumentStore {
     if (entry === undefined || entry.saving) return;
     const known = entry.read.revision;
     let revision = announced;
-    if (revision === undefined) {
+    // An announcement can be of a save before the last one: what is on the disk is asked before anything is said of it.
+    if (revision !== entry.read.revision) {
       try {
         revision = (await this.port.request("files.read2", { path, maxBytes: 1 })).revision;
       } catch {
@@ -225,14 +242,14 @@ export class DocumentStore {
       now.conflict = { revision };
       this.rebuild(path, now);
       this.emit();
-    } else await this.load(path);
+    } else await this.load(path, true);
   }
 
   private isDirty = (entry: Entry): boolean =>
     entry.text !== undefined && entry.text !== entry.base;
 
-  /** Reads the file and replaces the buffer with it. */
-  private async load(path: string): Promise<void> {
+  /** Reads the file and replaces the buffer with it; with `keep`, not what the person typed while it was being read. */
+  private async load(path: string, keep = false): Promise<void> {
     this.pending.add(path);
     try {
       const ask = (as: { as?: "text" }) =>
@@ -241,6 +258,12 @@ export class DocumentStore {
       const asText = wantsText(read, this.chosen.get(path) ?? read.viewer);
       if (asText) read = { ...(await ask({ as: "text" })), viewer: "text" } as DocumentRead;
       const text = textOf(read);
+      const now = this.entries.get(path);
+      if (keep && now !== undefined && this.isDirty(now)) {
+        now.conflict = { revision: read.revision };
+        this.rebuild(path, now);
+        return;
+      }
       const next: Entry = {
         read,
         base: text,

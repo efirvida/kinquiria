@@ -1,86 +1,72 @@
-import { Icon } from "../../ui/Icon";
+import { useLingui } from "@lingui/react/macro";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { Icon, type IconName } from "../../ui/Icon";
 import type { CiteOption } from "./citations";
-import type { KqList } from "./hooks";
+
+/** The height of a line of the editor, and a little air. */
+const LINE = 25;
 
 /**
- * The list the editor opens after `\cite{`, drawn as files-manuscript.html #complete draws it: a note, one row per
- * reference of the project's libraries (cite id and author), a rule and the title of the row selected.
+ * The list the editor opens after `\\cite{` and after the macros of the project, drawn as files-manuscript.html #complete draws
+ * it: one row per reference, its key and who wrote it, or the value or the title of what the project keeps.
  */
 export function CitePopup({
+  list,
+  icon,
   options,
   selected,
   top,
-  kq,
   onPick,
 }: {
+  /** The macro whose argument is being typed; "cite" for a citation. */
+  list: string;
+  icon: IconName;
   options: readonly CiteOption[];
   selected: number;
   top: number;
-  /** The list of a `kq` macro's argument (files-manuscript-references.html #complete, #complete-value) rather than of `\cite{`. */
-  kq?: KqList | undefined;
   onPick(index: number): void;
 }) {
-  if (kq !== undefined)
-    return (
-      <div className="cite-pop menu" style={{ top }}>
-        <div className="menu-note">{kq.label}</div>
-        <div role="listbox" aria-label={kq.label}>
-          {options.map((option, index) => (
-            <button
-              className="menu-item"
-              type="button"
-              role="option"
-              key={option.key}
-              aria-selected={index === selected}
-              {...(option.disabled === true ? { "aria-disabled": true } : {})}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => onPick(index)}
-            >
-              <Icon name={kq.icon} />
-              <span className="cite-id">{option.key}</span>
-              <span className="hint">{option.hint}</span>
-            </button>
-          ))}
-        </div>
-        {options[selected] !== undefined && (
-          <>
-            <hr className="menu-sep" />
-            <div className="menu-note">{options[selected]?.title}</div>
-          </>
-        )}
-      </div>
-    );
+  const { t } = useLingui();
+  const node = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the row that is selected is brought into view.
+  useEffect(() => {
+    node.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
+  // Under the line of the caret; over it when there is no room under it.
+  useLayoutEffect(() => {
+    const pop = node.current;
+    const room = pop?.parentElement?.clientHeight ?? 0;
+    if (!pop) return;
+    const over = top - LINE - pop.offsetHeight;
+    pop.style.top = `${top + pop.offsetHeight > room && over >= 0 ? over : top}px`;
+  });
+  const name =
+    {
+      kqfigure: t`Figures you kept`,
+      kqtable: t`Tables you kept`,
+      kqcaption: t`Figures and tables you kept`,
+      kqvalue: t`Values of your accepted claims`,
+      kqcite: t`Passages you noted`,
+    }[list] ?? t`Citations from the library`;
   return (
-    <div
-      className="cite-pop menu"
-      role="listbox"
-      aria-label="Citations from the library"
-      style={{ top }}
-    >
-      <div className="menu-note">From the project library</div>
+    <div className="cite-pop menu" role="listbox" aria-label={name} ref={node}>
       {options.map((option, index) => (
         <button
           className="menu-item"
           type="button"
           role="option"
-          // A key is unique across the project's libraries (M1 of Phase M).
           key={option.key}
           aria-selected={index === selected}
+          {...(option.disabled ? { "aria-disabled": true, title: option.hint } : {})}
           // The editor keeps the focus: a click chooses without taking the caret away.
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onPick(index)}
         >
-          <Icon name="quote" />
+          <Icon name={option.disabled ? "alert" : icon} />
           <span className="cite-id">{option.key}</span>
           <span className="hint">{option.hint}</span>
         </button>
       ))}
-      {options[selected] !== undefined && (
-        <>
-          <hr className="menu-sep" />
-          <div className="menu-note">{options[selected]?.title}</div>
-        </>
-      )}
     </div>
   );
 }

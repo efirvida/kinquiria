@@ -185,10 +185,11 @@ export function createNotesService(options: {
       const notes = await index();
       const used = await backlinksOf(notes);
       return {
-        notes: notes.map(({ path, name, origin }) => ({
+        notes: notes.map(({ path, name, origin, tags }) => ({
           path,
           name,
           origin,
+          tags: [...tags],
           uses: used.get(path)?.length ?? 0,
         })),
       };

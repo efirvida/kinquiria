@@ -5,7 +5,7 @@ import { delimiter, join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 import { binOf } from "./manuscript-build-fake.ts";
-import { openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
+import { buildState, openPaper, seedManuscript } from "./manuscript-parity.ts";
 
 /**
  * M0 of Phase M: the Settings page "Editor and LaTeX" (settings-latex.html) tells what LaTeX this computer has, from the server's
@@ -211,27 +211,27 @@ test("the window getting the focus looks again while there is nothing to use", {
   await expect(section(page).getByRole("heading", { level: 3, name: /found$/ })).toBeVisible();
 });
 
-test("the Build panel's Set up LaTeX link opens this page, and the page's Look again brings the Build button back", { tag: "@real" }, async ({ page, app }, info) => {
+test("Set up LaTeX in the header of a manuscript opens this page, and Look again brings Build now back", { tag: "@real" }, async ({ page, app }, info) => {
   test.skip(realTools !== undefined, realTools);
-  await seedManuscriptParity(app);
+  await seedManuscript(app);
   await page.addInitScript((value) => localStorage.setItem("gs-theme", value), info.project.name);
   await openApp(page, app, "#/files");
-  await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), info.project.name);
-  await openManuscriptParity(page, "build");
-  const dock = page.getByRole("complementary", { name: "Dock" });
-  await expect(dock.getByRole("alert").getByText("No LaTeX environment is set up")).toBeVisible();
-  await expect(dock.getByRole("button", { name: "Build PDF" })).toHaveCount(0);
-  await dock.getByRole("link", { name: "Set up LaTeX" }).click();
+  await openPaper(page, { built: false });
+  await expect(buildState(page)).toHaveText("No LaTeX");
+  await buildState(page).click();
+  await expect(page.getByRole("menuitem", { name: "Build now" })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Set up LaTeX…" }).click();
   await expect(page).toHaveURL(/#\/settings\/latex$/);
   await expect(page.getByRole("heading", { level: 3, name: "No LaTeX environment found" })).toBeVisible();
 
-  // LaTeX is installed, the page looks again, and the Build panel is back with its button.
+  // LaTeX is installed, the page looks again, and the manuscript can be built.
   symlinkSync(onMachine("pdflatex") as string, join(binOf(app), "pdflatex"));
   await page.getByRole("button", { name: "Look again" }).click();
   await expect(page.getByRole("heading", { level: 3, name: /found$/ })).toBeVisible();
   await page.goBack();
-  await page.getByRole("complementary", { name: "Dock" }).getByRole("tab", { name: "Build" }).click();
-  await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("button", { name: "Build PDF" })).toBeVisible();
+  await expect(buildState(page)).toHaveText("Not built yet");
+  await buildState(page).click();
+  await expect(page.getByRole("menuitem", { name: "Build now" })).toBeVisible();
 });
 
 test("the side panel's Editor and LaTeX row is a link to this page, current while it is open", async ({ page, app }, info) => {

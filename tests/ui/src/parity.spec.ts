@@ -1,14 +1,12 @@
 import { STARTUP_PARITY_STATES } from "./startup-parity.ts";
-import { execFileSync } from "node:child_process";
-import { appendFileSync, copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { openApp, test, watch } from "./library-app.ts";
-import { seedInferredParity, seedKeywordMapParity, seedKeywordParity, seedPanelCounts, seedQueuePair, seedReviewQueueParity, seedTaxonomyParity, seedThemeProposalsParity } from "./keyword-parity.ts";
+import { seedPanelCounts } from "./keyword-parity.ts";
 import { seedLiteratureParity } from "./literature-parity.ts";
 import { type MapNotesState, openMapNotesParity, seedMapParity } from "./map-parity.ts";
-import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { ASK_EDIT, ASK_EDIT_SCRIPT, ASK_RUN, ASK_RUN_SCRIPT, driveEnvironments, driveNotebook, driveScript, ENVIRONMENT_STATES, NOTEBOOK_STATES, notebookAgent, SCRIPT_STATES, seedAnalysis } from "./analysis-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { FILES_SCREENS, seedFilesProject, stubDesktopSession } from "./files-parity.ts";
@@ -17,10 +15,10 @@ import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
-import { driveReferencesState, type FilesManuscriptState, type GrammarParityState, openManuscriptParity, REFERENCES_STATES, type ReferencesState, seedManuscriptParity, seedReferencesParity, seedUnresolvedParity } from "./manuscript-parity.ts";
-import { type BuildParityState, driveBuildState, release } from "./manuscript-build-fake.ts";
-import { fakeLatexmk } from "./manuscript-build-fake.ts";
+import { MANUSCRIPT_SCREENS, seedManuscript } from "./manuscript-parity.ts";
+import { fakeLatexmk, release } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
+import { openVocabularyPage, seedVocabulary, VOCABULARY_SCREENS, vocabularyState } from "./vocabulary-parity.ts";
 import { LIBRARY_SCREENS, libraryState, openLibraryPage, seedReference, startWithSources } from "./library-parity.ts";
 import { DISCOVER_STATES, type DiscoverState, driveDiscoverParity, seedDiscover, startDiscoverParityApp } from "./discover-parity.ts";
 import { startServer } from "./server.ts";
@@ -53,7 +51,7 @@ function allMockupSymbols(): Record<string, string> {
 const screens = [
   // The five Library pages of the simplified mockups (ADR-0075), each at rest and in the states the application reaches.
   ...LIBRARY_SCREENS,
-  { screen: "keywords", mockup: "keywords.html", route: "#/library/keywords" },
+  ...VOCABULARY_SCREENS,
   // Files (files.html, files-text.html, files-media.html and what files-shell.js draws on each of them): files-parity.ts has the states and how a person reaches them.
   ...FILES_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
   { screen: "agent", mockup: "agent.html", route: "#/agent" },
@@ -69,19 +67,8 @@ const screens = [
   { screen: "discover busy", mockup: "discover.html", route: "#/discover/build", mockupHash: "#busy" },
   { screen: "discover criteria", mockup: "discover.html", route: "#/discover", mockupHash: "#criteria" },
   { screen: "discover details", mockup: "discover.html", route: "#/discover", mockupHash: "#details" },
-  // The manuscript as a viewer inside Files (files-manuscript.html, ADR-0060 U2): the dock on Proposals, the \cite{ list open, and the other dock tabs.
-  // The Manuscript route is retired (U8): its page, manuscript.html, stays a mockup until the owner retires it, and is no longer compared.
-  { screen: "files manuscript", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#proposals" },
-  { screen: "files manuscript complete", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#complete" },
-  { screen: "files manuscript comments", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#comments" },
-  { screen: "files manuscript build", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#build" },
-  // The build states (files-manuscript-build.html): a build that failed, was stopped at its limit, had no toolchain, is running, and worked.
-  ...(["failed", "timeout", "unavailable", "building", "built", "built-unresolved", "built-notes"] as const).map((state) => ({ screen: `files manuscript build ${state}`, mockup: "files-manuscript-build.html", route: "#/files", mockupHash: `#${state}` })),
-  // Using references in the editor (files-manuscript-references.html, an agent draft): the Insert submenu of the context menu, its three pickers, an inserted figure, the completion, the line added to the preamble and the line missing.
-  ...REFERENCES_STATES.map((state) => ({ screen: `files manuscript references ${state}`, mockup: "files-manuscript-references.html", route: "#/files", mockupHash: `#${state}` })),
-  { screen: "files manuscript agent", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#agent" },
-  // The grammar item of the status bar in the states files-manuscript.html does not draw (files-manuscript-grammar.html, an agent draft; "found" is files-manuscript.html's own).
-  ...(["clean", "checking", "not-installed", "stopped"] as const).map((state) => ({ screen: `files manuscript grammar ${state}`, mockup: "files-manuscript-grammar.html", route: "#/files", mockupHash: `#${state}` })),
+  // The manuscript inside Files (files-manuscript.html): manuscript-parity.ts has the states and how a person reaches them.
+  ...MANUSCRIPT_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
   { screen: "map", mockup: "map.html", route: "#/map" },
   // The note pane after a person presses Editing, and the dialog of "+" (map-notes.html, an agent draft for the owner's review, L7).
   { screen: "map notes editing", mockup: "map-notes.html", route: "#/map", mockupHash: "#editing" },
@@ -102,26 +89,10 @@ const screens = [
   { screen: "environments", mockup: "environments.html", route: "#/environments" },
   ...ENVIRONMENT_STATES.map((state) => ({ screen: `environments ${state}`, mockup: "environments.html", route: "#/environments", mockupHash: `#${state}` })),
   ...SETTINGS_STATES,
-  { screen: "keyword-review", mockup: "keyword-review.html", route: "#/library/review-queue" },
-  { screen: "taxonomy", mockup: "taxonomy.html", route: "#/library/taxonomy" },
-  { screen: "vocabulary-map", mockup: "vocabulary-map.html", route: "#/library/vocabulary-map" },
-  // The Keywords screen while the project still holds its own vocabulary (ADR-0038 decision 6).
-  { screen: "vocabulary migration", mockup: "vocabulary-migration.html", route: "#/library/keywords" },
   { screen: "reader", mockup: "reader.html", route: "#/reader?path=papers%2Fokonkwo-2019.pdf" },
   ...["ledger", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
 ];
 const output = join(root, "tests/ui/test-results");
-/** files.html draws "5 changed" (3 modified, 2 new) and the legend with them: a git project with that many changes. */
-async function seedFilesChanges(dir: string, notes = ["batch-notes.txt", "spectrum-notes.txt", "results-notes.txt"]): Promise<void> {
-  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: dir, stdio: "ignore", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } });
-  for (const name of notes) writeFileSync(join(dir, name), "first\n");
-  git("init", "-q");
-  git("add", "-A");
-  git("commit", "-q", "-m", "first");
-  for (const name of notes) appendFileSync(join(dir, name), "second\n");
-  for (const name of ["sn-curve.txt", "fractograph-notes.txt"]) writeFileSync(join(dir, name), "new\n");
-}
-
 interface Result { screen: string; theme: string; status: string; missing: number; extra: number; unavailable: number; honestUnavailable: HonestUnavailable[]; differences: Difference[]; error?: string }
 
 function report(): void {
@@ -147,7 +118,7 @@ const extraApps: { close(): Promise<void>; release?(): void }[] = [];
 test.afterEach(async () => { for (const app of extraApps.splice(0)) { app.release?.(); await app.close(); } });
 
 /** The Library pages whose mockups draw the side panel's "Documents to review" row with its waiting chip (14). */
-const INBOX_PANEL = ["discover", "keyword-review", "keywords", "taxonomy", "vocabulary-map", "vocabulary migration", "reader"];
+const INBOX_PANEL = ["discover", "reader"];
 
 /** The fourteen documents imports-inbox.html draws, in its order, recorded the way the server records an import. */
 async function seedInboxParity(app: { fixture: { projectDir: string } }): Promise<void> {
@@ -212,6 +183,9 @@ for (const pair of screens) {
     // The discover states of a search in progress need providers that answer when the test says: their own app, with the discover.html project's data.
     const discoverState = pair.screen in DISCOVER_STATES ? (pair.screen as DiscoverState) : undefined;
     const library = libraryState(pair.screen);
+    const vocabulary = vocabularyState(pair.screen);
+    // The pages of the Library draw the same side panel, and their states share the allowances of the page.
+    const ofLibrary = library ?? vocabulary;
     const sources = library?.sources;
     const app = sources !== undefined ? await startWithSources(sources) : discoverState === undefined ? shared : await startDiscoverParityApp();
     if (sources !== undefined) extraApps.push({ close: () => app.close(), release: () => {} });
@@ -222,53 +196,21 @@ for (const pair of screens) {
       await seedInboxParity(app);
     }
     // The vocabulary fixture imports hundreds of sources through the server before the page opens: about 2 minutes on a loaded machine, as long as the default timeout.
-    if (pair.screen === "vocabulary-map") test.setTimeout(300_000);
-    if (pair.screen === "keywords") {
-      await seedKeywordParity(app);
-    }
-    if (pair.screen === "vocabulary-map") {
-      await seedKeywordMapParity(app, { select: true, fixture: true });
-      await seedReviewQueueParity(app);
-    }
-    if (pair.screen === "keyword-review") {
-      await seedReviewQueueParity(app);
-      await seedInferredParity(app);
-      // keyword-review.html draws the Taxonomy count in the side panel: a taxonomy exists.
-      await seedTaxonomyParity(app);
-    }
+    if (vocabulary?.page === "vocabulary map") test.setTimeout(300_000);
+    if (vocabulary !== undefined) await seedVocabulary(app, vocabulary);
     if (pair.screen === "map" || pair.screen.startsWith("map notes ")) await seedMapParity(app);
     if (pair.screen === "agent grounded") await seedGrounded(app);
-    if (pair.screen === "vocabulary migration") {
-      await seedLegacyVocabulary(app);
-      // vocabulary-migration.html draws the Review queue chip in the side panel: a proposal waits.
-      await seedQueuePair(app);
-    }
     if (/^(notebook|script|environments)/.test(pair.screen)) await seedAnalysis(app, pair.screen);
     if (pair.screen === "ledger") await seedLedger(app.fixture.thesisRoot);
-    if (pair.screen === "taxonomy") {
-      await seedTaxonomyParity(app);
-      // taxonomy.html draws the Review queue chip in the side panel: a proposal waits.
-      await seedQueuePair(app);
-      // ...and, under the toolbar, "N proposals waiting in the review queue": theme proposals wait (fixture.themeProposals).
-      await seedThemeProposalsParity(app);
-    }
     const filesScreen = FILES_SCREENS.find(({ screen }) => screen === pair.screen);
     if (filesScreen !== undefined) await seedFilesProject(app, filesScreen.large);
     // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
-    if (library !== undefined || INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
+    if (ofLibrary !== undefined || INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen.startsWith("Settings")) await seedSettingsParity(app, pair.screen);
-    const grammarState = pair.screen.startsWith("files manuscript grammar ") ? (pair.screen.split(" ")[3] as GrammarParityState) : undefined;
-    const filesManuscript: FilesManuscriptState | undefined = pair.screen.startsWith("files manuscript") ? (pair.screen.startsWith("files manuscript references") || grammarState !== undefined ? "proposals" : ((pair.screen.split(" ")[2] ?? "proposals") as FilesManuscriptState)) : undefined;
-    const referencesState = pair.screen.startsWith("files manuscript references ") ? (pair.screen.split(" ")[3] as ReferencesState) : undefined;
-    if (filesManuscript !== undefined) {
-      await seedManuscriptParity(app, grammarState);
-      // Every state but #unavailable has a LaTeX tool on the server's PATH (a stand-in latexmk); with none the Build panel says so on its own.
-      if (pair.screen !== "files manuscript build unavailable") await fakeLatexmk(app, "built");
-      // files-manuscript.html draws "5 changed" (3 modified, 2 new) in the status bar and the legend: a git project with that many changes.
-      await seedFilesChanges(app.fixture.projectDir);
-      if (pair.screen === "files manuscript build built-unresolved") await seedUnresolvedParity(app);
-      // The references the pickers list live in artifacts/, notes/ and a library's ledger: only these screens have them.
-      if (referencesState !== undefined) await seedReferencesParity(app);
+    const manuscriptScreen = MANUSCRIPT_SCREENS.find(({ screen }) => screen === pair.screen);
+    if (manuscriptScreen !== undefined) {
+      await seedManuscript(app, manuscriptScreen.seed);
+      if (!manuscriptScreen.noTool) await fakeLatexmk(app, "built");
     }
     // reader.html reads a PDF: the project holds one (a two-page fixture).
     if (pair.screen === "reader") {
@@ -309,45 +251,23 @@ for (const pair of screens) {
       // PARITY_HEIGHT makes both pages tall, so a long page is photographed whole.
       if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: 1440, height: Number(process.env.PARITY_HEIGHT) });
       if (pair.screen === "notebook grounded") await startGroundedFromTheDock(page);
-      if (filesScreen !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
+      if (filesScreen !== undefined || manuscriptScreen !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       await filesScreen?.prepare?.(page, app);
       // files.html opens its dock on Review, which holds the suggestions of the agent and is not built: the two pages are compared on Details.
       if (filesScreen?.mockup === "files.html") await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
       // The mark and the project of the title bar are links in the desktop application.
-      if (library !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
+      if (ofLibrary !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       await openApp(page, app, readerRoute ?? pair.route);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
-      if (pair.screen === "keywords") {
-        const table = page.getByRole("table", { name: "Keywords in All libraries in the path", exact: true });
-        await expect(table.locator("tbody tr").first().locator("td").first()).toContainText("FEM");
-        await expect(page.getByRole("heading", { level: 2, name: "FEM", exact: true })).toBeVisible();
-        await expect(page.getByRole("navigation", { name: "Vocabulary", exact: true }).getByRole("link", { name: /Keywords/ }).locator(".badge-count")).toBeVisible();
-      } else if (pair.screen === "vocabulary-map") {
-        const nodes = page.getByRole("figure", { name: /^Vocabulary map:/ }).locator(".gc-node");
-        await expect(nodes.first()).toBeVisible();
-        // The mockup shows "cohesive zone model" selected: a person clicks it.
-        await nodes.filter({ hasText: "cohesive zone model" }).locator("circle").click();
-        await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2, name: "cohesive zone model" })).toBeVisible();
-      } else if (pair.screen === "vocabulary migration") {
-        await expect(page.getByRole("heading", { name: "This project has its own vocabulary from before" })).toBeVisible();
-      } else if (pair.screen === "keyword-review") {
-        await expect(page.getByRole("article").first()).toBeVisible();
-      } else if (pair.screen === "taxonomy") {
-        const themes = page.getByRole("table", { name: "Themes and their sources", exact: true });
-        await expect(themes.locator("tbody tr").nth(1)).toBeVisible();
-        // The mockup's dock describes Variable-amplitude loading: a person selects it.
-        await themes.getByRole("row", { name: /^Variable-amplitude loading/ }).click();
-        await expect(page.getByRole("list", { name: "Articles in this theme" }).getByRole("listitem")).toHaveCount(5);
+      if (vocabulary !== undefined) {
+        await openVocabularyPage(page, app, vocabulary);
       } else if (library !== undefined) {
         await openLibraryPage(page, library.page);
         await library.state?.drive(page, app);
       } else if (filesScreen !== undefined) {
         await filesScreen.open(page, app);
-      } else if (filesManuscript !== undefined) {
-        await openManuscriptParity(page, filesManuscript, grammarState ?? "found");
-        const buildState = pair.screen.startsWith("files manuscript build ") ? (pair.screen.split(" ")[3] as BuildParityState) : undefined;
-        if (buildState !== undefined) await driveBuildState(page, app, buildState);
-        if (referencesState !== undefined) await driveReferencesState(page, app, referencesState);
+      } else if (manuscriptScreen !== undefined) {
+        await manuscriptScreen.open(page, app);
       } else if (pair.screen === "reader") {
         await expect(page.locator('.rd-slot[data-page="1"] .rd-text')).toContainText("Fatigue tests");
         // The mockup is on page 2 with one highlight selected: a person goes to page 2, marks a passage and opens its row.
@@ -435,20 +355,17 @@ for (const pair of screens) {
       const actual = await inventory(page, infoResult.projectName, { ...allMockupSymbols(), ...mock.symbols });
       const differences = compare(mock.items, actual.items, result.honestUnavailable);
       result.unavailable = result.honestUnavailable.length;
-      // The build states of files-manuscript-build.html share the page's host chrome (tabs, comment gutters, the splitters) with files-manuscript.html#build:
-      // they take that screen's allowances, none of their own. Each state shows a subset of them, so unused ones are not stale there.
       // The states of Settings take the allowances of their page at rest, and their own beside them.
-      // The references states of files-manuscript-references.html have the dock on Proposals, as files-manuscript.html does: they take that screen's allowances.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("files manuscript references ") || pair.screen.startsWith("files manuscript grammar ") ? "files manuscript" : pair.screen.startsWith("files manuscript build ") ? "files manuscript build" : pair.screen.startsWith("Settings") ? pair.screen.split(" ").slice(0, 2).join(" ") : pair.screen.startsWith("map notes ") ? "map" : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : (library?.page ?? pair.screen);
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("Settings") ? pair.screen.split(" ").slice(0, 2).join(" ") : pair.screen.startsWith("map notes ") ? "map" : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : (ofLibrary?.page ?? pair.screen);
       // The states of the Analysis pages take the allowances of the page at rest, and their own beside them.
-      const entries = library?.state !== undefined || /^(notebook|script|environments|Settings \w+) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
+      const entries = ofLibrary?.state !== undefined || /^(notebook|script|environments|Settings \w+) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;
       result.extra = checked.remaining.filter((d) => d.kind === "extra").length;
       result.status = result.missing + result.extra ? "drift" : "match";
       await info.attach("parity-inventory", { body: JSON.stringify({ mock: mock.items, app: actual.items, differences, honestUnavailable: result.honestUnavailable, stale: checked.stale }, null, 2), contentType: "application/json" });
-      expect.soft(allowanceScreen === pair.screen ? checked.stale : allowlist.filter((entry) => library !== undefined && entry.screen === pair.screen && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)), "stale parity allowances").toEqual([]);
+      expect.soft(allowanceScreen === pair.screen ? checked.stale : allowlist.filter((entry) => ofLibrary !== undefined && entry.screen === pair.screen && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)), "stale parity allowances").toEqual([]);
       expect.soft(blocked, "mockup remote requests").toEqual([]);
       expect.soft(seen.forbidden, "app remote requests").toEqual([]);
       expect(checked.remaining.map((d) => `${d.kind}: ${d.item}`), `Structural drift: ${pair.screen} (${info.project.name})`).toEqual([]);
@@ -456,8 +373,8 @@ for (const pair of screens) {
       if (result.status === "error") result.error = error instanceof Error ? error.message : String(error);
       throw error;
     } finally {
-      // The running build of files-manuscript-build.html#building is held by a stand-in until it is let go.
-      if (pair.screen === "files manuscript build building") await release(app);
+      // The running build of files-manuscript.html#building is held by a stand-in until it is let go.
+      if (pair.screen === "files manuscript building") await release(app);
       mkdirSync(info.outputDir, { recursive: true });
       writeFileSync(info.outputPath("parity-result.json"), JSON.stringify(result));
       await context.close();

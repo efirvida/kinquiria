@@ -13,6 +13,8 @@
      Files.states({ name: fn })     states of a page by #address; the first one is the default. */
 (() => {
   const ICONS = {
+    'text-quote': '<path d="M17 6H3M21 12H8M21 18H8M3 12v6"/>',
+    'hash': '<path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/>',
     'monitor': '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',
     'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
     'moon': '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',

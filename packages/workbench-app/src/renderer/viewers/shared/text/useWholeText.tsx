@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { BinaryFacts } from "../../../ui/Facts";
 import { Icon } from "../../../ui/Icon";
-import type { DocumentHandle, HostApi } from "../../types";
+import type { DocumentHandle, TextHost } from "../../types";
 import { useLegacyRead } from "../legacyRead";
 
 /** The most of a text the server reads, and so the most that is shown of one that only opens for reading. */
@@ -14,7 +14,7 @@ const MOST = 16 * 1024 * 1024;
  */
 export function useWholeText(
   document: DocumentHandle,
-  host: HostApi,
+  host: TextHost,
 ): { text: string | undefined; instead: ReactNode; cut: ReactNode } {
   const { t } = useLingui();
   const needsRead = document.text === undefined;

@@ -129,6 +129,7 @@ const readCalls: Calls = [
   ["manuscript.references", { type: "value" }],
   ["manuscript.references", { type: "passage" }],
   ["manuscript.definitions", { path: "manuscript/main.tex" }],
+  ["manuscript.structure", { path: "manuscript/main.tex" }],
   ["manuscript.toolchain", {}],
   ["map.list", {}],
   ["map.read", { path: "maps/fatigue.canvas" }],
@@ -239,6 +240,11 @@ test("every method's real response and every emitted event pass the protocol val
           normalForm: "contract inferred",
           decision: "reject",
         });
+        await exercise("keywords.infer.reopen", { normalForm: "contract inferred" });
+        await exercise("keywords.infer.decide", {
+          normalForm: "contract inferred",
+          decision: "reject",
+        });
         await exercise("vocabulary.concepts.list", {});
         const bound = (await exercise("vocabulary.concept.bind", {
           preferredLabel: "Contract concept",
@@ -291,6 +297,7 @@ test("every method's real response and every emitted event pass the protocol val
           proposalId: third.proposalId,
           preferredLabel: "T concept",
         });
+        await exercise("vocabulary.proposal.reopen", { proposalId: third.proposalId });
         await exercise("vocabulary.migration.plan", {});
         await exercise("vocabulary.migration.run", {});
         await exercise("vocabulary.migration.cleanup", {});
@@ -322,6 +329,8 @@ test("every method's real response and every emitted event pass the protocol val
           () => NOW,
         );
         await exercise("taxonomy.themes.reject", { id: "TP-0001" });
+        await exercise("taxonomy.themes.reopen", { id: "TP-0001" });
+        await exercise("taxonomy.themes.reject", { id: "TP-0001" });
         await exercise("taxonomy.themes.list", {});
         await exercise("taxonomy.assign.run", {});
         const savedTheme = (await exercise("taxonomy.theme.save", {
@@ -348,6 +357,7 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("taxonomy.theme.move", { themeId: savedTheme.themeId, direction: "down" });
         await exercise("taxonomy.theme.delete.preview", { themeId: "contract-second" });
         await exercise("taxonomy.theme.delete", { themeId: "contract-second" });
+        await exercise("taxonomy.undo", { changes: 1 });
         await exercise("taxonomy.assign.confirm", {
           sourceRef: "thesis#S-0001",
           themeId: savedTheme.themeId,
@@ -764,6 +774,10 @@ test("every method's real response and every emitted event pass the protocol val
           proposals: { status: string }[];
         };
         assert.deepEqual(listed.proposals.map((p) => p.status).sort(), ["accepted", "rejected"]);
+        await exercise("manuscript.undoDecision", {
+          proposalId: fixture.freshProposalId,
+          confirmed: true,
+        });
         // A person's edit of a map, and a new one: each announces the file.
         const map = (await exercise("map.read", { path: "maps/fatigue.canvas" })) as {
           canvas: object;

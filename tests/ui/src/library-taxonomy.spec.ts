@@ -1,196 +1,243 @@
-import { importBibliography } from "./bibliography-seed.ts";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { openApp, test, type LibraryApp } from "./library-app.ts";
+import { importBibliography } from "./bibliography-seed.ts";
+import { type LibraryApp, openApp, test } from "./library-app.ts";
 
-const regions = (page: Page) => ({
-  side: page.getByRole("complementary", { name: "Library side panel", exact: true }),
-  main: page.getByRole("main", { name: "Taxonomy", exact: true }),
-  dock: page.getByRole("complementary", { name: "Dock", exact: true }),
-  status: page.getByRole("contentinfo", { name: "Status bar", exact: true }),
-});
-// A parent's row also names its twisty ("Fold <theme>"), so a theme row is found by its text, not by the start of its name.
-const row = (page: Page, name: string | RegExp) => regions(page).main.getByRole("table", { name: "Themes and their sources" }).locator("tr[data-theme-label]").filter({ hasText: name });
+// Taxonomy (taxonomy.html) and the page of a theme (taxonomy-theme.html): the themes of one library as a tree, what a
+// theme includes and excludes, and the references that wait for a person or that a person confirmed.
+const main = (page: Page) => page.getByRole("main", { name: "Taxonomy", exact: true });
+const dock = (page: Page) => page.getByRole("complementary", { name: "Dock", exact: true });
+const table = (page: Page) => page.getByRole("table", { name: "Themes and their references", exact: true });
+const row = (page: Page, name: string) => table(page).locator(`tr[data-theme-label="${name}"]`);
+const confirmed = (page: Page, name: string) => row(page, name).locator("td").nth(1);
+const due = (page: Page, name: string) => row(page, name).locator("td").nth(2);
+const dialog = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
+const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
+const theme = async (page: Page, item: string) => {
+  await dock(page).getByRole("button", { name: "More about this theme" }).click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+};
+const more = async (page: Page, item: string) => {
+  await main(page).getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+};
+const filter = async (page: Page, item: string) => {
+  await main(page).getByRole("button", { name: /^Filters/ }).click();
+  await page.getByRole("menuitemcheckbox", { name: item }).click();
+  await page.keyboard.press("Escape");
+};
+const order = (page: Page) => table(page).locator("tr[data-theme-label]").evaluateAll((rows) => rows.map((element) => (element as HTMLElement).dataset.themeLabel));
+const save = (app: LibraryApp, value: object) => app.call("taxonomy.theme.save", { theme: value });
 
-async function seedSources(app: LibraryApp): Promise<void> {
-  const keywords = ["variable amplitude", "variable amplitude, ageing", "variable amplitude, constant amplitude", "ageing"];
-  const bibtex = keywords.map((words, index) =>
-    `@article{flow-${index + 1},\n  title={Taxonomy flow source ${index + 1}},\n  author={Researcher, Example},\n  year={2024},\n  doi={10.5555/taxonomy-flow.${index + 1}},\n  keywords={${words}}\n}`).join("\n\n");
-  await writeFile(join(app.fixture.projectDir, "taxonomy-flow.bib"), bibtex);
-  await importBibliography(app, "taxonomy-flow.bib", "thesis");
-}
-
-const save = (app: LibraryApp, theme: object, note?: string) => app.call("taxonomy.theme.save", { theme, ...(note === undefined ? {} : { note }) });
-
-test("Taxonomy: themes, proposed assignments, a person's confirmation, and a definition change that marks nothing (ADR-0040)", async ({ page, app }) => {
-  await seedSources(app);
-  await save(app, { label: "Loading and spectra", definition: "How the load history is described." });
-  await save(app, { label: "Variable amplitude", parentId: "loading-and-spectra", definition: "Amplitude changes during the test.", includes: ["variable amplitude"], excludes: ["constant amplitude"] });
-
-  await openApp(page, app, "#/library/taxonomy");
-  const { side, main, dock, status } = regions(page);
-  await expect(main.getByRole("tab", { name: /^Taxonomy · / })).toHaveAttribute("aria-selected", "true");
-  await expect(main.getByLabel("Taxonomy version")).toHaveCount(0);
-  await expect(main.getByRole("table", { name: "Themes and their sources" }).locator("tr[data-theme-label]")).toHaveCount(2);
-  await expect(main.locator("tr.is-reserved")).toHaveText([/none/, /other/, /unclear/]);
-  await expect(side.getByRole("navigation", { name: "Vocabulary", exact: true }).getByRole("link", { name: /Taxonomy/ }).locator(".badge-count")).toHaveAttribute("title", "2 themes");
-  await expect(status.getByRole("button", { name: "Taxonomy · 2 themes" })).toBeVisible();
-
-  // The view proposes on opening (the mockup draws no Run control): two sources match, one is excluded, one is unrelated.
-  const variable = row(page, /^Variable amplitude/);
-  await expect(variable.locator(".n-proposed")).toHaveText("2");
-  await expect(variable.locator(".n-confirmed")).toHaveText("0");
-  await expect(main.getByText("Mode: all.", { exact: false })).toBeVisible();
-
-  // Only a person confirms: nothing on the screen did.
-  const { assignments } = await app.call("taxonomy.theme.assignments", { themeId: "loading-and-spectra.variable-amplitude" }) as { assignments: { sourceRef: string; state: string }[] };
-  expect(assignments.map((a) => a.state)).toEqual(["proposed", "proposed"]);
-  await app.call("taxonomy.assign.confirm", { sourceRef: assignments[0]!.sourceRef, themeId: "loading-and-spectra.variable-amplitude" });
-  await expect(variable.locator(".n-confirmed")).toHaveText("1");
-  await expect(variable.locator(".n-proposed")).toHaveText("1");
-  await expect(main.getByText(/1 confirmed in at least one theme/)).toBeVisible();
-
-  // A new theme is just a theme: nothing already confirmed is marked, no banner asks for anything.
-  await save(app, { label: "Environment and ageing", definition: "Ageing of the adhesive.", includes: ["ageing"] }, "Adds ageing");
-  await expect(main.getByRole("table", { name: "Themes and their sources" }).locator("tr[data-theme-label]")).toHaveCount(3);
-  await expect(main.getByRole("complementary", { name: "Reassessment" })).toHaveCount(0);
-  await expect(variable.locator(".n-confirmed")).toHaveText("1");
-  await expect(status.getByRole("button", { name: "Taxonomy · 3 themes" })).toBeVisible();
-
-  // Changing a definition leaves its assignments as they are.
-  await save(app, { id: "loading-and-spectra.variable-amplitude", label: "Variable amplitude", parentId: "loading-and-spectra", definition: "Amplitude or mean changes.", includes: ["variable amplitude"], excludes: ["constant amplitude"] });
-  await page.reload();
-  await expect(variable.locator(".n-confirmed")).toHaveText("1");
-  await expect(variable.locator(".n-proposed")).toHaveText("1");
-
-  // The dock lists the theme's history, newest first.
-  await variable.click();
-  await expect(dock.getByRole("region", { name: "Articles in this theme" })).toContainText("1 confirmed · 1 proposed");
-  await expect(dock.getByRole("region", { name: /^History/ })).toContainText("Definition changed");
-
-  // Confirmed only keeps the model's proposals out; the table says so.
-  await main.getByRole("button", { name: "Confirmed only" }).click();
-  await expect(main.getByRole("table", { name: "Themes and their sources" })).toHaveAttribute("data-mode", "confirmed");
-  await expect(main.getByText("Mode: confirmed only.", { exact: false })).toBeVisible();
-
-  // Every denominator is given, and the theme controls are live.
-  await expect(main.getByText(/sources · 1 confirmed in at least one theme/)).toBeVisible();
-  await expect(main.getByText(/so theme rows add up to more than the sources/)).toBeVisible();
-  await expect(main.getByRole("button", { name: "New theme" })).not.toHaveAttribute("aria-disabled", "true");
-  await expect(dock.getByRole("button", { name: "Edit", exact: true })).not.toHaveAttribute("aria-disabled", "true");
-
-  // Reserved routes cannot be removed or defined by a person.
-  await expect(app.call("taxonomy.theme.save", { theme: { id: "other", label: "Other", definition: "x" } })).rejects.toThrow();
-
-  // Reload keeps all of it: the file is the state.
-  await page.reload();
-  await expect(variable.locator(".n-confirmed")).toHaveText("1");
-});
-
-test("Taxonomy: confirm and override sources of a theme, edit it, create a theme, validation, reload", async ({ page, app }) => {
-  await seedSources(app);
+/** Seven references carry "variable amplitude" (one also "constant amplitude", which its theme excludes), two "ageing". */
+async function seed(app: LibraryApp): Promise<void> {
+  const keywords = [...Array(4).fill("variable amplitude"), "variable amplitude, ageing", "variable amplitude, ageing", "variable amplitude, constant amplitude"];
+  await writeFile(
+    join(app.fixture.projectDir, "taxonomy.bib"),
+    keywords
+      .map((words, index) => `@article{tx-${index + 1},\n  title={Taxonomy journey source ${index + 1}},\n  author={Researcher, Example},\n  year={2024},\n  doi={10.5555/taxonomy-journey.${index + 1}},\n  keywords={${words}}\n}`)
+      .join("\n\n"),
+  );
+  await importBibliography(app, "taxonomy.bib", "thesis");
   await save(app, { label: "Loading and spectra", definition: "How the load history is described." });
   await save(app, { label: "Variable amplitude", parentId: "loading-and-spectra", definition: "Amplitude changes during the test.", includes: ["variable amplitude"], excludes: ["constant amplitude"] });
   await save(app, { label: "Environment and ageing", definition: "Ageing of the adhesive.", includes: ["ageing"] });
-
+  await save(app, { label: "Joints", definition: "Bonded joints." });
+}
+const open = async (page: Page, app: LibraryApp) => {
   await openApp(page, app, "#/library/taxonomy");
-  const { main, dock } = regions(page);
-  const list = dock.getByRole("list", { name: "Articles in this theme" });
-  const table = (name: string | RegExp) => row(page, name);
-  await table(/^Variable amplitude/).click();
-  await expect(dock.getByRole("heading", { level: 2, name: "Variable amplitude" })).toBeVisible();
-  await expect(list.getByRole("listitem")).toHaveCount(2);
-  await expect(list.getByText("Proposed", { exact: true })).toHaveCount(2);
-  await expect(list.getByText("Researcher 2024 · proposed by rule").first()).toBeVisible();
+  await expect(due(page, "Variable amplitude")).toHaveText("6");
+};
 
-  // Confirm: the row becomes Confirmed and loses its Confirm button; the counts follow.
-  const first = list.getByRole("listitem").first();
-  const title = await first.locator(".as-title").textContent();
-  await first.getByRole("button", { name: "Confirm" }).click();
-  const confirmed = list.getByRole("listitem").filter({ hasText: title ?? "" });
-  await expect(confirmed.getByText("Confirmed", { exact: true })).toBeVisible();
-  await expect(confirmed.getByRole("button", { name: "Confirm" })).toHaveCount(0);
-  await expect(dock.getByRole("region", { name: "Articles in this theme" })).toContainText("1 confirmed · 1 proposed");
-  await expect(table(/^Variable amplitude/).locator(".n-confirmed")).toHaveText("1");
+test("Taxonomy: one tree with its counts, folded and walked with the keys, its keywords shown when asked for", async ({ page, app }) => {
+  await seed(app);
+  await open(page, app);
+  await expect(table(page).getByRole("columnheader")).toHaveText(["Theme", "References", "To confirm", "Project"]);
+  await row(page, "Loading and spectra").getByRole("button", { name: "Fold Loading and spectra" }).click();
+  await expect(row(page, "Variable amplitude")).toHaveCount(0);
+  await row(page, "Loading and spectra").getByRole("button", { name: "Unfold Loading and spectra" }).click();
+  await row(page, "Loading and spectra").click();
+  await page.keyboard.press("ArrowDown");
+  await expect(row(page, "Variable amplitude")).toBeFocused();
+  await expect(dock(page).getByRole("heading", { level: 2, name: "Variable amplitude" })).toBeVisible();
 
-  // Move to…: Move to theme opens inline; the source leaves this theme for the chosen one.
-  const other = list.getByRole("listitem").filter({ has: page.getByText("Proposed", { exact: true }) });
-  const moved = await other.locator(".as-title").textContent();
-  await expect(other.getByRole("combobox", { name: "Move to theme" })).toBeHidden();
-  await other.getByRole("button", { name: "Move to…" }).click();
-  await expect(other.getByRole("button", { name: "Move to…" })).toHaveAttribute("aria-expanded", "true");
-  const choices = other.getByRole("combobox", { name: "Move to theme" });
-  await expect(choices.locator("option")).toHaveText(["Loading and spectra", "Environment and ageing", "none", "other", "unclear"]);
-  await choices.selectOption({ label: "Environment and ageing" });
-  await other.getByRole("button", { name: "Move", exact: true }).click();
-  await expect(list.getByRole("listitem")).toHaveCount(1);
-  await expect(table(/^Variable amplitude/).locator(".n-proposed")).toHaveText("0");
-  await expect(table(/^Environment and ageing/).locator(".n-confirmed")).toHaveText("1");
-  await table(/^Environment and ageing/).click();
-  await expect(dock.getByRole("list", { name: "Articles in this theme" }).getByText(moved ?? "")).toBeVisible();
-  await table(/^Variable amplitude/).click();
+  // What is in no theme has its place at the end, folded.
+  await expect(table(page).locator(".tx-rest-row")).toHaveCount(0);
+  await more(page, "Unfold all");
+  await expect(table(page).locator(".tx-rest-row .cell-title")).toHaveText(["None of the themes", "Another subject", "Unclear", "Not sorted yet", "Not looked at"]);
+  await more(page, "Fold all");
+  await expect(table(page).locator(".tx-rest-row")).toHaveCount(0);
+  await more(page, "Unfold all");
 
-  // A reserved route is a place to move to as well.
-  await list.getByRole("button", { name: "Move to…" }).click();
-  await list.getByRole("combobox", { name: "Move to theme" }).selectOption("unclear");
-  await list.getByRole("button", { name: "Move", exact: true }).click();
-  // Move to… is a move: the confirmed source leaves this theme and is confirmed under the route only.
-  await expect(list.getByRole("listitem")).toHaveCount(0);
-  await expect(table(/^Variable amplitude/).locator(".n-confirmed")).toHaveText("0");
-  await expect(main.getByRole("table", { name: "Themes and their sources" }).locator("tr.is-reserved", { hasText: "unclear" }).locator(".n-confirmed")).toHaveText("1");
+  await filter(page, "Show keywords");
+  const keyword = table(page).locator("tr.th-kw-row", { hasText: "ageing" });
+  await expect(keyword.locator("td").nth(1)).toHaveText("2");
+  await keyword.click();
+  await expect(dock(page).getByRole("heading", { level: 2, name: "ageing" })).toBeVisible();
+  // The way back to its theme.
+  await page.locator("#kd-back-button").click();
+  await expect(dock(page).getByRole("heading", { level: 2, name: "Environment and ageing" })).toBeVisible();
 
-  // Edit opens the three-column dialog: validation first, then Save and the view shows it.
-  await dock.getByRole("button", { name: "Edit", exact: true }).click();
-  const editor = page.getByRole("dialog", { name: "Edit Variable amplitude" });
-  await expect(editor.getByLabel("Parent theme")).toHaveValue("loading-and-spectra");
-  await expect(editor.getByRole("group", { name: "Picked: Includes" })).toContainText("variable amplitude");
-  await editor.getByLabel("Theme name").fill("  ");
-  await editor.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(editor.getByRole("alert")).toHaveText("A theme needs a name.");
-  await editor.getByLabel("Theme name").fill("environment AND ageing");
-  await editor.getByLabel("Parent theme").selectOption("");
-  await editor.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(editor.getByRole("alert")).toContainText("already a theme named “Environment and ageing”");
-  await editor.getByLabel("Theme name").fill("Variable amplitude loading");
-  await editor.getByRole("group", { name: "Includes", exact: true }).getByLabel("ageing").check();
-  await editor.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(dock.getByRole("heading", { level: 2, name: "Variable amplitude loading" })).toBeVisible();
-  // Its sources were all moved away above, so the dock explains why it is empty and hides Includes, as taxonomy.html does
-  // for an empty theme (`th-empty`); Edit shows that the saved theme includes both keywords.
-  await expect(dock.getByRole("region", { name: "No sources yet", exact: true })).toBeVisible();
-  await dock.getByRole("button", { name: "Edit", exact: true }).click();
-  const saved = page.getByRole("dialog", { name: "Edit Variable amplitude loading" });
-  const picked = saved.getByRole("group", { name: "Picked: Includes" });
-  await expect(picked).toContainText("variable amplitude");
-  await expect(picked).toContainText("ageing");
-  await expect(picked.getByRole("button")).toHaveCount(2);
-  await saved.getByRole("button", { name: "Cancel" }).click();
-  await expect(main.getByRole("complementary", { name: "Reassessment" })).toHaveCount(0);
+  await filter(page, "Count confirmed only");
+  await expect(due(page, "Variable amplitude")).toHaveText("");
+  await main(page).getByRole("searchbox", { name: "Filter themes" }).fill("ageing");
+  await expect.poll(() => order(page)).toEqual(["Environment and ageing"]);
+});
 
-  // Cancel throws the draft away.
-  await dock.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("dialog", { name: "Edit Variable amplitude loading" }).getByLabel("Theme name").fill("Discarded");
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(dock.getByRole("heading", { level: 2, name: "Variable amplitude loading" })).toBeVisible();
-
-  // New theme: empty fields, a parent from the real themes (not a reserved route).
-  await main.getByRole("button", { name: "New theme" }).click();
-  const creating = page.getByRole("dialog", { name: "New theme" });
-  await expect(creating.getByLabel("Theme name")).toHaveValue("");
-  await expect(creating.getByLabel("Parent theme").locator("option")).toHaveText(["None (top level)", "Loading and spectra", "Variable amplitude loading", "Environment and ageing"]);
+test("Taxonomy: a theme is written with its keywords picked, checked, edited, moved and deleted, and Undo brings it back", async ({ page, app }) => {
+  await seed(app);
+  await open(page, app);
+  await main(page).getByRole("button", { name: "New theme" }).click();
+  const creating = dialog(page, "New theme");
+  await expect(creating.getByLabel("Theme name")).toBeFocused();
   await creating.getByRole("button", { name: "Save", exact: true }).click();
   await expect(creating.getByRole("alert")).toHaveText("A theme needs a name.");
-  await creating.getByLabel("Theme name").fill("Joints");
-  await creating.getByLabel("Parent theme").selectOption({ label: "Loading and spectra" });
-  await creating.getByLabel("Definition").fill("Bonded joints.");
+  await creating.getByLabel("Theme name").fill("environment AND ageing");
+  await creating.getByLabel("Definition").fill("Temperature in the bond line.");
   await creating.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(dock.getByRole("heading", { level: 2, name: "Joints" })).toBeVisible();
-  await expect(table(/^Joints/)).toHaveAttribute("data-level", "1");
+  await expect(creating.getByRole("alert")).toContainText("already a theme named “Environment and ageing”");
+  await creating.getByLabel("Theme name").fill("Thermal effects");
+  await creating.getByLabel("Parent theme").selectOption({ label: "Environment and ageing" });
+  // A keyword picked on one side is taken on the other.
+  const includes = creating.getByRole("group", { name: "Includes", exact: true });
+  const excludes = creating.getByRole("group", { name: "Excludes", exact: true });
+  await includes.getByRole("checkbox", { name: /^ageing/ }).check();
+  await expect(excludes.getByRole("checkbox", { name: /^ageing/ })).toBeDisabled();
+  await excludes.getByRole("checkbox", { name: /^constant amplitude/ }).check();
+  await creating.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(creating).toHaveCount(0);
+  await expect(row(page, "Thermal effects")).toHaveAttribute("data-level", "1");
+  await expect(row(page, "Thermal effects")).toHaveAttribute("aria-selected", "true");
 
-  // Reload keeps all of it.
+  await dock(page).getByRole("button", { name: "Edit…", exact: true }).click();
+  const editing = page.getByRole("dialog");
+  await editing.getByLabel("Theme name").fill("Discarded");
+  await editing.getByRole("button", { name: "Cancel", exact: true }).click();
+  await dock(page).getByRole("button", { name: "Edit…", exact: true }).click();
+  await expect(editing.getByLabel("Theme name")).toHaveValue("Thermal effects");
+  await editing.getByLabel("Theme name").fill("Temperature");
+  await editing.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(row(page, "Temperature")).toHaveCount(1);
+
+  await row(page, "Joints").click();
+  await theme(page, "Move up");
+  await expect.poll(() => order(page)).toEqual(["Loading and spectra", "Variable amplitude", "Joints", "Environment and ageing", "Temperature"]);
+  await undo(page).click();
+  await expect.poll(() => order(page)).toEqual(["Loading and spectra", "Variable amplitude", "Environment and ageing", "Temperature", "Joints"]);
+
+  // Deleting a theme says what it does first; the themes below it go to the top level.
+  await row(page, "Loading and spectra").click();
+  await theme(page, "Delete theme…");
+  const deleting = dialog(page, "Delete Loading and spectra?");
+  await expect(deleting.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await expect(deleting.getByRole("listitem")).toHaveText(["1 theme below it moves to the top level"]);
+  await deleting.getByRole("button", { name: "Delete theme", exact: true }).click();
+  await expect(row(page, "Loading and spectra")).toHaveCount(0);
+  await expect(row(page, "Variable amplitude")).toHaveAttribute("data-level", "0");
+  await undo(page).click();
+  await expect(row(page, "Variable amplitude")).toHaveAttribute("data-level", "1");
+});
+
+test("Taxonomy: a reference is confirmed, moved and added by hand, and the history says who and when", async ({ page, app }) => {
+  await seed(app);
+  await open(page, app);
+  await row(page, "Variable amplitude").click();
+  const waiting = dock(page).locator("#as-proposed > li");
+  await dock(page).locator("summary", { hasText: "To confirm" }).click();
+  await expect(waiting).toHaveCount(3);
+  await dock(page).getByRole("button", { name: "Show all 6" }).click();
+  await expect(waiting).toHaveCount(6);
+  // A title opens the reference.
+  await waiting.first().getByRole("button", { name: /^Taxonomy journey source/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+
+  await waiting.first().getByRole("button", { name: /^Confirm / }).click();
+  await expect(confirmed(page, "Variable amplitude")).toHaveText("1");
+  await expect(due(page, "Variable amplitude")).toHaveText("5");
+
+  // Every Move… can be pressed: it lay under the actions of the next row.
+  for (const at of [0, 1, 4]) {
+    await waiting.nth(at).getByRole("button", { name: /^Move… / }).click();
+    await dialog(page, "Move to another theme").getByRole("button", { name: "Cancel" }).click();
+  }
+  await waiting.first().getByRole("button", { name: /^Move… / }).click();
+  const moving = dialog(page, "Move to another theme");
+  await expect(moving.getByLabel("Theme", { exact: true }).locator("option")).toHaveText(["Loading and spectra", "Environment and ageing", "Joints", "None of the themes", "Another subject", "Unclear"]);
+  await moving.getByLabel("Theme", { exact: true }).selectOption({ label: "Joints" });
+  await moving.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(confirmed(page, "Joints")).toHaveText("1");
+  await expect(due(page, "Variable amplitude")).toHaveText("4");
+  await undo(page).click();
+  await expect(confirmed(page, "Joints")).toHaveText("0");
+  await expect(due(page, "Variable amplitude")).toHaveText("5");
+
+  await theme(page, "Add references…");
+  const adding = dialog(page, "Add references");
+  await adding.getByRole("searchbox", { name: "Filter references" }).fill("journey source 7");
+  await adding.getByRole("checkbox", { name: /Taxonomy journey source 7/ }).check();
+  await adding.getByRole("button", { name: "Add 1", exact: true }).click();
+  await expect(adding).toHaveCount(0);
+  await expect(confirmed(page, "Variable amplitude")).toHaveText("2");
+  await theme(page, "Add references…");
+  await adding.getByRole("searchbox", { name: "Filter references" }).fill("journey source 7");
+  await expect(adding.getByRole("checkbox", { name: /Taxonomy journey source 7/ })).toBeDisabled();
+  await adding.getByRole("button", { name: "Cancel" }).click();
+
+  // The history of the theme, and that of all of them.
+  await theme(page, "History…");
+  const history = page.getByRole("dialog", { name: /^History/ });
+  await expect(history).toContainText("Taxonomy journey source 7");
+  await expect(history).toContainText(/\d{4}-\d{2}-\d{2}|\d+ \w+ \d{4}/);
+  await history.getByRole("button", { name: "Close" }).first().click();
+  await more(page, "History…");
+  await expect(history).toContainText("Environment and ageing");
+  await history.getByRole("button", { name: "Close" }).first().click();
+
   await page.reload();
-  await expect(table(/^Joints/)).toBeVisible();
-  await expect(table(/^Environment and ageing/)).toBeVisible();
+  await expect(confirmed(page, "Variable amplitude")).toHaveText("2");
+});
+
+test("Taxonomy: the page of a theme lists its references and its coverage; a theme and its keywords join the project", async ({ page, app }) => {
+  await seed(app);
+  await open(page, app);
+  await row(page, "Joints").hover();
+  await row(page, "Joints").getByRole("button", { name: "Add Joints to the project" }).click();
+  await expect(row(page, "Joints").getByText("In project", { exact: true })).toBeAttached();
+  await filter(page, "In this project");
+  await expect.poll(() => order(page)).toEqual(["Joints"]);
+  await filter(page, "In this project");
+
+  await row(page, "Variable amplitude").dblclick();
+  await expect(page).toHaveURL(/#\/library\/theme\/thesis\/loading-and-spectra\.variable-amplitude$/);
+  const place = page.getByRole("main");
+  await expect(place.getByRole("heading", { level: 1, name: "Variable amplitude" })).toBeVisible();
+  await place.getByRole("button", { name: /^Confirm Taxonomy journey source/ }).first().click();
+  await expect(place.getByRole("button", { name: /^Confirm Taxonomy journey source/ })).toHaveCount(5);
+  await place.getByRole("tab", { name: /^Coverage/ }).click();
+  await expect(place).toContainText("About this library, not about the field.");
+  await place.getByRole("link", { name: /Taxonomy/ }).first().click();
+  await expect(confirmed(page, "Variable amplitude")).toHaveText("1");
+});
+
+test("Taxonomy: a library that cannot be written shows its themes and says why nothing changes; no model, no suggestions", async ({ page, app }) => {
+  await seed(app);
+  await open(page, app);
+  await more(page, "Suggest themes…");
+  await dialog(page, "Suggest themes").getByRole("button", { name: "Start" }).click();
+  await expect(dialog(page, "Suggest themes").getByRole("alert")).toContainText("Settings › Models");
+  await dialog(page, "Suggest themes").getByRole("button", { name: "Cancel" }).click();
+  await page.locator("#kt-scope-button").click();
+  await page.getByRole("menuitemradio", { name: /Read-only/ }).click();
+  await expect(page.locator("#tx-locked")).toContainText("You can choose its themes for this project, but not change them.");
+  await expect(main(page).getByRole("button", { name: "New theme" })).toBeDisabled();
+});
+
+test("Taxonomy: a theme takes its keywords to the search builder of Discover", async ({ page, app }) => {
+  await seed(app);
+  await open(page, app);
+  await row(page, "Variable amplitude").click();
+  await theme(page, "Search literature with it…");
+  await expect(page).toHaveURL(/#\/discover/);
+  await expect(page.getByRole("main")).toContainText("Variable amplitude");
 });

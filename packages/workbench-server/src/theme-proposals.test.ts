@@ -176,6 +176,15 @@ test("reject is logged with actor and time, and the same proposal is not propose
       await askWith(h, seen, 1);
       assert.match(second, /exists already/);
       assert.equal((await h.call("taxonomy.themes.list", {})).proposals.length, 1);
+      // Undo: it waits again, with nobody's decision on it.
+      await h.call("taxonomy.themes.reopen", { id: first.id });
+      const [waiting] = (await h.call("taxonomy.themes.list", { state: "pending" })).proposals;
+      assert.equal(waiting?.id, first.id);
+      assert.equal(waiting?.decidedBy, undefined);
+      assert.equal(
+        errorOf(await h.raw("taxonomy.themes.reopen", { id: first.id })).code,
+        "not_found",
+      );
     },
     {
       agent: fakeAgent(seen, async (text, root, workspace) => {
@@ -224,6 +233,7 @@ test("saving a theme from a proposal marks it accepted in the same call; a faile
       assert.equal(saved.created, true);
       const [accepted] = (await h.call("taxonomy.themes.list", {})).proposals;
       assert.equal(accepted?.state, "accepted");
+      assert.equal(accepted?.themeId, saved.themeId);
       assert.match(accepted?.decidedBy ?? "", /^human:/);
       assert.equal(readTaxonomy(h.fixture.thesisRoot).themes.filter((t) => !t.reserved).length, 1);
       assert.equal(h.events.filter((e) => e.event === "taxonomy.changed").length, before + 1);
@@ -275,6 +285,35 @@ test("ask is bounded and honest; a read-only library refuses ask, reject and sav
       });
       assert.equal(errorOf(save).code, "read_only_library");
       assert.deepEqual(seen.pins, []);
+    },
+    { agent: fakeAgent(seen, async () => undefined) },
+  );
+});
+
+test("asked about the references without a theme, it reads only those, and says so when there are none", async () => {
+  const seen = { pins: [] as unknown[], prompts: [] as string[] };
+  await withHarness(
+    async (h) => {
+      await seed(h);
+      const { rows } = await h.call("library.sources", { libraryId: "thesis", limit: 500 });
+      const refs = rows.map((row) => row.qualifiedRef);
+      const { themeId } = await h.call("taxonomy.theme.save", {
+        theme: { label: "Joints", definition: "Bonded joints.", includes: [], excludes: [] },
+      });
+      const first = rows.find((row) => row.title === "Debonding of scarf joints")?.qualifiedRef;
+      assert.ok(first);
+      await h.call("taxonomy.assign.add", { themeId, ref: first });
+      const ask = await h.call("taxonomy.themes.ask", { withoutTheme: true });
+      assert.equal(ask.sampleCount, refs.length - 1);
+      for (let i = 0; i < 200 && seen.prompts.length === 0; i++)
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      assert.doesNotMatch(seen.prompts[0] ?? "", /Debonding of scarf joints/);
+      assert.match(seen.prompts[0] ?? "", /Rainflow counting/);
+      for (const ref of refs)
+        if (ref !== first) await h.call("taxonomy.assign.add", { themeId, ref });
+      const none = errorOf(await h.raw("taxonomy.themes.ask", { withoutTheme: true }));
+      assert.equal(none.code, "not_found");
+      assert.match(none.message, /has a theme/);
     },
     { agent: fakeAgent(seen, async () => undefined) },
   );

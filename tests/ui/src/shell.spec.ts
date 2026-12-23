@@ -27,7 +27,7 @@ const test = base.extend<{}, { origin: string }>({
 const open = async (page: import("@playwright/test").Page, origin: string, context: import("@playwright/test").BrowserContext, query = "") => {
   await guardNetwork(context, origin, []);
   await page.goto(`${origin}/index.html${query}#token=${token}`);
-  await expect(page.getByRole("status")).toContainText("Connected");
+  await expect(page.getByRole("banner").getByRole("link", { name: /shell-fixture/ })).toBeVisible({ timeout: 20_000 });
 };
 
 test("in the browser, switching project is there and says it needs the desktop application", async ({ page, context, origin }) => {

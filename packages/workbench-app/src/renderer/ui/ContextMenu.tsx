@@ -12,6 +12,8 @@ import { Icon, type IconName } from "./Icon";
 export interface MenuItem {
   readonly label: string;
   readonly hint?: string;
+  /** A word of the row after its label, before the hint ("Read-only"). */
+  readonly meta?: string;
   /** Absent: the row is drawn and cannot act yet, and `reason` says why. */
   readonly run?: () => void;
   readonly reason?: string;
@@ -58,9 +60,11 @@ const rowsIn = (menu: Element | null | undefined): HTMLElement[] =>
       );
 
 const choice = (row: MenuItem) =>
-  row.checked === undefined
-    ? { role: "menuitem" }
-    : { role: "menuitemcheckbox", "aria-checked": row.checked };
+  row.checked !== undefined
+    ? { role: "menuitemcheckbox", "aria-checked": row.checked }
+    : row.mark === "radio"
+      ? { role: "menuitemradio", "aria-checked": row.on === true }
+      : { role: "menuitem" };
 
 function RowIcon({ row }: { row: MenuItem }) {
   if (row.checked !== undefined)
@@ -264,11 +268,17 @@ export function ContextMenu({
                 {...choice(row)}
                 tabIndex={-1}
                 data-row={row.label}
-                aria-disabled={(row.run === undefined && row.children === undefined) || undefined}
+                aria-disabled={
+                  row.blocked !== undefined ||
+                  (row.run === undefined && row.children === undefined) ||
+                  undefined
+                }
                 title={
-                  row.run === undefined && row.children === undefined
-                    ? `${row.label.replace(/…$/, "")}: not yet available${row.reason === undefined ? "" : ` — ${row.reason}`}`
-                    : undefined
+                  row.blocked !== undefined
+                    ? row.blocked
+                    : row.run === undefined && row.children === undefined
+                      ? `${row.label.replace(/…$/, "")}: not yet available${row.reason === undefined ? "" : ` — ${row.reason}`}`
+                      : undefined
                 }
                 aria-haspopup={
                   row.children !== undefined || row.popup === true ? "menu" : undefined
@@ -280,9 +290,10 @@ export function ContextMenu({
                     setOpen(row.label);
                     return;
                   }
-                  if (row.run === undefined) return;
-                  row.run();
+                  if (row.run === undefined || row.blocked !== undefined) return;
+                  // The menu gives the focus back first: a dialog the row opens returns it to the button.
                   if (row.checked === undefined) onClose(true);
+                  row.run();
                 }}
                 onPointerEnter={() => {
                   if (row.children !== undefined) setOpen(row.label);
@@ -291,6 +302,12 @@ export function ContextMenu({
               >
                 <RowIcon row={row} />
                 {row.label}
+                {row.meta !== undefined && <span className="meta">{row.meta}</span>}
+                {row.mark === "radio" && row.icon === undefined && (
+                  <span className="check">
+                    <Icon name="check" />
+                  </span>
+                )}
                 {row.code !== undefined && (
                   <>
                     {" "}

@@ -1,32 +1,20 @@
-import { normalizeKeyword } from "@kinquiria/library/keywords";
-import { useEffect, useMemo, useState } from "react";
-import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useState } from "react";
+import { messageOf, useBridge } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { unavailableBecause } from "../../ui/Unavailable";
 import {
   bulkLabel,
-  cellTitle,
-  dockStateText,
-  dockToggle,
   inProject,
-  mergeStates,
-  NOT_IN_PROJECT,
   type ProjectChange,
   type ProjectItem,
-  type ProjectState,
   placeRoute,
   placesText,
   planChange,
 } from "./project-selection";
 
-const NO_REFS =
-  "The library that holds this item could not be read, so it cannot be added to the project yet.";
-const ONLY_CITED =
-  "They are in the project because they are cited. Remove the citations to take them out.";
-
 /** Writes the project's selection (`keywords.selection.add` / `.remove`); the server answers with `keywords.changed`. */
-function useProjectChange() {
+export function useProjectChange() {
   const bridge = useBridge();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -59,296 +47,174 @@ function Failure({ error }: { error: string | undefined }) {
   );
 }
 
+/** The library that holds the row could not be read, so there is nothing to select in it. */
+const useNoRefs = () => {
+  const { t } = useLingui();
+  return t`The library that holds it could not be read.`;
+};
+
 /**
- * The one control that adds a keyword, preferred term or theme to the project's selection or takes it out
- * (docs/design/mockups/project-cell.js, keyword-dock.js, library.html): one family, five looks of the same toggle.
- * The row's `inProject` (what the server says the project selected and cites) is the `state` of the item; the
- * component writes through `keywords.selection.*` itself, so a view only re-reads its rows on `keywords.changed`.
- *
- * - `cell`: the Project column of a table row (In project / Cited / + Add on hover);
- * - `dock`: the Project fact of the dock; `cites`: the "Cited in" list under the facts;
- * - `bulk`: "Add N to project" for a multi-selection;
- * - `chips`: the keywords of one work, chosen for the project (reference panel, Discover).
+ * The Project column of every table whose rows can belong to the project (project-cell.js, ADR-0038): at rest it says the
+ * state in words; the hovered or focused row offers the one action. What is cited stays while it is cited.
  */
-export type ProjectToggleProps =
-  | { variant: "cell" | "dock" | "cites"; item: ProjectItem }
-  | { variant: "bulk"; items: readonly ProjectItem[] }
-  | {
-      variant: "chips";
-      labels: readonly string[];
-      libraryId?: string | undefined;
-      discover?: boolean;
-    };
-
-export function ProjectToggle(props: ProjectToggleProps) {
-  switch (props.variant) {
-    case "cell":
-      return <ProjectCell item={props.item} />;
-    case "dock":
-      return <ProjectFact item={props.item} />;
-    case "cites":
-      return <ProjectCites item={props.item} />;
-    case "bulk":
-      return <ProjectBulk items={props.items} />;
-    case "chips":
-      return (
-        <ProjectChips
-          labels={props.labels}
-          libraryId={props.libraryId}
-          discover={props.discover === true}
-        />
-      );
-  }
-}
-
-function ProjectCell({ item }: { item: ProjectItem }) {
+export function ProjectCell({ item }: { item: ProjectItem }) {
+  const { t } = useLingui();
+  const noRefs = useNoRefs();
   const { run, busy, error } = useProjectChange();
-  const { name, state } = item;
+  const { name, state, refs } = item;
   const where = placesText(state.cited);
   if (state.selected)
     return (
-      <>
+      <span className="pc-box">
+        <span className="pc is-on" title={where === "" ? undefined : t`Also cited in ${where}`}>
+          <Icon name={where === "" ? "pin" : "link"} />
+          <Trans>In project</Trans>
+        </span>
         <button
-          className="pc is-on"
+          className="pc is-act"
           type="button"
-          aria-pressed="true"
-          aria-label={`${name} is in the project. Remove it`}
-          title={error ?? cellTitle(state)}
+          aria-label={t`Remove ${name} from the project`}
+          title={error}
           disabled={busy}
           onClick={(event) => {
             event.stopPropagation();
-            void run({ action: "remove", refs: item.refs });
+            void run({ action: "remove", refs });
           }}
         >
-          <Icon name={state.cited.length > 0 ? "link" : "pin"} />
-          In project
+          <Icon name="x" />
+          <Trans>Remove</Trans>
         </button>
         <Failure error={error} />
-      </>
+      </span>
     );
-  if (state.cited.length > 0)
+  if (where !== "")
     return (
       <span
         className="pc is-cited"
-        role="img"
-        aria-label={`${name} is in the project because it is cited in ${where}`}
-        title={cellTitle(state)}
+        title={t`In this project because it is cited in ${where}. Remove the citations to take it out.`}
       >
         <Icon name="link" />
-        Cited
+        <Trans>Cited</Trans>
       </span>
     );
-  const unreachable = item.refs.length === 0;
   return (
     <>
       <button
-        className="pc is-add"
+        className="pc is-act"
         type="button"
-        aria-pressed="false"
-        aria-label={`Add ${name} to the project`}
-        title={unreachable ? unavailableBecause(NO_REFS) : (error ?? cellTitle(state))}
-        {...(unreachable ? { "aria-disabled": true } : { disabled: busy })}
+        aria-label={t`Add ${name} to the project`}
+        title={refs.length === 0 ? noRefs : error}
+        disabled={busy || refs.length === 0}
         onClick={(event) => {
           event.stopPropagation();
-          if (!unreachable) void run({ action: "add", refs: item.refs });
+          void run({ action: "add", refs });
         }}
       >
         <Icon name="plus" />
-        Add
+        <Trans>Add</Trans>
       </button>
       <Failure error={error} />
     </>
   );
 }
 
-function ProjectFact({ item }: { item: ProjectItem }) {
+/** Details: whether it is in the project, and why. */
+export function ProjectLine({ item }: { item: ProjectItem }) {
+  const { state } = item;
+  return (
+    <p className="kt-line" id="kd-project-state">
+      {state.selected ? (
+        <>
+          <Icon name="pin" />
+          <Trans>In this project, chosen by you</Trans>
+        </>
+      ) : inProject(state) ? (
+        <>
+          <Icon name="link" />
+          <Trans>In this project because it is cited</Trans>
+        </>
+      ) : (
+        <Trans>Not in this project</Trans>
+      )}
+    </p>
+  );
+}
+
+/** Details: the button that adds it or takes it out. What is only cited has none: the citations hold it. */
+export function ProjectButton({ item }: { item: ProjectItem }) {
+  const noRefs = useNoRefs();
   const { run, busy, error } = useProjectChange();
-  const { name, state } = item;
-  const toggle = dockToggle(state);
-  const unreachable = item.refs.length === 0 && toggle.action === "add";
+  const { state, refs } = item;
+  if (!state.selected && inProject(state)) return null;
   return (
     <>
-      <span id="kd-project-state">{dockStateText(state)}</span>
       <button
-        className="btn btn-ghost btn-sm"
+        className={state.selected ? "btn" : "btn btn-primary"}
         type="button"
         id="kd-project-toggle"
-        title={unreachable ? unavailableBecause(NO_REFS) : (error ?? toggle.title)}
-        aria-label={`${toggle.label} ${name} ${toggle.action === "remove" ? "from" : "to"} this project`}
-        {...(unreachable ? { "aria-disabled": true } : { disabled: busy })}
-        onClick={() => {
-          if (!unreachable) void run({ action: toggle.action, refs: item.refs });
-        }}
+        title={refs.length === 0 ? noRefs : error}
+        disabled={busy || refs.length === 0}
+        onClick={() => void run({ action: state.selected ? "remove" : "add", refs })}
       >
-        <Icon name="pin" />
-        <span>{toggle.label}</span>
+        <Icon name={state.selected ? "x" : "pin"} />
+        {state.selected ? <Trans>Remove from project</Trans> : <Trans>Add to project</Trans>}
       </button>
       <Failure error={error} />
     </>
   );
 }
 
-/** Where the project cites the item: each place links to the view that holds it. */
-function ProjectCites({ item }: { item: ProjectItem }) {
+/** Details, *Used in*: where the project cites it; each place links to the view that holds it. */
+export function ProjectUses({ item }: { item: ProjectItem }) {
   const { cited } = item.state;
+  if (cited.length === 0)
+    return (
+      <p className="ref-line">
+        <Trans>Nothing in this project cites it.</Trans>
+      </p>
+    );
   return (
-    <ul
-      className="kt-cites"
-      id="kd-project-cites"
-      aria-label="Cited in"
-      hidden={cited.length === 0}
-    >
-      {cited.map((place) => (
-        <li key={`${place.kind}\n${place.path}\n${place.label}`}>
-          <span className="meta">{place.kind}</span>{" "}
-          <a className="wikilink-text" href={HREF[placeRoute(place)]}>
-            {place.label}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="kt-list" id="kd-project-cites">
+        {cited.map((place) => (
+          <li key={`${place.kind}\n${place.path}\n${place.label}`}>
+            <a className="wikilink-text" href={HREF[placeRoute(place)]}>
+              {place.label}
+            </a>
+            <span className="kt-count">{place.kind}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="ref-line">
+        <Trans>It stays in the project while it is cited.</Trans>
+      </p>
+    </>
   );
 }
 
-function ProjectBulk({ items }: { items: readonly ProjectItem[] }) {
+/** Several rows at once: "Add N to project", or "Remove from project" when all are in. */
+export function ProjectBulk({ items }: { items: readonly ProjectItem[] }) {
+  const { t } = useLingui();
+  const noRefs = useNoRefs();
   const { run, busy, error } = useProjectChange();
   const plan = planChange(items);
-  const idle = plan === undefined;
-  const reason = items.every((item) => item.refs.length === 0) ? NO_REFS : ONLY_CITED;
+  const reason = items.every((item) => item.refs.length === 0)
+    ? noRefs
+    : t`They are in the project because they are cited. Remove the citations to take them out.`;
   return (
     <>
       <button
         className="btn"
         type="button"
         id="kd-multi-project"
-        title={idle ? unavailableBecause(reason) : error}
-        {...(idle ? { "aria-disabled": true } : { disabled: busy })}
+        title={plan === undefined ? reason : error}
+        disabled={busy || plan === undefined}
         onClick={() => void run(plan)}
       >
         <Icon name="pin" />
         <span>{bulkLabel(items)}</span>
       </button>
       <Failure error={error} />
-    </>
-  );
-}
-
-/**
- * The state of each keyword as `keywords.selection.list` gives it: selected ones and cited ones, by normal form. A work
- * that is not in a library yet (Discover) reads the whole path, so a keyword the project already holds shows as chosen.
- */
-function useKeywordStates(libraryId: string | undefined) {
-  const list = useRequest("keywords.selection.list", libraryId === undefined ? {} : { libraryId });
-  useEvent("keywords.changed", list.reload);
-  const states = useMemo(() => {
-    const found = new Map<string, ProjectState[]>();
-    const note = (id: string, state: ProjectState) =>
-      found.set(id, [...(found.get(id) ?? []), state]);
-    for (const item of list.data?.items ?? [])
-      if (item.kind === "keyword") note(item.id, item.inProject);
-    for (const item of list.data?.cited ?? [])
-      if (item.kind === "keyword") note(item.id, { selected: false, cited: item.cited });
-    return new Map([...found].map(([id, held]) => [id, mergeStates(held)]));
-  }, [list.data]);
-  return { states, error: list.error };
-}
-
-/** Shared choices only: organising or merging labels belongs to Vocabulary. */
-function ProjectChips({
-  labels,
-  libraryId,
-  discover,
-}: {
-  labels: readonly string[];
-  libraryId: string | undefined;
-  discover: boolean;
-}) {
-  const selection = useKeywordStates(libraryId);
-  const { run, busy, error: failed } = useProjectChange();
-  const [pressed, setPressed] = useState<string[]>([]);
-  const identity = JSON.stringify([labels, libraryId]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: identity represents the complete work and labels
-  useEffect(() => setPressed([]), [identity]);
-  const stateOf = (label: string) =>
-    selection.states.get(normalizeKeyword(label)) ?? NOT_IN_PROJECT;
-  const chosen = pressed.filter((label) => !inProject(stateOf(label)));
-  const enabled = libraryId !== undefined;
-  const note =
-    failed ??
-    selection.error ??
-    (labels.length === 0
-      ? "The providers gave no keywords for this work."
-      : !enabled
-        ? "Import the work to choose its keywords for the project."
-        : "Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.");
-  const add = async () => {
-    if (libraryId === undefined) return;
-    await run({
-      action: "add",
-      refs: chosen.map((label) => ({ libraryId, kind: "keyword", id: normalizeKeyword(label) })),
-    });
-    setPressed([]);
-  };
-  return (
-    <>
-      <ul
-        className="keywords kw-pick"
-        id="kw-list"
-        aria-label={discover ? "Keywords of this work" : "Keywords"}
-      >
-        {[...new Set(labels)].map((label) => {
-          const state = stateOf(label);
-          return (
-            <li key={label}>
-              {inProject(state) ? (
-                <span
-                  className="chip chip-selected"
-                  title={
-                    state.selected
-                      ? "In the project’s keywords"
-                      : `Cited in ${placesText(state.cited)}`
-                  }
-                >
-                  <Icon name="check" />
-                  {label}
-                </span>
-              ) : (
-                <button
-                  className="chip"
-                  type="button"
-                  aria-pressed={chosen.includes(label)}
-                  disabled={!enabled || busy || normalizeKeyword(label) === ""}
-                  title={enabled ? "Choose for the project’s keywords" : undefined}
-                  onClick={() =>
-                    setPressed((current) =>
-                      current.includes(label)
-                        ? current.filter((item) => item !== label)
-                        : [...current, label],
-                    )
-                  }
-                >
-                  <Icon name="plus" />
-                  {label}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <div className="kw-foot">
-        <button
-          className="btn btn-sm btn-primary"
-          type="button"
-          id="kw-add"
-          disabled={!enabled || chosen.length === 0 || busy}
-          onClick={() => void add()}
-        >
-          {chosen.length ? `Add ${chosen.length} to project keywords` : "Add to project keywords"}
-        </button>
-        <span className="meta" id="kw-note">
-          {note}
-        </span>
-      </div>
     </>
   );
 }

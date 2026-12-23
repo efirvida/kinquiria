@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Icon, type IconName } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
+import { Icon, type IconName } from "./Icon";
+import { Modal } from "./Modal";
 
 export interface AskAction {
   readonly label: string;
@@ -16,7 +16,7 @@ export interface AskAction {
 }
 
 /**
- * The question of Files (files-shell.js `ask`): one heading, one sentence, the answers, and one corner Close that answers
+ * The question of the application (files-shell.js `ask`): one heading, one sentence, the answers, and one corner Close that answers
  * nothing. Escape does not answer (identity.md, Modals). It is drawn at the end of the page, whichever view asks.
  */
 export function Ask({
@@ -29,7 +29,8 @@ export function Ask({
   children,
 }: {
   title: string;
-  note: ReactNode;
+  /** One sentence under the heading, when the heading does not say it all. */
+  note?: ReactNode;
   /** What was answered did not happen: the heading and the reason, in words. */
   error?: readonly [string, string] | undefined;
   /** It has something to choose in it: a dialog, not a warning. */
@@ -49,16 +50,18 @@ export function Ask({
       title=""
       alert={!wide}
       labelledBy={`${id}-title`}
-      describedBy={`${id}-note`}
+      {...(note === undefined ? {} : { describedBy: `${id}-note` })}
       className={wide ? "close-ask is-wide" : "close-ask"}
       onCancel={onCancel}
     >
       <h2 className="dialog-title" id={`${id}-title`}>
         {title}
       </h2>
-      <p className="dialog-note" id={`${id}-note`}>
-        {note}
-      </p>
+      {note !== undefined && (
+        <p className="dialog-note" id={`${id}-note`}>
+          {note}
+        </p>
+      )}
       {children}
       {error && (
         <div className="notice is-error" role="alert">

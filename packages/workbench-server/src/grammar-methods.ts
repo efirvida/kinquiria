@@ -1,5 +1,5 @@
 /** The grammar checker's protocol schemas (M8b). Browser-safe: no Node or harness import. */
-import { array, bool, int, nonEmpty, object, oneOf, str, variants } from "./schema.js";
+import { array, bool, int, lit, nonEmpty, object, oneOf, str, variants } from "./schema.js";
 
 const finding = object(
   {
@@ -18,7 +18,8 @@ export const GRAMMAR_METHODS = {
   // LTeX+ (about ten seconds) and only when it is installed. A newer check of the same `path` answers this one `superseded`.
   // Offsets are UTF-16 offsets into `text`. Nothing is applied: a replacement is text for the editor to write.
   "manuscript.grammar.check": {
-    params: object({ path: nonEmpty(), text: str(), revision: nonEmpty() }),
+    // `restart`: the person asks for LTeX+ to be started again after it ended too many times in a row.
+    params: object({ path: nonEmpty(), text: str(), revision: nonEmpty() }, { restart: lit(true) }),
     result: variants("state", {
       checked: object({ revision: nonEmpty(), language: nonEmpty(), findings: array(finding) }),
       not_installed: object({ revision: nonEmpty() }),

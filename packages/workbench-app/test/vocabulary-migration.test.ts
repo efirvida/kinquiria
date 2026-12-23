@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  alreadyMoved,
   hasMigration,
   libraryRows,
   type MigrationReport,
-  movedBanner,
-  movedRecordCount,
-  movedRows,
+  movedPhrase,
   splitRows,
   stayedCount,
   stayedRows,
@@ -104,7 +103,7 @@ test("a project with nothing left to move shows no banner; anything to move does
   assert.equal(hasMigration({ ...empty, alreadyMigrated: 3 }), true);
 });
 
-test("per-library rows carry what each library takes, and add up to what moves", () => {
+test("per-library rows carry what each library takes", () => {
   assert.deepEqual(
     libraryRows(plan).map((row) => [
       row.library,
@@ -118,8 +117,6 @@ test("per-library rows carry what each library takes, and add up to what moves",
       ["fatigue-lab", 5, 2, 0, false],
     ],
   );
-  // Records are the preferred terms, proposals and keyword assertions; the theme tree is one per library.
-  assert.equal(movedRecordCount(plan), 18 + 9 + 4 + 5 + 2);
 });
 
 test("theme references are counted by what happens to them, never by a guessed total", () => {
@@ -153,35 +150,15 @@ test("what stays in the project names each record by its label, lists a conflict
   assert.equal(stayedCount(plan), 3);
 });
 
-test("the moved banner counts what moved and what still waits, from the run's own report", () => {
-  assert.deepEqual(movedBanner(plan), {
-    title: "Moved into 2 libraries",
-    body: "38 records moved. 3 stay in the project until you resolve or archive them.",
-  });
-  // A second run moves nothing and says exactly that, instead of repeating the first answer.
-  assert.deepEqual(
-    movedBanner({
-      ...empty,
-      alreadyMigrated: 38,
-      conflicts: plan.conflicts,
-      skipped: plan.skipped,
-    }),
-    {
-      title: "Already moved",
-      body: "Nothing was left to move. 3 records stay in the project anyway.",
-    },
-  );
-  // With nothing left behind, the banner does not claim records are waiting.
-  assert.deepEqual(movedBanner({ ...plan, conflicts: [], skipped: [] }), {
-    title: "Moved into 2 libraries",
-    body: "38 records moved.",
-  });
+test("each library says what it took, and leaves out what it took none of", () => {
+  assert.deepEqual(libraryRows(plan).map(movedPhrase), [
+    "18 terms · 9 to review · 4 keywords · all the themes",
+    "5 terms · 2 to review",
+  ]);
 });
 
-test("moved rows name each library and what it took, in the report's order", () => {
-  assert.deepEqual(movedRows(plan), [
-    { library: "thesis", summary: "18 preferred terms · 9 proposals · 4 keywords · themes" },
-    { library: "fatigue-lab", summary: "5 preferred terms · 2 proposals" },
-  ]);
-  assert.deepEqual(movedRows({ ...empty, alreadyMigrated: 2 }), []);
+test("an earlier run that left only the old files is already moved", () => {
+  assert.equal(alreadyMoved({ ...empty, alreadyMigrated: 2 }), true);
+  assert.equal(alreadyMoved(plan), false);
+  assert.equal(alreadyMoved(empty), false);
 });

@@ -13,6 +13,8 @@ export interface StatusItem {
   disabled?: boolean;
   /** The item opens a menu of this name (the kind of the open file: "This file"). */
   menu?: { label: string; rows(): readonly MenuRow[] };
+  /** What pressing the item does. */
+  run?(): void;
   /** Only says something: nothing happens when it is pressed. */
   plain?: boolean;
   /** What was just done ("Undone"): said to a screen reader, and gone after a moment. */
@@ -74,6 +76,7 @@ function Item({ item }: { item: StatusItem }) {
       type="button"
       aria-disabled={item.disabled || undefined}
       title={item.title}
+      onClick={item.disabled ? undefined : item.run}
     >
       {icon}
       {item.text}

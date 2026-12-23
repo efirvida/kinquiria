@@ -31,6 +31,7 @@ const ENTRIES: readonly Entry[] = [
       "keywords",
       "review-queue",
       "taxonomy",
+      "theme",
       "vocabulary-map",
       "imports",
       "reader",

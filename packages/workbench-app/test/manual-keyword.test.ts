@@ -37,9 +37,9 @@ test("the check is read-only and carries the library scope only when one is sele
   ]);
 });
 
-test("the line says free, taken by a keyword, or taken by a preferred term, in the labels the server returns", () => {
-  assert.equal(checkLine(undefined, "x"), undefined);
-  assert.deepEqual(checkLine({ normalForm: "meshe", available: true }, "meshes"), {
+test("the line says free, taken by a keyword, or taken by a preferred term", () => {
+  assert.equal(checkLine(undefined), undefined);
+  assert.deepEqual(checkLine({ normalForm: "meshe", available: true }), {
     tone: "ok",
     text: "Not in the vocabulary yet.",
   });
@@ -51,10 +51,10 @@ test("the line says free, taken by a keyword, or taken by a preferred term, in t
     ...counts,
     preferredTerm: { id: "C-1", label: "Mesh" },
   };
-  assert.deepEqual(
-    checkLine({ normalForm: "meshe", available: false, existing: keyword }, "Meshes"),
-    { tone: "error", text: "Already exists: meshes · 4 documents, a variant of Mesh." },
-  );
+  assert.deepEqual(checkLine({ normalForm: "meshe", available: false, existing: keyword }), {
+    tone: "error",
+    text: "Already there, in 4 references, as a variant of Mesh.",
+  });
   const term = {
     normalForm: "fem",
     reason: "preferred-term" as const,
@@ -62,9 +62,9 @@ test("the line says free, taken by a keyword, or taken by a preferred term, in t
     ...counts,
     preferredTerm: { id: "C-2", label: "FEM" },
   };
-  assert.deepEqual(checkLine({ normalForm: "fem", available: false, existing: term }, "fem"), {
+  assert.deepEqual(checkLine({ normalForm: "fem", available: false, existing: term }), {
     tone: "error",
-    text: "Already a preferred term: FEM.",
+    text: "Already a preferred term.",
   });
 });
 

@@ -1,9 +1,11 @@
 /*
- * The manuscript viewer (viewers/manuscript): what the mockups' own stylesheets (files-manuscript.css, manuscript-comment.css,
+ * The manuscript viewer (viewers/manuscript): what the mockups' own stylesheets (files-manuscript-page.css, manuscript-comment.css,
  * imported by app.css) do not need to say for real data. Tokens only; no colours of its own.
  */
 
-/* The source pane stacks its head and the editor; the editor fills what is left and scrolls itself. */
+/* The page of the mockup is .main; here the open file is a tab panel inside it. */
+.tab-fill > .split { flex: 1; min-height: 0; }
+.split.is-single { grid-template-columns: minmax(0, 1fr); }
 .pane-body.ed-pane { display: flex; flex-direction: column; overflow: hidden; }
 .pane-body.ed-pane > .ed-scroll { flex: 1; }
 
@@ -14,132 +16,44 @@ button.tree-row {
 button.tree-row:hover { background: var(--sunken); }
 button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; box-shadow: none; }
 
-/* The citation list is the mockup's `.cite-pop`, which its page hides unless its demo state is set; here the editor opens it. */
-.ed-scroll > .cite-pop { display: block; }
+/* The list of a completion hangs from the line of the caret; the mockup's page hides it unless its demo state is set. */
+.ed-scroll > .cite-pop { display: block; left: 80px; max-width: calc(100% - 92px); max-height: 264px; overflow: auto; }
+.cite-pop .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A value can be a sentence: the row keeps room for its name. */
+.pick .val { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cite-pop .menu-item[aria-disabled="true"] { cursor: default; color: var(--ink-muted); }
 
-.pdf-state { padding: var(--s-4); background: var(--sunken); }
-.pdf-state > .empty { padding: 0; }
-.pane-head .chip[aria-disabled="true"] { cursor: default; }
+/* A new PDF is drawn behind the one on screen and takes its place when its page is there. */
+.ms-pdfs { position: relative; flex: 1; min-height: 0; display: flex; }
+.ms-pdf { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.ms-pdf.is-next { position: absolute; inset: 0; z-index: -1; opacity: 0; }
+/* The PDF is the Reader's page column. folder-import.css gives every `.stage` in the app a padded flex column; a PDF page's stage is plain. */
+.ms-pdf > .pdf-gutter .stage, .tab-fill > .pdf-gutter .stage { display: block; gap: 0; padding: 0; }
 
-.proposal .rationale { margin-top: var(--s-2); }
-.proposal .notice { margin: var(--s-2) 0 0; }
-.proposal-head .ico-agent { color: var(--agent); }
-.dock-scroll > .notice { margin: 0; }
-.dock-scroll > .empty { padding: 0; }
+/* What is drawn at a line of the editor without being text (ui/editor-places.tsx). */
+.ed-place { z-index: 4; }
+.ed-place:not(.is-beside) { overflow: hidden; }
+.ed-place > .ms-ghost { margin-block: 0; }
+.ed-place.is-beside { height: 21px; display: flex; align-items: center; justify-content: flex-end; pointer-events: none; }
+.ed-place.is-beside > * { pointer-events: auto; }
 
-/* The built PDF is the Reader's page column. folder-import.css gives every `.stage` in the app a padded flex column; a PDF page's stage is plain. */
-.pane > .pdf-gutter .stage, .tab-fill > .pdf-gutter .stage { display: block; gap: 0; padding: 0; }
-
-/*
- * The build states (files-manuscript-build.html): the rules of its stylesheet, tokens only. The red notice (`.notice.is-error`) is
- * the shared rule in workbench.css, not a copy here.
- */
-.build-card .notice { margin: 0; }
-.build-card .notice p + p { margin-top: 2px; }
-.build-card .notice code { font-size: 11.5px; }
-.notice.pdf-note { margin: var(--s-3) var(--s-3) 0; }
-
-/* The status bar item says its state in the icon and the words; its colour only repeats them. The icon carries the class. */
-.sb-item:has(> .i.is-err) { color: var(--refuted); font-weight: 600; }
-.sb-item:has(> .i.is-warn) { color: var(--inconclusive); font-weight: 600; }
-.spin { animation: spin 1.6s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* Build card, failed: tool line, error list, log */
-.build-meta { margin-top: var(--s-2); }
-.build-sub { margin-top: var(--s-3); font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
-.build-errors { list-style: none; margin: var(--s-1) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-1); }
-.build-errors li { display: flex; align-items: flex-start; gap: var(--s-2); }
-.build-errors .i { flex: none; margin-top: 2px; color: var(--refuted); }
-.build-errors code, .build-log { font-family: var(--font-mono); }
-.build-errors code { font-size: 11.5px; font-weight: 600; overflow-wrap: anywhere; }
-.log-cut { display: flex; align-items: flex-start; gap: var(--s-1); margin-top: var(--s-1); }
-.log-cut .i { flex: none; margin-top: 2px; }
-.build-log {
-  margin: var(--s-1) 0 0; padding: var(--s-2) var(--s-3); max-height: 220px; overflow: auto; border-radius: var(--radius-control);
-  background: var(--sunken); border: 1px solid var(--border); color: var(--ink);
-  font-size: 12.5px; line-height: 19px; white-space: pre; tab-size: 4;
+/* A value stands in the text as its number: the macro is there, folded, and is seen as written while the caret is in it. Monaco
+   draws the pieces of the line, so the pill of mockup.css is made of the macro's own characters. */
+.ms-value { display: inline-block; width: 0; height: 0; overflow: hidden; opacity: 0; font-size: 0; letter-spacing: 0; }
+.ms-value-key, .ms-value-number { padding: 1px 0; border: 1px solid var(--border-strong); background: var(--sunken); font-size: 11.5px; }
+.ed-monaco .monaco-editor .ms-value-key { padding-left: 6px; border-right: 0; border-radius: var(--radius-full) 0 0 var(--radius-full); color: var(--ink-muted); }
+.ed-monaco .monaco-editor .ms-value-number { padding-inline: 5px 7px; border-left: 0; border-radius: 0 var(--radius-full) var(--radius-full) 0; color: var(--ink); font-weight: 600; }
+.ms-value-key::before {
+  content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 5px; vertical-align: -2px; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.build-log:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.build-busy { display: flex; align-items: flex-start; gap: var(--s-1); margin-top: var(--s-2); }
-.build-busy .i { flex: none; margin-top: 2px; }
-.build-line .i.spin { color: var(--primary); }
+.ed-monaco .monaco-editor .ms-key { color: var(--primary); }
+.ed-scroll > .ms-hover { left: 96px; bottom: auto; max-width: calc(100% - 108px); }
+.ms-hover > img { display: block; width: 100%; height: 88px; margin-bottom: var(--s-2); object-fit: contain; }
 
-/* PDF pane without a PDF */
-.pdf-none { display: flex; align-items: center; justify-content: center; }
-.pdf-empty { max-width: 44ch; text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); color: var(--ink); }
-.pdf-empty .i { color: var(--ink-muted); }
-.pdf-empty h2 { font-size: var(--text-lg); font-weight: 600; }
-.pdf-empty p { color: var(--ink-muted); }
-
-/* Build succeeded with things that could not be resolved (files-manuscript-build.html #built-unresolved). Text is --ink: --ink-muted
-   reaches 6.2:1 and the state colours on their soft fills 4.9 to 5.4:1, below the 7:1 these readers need. Colour only repeats the words. */
-.chip.chip-ink { color: var(--ink); }
-.chip.chip-ink.chip-inconclusive .i { color: var(--inconclusive); }
-.build-unresolved .meta, .build-unresolved .build-sub { color: var(--ink); }
-.build-unresolved .build-sub { margin-top: var(--s-3); }
-.build-errors.is-warn .i { color: var(--inconclusive); }
-.build-unresolved .build-errors li > span { min-width: 0; overflow-wrap: anywhere; }
-.sb-item:has(> .i.is-note) { color: var(--ink); font-weight: 600; }
-.sb-item > .i.is-note { color: var(--inconclusive); }
-.build-unresolved .notice { margin-top: var(--s-3); }
-.build-unresolved .build-errors:not(.is-warn) .i { color: var(--ink); }
-
-/*
- * Using references in the editor (files-manuscript-references.html): the rules of its stylesheet, tokens only, scoped to the
- * manuscript's panes so the rest of the application keeps the colours its own mockups draw. Text is --ink: --ink-muted reaches
- * 6.2:1 and the state colours on their soft fills 4.9 to 5.4:1, below the 7:1 these readers need; colour repeats the words.
- */
-.split .chip, .split .tag, .split kbd, .split .menu-note, .split .menu-item .hint, .split .field-label { color: var(--ink); }
-.split .chip-supported .i { color: var(--supported); }
-.split .chip-inconclusive .i { color: var(--inconclusive); }
-.split .chip-refuted .i { color: var(--refuted); }
-.split .chip-notrun .i { color: var(--ink); }
-.pane-head .menu-anchor .menu { left: 0; right: auto; }
-#insert-btn, .ref-menu, .menu.ref-pick { color: var(--ink); }
-.ref-menu { min-width: 260px; }
-.ref-menu .menu-item { height: 30px; }
-.menu.ref-pick { width: 460px; max-width: calc(100vw - 96px); padding: var(--s-2); }
-.ref-pick .ref-head { display: flex; align-items: center; gap: var(--s-2); padding: 0 var(--s-1) var(--s-2); font-size: var(--text-md); }
-.ref-pick .ref-head .i { color: var(--ink); }
-.ref-pick .ref-head b { font-weight: 600; }
-.ref-pick .input { width: 100%; }
-.ref-pick .input::placeholder { color: var(--ink); }
-.ref-pick .ref-count { padding: var(--s-2) var(--s-1) var(--s-1); font-size: var(--text-sm); color: var(--ink); }
-.ref-list { display: flex; flex-direction: column; gap: 2px; max-height: 60vh; overflow-y: auto; }
-.ref-pick .menu-item { height: auto; min-height: 56px; align-items: flex-start; padding: 6px var(--s-2); white-space: normal; border-left: 3px solid transparent; }
-.ref-pick .menu-item .i { color: var(--ink); }
-.ref-pick .menu-item[aria-selected="true"], .cite-pop .menu-item[aria-selected="true"] { background: var(--primary-soft); color: var(--ink); border-left-color: var(--primary); }
-.ref-pick .menu-item[aria-selected="true"] .i, .cite-pop .menu-item[aria-selected="true"] .i { color: var(--ink); }
-.cite-pop .menu-item { border-left: 3px solid transparent; }
-.cite-pop .menu-item .cite-id, .cite-pop .menu-item .hint { color: var(--ink); }
-.ref-pick .menu-item[aria-disabled="true"], .cite-pop .menu-item[aria-disabled="true"] { color: var(--ink); cursor: not-allowed; }
-.ref-row { display: flex; align-items: flex-start; gap: var(--s-2); width: 100%; min-width: 0; }
-.ref-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ref-title { font-weight: 600; overflow-wrap: anywhere; }
-.ref-quote { font-weight: 400; overflow-wrap: anywhere; }
-.ref-meta { font-size: var(--text-sm); color: var(--ink); overflow-wrap: anywhere; }
-.ref-meta code, .ref-title code { font-size: 11.5px; font-weight: 400; white-space: nowrap; }
-.ref-state { flex: none; }
-.ref-body .chip { align-self: flex-start; }
-.ref-value { flex: none; font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
-.ref-thumb {
-  flex: none; display: grid; place-items: center; width: 56px; height: 40px; border: 1px solid var(--border-strong);
-  border-radius: var(--radius-control); background: var(--surface); color: var(--ink); overflow: hidden;
-}
-.ref-thumb svg { width: 48px; height: 32px; }
-.ref-thumb .i { width: 16px; height: 16px; }
-.ref-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.ref-foot { margin-top: var(--s-2); padding: 0 var(--s-1); }
-.ref-foot .menu-note { padding: 0; }
-.ref-foot .build-log { margin-top: var(--s-1); max-height: none; font-size: 12px; line-height: 18px; }
-.ref-keys { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin-top: var(--s-2); font-size: var(--text-sm); }
-.cite-pop .menu-item .hint { margin-left: auto; }
-.cite-pop .menu-item .ref-value { font-size: var(--text-sm); }
-.pane > .notice code { font-size: 11.5px; overflow-wrap: anywhere; }
-.pane > .notice > .i { color: var(--ink); }
-.pane > .notice.is-warn > .i { color: var(--inconclusive); }
-.pane > .notice .card-actions { margin-top: var(--s-2); }
+/* A decision that was undone, a card that is chosen: the cards of the review are reached with the keyboard. */
+.rv > .diff { white-space: pre-wrap; overflow-wrap: anywhere; }
+.pick-list > .empty { padding: var(--s-3); }
 
 /* Grammar and spelling findings (M8b): the wave of mockup.css `.squiggle` (a 1.5px wavy underline in --inconclusive) on the empty
    box Monaco lays under a marker's text. A box has no text to decorate, so the wave is a mask in the token's colour. */

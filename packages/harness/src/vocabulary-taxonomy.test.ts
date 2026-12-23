@@ -29,6 +29,7 @@ import {
   TaxonomyError,
   type ThemeSnapshot,
   taxonomyHistory,
+  undoTaxonomyChanges,
 } from "./vocabulary-taxonomy.js";
 
 const ts = "2026-01-01T00:00:00Z";
@@ -321,10 +322,14 @@ test("deleting a theme retires its assignments, keeps the others and the log kee
     ts,
   });
   await confirmAssignment(root, { ref: "l#1", themeId: "a", approvedBy: by, ts });
-  assert.deepEqual(previewDeleteTheme(root, { themeId: "a" }), { confirmed: 1, proposed: 2 });
+  assert.deepEqual(previewDeleteTheme(root, { themeId: "a" }), {
+    confirmed: 1,
+    proposed: 2,
+    children: 0,
+  });
   assert.equal(lines(root).filter((l) => l.type === "taxonomy.theme.deleted").length, 0);
   const out = await deleteTheme(root, { themeId: "a", approvedBy: by, ts: later });
-  assert.deepEqual(out, { confirmed: 1, proposed: 2 });
+  assert.deepEqual(out, { confirmed: 1, proposed: 2, children: 0 });
   assert.deepEqual(ids(root), ["b"]);
   const state = readTaxonomy(root);
   assert.deepEqual(
@@ -343,14 +348,52 @@ test("deleting a theme retires its assignments, keeps the others and the log kee
   assert.equal(readTaxonomy(root).assignments.filter((x) => x.themeId === "a").length, 0);
 });
 
-test("a theme with children is not deleted", async (t) => {
+test("deleting a theme moves the themes below it to the top level; undoing puts everything back", async (t) => {
   const root = fixture(t);
   await firstThemes(root);
-  await assert.rejects(
-    deleteTheme(root, { themeId: "loading", approvedBy: by, ts }),
-    (e: unknown) => e instanceof TaxonomyError && e.code === "has_children",
+  await addAssignment(root, { ref: "l#1", themeId: "loading", approvedBy: by, ts });
+  const before = readTaxonomy(root);
+  assert.equal(before.themes.find((x) => x.id === "loading.va")?.parentId, "loading");
+  const counts = await deleteTheme(root, { themeId: "loading", approvedBy: by, ts });
+  assert.deepEqual(counts, { confirmed: 1, proposed: 0, children: 1 });
+  assert.deepEqual(ids(root), ["fatigue", "loading.va"]);
+  assert.equal(readTaxonomy(root).themes.find((x) => x.id === "loading.va")?.parentId, undefined);
+  await undoTaxonomyChanges(root, { count: 1, by, ts });
+  assert.deepEqual(readTaxonomy(root), before);
+});
+
+test("undo takes back the person's last changes, not what a rule wrote between them", async (t) => {
+  const root = fixture(t);
+  await firstThemes(root);
+  await recordAssignments(root, {
+    assignments: [
+      { ref: "l#1", themeId: "loading", origin: "rule" },
+      { ref: "l#2", themeId: "loading", origin: "rule" },
+    ],
+    by: "procedure:x",
+    ts,
+  });
+  await confirmAssignment(root, { ref: "l#1", themeId: "loading", approvedBy: by, ts });
+  await overrideAssignment(root, {
+    ref: "l#2",
+    themeId: "fatigue",
+    fromThemeId: "loading",
+    approvedBy: by,
+    ts,
+  });
+  await recordTaxonomyRun(root, { examined: ["l#3"], by: "procedure:x", ts });
+  await undoTaxonomyChanges(root, { count: 2, by, ts });
+  const state = readTaxonomy(root);
+  assert.deepEqual(
+    state.assignments.map((a) => [a.ref, a.themeId, a.state]),
+    [
+      ["l#1", "loading", "proposed"],
+      ["l#2", "loading", "proposed"],
+    ],
   );
-  assert.deepEqual(ids(root), ["fatigue", "loading", "loading.va"]);
+  assert.deepEqual(state.declined, []);
+  assert.deepEqual(state.examined, ["l#3"]);
+  await assert.rejects(undoTaxonomyChanges(root, { count: 99, by, ts }), /no such change/);
 });
 
 test("a file written with versions is still read: the last approved snapshot is the tree and the differences are the log", async (t) => {

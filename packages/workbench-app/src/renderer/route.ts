@@ -7,6 +7,7 @@ export type Route =
   | "keywords"
   | "review-queue"
   | "taxonomy"
+  | "theme"
   | "vocabulary-map"
   | "manage"
   | "import"
@@ -37,6 +38,7 @@ export const HREF: Record<Route, string> = {
   keywords: "#/library/keywords",
   "review-queue": "#/library/review-queue",
   taxonomy: "#/library/taxonomy",
+  theme: "#/library/theme",
   "vocabulary-map": "#/library/vocabulary-map",
   manage: "#/library/manage",
   import: "#/library/import",
@@ -61,6 +63,18 @@ export const HREF: Record<Route, string> = {
   "settings-about": "#/settings/about",
 };
 
+/** The page of one theme: its library and its id travel in the address, so a reload opens the same theme. */
+export const themeHref = (libraryId: string, themeId: string): string =>
+  `${HREF.theme}/${encodeURIComponent(libraryId)}/${encodeURIComponent(themeId)}`;
+export function themeTarget(
+  hash: string,
+): { readonly libraryId: string; readonly themeId: string } | undefined {
+  const [, libraryId, themeId] = /^#\/library\/theme\/([^/]+)\/([^/]+)$/.exec(hash) ?? [];
+  return libraryId === undefined || themeId === undefined
+    ? undefined
+    : { libraryId: decodeURIComponent(libraryId), themeId: decodeURIComponent(themeId) };
+}
+
 /** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */
 export function parseRoute(hash: string): Route {
   // The reader's target travels in the hash (views/reader/target.ts), so a reload reopens the same PDF.
@@ -70,6 +84,7 @@ export function parseRoute(hash: string): Route {
   // Earlier names of two places of Settings, still found in links a person kept.
   if (hash === "#/settings/providers") return "settings-models";
   if (hash === "#/settings/tools") return "settings-notebooks";
+  if (themeTarget(hash) !== undefined) return "theme";
   // A place of a Settings page, or a question it opens with: "#/settings/permissions/isolate".
   const [page] = /^#\/settings\/[a-z]+(?=\/)/.exec(hash) ?? [hash];
   return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === page) ?? "library";
@@ -150,11 +165,36 @@ export const takePendingFile = (): string | undefined => {
   return path;
 };
 
+/**
+ * What the search builder of Discover opens with: a keyword, a preferred term, a theme or several of them (ADR-0074
+ * decision 2). Each one is a concept of the search. It travels here for the same reason as the import folder.
+ */
+export interface BuildTerm {
+  readonly name: string;
+  readonly kind: "concept" | "keyword" | "theme";
+  /** A preferred term's other forms. */
+  readonly labels?: readonly string[];
+  /** The keywords a theme searches. */
+  readonly members?: readonly string[];
+}
+let pendingBuild: readonly BuildTerm[] | undefined;
+export const goBuild = (terms: readonly BuildTerm[]): void => {
+  pendingBuild = terms;
+  go("discover");
+};
+export const takePendingBuild = (): readonly BuildTerm[] | undefined => {
+  const terms = pendingBuild;
+  pendingBuild = undefined;
+  return terms;
+};
+
 /** Pending cross-view handoffs are workspace-local, never carried into another project. */
 export const resetProjectNavigation = (): void => {
   importAsked = undefined;
   pendingFile = undefined;
   pendingReference = undefined;
+  pendingClaim = undefined;
+  pendingBuild = undefined;
 };
 
 /**
@@ -172,4 +212,16 @@ export const takePendingReference = (): string | undefined => {
   const ref = pendingReference;
   pendingReference = undefined;
   return ref;
+};
+
+/** The claim another view asks Claims to open; Claims takes it when it opens. */
+let pendingClaim: string | undefined;
+export const goClaim = (id: string): void => {
+  pendingClaim = id;
+  go("ledger");
+};
+export const takePendingClaim = (): string | undefined => {
+  const id = pendingClaim;
+  pendingClaim = undefined;
+  return id;
 };

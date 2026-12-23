@@ -68,17 +68,25 @@ export interface ThemeProposal {
   readonly state: "pending" | "accepted" | "rejected";
   readonly decidedBy?: string;
   readonly decidedTs?: string;
+  /** The theme a person saved from it. */
+  readonly themeId?: string;
 }
 
 type Event =
-  | (Omit<ThemeProposal, "state" | "decidedBy" | "decidedTs"> & { readonly type: "proposed" })
+  | (Omit<ThemeProposal, "state" | "decidedBy" | "decidedTs" | "themeId"> & {
+      readonly type: "proposed";
+    })
   | {
       readonly type: "decided";
       readonly id: string;
       readonly state: "accepted" | "rejected";
+      /** The theme a person saved from it. */
+      readonly themeId?: string;
       readonly by: string;
       readonly ts: string;
-    };
+    }
+  /** The person undid the decision: the proposal waits again. */
+  | { readonly type: "reopened"; readonly id: string; readonly by: string; readonly ts: string };
 
 const pathOf = (root: string) => workspacePath(root, THEME_PROPOSALS_FILE);
 
@@ -100,12 +108,16 @@ function fold(all: readonly Event[]): ThemeProposal[] {
       continue;
     }
     const target = proposals.get(event.id);
-    if (target?.state === "pending")
+    if (target !== undefined && event.type === "reopened") {
+      const { decidedBy: _by, decidedTs: _ts, themeId: _theme, ...waiting } = target;
+      proposals.set(event.id, { ...waiting, state: "pending" });
+    } else if (target?.state === "pending" && event.type === "decided")
       proposals.set(event.id, {
         ...target,
         state: event.state,
         decidedBy: event.by,
         decidedTs: event.ts,
+        ...(event.themeId === undefined ? {} : { themeId: event.themeId }),
       });
   }
   return [...proposals.values()];
@@ -234,6 +246,7 @@ export function decideThemeProposal(
   input: {
     readonly id: string;
     readonly decision: "accepted" | "rejected";
+    readonly themeId?: string;
     readonly by: string;
     readonly ts: string;
   },
@@ -246,7 +259,24 @@ export function decideThemeProposal(
     throw new Error(`theme proposal ${input.id} was ${target.state} already`);
   appendFileSync(
     pathOf(root),
-    `${JSON.stringify({ type: "decided", id: input.id, state: input.decision, by: input.by.trim(), ts: input.ts })}\n`,
+    `${JSON.stringify({ type: "decided", id: input.id, state: input.decision, ...(input.themeId === undefined ? {} : { themeId: input.themeId }), by: input.by.trim(), ts: input.ts })}\n`,
+    { mode: 0o600 },
+  );
+}
+
+/** A person undoes a decision: the proposal waits again. A theme saved from it is not touched here. */
+export function reopenThemeProposal(
+  root: string,
+  input: { readonly id: string; readonly by: string; readonly ts: string },
+): void {
+  if (input.by.trim() === "")
+    throw new Error("by: a decision needs the name of the person who makes it");
+  const target = listThemeProposals(root).find((p) => p.id === input.id);
+  if (target === undefined) throw new Error(`no theme proposal ${input.id}`);
+  if (target.state === "pending") throw new Error(`theme proposal ${input.id} is pending already`);
+  appendFileSync(
+    pathOf(root),
+    `${JSON.stringify({ type: "reopened", id: input.id, by: input.by.trim(), ts: input.ts })}\n`,
     { mode: 0o600 },
   );
 }

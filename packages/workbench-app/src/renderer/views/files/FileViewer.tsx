@@ -18,7 +18,7 @@ function componentOf(viewer: ViewerDefinition): ComponentType<ViewerProps> {
 }
 
 /** The viewers that edit a text, and say so when they only show it. */
-const LOCKED = new Set(["text", "markdown", "csv"]);
+const LOCKED = new Set(["text", "markdown", "csv", "manuscript"]);
 
 /** The viewer a rule of the project names and this computer does not have; `undefined` when there is none to say. */
 export const missingViewer = (document: DocumentHandle | undefined): string | undefined =>

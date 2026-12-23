@@ -366,7 +366,7 @@ export function createLtexChecker(options: LtexCheckerOptions) {
     if (session) return session;
     if (crashes > maxRestarts)
       return {
-        failed: `LTeX+ ended unexpectedly ${crashes} times in a row, so it is not started again until the application is restarted.`,
+        failed: `LTeX+ ended unexpectedly ${crashes} times in a row.`,
       };
     starting ??= start().finally(() => {
       starting = undefined;
@@ -482,7 +482,14 @@ export function createLtexChecker(options: LtexCheckerOptions) {
      * Checks the text of a manuscript. A newer call for the same `path` answers this one `superseded` (at once if it was
      * still waiting its turn). Never throws: what went wrong is a state of the answer.
      */
-    check(input: { path: string; text: string; revision: string }): Promise<CheckResult> {
+    check(input: {
+      path: string;
+      text: string;
+      revision: string;
+      /** The person asked for it to be started again after it stopped: the count of crashes begins anew. */
+      restart?: boolean;
+    }): Promise<CheckResult> {
+      if (input.restart === true) crashes = 0;
       if (closed)
         return Promise.resolve({
           state: "unavailable",

@@ -1,8 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import type { Workspace } from "../../viewers/types";
-import { Ask } from "./Ask";
-import { extensionOf, placeName } from "./menus";
+import { Ask } from "../../ui/Ask";
+import { extensionOf } from "./menus";
 
 /** Asked before a file or a folder is deleted. A refusal of the server stays in the question, in words. */
 export function DeleteAsk({
@@ -61,16 +60,16 @@ export function DeleteAsk({
 
 /** Asked before going to another place of the application: only the person changes workspace (ADR-0060 §4b). */
 export function LeaveAsk({
-  place,
+  name,
   onCancel,
   onLeave,
 }: {
-  place: Workspace;
+  /** The place, as the bar of the application names it. */
+  name: string;
   onCancel(): void;
   onLeave(): void;
 }) {
   const { t } = useLingui();
-  const name = placeName(place);
   return (
     <Ask
       title={t`Open in ${name}?`}

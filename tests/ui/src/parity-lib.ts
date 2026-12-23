@@ -26,8 +26,8 @@ export function normalize(text: string, projectName: string): string {
       text = text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "gu"), name === projectName || name === "Blade fatigue study" ? "<project>" : "<product>");
     }
   }
-  // A library's name is data, like the project's: the mockups call theirs "thesis".
-  return text.replace(/(?<![\p{L}\p{N}])thesis(?![\p{L}\p{N}])/giu, "<library>").replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+  // A library's name is data, like the project's: the mockups call theirs "thesis"; the empty one of the parity project is "New work".
+  return text.replace(/(?<![\p{L}\p{N}])(?:thesis|New work)(?![\p{L}\p{N}])/giu, "<library>").replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
 }
 
 /** A trailing count or version badge (`318`, `v3`) is live data, not the structural identity of a row. */
@@ -61,18 +61,20 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         // The claims, maps and manuscripts a reference is used in are records, like table rows.
         const used = el.closest('[aria-labelledby="used-label"] dd, .claim-chip');
         // The nodes of a network figure are records, like table rows: how many there are depends on the works.
-        const graphNode = el.closest("#net-chart svg [role=button], .country-labels .chip");
+        const graphNode = el.closest("#net-chart svg [role=button], .country-labels .chip, #km-links button");
         // "Show all N" is there only when a ranking has more rows than it shows: how many it has is data.
         const longList = el.matches(".rank-disclosure");
         // The selected reference's title is data: it names the dock's heading and the sections under it.
         // So is the file an answer of Search in files is in, as the answers under it are.
         const hitFile = el.matches(".fx-hit-file") || (el.matches("ul") && el.closest(".fx-search") !== null);
-        const datum = el.matches(".ref-title") || el.matches('[aria-labelledby="ref-title"]');
+        // The keywords or references a picker offers, and the ones picked, are records (keyword-picker.js).
+        const picked = el.closest(".kt-pick, .kt-picked .tag");
+        const datum = el.matches(".ref-title") || el.matches('[aria-labelledby="ref-title"], [aria-labelledby="km-title"]');
         const control = el.matches('button, a, input, select, textarea, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]');
         metadata[id] = {
           order: Number(id),
           title: el.getAttribute("title") ?? "",
-          excluded: Boolean(hitFile || dataRow || inRecords || used || graphNode || longList),
+          excluded: Boolean(hitFile || dataRow || inRecords || used || graphNode || longList || picked),
           datum,
           icons: (control ? [...el.querySelectorAll("svg")].filter((svg) => svg.getClientRects().length && getComputedStyle(svg).visibility !== "hidden") : []).map((svg) => {
             const use = svg.querySelector("use");
@@ -119,9 +121,11 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
           const shown = dom.metadata[ids.get(parent.backendDOMNodeId ?? -1) ?? ""]?.datum ? "<reference title>" : normalize(String(parent.name?.value ?? ""), projectName);
           path.unshift(`${r} ${JSON.stringify(shown)}`);
         }
+        // An open menu lies over the page, wherever its element is: the application draws every menu at the end of the document.
+        if (r === "menu") break;
         parent = byId.get(parent.parentId ?? "");
       }
-      const region = path.join(" > ") || "page";
+      const region = role === "menu" ? "over the page" : path.join(" > ") || "page";
       const order = orders.get(region) ?? 0;
       orders.set(region, order + 1);
       const states = Object.fromEntries((node.properties ?? []).filter((p) => ["disabled", "pressed", "expanded", "selected", "checked", "level"].includes(p.name)).map((p) => [p.name, p.value.value]));

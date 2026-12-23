@@ -1,13 +1,12 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
-import { Unavailable } from "../../ui/Unavailable";
 import { KeywordPicker } from "./KeywordPicker";
-import type { KeywordListRow } from "./keyword-group-list";
 import {
-  PROPOSAL_NOTE,
   proposalDraft,
   type TaxonomyView,
   type ThemeProposalView,
@@ -21,11 +20,10 @@ import {
   saveParams,
   validateDraft,
 } from "./taxonomy-editor";
-
-const unsaid = "The theme could not be saved.";
+import type { Vocabulary } from "./useVocabulary";
 
 /**
- * The theme editor (docs/design/mockups/taxonomy.html `.th-editor`): a dialog with three columns, Theme | Includes |
+ * The theme editor (docs/design/mockups/theme-editor.js): a dialog with three columns, Theme | Includes |
  * Excludes. Includes and Excludes are picked from the keywords and preferred terms of the library, never typed.
  * Saving appends a line to the taxonomy's history.
  */
@@ -33,9 +31,7 @@ export function ThemeEditorModal({
   view,
   theme,
   proposal,
-  libraryId,
-  groups,
-  keywords,
+  vocabulary,
   onSaved,
   onCancel,
 }: {
@@ -44,21 +40,16 @@ export function ThemeEditorModal({
   theme: ThemeView | undefined;
   /** The agent's proposal being accepted (review queue): the editor opens prefilled from it, and saving marks it accepted. */
   proposal?: ThemeProposalView;
-  libraryId: string | undefined;
-  groups: readonly KeywordListRow[];
-  /** Why the keywords cannot be picked yet: loading, or the reason they failed. */
-  keywords: { readonly loading: boolean; readonly error: string | undefined };
+  /** The keywords and preferred terms of the library the theme belongs to. */
+  vocabulary: Vocabulary;
   /** The theme was saved: its id and the name it was saved under. */
   onSaved(themeId: string, label: string): void;
   onCancel(): void;
 }) {
+  const { t } = useLingui();
   const bridge = useBridge();
-  const title =
-    proposal !== undefined
-      ? `Accept ${proposal.name} as a theme`
-      : theme === undefined
-        ? "New theme"
-        : `Edit ${theme.label}`;
+  const { groups, libraryId } = vocabulary;
+  const title = theme === undefined ? t`New theme` : t`Edit theme`;
   const [draft, setDraft] = useState<EditorDraft>(
     proposal !== undefined
       ? proposalDraft(proposal, groups)
@@ -91,27 +82,33 @@ export function ThemeEditorModal({
       .request("taxonomy.theme.save", {
         ...saveParams(draft, theme?.id),
         ...(proposal === undefined ? {} : { proposalId: proposal.id }),
-        ...(libraryId === undefined ? {} : { libraryId }),
+        ...(libraryId === null ? {} : { libraryId }),
       })
       .then(
         (saved) => onSaved(saved.themeId, draft.label.trim()),
-        (error: unknown) => setProblem(messageOf(error) || unsaid),
+        (error: unknown) => setProblem(messageOf(error)),
       )
       .finally(() => setSaving(false));
   };
   const picker = (side: "includes" | "excludes") => {
-    const other = side === "includes" ? "Excludes" : "Includes";
-    if (keywords.error !== undefined)
-      return <Unavailable title="Keywords">{keywords.error}</Unavailable>;
-    if (keywords.loading)
-      return <Unavailable title="Keywords">The keywords of the library are loading.</Unavailable>;
+    const failure = vocabulary.error ?? vocabulary.conceptsError;
+    if (failure !== undefined) return <p className="ref-line">{failure}</p>;
+    if (vocabulary.loading)
+      return (
+        <p className="ref-line">
+          <Trans>Loading keywords…</Trans>
+        </p>
+      );
+    const other = side === "includes" ? t`Excludes` : t`Includes`;
     return (
       <KeywordPicker
-        label={side === "includes" ? "Includes" : "Excludes"}
+        label={side === "includes" ? t`Includes` : t`Excludes`}
         items={items}
         chosen={draft[side]}
         filterId={`th-${side}-filter`}
-        empty={side === "includes" ? "No keyword yet: the theme stays empty." : "Nothing excluded."}
+        empty={
+          side === "includes" ? t`No keyword yet: the theme stays empty.` : t`Nothing excluded.`
+        }
         disabled={saving}
         takenBy={(form) =>
           draft[side === "includes" ? "excludes" : "includes"].includes(form) ? other : undefined
@@ -120,7 +117,7 @@ export function ThemeEditorModal({
       />
     );
   };
-  return (
+  return createPortal(
     <Modal title={title} labelledBy="th-edit-title" className="th-editor" onCancel={cancel}>
       <div className="th-editor-head">
         <h2 className="dialog-title" id="th-edit-title">
@@ -129,8 +126,8 @@ export function ThemeEditorModal({
         <p className="dialog-note">
           <Icon name="info" />
           {proposal === undefined
-            ? "Saving adds a line to the theme’s history: what changed, who and when."
-            : PROPOSAL_NOTE}
+            ? t`The change is added to the theme’s history.`
+            : t`Suggested by the agent. Change what you need, then accept.`}
         </p>
       </div>
       <form
@@ -142,10 +139,10 @@ export function ThemeEditorModal({
       >
         <section className="th-col" aria-labelledby="th-col-theme">
           <h3 className="ref-label" id="th-col-theme">
-            Theme
+            <Trans>Theme</Trans>
           </h3>
           <label className="field-label" htmlFor="th-label">
-            Theme name
+            <Trans>Theme name</Trans>
           </label>
           <input
             className="input"
@@ -157,7 +154,7 @@ export function ThemeEditorModal({
             onChange={(event) => set({ label: event.target.value })}
           />
           <label className="field-label" htmlFor="th-parent">
-            Parent theme
+            <Trans>Parent theme</Trans>
           </label>
           <select
             className="select"
@@ -168,7 +165,7 @@ export function ThemeEditorModal({
               set({ parentId: event.target.value === "" ? undefined : event.target.value })
             }
           >
-            <option value="">None (top level)</option>
+            <option value="">{t`None (top level)`}</option>
             {parents.map((parent) => (
               <option key={parent.id} value={parent.id}>
                 {parent.label}
@@ -176,7 +173,7 @@ export function ThemeEditorModal({
             ))}
           </select>
           <label className="field-label" htmlFor="th-definition">
-            Definition
+            <Trans>Definition</Trans>
           </label>
           <textarea
             className="textarea"
@@ -189,11 +186,13 @@ export function ThemeEditorModal({
         </section>
         <section className="th-col" aria-labelledby="th-inc-l">
           <h3 className="ref-label" id="th-inc-l">
-            Includes
+            <Trans>Includes</Trans>
           </h3>
           <p className="field-help">
-            A source joins the theme when one of its keywords is here. A preferred term counts all
-            its variants.
+            <Trans>
+              A reference is suggested for the theme when it has one of these keywords. A preferred
+              term counts all its variants.
+            </Trans>
           </p>
           <div className="th-picker" id="th-includes-picker">
             {picker("includes")}
@@ -201,9 +200,11 @@ export function ThemeEditorModal({
         </section>
         <section className="th-col" aria-labelledby="th-exc-l">
           <h3 className="ref-label" id="th-exc-l">
-            Excludes
+            <Trans>Excludes</Trans>
           </h3>
-          <p className="field-help">A keyword here keeps the source out of the theme.</p>
+          <p className="field-help">
+            <Trans>A reference with one of these is left out.</Trans>
+          </p>
           <div className="th-picker" id="th-excludes-picker">
             {picker("excludes")}
           </div>
@@ -216,12 +217,13 @@ export function ThemeEditorModal({
         <p className="meta">
           <Icon name="info" />
           <span>
-            Keywords come from the sources; make new ones or preferred terms in{" "}
-            <a href={HREF.keywords}>Keywords</a>.
+            <Trans>
+              A keyword is missing? Add it in <a href={HREF.keywords}>Keywords</a>.
+            </Trans>
           </span>
         </p>
         <button className="btn" type="button" id="th-cancel" disabled={saving} onClick={cancel}>
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
         <button
           className="btn btn-primary"
@@ -231,9 +233,10 @@ export function ThemeEditorModal({
           onClick={save}
         >
           <Icon name="save" />
-          Save
+          <span>{proposal === undefined ? t`Save` : t`Accept`}</span>
         </button>
       </div>
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }

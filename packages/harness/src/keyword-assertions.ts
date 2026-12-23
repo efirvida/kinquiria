@@ -6,7 +6,8 @@
  * `<library root>/vocabulary/assertions.jsonl` (ADR-0038), so the Keywords view can count each origin apart: `extracted`
  * (the source declared it), `inferred` (accepted proposal, still marked inferred), `manual`
  * (a person wrote it). `refs` are qualified source refs; a keyword with none is a vocabulary
- * keyword with no documents yet. Nothing here is edited or deleted.
+ * keyword with no documents yet. Nothing here is edited or deleted; undoing an accepted proposal adds a
+ * line that withdraws its keyword.
  */
 import {
   appendFileSync,
@@ -46,13 +47,37 @@ export interface KeywordAssertion {
 
 const pathOf = (workspace: string) => workspacePath(workspace, KEYWORD_ASSERTIONS_FILE);
 
-export function listKeywordAssertions(workspace: string): KeywordAssertion[] {
+/** The keyword `withdraws` names is no longer written: the person undid the decision that wrote it. */
+interface Withdrawal {
+  readonly withdraws: string;
+  readonly by: string;
+  readonly ts: string;
+}
+
+function lines(workspace: string): (KeywordAssertion | Withdrawal)[] {
   const path = pathOf(workspace);
   if (!existsSync(path)) return [];
   return readFileSync(path, "utf8")
     .split("\n")
     .filter((line) => line.trim() !== "")
-    .map((line) => JSON.parse(line) as KeywordAssertion); // Corrupt storage must never read as empty.
+    .map((line) => JSON.parse(line) as KeywordAssertion | Withdrawal); // Corrupt storage must never read as empty.
+}
+
+const kept = (all: readonly (KeywordAssertion | Withdrawal)[]): KeywordAssertion[] => {
+  const gone = new Set(all.flatMap((line) => ("withdraws" in line ? [line.withdraws] : [])));
+  return all.flatMap((line) => ("withdraws" in line || gone.has(line.id) ? [] : [line]));
+};
+
+export const listKeywordAssertions = (workspace: string): KeywordAssertion[] =>
+  kept(lines(workspace));
+
+/** The id of the next line: never one that was used, withdrawn or not. */
+export function nextKeywordAssertionId(workspace: string): string {
+  const highest = lines(workspace).reduce(
+    (top, line) => ("withdraws" in line ? top : Math.max(top, Number(line.id.slice(3)))),
+    0,
+  );
+  return `KA-${String(highest + 1).padStart(4, "0")}`;
 }
 
 async function locked<T>(workspace: string, work: () => T): Promise<T> {
@@ -96,12 +121,10 @@ function append(
   refs: readonly string[],
 ): Promise<KeywordAssertion> {
   return locked(workspace, () => {
-    const known = listKeywordAssertions(workspace);
-    if (known.some((entry) => entry.form === form))
+    if (listKeywordAssertions(workspace).some((entry) => entry.form === form))
       throw new Error(`"${form}" is already a written keyword`);
-    const highest = known.reduce((top, entry) => Math.max(top, Number(entry.id.slice(3))), 0);
     const assertion: KeywordAssertion = {
-      id: `KA-${String(highest + 1).padStart(4, "0")}`,
+      id: nextKeywordAssertionId(workspace),
       ...draft,
       label,
       form,
@@ -161,3 +184,17 @@ export async function recordInferredKeyword(
     input.refs,
   );
 }
+
+/** A person takes back an accepted proposal: its keyword is not written any more. Nothing is erased. */
+export const withdrawInferredKeyword = (
+  workspace: string,
+  input: { form: string; by: string; ts: string },
+): Promise<void> =>
+  locked(workspace, () => {
+    const held = listKeywordAssertions(workspace).find(
+      (entry) => entry.form === input.form && entry.origin === "inferred",
+    );
+    if (held === undefined) return;
+    const line: Withdrawal = { withdraws: held.id, by: input.by, ts: input.ts };
+    appendFileSync(pathOf(workspace), `${JSON.stringify(line)}\n`, { mode: 0o600 });
+  });

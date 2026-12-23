@@ -18,7 +18,10 @@ export function MenuButton({
   onOpen,
   inline = false,
   buttonRef,
+  disabled,
 }: {
+  /** Why the whole menu cannot be used now, in words: the button is disabled, with this as its title. */
+  disabled?: string | undefined;
   /** For who sends the focus back to the button. */
   buttonRef?: RefObject<HTMLButtonElement | null>;
   /** The button's accessible name; without `children` it is the "…" button. */
@@ -67,7 +70,8 @@ export function MenuButton({
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        title={title ?? (children === undefined ? label : undefined)}
+        disabled={disabled !== undefined}
+        title={disabled ?? title ?? (children === undefined ? label : undefined)}
         onPointerDownCapture={() => {
           wasOpen.current = open;
         }}

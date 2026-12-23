@@ -4,12 +4,14 @@ import { Icon, type IconName } from "./Icon";
 export interface TabSpec<Id extends string> {
   id: Id;
   label: string;
-  icon: IconName;
+  icon?: IconName;
   /** Under the label, in the larger "modes" look. */
   hint?: string;
   closeLabel?: string;
   /** A count after the label (the Agent tab's cells waiting), left out when it is zero. */
   count?: number;
+  /** The count is the size of the tab's content, not something that waits: plain digits, drawn when it is zero too. */
+  plainCount?: boolean;
   /** What the count counts, in words. */
   countTitle?: string;
 }
@@ -33,8 +35,8 @@ export function Tabs<Id extends string>({
   selected: Id;
   onSelect(id: Id): void;
   onClose?(id: Id): void;
-  /** `modes` is the Discover mockup's mode switch: the same tablist, drawn larger. */
-  look?: "tabs" | "modes";
+  /** `modes` is the Discover mockup's mode switch: the same tablist, drawn larger. `flat` is a tablist inside a row that holds more. */
+  look?: "tabs" | "modes" | "flat";
 }) {
   const list = useRef<HTMLDivElement>(null);
 
@@ -62,7 +64,7 @@ export function Tabs<Id extends string>({
   return (
     // The keys are handled on the tablist, where they bubble up from the focused tab.
     <div
-      className={look === "modes" ? "modes" : "tabbar"}
+      className={{ tabs: "tabbar", modes: "modes", flat: "tablist-flat" }[look]}
       role="tablist"
       aria-label={label}
       ref={list}
@@ -84,7 +86,7 @@ export function Tabs<Id extends string>({
           tabIndex={tab.id === selected ? 0 : -1}
           onClick={() => onSelect(tab.id)}
         >
-          <Icon name={tab.icon} />
+          {tab.icon !== undefined && <Icon name={tab.icon} />}
           {look === "modes" ? (
             <span className="mode-text">
               <span className="mode-name">{tab.label}</span>
@@ -93,10 +95,15 @@ export function Tabs<Id extends string>({
           ) : (
             tab.label
           )}
-          {tab.count !== undefined && tab.count > 0 && (
-            <span className="tab-count" title={tab.countTitle}>
-              {tab.count}
-            </span>
+          {tab.plainCount === true ? (
+            <span className="meta tnum">{tab.count}</span>
+          ) : (
+            tab.count !== undefined &&
+            tab.count > 0 && (
+              <span className="tab-count" title={tab.countTitle}>
+                {tab.count}
+              </span>
+            )
           )}
           {tab.closeLabel && (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the mockup draws the close icon as an image (role img) inside the tab, so it has no key handler

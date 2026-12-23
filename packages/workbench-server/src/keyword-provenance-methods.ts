@@ -61,24 +61,31 @@ const provenanceRow = object(
     libraryId,
     /** Selected by the project and where the project cites it (ADR-0038 decision 5). Always set by the server. */
     inProject,
+    /** The references an accepted suggestion of the agent gave the keyword to; only when asked for (`inferredRefs`). */
+    inferredRefs: array(str()),
   },
 );
 
 export const KEYWORD_PROVENANCE_METHODS = {
   /** Every keyword normal form in scope with the documents counted per origin; written keywords with no documents are rows with zero counts. */
   "keywords.provenance": {
-    params: object({}, { libraryId }),
+    params: object({}, { libraryId, inferredRefs: bool() }),
     result: object({ keywords: array(provenanceRow) }),
   },
   /**
    * The references that carry a keyword (or every normal form of a preferred term), each once: `declared` when the source
-   * prints it, else `manual` when a person wrote or attached it. Inferred keywords are not listed. Read-only.
+   * prints it, else `manual` when a person wrote or attached it. With `inferred`, also the ones where only the agent
+   * suggested it and a person accepted it. Read-only.
    */
   "keywords.documents": {
-    params: object({ normalForms: array(nonEmpty()) }, { libraryId }),
+    params: object({ normalForms: array(nonEmpty()) }, { libraryId, inferred: bool() }),
     result: object({
       documents: array(
-        object({ qualifiedRef: nonEmpty(), title: str(), origin: oneOf(["declared", "manual"]) }),
+        object({
+          qualifiedRef: nonEmpty(),
+          title: str(),
+          origin: oneOf(["declared", "manual", "inferred"]),
+        }),
       ),
     }),
   },
