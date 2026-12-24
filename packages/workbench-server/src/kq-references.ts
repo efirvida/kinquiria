@@ -30,6 +30,8 @@ export interface FigureChoice {
   readonly cell?: string;
   /** The place of the cell in its notebook when it was kept, from 1: a cell's id says nothing to a person. */
   readonly cellNumber?: number;
+  /** When it was kept, as an ISO date. */
+  readonly keptAt?: string;
   readonly run?: number;
   readonly reason?: string;
 }
@@ -76,6 +78,7 @@ const where = async (
   return {
     ...(reference.anchor.notebook === undefined ? {} : { notebook: reference.anchor.notebook }),
     ...(reference.anchor.cell === undefined ? {} : { cell: reference.anchor.cell }),
+    ...(typeof sidecar?.createdAt === "string" ? { keptAt: sidecar.createdAt } : {}),
     ...(Number.isInteger(at) ? { cellNumber: (at as number) + 1 } : {}),
     ...(reference.anchor.run === undefined ? {} : { run: reference.anchor.run }),
   };

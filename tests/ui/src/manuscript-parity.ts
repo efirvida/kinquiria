@@ -128,7 +128,7 @@ export async function seedManuscript(
   keepFigure(h, { id: "R-3f9a1c72", file: "cycles-by-batch.png", bytes: png(96, 200), title: "Cycles to failure by batch" });
   const changed = keepFigure(h, { id: "R-8b04d6e1", file: "residuals.png", bytes: png(48, 90), title: "Residuals against fitted life" });
   await writeFile(changed.path, png(48, 91));
-  keepTable(h, { id: "R-6a2fd1b8", file: "basquin-fit.csv", title: "Basquin fit by batch", csv: "batch,b,sigma_f,n\nB1,-0.09,1020,16\nB2,-0.11,980,15\nB3,-0.10,1005,15\n" });
+  keepTable(h, { id: "R-6a2fd1b8", file: "basquin-fit.csv", title: "Basquin fit by batch", csv: "batch,b,A,R²\nB1,-0.081,118.2,0.87\nB2,-0.092,131.0,0.90\nB3,-0.090,127.4,0.88\n" });
   keepPassage(h, { id: "R-b7d2e905", source: "thesis:S-0001", page: 7, title: "Stiffness loss once the load ratio drifts" });
   if (options.proposals !== false) await proposeForPaper(app);
 }
@@ -283,6 +283,16 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
     await page.getByRole("listbox", { name: "Citations from the library" }).waitFor();
+  }),
+  state("complete-insert", async (page) => {
+    await caret(page, 25);
+    await page.keyboard.type("\\");
+    await page.getByRole("listbox", { name: "Insert" }).waitFor();
+  }),
+  state("no-bar", async (page) => {
+    await button(page, "More for this manuscript").click();
+    await page.getByRole("menuitemcheckbox", { name: "Insert bar" }).click();
+    await page.getByRole("toolbar", { name: "Insert from the project" }).waitFor({ state: "detached" });
   }),
   state("hover", async (page) => {
     await caret(page, 28);

@@ -93,6 +93,8 @@ const artifactChoiceOptional = {
   cell: nonEmpty(),
   cellNumber: int(),
   run: int(),
+  /** When it was kept, as an ISO date. */
+  keptAt: nonEmpty(),
   reason: nonEmpty(),
 } as const;
 const artifactChoice = object(artifactChoiceFields, artifactChoiceOptional);
@@ -2464,7 +2466,8 @@ export const METHODS = {
           { number: nonEmpty() },
         ),
       ),
-      // Where a reference or a value of the project is written: `argument` is what is between the braces of the macro.
+      // Where a source, a reference or a value of the project is written: `argument` is what is between the braces of the macro.
+      // A citation is `cite`, whatever its command, once for each key.
       uses: array(object({ macro: nonEmpty(), argument: str(), file: nonEmpty(), line: int() })),
       labels: array(
         object({

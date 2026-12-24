@@ -24,6 +24,7 @@ export function Ask({
   note,
   error,
   wide = false,
+  look = false,
   actions,
   onCancel,
   children,
@@ -35,6 +36,8 @@ export function Ask({
   error?: readonly [string, string] | undefined;
   /** It has something to choose in it: a dialog, not a warning. */
   wide?: boolean;
+  /** Wider still: what is chosen is shown beside the list. */
+  look?: boolean;
   actions: readonly AskAction[];
   onCancel(): void;
   children?: ReactNode;
@@ -51,7 +54,7 @@ export function Ask({
       alert={!wide}
       labelledBy={`${id}-title`}
       {...(note === undefined ? {} : { describedBy: `${id}-note` })}
-      className={wide ? "close-ask is-wide" : "close-ask"}
+      className={`close-ask${look ? " is-look" : wide ? " is-wide" : ""}`}
       onCancel={onCancel}
     >
       <h2 className="dialog-title" id={`${id}-title`}>

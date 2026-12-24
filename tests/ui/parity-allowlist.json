@@ -5930,7 +5930,7 @@
   },
   {
     "screen": "files manuscript menu-grammar",
-    "item": "menu \"Agreement: “results shows”\" in page {} icons=[]",
+    "item": "menu \"Agreement: “results shows”\" in over the page {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
     "reason": "The menu is named after what the checker says of a mistake, spelling or grammar, and its words; the checker has no name such as \"Agreement\"."
@@ -6021,7 +6021,7 @@
   },
   {
     "screen": "files manuscript menu-grammar",
-    "item": "menu \"Grammar: “results shows”\" in page {} icons=[]",
+    "item": "menu \"Grammar: “results shows”\" in over the page {} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
     "reason": "The menu is named after what the checker says of a mistake, spelling or grammar, and its words; the checker has no name such as \"Agreement\"."
@@ -6133,13 +6133,6 @@
   },
   {
     "screen": "files manuscript menu-more",
-    "item": "separator \"\" in menu \"More for this manuscript\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the group of \"Suggest instead of editing\" and \"Visual editor\", so its line between groups is not there either."
-  },
-  {
-    "screen": "files manuscript menu-more",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
@@ -6165,20 +6158,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
-  },
-  {
-    "screen": "files manuscript menu-more",
-    "item": "ordering in menu \"More for this manuscript\": [\"menuitem \\\"Save Ctrl+S\\\" in menu \\\"More for this manuscript\\\" {} icons=[]\",\"menuitem \\\"Find and replace Ctrl+F\\\" in menu \\\"More for this manuscript\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"More for this manuscript\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"More for this manuscript\\\" {} icons=[]\",\"menuitem \\\"Export\\\" in menu \\\"More for this manuscript\\\" {\\\"expanded\\\":false} icons=[\\\"i-chevron-right\\\"]\",\"menuitem \\\"Open as\\\" in menu \\\"More for this manuscript\\\" {\\\"expanded\\\":false} icons=[\\\"i-chevron-right\\\"]\",\"separator \\\"\\\" in menu \\\"More for this manuscript\\\" {} icons=[]\",\"menuitem \\\"All commands of the editor F#\\\" in menu \\\"More for this manuscript\\\" {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the group of \"Suggest instead of editing\" and \"Visual editor\", so its line between groups is not there either."
-  },
-  {
-    "screen": "files manuscript menu-more",
-    "item": "ordering in menu \"More for this manuscript\": [\"menuitem \\\"Save Ctrl+S\\\" in menu \\\"More for this manuscript\\\" {} icons=[]\",\"menuitem \\\"Find and replace Ctrl+F\\\" in menu \\\"More for this manuscript\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"More for this manuscript\\\" {} icons=[]\",\"menuitem \\\"Export\\\" in menu \\\"More for this manuscript\\\" {\\\"expanded\\\":false} icons=[\\\"i-chevron-right\\\"]\",\"menuitem \\\"Open as\\\" in menu \\\"More for this manuscript\\\" {\\\"expanded\\\":false} icons=[\\\"i-chevron-right\\\"]\",\"separator \\\"\\\" in menu \\\"More for this manuscript\\\" {} icons=[]\",\"menuitem \\\"All commands of the editor F#\\\" in menu \\\"More for this manuscript\\\" {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the group of \"Suggest instead of editing\" and \"Visual editor\", so its line between groups is not there either."
   },
   {
     "screen": "files manuscript menu-ref",
@@ -7824,5 +7803,173 @@
     "kind": "missing",
     "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
     "reason": "Not built: no method proposes that two names are the same person."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
+    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript no-bar",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript no-bar",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript no-bar",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript no-bar",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript no-bar",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript no-bar",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript no-bar",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript no-bar",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript no-bar",
+    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
+    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
+  },
+  {
+    "screen": "files manuscript no-bar",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "tab \"main.tex Close main.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-file-code\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "The backslash was typed in the test, so the file has changed and its PDF is built after a pause; the page draws the list over a text at rest."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "tab \"main.tex Unsaved changes Close main.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-file-code\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "The backslash was typed in the test, so the file has changed and its PDF is built after a pause; the page draws the list over a text at rest."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "button \"PDF up to date\" in main \"File viewer\" {\"expanded\":false} icons=[\"i-check-circle\",\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "The backslash was typed in the test, so the file has changed and its PDF is built after a pause; the page draws the list over a text at rest."
+  },
+  {
+    "screen": "files manuscript complete-insert",
+    "item": "button \"Builds when you pause\" in main \"File viewer\" {\"expanded\":false} icons=[\"i-clock\",\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "The backslash was typed in the test, so the file has changed and its PDF is built after a pause; the page draws the list over a text at rest."
   }
 ]

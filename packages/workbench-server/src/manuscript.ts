@@ -545,11 +545,14 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     });
   }
 
-  const partsOf = ({ files, labels, macros, outline }: Collected) => ({
+  const partsOf = ({ files, labels, macros, cites, outline }: Collected) => ({
     files,
     outline,
     labels,
-    uses: macros.map(({ macro, argument, file, line }) => ({ macro, argument, file, line })),
+    uses: [
+      ...macros.map(({ macro, argument, file, line }) => ({ macro, argument, file, line })),
+      ...cites.map(({ key, file, line }) => ({ macro: "cite", argument: key, file, line })),
+    ],
   });
 
   /** The manuscript a file belongs to, its files, its labels and where it uses what the project keeps. */

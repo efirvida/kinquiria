@@ -486,7 +486,7 @@ test("a part belongs to the main manuscript that brings it in; the structure has
     );
     await writeFile(
       join(dir, "sections", "results.tex"),
-      "\n\\begin{table}\\label{tab:batches}\\end{table}\n\\kqvalue{C-004/mean}\n",
+      "\n\\begin{table}\\label{tab:batches}\\end{table}\n\\kqvalue{C-004/mean}\\citep{one,two}\n",
     );
     await writeFile(join(dir, "loose.tex"), "\\label{eq:loose}\n");
     await writeFile(
@@ -508,6 +508,12 @@ test("a part belongs to the main manuscript that brings it in; the structure has
           file: "manuscript/sections/results.tex",
           line: 3,
         },
+        ...["one", "two"].map((argument) => ({
+          macro: "cite",
+          argument,
+          file: "manuscript/sections/results.tex",
+          line: 3,
+        })),
       ],
     };
     assert.deepEqual(await h.call("manuscript.structure", { path: "manuscript/main.tex" }), whole);

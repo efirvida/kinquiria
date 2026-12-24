@@ -234,16 +234,30 @@ export interface TextEditorHandle {
   /** Puts the caret on a 1-based line, at its start or at a 1-based column, and scrolls it into view. */
   goToLine(line: number, column?: number): void;
   /** The caret: its line text before it, and where its line ends on screen (pixels from the editor's top left). */
-  caret(): { line: number; column: number; before: string; left: number; top: number } | undefined;
+  /** `before` and `after` are what the line holds on each side of the caret. */
+  caret():
+    | {
+        line: number;
+        column: number;
+        before: string;
+        after: string;
+        left: number;
+        top: number;
+      }
+    | undefined;
   /** Replaces what the caret's line holds from `fromColumn` (1-based) up to the caret. */
   replaceBeforeCaret(fromColumn: number, text: string): void;
   /**
    * Writes `text` at the caret (over the selection) as ONE undoable edit, together with `also`, edits elsewhere whose offsets are
-   * in the text as it was before. A `block` starts and ends on its own lines and keeps the indentation of the line it is written on.
+   * in the text as it was before. `over` takes the place of that many characters before the caret. A `block` starts and ends on its own lines and keeps the indentation of the line it is written on.
    */
   insert(
     text: string,
-    options?: { block?: boolean; also?: readonly { offset: number; text: string }[] },
+    options?: {
+      block?: boolean;
+      over?: number;
+      also?: readonly { offset: number; text: string }[];
+    },
   ): void;
   /** The caret as an offset in the text. */
   offset(): number | undefined;
@@ -816,6 +830,7 @@ export function TextEditor(props: TextEditorProps) {
                 endLineNumber: position.lineNumber,
                 endColumn: position.column,
               }),
+              after: model.getLineContent(position.lineNumber).slice(position.column - 1),
               left: shown.left,
               top: shown.top + shown.height,
             };
@@ -970,8 +985,12 @@ export function TextEditor(props: TextEditorProps) {
           },
           insert(text, options) {
             const model = made.getModel();
-            const selection = made.getSelection();
-            if (!model || !selection) return;
+            const selected = made.getSelection();
+            if (!model || !selected) return;
+            const selection = selected.setStartPosition(
+              selected.startLineNumber,
+              Math.max(1, selected.startColumn - (options?.over ?? 0)),
+            );
             const first = model.getLineContent(selection.startLineNumber);
             const last = model.getLineContent(selection.endLineNumber);
             const before = first.slice(0, selection.startColumn - 1);

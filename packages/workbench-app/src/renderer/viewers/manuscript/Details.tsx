@@ -5,7 +5,7 @@ import { goClaim, goReference } from "../../route";
 import { DIMENSIONS, type Outcome } from "../../ui/ClaimChip";
 import { Icon, type IconName } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
-import { readerHref } from "../../views/reader/target";
+import { passageHash, readerHref } from "../../views/reader/target";
 import type { HostApi } from "../types";
 import { authorOf } from "./citations";
 import { grouped, type ValueChoice } from "./references";
@@ -26,11 +26,11 @@ const DONE: Record<Outcome, readonly [IconName, string]> = {
   inconclusive: ["circle-dashed", "is-inconclusive"],
   not_run: ["minus-circle", ""],
 };
-const checksDone = (claim: Claim): number =>
+export const checksDone = (claim: Claim): number =>
   DIMENSIONS.filter(({ id }) => claim.states[id] !== "not_run").length;
 
 /** An answer of the server about one name; `null` when the project does not have it. */
-function useAnswer<T>(name: string, ask: () => Promise<T | null>): T | null | undefined {
+export function useAnswer<T>(name: string, ask: () => Promise<T | null>): T | null | undefined {
   const [held, setHeld] = useState<{ name: string; answer: T | null }>();
   // biome-ignore lint/correctness/useExhaustiveDependencies: `ask` is about `name`.
   useEffect(() => {
@@ -46,7 +46,7 @@ function useAnswer<T>(name: string, ask: () => Promise<T | null>): T | null | un
   return held?.name === name ? held.answer : undefined;
 }
 
-const Facts = ({ facts }: { facts: readonly (readonly [string, ReactNode])[] }) => (
+export const Facts = ({ facts }: { facts: readonly (readonly [string, ReactNode])[] }) => (
   <dl className="fx-facts">
     {facts.map(([name, value]) => (
       <div key={name} style={{ display: "contents" }}>
@@ -295,14 +295,16 @@ function CiteDetails({
   );
 }
 
-/** The PDF of a source, in the reader of the Library. */
+/** The PDF of a source, in the reader of the Library, at a passage of it when one is given. */
 export const openPdf = (
   host: HostApi,
   library: string,
   source: Pick<Source, "qualifiedRef">,
+  at?: { readonly page: number; readonly quote: string },
 ): void =>
   host.leaveFor(library, () => {
-    window.location.hash = readerHref({ ref: source.qualifiedRef });
+    const href = readerHref({ ref: source.qualifiedRef });
+    window.location.hash = at === undefined ? href : passageHash(href, at.page, at.quote);
   });
 
 /** The Details of the manuscript (files-manuscript.html #details, #claim, #value and #citation), above what is said of the file. */

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { citeOption } from "../src/renderer/viewers/manuscript/citations.ts";
+import { authorOf, citeOption } from "../src/renderer/viewers/manuscript/citations.ts";
 
 describe("a row of the list of citations", () => {
   it("shows the author and the year", () => {
     assert.deepEqual(
       citeOption({ citeKey: "okonkwo2019", firstAuthor: "Okonkwo, A.", year: 2019, title: "t" }),
-      { key: "okonkwo2019", hint: "Okonkwo et al. · 2019" },
+      { key: "okonkwo2019", title: "t", hint: "Okonkwo et al. · 2019" },
     );
     assert.equal(
       citeOption({ citeKey: "k", firstAuthor: "Ana Gómez", title: "t" }).hint,
@@ -22,5 +22,12 @@ describe("a row of the list of citations", () => {
   it("says only what the reference has", () => {
     assert.equal(citeOption({ citeKey: "k", title: "Untitled work" }).hint, "");
     assert.equal(citeOption({ citeKey: "k", year: 2020, title: "t" }).hint, "2020");
+  });
+});
+
+describe("the author of a row", () => {
+  it("is alone when nobody else signs the work", () => {
+    assert.equal(authorOf({ firstAuthor: "Haverkamp, Jan", authorCount: 1 }), "Haverkamp");
+    assert.equal(authorOf({ firstAuthor: "Okonkwo, A.", authorCount: 3 }), "Okonkwo et al.");
   });
 });

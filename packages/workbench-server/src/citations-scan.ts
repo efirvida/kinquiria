@@ -43,6 +43,8 @@ export interface CitedAt {
 export interface Collected extends CiteScan {
   /** Each key of `keys` with the first place it is cited, in order of reading. */
   readonly places: CitedAt[];
+  /** Every citation in order of reading: a key cited twice is there twice. */
+  readonly cites: CitedAt[];
   /** In words: files that were not read and why. */
   readonly notes: string[];
   /** The `kq` macros of the manuscript and of the files it brings in, in order of reading (ADR-0068 decision 3). */
@@ -119,6 +121,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   const root = realpathSync(projectDir);
   const folder = dirname(entry);
   const keys: string[] = [];
+  const cites: CitedAt[] = [];
   const places: CitedAt[] = [];
   const notes: string[] = [];
   const macros: MacroUse[] = [];
@@ -181,6 +184,8 @@ export async function collectCitations(projectDir: string, entry: string): Promi
     files.push(shown);
     for (const { name: label, kind, line } of scanLabels(text).labels)
       labels.push({ name: label, kind, file: shown, line });
+    for (const { keys: cited, line } of found.cites)
+      for (const key of cited) if (key !== "*") cites.push({ key, file: shown, line });
     for (const key of found.keys) if (!keys.includes(key)) keys.push(key);
     for (const cite of found.cites)
       for (const key of cite.keys)
@@ -234,6 +239,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   await visit(entry, undefined);
   return {
     keys,
+    cites,
     places,
     nociteAll,
     notes,

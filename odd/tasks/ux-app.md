@@ -36,8 +36,7 @@ Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.
 
 ## Asked by the owner on 2026-12-23, after the units above
 
-- [ ] U11. Put things into the manuscript by looking at them. Drawn in `files-manuscript.html`: the insert window with a preview (`#insert-citation`, `#insert-figure`, `#insert-table`, `#insert-value`…), *Search and preview…* at the end of the completion after `\cite{` (`#complete`), and the six kinds after `\` (`#complete-insert`).
-  The bar over the text is drawn too, with only what plain LaTeX lacks (Citation, Passage, Value, Figure, Table, Label); icons alone in a narrow pane; *Insert bar* in "…" hides it (`#no-bar`). Then the record (ADR-0081) and the application (`viewers/manuscript/InsertDialog.tsx`, `CitePopup.tsx`, `useCompletions.ts`). Opened inside `\cite{`, the window replaces only the key.
+- [x] U11. Put things into the manuscript by looking at them (ADR-0081): the window with a preview, the rows of the completion, the bar over the text.
 
 ## Found on the way
 

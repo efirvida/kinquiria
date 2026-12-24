@@ -122,7 +122,7 @@ export function choicesOf(result: Result): readonly RowView[] {
           return {
             key: row.id,
             name: row.id,
-            icon: "quote",
+            icon: "text-quote",
             title: row.quote === undefined ? row.id : `“${row.quote}”`,
             meta: page === undefined ? source : `${source}, ${i18n._(msg`p. ${{ page }}`)}`,
             ...(row.insertable

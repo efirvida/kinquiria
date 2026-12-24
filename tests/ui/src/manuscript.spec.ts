@@ -221,8 +221,8 @@ test("the editor shows the file exactly as it is on disk, highlighted with the s
   // The text is drawn before its tokens are.
   await expect.poll(() => colour(/^\\[a-zA-Z]+$/)).toBe(await token("--syn-cmd"));
   // A brace pair is drawn in the scheme's pair colours (ADR-0065 decision 4): the light scheme has one (the brace token), and
-  // the dark theme's default, high contrast dark, starts its six with gold (#ffd84a).
-  expect(await colour(/^[{}]$/)).toBe(test.info().project.name === "dark" ? "rgb(255, 216, 74)" : await token("--syn-brace"));
+  // the dark theme's default, the pure black one, starts its six with gold (#ffd700).
+  expect(await colour(/^[{}]$/)).toBe(test.info().project.name === "dark" ? "rgb(255, 215, 0)" : await token("--syn-brace"));
   await expect(page.locator(".monaco-editor .line-numbers").first()).toBeVisible();
   await expect(shown(page)).toHaveCSS("font-family", /Plex Mono|monospace/);
 });

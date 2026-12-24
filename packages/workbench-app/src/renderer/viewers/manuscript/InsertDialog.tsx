@@ -7,24 +7,29 @@ import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
 import type { HostApi } from "../types";
 import { authorOf } from "./citations";
+import { Preview, type Shown, type SourceRow } from "./Preview";
 import { choicesOf, filtered, grouped, type PickerKind, type RowView, step } from "./references";
 import type { Structure } from "./useManuscript";
 import { useReferenceList } from "./useReferenceList";
 
 export type InsertKind = "citation" | "label" | PickerKind;
 
+const keyOf = ({ file, name }: { file: string; name: string }): string => `${file}:${name}`;
+
 /** The labels of the manuscript: those of the open file as it is on screen, and those of its other files as they are saved. */
+const labelsOf = (labels: readonly LabelUse[], structure: Structure, path: string) => [
+  ...labels.map((label) => ({ ...label, file: path })),
+  ...structure.labels.filter(({ file }) => file !== path),
+];
+
 function labelRows(
   labels: readonly LabelUse[],
   structure: Structure,
   path: string,
   words: Readonly<Record<LabelUse["kind"], (place: string, line: number) => string>>,
 ): RowView[] {
-  return [
-    ...labels.map((label) => ({ ...label, file: path })),
-    ...structure.labels.filter(({ file }) => file !== path),
-  ].map(({ name, kind, file, line }) => ({
-    key: `${file}:${name}`,
+  return labelsOf(labels, structure, path).map(({ name, kind, file, line }) => ({
+    key: keyOf({ name, file }),
     name,
     icon: "hash",
     title: name,
@@ -43,6 +48,10 @@ export function InsertDialog({
   labels,
   structure,
   path,
+  text,
+  cited,
+  query: typed = "",
+  nameOnly = false,
   onInsert,
   onClose,
 }: {
@@ -51,20 +60,31 @@ export function InsertDialog({
   labels: readonly LabelUse[];
   structure: Structure;
   path: string;
+  text: string;
+  /** How many times the manuscript cites a key. */
+  cited(key: string): number;
+  /** What was typed before the window was opened. */
+  query?: string | undefined;
+  /** It goes inside a command that is already there: only the name is written. */
+  nameOnly?: boolean;
   onInsert(row: RowView): void;
   onClose(): void;
 }) {
   const { t } = useLingui();
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(typed);
   const [picked, setPicked] = useState<string>();
   const kept = useReferenceList(
     host,
     kind === "citation" || kind === "label" ? "value" : kind,
     kind !== "citation" && kind !== "label",
   );
-  const [sources, setSources] = useState<{ rows?: readonly RowView[]; error?: string }>({});
+  const [sources, setSources] = useState<{
+    rows?: readonly RowView[];
+    found?: readonly SourceRow[];
+    error?: string;
+  }>({});
   useEffect(() => {
     if (kind !== "citation") return;
     let live = true;
@@ -74,6 +94,7 @@ export function InsertDialog({
           ({ rows }) =>
             live &&
             setSources({
+              found: rows,
               rows: rows.map((row) => ({
                 key: row.citeKey,
                 name: row.citeKey,
@@ -117,6 +138,39 @@ export function InsertDialog({
     list.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
   }, [chosen?.key]);
 
+  const shown = ((): Shown | undefined => {
+    const key = chosen?.key;
+    if (key === undefined) return undefined;
+    if (kind === "citation") {
+      const source = sources.found?.find(({ citeKey }) => citeKey === key);
+      return source && { kind, source };
+    }
+    if (kind === "label") {
+      const label = labelsOf(labels, structure, path).find((one) => keyOf(one) === key);
+      return label && { kind, label };
+    }
+    switch (kept.result?.type) {
+      case "passage": {
+        const passage = kept.result.passages.find(({ id }) => id === key);
+        return passage && { kind: "passage", passage };
+      }
+      case "value": {
+        const value = kept.result.values.find(({ name }) => name === key);
+        return value && { kind: "value", value };
+      }
+      case "figure": {
+        const figure = kept.result.figures.find(({ id }) => id === key);
+        return figure && { kind: "figure", kept: figure };
+      }
+      case "table": {
+        const table = kept.result.tables.find(({ id }) => id === key);
+        return table && { kind: "table", kept: table };
+      }
+      default:
+        return undefined;
+    }
+  })();
+
   const words = {
     citation: {
       title: t`Insert a citation`,
@@ -158,6 +212,7 @@ export function InsertDialog({
     <Ask
       title={words.title}
       wide
+      look
       onCancel={onClose}
       actions={[
         { label: t`Cancel`, run: onClose },
@@ -189,55 +244,74 @@ export function InsertDialog({
           }
         }}
       />
-      <div
-        className="pick-list"
-        id={`${id}-list`}
-        role="listbox"
-        aria-label={words.title}
-        ref={list}
-      >
-        {rows?.map((row, index) => (
-          // biome-ignore lint/a11y/useKeyWithClickEvents: the arrows and Enter are the search box's, which keeps the focus.
-          // biome-ignore lint/a11y/useFocusableInteractive: the same: `aria-activedescendant` says which one is chosen.
-          <div
-            className="pick"
-            role="option"
-            key={row.key}
-            id={`${id}-${index}`}
-            aria-selected={index === at}
-            {...(row.insertion === undefined ? { "aria-disabled": true } : {})}
-            onClick={() => row.insertion !== undefined && setPicked(row.key)}
-          >
-            <Icon name={row.insertion === undefined ? "alert" : row.icon} />
-            <span>
-              <b>{row.title}</b>
-              <span className="meta">{row.reason ?? row.meta}</span>
-            </span>
-            {row.value !== undefined && (
-              <span className="val" title={row.value}>
-                {grouped(row.value)}
+      <div className="pick-two">
+        <div
+          className="pick-list"
+          id={`${id}-list`}
+          role="listbox"
+          aria-label={words.title}
+          ref={list}
+        >
+          {rows?.map((row, index) => (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: the arrows and Enter are the search box's, which keeps the focus.
+            // biome-ignore lint/a11y/useFocusableInteractive: the same: `aria-activedescendant` says which one is chosen.
+            <div
+              className="pick"
+              role="option"
+              key={row.key}
+              id={`${id}-${index}`}
+              aria-selected={index === at}
+              {...(row.insertion === undefined ? { "aria-disabled": true } : {})}
+              onClick={() => row.insertion !== undefined && setPicked(row.key)}
+            >
+              <Icon name={row.insertion === undefined ? "alert" : row.icon} />
+              <span>
+                <b>{row.title}</b>
+                <span className="meta">{row.reason ?? row.meta}</span>
               </span>
-            )}
-          </div>
-        ))}
-        {error !== undefined ? (
-          <p className="empty" role="alert">
-            {error}
-          </p>
-        ) : (
-          rows?.length === 0 && (
-            <p className="empty">{query === "" ? words.none : <Trans>Nothing found.</Trans>}</p>
-          )
-        )}
+              {row.value !== undefined && (
+                <span className="val" title={row.value}>
+                  {grouped(row.value)}
+                </span>
+              )}
+            </div>
+          ))}
+          {error !== undefined ? (
+            <p className="empty" role="alert">
+              {error}
+            </p>
+          ) : (
+            rows?.length === 0 && (
+              <p className="empty">{query === "" ? words.none : <Trans>Nothing found.</Trans>}</p>
+            )
+          )}
+        </div>
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard reaches it. */}
+        <section className="pick-look" aria-label={t`Preview`} tabIndex={0}>
+          {chosen !== undefined && (
+            <>
+              {shown && (
+                <div className="pick-what" key={chosen.key}>
+                  <Preview
+                    shown={shown}
+                    host={host}
+                    path={path}
+                    text={text}
+                    cited={cited}
+                    onLeave={onClose}
+                  />
+                </div>
+              )}
+              <details className="pick-out">
+                <summary>
+                  <Trans>What goes into the text</Trans>
+                </summary>
+                <pre>{nameOnly ? chosen.name : chosen.insertion}</pre>
+              </details>
+            </>
+          )}
+        </section>
       </div>
-      {chosen !== undefined && (
-        <details className="pick-out">
-          <summary>
-            <Trans>What goes into the text</Trans>
-          </summary>
-          <pre>{chosen.insertion}</pre>
-        </details>
-      )}
     </Ask>
   );
 }

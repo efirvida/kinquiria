@@ -73,7 +73,9 @@ msgstr "{0, plural, one {# cita} other {# citas}}"
 msgid "{0, plural, one {# claim} other {# claims}}"
 msgstr "{0, plural, one {# afirmación} other {# afirmaciones}}"
 
+#. placeholder {0}: columns.length
 #. placeholder {0}: shape[1] ?? 0
+#: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/analysis/Variables.tsx
 msgid "{0, plural, one {# column} other {# columns}}"
 msgstr "{0, plural, one {# columna} other {# columnas}}"
@@ -476,6 +478,7 @@ msgstr "{0}, {1, plural, one {# obra} other {# obras}}, grupo {group}"
 
 #. placeholder {0}: baseName(file)
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/viewers/manuscript/Preview.tsx
 msgid "{0}, line {line}"
 msgstr "{0}, línea {line}"
 
@@ -696,6 +699,7 @@ msgid "{ended}. Run details"
 msgstr "{ended}. Detalles de la ejecución"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/viewers/manuscript/Preview.tsx
 msgid "{entity}, {done} of 4 checks done"
 msgstr "{entity}, {done} de 4 comprobaciones hechas"
 
@@ -1144,6 +1148,7 @@ msgid "{removed, plural, one {# repeated row removed} other {# repeated rows rem
 msgstr "{removed, plural, one {# fila repetida quitada} other {# filas repetidas quitadas}}"
 
 #: src/renderer/viewers/index.ts
+#: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/viewers/manuscript/references.ts
 msgid "{rows, plural, one {# row} other {# rows}}"
 msgstr "{rows, plural, one {# fila} other {# filas}}"
@@ -1199,6 +1204,10 @@ msgstr "{thisYear} no está completo."
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "{times, plural, one {asked once} other {asked # times}}"
 msgstr "{times, plural, one {preguntado una vez} other {preguntado # veces}}"
+
+#: src/renderer/viewers/manuscript/Preview.tsx
+msgid "{times, plural, one {Cited # time in this manuscript} other {Cited # times in this manuscript}}"
+msgstr "{times, plural, one {Citado # vez en este manuscrito} other {Citado # veces en este manuscrito}}"
 
 #: src/renderer/ui/TitleBar.tsx
 msgid "{title}: only in the desktop application"
@@ -2777,6 +2786,7 @@ msgstr "Eligiendo las versiones"
 msgid "Chosen for this project"
 msgstr "Elegidas para este proyecto"
 
+#: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Citation"
 msgstr "Cita"
@@ -2794,7 +2804,7 @@ msgstr "Recuento de citas"
 msgid "Citation count, {0}"
 msgstr "Recuento de citas, {0}"
 
-#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Citation…"
 msgstr "Cita…"
 
@@ -2837,6 +2847,7 @@ msgid "Cited in this project"
 msgstr "Citada en este proyecto"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/viewers/manuscript/Preview.tsx
 msgid "Claim"
 msgstr "Afirmación"
 
@@ -3886,6 +3897,7 @@ msgid "Field"
 msgstr "Campo"
 
 #: src/renderer/viewers/manuscript/build.ts
+#: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/views/notebook/PlotList.tsx
 msgid "Figure"
 msgstr "Figura"
@@ -3902,7 +3914,7 @@ msgstr "Figura de la celda {cell}"
 msgid "Figure, {place}line {line}"
 msgstr "Figura, {place}línea {line}"
 
-#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Figure…"
 msgstr "Figura…"
 
@@ -3919,6 +3931,7 @@ msgid "Figures you kept"
 msgstr "Figuras que guardaste"
 
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -4262,6 +4275,7 @@ msgid "Fractional: a work with many names counts less for each pair."
 msgstr "Fraccionario: una obra con muchos nombres cuenta menos en cada par."
 
 #: src/renderer/viewers/csv/FilterBox.tsx
+#: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -4741,6 +4755,7 @@ msgid "Input:"
 msgstr "Dato:"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/manuscript/CitePopup.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Insert"
@@ -4750,15 +4765,28 @@ msgstr "Insertar"
 msgid "Insert a citation"
 msgstr "Insertar una cita"
 
+#: src/renderer/viewers/manuscript/insertKinds.ts
+msgid "Insert a citation (Ctrl+Alt+C)"
+msgstr "Insertar una cita (Ctrl+Alt+C)"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Insert a figure"
 msgstr "Insertar una figura"
+
+#: src/renderer/viewers/manuscript/insertKinds.ts
+msgid "Insert a figure you kept"
+msgstr "Insertar una figura que guardaste"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Insert a passage from a source"
 msgstr "Insertar un pasaje de una fuente"
 
+#: src/renderer/viewers/manuscript/insertKinds.ts
+msgid "Insert a passage you noted from a source"
+msgstr "Insertar un pasaje que anotaste de una fuente"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
+#: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Insert a reference to a label"
 msgstr "Insertar una referencia a una etiqueta"
 
@@ -4766,9 +4794,25 @@ msgstr "Insertar una referencia a una etiqueta"
 msgid "Insert a table"
 msgstr "Insertar una tabla"
 
+#: src/renderer/viewers/manuscript/insertKinds.ts
+msgid "Insert a table you kept"
+msgstr "Insertar una tabla que guardaste"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Insert a value"
 msgstr "Insertar un valor"
+
+#: src/renderer/viewers/manuscript/insertKinds.ts
+msgid "Insert a value of an accepted claim"
+msgstr "Insertar un valor de una afirmación aceptada"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Insert bar"
+msgstr "Barra de inserción"
+
+#: src/renderer/viewers/manuscript/InsertBar.tsx
+msgid "Insert from the project"
+msgstr "Insertar del proyecto"
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Install it:"
@@ -5057,6 +5101,7 @@ msgstr "Dejar el anterior: {0}"
 msgid "Keep this one too"
 msgstr "Conservar también esta"
 
+#: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Kept"
@@ -5183,6 +5228,10 @@ msgstr "Tipos de obra"
 msgid "Known"
 msgstr "Se conoce"
 
+#: src/renderer/viewers/manuscript/insertKinds.ts
+msgid "Label"
+msgstr "Etiqueta"
+
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Language"
@@ -5254,6 +5303,7 @@ msgstr "Bibliotecas, en orden"
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+#: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/library/AddToLibrary.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/LibraryShell.tsx
@@ -5963,6 +6013,14 @@ msgstr "no"
 msgid "No"
 msgstr "No"
 
+#: src/renderer/viewers/manuscript/Preview.tsx
+msgid "No abstract and no PDF in your library."
+msgstr "Sin resumen ni PDF en tu biblioteca."
+
+#: src/renderer/viewers/manuscript/Preview.tsx
+msgid "No abstract in your library."
+msgstr "Sin resumen en tu biblioteca."
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "No accepted claim of this project has this value."
 msgstr "Ninguna afirmación aceptada de este proyecto tiene este valor."
@@ -6080,6 +6138,10 @@ msgstr "Ningún paquete se llama así, ni aquí ni en la red."
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "No PDF attached"
 msgstr "Sin PDF adjunto"
+
+#: src/renderer/viewers/manuscript/Preview.tsx
+msgid "No PDF in your library."
+msgstr "Sin PDF en tu biblioteca."
 
 #: src/renderer/views/library/library-remove.ts
 msgid "No PDF is attached"
@@ -6771,11 +6833,16 @@ msgstr "Abrir esa referencia"
 msgid "Open the file"
 msgstr "Abrir el archivo"
 
+#: src/renderer/viewers/manuscript/Preview.tsx
+msgid "Open the notebook"
+msgstr "Abrir el notebook"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Open the notebook that made it"
 msgstr "Abrir el cuaderno que la hizo"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/viewers/manuscript/Preview.tsx
 msgid "Open the PDF"
 msgstr "Abrir el PDF"
 
@@ -6869,6 +6936,7 @@ msgstr "Salida de la celda"
 msgid "Output of this cell"
 msgstr "Salida de esta celda"
 
+#: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/viewers/manuscript/references.ts
 msgid "p. {page}"
 msgstr "p. {page}"
@@ -6911,10 +6979,11 @@ msgid "Parts of the theme"
 msgstr "Partes del tema"
 
 #: src/renderer/viewers/manuscript/build.ts
+#: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Passage"
 msgstr "Pasaje"
 
-#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Passage from a source…"
 msgstr "Pasaje de una fuente…"
 
@@ -7101,6 +7170,10 @@ msgstr "Pulsa + en el panel lateral para crear el primer script o cuaderno."
 msgid "Press to start it again."
 msgstr "Pulsa para iniciarlo de nuevo."
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Preview"
+msgstr "Vista previa"
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Previous"
 msgstr "Anterior"
@@ -7281,7 +7354,7 @@ msgstr "Referencia {name}"
 msgid "Reference created:"
 msgstr "Referencia creada:"
 
-#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Reference to a label…"
 msgstr "Referencia a una etiqueta…"
 
@@ -7553,6 +7626,7 @@ msgstr "Retractadas, o con aviso de retractación"
 msgid "Retraction"
 msgstr "Retractación"
 
+#: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Retraction reported"
 msgstr "Aviso de retractación"
@@ -7843,6 +7917,10 @@ msgstr "Búsqueda y acciones"
 #: src/renderer/ui/TitleBar.tsx
 msgid "Search and commands: open a project first"
 msgstr "Búsqueda y comandos: abre antes un proyecto"
+
+#: src/renderer/viewers/manuscript/CitePopup.tsx
+msgid "Search and preview…"
+msgstr "Buscar y ver antes…"
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "Search by meaning"
@@ -8289,6 +8367,7 @@ msgid "Sign-in"
 msgstr "Inicio de sesión"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/files/FileDetails.tsx
 msgid "Size"
@@ -8528,6 +8607,7 @@ msgstr "Tabulador"
 #: src/renderer/viewers/csv/CsvViewer.tsx
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/build.ts
+#: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Table"
 msgstr "Tabla"
@@ -8540,7 +8620,7 @@ msgstr "Tabla de la celda {cell}"
 msgid "Table, {place}line {line}"
 msgstr "Tabla, {place}línea {line}"
 
-#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Table…"
 msgstr "Tabla…"
 
@@ -9840,6 +9920,7 @@ msgstr "Usadas en una afirmación"
 
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/viewers/manuscript/build.ts
+#: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Value"
 msgstr "Valor"
@@ -9849,7 +9930,7 @@ msgstr "Valor"
 msgid "Value {name}"
 msgstr "Valor {name}"
 
-#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Value…"
 msgstr "Valor…"
 

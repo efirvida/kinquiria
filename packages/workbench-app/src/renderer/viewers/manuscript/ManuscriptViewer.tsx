@@ -33,6 +33,7 @@ import {
 import { FigureCard } from "./FigureCard";
 import { GrammarTooltip } from "./GrammarTooltip";
 import { type Finding, grammarStatus, suggestionsOf, wordOf, writingOf } from "./grammar";
+import { InsertBar, useInsertBar } from "./InsertBar";
 import { InsertDialog, type InsertKind } from "./InsertDialog";
 import { moreRows, runMarkKey, type Target, textMenu } from "./menus";
 import { Outline } from "./Outline";
@@ -42,7 +43,7 @@ import { type PanelTab, ProblemsPanel } from "./ProblemsPanel";
 import { Ghost, ReviewPanel } from "./ReviewPanel";
 import { grouped, type RowView } from "./references";
 import { isStale } from "./suggestion";
-import { useCompletions } from "./useCompletions";
+import { type Typed, useCompletions } from "./useCompletions";
 import { useGrammar } from "./useGrammar";
 import { useManuscript } from "./useManuscript";
 import { useReferenceList } from "./useReferenceList";
@@ -99,13 +100,23 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
   const { structure, session, build } = useManuscript(host, document);
   const { root, outline } = structure;
   const review = useReview(host, document);
-  const completion = useCompletions(host, editor);
+  const openWindow = useCallback(
+    (kind: InsertKind, typed: Typed) => setInserting({ kind, typed }),
+    [],
+  );
+  const completion = useCompletions(host, editor, openWindow);
+  const [bar, showBar] = useInsertBar();
   const grammar = useGrammar(host, path, text, document.revision);
   const [panel, setPanel] = useState<PanelTab>();
   const [pdfShown, setPdfShown] = useState(true);
   const [pdf, setPdf] = useState<OpenedPdf>();
   const [subject, setSubject] = useState<Subject>();
-  const [inserting, setInserting] = useState<{ kind: InsertKind; over?: TextObject }>();
+  const [inserting, setInserting] = useState<{
+    kind: InsertKind;
+    /** Another one takes the place of this one. */
+    over?: TextObject;
+    typed?: Typed;
+  }>();
   const [menu, setMenu] = useState<{
     x: number;
     y: number;
@@ -143,10 +154,11 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
       ? undefined
       : definitionsPlace(text);
   /** Writes at the caret, and the line of the preamble in the same edit the first time something needs it. */
-  const write = (added: string, block: boolean, needs: boolean) => {
+  const write = (added: string, block: boolean, needs: boolean, over = 0) => {
     const place = needs ? preamble() : undefined;
     editor.current?.insert(added, {
       block,
+      over,
       ...(place === undefined
         ? {}
         : { also: [{ offset: place.offset, text: `\n${DEFINITIONS_INPUT}` }] }),
@@ -155,12 +167,14 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
   };
   const insert = (row: RowView) => {
     if (inserting === undefined) return;
-    const { kind, over } = inserting;
-    if (over === undefined)
+    const { kind, over, typed } = inserting;
+    if (typed?.name !== undefined) write(row.name, false, kind !== "citation", typed.length);
+    else if (over === undefined)
       write(
         row.insertion ?? "",
         kind === "figure" || kind === "table",
         kind !== "citation" && kind !== "label",
+        typed?.length,
       );
     else if (kind === "citation") editor.current?.replaceRange(over.to, over.to, `,${row.name}`);
     else {
@@ -176,7 +190,13 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
       );
     }
     editor.current?.focus();
+    completion.settle();
   };
+  const cited = (key: string): number =>
+    objects.filter((one) => one.kind === "cite" && one.name === key).length +
+    structure.uses.filter(
+      ({ macro, argument, file }) => macro === "cite" && argument === key && file !== path,
+    ).length;
 
   /** What the pointer rests on: a mistake says what it is, a figure shows itself, a value says where it comes from. */
   const [resting, setResting] = useState<Resting>();
@@ -387,11 +407,13 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
               save: () => void document.save(),
               editor: editor.current,
               exportPdf: save,
+              bar,
+              showBar,
             }),
         },
       },
       nodes: [sections, toolbar, details, reviewed],
-      key: JSON.stringify([savesItself, writing]),
+      key: JSON.stringify([savesItself, writing, bar]),
     },
   });
 
@@ -500,6 +522,7 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
       {missing && <MissingNotice text={text} onAdd={() => write("", false, true)} />}
       <div className={pdfShown ? "split" : "split is-single"}>
         <section className="pane" aria-label={t`LaTeX source`}>
+          {bar && <InsertBar onInsert={(kind) => setInserting({ kind })} />}
           <div className="pane-body ed-pane">
             <div className="ed-scroll ms-source">
               <TextEditor
@@ -530,6 +553,7 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
                   list={completion.open.list}
                   icon={completion.open.icon}
                   options={completion.open.options}
+                  windows={completion.open.windows}
                   selected={completion.open.selected}
                   top={completion.open.top}
                   onPick={completion.pick}
@@ -644,6 +668,10 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
           labels={labels}
           structure={structure}
           path={path}
+          text={text}
+          cited={cited}
+          query={inserting.typed?.name}
+          nameOnly={inserting.typed?.name !== undefined || inserting.over !== undefined}
           onInsert={insert}
           onClose={() => setInserting(undefined)}
         />

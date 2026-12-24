@@ -5,6 +5,7 @@ import type { TextEditorHandle } from "../../ui/TextEditor";
 import { askRow } from "../shared/askRow";
 import type { HostRows } from "../types";
 import type { InsertKind } from "./InsertDialog";
+import { INSERT_KINDS } from "./insertKinds";
 import type { TextObject } from "./objects";
 
 /** What the pointer or the caret is on when the menu of the text opens: a mistake the checker found, an object, or the text. */
@@ -82,12 +83,11 @@ const formatRow = (editor: TextEditorHandle | null): MenuRow => ({
 const insertRow = (insert: (kind: InsertKind) => void): MenuRow => ({
   label: i18n._(msg`Insert`),
   sub: [
-    { label: i18n._(msg`Citation…`), keys: "Ctrl+Alt+C", run: () => insert("citation") },
-    { label: i18n._(msg`Passage from a source…`), run: () => insert("passage") },
-    { label: i18n._(msg`Reference to a label…`), run: () => insert("label") },
-    { label: i18n._(msg`Value…`), run: () => insert("value") },
-    { label: i18n._(msg`Figure…`), run: () => insert("figure") },
-    { label: i18n._(msg`Table…`), run: () => insert("table") },
+    ...INSERT_KINDS.map(({ kind, row, keys }) => ({
+      label: i18n._(row),
+      ...(keys === undefined ? {} : { keys }),
+      run: () => insert(kind),
+    })),
   ],
 });
 
@@ -213,7 +213,13 @@ export function textMenu(
 /** The "…" of a manuscript (files-manuscript.html #menu-more). */
 export const moreRows = (
   host: HostRows,
-  act: { save(): void; editor: TextEditorHandle | null; exportPdf?: (() => void) | undefined },
+  act: {
+    save(): void;
+    editor: TextEditorHandle | null;
+    exportPdf?: (() => void) | undefined;
+    bar: boolean;
+    showBar(shown: boolean): void;
+  },
 ): readonly MenuRow[] => [
   { label: i18n._(msg`Save`), keys: "Ctrl+S", run: act.save },
   {
@@ -221,6 +227,8 @@ export const moreRows = (
     keys: "Ctrl+F",
     run: () => act.editor?.run("findReplace"),
   },
+  "-",
+  { label: i18n._(msg`Insert bar`), checked: act.bar, run: () => act.showBar(!act.bar) },
   "-",
   {
     label: i18n._(msg`Export`),

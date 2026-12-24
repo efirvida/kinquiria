@@ -144,6 +144,110 @@ test("Choose another value puts the new name in the place of the old one", async
   await expect.poll(() => typed(page)).toMatch(/roseto\\kqvalue\{C-004\/n48\}cycles/);
 });
 
+const preview = (page: Page) => page.getByRole("dialog").getByRole("region", { name: "Preview" });
+
+test("the window shows what is chosen: a source, a figure, a table, a value, a passage and an equation", async ({ page, app }) => {
+  await openState(page, app, "review");
+  await caret(page, 24);
+  await words(page, "is the number of cycles").click({ button: "right" });
+  await choose(page, "Insert", "Citation…");
+  await page.getByRole("dialog").getByRole("combobox").fill("okonkwo2019");
+  await expect(preview(page)).toContainText("Adaeze Okonkwo, Per Lindqvist, Marta Haas");
+  await expect(preview(page)).toContainText("Cited 1 time in this manuscript");
+  await page.getByRole("dialog").getByRole("combobox").fill("haverkamp");
+  await expect(preview(page)).toContainText("No abstract and no PDF in your library.");
+  await page.keyboard.press("Escape");
+  await insert(page, "Figure…");
+  await expect(preview(page).locator("img")).toBeVisible();
+  await expect(preview(page)).toContainText(/PNG, \d+ × \d+/);
+  await page.keyboard.press("Escape");
+  await insert(page, "Table…");
+  await expect(preview(page).getByRole("columnheader")).toHaveText(["batch", "b", "A", "R²"]);
+  await expect(preview(page).getByRole("row")).toHaveCount(4);
+  await page.keyboard.press("Escape");
+  await insert(page, "Value…");
+  await expect(preview(page)).toContainText("Mean fatigue life of the adhesive joints is above the baseline layup");
+  await page.keyboard.press("Escape");
+  await insert(page, "Passage from a source…");
+  await expect(preview(page).getByRole("blockquote")).toBeVisible();
+  await expect(preview(page)).toContainText("p. 7");
+  await page.keyboard.press("Escape");
+  const labels = await insert(page, "Reference to a label…");
+  await labels.getByRole("combobox").fill("miner");
+  await expect(preview(page).locator("pre").first()).toContainText("\\frac{n_i}{N_i}");
+  await labels.getByRole("combobox").fill("tab:fit");
+  await expect(preview(page).locator("pre").first()).toContainText("\\caption{Fit}");
+});
+
+test("Search and preview writes only the key inside the citation, with what was typed as the search", async ({ page, app }) => {
+  await open(page, app);
+  await newLine(page);
+  await page.keyboard.type("\\cite{zzz");
+  const list = page.getByRole("listbox", { name: "Citations from the library" });
+  await expect(list.getByRole("option")).toHaveText(["Search and preview…"]);
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("combobox")).toHaveValue("zzz");
+  await dialog.getByRole("combobox").fill("");
+  const row = dialog.getByRole("option").first();
+  await row.waitFor();
+  await dialog.getByText("What goes into the text").click();
+  const key = await dialog.locator("pre").innerText();
+  await dialog.getByRole("combobox").press("Enter");
+  await expect.poll(() => typed(page)).toContain(`\\cite{${key}}`);
+  await expect(list).toHaveCount(0);
+  await expect(source(page)).toBeFocused();
+});
+
+test("after a backslash the list has what only the application puts in; it takes the place of what was typed, as one undo", async ({ page, app }) => {
+  await open(page, app);
+  await newLine(page);
+  await page.keyboard.type("\\");
+  const list = page.getByRole("listbox", { name: "Insert", exact: true });
+  await expect(list.getByRole("option")).toHaveCount(6);
+  await page.keyboard.type("fig");
+  await expect(list.getByRole("option")).toHaveText(["Figure…"]);
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("option").filter({ hasText: "S–N curve" }).waitFor();
+  await dialog.getByRole("combobox").press("Enter");
+  await expect.poll(() => typed(page)).toContain("\\kqfigure[width=.9\\linewidth]{R-1d77f0a4}");
+  expect(await typed(page)).not.toContain("\\fig\\begin");
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => typed(page)).not.toContain("\\kqfigure");
+  // A line break of LaTeX and a command of LaTeX open nothing.
+  await page.keyboard.press("Control+End");
+  await newLine(page);
+  await page.keyboard.type("a \\\\");
+  await expect(list).toHaveCount(0);
+  await page.keyboard.type(" \\alpha");
+  await expect(list).toHaveCount(0);
+});
+
+test("the bar opens the same window, the arrows move in it, and it stays hidden when it was hidden", async ({ page, app }) => {
+  await open(page, app);
+  const bar = page.getByRole("toolbar", { name: "Insert from the project" });
+  await expect(bar.getByRole("button")).toHaveText(["Citation", "Passage", "Label", "Value", "Figure", "Table"]);
+  await bar.getByRole("button", { name: "Citation" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(bar.getByRole("button", { name: "Value" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Insert a value" });
+  await dialog.getByRole("option", { name: /C-004\/mean/ }).click();
+  await dialog.getByRole("button", { name: "Insert" }).click();
+  await expect.poll(() => typed(page)).toContain("\\kqvalue{C-004/mean");
+  await button(page, "More for this manuscript").click();
+  await page.getByRole("menuitemcheckbox", { name: "Insert bar" }).click();
+  await expect(bar).toHaveCount(0);
+  await page.keyboard.press("Control+s");
+  await page.reload();
+  await openFiles(page, FILE);
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText("Fatigue life of bonded joints");
+  await expect(bar).toHaveCount(0);
+});
+
 const LISTS = {
   figure: "Figures you kept",
   table: "Tables you kept",
@@ -156,12 +260,15 @@ test("after \\kqfigure{ the kept figures are listed, the ones that cannot go in 
   await newLine(page);
   await page.keyboard.type("\\kqfigure{");
   const list = page.getByRole("listbox", { name: LISTS.figure });
-  await expect(list.getByRole("option")).toHaveCount(4);
+  await expect(list.getByRole("option")).toHaveCount(5);
+  await expect(list.getByRole("option").last()).toHaveText("Search and preview…");
   await expect(list.getByRole("option", { name: /R-1d77f0a4/ })).toHaveAttribute("aria-selected", "true");
   await expect(list.getByRole("option", { name: /R-8b04d6e1/ })).toHaveAttribute("aria-disabled", "true");
   await expect(list.getByRole("option", { name: /R-c52e7a90/ })).toContainText("Its file is missing");
   await page.keyboard.press("ArrowDown");
   await expect(list.getByRole("option", { name: /R-3f9a1c72/ })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowDown");
+  await expect(list.getByRole("option").last()).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowDown");
   await expect(list.getByRole("option", { name: /R-1d77f0a4/ })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Enter");
@@ -174,11 +281,11 @@ test("after \\kqvalue{ the list has the accepted values, narrows with what is ty
   await newLine(page);
   await page.keyboard.type("\\kqvalue{C-0");
   const list = page.getByRole("listbox", { name: LISTS.value });
-  await expect(list.getByRole("option")).toHaveCount(4);
+  await expect(list.getByRole("option")).toHaveCount(5);
   await expect(list.getByRole("option", { name: /C-004\/mean/ })).toContainText("231400");
   await expect(list.getByRole("option", { name: /C-007\/interface_count/ })).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.type("04/n");
-  await expect(list.getByRole("option")).toHaveCount(1);
+  await expect(list.getByRole("option")).toHaveCount(2);
   await page.keyboard.press("Tab");
   await expect.poll(() => typed(page)).toContain("\\kqvalue{C-004/n}");
   await expect(list).toHaveCount(0);
@@ -194,7 +301,7 @@ test("a list whose answer comes late is still the one of the text there is then,
   await newLine(page);
   await page.keyboard.type("\\kqvalue{C-004/n");
   const list = page.getByRole("listbox", { name: LISTS.value });
-  await expect(list.getByRole("option")).toHaveCount(1);
+  await expect(list.getByRole("option")).toHaveCount(2);
   await page.keyboard.press("Tab");
   await page.waitForTimeout(1000);
   await expect(list).toHaveCount(0);
@@ -206,7 +313,7 @@ test("after \\kqtable{, \\kqcaption{ and \\kqcite{ the lists are of tables, of f
   const options = () => page.locator(".cite-pop").getByRole("option");
   await newLine(page);
   await page.keyboard.type("\\kqtable{");
-  await expect(page.getByRole("listbox", { name: LISTS.table }).getByRole("option")).toHaveCount(2);
+  await expect(page.getByRole("listbox", { name: LISTS.table }).getByRole("option")).toHaveCount(3);
   await page.keyboard.press("Escape");
   await expect(options()).toHaveCount(0);
   await page.keyboard.type("R-6a2fd1b8");
@@ -219,7 +326,7 @@ test("after \\kqtable{, \\kqcaption{ and \\kqcite{ the lists are of tables, of f
   await page.keyboard.press("End");
   await newLine(page);
   await page.keyboard.type("\\kqcite{");
-  await expect(page.getByRole("listbox", { name: LISTS.passage }).getByRole("option")).toHaveCount(3);
+  await expect(page.getByRole("listbox", { name: LISTS.passage }).getByRole("option")).toHaveCount(4);
 });
 
 test("a macro in a text without the line says so, and one press adds it", async ({ page, app }) => {

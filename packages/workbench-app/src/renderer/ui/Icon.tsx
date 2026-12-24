@@ -299,6 +299,11 @@ const PATHS = {
       <path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4" />
     </>
   ),
+  "text-quote": (
+    <>
+      <path d="M17 6H3M21 12H8M21 18H8M3 12v6" />
+    </>
+  ),
   type: (
     <>
       <path d="M5 7.5V5h14v2.5M12 5v14M9 19h6" />

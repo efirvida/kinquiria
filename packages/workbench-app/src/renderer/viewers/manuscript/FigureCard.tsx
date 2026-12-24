@@ -1,7 +1,8 @@
 import { Trans } from "@lingui/react/macro";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { HostApi } from "../types";
 import { type KeptChoice, madeBy, whyNot } from "./references";
+import { usePicture } from "./usePicture";
 
 /** What a kept figure is, over its name in the text (files-manuscript.html #hover, #hover-lost). */
 export function FigureCard({
@@ -15,21 +16,9 @@ export function FigureCard({
   host: HostApi;
 }) {
   const node = useRef<HTMLDivElement>(null);
-  const [url, setUrl] = useState<string>();
   const [top, setTop] = useState<number>();
   const lost = figure.state !== "kept";
-  const { artifact } = figure;
-  useEffect(() => {
-    if (lost) return;
-    let live = true;
-    host.request("files.read", { path: artifact }).then(
-      (read) => live && read.kind === "image" && setUrl(read.dataUrl),
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [host, artifact, lost]);
+  const url = usePicture(host, lost ? undefined : figure.artifact);
   // Over the name; under it when there is no room over it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the picture changes the height.
   useLayoutEffect(() => {

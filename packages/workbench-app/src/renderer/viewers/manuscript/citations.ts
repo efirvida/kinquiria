@@ -3,6 +3,7 @@ export interface CitedRow {
   /** The key the server cites the reference by: the one the build resolves (M1 of Phase M). */
   readonly citeKey: string;
   readonly firstAuthor?: string | undefined;
+  readonly authorCount?: number | undefined;
   readonly year?: number | undefined;
   readonly title: string;
 }
@@ -21,14 +22,19 @@ export interface CiteOption {
   readonly disabled?: boolean;
   /** "Okonkwo et al. · 2019" */
   readonly hint: string;
+  /** What it is called, for the pointer. */
+  readonly title?: string;
 }
 
-/** "Okonkwo et al." */
-export const authorOf = (row: Pick<CitedRow, "firstAuthor">): string | undefined =>
-  row.firstAuthor === undefined ? undefined : `${surname(row.firstAuthor)} et al.`;
+/** "Okonkwo et al.", or "Haverkamp" when nobody else signs it. */
+export const authorOf = (row: Pick<CitedRow, "firstAuthor" | "authorCount">): string | undefined =>
+  row.firstAuthor === undefined
+    ? undefined
+    : `${surname(row.firstAuthor)}${row.authorCount === 1 ? "" : " et al."}`;
 
 export const citeOption = (row: CitedRow): CiteOption => ({
   key: row.citeKey,
+  title: row.title,
   hint: [authorOf(row), row.year === undefined ? undefined : String(row.year)]
     .filter((part) => part !== undefined)
     .join(" · "),

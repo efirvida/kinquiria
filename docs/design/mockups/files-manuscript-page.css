@@ -46,7 +46,7 @@ html[data-state="complete"] #cite-pop, html[data-state="complete-insert"] #inser
 .ms-visual .eq { justify-content: center; margin: var(--s-4) 0; } .ms-visual .chip { vertical-align: middle; font-family: var(--font-sans); }
 
 /* What only this application puts into a text: one press opens the window below. Plain LaTeX stays in the menus. In a narrow pane only the icons are left. */
-#source { container: source / inline-size; }
+.pane:has(> .ms-bar) { container: source / inline-size; }
 .ms-bar { display: flex; align-items: center; gap: 2px; flex: none; height: 36px; padding: 0 var(--s-2); border-bottom: 1px solid var(--border); overflow: hidden; }
 .ms-bar[hidden] { display: none; }
 .ms-bar .btn { gap: 6px; padding: 0 var(--s-2); font-weight: 400; }
