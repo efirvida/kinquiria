@@ -13,7 +13,7 @@ export interface ReferenceFilters {
   readonly from: string;
   readonly to: string;
   readonly text: "" | NonNullable<Params["searchable"]>;
-  /** A keyword, `CHOSEN` for all the ones chosen for this project, or nothing. */
+  /** A keyword, a preferred term (`termValue`), `CHOSEN` for all the ones chosen for this project, or nothing. */
   readonly keyword: string;
   /** `library/theme`, or nothing. */
   readonly theme: string;
@@ -24,6 +24,28 @@ export interface ReferenceFilters {
 
 /** The Keyword filter's "Chosen for this project". No keyword is written like this. */
 export const CHOSEN = "\u0000chosen";
+
+const TERM = "\u0000term ";
+/** The Keyword filter's value for a preferred term: `C-nnnn` of a library. */
+export const termValue = ({ libraryId, id }: Term): string => `${TERM}${libraryId}/${id}`;
+
+type Term = NonNullable<Params["terms"]>[number];
+/** What the project chose: its keywords by their label, and its preferred terms. */
+export interface Chosen {
+  readonly keywords: readonly string[];
+  readonly terms: readonly Term[];
+}
+
+/** The keyword chosen in the panel as it is asked: a term stands for all its variants, a keyword only for itself. */
+function keywordParams(keyword: string, chosen: Chosen): Pick<Params, "keywords" | "terms"> {
+  if (keyword === "") return {};
+  if (keyword === CHOSEN) return { keywords: [...chosen.keywords], terms: [...chosen.terms] };
+  if (!keyword.startsWith(TERM)) return { keywords: [keyword] };
+  const slash = keyword.lastIndexOf("/");
+  return {
+    terms: [{ libraryId: keyword.slice(TERM.length, slash), id: keyword.slice(slash + 1) }],
+  };
+}
 
 export const NO_FILTERS: ReferenceFilters = {
   from: "",
@@ -54,13 +76,14 @@ const yearIn = (text: string): number | undefined =>
 /** The filters as `library.sources` takes them. A year is asked once it has its four digits. */
 export function filterParams(
   filters: ReferenceFilters,
-  chosenKeywords: readonly string[],
+  chosen: Chosen,
 ): Pick<
   Params,
   | "yearFrom"
   | "yearTo"
   | "searchable"
   | "keywords"
+  | "terms"
   | "theme"
   | "usedInClaim"
   | "retracted"
@@ -73,9 +96,7 @@ export function filterParams(
     ...(yearFrom === undefined ? {} : { yearFrom }),
     ...(yearTo === undefined ? {} : { yearTo }),
     ...(filters.text === "" ? {} : { searchable: filters.text }),
-    ...(filters.keyword === ""
-      ? {}
-      : { keywords: filters.keyword === CHOSEN ? [...chosenKeywords] : [filters.keyword] }),
+    ...keywordParams(filters.keyword, chosen),
     ...(slash < 0
       ? {}
       : {

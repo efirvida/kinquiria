@@ -76,6 +76,8 @@ export interface Narrowing {
   /** How many claims rest on each reference, by qualified ref. */
   readonly claims: ReadonlyMap<string, number>;
   readonly keywordsOf: (view: SourceView) => readonly string[];
+  /** The normal forms of the preferred terms asked for, by library; absent when none was. */
+  readonly terms: ReadonlyMap<string, ReadonlySet<string>> | undefined;
   /** The references of the theme asked for; absent when none was. */
   readonly theme: ReadonlySet<string> | undefined;
 }
@@ -84,17 +86,22 @@ export interface Narrowing {
 export function narrow(
   views: readonly SourceView[],
   params: Params,
-  { facts, claims, keywordsOf, theme }: Narrowing,
+  { facts, claims, keywordsOf, terms, theme }: Narrowing,
 ): SourceView[] {
   const { yearFrom, yearTo } = params;
-  const wanted =
-    params.keywords === undefined ? undefined : new Set(params.keywords.map(normalizeKeyword));
+  const wanted = new Set(params.keywords?.map(normalizeKeyword));
+  const byKeyword = params.keywords !== undefined || terms !== undefined;
   return views.filter((view) => {
     const own = facts.get(view.libraryId);
     if (yearFrom !== undefined && !(view.year !== undefined && view.year >= yearFrom)) return false;
     if (yearTo !== undefined && !(view.year !== undefined && view.year <= yearTo)) return false;
     if (params.searchable !== undefined && view.searchable !== params.searchable) return false;
-    if (wanted !== undefined && !keywordsOf(view).some((k) => wanted.has(normalizeKeyword(k))))
+    if (
+      byKeyword &&
+      !keywordsOf(view)
+        .map(normalizeKeyword)
+        .some((form) => wanted.has(form) || terms?.get(view.libraryId)?.has(form) === true)
+    )
       return false;
     if (theme !== undefined && !theme.has(view.qualifiedRef)) return false;
     if (params.usedInClaim === true && !claims.has(view.qualifiedRef)) return false;

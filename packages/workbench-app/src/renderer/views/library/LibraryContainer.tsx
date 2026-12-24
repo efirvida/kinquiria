@@ -4,7 +4,7 @@ import { useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
-import { LibraryFilters, useChosenKeywords } from "./LibraryFilters";
+import { LibraryFilters, useChosen } from "./LibraryFilters";
 import { LibraryTable, type RowActions, useColumnLabels } from "./LibraryTable";
 import {
   COLUMNS,
@@ -54,7 +54,7 @@ export function LibraryContainer({
   const search = useRef<HTMLInputElement>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const deferred = useDeferredValue(text).trim();
-  const chosenKeywords = useChosenKeywords();
+  const inProject = useChosen();
   const chosen = path.find((location) => location.id === libraryId);
   const scope = {
     ...(libraryId === null ? {} : { libraryId }),
@@ -63,7 +63,7 @@ export function LibraryContainer({
   const rows = useSourceRows({
     ...scope,
     ...(deferred === "" ? {} : { filter: deferred }),
-    ...filterParams(filters, chosenKeywords),
+    ...filterParams(filters, inProject),
     ...(columns.includes("claims") ? { includeClaims: true } : {}),
     sort,
   });
@@ -134,7 +134,7 @@ export function LibraryContainer({
         <LibraryFilters
           libraries={chosen === undefined ? path : [chosen]}
           value={filters}
-          chosenKeywords={chosenKeywords}
+          chosen={inProject}
           onChange={setFilters}
           slot={slot}
         />

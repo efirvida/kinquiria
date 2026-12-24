@@ -18,6 +18,7 @@ import {
   type KeywordAssertion,
   LIBRARY_ROOTS_ENV,
   libraryIndexStatus,
+  listConcepts,
   listKeywordAssertions,
   readProjectLibraries,
   rebuildLibraryIndex,
@@ -1201,6 +1202,21 @@ export function createLibraryService(options: LibraryServiceOptions) {
                 notFound(`unknown library: ${themed.libraryId}`),
               themed.themeId,
             );
+      const terms =
+        params.terms === undefined
+          ? undefined
+          : new Map(
+              libraries.map(({ location }) => {
+                const asked = new Set(
+                  params.terms?.flatMap((t) => (t.libraryId === location.id ? [t.id] : [])),
+                );
+                const forms = asked.size === 0 ? [] : listConcepts(location.root);
+                return [
+                  location.id,
+                  new Set(forms.flatMap((term) => (asked.has(term.id) ? term.forms : []))),
+                ];
+              }),
+            );
       // The typed titles are laid over the views first, one call per library, so the free-text
       // filter finds a source by what the table shows.
       const all = libraries.flatMap((l) => {
@@ -1227,6 +1243,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
             narrow(all, params, {
               facts,
               claims,
+              terms,
               theme,
               keywordsOf: (view) =>
                 withManualKeywords(
