@@ -201,7 +201,7 @@ export async function queryLibrary(
       return { groups: items, omitted, problems };
     }
     case "author_proposals": {
-      const { items, omitted } = capped(proposeAuthorMerges(state.authors, state.authorships));
+      const { items, omitted } = capped(proposeAuthorMerges(state.authors, state.authorships, state.authorDecisions),);
       return { proposals: items, omitted, problems };
     }
   }

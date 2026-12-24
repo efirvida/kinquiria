@@ -1,3 +1,4 @@
+import { withPeople } from "./authors.js";
 import { type BibliometricTable, bibliometrics } from "./bibliometrics.js";
 import type { CatalogState } from "./catalog.js";
 import { affiliationDecisionsByText, affiliationKey } from "./curation.js";
@@ -127,7 +128,9 @@ const projectId = (libraryId: string, id: string) => `${libraryId}::${id}`;
  * identity. Every library-local key is namespaced, so unrelated records with equal local ids never
  * collide. Duplicate records contribute provenance only; all analytical metadata comes from winner.
  */
-export function mergeProjectCatalogs(inputs: readonly ProjectCatalogInput[]) {
+export function mergeProjectCatalogs(recorded: readonly ProjectCatalogInput[]) {
+  // The authors a person said are one count as one (ADR-0011 decision 5), each in its library.
+  const inputs = recorded.map((input) => ({ ...input, state: withPeople(input.state) }));
   const composition = composeProjectCatalogs(inputs);
   const winnersByLibrary = new Map<string, Set<string>>();
   const sources = composition.winners.map(({ libraryId, record }) => {

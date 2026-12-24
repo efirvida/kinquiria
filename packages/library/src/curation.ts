@@ -297,40 +297,43 @@ export async function decideEquivalence(input: {
 
 // ---- #156: author decisions and aliases
 
-const pair = (a: string, b: string): [string, string] => (a < b ? [a, b] : [b, a]);
+const group = (ids: readonly string[]) =>
+  [...new Set(ids)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-/** The decision in force for two authors: the latest one recorded for that pair. */
+/** The decision in force for a group of authors: the latest one recorded for those records. */
 export function authorDecisionFor(
   state: CatalogState,
-  a: string,
-  b: string,
+  ...authorIds: readonly string[]
 ): AuthorDecisionRecord | undefined {
-  const [x, y] = pair(a, b);
+  const wanted = group(authorIds).join("+");
   return (state.authorDecisions ?? [])
-    .filter((d) => d.authorIds[0] === x && d.authorIds[1] === y)
+    .filter((d) => group(d.authorIds).join("+") === wanted)
     .at(-1);
 }
 
-/** A person decides whether two author records are one person. A later decision reverses an earlier one. */
+/**
+ * A person decides whether two or more author records are one person. A later decision about the same records reverses
+ * an earlier one, and `undecided` takes it back.
+ */
 export async function decideAuthors(input: {
   readonly root: string;
-  readonly authorIds: readonly [string, string];
-  readonly decision: "same-person" | "different-people";
+  readonly authorIds: readonly string[];
+  readonly decision: AuthorDecisionRecord["decision"];
   readonly approvedBy: string;
   readonly actor: Actor;
   readonly ts: string;
 }): Promise<CurationOutcome> {
   const problems: string[] = [];
   needsName(input.approvedBy, problems);
-  const [a, b] = input.authorIds;
+  const authorIds = group(input.authorIds);
   const { state } = loadCatalogState(input.root);
-  if (a === b) problems.push("the two author ids must differ");
-  for (const id of [a, b])
+  if (authorIds.length < 2 || authorIds.length !== input.authorIds.length)
+    problems.push("the author ids must be two or more, and differ");
+  for (const id of authorIds)
     if (!state.authors.some((x) => x.id === id)) problems.push(`author ${id} does not exist`);
   if (problems.length) return refused(problems);
-  const current = authorDecisionFor(state, a, b);
+  const current = authorDecisionFor(state, ...authorIds);
   if (current?.decision === input.decision) return replayed(current.id);
-  const authorIds = pair(a, b);
   return admit(
     input.root,
     "AD",
