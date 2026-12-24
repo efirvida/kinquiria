@@ -180,8 +180,11 @@ export interface NoteChoice {
 }
 
 /** What `\\kqnote` takes, with the reason the build would give for one it cannot print. */
-export function noteChoices(projectDir: string): NoteChoice[] {
-  return listNotes(projectDir).flatMap(({ reference, body }) => {
+export function noteChoices(
+  projectDir: string,
+  libraries: readonly NoteLibrary[] = [],
+): NoteChoice[] {
+  return listNotes(projectDir, libraries).flatMap(({ reference, body }) => {
     if (reference.type !== "note" && reference.type !== "answer") return [];
     const checked = noteBody(reference, body, (text) => text);
     return [

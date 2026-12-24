@@ -667,7 +667,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         case "value":
           return { type: "value", values: await valueChoices(options.ledgerRoots ?? (() => [])) };
         case "note":
-          return { type: "note", notes: noteChoices(options.projectDir) };
+          return { type: "note", notes: noteChoices(options.projectDir, options.libraries?.()) };
         case "passage":
           return {
             type: "passage",
