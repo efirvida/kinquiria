@@ -131,5 +131,14 @@ Accepted here means the design intent is accepted (README of this folder). By th
 1. "Put it in English" and "Correct the language" are in *Ask the agent* of the text. With nothing selected they are about the paragraph the person is in.
 2. The card has the two texts, one over the other. The suggestion between the lines has only the new one, because the person's own is the line above it (`files-manuscript.html#translate`).
 3. The text the person wrote is the replaced text of the accepted proposal, so there is no second copy of it. *Show the text you wrote* brings it back (`#translated`).
-4. The check of decision 2 is strict: a decimal comma that becomes a point blocks the suggestion.
-5. **Not built:** the switch of decision 6 for a project, the version of the prompt in decision 7 (the model and the language are kept), and the measurement of decision 9.
+4. The check of decision 2 is as strict as for a rewording, except for how each language writes a number: see the amendment below.
+5. **Not built:** the measurement of decision 9.
+
+## Amendment: numbers, the switch and the version of the instructions (2026-12-24)
+
+1. **A number of a translated paragraph is compared by its value.** It is read as its language writes it, with the conventions of `Intl`: 1.500,5 in Spanish is 1,500.5 in English. Its digits, sign and unit stay. "1,500" left as it is from Spanish to English is another number, and blocks the suggestion.
+2. **The language is read, not guessed.** That of the person's paragraph is read from its words on this computer and kept in the record (`sourceLanguage`). When it cannot be told (a paragraph under 40 characters, or a language that is seldom used in research), numbers are compared as they are written, and one such as "1,500" blocks the suggestion.
+3. A numeral that a language does not write that way ("0.05" in Spanish, "Python 3.12") is the same number only as it stands.
+4. Formulas, citations, labels and the macros of quantities (`\qty`) keep their writing. So does every number when the language does not change ("Correct the language").
+5. **Decision 6:** *Let the agent translate your text*, in Settings › Writing (`manuscript.translate`), for a project or for all. Off, "Put it in English" is not in the menu and the server refuses a translation, also one the agent does not call so when it is long enough to tell. A better wording and "Correct the language" stay. A switch for the wording alone is **not built**.
+6. **Decision 7:** each suggestion of the agent has the version of the instructions it was made with (`promptVersion`), a short hash of what the agent is told about suggesting a change to a manuscript. It does not cover the rest of the conversation.
