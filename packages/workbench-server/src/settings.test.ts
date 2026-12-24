@@ -844,6 +844,7 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       ["appearance.installedSchemes", "dracula,monokai"],
       ["appearance.language", "es"],
       ["appearance.sideNames", true],
+      ["appearance.pdfPages", "original"],
     ];
     for (const [key, value] of good) {
       const set = await call("settings.set", { scope: "user", key, value });
@@ -867,6 +868,7 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       ["appearance.installedSchemes", 3],
       ["appearance.language", "xx"],
       ["appearance.sideNames", "yes"],
+      ["appearance.pdfPages", "dark"],
     ];
     for (const [key, value] of bad) {
       const refused = await raw("settings.set", { scope: "user", key, value });
@@ -896,6 +898,7 @@ test("appearance settings: a project can neither set nor reset one, and a projec
       ["appearance.installedSchemes", "dracula"],
       ["appearance.language", "es"],
       ["appearance.sideNames", true],
+      ["appearance.pdfPages", "original"],
     ] as const;
     for (const [key, value] of keys) {
       const set = await raw("settings.set", { scope: "project", key, value });

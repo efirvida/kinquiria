@@ -1,0 +1,76 @@
+import type { Placement } from "@kinquiria/library/annotations";
+import { plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
+import type { ReactNode } from "react";
+import { Icon } from "../../ui/Icon";
+import { placesCount } from "./passages";
+
+/** What the reader says over the pages, and what to do about it (reader.html `#rd-notice`). */
+export function ReaderNotice({
+  children,
+  action,
+  onAct,
+  busy = false,
+}: {
+  children: ReactNode;
+  action: string;
+  onAct(): void;
+  busy?: boolean;
+}) {
+  return (
+    <div className="rd-notice" role="status">
+      <Icon name="alert" />
+      <p>{children}</p>
+      <button className="btn btn-sm" type="button" aria-busy={busy} disabled={busy} onClick={onAct}>
+        {action}
+      </button>
+    </div>
+  );
+}
+
+/** The file of the source was replaced: how many notes are not at their old place, and the way to place them together. */
+export function ReplacedNotice({
+  placements,
+  found,
+  busy,
+  onLook,
+  onDone,
+}: {
+  placements: ReadonlyMap<string, Placement>;
+  /** How many the last look put in their place. */
+  found: number | undefined;
+  busy: boolean;
+  onLook(): void;
+  onDone(): void;
+}) {
+  const { t } = useLingui();
+  const { lost, review, moved } = placesCount(placements);
+  const all = lost + review + moved;
+  if (all === 0 && found === undefined) return null;
+  if (found !== undefined) {
+    const left = [
+      review > 0 &&
+        t`${plural(review, { one: "# note needs review", other: "# notes need review" })}`,
+      lost > 0 &&
+        t`${plural(lost, { one: "# note lost its place", other: "# notes lost their place" })}`,
+      moved > 0 && t`${plural(moved, { one: "# note moved", other: "# notes moved" })}`,
+    ].filter((part) => part !== false);
+    return (
+      <ReaderNotice action={t`Done`} onAct={onDone}>
+        {t`Found ${found} more.`}
+        {left.length > 0 && ` ${left.join(", ")}.`}
+      </ReaderNotice>
+    );
+  }
+  const parts = [
+    lost > 0 && t`${lost} lost`,
+    review > 0 && t`${review} to review`,
+    moved > 0 && t`${moved} moved`,
+  ].filter((part) => part !== false);
+  return (
+    <ReaderNotice action={t`Look again`} busy={busy} onAct={onLook}>
+      {t`${plural(all, { one: "The file of this source was replaced, and # note is not at its old place", other: "The file of this source was replaced, and # notes are not at their old place" })}`}
+      {`: ${parts.join(", ")}.`}
+    </ReaderNotice>
+  );
+}

@@ -217,7 +217,7 @@ export function libraryState(
   return undefined;
 }
 
-const SEEDED = "10.5555/okonkwo.2019";
+export const SEEDED = "10.5555/okonkwo.2019";
 /** What Crossref deposits for any DOI it is asked for. */
 const RECORD = {
   title: ["Fatigue of bonded joints with voids"],
@@ -250,6 +250,9 @@ export async function startWithSources(sources: Sources): Promise<LibraryApp> {
   });
 }
 
+export const ABSTRACT =
+  "Glass-fibre adhesive joints in wind-turbine blades see variable-amplitude loading that constant-amplitude S–N data do not capture. We propose a stiffness-degradation model in which the joint compliance grows with a damage variable driven by the load-block spectrum, and calibrate it on 54 double-lap joints. The model gives the life of joints under two spectra it was not calibrated on within a factor of two, and it says where the linear rule fails.";
+
 /** The reference library.html describes has a file and a long abstract: one of the project's own references gets them. */
 export async function seedReference(app: LibraryApp): Promise<void> {
   const { rows } = (await app.call("library.sources", {})) as {
@@ -267,8 +270,7 @@ export async function seedReference(app: LibraryApp): Promise<void> {
     fields: {
       title: "Reduced order models for parametric flows",
       doi: SEEDED,
-      abstract:
-        "Glass-fibre adhesive joints in wind-turbine blades see variable-amplitude loading that constant-amplitude S–N data do not capture. We propose a stiffness-degradation model in which the joint compliance grows with a damage variable driven by the load-block spectrum, and calibrate it on 54 double-lap joints. The model gives the life of joints under two spectra it was not calibrated on within a factor of two, and it says where the linear rule fails.",
+      abstract: ABSTRACT,
     },
   });
   await app.call("library.enrich", { libraryId, sourceId });

@@ -1,14 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
-import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import {
   bulkLabel,
   inProject,
   type ProjectChange,
   type ProjectItem,
-  placeRoute,
+  placeAddress,
   placesText,
   planChange,
 } from "./project-selection";
@@ -178,7 +177,7 @@ export function ProjectUses({ item }: { item: ProjectItem }) {
       <ul className="kt-list" id="kd-project-cites">
         {cited.map((place) => (
           <li key={`${place.kind}\n${place.path}\n${place.label}`}>
-            <a className="wikilink-text" href={HREF[placeRoute(place)]}>
+            <a className="wikilink-text" href={placeAddress(place)}>
               {place.label}
             </a>
             <span className="kt-count">{place.kind}</span>

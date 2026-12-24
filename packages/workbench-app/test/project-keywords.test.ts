@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { HREF, noteHref } from "../src/renderer/route.ts";
 import { provenanceIndex } from "../src/renderer/views/library/keyword-group-list.ts";
 import {
   bulkLabel,
@@ -7,7 +8,7 @@ import {
   mergeStates,
   type ProjectItem,
   type ProjectState,
-  placeRoute,
+  placeAddress,
   placesText,
   planChange,
   singleItem,
@@ -79,10 +80,10 @@ test("a row whose library is unknown has no ref to write", () => {
 });
 
 test("citations link to the view that holds the place", () => {
-  assert.equal(placeRoute(note), "map");
-  assert.equal(placeRoute(theme), "taxonomy");
-  assert.equal(placeRoute({ kind: "manuscript", label: "x", path: "x.tex" }), "manuscript");
-  assert.equal(placeRoute({ kind: "saved-search", label: "x", path: "x" }), "discover");
+  assert.equal(placeAddress(note), noteHref(note.path));
+  assert.equal(placeAddress(theme), HREF.taxonomy);
+  assert.equal(placeAddress({ kind: "manuscript", label: "x", path: "x.tex" }), HREF.manuscript);
+  assert.equal(placeAddress({ kind: "saved-search", label: "x", path: "x" }), HREF.discover);
 });
 
 test("the provenance index keeps every library that holds a keyword and what the project says of each", () => {

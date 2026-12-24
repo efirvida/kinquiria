@@ -5,12 +5,21 @@
  * is ever touched. A write is the document service's one `commit` (atomic, at the revision the person read), so a
  * note conflicts like any other file.
  */
-import { open, readdir } from "node:fs/promises";
+import { open, readdir, unlink } from "node:fs/promises";
 import { basename, dirname } from "node:path";
-import { layoutPath, layoutRelative, parseNote } from "@kinquiria/core";
+import {
+  FRAGMENT_SPEC,
+  formatNote,
+  layoutPath,
+  layoutRelative,
+  parseNote,
+  type Reference,
+  validateReference,
+} from "@kinquiria/core";
 import { workspacePath } from "@kinquiria/harness";
+import { cleanTags, tagsProblem } from "@kinquiria/library";
 import { type DocumentService, revisionOf } from "./documents.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, MethodError, type NoteUse } from "./errors.js";
 import { describeNote, splitFrontMatter, wikilinkTargets } from "./map.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, writeNote } from "./notebook-notes.js";
@@ -20,10 +29,15 @@ export const MAX_NOTE_BYTES = 512 * 1024;
 /** How much of each note is read to list and to find what links to it. */
 const HEAD_BYTES = 64 * 1024;
 const MAX_TITLE = 120;
+/** How much of a note's words the list carries for the search. */
+const MAX_LISTED = 4000;
+/** A note without a title is called by its first words, no longer than this. */
+const MAX_CALLED = 60;
 
 type Entry = Methods["notes.list"]["result"]["notes"][number];
 type Origin = Entry["origin"];
-type Backlink = Methods["notes.read"]["result"]["backlinks"][number];
+type Place = NonNullable<Entry["place"]>;
+type About = NonNullable<Methods["notes.create"]["params"]["about"]>;
 
 /** What a link `[[Target]]` is compared as: case, runs of spaces and the dashes of a file name do not matter. */
 const keyOf = (text: string): string =>
@@ -62,8 +76,76 @@ interface Indexed {
   readonly name: string;
   readonly title: string;
   readonly origin: Origin;
+  readonly by: "person" | "agent";
   readonly tags: readonly string[];
+  readonly text: string;
+  readonly updated: string;
   readonly targets: readonly string[];
+  readonly place?: Place;
+  readonly quote?: string;
+}
+
+const flat = (text: string): string => text.replace(/\s+/g, " ").trim();
+const cut = (text: string, most: number): string =>
+  text.length <= most ? text : `${text.slice(0, most - 1).trimEnd()}…`;
+const pageIn = (value: string): number | undefined => {
+  const page = /(?:^|&)page=([1-9]\d*)(?:&|$)/.exec(value)?.[1];
+  return page === undefined ? undefined : Number(page);
+};
+
+/** The title of the front matter and the first heading, replaced; a note with neither gets the heading. */
+function retitled(text: string, title: string): string {
+  const parsed = parseNote(text);
+  const heading = (body: string): string => {
+    const lines = body.split("\n");
+    const at = lines.findIndex((line) => /^#{1,6}\s+\S/.test(line));
+    if (at < 0) return body;
+    lines[at] = (lines[at] ?? "").replace(
+      /^(#{1,6})\s+.*$/,
+      (_, marks: string) => `${marks} ${title}`,
+    );
+    return lines.join("\n");
+  };
+  if ("note" in parsed)
+    return formatNote({
+      reference: { ...parsed.note.reference, title } as Reference,
+      body: heading(parsed.note.body),
+    });
+  const { body } = splitFrontMatter(text);
+  const next = heading(body);
+  if (next === body && !/^#{1,6}\s+\S/m.test(body))
+    return `${text.slice(0, text.length - body.length)}# ${title}\n\n${body}`;
+  return `${text.slice(0, text.length - body.length)}${next}`;
+}
+
+/** The note's text with these tags in its front matter, which a plain Markdown file gets when it has none. */
+function retagged(text: string, tags: readonly string[], now: string): string {
+  const parsed = parseNote(text);
+  if ("note" in parsed) {
+    const { tags: _, ...reference } = parsed.note.reference;
+    return formatNote({
+      reference: {
+        ...reference,
+        updated: now,
+        ...(tags.length === 0 ? {} : { tags: [...tags] }),
+      } as Reference,
+      body: parsed.note.body,
+    });
+  }
+  const { front, body } = splitFrontMatter(text);
+  const kept: string[] = [];
+  let inTags = false;
+  for (const line of front) {
+    if (/^tags\s*:/.test(line)) inTags = true;
+    else if (!inTags || !/^\s+-\s/.test(line)) {
+      inTags = false;
+      kept.push(line);
+    }
+  }
+  if (tags.length > 0) kept.push(`tags: ${JSON.stringify(tags)}`);
+  return kept.length === 0
+    ? body.replace(/^\n+/, "")
+    : `---\n${kept.join("\n")}\n---\n${front.length === 0 ? "\n" : ""}${body}`;
 }
 
 export function createNotesService(options: {
@@ -72,6 +154,8 @@ export function createNotesService(options: {
   documents: DocumentService;
   /** The files the project's maps put on a canvas, by path: the maps that name each. */
   mapFiles(): Promise<ReadonlyMap<string, readonly string[]>>;
+  /** What a person calls a library source ("Okonkwo 2019"); undefined when it has no record. */
+  sourceName?: (qualifiedRef: string) => string | undefined;
 }) {
   const folder = () => workspacePath(options.projectDir, layoutRelative("notes"));
 
@@ -104,15 +188,106 @@ export function createNotesService(options: {
     }
   }
 
-  async function head(target: string): Promise<string> {
+  /** Where the reference of a note points, in the words a person reads; nothing for a free note. */
+  function placeOf(reference: Reference): { place?: Place; quote?: string } {
+    switch (reference.type) {
+      case "source-passage": {
+        const { target, locator, rects } = reference.anchor;
+        const fragment = locator.selectors.find((s) => s.type === "FragmentSelector");
+        const quote = locator.selectors.find((s) => s.type === "TextQuoteSelector");
+        // A passage has its rectangles; without any the note is on the source as a whole.
+        const page =
+          (rects ?? []).length > 0 && fragment?.type === "FragmentSelector"
+            ? pageIn(fragment.value)
+            : undefined;
+        const name =
+          target.source === undefined
+            ? basename(target.file ?? "")
+            : (options.sourceName?.(target.source) ?? target.source);
+        return {
+          place: {
+            label: page === undefined ? name : `${name} · p. ${page}`,
+            ...(target.source === undefined ? {} : { ref: target.source }),
+            ...(target.file === undefined ? {} : { file: target.file }),
+            ...(page === undefined ? {} : { page }),
+          },
+          ...(quote?.type === "TextQuoteSelector" && flat(quote.exact) !== ""
+            ? { quote: flat(quote.exact) }
+            : {}),
+        };
+      }
+      case "cell":
+        return {
+          place: {
+            label: `${basename(reference.anchor.notebook).replace(/\.ipynb$/i, "")}`,
+            file: reference.anchor.notebook,
+            cell: reference.anchor.cell,
+          },
+        };
+      case "figure":
+      case "table": {
+        const { notebook, script, artifact, cell } = reference.anchor;
+        const file = notebook ?? script ?? artifact;
+        return {
+          place: { label: basename(file), file, ...(cell === undefined ? {} : { cell }) },
+        };
+      }
+      case "file": {
+        const part = reference.anchor.selectors?.find((s) => s.type === "FragmentSelector");
+        const lines = part?.type === "FragmentSelector" ? partOf(part.conformsTo, part.value) : "";
+        return {
+          place: {
+            label: `${reference.anchor.path}${lines === "" ? "" : `, ${lines}`}`,
+            file: reference.anchor.path,
+          },
+        };
+      }
+      case "link":
+        return { place: { label: reference.anchor.url, url: reference.anchor.url } };
+      default:
+        return {};
+    }
+  }
+
+  async function head(target: string): Promise<{ text: string; updated: string }> {
     const handle = await open(target, "r");
     try {
       const buffer = Buffer.alloc(HEAD_BYTES);
       const { bytesRead } = await handle.read(buffer, 0, HEAD_BYTES, 0);
-      return buffer.toString("utf8", 0, bytesRead);
+      const { mtime } = await handle.stat();
+      return { text: buffer.toString("utf8", 0, bytesRead), updated: mtime.toISOString() };
     } finally {
       await handle.close();
     }
+  }
+
+  function described(path: string, name: string, text: string, updated: string): Indexed {
+    const { front, body } = splitFrontMatter(text);
+    const parsed = parseNote(text);
+    const reference = "note" in parsed ? parsed.note.reference : undefined;
+    const { place, quote } = reference === undefined ? {} : placeOf(reference);
+    const described = describeNote(path, text);
+    const heading = described.kind === "note" ? described.title : name;
+    const words = flat(body);
+    // A note made on a page has no heading: it is called by its first words, or by the passage it marks.
+    const called =
+      reference?.title ??
+      (heading !== name || reference === undefined
+        ? heading
+        : cut(words || quote || name, MAX_CALLED));
+    return {
+      path,
+      name,
+      title: called,
+      origin: originOf(front),
+      by: reference?.origin.by ?? "person",
+      tags: tagsOf(front),
+      text: words.slice(0, MAX_LISTED),
+      updated,
+      targets: wikilinkTargets(body),
+      ...(place === undefined ? {} : { place }),
+      ...(quote === undefined ? {} : { quote }),
+    };
   }
 
   /** Every note with what the list and the links need, read once; by file name. */
@@ -134,22 +309,13 @@ export function createNotesService(options: {
       names.map(async (file): Promise<Indexed | undefined> => {
         const path = layoutRelative("notes", file);
         const name = file.replace(/\.md$/i, "");
-        let text: string;
+        let read: { text: string; updated: string };
         try {
-          text = await head(layoutPath(options.projectDir, "notes", file));
+          read = await head(layoutPath(options.projectDir, "notes", file));
         } catch {
           return undefined; // Gone since the listing, or a link: not a note.
         }
-        const { front, body } = splitFrontMatter(text);
-        const described = describeNote(path, text);
-        return {
-          path,
-          name,
-          title: described.kind === "note" ? described.title : name,
-          origin: originOf(front),
-          tags: tagsOf(front),
-          targets: wikilinkTargets(body),
-        };
+        return described(path, name, read.text, read.updated);
       }),
     );
     return found.filter((note): note is Indexed => note !== undefined);
@@ -161,37 +327,82 @@ export function createNotesService(options: {
     return notes.find((note) => keyOf(note.name) === wanted || keyOf(note.title) === wanted);
   };
 
+  /** The other notes a note links to, each once. */
+  const linkedFrom = (notes: readonly Indexed[], note: Indexed): string[] => [
+    ...new Set(
+      note.targets
+        .map((target) => resolve(notes, target)?.path)
+        .filter((path): path is string => path !== undefined && path !== note.path),
+    ),
+  ];
+
   const mapTitle = (path: string): string => basename(path).replace(/\.canvas$/i, "");
 
   /** What puts a note to use: the maps that have it on a canvas, and the other notes that link to it. */
-  async function backlinksOf(notes: readonly Indexed[]): Promise<Map<string, Backlink[]>> {
-    const used = new Map<string, Backlink[]>();
-    const add = (path: string, link: Backlink) => used.set(path, [...(used.get(path) ?? []), link]);
+  async function backlinksOf(notes: readonly Indexed[]): Promise<Map<string, NoteUse[]>> {
+    const used = new Map<string, NoteUse[]>();
+    const add = (path: string, link: NoteUse) => used.set(path, [...(used.get(path) ?? []), link]);
     for (const [file, maps] of await options.mapFiles())
       for (const map of maps) add(file, { kind: "map", path: map, title: mapTitle(map) });
-    for (const note of notes) {
-      const linked = new Set<string>();
-      for (const target of note.targets) {
-        const found = resolve(notes, target);
-        if (found !== undefined && found.path !== note.path) linked.add(found.path);
-      }
-      for (const path of linked) add(path, { kind: "note", path: note.path, title: note.title });
-    }
+    for (const note of notes)
+      for (const path of linkedFrom(notes, note))
+        add(path, { kind: "note", path: note.path, title: note.title });
     return used;
   }
 
+  /** Refuses with what still uses the note, so that nothing is left pointing at a file that is gone. */
+  async function assertUnused(path: string): Promise<void> {
+    const uses = (await backlinksOf(await index())).get(path) ?? [];
+    if (uses.length > 0)
+      throw new MethodError("rejected", "This note is in use. Remove it there first.", { uses });
+  }
+
+  /** Writes the note's next text at the revision just read; a change meanwhile is a conflict, never overwritten. */
+  async function rewrite(path: string, next: (text: string) => string): Promise<string> {
+    const { target, rel } = confine(path);
+    const { bytes } = await bytesOf(target);
+    const { revision } = await options.documents.commit({
+      rel,
+      target,
+      bytes: Buffer.from(next(bytes.toString("utf8")), "utf8"),
+      baseRevision: revisionOf(bytes),
+      limit: MAX_NOTE_BYTES,
+      tooLarge: "content too large",
+    });
+    return revision;
+  }
+
+  /** The title as one line, or why it is refused. */
+  function titled(raw: string): string {
+    const title = raw.trim();
+    if (title === "") throw new InvalidParams("params.title: give the note a title");
+    if (title.length > MAX_TITLE)
+      throw new InvalidParams(`params.title: at most ${MAX_TITLE} characters`);
+    // The title is a line of the front matter and of the file name's slug: one line, no control characters.
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: that is what is being refused
+    if (/[\u0000-\u001f\u007f]/.test(title))
+      throw new InvalidParams("params.title: one line, with no control characters");
+    return title;
+  }
+
   return {
+    assertUnused,
+
     async list(): Promise<Methods["notes.list"]["result"]> {
       const notes = await index();
       const used = await backlinksOf(notes);
       return {
-        notes: notes.map(({ path, name, origin, tags }) => ({
-          path,
-          name,
-          origin,
-          tags: [...tags],
-          uses: used.get(path)?.length ?? 0,
-        })),
+        notes: notes.map((indexed) => {
+          const { targets: _, quote: __, ...note } = indexed;
+          const uses = used.get(note.path) ?? [];
+          const map = uses.find((use) => use.kind === "map")?.path;
+          return {
+            ...note,
+            uses: uses.length,
+            links: linkedFrom(notes, indexed),
+            ...(map === undefined ? {} : { map }),
+          };
+        }),
       };
     },
 
@@ -199,15 +410,20 @@ export function createNotesService(options: {
       const { target, rel } = confine(path);
       const { bytes, mtime } = await bytesOf(target);
       const notes = await index();
-      const self = notes.find((note) => note.path === rel);
-      const { front } = splitFrontMatter(bytes.toString("utf8"));
+      const text = bytes.toString("utf8");
+      const self = described(rel, basename(rel).replace(/\.md$/i, ""), text, mtime.toISOString());
       const links: Record<string, string | null> = {};
-      for (const link of self?.targets ?? []) links[link] = resolve(notes, link)?.path ?? null;
+      for (const link of self.targets) links[link] = resolve(notes, link)?.path ?? null;
       return {
-        text: bytes.toString("utf8"),
+        title: self.title,
+        origin: self.origin,
+        by: self.by,
+        text,
         revision: revisionOf(bytes),
-        tags: tagsOf(front),
-        updated: mtime.toISOString(),
+        tags: self.tags,
+        updated: self.updated,
+        ...(self.place === undefined ? {} : { place: self.place }),
+        ...(self.quote === undefined ? {} : { quote: self.quote }),
         links,
         backlinks: (await backlinksOf(notes)).get(rel) ?? [],
       };
@@ -243,30 +459,117 @@ export function createNotesService(options: {
       });
     },
 
-    /** A new free note with the title as its first line, under a file name made of the title; never over another note. */
+    /** A new note with the title as its first line, under a file name made of the title; never over another note. */
     async create(
       params: Methods["notes.create"]["params"],
     ): Promise<Methods["notes.create"]["result"]> {
-      const title = params.title.trim();
-      if (title === "") throw new InvalidParams("params.title: give the note a title");
-      if (title.length > MAX_TITLE)
-        throw new InvalidParams(`params.title: at most ${MAX_TITLE} characters`);
-      // The title is a line of the front matter and of the file name's slug: one line, no control characters.
-      // biome-ignore lint/suspicious/noControlCharactersInRegex: that is what is being refused
-      if (/[\u0000-\u001f\u007f]/.test(title))
-        throw new InvalidParams("params.title: one line, with no control characters");
+      const title = titled(params.title);
+      const problem = tagsProblem(params.tags ?? []);
+      if (problem !== undefined) throw new InvalidParams(`params.tags: ${problem}`);
+      const now = options.now();
+      const origin = noteOrigin(options.projectDir);
+      const about = params.about === undefined ? undefined : aboutOf(params.about);
+      if (about !== undefined) {
+        const [refused] = validateReference({
+          id: "R-00000000",
+          created: now.toISOString(),
+          origin: { by: "person", from: "notes", ...origin },
+          ...about,
+        });
+        if (refused !== undefined)
+          throw new InvalidParams(`params.about: ${refused.path} ${refused.message}`);
+      }
       const path = await writeNote(options.projectDir, {
         title,
-        text: "",
-        tags: [],
-        now: options.now(),
-        origin: noteOrigin(options.projectDir),
+        text: params.text ?? "",
+        tags: cleanTags(params.tags ?? []),
+        now,
+        origin,
         from: "notes",
+        ...(about === undefined ? {} : { about }),
       });
       const { bytes } = await bytesOf(workspacePath(options.projectDir, path));
       const revision = revisionOf(bytes);
       options.documents.announce(path, revision);
       return { path, revision };
+    },
+
+    async rename(
+      params: Methods["notes.rename"]["params"],
+    ): Promise<Methods["notes.rename"]["result"]> {
+      const title = titled(params.title);
+      const { rel } = confine(params.path);
+      const notes = await index();
+      const self = notes.find((note) => note.path === rel);
+      const revision = await rewrite(rel, (text) => retitled(text, title));
+      let links = 0;
+      for (const note of notes) {
+        // A link that names the file by its own name stays; every other one says the title.
+        const broken = note.targets.filter(
+          (target) => self !== undefined && resolve(notes, target) === self && target !== self.name,
+        );
+        if (broken.length === 0) continue;
+        links += 1;
+        await rewrite(note.path, (text) =>
+          text.replace(/\[\[([^[\]\n|#]*)/g, (whole, target: string) =>
+            broken.includes(target.trim()) ? `[[${title}` : whole,
+          ),
+        );
+      }
+      return { revision, links };
+    },
+
+    async tag(params: Methods["notes.tag"]["params"]): Promise<Methods["notes.tag"]["result"]> {
+      const problem = tagsProblem(params.tags);
+      if (problem !== undefined) throw new InvalidParams(`params.tags: ${problem}`);
+      const tags = cleanTags(params.tags);
+      const now = options.now().toISOString();
+      return { revision: await rewrite(params.path, (text) => retagged(text, tags, now)), tags };
+    },
+
+    async delete(path: string): Promise<Methods["notes.delete"]["result"]> {
+      const { target, rel } = confine(path);
+      await bytesOf(target);
+      await assertUnused(rel);
+      await unlink(target);
+      options.documents.announce(rel, "absent");
+      return {};
+    },
+  };
+}
+
+/** The lines or rows a fragment names, in words. */
+function partOf(conformsTo: string, value: string): string {
+  const range = /^(?:line|row)=(\d+)[,-](\d+)$/.exec(value);
+  if (range === null) return "";
+  const from = Number(range[1]) + (conformsTo === FRAGMENT_SPEC.text ? 1 : 0);
+  const to = Number(range[2]);
+  const what = conformsTo === FRAGMENT_SPEC.csv ? "row" : "line";
+  return from === to ? `${what} ${from}` : `${what}s ${from} to ${to}`;
+}
+
+/** What a new note is about, as the reference it becomes (ADR-0063): a file, whole or some of its lines, or a page. */
+function aboutOf(
+  about: About,
+): Pick<Extract<Reference, { type: "file" | "link" }>, "type" | "anchor"> {
+  if (about.kind === "link") return { type: "link", anchor: { url: about.url } };
+  const { path, from, to = from } = about;
+  if (from === undefined || to === undefined) return { type: "file", anchor: { path } };
+  if (from < 1 || to < from)
+    throw new InvalidParams("params.about: the first line comes before the last");
+  const csv = /\.(?:csv|tsv)$/i.test(path);
+  return {
+    type: "file",
+    anchor: {
+      path,
+      selectors: [
+        {
+          type: "FragmentSelector",
+          conformsTo: csv ? FRAGMENT_SPEC.csv : FRAGMENT_SPEC.text,
+          // RFC 7111 counts rows from 1; RFC 5147 counts the places between lines from 0.
+          value: csv ? `row=${from}-${to}` : `line=${from - 1},${to}`,
+        },
+      ],
     },
   };
 }

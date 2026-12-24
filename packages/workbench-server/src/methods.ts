@@ -847,10 +847,15 @@ const notebookRunParams: Schema<{ readonly path: string } & CellAddress> = {
   },
 };
 const mapEmbed = tagged("kind", {
-  note: object({ kind: lit("note"), title: str(), excerpt: str() }, { anchor: str() }),
-  image: object({ kind: lit("image") }),
+  // `quote`: the passage the note is anchored on, as its reference holds it (ADR-0063).
+  note: object(
+    { kind: lit("note"), title: str(), excerpt: str() },
+    { anchor: str(), quote: str() },
+  ),
+  // `madeIn`: the notebook whose output the file is, when it was kept from one (ADR-0062 decision 7).
+  image: object({ kind: lit("image") }, { madeIn: nonEmpty() }),
   missing: object({ kind: lit("missing") }),
-  file: object({ kind: lit("file"), mediaType: nonEmpty() }),
+  file: object({ kind: lit("file"), mediaType: nonEmpty() }, { madeIn: nonEmpty() }),
 });
 const mapLink = object(
   { target: nonEmpty(), kind: oneOf(["ref", "claim", "other"]), resolved: bool() },
@@ -1398,6 +1403,8 @@ export const APPEARANCE_KEYS = [
   // The language of the interface (ADR-0076) and the names under the side bar's icons (ADR-0075).
   "appearance.language",
   "appearance.sideNames",
+  /** Pages of a PDF in the dark theme: in the theme's colours, or in the document's own (ADR-0071 decision 9). */
+  "appearance.pdfPages",
 ] as const;
 /** The languages of the interface; `system` follows the computer. */
 export const INTERFACE_LANGUAGES = ["system", "en", "es"] as const;
@@ -2636,6 +2643,13 @@ export const METHODS = {
     params: object({}, { path: nonEmpty(), name: nonEmpty() }),
     result: object({ path: nonEmpty(), revision }),
   },
+  // The map's file under another name in the same folder; a map already called so is refused.
+  "map.rename": {
+    params: object({ path: nonEmpty(), name: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision }),
+  },
+  // The notes, references and claims a map shows stay: it only names them.
+  "map.delete": { params: object({ path: nonEmpty() }), result: empty },
   "notebook.list": {
     params: empty,
     // `truncated`: more notebooks exist than were listed (the scan is bounded).

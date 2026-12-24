@@ -20,7 +20,7 @@ Rules: `CLAUDE.md`, ADR-0075 (nothing drawn that is not built), ADR-0076 (every 
 - [x] U5. Analysis: notebooks and environments, one place. Scripts (ADR-0073) after it: done, without jobs.
 - [x] U6. Agent and its dock; Claims; the review by a panel; For you. Left out, each with its record in `tests/ui/parity-allowlist.json`: `agent-review.html`, a person on the panel, evidence added to a claim, what the agent remembers.
   With U6: `agent.contract.spec.ts:170` (no agent) must also expect the lists that *For you* reads (`environments.status`, `imports.list`, `manuscript.proposals`, `vocabulary.proposals.list`).
-- [ ] U7. Reader; Notes and maps.
+- [x] U7. Reader; Notes and maps. Left for their records: evidence and claims from a passage or a note, a note about a claim, *From other projects*, suggestions of the agent on notes and maps ("Not built:" in `parity-allowlist.json`).
 - [x] U8. Settings and Welcome; pixi downloaded after a confirmation.
   Welcome first (owner, 2026-12-23: it showed scroll bars that should not exist). The window itself never scrolls; Welcome does not scroll at 1280 × 720 or 960 × 700 with up to five projects. A test holds both. With U8: the baselines of `settings.spec.ts` and `settings.spec.ts:277`.
 - [x] U9. Discover as one page (ADR-0074): `views/discover/DiscoverPage.tsx`. Not built: the weekly watch (decision 7). For the mockup: the menu of a term is cut off at the left edge of the page (the application opens it to the other side), and *Search literature* is not marked as the open page.
@@ -41,7 +41,3 @@ Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.
 ## Found on the way
 
 - Fixed: opening a project blocked the server for 3.7 s, counting on disk the size of the environments before answering `environments.status`. They are counted apart now, and `environments.changed` says when they are known (56 ms).
-
-## Unfinished work in other branches (2026-12-23)
-
-- `work/ux-reader` (U7): the reader, notes and maps follow their mockups; its last checks are running, then it is merged here.

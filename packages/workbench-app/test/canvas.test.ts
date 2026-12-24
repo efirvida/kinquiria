@@ -1,18 +1,24 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  addTextNode,
   type Canvas,
+  cardOf,
   cloneNode,
-  colourOf,
+  colourCss,
   connectionEdge,
+  facing,
+  facingSides,
+  firstWords,
   fromFlow,
   groupAround,
   labelEdge,
+  linksOfCard,
+  mapInWords,
   moveGroup,
-  nodeName,
+  newCard,
   reverseEdge,
   splitWikilinks,
+  spreadEnds,
   toFlow,
 } from "../src/renderer/views/map/canvas.ts";
 
@@ -111,9 +117,9 @@ describe("the JSON Canvas data as the view holds it", () => {
 
   it("draws an edge that names no side from the nearer sides, and does not write those sides back", () => {
     const { edges } = toFlow(FILE);
-    const level = edges.find((edge) => edge.id === "e2");
-    assert.equal(level?.sourceHandle, "right");
-    assert.equal(level?.targetHandle, "left");
+    const lower = edges.find((edge) => edge.id === "e2");
+    assert.equal(lower?.sourceHandle, "bottom");
+    assert.equal(lower?.targetHandle, "top");
     const below = edges.find((edge) => edge.id === "e3");
     assert.equal(below?.sourceHandle, "bottom");
     assert.equal(below?.targetHandle, "top");
@@ -123,18 +129,62 @@ describe("the JSON Canvas data as the view holds it", () => {
     assert.equal(fromFlow(FILE, toFlow(FILE).nodes, edges).edges?.[1]?.fromSide, undefined);
   });
 
-  it("makes a new text node whole-numbered, empty, and unconnected", () => {
-    const node = addTextNode("n1", { x: 10.4, y: 20.5 });
-    assert.deepEqual(node.data.node, {
-      id: "n1",
+  it("draws a line between the sides that face each other, wherever they are moved", () => {
+    const wide = { x: 0, y: 0, width: 340, height: 216 };
+    // It is further to the right than below, but for its size it is below.
+    assert.deepEqual(facingSides(wide, { x: 270, y: 320, width: 256, height: 110 }), {
+      from: "bottom",
+      to: "top",
+    });
+    assert.deepEqual(facingSides(wide, { x: 400, y: 100, width: 100, height: 100 }), {
+      from: "right",
+      to: "left",
+    });
+    const { nodes, edges } = toFlow(FILE);
+    const moved = nodes.map((node) =>
+      node.id === "l" ? { ...node, position: { x: 0, y: -900 } } : node,
+    );
+    const line = facing(
+      defined(edges.find(({ id }) => id === "e2")),
+      new Map(moved.map((node) => [node.id, node])),
+    );
+    assert.equal(line.sourceHandle, "top");
+    assert.equal(line.targetHandle, "bottom");
+  });
+
+  it("spreads the lines that meet at one side of a card, in the order of the cards they come from", () => {
+    const card = (id: string, x: number, y: number) => ({
+      id,
       type: "text",
       text: "",
-      x: 10,
-      y: 21,
-      width: 260,
-      height: 120,
+      x,
+      y,
+      width: 100,
+      height: 60,
     });
-    assert.deepEqual(node.position, { x: 10, y: 21 });
+    const { nodes, edges } = toFlow({
+      nodes: [card("top", 0, 0), card("right", 300, 400), card("left", -300, 400)],
+      edges: [
+        { id: "r", fromNode: "right", fromSide: "top", toNode: "top", toSide: "bottom" },
+        { id: "l", fromNode: "left", fromSide: "top", toNode: "top", toSide: "bottom" },
+      ],
+    } as Canvas);
+    const ends = spreadEnds(edges, new Map(nodes.map((node) => [node.id, node])));
+    assert.equal(ends.get("r")?.from, 0);
+    assert.ok(Math.abs((ends.get("l")?.to ?? 0) + 100 / 6) < 1e-9);
+    assert.ok(Math.abs((ends.get("r")?.to ?? 0) - 100 / 6) < 1e-9);
+  });
+
+  it("makes a new card whole-numbered, round the point it was asked at", () => {
+    const node = newCard("n1", { text: "" }, { x: 10.4, y: 20.5 });
+    const { x, y, width, height, ...rest } = node.data.node;
+    assert.deepEqual(rest, { id: "n1", type: "text", text: "" });
+    assert.ok([x, y, width, height].every(Number.isInteger));
+    assert.ok(Math.abs(x + width / 2 - 10.4) <= 1 && Math.abs(y + height / 2 - 20.5) <= 1);
+    assert.deepEqual(node.position, { x, y });
+    const file = newCard("n2", { file: "a.png", embed: { kind: "image" } }, { x: 0, y: 0 });
+    assert.equal(file.data.node.file, "a.png");
+    assert.deepEqual(file.data.embed, { kind: "image" });
   });
 
   it("makes a new edge from a connection, with the sides of the handles it joined", () => {
@@ -196,6 +246,7 @@ describe("canvas editing operations", () => {
     const group = groupAround(
       { ...node, position: { x: 20, y: 30 }, width: 400, height: 200 },
       "group",
+      "New group",
     );
     assert.deepEqual(group.data.node, {
       id: "group",
@@ -224,7 +275,7 @@ describe("canvas editing operations", () => {
     );
     assert.deepEqual(nodes[1]?.position, { x: 0, y: 0 });
     assert.deepEqual(moveGroup(nodes, "missing", { x: 0, y: 0 }), nodes);
-    const outside = addTextNode("outside", { x: 900, y: 900 });
+    const outside = newCard("outside", { text: "" }, { x: 900, y: 900 });
     const otherGroup = { ...defined(nodes[0]), id: "other" };
     const result = moveGroup([...nodes, outside, otherGroup], "g", { x: 0, y: 0 });
     assert.deepEqual(result.at(-2), outside);
@@ -242,63 +293,78 @@ describe("canvas editing operations", () => {
   });
 });
 
-describe("what a node is called, and how it is coloured", () => {
-  it("names a text node by its first words, a file by its path, a group by its label", () => {
-    assert.equal(
-      nodeName({
-        id: "a",
-        type: "text",
-        text: "Mean life drops under block spectra.\nMore",
-        x: 0,
-        y: 0,
-        width: 1,
-        height: 1,
-      }),
-      "Mean life drops under block spectra.",
-    );
-    assert.equal(
-      nodeName({ id: "a", type: "text", text: "", x: 0, y: 0, width: 1, height: 1 }),
-      "Empty note",
-    );
-    assert.equal(
-      nodeName({
-        id: "a",
-        type: "text",
-        text: "See [[ref:thesis:S-0001]] and [[C-004|the claim]].",
-        x: 0,
-        y: 0,
-        width: 1,
-        height: 1,
-      }),
-      "See thesis:S-0001 and the claim.",
-    );
-    assert.equal(
-      nodeName({ id: "a", type: "file", file: "notes/a.md", x: 0, y: 0, width: 1, height: 1 }),
-      "notes/a.md",
-    );
-    assert.equal(
-      nodeName({ id: "a", type: "group", label: "Block loading", x: 0, y: 0, width: 1, height: 1 }),
-      "Block loading",
-    );
-    assert.equal(nodeName({ id: "a", type: "group", x: 0, y: 0, width: 1, height: 1 }), "Group");
-    assert.equal(
-      nodeName({
-        id: "a",
-        type: "link",
-        url: "https://example.org",
-        x: 0,
-        y: 0,
-        width: 1,
-        height: 1,
-      }),
-      "https://example.org",
-    );
+describe("what a card is, and how it is coloured", () => {
+  const card = (node: object, embed?: object) =>
+    cardOf({
+      node: { id: "a", x: 0, y: 0, width: 1, height: 1, ...node },
+      ...(embed === undefined ? {} : { embed }),
+    } as unknown as Parameters<typeof cardOf>[0]);
+
+  it("reads a text that is only a link as the thing it links to", () => {
+    assert.deepEqual(card({ type: "text", text: " [[ref:thesis:S-0001]]\n" }), {
+      kind: "reference",
+      ref: "thesis:S-0001",
+    });
+    assert.deepEqual(card({ type: "text", text: "[[c-004]]" }), { kind: "claim", id: "C-004" });
+    assert.equal(card({ type: "text", text: "See [[C-004]]" }).kind, "text");
   });
 
-  it("maps the presets to the series tokens and a custom colour to itself, each with a label", () => {
-    assert.deepEqual(colourOf("4"), { label: "Colour 4", css: "var(--series-4)" });
-    assert.deepEqual(colourOf("#A1B2C3"), { label: "Custom colour #A1B2C3", css: "#A1B2C3" });
-    assert.equal(colourOf(undefined), undefined);
+  it("takes a heading on the first line as the title of a text card", () => {
+    assert.deepEqual(card({ type: "text", text: "# Block order\n\nIt matters." }), {
+      kind: "text",
+      title: "Block order",
+      body: "It matters.",
+    });
+    assert.deepEqual(card({ type: "text", text: "Is R constant?" }), {
+      kind: "text",
+      body: "Is R constant?",
+    });
+  });
+
+  it("says what a file is from what the server found, a link by its address, a group by its label", () => {
+    const file = { type: "file", file: "notes/a.md" };
+    assert.deepEqual(card(file, { kind: "note", title: "A", excerpt: "" }), {
+      kind: "note",
+      path: "notes/a.md",
+    });
+    assert.equal(card(file, { kind: "missing" }).kind, "missing");
+    assert.equal(card(file).kind, "file");
+    assert.deepEqual(card({ type: "link", url: "https://example.org" }), {
+      kind: "link",
+      url: "https://example.org",
+    });
+    assert.deepEqual(card({ type: "group", label: "Block loading" }), {
+      kind: "group",
+      label: "Block loading",
+    });
+  });
+
+  it("names a text card by its first words, without the brackets of its links", () => {
+    assert.equal(firstWords({ body: "Mean life drops.\nMore" }), "Mean life drops.");
+    assert.equal(firstWords({ title: "Block order", body: "It matters." }), "Block order");
+    assert.equal(
+      firstWords({ body: "See [[ref:thesis:S-0001]] and [[C-004|the claim]]." }),
+      "See thesis:S-0001 and the claim.",
+    );
+    assert.equal(firstWords({ body: "" }), "");
+    assert.ok(firstWords({ body: "x".repeat(90) }).endsWith("…"));
+  });
+
+  it("maps the presets to the series tokens and a custom colour to itself", () => {
+    assert.equal(colourCss("4"), "var(--series-4)");
+    assert.equal(colourCss("#A1B2C3"), "#A1B2C3");
+  });
+
+  it("lists the lines of a card and tells a map in words", () => {
+    const { nodes, edges } = toFlow(FILE);
+    assert.deepEqual(linksOfCard("l", edges), [
+      { id: "t", label: "needs a test" },
+      { id: "f", label: "" },
+    ]);
+    const words = mapInWords(nodes, edges, (id) => id.toUpperCase());
+    assert.match(words, /^- "T" needs a test "L"$/m);
+    assert.match(words, /^- "F" is connected to "L"$/m);
+    assert.ok(mapInWords(nodes, edges, (id) => id, 10).length <= 11);
   });
 });
 

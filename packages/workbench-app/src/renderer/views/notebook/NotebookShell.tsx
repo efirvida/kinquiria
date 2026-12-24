@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBridge } from "../../bridge/bridge";
-import { go, goFile, HREF } from "../../route";
+import { go, goFile, HREF, noteHref } from "../../route";
 import { useLooking } from "../../shell/looking";
 import { ContextMenu } from "../../ui/ContextMenu";
 import { copyText } from "../../ui/clipboard";
@@ -817,7 +817,7 @@ export function NotebookShell({
     });
   };
   const name = notebookName(doc.path ?? "");
-  const doneMaking = ({ title }: { title: string }) => {
+  const doneMaking = ({ title, path }: { title: string; path: string }) => {
     if (making === undefined) return;
     setMade({
       key: making.key,
@@ -825,7 +825,7 @@ export function NotebookShell({
         kind: making.kind,
         title,
         output: making.output,
-        href: HREF.map,
+        href: noteHref(path),
       },
     });
     setMaking(undefined);

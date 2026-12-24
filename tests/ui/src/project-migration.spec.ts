@@ -107,7 +107,7 @@ test("an earlier project is shown what migrating it does; cancelling changes not
     // The migrated project is a project: its notes, library, maps and notebooks are there.
     await hash(page, "#/map");
     await expect(page.getByRole("main", { name: /Map/ })).toBeVisible();
-    await expect(page.getByText("Missing:")).toHaveCount(0);
+    await expect(page.getByText("Missing file")).toHaveCount(0);
     await captureWindow(app, join(shots, `map-${theme}.png`));
     await hash(page, "#/notebook");
     await expect(page.getByRole("list", { name: "Notebooks", exact: true }).getByRole("link", { name: /coupons/ })).toBeVisible();
@@ -122,7 +122,10 @@ test("an earlier project is shown what migrating it does; cancelling changes not
     const again = await startupPage(app, theme);
     await again.getByRole("list", { name: "Recent projects" }).getByRole("listitem").first().getByRole("button").click();
     await expect(again.getByRole("navigation", { name: "Activities", exact: true })).toBeVisible();
-    expect(await tree(old)).toEqual(after);
+    // The index of the vocabulary is derived data, made when the first page asks for the vocabulary (ADR-0030).
+    const index = ".kinquiria/project-index.sqlite";
+    const kept = (files: Record<string, string>) => Object.fromEntries(Object.entries(files).filter(([path]) => path !== index));
+    expect(kept(await tree(old))).toEqual(kept(after));
   } finally {
     await app?.close();
     await rm(dir, { recursive: true, force: true });

@@ -11,7 +11,8 @@ import {
 } from "react";
 import type { Match } from "./anchor";
 import { PdfPage } from "./PdfPage";
-import type { Annotation, DetectedObject, Pending, Tool } from "./types";
+import "./reader.css";
+import type { Annotation, DetectedObject, PageActions, Pending, Tool } from "./types";
 
 /** The gap between two pages in the column, and how many pages beyond the ones in view are kept drawn. */
 export const PAGE_GAP = 12;
@@ -64,10 +65,10 @@ export function ReaderPages({
   pending,
   onPage,
   onSize,
-  onPending,
-  onMenu,
   objectsOf,
-  onOpenAnnotation,
+  actions,
+  box,
+  withText,
   overlay,
 }: {
   doc: PDFDocumentProxy;
@@ -88,12 +89,14 @@ export function ReaderPages({
   /** The page with most of its area in view, as the person scrolls. */
   onPage(page: number): void;
   onSize(page: number, size: Size): void;
-  onPending(pending: Pending): void;
-  onMenu(made: Pending | undefined, x: number, y: number): void;
   /** The figures, tables and formulas found on a page. */
   objectsOf(number: number): readonly DetectedObject[];
-  onOpenAnnotation(id: string): void;
-  /** What floats over one page (the Selected passage panel). */
+  actions: PageActions;
+  /** The box the Area tool drew, until it is used or removed. */
+  box?: Pending | undefined;
+  /** The PDF has text: a page of it without any says so. A scan is said once, over the pages. */
+  withText?: boolean;
+  /** What floats over one page: the card of a passage, the bar of a selection. */
   overlay(page: number): ReactNode;
 }) {
   const column = useRef<HTMLDivElement>(null);
@@ -295,7 +298,7 @@ export function ReaderPages({
       {Array.from({ length: pages }, (_, index) => {
         const number = index + 1;
         const size = sizeOf(number);
-        const box = { width: size.width * zoom, height: size.height * zoom };
+        const space = { width: size.width * zoom, height: size.height * zoom };
         const drawn = number >= drawnFrom && number <= drawnTo;
         const shown = matchesOf(number);
         return (
@@ -303,7 +306,11 @@ export function ReaderPages({
             key={number}
             className="rd-slot"
             data-page={number}
-            style={{ width: box.width, height: box.height, marginTop: index === 0 ? 0 : PAGE_GAP }}
+            style={{
+              width: space.width,
+              height: space.height,
+              marginTop: index === 0 ? 0 : PAGE_GAP,
+            }}
           >
             {drawn && (
               <PdfPage
@@ -311,7 +318,7 @@ export function ReaderPages({
                 name={name}
                 number={number}
                 scale={zoom}
-                pageBox={box}
+                pageBox={space}
                 visible={number >= view.first && number <= view.last}
                 tool={tool}
                 annotations={annotationsOf(number)}
@@ -321,9 +328,9 @@ export function ReaderPages({
                 matches={shown.matches}
                 currentMatch={shown.current}
                 onSize={onSize}
-                onPending={onPending}
-                onMenu={onMenu}
-                onOpenAnnotation={onOpenAnnotation}
+                actions={actions}
+                drawn={box}
+                withText={withText}
               >
                 {overlay(number)}
               </PdfPage>

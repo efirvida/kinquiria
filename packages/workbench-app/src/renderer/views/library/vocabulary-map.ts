@@ -8,6 +8,10 @@
 import { msg, plural } from "@lingui/core/runtime-macro";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { BEND, type Point, settle, spiral } from "../../ui/graph-layout.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { graphPicture, type PictureColours } from "../../ui/graph-picture.ts";
 import type { KeywordListRow, ProvenanceIndex } from "./keyword-group-list.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { keywordItem, type ProjectItem, singleItem } from "./project-selection.ts";
@@ -412,153 +416,37 @@ export function themeGroups(
   return { names: tops.map((theme) => theme.label), counts, without, groupOf };
 }
 
-export interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
 /**
  * A deterministic force layout: nodes start on a spiral in the order of their ids and are pushed apart and pulled
  * together by their links. The same graph always gives the same picture.
  */
 export function layout(graph: MapGraph, repulsion = 6800, length = 110): Map<string, Point> {
-  const ids = [...graph.nodes.map((node) => node.id), ...graph.hubs.map((hub) => hub.id)];
-  const n = ids.length;
-  const at = new Map<string, number>(ids.map((id, i) => [id, i]));
-  const x = new Float64Array(n);
-  const y = new Float64Array(n);
-  graph.nodes.forEach((_, i) => {
-    const angle = i * 2.399963;
-    const radius = 20 + 14 * Math.sqrt(i + 1) * 2;
-    x[i] = Math.cos(angle) * radius;
-    y[i] = Math.sin(angle) * radius * 0.75;
-  });
+  const starts = new Map<string, Point>(graph.nodes.map((node, i) => [node.id, spiral(i)]));
   // A hub starts among the keywords it includes (or its child hubs), so each theme opens near what it includes.
-  const seeded = new Map<string, [number, number]>();
-  const hubSeed = (hub: MapHub, depth = 0): [number, number] => {
+  const seeded = new Map<string, Point>();
+  const hubSeed = (hub: MapHub, depth = 0): Point => {
     const held = seeded.get(hub.id);
     if (held !== undefined) return held;
-    const points: [number, number][] = hub.includes.flatMap((id) => {
-      const i = at.get(id);
-      return i === undefined ? [] : [[x[i] ?? 0, y[i] ?? 0] as [number, number]];
-    });
+    const points = hub.includes.flatMap((id) => starts.get(id) ?? []);
     if (points.length === 0 && depth < 20)
       for (const child of graph.hubs)
         if (child.parentId === hub.themeId) points.push(hubSeed(child, depth + 1));
-    const at0: [number, number] =
+    const at =
       points.length === 0
-        ? [0, 0]
-        : [
-            points.reduce((total, p) => total + p[0], 0) / points.length,
-            points.reduce((total, p) => total + p[1], 0) / points.length,
-          ];
-    seeded.set(hub.id, at0);
-    return at0;
+        ? { x: 0, y: 0 }
+        : {
+            x: points.reduce((total, p) => total + p.x, 0) / points.length,
+            y: points.reduce((total, p) => total + p.y, 0) / points.length,
+          };
+    seeded.set(hub.id, at);
+    return at;
   };
-  graph.hubs.forEach((hub, k) => {
-    const i = graph.nodes.length + k;
-    const [px, py] = hubSeed(hub);
-    x[i] = px;
-    y[i] = py;
+  const hubs = graph.hubs.map((hub) => [hub.id, hubSeed(hub)] as const);
+  return settle(new Map([...starts, ...hubs]), [...graph.edges, ...graph.links], {
+    repulsion,
+    length,
   });
-  const links = [...graph.edges, ...graph.links].flatMap((edge) => {
-    const from = at.get(edge.a);
-    const to = at.get(edge.b);
-    return from === undefined || to === undefined
-      ? []
-      : [{ from, to, pull: 1 + Math.sqrt(edge.weight) * 0.15 }];
-  });
-  const rounds = n > 400 ? 60 : n > 150 ? 120 : 240;
-  const dx = new Float64Array(n);
-  const dy = new Float64Array(n);
-  for (let round = 0; round < rounds; round++) {
-    const cooling = 1 - round / rounds;
-    dx.fill(0);
-    dy.fill(0);
-    for (let i = 0; i < n; i++)
-      for (let j = i + 1; j < n; j++) {
-        let ex = (x[i] ?? 0) - (x[j] ?? 0);
-        let ey = (y[i] ?? 0) - (y[j] ?? 0);
-        let d2 = ex * ex + ey * ey;
-        if (d2 < 0.01) {
-          ex = ((i * 7 + j) % 5) - 2 || 1;
-          ey = ((i + j * 3) % 5) - 2 || 1;
-          d2 = ex * ex + ey * ey;
-        }
-        const force = repulsion / d2;
-        const d = Math.sqrt(d2);
-        dx[i] = (dx[i] ?? 0) + (ex / d) * force;
-        dy[i] = (dy[i] ?? 0) + (ey / d) * force;
-        dx[j] = (dx[j] ?? 0) - (ex / d) * force;
-        dy[j] = (dy[j] ?? 0) - (ey / d) * force;
-      }
-    for (const { from, to, pull } of links) {
-      const ex = (x[to] ?? 0) - (x[from] ?? 0);
-      const ey = (y[to] ?? 0) - (y[from] ?? 0);
-      const d = Math.max(1, Math.hypot(ex, ey));
-      const force = ((d - length) / d) * 0.06 * pull;
-      dx[from] = (dx[from] ?? 0) + ex * force;
-      dy[from] = (dy[from] ?? 0) + ey * force;
-      dx[to] = (dx[to] ?? 0) - ex * force;
-      dy[to] = (dy[to] ?? 0) - ey * force;
-    }
-    for (let i = 0; i < n; i++) {
-      // Gravity keeps unlinked groups from drifting away.
-      const gx = (dx[i] ?? 0) - (x[i] ?? 0) * 0.02;
-      const gy = (dy[i] ?? 0) - (y[i] ?? 0) * 0.02;
-      const step = Math.min(30, Math.hypot(gx, gy)) * cooling;
-      const size = Math.hypot(gx, gy) || 1;
-      x[i] = (x[i] ?? 0) + (gx / size) * step;
-      y[i] = (y[i] ?? 0) + (gy / size) * step;
-    }
-  }
-  return new Map(ids.map((id, i) => [id, { x: x[i] ?? 0, y: y[i] ?? 0 }]));
 }
-
-export interface Box {
-  readonly x1: number;
-  readonly y1: number;
-  readonly x2: number;
-  readonly y2: number;
-}
-
-export function boundsOf(points: Iterable<Point>, pad = 0): Box {
-  let x1 = Infinity;
-  let y1 = Infinity;
-  let x2 = -Infinity;
-  let y2 = -Infinity;
-  for (const p of points) {
-    x1 = Math.min(x1, p.x);
-    y1 = Math.min(y1, p.y);
-    x2 = Math.max(x2, p.x);
-    y2 = Math.max(y2, p.y);
-  }
-  if (x1 === Infinity) return { x1: -1, y1: -1, x2: 1, y2: 1 };
-  return { x1: x1 - pad, y1: y1 - pad, x2: x2 + pad, y2: y2 + pad };
-}
-
-/** The zoom and pan that fit a box in a view with a margin. */
-export function fitView(
-  box: Box,
-  width: number,
-  height: number,
-  margin = 36,
-): { readonly zoom: number; readonly x: number; readonly y: number } {
-  const w = Math.max(1, box.x2 - box.x1);
-  const h = Math.max(1, box.y2 - box.y1);
-  const zoom = Math.max(0.01, Math.min((width - margin * 2) / w, (height - margin * 2) / h));
-  return {
-    zoom,
-    x: width / 2 - ((box.x1 + box.x2) / 2) * zoom,
-    y: height / 2 - ((box.y1 + box.y2) / 2) * zoom,
-  };
-}
-
-const esc = (text: string) =>
-  text.replace(
-    /[&<>"]/g,
-    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch] ?? ch,
-  );
 
 /** A hub is a rounded square a little larger than a small keyword (graph-view.js: a value of 1.5). */
 export const HUB_VALUE = 1.5;
@@ -571,16 +459,9 @@ export const DASH: Record<"includes" | "parent", readonly number[]> = {
   includes: [0.1, 5],
   parent: [9, 4, 2, 4],
 };
+/** A line that rests on a keyword the agent suggested. */
+export const SUGGESTED: readonly number[] = [4, 3];
 export const THEME_LINE_WIDTH: Record<"includes" | "parent", number> = { includes: 1.8, parent: 2 };
-
-/** The quadratic curve of a line between two placed nodes: every line bends a little, the same way for the same pair. */
-export function curveOf(a: Point, b: Point, aId: string, bId: string): { readonly d: string } {
-  const len = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
-  const off = 0.1 * len * (aId < bId ? 1 : -1);
-  const cx = (a.x + b.x) / 2 - ((b.y - a.y) / len) * off;
-  const cy = (a.y + b.y) / 2 + ((b.x - a.x) / len) * off;
-  return { d: `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}` };
-}
 
 /**
  * The SVG of the map with its caption and denominators (km-export): written from the model's positions, so it needs no
@@ -591,52 +472,40 @@ export function exportSvg(
   graph: MapGraph,
   positions: ReadonlyMap<string, Point>,
   caption: { readonly title: string; readonly lines: readonly string[] },
-  colours: {
-    readonly ink: string;
-    readonly muted: string;
-    readonly surface: string;
-    readonly edge: string;
-    readonly primary: string;
-    readonly series: readonly string[];
-    readonly font: string;
-  },
+  colours: PictureColours,
 ): string {
-  const box = boundsOf(positions.values(), 60);
-  const w = box.x2 - box.x1;
-  const h = box.y2 - box.y1;
-  const head = 28 + caption.lines.length * 16 + 12;
-  const num = (value: number) => value.toFixed(1);
-  const line = (edge: MapEdge) => {
-    const a = positions.get(edge.a);
-    const b = positions.get(edge.b);
-    if (!a || !b) return "";
-    const d = curveOf(a, b, edge.a, edge.b).d.replace(/-?\d+(\.\d+)?/g, (match) =>
-      num(Number(match)),
-    );
-    if (edge.kind === "co")
-      return `<path d="${d}" fill="none" stroke="${colours.edge}" stroke-opacity=".5" stroke-width="${edgeWidth(edge.weight)}"${edge.inferred ? ' stroke-dasharray="4 3"' : ""}/>`;
-    return `<path d="${d}" fill="none" stroke="${colours.primary}" stroke-opacity=".6" stroke-width="${THEME_LINE_WIDTH[edge.kind]}" stroke-dasharray="${DASH[edge.kind].join(" ")}" stroke-linecap="round"/>`;
-  };
-  const body = [
-    ...graph.edges.map(line),
-    ...graph.links.map(line),
-    ...graph.nodes.map((node) => {
-      const p = positions.get(node.id);
-      if (!p) return "";
-      const fill =
-        node.group === undefined
-          ? colours.muted
-          : (colours.series[node.group % colours.series.length] ?? colours.muted);
-      return `<circle cx="${num(p.x)}" cy="${num(p.y)}" r="${diameter(node.value) / 2}" fill="${fill}" stroke="${colours.surface}"/><text x="${num(p.x + diameter(node.value) / 2 + 4)}" y="${num(p.y + 3)}" font-size="${labelSize(node.value)}" fill="${colours.ink}">${esc(node.label)}</text>`;
-    }),
-    ...graph.hubs.map((hub) => {
-      const p = positions.get(hub.id);
-      if (!p) return "";
-      const side = HUB_SIDE;
-      return `<rect x="${num(p.x - side / 2)}" y="${num(p.y - side / 2)}" width="${side}" height="${side}" rx="${side / 4}" fill="${colours.primary}" stroke="${colours.surface}"/><text x="${num(p.x + side / 2 + 7)}" y="${num(p.y + 4)}" font-size="${HUB_FONT}" font-weight="700" fill="${colours.ink}">${esc(hub.label)}</text>`;
-    }),
-  ].join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(w)}" height="${Math.ceil(h + head)}" viewBox="0 0 ${Math.ceil(w)} ${Math.ceil(h + head)}" font-family="${esc(colours.font)}"><rect width="100%" height="100%" fill="${colours.surface}"/><text x="14" y="22" font-size="14" font-weight="600" fill="${colours.ink}">${esc(caption.title)}</text>${caption.lines.map((line, i) => `<text x="14" y="${40 + i * 16}" font-size="11" fill="${colours.muted}">${esc(line)}</text>`).join("")}<g transform="translate(${num(-box.x1)} ${num(head - box.y1)})">${body}</g></svg>`;
+  return graphPicture(
+    {
+      nodes: [
+        ...graph.nodes.map((node) => ({
+          id: node.id,
+          label: node.label,
+          size: diameter(node.value),
+          font: labelSize(node.value),
+          group: node.group,
+        })),
+        ...graph.hubs.map((hub) => ({
+          id: hub.id,
+          label: hub.label,
+          size: HUB_SIDE,
+          font: HUB_FONT,
+          square: true,
+        })),
+      ],
+      lines: [...graph.edges, ...graph.links].map((edge) => ({
+        key: edge.key,
+        a: edge.a,
+        b: edge.b,
+        ...(edge.kind === "co"
+          ? { width: edgeWidth(edge.weight), ...(edge.inferred ? { dash: SUGGESTED } : {}) }
+          : { width: THEME_LINE_WIDTH[edge.kind], dash: DASH[edge.kind], strong: true }),
+      })),
+      positions,
+      bend: BEND,
+    },
+    caption,
+    colours,
+  );
 }
 
 /**

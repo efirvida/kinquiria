@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import {
   applyEdgeChanges,
   applyNodeChanges,
@@ -5,18 +6,18 @@ import {
   type EdgeChange,
   type NodeChange,
 } from "@xyflow/react";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import {
-  addTextNode,
   cloneNode,
   connectionEdge,
-  facingSides,
   groupAround,
   groupNode,
   labelEdge,
   type MapEdge,
   type MapNode,
   moveGroup,
+  type NewCard,
+  newCard,
   newId,
   reverseEdge,
 } from "./canvas";
@@ -24,7 +25,8 @@ import type { MapSession } from "./useMapSession";
 
 /** The open map and the edits of it (xyflow's changes, nodes added and removed, labels). The map itself is the session's. */
 export function useMap(session: MapSession) {
-  const { nodes, setNodes, setEdges } = session;
+  const { nodes, setNodes, setEdges, select: selectMap } = session;
+  const [copied, setCopied] = useState<MapNode>();
 
   const onNodesChange = useCallback(
     (changes: NodeChange<MapNode>[]) =>
@@ -43,47 +45,81 @@ export function useMap(session: MapSession) {
     [setEdges],
   );
 
+  /** Joins two cards; joined with no point of theirs, the line takes the sides that face each other wherever they are moved. */
   const connect = useCallback(
-    (connection: Connection) => {
-      const from = nodes.find((node) => node.id === connection.source);
-      const to = nodes.find((node) => node.id === connection.target);
-      if (!from || !to) return;
-      // Joined from the list, with no handle: use the sides that face each other, as a drag would.
-      const facing =
-        connection.sourceHandle === null || connection.targetHandle === null
-          ? facingSides(
-              { ...from.position, width: from.width ?? 0, height: from.height ?? 0 },
-              { ...to.position, width: to.width ?? 0, height: to.height ?? 0 },
-            )
-          : undefined;
-      const joined = facing
-        ? { ...connection, sourceHandle: facing.from, targetHandle: facing.to }
-        : connection;
+    (connection: Connection) =>
       setEdges((current) => [
         ...current,
-        connectionEdge(joined, newId(new Set(current.map((edge) => edge.id)))),
-      ]);
-    },
-    [nodes, setEdges],
+        connectionEdge(connection, newId(new Set(current.map((edge) => edge.id)))),
+      ]),
+    [setEdges],
   );
 
-  const addText = useCallback(
-    (at: { x: number; y: number }) => {
-      setNodes((current) => [
-        ...current,
-        addTextNode(newId(new Set(current.map((node) => node.id))), at),
-      ]);
+  /** Selects one card, or one line, and nothing else. */
+  const select = useCallback(
+    (id: string | undefined, line = false) => {
+      setNodes((current) =>
+        current.map((node) => ({ ...node, selected: !line && node.id === id })),
+      );
+      setEdges((current) => current.map((edge) => ({ ...edge, selected: line && edge.id === id })));
     },
+    [setNodes, setEdges],
+  );
+
+  /** Adds a card or a frame with its centre at a point, and selects it; its id. */
+  const add = useCallback(
+    (card: NewCard | "group", at: { x: number; y: number }): string => {
+      const id = newId(new Set(nodes.map((node) => node.id)));
+      const made =
+        card === "group"
+          ? groupNode(id, { x: at.x - 120, y: at.y - 80, width: 240, height: 160 }, t`New group`)
+          : newCard(id, card, at);
+      setNodes((current) => [...current, made]);
+      select(id);
+      return id;
+    },
+    [nodes, setNodes, select],
+  );
+
+  /** Puts another thing in the place of a card, which keeps its lines, its place and its size. */
+  const replace = useCallback(
+    (id: string, card: NewCard) =>
+      setNodes((current) =>
+        current.map((node) => {
+          if (node.id !== id) return node;
+          const made = newCard(id, card, { x: 0, y: 0 });
+          const { x, y, width, height, color } = node.data.node;
+          return {
+            ...node,
+            type: made.type ?? "text",
+            data: {
+              ...made.data,
+              node: {
+                ...made.data.node,
+                x,
+                y,
+                width,
+                height,
+                ...(color === undefined ? {} : { color }),
+              },
+            },
+          };
+        }),
+      ),
     [setNodes],
   );
 
-  const addGroup = useCallback(
-    (at: { x: number; y: number }) => {
+  /** Moves a card with the keys; a frame takes its cards along. */
+  const nudge = useCallback(
+    (id: string, dx: number, dy: number) =>
       setNodes((current) => {
-        const id = newId(new Set(current.map((node) => node.id)));
-        return [...current, groupNode(id, { ...at, width: 240, height: 160 })];
-      });
-    },
+        const node = current.find((one) => one.id === id);
+        if (node === undefined) return current;
+        const position = { x: node.position.x + dx, y: node.position.y + dy };
+        return node.type === "group"
+          ? moveGroup(current, id, position)
+          : current.map((one) => (one.id === id ? { ...one, position } : one));
+      }),
     [setNodes],
   );
 
@@ -101,7 +137,7 @@ export function useMap(session: MapSession) {
     (node: MapNode) => {
       setNodes((current) => [
         ...current,
-        groupAround(node, newId(new Set(current.map((item) => item.id)))),
+        groupAround(node, newId(new Set(current.map((item) => item.id))), t`New group`),
       ]);
     },
     [setNodes],
@@ -172,12 +208,19 @@ export function useMap(session: MapSession) {
 
   return {
     ...session,
+    openMap: selectMap,
     onNodesChange,
     onEdgesChange,
     connect,
-    addText,
-    addGroup,
-    paste,
+    select,
+    add,
+    replace,
+    nudge,
+    copied,
+    copy: (node: MapNode) => setCopied(structuredClone(node)),
+    pasteCopied: (at: { x: number; y: number }) => {
+      if (copied !== undefined) paste(copied, at);
+    },
     group,
     bringForward,
     setLabel,

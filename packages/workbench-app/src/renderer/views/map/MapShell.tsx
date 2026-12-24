@@ -1,247 +1,640 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { messageOf } from "../../bridge/bridge";
-import { goReference } from "../../route";
-import { ConflictCard } from "../../ui/ConflictCard";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { ReactFlowProvider } from "@xyflow/react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useBridge } from "../../bridge/bridge";
+import {
+  goClaim,
+  goFile,
+  goReference,
+  HREF,
+  mapHref,
+  noteHref,
+  useAddressValue,
+} from "../../route";
+import { useLooking } from "../../shell/looking";
+import { ChangedOutside, NotSaved } from "../../ui/ChangedOutside";
+import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { LeaveDialog } from "./LeaveDialog";
-import { CanvasTools, MapCanvas, type Tool } from "./MapCanvas";
-import { NewDialog } from "./NewDialog";
-import { NotePane } from "./NotePane";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
+import { useDockDefault } from "../../ui/panels";
+import { ClaimDetails } from "../notes/ClaimDetails";
+import { NoteDetails } from "../notes/NoteDetails";
+import { AskDialog, NameDialog } from "../notes/NoteDialogs";
+import { NotesDock } from "../notes/NotesDock";
+import { NotesSide } from "../notes/NotesSide";
+import { placeHref } from "../notes/note-kind";
+import type { NoteEntry } from "../notes/note-list";
+import { mapName } from "../notes/note-text";
+import type { NoteSession } from "../notes/useNotes";
+import { useFollow, useNotesDesk } from "../notes/useNotesDesk";
+import { CardDetails, LineDetails } from "./CardDetails";
+import { type Card, firstWords, linksOfCard, mapInWords, type NewCard } from "./canvas";
+import { MapCanvas, type Point, type Tool } from "./MapCanvas";
 import { MapActionsContext } from "./nodes";
-import { type Making, noteName } from "./note-text";
-import { mapName, SidePanel } from "./SidePanel";
+import { PickDialog, type PickKind } from "./PickDialog";
+import { useCards } from "./useCards";
 import { useMap } from "./useMap";
 import type { MapSession } from "./useMapSession";
-import type { NoteSession } from "./useNotes";
 
-/** Canvas and notes share the main area; the list remains an accessible editing alternative. */
-export function MapShell({
-  session,
-  notes,
-}: {
+type Asked =
+  | { readonly kind: "rename" }
+  | { readonly kind: "delete" }
+  | { readonly kind: PickKind; readonly at?: Point; readonly inPlaceOf?: string };
+
+const cardOfNote = ({ path, title, text }: NoteEntry): NewCard => ({
+  file: path,
+  embed: { kind: "note", title, excerpt: text.slice(0, 200) },
+});
+
+/** A map (docs/design/mockups/map.html): the canvas between the side panel of Notes and the dock with the selected card or line. */
+export function MapShell(props: {
   /** The open map, kept above this view (`useMapSession`): leaving the view does not drop it. */
   session: MapSession;
   /** The notes and the open one, kept above this view for the same reason (`useNotes`). */
   notes: NoteSession;
 }) {
+  return (
+    <ReactFlowProvider>
+      <Shell {...props} />
+    </ReactFlowProvider>
+  );
+}
+
+function Shell({ session, notes: noteSession }: { session: MapSession; notes: NoteSession }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
   const map = useMap(session);
-  const [creating, setCreating] = useState(false);
-  const [createError, setCreateError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [leaving, setLeaving] = useState<string>();
-  /** What the person asked for while the open note has unsaved text: done when they discard it. */
-  const [leavingNote, setLeavingNote] = useState<{ then(): void }>();
-  // The guard for switching project and closing the window asks nothing while this view's own question is open.
-  const { asking } = session;
-  useEffect(() => {
-    asking.current = leaving !== undefined;
-    return () => {
-      asking.current = false;
-    };
-  }, [asking, leaving]);
-  const noteAsking = notes.asking;
-  useEffect(() => {
-    noteAsking.current = leavingNote !== undefined;
-    return () => {
-      noteAsking.current = false;
-    };
-  }, [noteAsking, leavingNote]);
+  useLooking(map.path === undefined ? {} : { file: { path: map.path } });
+  const desk = useNotesDesk({ session: noteSession, maps: session.maps });
+  const { notes, claims, suggestions } = desk;
+  const cards = useCards(map.nodes, notes, claims);
+  const wantedNote = useAddressValue("note");
+  const leaving = useFollow({
+    kind: "map",
+    wanted: useAddressValue("path"),
+    path: map.path,
+    dirty: map.dirty,
+    open: map.openMap,
+    href: mapHref,
+    asking: map.asking,
+  });
+  useDockDefault(380);
   const [tool, setTool] = useState<Tool>("select");
-  const [zoom, setZoom] = useState(100);
+  const [from, setFrom] = useState<string>();
   const [editing, setEditing] = useState<string>();
-  const { save, dirty } = map;
+  const [asked, setAsked] = useState<Asked>();
+  const [minimap, setMinimap] = useState(false);
+  // A folded section stays as the person left it, whichever card is selected.
+  const [linksOpen, setLinksOpen] = useState(false);
+  const center = useRef<() => Point>(() => ({ x: 0, y: 0 }));
+  const name = map.path === undefined ? "" : mapName(map.path);
+
+  const { dirty, save, select, setText, setLabel, add, replace } = map;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-        event.preventDefault();
-        if (dirty) void save();
-      }
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
+      event.preventDefault();
+      if (dirty) void save();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [save, dirty]);
-
-  const { open: openNoteNow, close: closeNoteNow, path: openedNote } = notes;
-  /** Does `then`, after asking when the open note holds text that is not saved. */
-  const afterNote = useCallback(
-    (then: () => void) => {
-      if (notes.dirty) setLeavingNote({ then });
-      else then();
-    },
-    [notes.dirty],
-  );
-  const openNote = useCallback(
-    (path: string) => {
-      if (path === openedNote) return;
-      afterNote(() => openNoteNow(path));
-    },
-    [afterNote, openNoteNow, openedNote],
-  );
-  const actions = useMemo(
-    () => ({
-      setText: map.setText,
-      openReference: goReference,
-      openNote,
-      editing,
-      edit: setEditing,
-    }),
-    [map.setText, openNote, editing],
-  );
-  const select = (path: string) => {
-    if (path === map.path) return;
-    if (map.dirty) setLeaving(path);
-    else map.select(path);
+  }, [dirty, save]);
+  const pickTool = (next: Tool) => {
+    setTool(next);
+    setFrom(undefined);
   };
-  const create = async (kind: Making, typed: string) => {
-    setBusy(true);
-    try {
-      if (kind === "map") await map.create(`${typed}.canvas`);
-      else {
-        const path = await notes.create(typed);
-        afterNote(() => openNoteNow(path, "editing"));
+
+  /* ---------- What is selected ---------- */
+  const chosen = map.nodes.filter(({ selected }) => selected);
+  const lines = map.edges.filter(({ selected }) => selected);
+  const node = chosen.length === 1 && lines.length === 0 ? chosen[0] : undefined;
+  const edge = lines.length === 1 && chosen.length === 0 ? lines[0] : undefined;
+  const card = node === undefined ? undefined : cards.cards.get(node.id);
+  const cardWith = (path: string) =>
+    [...cards.cards].find(([, one]) => one.kind === "note" && one.path === path)?.[0];
+  // The note the address names: its card is selected; without a card on this map, its details are shown with "Add to this map".
+  const findCard = useRef(cardWith);
+  findCard.current = cardWith;
+  const { loaded } = map;
+  useEffect(() => {
+    if (loaded && wantedNote !== undefined) select(findCard.current(wantedNote));
+  }, [loaded, wantedNote, select]);
+  const outside =
+    loaded &&
+    wantedNote !== undefined &&
+    chosen.length + lines.length === 0 &&
+    cardWith(wantedNote) === undefined
+      ? cards.notes.get(wantedNote)
+      : undefined;
+  const shownNote = card?.kind === "note" ? card.path : outside?.path;
+  // Once something else is selected the address no longer names that note: choosing it again in the panel finds it again.
+  const last = useRef<string>(undefined);
+  const { path: mapPath } = map;
+  useEffect(() => {
+    const left = last.current === wantedNote && shownNote !== wantedNote;
+    last.current = shownNote;
+    if (left && wantedNote !== undefined && mapPath !== undefined)
+      window.history.replaceState(null, "", mapHref(mapPath));
+  }, [shownNote, wantedNote, mapPath]);
+
+  /* ---------- What can be done ---------- */
+  const write = (id: string) => window.setTimeout(() => setEditing(id), 0);
+  const newText = (at: Point) => write(add({ text: "" }, at));
+  const askAbout = (words: string): MenuRow => ({
+    label: words,
+    icon: "sparkle",
+    agent: true,
+    run: () => desk.askWith(words),
+  });
+  const openCard = (id: string) => openRow(id)?.run?.();
+  const openRow = (id: string): Exclude<MenuRow, "-"> | undefined => {
+    const one = cards.cards.get(id);
+    const goTo = (href: string) => () => {
+      window.location.hash = href;
+    };
+    switch (one?.kind) {
+      case "reference":
+        return {
+          label: t`Open in Library`,
+          icon: "external",
+          run: () => goReference(one.ref),
+        };
+      case "claim":
+        return { label: t`Open claim`, icon: "target", run: () => goClaim(one.id) };
+      case "note": {
+        const note = cards.notes.get(one.path);
+        const href = note?.origin === "source" ? placeHref(note, embedQuote(id)) : undefined;
+        return href !== undefined
+          ? { label: t`Open in reader`, icon: "external", run: goTo(href) }
+          : { label: t`Open note`, icon: "file-text", run: goTo(noteHref(one.path)) };
       }
-      setCreating(false);
-      setCreateError(undefined);
-    } catch (error) {
-      setCreateError(messageOf(error));
-    } finally {
-      setBusy(false);
+      case "image":
+        return { label: t`Open figure`, icon: "image", run: () => goFile(one.path) };
+      case "file":
+        return { label: t`Open file`, icon: "file", run: () => goFile(one.path) };
+      case "link":
+        return /^https?:\/\//i.test(one.url)
+          ? {
+              label: t`Open link`,
+              icon: "external",
+              run: () => window.open(one.url, "_blank", "noopener,noreferrer"),
+            }
+          : undefined;
+      default:
+        return undefined;
     }
   };
-  const name = map.path === undefined ? undefined : mapName(map.path);
+  const embedQuote = (id: string): string => {
+    const embed = map.nodes.find((one) => one.id === id)?.data.embed;
+    return embed?.kind === "note" ? (embed.quote ?? "") : "";
+  };
+  /** Makes a note of a text card, which then shows that note. */
+  const makeNote = async (id: string, text: Extract<Card, { kind: "text" }>) => {
+    const title = firstWords(text) || t`Empty card`;
+    const body = text.title === undefined ? "" : text.body;
+    try {
+      const made = await bridge.request("notes.create", {
+        title: title.replace(/…$/, ""),
+        ...(body === "" && !text.body.includes("\n") ? {} : { text: body || text.body }),
+      });
+      replace(id, {
+        file: made.path,
+        embed: { kind: "note", title, excerpt: (body || text.body).slice(0, 200) },
+      });
+    } catch (error) {
+      noteSession.fail(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const cardRows = (id: string): readonly MenuRow[] => {
+    const one = cards.cards.get(id);
+    const flowNode = map.nodes.find((candidate) => candidate.id === id);
+    if (one === undefined || flowNode === undefined) return [];
+    const group = one.kind === "group";
+    const opens = openRow(id);
+    const written = one.kind === "text" || group;
+    return [
+      ...(opens === undefined ? [] : [{ ...opens, keys: "Enter" }]),
+      ...(written
+        ? [
+            {
+              label: group ? t`Rename` : t`Edit`,
+              icon: "pencil" as const,
+              keys: "F2",
+              run: () => write(id),
+            },
+          ]
+        : []),
+      ...(opens !== undefined || written ? (["-"] as const) : []),
+      ...(group
+        ? []
+        : [
+            {
+              label: t`Copy`,
+              icon: "copy" as const,
+              keys: "Ctrl+C",
+              run: () => map.copy(flowNode),
+            },
+          ]),
+      ...(one.kind === "text"
+        ? [
+            {
+              label: t`Change kind`,
+              icon: "layers" as const,
+              sub: [
+                {
+                  label: t`Note`,
+                  icon: "file-text" as const,
+                  run: () => void makeNote(id, one),
+                },
+                {
+                  label: t`Reference`,
+                  icon: "library" as const,
+                  run: () => setAsked({ kind: "reference", inPlaceOf: id }),
+                },
+                {
+                  label: t`Claim`,
+                  icon: "target" as const,
+                  run: () => setAsked({ kind: "claim", inPlaceOf: id }),
+                },
+              ],
+            },
+          ]
+        : []),
+      ...(group
+        ? []
+        : ([
+            { label: t`Group`, icon: "frame", keys: "Ctrl+G", run: () => map.group(flowNode) },
+            {
+              label: t`Bring forward`,
+              icon: "arrow-up",
+              keys: "]",
+              run: () => map.bringForward(id),
+            },
+            "-",
+            {
+              label: t`Ask the agent`,
+              icon: "sparkle",
+              agent: true,
+              sub: [askAbout(t`Suggest connections`), askAbout(t`Find related notes`)],
+            },
+            "-",
+          ] satisfies readonly MenuRow[])),
+      { label: t`Remove from map`, icon: "trash", keys: t`Del`, run: () => map.removeNode(id) },
+    ];
+  };
+  const lineRows = (id: string): readonly MenuRow[] => [
+    { label: t`Label…`, icon: "pencil", run: () => write(id) },
+    { label: t`Reverse`, icon: "arrow-left-right", run: () => map.reverse(id) },
+    "-",
+    {
+      label: t`Ask the agent`,
+      icon: "sparkle",
+      agent: true,
+      sub: [askAbout(t`Explain this link`), askAbout(t`Suggest connections`)],
+    },
+    "-",
+    { label: t`Delete link`, icon: "trash", keys: t`Del`, run: () => map.removeEdge(id) },
+  ];
+  const canvasRows = (at: Point): readonly MenuRow[] => [
+    { label: t`Add text here`, icon: "type", keys: "N", run: () => newText(at) },
+    {
+      label: t`Add a reference…`,
+      icon: "library",
+      run: () => setAsked({ kind: "reference", at }),
+    },
+    { label: t`Add a claim…`, icon: "target", run: () => setAsked({ kind: "claim", at }) },
+    "-",
+    ...(map.copied === undefined
+      ? []
+      : [
+          {
+            label: t`Paste`,
+            icon: "clipboard" as const,
+            keys: "Ctrl+V",
+            run: () => map.pasteCopied(at),
+          },
+        ]),
+    { label: t`Fit view`, icon: "maximize", keys: "0" },
+    "-",
+    {
+      label: t`Ask the agent`,
+      icon: "sparkle",
+      agent: true,
+      sub: [askAbout(t`Suggest connections`), askAbout(t`Suggest a card from the library`)],
+    },
+  ];
+  const adding = (): readonly MenuRow[] => [
+    { label: t`Text`, icon: "type", keys: "N", run: () => newText(center.current()) },
+    { label: t`Group`, icon: "frame", run: () => add("group", center.current()) },
+    "-",
+    { label: t`A note…`, icon: "file-text", run: () => setAsked({ kind: "note" }) },
+    { label: t`A reference…`, icon: "library", run: () => setAsked({ kind: "reference" }) },
+    { label: t`A claim…`, icon: "target", run: () => setAsked({ kind: "claim" }) },
+    { label: t`An image or a file…`, icon: "image", run: () => setAsked({ kind: "file" }) },
+  ];
+  const more = (): readonly MenuRow[] => [
+    askAbout(t`Suggest connections`),
+    "-",
+    { label: t`Rename map…`, icon: "pencil", run: () => setAsked({ kind: "rename" }) },
+    { label: t`Delete map…`, icon: "trash", run: () => setAsked({ kind: "delete" }) },
+  ];
+
+  const actions = useMemo(
+    () => ({
+      cards,
+      setText,
+      setLabel,
+      editing,
+      edit: setEditing,
+      from,
+    }),
+    [cards, setText, setLabel, editing, from],
+  );
+  const makeFrom = useCallback((title: string) => desk.newNote(title), [desk.newNote]);
+
+  /* ---------- Details ---------- */
+  const ties = node === undefined ? [] : linksOfCard(node.id, map.edges);
+  const connected: ReactNode = node !== undefined && (
+    <Fold
+      key={node.id}
+      label={<Trans>Connected to</Trans>}
+      opened={linksOpen}
+      onToggle={setLinksOpen}
+      end={<span className="meta">{ties.length === 0 ? t`nothing yet` : ties.length}</span>}
+    >
+      {ties.length > 0 && (
+        <ul className="np-used np-links">
+          {ties.map(({ id, label }, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: two lines may join the same cards with the same words
+            <li key={`${id} ${index}`}>
+              <Icon name="link" />
+              <button className="trunc" type="button" onClick={() => select(id)}>
+                {cards.nameOf(id)}
+              </button>
+              <span className="kind">{label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Fold>
+  );
+  const note = shownNote === undefined ? undefined : cards.notes.get(shownNote);
+  let details: ReactNode;
+  if (edge !== undefined)
+    details = (
+      <LineDetails
+        edge={edge}
+        cards={cards}
+        onWords={() => write(edge.id)}
+        onDelete={() => map.removeEdge(edge.id)}
+      />
+    );
+  else if (note !== undefined)
+    details = (
+      <NoteDetails
+        key={note.path}
+        note={note}
+        suggestions={suggestions}
+        claims={claims}
+        rows={desk.rows(note, { inMap: true })}
+        withText
+        foldUsed={false}
+        first={
+          outside === undefined
+            ? undefined
+            : {
+                label: t`Add to this map`,
+                run: () => add(cardOfNote(outside), center.current()),
+              }
+        }
+        extra={connected}
+        before={desk.before}
+        onAsk={desk.askAgent}
+        onMake={makeFrom}
+        onClaim={goClaim}
+      />
+    );
+  else if (card?.kind === "claim" && claims.has(card.id))
+    details = (
+      <>
+        <ClaimDetails id={card.id} />
+        {connected}
+      </>
+    );
+  else if (node !== undefined && card !== undefined)
+    details = (
+      <>
+        <CardDetails
+          node={node}
+          card={card}
+          cards={cards}
+          rows={() => cardRows(node.id)}
+          onEdit={() => write(node.id)}
+          onAsk={desk.askAgent}
+        />
+        {connected}
+      </>
+    );
+  else
+    details = (
+      <p className="muted">
+        <Trans>Select a card or a line to see what it is and what it is connected to.</Trans>
+      </p>
+    );
+
+  const about = useMemo(
+    () => [
+      ...(map.path === undefined
+        ? []
+        : [
+            {
+              icon: "network" as const,
+              shown: name,
+              told: `The question is about the map "${name}" of this project (${map.path}).\n${mapInWords(map.nodes, map.edges, cards.nameOf)}`,
+            },
+          ]),
+      ...(node === undefined || card === undefined
+        ? []
+        : [
+            {
+              icon: cards.kindOf(card).icon,
+              shown: cards.nameOf(node.id),
+              told: `The selected card is "${cards.nameOf(node.id)}".`,
+            },
+          ]),
+    ],
+    [map.path, map.nodes, map.edges, name, cards, node, card],
+  );
+
+  const none = map.path === undefined;
   return (
     <>
-      <SidePanel
-        maps={map.maps.data}
-        notes={notes.notes}
-        active={map.path}
-        activeNote={notes.path}
-        error={map.maps.error}
-        notesError={notes.listFailure}
-        onSelect={select}
-        onSelectNote={openNote}
-        onNew={() => {
-          setCreateError(undefined);
-          setCreating(true);
-        }}
+      <NotesSide
+        notes={notes}
+        maps={desk.maps}
+        failure={desk.failure}
+        page="map"
+        map={map.path}
+        note={shownNote}
+        making={desk.making}
+        rowsOf={(one) => desk.rows(one, { inMap: true })}
       />
-      <main className="main" aria-label="Maps and notes">
-        <div className="split map-split">
-          {map.path === undefined ? (
-            <p className="empty">
-              {map.maps.loading ? "Loading…" : "Make a map to start thinking on a canvas."}
-            </p>
-          ) : (
-            <section className="pane" aria-label={`Map: ${name}.canvas`}>
-              <div className="tabbar">
-                <div className="tablist-flat" role="tablist" aria-label="Open maps">
-                  <button className="tab" role="tab" aria-selected="true" type="button">
-                    <Icon name="network" />
-                    {name}.canvas{" "}
-                    {map.dirty && (
-                      <span
-                        className="mod-dot"
-                        title="Unsaved changes"
-                        role="img"
-                        aria-label="Unsaved changes"
-                      />
-                    )}
-                    {/* biome-ignore lint/a11y/useKeyWithClickEvents: the mockup's close mark is not a control of its own; it closes the tab with the pointer */}
-                    <span
-                      className="tab-close"
-                      role="img"
-                      aria-label={`Close ${name}.canvas`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        if (map.dirty) setLeaving("");
-                        else map.close();
-                      }}
-                    >
-                      <Icon name="x" size="sm" />
-                    </span>
-                  </button>
-                </div>
-                <div className="tabbar-end">
-                  <CanvasTools tool={tool} onTool={setTool} />
-                </div>
-              </div>
-              {map.failure !== undefined && (
-                <p className="notice is-error" role="alert">
-                  <Icon name="alert" />
-                  {map.failure}
-                </p>
-              )}
-              {map.conflict && (
-                <ConflictCard
-                  busy={map.saving}
-                  onReload={() => void map.reload()}
-                  onOverwrite={() => void map.save(map.conflict?.revision)}
+      <main className="main" aria-label={t`Map`}>
+        {none && !map.maps.loading && map.maps.data?.length === 0 && (
+          <p className="empty">
+            <Trans>Make a map to start thinking on a canvas.</Trans>
+          </p>
+        )}
+        {!none && (
+          <>
+            <div className="toolbar" role="toolbar" aria-label={t`Map`}>
+              <h1 className="map-title trunc">{name}</h1>
+              {map.dirty && <NotSaved />}
+              <MenuButton
+                className="btn btn-sm"
+                id="map-add"
+                label={t`Add`}
+                name={t`Add`}
+                rows={adding}
+              >
+                <Icon name="plus" />
+                <Trans>Add</Trans>
+              </MenuButton>
+              <span id="cv-tools">
+                <button
+                  className="btn btn-sm"
+                  type="button"
+                  aria-pressed={tool === "connect"}
+                  title={t`Connect (C): click a card, then another`}
+                  onClick={() => pickTool(tool === "connect" ? "select" : "connect")}
+                >
+                  <Icon name="link" />
+                  <Trans>Connect</Trans>
+                </button>
+              </span>
+              <MenuButton
+                className="btn btn-ghost btn-icon btn-sm"
+                id="map-more"
+                label={t`More`}
+                name={t`More`}
+                title={t`More`}
+                rows={more}
+              >
+                <Icon name="more" />
+              </MenuButton>
+            </div>
+            {map.failure !== undefined && (
+              <p className="notice is-error" role="alert">
+                <Icon name="alert" />
+                {map.failure}
+              </p>
+            )}
+            {noteSession.failure !== undefined && (
+              <p className="notice is-error" role="alert">
+                <Icon name="alert" />
+                {noteSession.failure}
+              </p>
+            )}
+            {map.conflict !== undefined && (
+              <ChangedOutside
+                title={
+                  map.conflict.revision === "absent"
+                    ? t`This map was deleted outside the app`
+                    : t`This map changed outside the app`
+                }
+                body={t`Your changes are still here and are not saved.`}
+                busy={map.saving}
+                onMine={() => void map.save(map.conflict?.revision)}
+                onOther={() => {
+                  if (map.conflict?.revision !== "absent") return void map.reload();
+                  map.close();
+                  window.location.hash = HREF.notes;
+                }}
+              />
+            )}
+            {loaded && (
+              <MapActionsContext.Provider value={actions}>
+                <MapCanvas
+                  key={map.path}
+                  name={name}
+                  map={map}
+                  tool={tool}
+                  onTool={pickTool}
+                  from={from}
+                  onFrom={setFrom}
+                  center={center}
+                  cardRows={cardRows}
+                  lineRows={lineRows}
+                  canvasRows={canvasRows}
+                  onOpen={openCard}
+                  onNewText={newText}
+                  minimap={minimap}
+                  onMinimap={setMinimap}
                 />
-              )}
-              <div className="pane-body map-body">
-                <MapActionsContext.Provider value={actions}>
-                  <MapCanvas
-                    key={map.path}
-                    name={map.path}
-                    map={map}
-                    tool={tool}
-                    onTool={setTool}
-                    zoom={zoom}
-                    onZoom={setZoom}
-                  />
-                </MapActionsContext.Provider>
-                {map.loaded && map.nodes.length === 0 && (
-                  <p className="map-empty">This map is empty. Add a text node to start.</p>
-                )}
-              </div>
-            </section>
-          )}
-          <NotePane
-            session={notes}
-            onOpenNote={openNote}
-            onOpenMap={select}
-            onMakeNote={(title) =>
-              void notes.create(title).then(
-                (path) => afterNote(() => openNoteNow(path, "editing")),
-                (error) => notes.fail(messageOf(error)),
-              )
-            }
-            onClose={() => afterNote(closeNoteNow)}
-          />
-        </div>
+              </MapActionsContext.Provider>
+            )}
+          </>
+        )}
       </main>
-      {creating && (
-        <NewDialog
-          error={createError}
-          busy={busy}
-          onCreate={(kind, typed) => void create(kind, typed)}
-          onCancel={() => setCreating(false)}
-        />
-      )}
-      {leaving !== undefined && (
-        <LeaveDialog
-          what={name ?? ""}
-          consequence="Leaving this map discards them."
-          onKeep={() => setLeaving(undefined)}
-          onDiscard={() => {
-            if (leaving === "") map.close();
-            else map.select(leaving);
-            setLeaving(undefined);
+      <NotesDock
+        tab={desk.tab}
+        onTab={desk.setTab}
+        about={about}
+        offers={[
+          t`Suggest connections`,
+          t`Suggest a card from the library`,
+          t`What is missing in this map?`,
+        ]}
+        ask={desk.ask}
+      >
+        {details}
+      </NotesDock>
+      {asked?.kind === "rename" ? (
+        <NameDialog
+          title={t`Rename map`}
+          label={t`Name`}
+          action={t`Rename`}
+          initial={name}
+          save={async (next) => {
+            const path = await map.rename(next);
+            if (path !== undefined) window.location.hash = mapHref(path);
           }}
+          onClose={() => setAsked(undefined)}
         />
-      )}
-      {leavingNote !== undefined && notes.path !== undefined && (
-        <LeaveDialog
-          what={`${noteName(notes.path)}.md`}
-          consequence="Leaving this note discards them."
-          onKeep={() => setLeavingNote(undefined)}
-          onDiscard={() => {
-            const { then } = leavingNote;
-            setLeavingNote(undefined);
-            then();
+      ) : asked?.kind === "delete" ? (
+        <AskDialog
+          title={t`Delete this map?`}
+          action={t`Delete`}
+          danger
+          act={async () => {
+            await map.remove();
+            window.location.hash = HREF.notes;
           }}
-        />
+          onClose={() => setAsked(undefined)}
+        >
+          <p>
+            <Trans>
+              The cards that only hold text go with it. Your notes, references and claims stay.
+            </Trans>
+          </p>
+        </AskDialog>
+      ) : (
+        asked !== undefined && (
+          <PickDialog
+            kind={asked.kind}
+            notes={notes}
+            claims={claims}
+            onPick={(made) => {
+              if (asked.inPlaceOf !== undefined) replace(asked.inPlaceOf, made);
+              else add(made, asked.at ?? center.current());
+            }}
+            onClose={() => setAsked(undefined)}
+          />
+        )
       )}
+      {desk.dialog}
+      {leaving}
     </>
   );
 }

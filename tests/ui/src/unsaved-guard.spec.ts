@@ -31,7 +31,7 @@ const gated: Kernel = {
 test.use({ kernel: gated });
 
 /** The mark of a notebook's tab; a map says it in its bar. */
-const unsaved = (page: Page) => page.locator(".tab .mod-dot").or(page.getByRole("img", { name: "Unsaved changes" }));
+const unsaved = (page: Page) => page.locator(".tab .mod-dot").or(page.getByText(/^Not saved/));
 const ask = (page: Page) => page.getByRole("alertdialog");
 const cell = (page: Page) => page.getByRole("region", { name: /^Code cell/ }).first();
 const NOTEBOOK = "analysis/study.ipynb";
@@ -48,8 +48,8 @@ async function typeInNotebook(page: Page, text: string) {
 /** Adds a group to the open map: an edit that is not saved. */
 async function editMap(page: Page) {
   const groups = await page.locator(".react-flow__node-group").count();
-  await page.getByRole("button", { name: "Add group", exact: true }).click();
-  await page.locator(".react-flow__pane").click({ position: { x: 20, y: 300 } });
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Group", exact: true }).click();
   await expect(page.locator(".react-flow__node-group")).toHaveCount(groups + 1);
   await expect(unsaved(page)).toBeVisible();
 }
@@ -94,6 +94,7 @@ test("leaving Maps for another activity and coming back keeps the open map and i
   await editMap(page);
   await page.getByRole("link", { name: "Library", exact: true }).click();
   await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("tree", { name: "Maps", exact: true }).getByRole("treeitem", { name: "fatigue" }).click();
   await expect(page.locator(".react-flow__node")).toHaveCount(nodes + 1);
   await expect(unsaved(page)).toBeVisible();
 });

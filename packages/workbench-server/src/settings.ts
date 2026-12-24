@@ -31,6 +31,7 @@ const defaults: Record<string, Value> = {
   "appearance.installedSchemes": "",
   "appearance.language": "system",
   "appearance.sideNames": false,
+  "appearance.pdfPages": "theme",
   thinkingCeiling: "high",
   "packages.condaForge": true,
   "packages.juliaForge": true,
@@ -116,6 +117,7 @@ export function validateSetting(key: string, value: unknown): void {
   else if (key === "appearance.editorFontSize")
     valid = Number.isSafeInteger(value) && (value as number) >= 10 && (value as number) <= 32;
   else if (key === "appearance.language") valid = INTERFACE_LANGUAGES.includes(value as never);
+  else if (key === "appearance.pdfPages") valid = value === "theme" || value === "original";
   else if (key === "appearance.editorScheme")
     valid =
       value === "default" || [...BUILT_IN_SCHEMES, ...CLASSIC_SCHEMES].includes(value as never);

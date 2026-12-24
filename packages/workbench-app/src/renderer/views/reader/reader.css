@@ -1,7 +1,16 @@
+@import url("../../../../../../docs/design/mockups/reader.css");
+@import url("../../../../../../docs/design/mockups/reader-dark-pages.css");
+@import url("../../../../../../docs/design/mockups/reader-page.css");
 /*
- * The reader's page chrome that the static mockup (docs/design/mockups/reader.css, imported before this
- * one) did not need: a real page is a canvas with a text layer over it, not typeset HTML. Tokens only.
+ * The reader's page chrome that the static mockup did not need: a real page is a canvas with a text layer over it, not
+ * typeset HTML. Tokens only.
  */
+
+/* reader-page.css gives the agent's conversation of its own dock more air; the other docks keep theirs. */
+.dock:where(:not(.np-dock)) #panel-agent .dock-scroll { gap: var(--s-3); }
+
+/* vocabulary.css makes the pictures of every segmented control smaller; the reader's tools keep theirs. */
+.rd-toolbar .seg button .i { width: 16px; height: 16px; }
 
 /* The page the PDF draws replaces the mockup's typeset page: its size is the PDF's, not min-height and padding. */
 .rd-page { padding: 0; min-height: 0; max-width: none; overflow: hidden; }
@@ -22,6 +31,12 @@
 
 /* A highlight is drawn over the page; the mockup's .hl-person is for inline text, so a drawn one takes a box. */
 .rd-marks mark.hl { display: block; mix-blend-mode: multiply; }
+/* On a dark page the text is the light part: the lighter of the two is kept. */
+:root[data-pages="theme"][data-theme="dark"] .rd-marks mark.hl { mix-blend-mode: lighten; }
+@media (prefers-color-scheme: dark) {
+  :root[data-pages="theme"]:not([data-theme]) .rd-marks mark.hl { mix-blend-mode: lighten; }
+}
+.rd-marks mark.hl:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .rd-match { background: color-mix(in srgb, var(--primary) 35%, transparent); border-radius: 1px; }
 .rd-match.is-current { outline: 2px solid var(--primary); outline-offset: 1px; background: color-mix(in srgb, var(--primary) 30%, transparent); }
 .rd-note-mark {
@@ -42,16 +57,6 @@
 .pdf-gutter > .notice { align-self: stretch; }
 .pdf-gutter > .empty { padding: var(--s-6); }
 
-/* The popover floats inside the stage; the stage is the PDF's width. */
-.stage > .rd-pop { z-index: 6; }
-/* The note is typed in the editor's own body: no second box inside it (the mockup's line is plain text with a caret). */
-.rd-editor textarea.rd-ed-line {
-  display: block; width: 100%; min-height: 72px; padding: 0; border: 0; border-radius: 0; outline: 0; box-shadow: none;
-  resize: none; background: transparent; color: var(--ink); font: inherit; line-height: inherit;
-}
-.rd-editor textarea.rd-ed-line:focus, .rd-editor textarea.rd-ed-line:focus-visible { border: 0; outline: 0; box-shadow: none; }
-
-.rd-find { width: 180px; height: 24px; }
 /* The pages are one column; a page that is not drawn yet is an empty slot of its size (ADR-0056 decision 13). */
 .rd-column { display: flex; flex-direction: column; align-items: center; }
 .rd-slot { flex: none; position: relative; }

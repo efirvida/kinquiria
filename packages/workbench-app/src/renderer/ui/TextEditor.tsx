@@ -521,7 +521,8 @@ export function TextEditor(props: TextEditorProps) {
         overviewRulerBorder: false,
         renderLineHighlight: cell && !readOnly ? "line" : "none",
         // ADR-0065 decision 4: pairs are coloured with the scheme's six colours (one colour repeated in a scheme that has one).
-        bracketPairColorization: { enabled: true },
+        // Not in Markdown: its grammar reads the first "]" of a [[link]] as the end of it, and the second would be drawn as an error.
+        bracketPairColorization: { enabled: language.id !== "markdown" },
         guides: { indentation: false, highlightActiveIndentation: false, bracketPairs: false },
         renderWhitespace: "none",
         wordWrap: latest.current.wrap || cell ? "on" : "off",

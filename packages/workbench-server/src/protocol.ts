@@ -4,6 +4,7 @@
  * imports types from here and nothing else.
  */
 
+import type { NoteUse } from "./errors.js";
 import type { ExistingKeyword } from "./keyword-provenance-methods.js";
 import { PROJECT_METHODS } from "./methods/project.js";
 import { BRIDGE_EVENTS as EVENTS, BRIDGE_METHODS as METHODS, type Methods } from "./methods.js";
@@ -41,7 +42,7 @@ export interface WorkbenchError {
   code: string;
   message: string;
   /** Present only on the errors that document it: `conflict` carries the current `revision`, `duplicate_keyword` the `existing` keyword. */
-  data?: { revision: string } | { existing: ExistingKeyword };
+  data?: { revision: string } | { existing: ExistingKeyword } | { uses: readonly NoteUse[] };
 }
 
 export type WorkbenchResponse<R = unknown> =

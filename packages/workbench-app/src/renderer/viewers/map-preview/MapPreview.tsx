@@ -2,7 +2,13 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "../../ui/Icon";
-import { type Canvas, type CanvasNode, facingSides, nodeName } from "../../views/map/canvas";
+import {
+  type Canvas,
+  type CanvasNode,
+  cardOf,
+  facingSides,
+  firstWords,
+} from "../../views/map/canvas";
 import { lookMenu } from "../shared/fileMenu";
 import { useContribution } from "../shared/useContribution";
 import type { ViewerProps } from "../types";
@@ -57,6 +63,23 @@ export default function MapPreview({ document, host }: ViewerProps) {
     return /^\[\[ref:[^\]]+\]\]/.test(text)
       ? { icon: "quote", label: t`Reference` }
       : { icon: "note", label: t`Note` };
+  };
+  const nameOf = (node: CanvasNode): string => {
+    const card = cardOf({ node });
+    switch (card.kind) {
+      case "text":
+        return firstWords(card) || t`Empty card`;
+      case "reference":
+        return card.ref;
+      case "claim":
+        return card.id;
+      case "link":
+        return card.url;
+      case "group":
+        return card.label || t`Group`;
+      default:
+        return card.path;
+    }
   };
   const left = Math.min(...nodes.map((node) => node.x));
   const top = Math.min(...nodes.map((node) => node.y));
@@ -122,7 +145,7 @@ export default function MapPreview({ document, host }: ViewerProps) {
                 <Icon name={kind.icon} size="sm" />
                 {kind.label}
               </p>
-              <p>{nodeName(node)}</p>
+              <p>{nameOf(node)}</p>
             </div>
           );
         })}

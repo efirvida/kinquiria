@@ -300,6 +300,8 @@ export interface NoteInput {
     readonly artifact?: ArtifactRecord;
   };
   readonly script?: ScriptNoteAnchor;
+  /** A file or a web page the note is about, when it is made from no workplace. */
+  readonly about?: Pick<Extract<Reference, { type: "file" | "link" }>, "type" | "anchor">;
   readonly now: Date;
   /** `R-` and eight hex digits; made when absent. */
   readonly id?: string;
@@ -353,6 +355,7 @@ function referenceOf(input: NoteInput, id: string): Reference {
         ...(input.script.run === undefined ? {} : { run: input.script.run }),
       },
     };
+  if (input.about !== undefined) return { ...base, ...input.about } as Reference;
   // No anchor: a free note, which points at nothing but its own words.
   if (anchor === undefined) return { ...base, type: "note", anchor: {} };
   // A cell without an id (nbformat < 4.5) is addressed by its position, 1-based as the legacy `cell:` line was.

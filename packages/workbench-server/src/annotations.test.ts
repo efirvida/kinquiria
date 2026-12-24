@@ -242,6 +242,38 @@ test("a region with no text layer is annotated by its rectangle alone", () =>
     );
   }));
 
+test("a person places an annotation again, and it keeps its words, colour and title", () =>
+  withService(async ({ dir, service }) => {
+    const { annotation } = await service.create({
+      kind: "note",
+      path: "p.pdf",
+      text: "look again",
+      color: "green",
+      anchor: anchorOn(A),
+    });
+    const file = join(dir, annotation.notePath);
+    await writeFile(
+      file,
+      (await readFile(file, "utf8")).replace(/^type:/m, 'title: "Mine"\ntype:'),
+    );
+    const other = `sha256:${"b".repeat(64)}`;
+    const placed = await service.update({ id: annotation.id, anchor: anchorOn(other) });
+    assert.equal(placed.annotation.anchor.asset, other);
+    assert.equal(placed.annotation.current, true);
+    assert.equal(placed.annotation.text, "look again");
+    assert.equal(placed.annotation.color, "green");
+    assert.match(await readFile(file, "utf8"), /^title: "Mine"$/m);
+    assert.equal(
+      await code(
+        service.update({
+          id: annotation.id,
+          anchor: { asset: "nope", page: 1, selectors: [], rects: [] },
+        }),
+      ),
+      "invalid_params",
+    );
+  }));
+
 test("through the server: events fire, the note shows up in the notes folder, and a path outside the project cannot be written", () =>
   withHarness(async ({ call, raw, events, fixture }) => {
     const opened = await call("reader.open", { path: "papers/known.pdf" });
@@ -256,6 +288,26 @@ test("through the server: events fire, the note shows up in the notes folder, an
     assert.ok(listed.notes.some((note) => note.path === made.annotation?.notePath));
     const notePath = made.annotation?.notePath ?? "";
     assert.match((await call("notes.read", { path: notePath })).text, /\S/);
+    // A note a map has on its canvas is not deleted: the refusal names the map.
+    const map = await call("map.create", { path: "maps/uses.canvas" });
+    const { revision } = await call("map.save", {
+      path: map.path,
+      baseRevision: map.revision,
+      canvas: {
+        nodes: [{ id: "n", type: "file", file: notePath, x: 0, y: 0, width: 200, height: 80 }],
+        edges: [],
+      },
+    });
+    const refused = errorOf(await raw("annotations.delete", { id: made.id }));
+    assert.equal(refused.code, "rejected");
+    assert.deepEqual(refused.data, {
+      uses: [{ kind: "map", path: "maps/uses.canvas", title: "uses" }],
+    });
+    await call("map.save", {
+      path: map.path,
+      baseRevision: revision,
+      canvas: { nodes: [], edges: [] },
+    });
     // The note is in the application's folder: a view reads it through `notes.read`, not as a file.
     assert.equal(errorOf(await raw("files.read", { path: notePath })).code, "application_folder");
     assert.equal(errorOf(await raw("annotations.delete", { id: "R-00000000" })).code, "not_found");

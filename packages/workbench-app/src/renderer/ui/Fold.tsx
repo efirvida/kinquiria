@@ -12,6 +12,7 @@ export function Fold({
   className = "ref-fold",
   summaryClass,
   id,
+  onToggle,
   children,
 }: {
   label: ReactNode;
@@ -22,6 +23,8 @@ export function Fold({
   className?: string;
   summaryClass?: string;
   id?: string;
+  /** The person, or the place, opened or closed it. */
+  onToggle?(open: boolean): void;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(opened);
@@ -33,7 +36,10 @@ export function Fold({
       className={className}
       id={id}
       open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onToggle={(event) => {
+        setOpen(event.currentTarget.open);
+        onToggle?.(event.currentTarget.open);
+      }}
     >
       <summary className={summaryClass}>
         <Icon name="chevron-right" size="sm" className="twisty" />

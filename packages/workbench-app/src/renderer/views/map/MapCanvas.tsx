@@ -1,369 +1,387 @@
 import "@xyflow/react/dist/base.css";
+import { useLingui } from "@lingui/react/macro";
 import {
   Background,
   BackgroundVariant,
   ConnectionMode,
-  MarkerType,
   MiniMap,
-  Panel,
   ReactFlow,
-  ReactFlowProvider,
   useReactFlow,
 } from "@xyflow/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Icon, type IconName } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
-import { unavailable } from "../../ui/Unavailable";
-import { ContextMenu, type MenuItem } from "./ContextMenu";
-import { KIND_LABEL, type MapEdge, type MapNode, nodeName } from "./canvas";
-import { NODE_TYPES, useActions } from "./nodes";
-import { mapName } from "./SidePanel";
+import { type MouseEvent, type RefObject, useMemo, useRef, useState } from "react";
+import { Icon } from "../../ui/Icon";
+import { Menu, type MenuPlace, type MenuRow } from "../../ui/Menu";
+import { facing, type MapEdge, type MapNode, spreadEnds } from "./canvas";
+import { EDGE_TYPES, NODE_TYPES, useActions } from "./nodes";
 import type { useMap } from "./useMap";
 
-export type Tool = "select" | "note" | "group" | "connect";
-export function CanvasTools({ tool, onTool }: { tool: Tool; onTool(tool: Tool): void }) {
-  const tools: { tool?: Tool; label: string; title?: string; icon: IconName; reason?: string }[] = [
-    { tool: "select", label: "Select", title: "Select (V)", icon: "pointer" },
-    {
-      tool: "note",
-      label: "Add text note",
-      title: "Add text note (N): click the canvas",
-      icon: "type",
-    },
-    { label: "Add reference from the library", icon: "library", reason: "Library reference nodes" },
-    { label: "Add claim from the ledger", icon: "target", reason: "Ledger claim nodes" },
-    { tool: "group", label: "Add group", title: "Add group: click the canvas", icon: "frame" },
-    {
-      tool: "connect",
-      label: "Connect two nodes",
-      title: "Connect (C): click a node, then another",
-      icon: "link",
-    },
-  ];
+/** What a click on the canvas does: select, put a text card down, or join two cards. */
+export type Tool = "select" | "text" | "connect";
+export type Point = { readonly x: number; readonly y: number };
+
+/** The whole map on screen, clear of the zoom buttons (map-canvas.js `FIT_PAD`). */
+const FIT = {
+  padding: { top: "24px", right: "24px", bottom: "56px", left: "24px" },
+  maxZoom: 1.25,
+} as const;
+
+/** The arrowheads of the lines, in the colours of map.html; a line names the one it wants. */
+function Arrowheads() {
   return (
-    <>
-      <fieldset className="seg" aria-label="Canvas tools">
-        {tools.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            aria-label={item.label}
-            title={item.title}
-            aria-pressed={tool === item.tool}
-            {...(item.reason ? unavailable(item.reason) : {})}
-            onClick={() => {
-              if (item.tool) onTool(item.tool);
-            }}
+    <svg className="map-defs" aria-hidden="true">
+      <defs>
+        {(["ah", "ah-sel"] as const).map((id) => (
+          <marker
+            key={id}
+            id={id}
+            viewBox="0 0 12 12"
+            refX="11"
+            refY="6"
+            markerWidth="12"
+            markerHeight="12"
+            markerUnits="userSpaceOnUse"
+            orient="auto-start-reverse"
           >
-            <Icon name={item.icon} />
-          </button>
+            <path className={id} d="M1 1.5L11 6 1 10.5 3.6 6z" />
+          </marker>
         ))}
-      </fieldset>
-      <button
-        className="btn btn-ghost btn-sm"
-        type="button"
-        {...unavailable("Agent map proposals")}
-      >
-        <Icon name="sparkle" className="ico-agent" />
-        Agent
-        <span className="tab-count" title="Agent map proposals: not yet available">
-          0
-        </span>
-      </button>
-    </>
+      </defs>
+    </svg>
   );
 }
 
-/** Keep the file's metadata authoritative; rendered labels and markers follow each edit. */
-function describe(nodes: readonly MapNode[], edges: readonly MapEdge[]) {
-  const names = new Map(nodes.map((node) => [node.id, nodeName(node.data.node)]));
-  return {
-    nodes: nodes.map((node) => ({
-      ...node,
-      ariaLabel: `${KIND_LABEL[node.data.node.type]}: ${names.get(node.id)}`,
-    })),
-    edges: edges.map((edge): MapEdge => {
-      const label = edge.data?.edge.label as string | undefined;
-      return {
-        ...edge,
-        zIndex: 1,
-        ariaLabel: `Connection from ${names.get(edge.source) ?? edge.source} to ${names.get(edge.target) ?? edge.target}${label ? `: ${label}` : ""}`,
-        ...(label ? { label } : {}),
-        ...(edge.data?.edge.toEnd !== "none"
-          ? { markerEnd: { type: MarkerType.ArrowClosed } }
-          : {}),
-        ...(edge.data?.edge.fromEnd === "arrow"
-          ? { markerStart: { type: MarkerType.ArrowClosed } }
-          : {}),
-      };
-    }),
-  };
-}
-
-type Props = {
+/** The canvas of a map (map.html): its cards and lines, with the pointer and with the keys. */
+export function MapCanvas({
+  name,
+  map,
+  tool,
+  onTool,
+  from,
+  onFrom,
+  center,
+  cardRows,
+  lineRows,
+  canvasRows,
+  onOpen,
+  onNewText,
+  minimap,
+  onMinimap,
+}: {
   name: string;
   map: ReturnType<typeof useMap>;
   tool: Tool;
   onTool(tool: Tool): void;
-  zoom: number;
-  onZoom(zoom: number): void;
-};
-type Menu = {
-  x: number;
-  y: number;
-  items: MenuItem[];
-  returnTo: HTMLElement | null;
-};
-
-function Canvas({ name, map, tool, onTool, zoom, onZoom }: Props) {
+  /** The card a line is being drawn from, with the Connect tool. */
+  from: string | undefined;
+  onFrom(id: string | undefined): void;
+  /** Set to the middle of what is on screen, for what is added from outside the canvas. */
+  center: RefObject<() => Point>;
+  cardRows(id: string): readonly MenuRow[];
+  lineRows(id: string): readonly MenuRow[];
+  canvasRows(at: Point): readonly MenuRow[];
+  /** What Enter does on a card that has no words of its own to write. */
+  onOpen(id: string): void;
+  onNewText(at: Point): void;
+  minimap: boolean;
+  onMinimap(open: boolean): void;
+}) {
+  const { t } = useLingui();
   const flow = useReactFlow<MapNode, MapEdge>();
-  const actions = useActions();
-  const [minimap, setMinimap] = useState(true);
-  const [from, setFrom] = useState<string>();
-  useEffect(() => {
-    if (tool !== "connect") setFrom(undefined);
-  }, [tool]);
-  const [clipboard, setClipboard] = useState<MapNode>();
-  const [menu, setMenu] = useState<Menu>();
-  const [label, setLabel] = useState<{ id: string; text: string }>();
-  const closeMenu = useCallback(() => setMenu(undefined), []);
-  const shown = useMemo(() => describe(map.nodes, map.edges), [map.nodes, map.edges]);
-  const fit = () => void flow.fitView({ padding: 0.15 });
-  const ask: MenuItem = {
-    label: "Ask the agent",
-    icon: "sparkle",
-    reason: "Agent map context: not yet available",
+  const { cards, edit, editing } = useActions();
+  const [zoom, setZoom] = useState(100);
+  const [menu, setMenu] = useState<{
+    label: string;
+    rows: readonly MenuRow[];
+    at: MenuPlace;
+    returnTo: HTMLElement | null;
+  }>();
+  const canvas = useRef<HTMLDivElement>(null);
+  const pointer = useRef<Point>(undefined);
+
+  const middle = (): Point => {
+    const box = canvas.current?.getBoundingClientRect();
+    return box === undefined
+      ? { x: 0, y: 0 }
+      : flow.screenToFlowPosition({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
   };
-  const noteOf = (node: MapNode): string | undefined =>
-    node.type === "file" && node.data.embed?.kind === "note"
-      ? (node.data.node.file as string | undefined)
-      : undefined;
-  const nodeItems = (node: MapNode): MenuItem[] => [
-    ...(noteOf(node) === undefined
-      ? []
-      : [
-          {
-            label: "Open note",
-            icon: "file-text" as const,
-            run: () => actions.openNote(noteOf(node) as string),
-          },
-        ]),
-    ...(node.type === "text" || node.type === "group"
-      ? [
-          {
-            label: node.type === "group" ? "Rename" : "Edit",
-            icon: "pencil" as const,
-            run: () => actions.edit(node.id),
-          },
-        ]
-      : []),
-    { label: "Copy", icon: "copy", run: () => setClipboard(structuredClone(node)) },
-    {
-      label: "Change kind",
-      icon: "layers",
-      reason: "Reference and claim kinds: not yet available",
-    },
-    { label: "Group", icon: "frame", run: () => map.group(node) },
-    { label: "Bring forward", icon: "arrow-up", run: () => map.bringForward(node.id) },
-    ask,
-    { label: "Remove from map", icon: "trash", run: () => map.removeNode(node.id) },
-  ];
-  const edgeItems = (edge: MapEdge): MenuItem[] => [
-    {
-      label: "Label…",
-      icon: "pencil",
-      run: () => setLabel({ id: edge.id, text: String(edge.data?.edge.label ?? "") }),
-    },
-    { label: "Reverse", icon: "arrow-left-right", run: () => map.reverse(edge.id) },
-    ask,
-    { label: "Delete link", icon: "trash", run: () => map.removeEdge(edge.id) },
-  ];
-  const canvasItems = (x: number, y: number): MenuItem[] => {
-    const at = flow.screenToFlowPosition({ x, y });
-    return [
-      { label: "Add note here", icon: "type", run: () => map.addText(at) },
-      {
-        label: "Add reference…",
-        icon: "library",
-        reason: "Library reference nodes: not yet available",
-      },
-      { label: "Add claim…", icon: "target", reason: "Ledger claim nodes: not yet available" },
-      {
-        label: "Paste",
-        icon: "clipboard",
-        ...(clipboard ? { run: () => map.paste(clipboard, at) } : { reason: "Copy a node first" }),
-      },
-      { label: "Fit view", icon: "maximize", run: fit },
-      ask,
-    ];
+  center.current = middle;
+  const fit = () => void flow.fitView({ ...FIT, duration: 180 });
+  const zoomBy = (factor: number) => void flow.zoomTo(flow.getZoom() * factor, { duration: 180 });
+
+  /** The file says what a card is; what is drawn of it (its name, its arrows) follows each edit. */
+  const nodes = useMemo(
+    () =>
+      map.nodes.map((node): MapNode => {
+        const card = cards.cards.get(node.id);
+        const kind = card === undefined ? "" : cards.kindOf(card).label;
+        return {
+          ...node,
+          ariaRole: "article",
+          ariaLabel:
+            card?.kind === "claim" ? t`Claim ${card.id}` : `${kind}: ${cards.nameOf(node.id)}`,
+          domAttributes: node.selected ? { "aria-current": true } : {},
+        };
+      }),
+    [map.nodes, cards, t],
+  );
+  const edges = useMemo(() => {
+    const byId = new Map(map.nodes.map((node) => [node.id, node]));
+    const lines = map.edges.map((edge) => facing(edge, byId));
+    const ends = spreadEnds(lines, byId);
+    return lines.map((edge): MapEdge => {
+      const label = typeof edge.data?.edge.label === "string" ? edge.data.edge.label : "";
+      const line = t`Line from ${cards.nameOf(edge.source)} to ${cards.nameOf(edge.target)}`;
+      const head = edge.selected ? "ah-sel" : "ah";
+      return {
+        ...edge,
+        ...(edge.data === undefined ? {} : { data: { ...edge.data, ends: ends.get(edge.id) } }),
+        type: "default",
+        zIndex: 1,
+        ariaLabel: label === "" ? line : `${line}: ${label}`,
+        ...(edge.data?.edge.toEnd !== "none" ? { markerEnd: head } : {}),
+        ...(edge.data?.edge.fromEnd === "arrow" ? { markerStart: head } : {}),
+      };
+    });
+  }, [map.nodes, map.edges, cards, t]);
+
+  const focusCanvas = () => canvas.current?.focus();
+  const nodeOf = (target: EventTarget | null) =>
+    (target as Element | null)?.closest<HTMLElement>(".react-flow__node") ?? null;
+  const lineOf = (target: EventTarget | null): string | undefined =>
+    (target as Element | null)?.closest<HTMLElement>("[data-edge]")?.dataset.edge ??
+    (target as Element | null)?.closest<HTMLElement>(".react-flow__edge")?.dataset.id;
+
+  const openMenu = (at: MenuPlace, target: EventTarget | null) => {
+    const card = nodeOf(target);
+    const line = lineOf(target);
+    const id = card?.dataset.id;
+    if (id !== undefined) {
+      map.select(id);
+      setMenu({ label: t`Card`, rows: cardRows(id), at, returnTo: card });
+    } else if (line !== undefined) {
+      map.select(line, true);
+      setMenu({ label: t`Line`, rows: lineRows(line), at, returnTo: canvas.current });
+    } else {
+      const place = flow.screenToFlowPosition({ x: at.x, y: at.y });
+      const rows = canvasRows(place).map((row) =>
+        row !== "-" && row.icon === "maximize" ? { ...row, run: fit } : row,
+      );
+      setMenu({ label: t`Map`, rows, at, returnTo: canvas.current });
+    }
   };
-  return (
-    <div
-      className="map-canvas"
-      role="application"
-      aria-label="Canvas keyboard controls"
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: accepts keyboard tool and zoom commands without a selected node
-      tabIndex={0}
-      data-tool={tool}
-      onKeyDown={(event) => {
-        if (
-          (event.target as HTMLElement).closest("input, textarea, [contenteditable=true]") ||
-          menu
-        )
-          return;
-        const target = (event.target as HTMLElement).closest<HTMLElement>(".react-flow__node");
-        const node = map.nodes.find((item) => item.id === target?.dataset.id);
-        if (event.shiftKey && event.key === "F10" && node) {
-          event.preventDefault();
-          const rect = target?.getBoundingClientRect();
-          setMenu({
-            x: rect?.left ?? 0,
-            y: rect?.top ?? 0,
-            items: nodeItems(node),
-            returnTo: target,
-          });
-          return;
-        }
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
-        const note = node === undefined ? undefined : noteOf(node);
-        if (event.key === "Enter" && note !== undefined) {
-          event.preventDefault();
-          actions.openNote(note);
-          return;
-        }
-        if (
-          (event.key === "F2" || event.key === "Enter") &&
-          node &&
-          (node.type === "text" || node.type === "group")
-        ) {
-          event.preventDefault();
-          actions.edit(node.id);
-          return;
-        }
-        switch (event.key.toLowerCase()) {
-          case "v":
-            onTool("select");
-            setFrom(undefined);
-            break;
-          case "n":
-            onTool("note");
-            setFrom(undefined);
-            break;
-          case "c":
-            onTool("connect");
-            setFrom(undefined);
-            break;
-          case "escape":
-            onTool("select");
-            setFrom(undefined);
-            break;
-          case "+":
-          case "=":
-            void flow.zoomIn();
-            break;
-          case "-":
-            void flow.zoomOut();
-            break;
-          case "0":
-            fit();
-            break;
-          default:
+  const onContextMenu = (event: MouseEvent) => {
+    if (
+      (event.target as Element).closest(".cv-zoom, .cv-minimap, input, textarea, [contenteditable]")
+    )
+      return;
+    event.preventDefault();
+    openMenu({ x: event.clientX, y: event.clientY }, event.target);
+  };
+  const joinTo = (id: string) => {
+    if (from === undefined) return onFrom(id);
+    if (from !== id && !map.edges.some(({ source, target }) => source === from && target === id))
+      map.connect({ source: from, target: id, sourceHandle: null, targetHandle: null });
+    onTool("select");
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    const target = event.target as HTMLElement;
+    if (menu !== undefined || target.closest("input, textarea, [contenteditable], .cv-zoom button"))
+      return;
+    const element = target.classList.contains("react-flow__node") ? target : null;
+    const node = map.nodes.find(({ id }) => id === element?.dataset.id);
+    const line = target.classList.contains("react-flow__edge") ? target.dataset.id : undefined;
+    const done = () => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+      done();
+      const box = (
+        node === undefined && line === undefined ? canvas.current : target
+      )?.getBoundingClientRect();
+      openMenu({ x: (box?.left ?? 0) + 8, y: (box?.top ?? 0) + 8 }, target);
+      return;
+    }
+    if (event.ctrlKey || event.metaKey) {
+      const card = node ?? map.nodes.find(({ selected }) => selected);
+      switch (event.key.toLowerCase()) {
+        case "c":
+          if (
+            card === undefined ||
+            card.type === "group" ||
+            window.getSelection()?.type === "Range"
+          )
             return;
+          map.copy(card);
+          return done();
+        case "v":
+          if (map.copied === undefined) return;
+          map.pasteCopied(pointer.current ?? middle());
+          return done();
+        case "g":
+          if (card === undefined || card.type === "group") return;
+          map.group(card);
+          return done();
+        default:
+          return;
+      }
+    }
+    if (event.altKey) return;
+    const written =
+      node !== undefined && (node.type === "group" || cards.cards.get(node.id)?.kind === "text");
+    if (node !== undefined) {
+      if (event.key === "Enter" || event.key === "F2") {
+        if (written) edit(node.id);
+        else if (event.key === "Enter") onOpen(node.id);
+        return done();
+      }
+      if (event.key === " ") {
+        if (tool === "connect") joinTo(node.id);
+        else map.select(node.id);
+        return done();
+      }
+      if (event.key === "]" && node.type !== "group") {
+        map.bringForward(node.id);
+        return done();
+      }
+      const step = event.shiftKey ? 40 : 10;
+      const move = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
+      }[event.key];
+      if (move !== undefined) {
+        map.nudge(node.id, move[0] ?? 0, move[1] ?? 0);
+        return done();
+      }
+    }
+    if (line !== undefined) {
+      if (event.key === "Enter" || event.key === "F2") {
+        map.select(line, true);
+        edit(line);
+        return done();
+      }
+      if (event.key === " ") {
+        map.select(line, true);
+        return done();
+      }
+    }
+    switch (event.key) {
+      case "Delete":
+      case "Backspace": {
+        const ids = node === undefined ? [] : [node.id];
+        const lines = line === undefined ? [] : [line];
+        if (ids.length + lines.length === 0) {
+          ids.push(...map.nodes.filter(({ selected }) => selected).map(({ id }) => id));
+          lines.push(...map.edges.filter(({ selected }) => selected).map(({ id }) => id));
         }
-        event.preventDefault();
-      }}
-    >
+        if (ids.length + lines.length === 0) return;
+        for (const id of ids) map.removeNode(id);
+        for (const id of lines) map.removeEdge(id);
+        focusCanvas();
+        return done();
+      }
+      case "+":
+      case "=":
+        zoomBy(1.25);
+        return done();
+      case "-":
+        zoomBy(0.8);
+        return done();
+      case "0":
+        fit();
+        return done();
+      case "v":
+        onTool("select");
+        return done();
+      case "n":
+        onTool("text");
+        return done();
+      case "c":
+        onTool("connect");
+        return done();
+      case "Escape":
+        onTool("select");
+        map.select(undefined);
+        return done();
+    }
+  };
+
+  return (
+    <>
+      <Arrowheads />
       <ReactFlow<MapNode, MapEdge>
-        key={name}
-        aria-label={`Map ${mapName(name)}. Tab moves between cards, Enter selects one, arrow keys move it, Delete removes it.`}
-        nodes={shown.nodes}
-        edges={shown.edges}
+        // A selected group stays behind the cards it holds and the words of their lines.
+        elevateNodesOnSelect={false}
+        ref={canvas}
+        className="cv"
+        aria-label={t`Map: ${name}. Drag the background to pan, scroll to zoom, drag a card to move it. Right-click for actions.`}
+        tabIndex={0}
+        data-tool={tool}
+        onKeyDown={onKeyDown}
+        onContextMenu={onContextMenu}
+        onPointerMove={(event) => {
+          pointer.current = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+        }}
+        nodes={nodes}
+        edges={edges}
         nodeTypes={NODE_TYPES}
+        edgeTypes={EDGE_TYPES}
         onNodesChange={map.onNodesChange}
         onEdgesChange={map.onEdgesChange}
         onConnect={map.connect}
-        onPaneContextMenu={(event) => {
-          event.preventDefault();
-          setMenu({
-            x: event.clientX,
-            y: event.clientY,
-            items: canvasItems(event.clientX, event.clientY),
-            returnTo: event.currentTarget as HTMLElement,
-          });
-        }}
-        onNodeContextMenu={(event, node) => {
-          event.preventDefault();
-          setMenu({
-            x: event.clientX,
-            y: event.clientY,
-            items: nodeItems(node),
-            returnTo: (event.target as HTMLElement).closest(".react-flow__node"),
-          });
-        }}
-        onEdgeContextMenu={(event, edge) => {
-          event.preventDefault();
-          setMenu({ x: event.clientX, y: event.clientY, items: edgeItems(edge), returnTo: null });
-        }}
-        onEdgeDoubleClick={(_, edge) =>
-          setLabel({ id: edge.id, text: String(edge.data?.edge.label ?? "") })
-        }
-        onMoveStart={closeMenu}
+        onEdgeDoubleClick={(_, edge) => edit(edge.id)}
+        onMoveStart={() => setMenu(undefined)}
         onPaneClick={(event) => {
-          closeMenu();
-          if (tool === "note" || tool === "group") {
-            const at = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
-            if (tool === "note") map.addText(at);
-            else map.addGroup(at);
+          setMenu(undefined);
+          if (tool === "text") {
+            onNewText(flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
             onTool("select");
-          }
-          setFrom(undefined);
-        }}
-        onNodeClick={(_, node) => {
-          if (tool !== "connect") return;
-          if (!from) setFrom(node.id);
-          else {
-            if (
-              from !== node.id &&
-              !map.edges.some((edge) => edge.source === from && edge.target === node.id)
-            ) {
-              map.connect({
-                source: from,
-                target: node.id,
-                sourceHandle: null,
-                targetHandle: null,
-              });
-            }
-            setFrom(undefined);
-            onTool("select");
+          } else {
+            onFrom(undefined);
+            if (editing === undefined) focusCanvas();
           }
         }}
-        onMove={(_, viewport) => onZoom(Math.round(viewport.zoom * 100))}
+        onNodeClick={(event, node) => {
+          if (tool === "connect") joinTo(node.id);
+          const element = nodeOf(event.target);
+          if (element !== null && !element.contains(document.activeElement)) element.focus();
+        }}
+        onMove={(_, viewport) => setZoom(Math.round(viewport.zoom * 100))}
         connectionMode={ConnectionMode.Loose}
-        deleteKeyCode="Delete"
+        // The keys of the cards are the canvas's own (`onKeyDown`): the library's move by other steps and delete behind them.
+        disableKeyboardA11y
+        deleteKeyCode={null}
+        zoomOnDoubleClick={false}
         fitView
-        fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
+        fitViewOptions={FIT}
         minZoom={0.2}
         maxZoom={2.5}
         proOptions={{ hideAttribution: true }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={2} />
-        <Panel position="bottom-left" role="group" aria-label="Zoom" className="map-zoom">
+        <Background variant={BackgroundVariant.Dots} gap={20} size={2.6} />
+        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group (docs/design/mockups/map.html) */}
+        <div className="cv-zoom" role="group" aria-label={t`Zoom`}>
           <button
             className="btn btn-ghost btn-icon btn-sm"
             type="button"
-            aria-label="Zoom out"
-            title="Zoom out (−)"
-            onClick={() => void flow.zoomOut()}
+            aria-label={t`Zoom out`}
+            title={t`Zoom out (−)`}
+            onClick={() => zoomBy(0.8)}
           >
             <Icon name="minus" />
           </button>
-          <span className="tnum">{zoom}%</span>
+          <span className="tnum" aria-live="off">
+            {zoom}%
+          </span>
           <button
             className="btn btn-ghost btn-icon btn-sm"
             type="button"
-            aria-label="Zoom in"
-            title="Zoom in (+)"
-            onClick={() => void flow.zoomIn()}
+            aria-label={t`Zoom in`}
+            title={t`Zoom in (+)`}
+            onClick={() => zoomBy(1.25)}
           >
             <Icon name="plus" />
           </button>
@@ -371,77 +389,44 @@ function Canvas({ name, map, tool, onTool, zoom, onZoom }: Props) {
           <button
             className="btn btn-ghost btn-icon btn-sm"
             type="button"
-            aria-label="Fit to content"
-            title="Fit to content (0)"
+            aria-label={t`Fit to content`}
+            title={t`Fit to content (0)`}
             onClick={fit}
           >
             <Icon name="maximize" />
           </button>
-        </Panel>
-        {minimap && (
-          <MiniMap
-            position="bottom-right"
-            className="map-minimap"
-            pannable
-            zoomable
-            ariaLabel="Minimap of the canvas"
-          />
-        )}
-        <Panel
-          position="bottom-right"
-          className={`map-minimap-toggle${minimap ? "" : " is-collapsed"}`}
+        </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group (docs/design/mockups/map.html) */}
+        <div
+          className={`cv-minimap${minimap ? "" : " is-collapsed"}`}
+          role="group"
+          aria-label={t`Small map`}
         >
           <button
-            className="btn btn-ghost btn-icon btn-sm"
+            className="btn btn-ghost btn-icon btn-sm mm-toggle"
             type="button"
-            aria-label={minimap ? "Hide minimap" : "Show minimap"}
-            title={minimap ? "Hide minimap" : "Show minimap"}
+            aria-label={minimap ? t`Hide the small map` : t`Show the small map`}
+            title={minimap ? t`Hide the small map` : t`Show the small map`}
             aria-expanded={minimap}
-            onClick={() => setMinimap(!minimap)}
+            onClick={() => onMinimap(!minimap)}
           >
             <Icon name="map" />
           </button>
-        </Panel>
+          {minimap && <MiniMap pannable zoomable ariaLabel={t`Small map of the whole canvas`} />}
+        </div>
       </ReactFlow>
-      {menu && <ContextMenu {...menu} onClose={closeMenu} />}
-      {label && (
-        <Modal title="Connection label" onCancel={() => setLabel(undefined)}>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              map.setLabel(label.id, label.text);
-              setLabel(undefined);
-            }}
-          >
-            <label className="field-label" htmlFor="connection-label">
-              Connection label
-            </label>
-            <input
-              id="connection-label"
-              className="input"
-              data-autofocus
-              value={label.text}
-              onChange={(event) => setLabel({ ...label, text: event.target.value })}
-            />
-            <div className="dialog-actions">
-              <button className="btn" type="button" onClick={() => setLabel(undefined)}>
-                Cancel
-              </button>
-              <button className="btn btn-primary" type="submit">
-                Apply label
-              </button>
-            </div>
-          </form>
-        </Modal>
+      {menu !== undefined && (
+        <Menu
+          key={`${menu.at.x} ${menu.at.y}`}
+          label={menu.label}
+          rows={menu.rows}
+          at={menu.at}
+          onClose={(refocus) => {
+            setMenu(undefined);
+            if (refocus) menu.returnTo?.focus();
+          }}
+        />
       )}
-    </div>
-  );
-}
-
-export function MapCanvas(props: Props) {
-  return (
-    <ReactFlowProvider>
-      <Canvas {...props} />
-    </ReactFlowProvider>
+    </>
   );
 }

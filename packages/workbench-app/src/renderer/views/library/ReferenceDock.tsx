@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEvent, useRequest } from "../../bridge/bridge";
+import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/MenuButton";
 import { type DetailActions, ReferenceDetail } from "./ReferenceDetail";
 import { ActNotice } from "./RemoveReference";
@@ -13,11 +14,13 @@ export function ReferenceBody({
   qualifiedRef,
   actions,
   ask,
+  openClaim,
   inReader = false,
 }: {
   qualifiedRef: string | undefined;
   actions: ReferenceActions;
   ask?: DetailActions["ask"];
+  openClaim?: DetailActions["openClaim"];
   inReader?: boolean;
 }) {
   const { t } = useLingui();
@@ -49,7 +52,7 @@ export function ReferenceBody({
   return (
     <ReferenceDetail
       detail={detail.data}
-      actions={{ ...actions, ask }}
+      actions={{ ...actions, ask, openClaim }}
       notice={notice}
       inReader={inReader}
       menu={
@@ -58,8 +61,22 @@ export function ReferenceBody({
           label={t`More for this reference`}
           title={t`More`}
           menuLabel={t`This reference`}
-          items={() => actions.items(qualifiedRef)}
+          items={() => (inReader ? actions.readerItems(qualifiedRef) : actions.items(qualifiedRef))}
         />
+      }
+      remove={
+        inReader && (
+          <MenuButton
+            id="ref-remove"
+            className="btn btn-sm"
+            label={t`Remove…`}
+            menuLabel={t`Remove`}
+            items={() => actions.removeItems(qualifiedRef)}
+          >
+            <Trans>Remove…</Trans>
+            <Icon name="chevron-down" size="sm" />
+          </MenuButton>
+        )
       }
     />
   );

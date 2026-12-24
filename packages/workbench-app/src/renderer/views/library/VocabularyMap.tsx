@@ -3,11 +3,14 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
+import type { GraphHandle } from "../../ui/GraphView";
+import { pageColours } from "../../ui/graph-picture";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/MenuButton";
 import { useDismiss } from "../../ui/useDismiss";
 import { useExpanded } from "../../ui/useExpanded";
-import { GraphCanvas, type GraphCanvasHandle } from "./GraphCanvas";
+import { saveFile } from "./chart-export";
+import { GraphCanvas } from "./GraphCanvas";
 import type { KeywordListRow } from "./keyword-group-list";
 import { inProject } from "./project-selection";
 import type { TaxonomyView } from "./taxonomy";
@@ -197,9 +200,6 @@ export function useVocabularyMap(
 const NO_ROWS: readonly KeywordListRow[] = [];
 export type VocabularyMapModel = ReturnType<typeof useVocabularyMap>;
 
-const cssVar = (name: string) =>
-  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
 /**
  * The themes and the connections as one roving group of buttons, like the tabs (vocabulary-map.js `#km-links`): arrow
  * keys move, Enter or Space selects, Escape clears. The line, or the hub, is drawn heavier on the map while its button
@@ -284,7 +284,7 @@ export function VocabularyMapMain({
   scope: React.ReactNode;
 }) {
   const { t, i18n } = useLingui();
-  const handle = useRef<GraphCanvasHandle>(null);
+  const handle = useRef<GraphHandle>(null);
   const figure = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const filterAnchor = useRef<HTMLDivElement>(null);
@@ -324,15 +324,6 @@ export function VocabularyMapMain({
   const hubs = graph.hubs.length;
 
   const download = () => {
-    const colours = {
-      ink: cssVar("--ink"),
-      muted: cssVar("--ink-muted"),
-      surface: cssVar("--surface"),
-      edge: cssVar("--ink-faint"),
-      primary: cssVar("--primary"),
-      series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => cssVar(`--series-${i}`)),
-      font: cssVar("--font-sans").replace(/"/g, ""),
-    };
     const svg = exportSvg(
       graph,
       model.positions,
@@ -351,16 +342,13 @@ export function VocabularyMapMain({
             : []),
         ],
       },
-      colours,
+      pageColours(),
     );
-    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `vocabulary-map-${name.toLowerCase().replace(/\W+/g, "-")}-min${min}.svg`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveFile(
+      `vocabulary-map-${name.toLowerCase().replace(/\W+/g, "-")}-min${min}.svg`,
+      svg,
+      "image/svg+xml",
+    );
   };
   const filterLabel = model.filters > 0 ? t`Filters · ${model.filters}` : t`Filters`;
   const groups = [

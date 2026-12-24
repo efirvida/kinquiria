@@ -17,8 +17,8 @@ interface Exchange {
   response: unknown;
 }
 
-/** Every method the Map view is allowed to use: app and map, plus the Library lookup a wikilink opens. */
-const ALLOWED = /^(app|map|notes|files|library|tasks|project|routing|vocabulary)\.|^settings\.get$/;
+/** Every method the Map view is allowed to use: its own, the claims and files a card can be, the Library lookup a wikilink opens, and what the dock's Agent tab reads to say whether the agent can answer. */
+const ALLOWED = /^(app|map|notes|files|library|tasks|project|routing|vocabulary|keywords|taxonomy|ledger|imports)\.|^settings\.get$|^agent\.(status|sessions)$|^manuscript\.proposals$|^environments\.status$/;
 const FILE = "maps/fatigue.canvas";
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
@@ -70,27 +70,27 @@ test("every request and event of a walk through the Map view honours the protoco
 
   // Edit and save; an outside write and a second save, which conflicts; keep mine, which does not.
   await claim.dblclick();
-  await claim.getByRole("textbox", { name: "Edit text" }).fill("first");
+  await claim.getByRole("textbox", { name: "Text of the card" }).fill("first");
   await page.keyboard.press("Escape");
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
+  await expect(page.getByText(/^Not saved/)).toHaveCount(0);
   await claim.dblclick();
-  await claim.getByRole("textbox", { name: "Edit text" }).fill("second");
+  await claim.getByRole("textbox", { name: "Text of the card" }).fill("second");
   await page.keyboard.press("Escape");
   writeFileSync(path, readFileSync(path, "utf8").replace('"first"', '"theirs"'));
   await page.keyboard.press("ControlOrMeta+s");
-  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
-  await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
+  const card = page.getByRole("alert").filter({ hasText: "This map changed outside the app" });
+  await card.getByRole("button", { name: "Keep mine" }).click();
   await expect(card).toHaveCount(0);
 
   // A new map, then back to the first one.
-  await page.getByRole("button", { name: "New map or note" }).click();
-  const dialog = page.getByRole("dialog", { name: "New map or note" });
-  await dialog.getByRole("group", { name: "What to make" }).getByRole("button", { name: "Map" }).click();
-  await dialog.getByRole("textbox", { name: "Map name" }).fill("ideas");
-  await dialog.getByRole("button", { name: "Create map" }).click();
+  await page.getByRole("button", { name: "New note or map" }).click();
+  await page.getByRole("menuitem", { name: "New map…" }).click();
+  const dialog = page.getByRole("dialog", { name: "New map" });
+  await dialog.getByRole("textbox", { name: "Name" }).fill("ideas");
+  await dialog.getByRole("button", { name: "Make map" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText("This map is empty")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "ideas" })).toBeVisible();
   await log.settle();
 
   const methods = new Set(log.exchanges.map((exchange) => exchange.method));
@@ -118,8 +118,8 @@ test("every request and event of a walk through the Map view honours the protoco
   expect(events.some((event) => event.event === "map.changed")).toBe(true);
   for (const event of events) expect(validateEvent(event), event.event).toEqual([]);
 
-  // ADR-0013 decision 20: no agent, driver or model, in any request.
-  expect([...methods].filter((m) => /agent|driver|model|pi\./i.test(m))).toEqual([]);
+  // ADR-0013 decision 20: no driver or model in any request, and nothing is asked of the agent.
+  expect([...methods].filter((m) => /driver|model|pi\.|agent\.(?!status|sessions)/i.test(m))).toEqual([]);
   expect(seen.errors, "console and uncaught errors").toEqual([]);
   expect(seen.forbidden, "requests outside the static server").toEqual([]);
   expect(seen.failed, "failed requests").toEqual([]);

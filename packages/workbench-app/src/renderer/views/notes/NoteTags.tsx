@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "../../ui/Icon";
 import {
@@ -9,10 +11,10 @@ import {
   type TagSuggestions,
 } from "./note-tags";
 
-const GROUPS: Record<SuggestionGroup, { title: string; icon: IconName }> = {
-  used: { title: "Used on notes", icon: "file-text" },
-  keywords: { title: "Keywords", icon: "tag" },
-  themes: { title: "Themes", icon: "list-tree" },
+const ICONS: Record<SuggestionGroup, IconName> = {
+  used: "file-text",
+  keywords: "tag",
+  themes: "list-tree",
 };
 
 /**
@@ -32,6 +34,12 @@ export function NoteTags({
   onChange(tags: NoteTag[]): void;
   id?: string;
 }) {
+  const { t } = useLingui();
+  const headings: Record<SuggestionGroup, string> = {
+    used: t`Used on notes`,
+    keywords: t`Keywords`,
+    themes: t`Themes`,
+  };
   const own = useId();
   const id = given ?? `note-tags-${own.replace(/:/g, "")}`;
   const input = useRef<HTMLInputElement>(null);
@@ -96,7 +104,7 @@ export function NoteTags({
   return (
     <div className="dialog-field note-tags">
       <label className="field-label" htmlFor={`${id}-input`}>
-        Tags
+        <Trans>Tags</Trans>
       </label>
       <div className="menu-anchor">
         {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: a click on the field's padding focuses its input */}
@@ -105,14 +113,18 @@ export function NoteTags({
             <span
               key={tag.label}
               className={`tag${tag.kind === "vocabulary" ? " tag-solid" : ""}`}
-              title={`${tag.kind === "vocabulary" ? "Vocabulary tag" : "Free tag"}: ${tag.label}`}
+              title={
+                tag.kind === "vocabulary"
+                  ? t`Vocabulary tag: ${tag.label}`
+                  : t`Free tag: ${tag.label}`
+              }
             >
               {tag.kind === "vocabulary" && <Icon name="tag" />}
               {tag.label}
               <button
                 className="tag-x"
                 type="button"
-                aria-label={`Remove tag ${tag.label}`}
+                aria-label={t`Remove tag ${tag.label}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   onChange(value.filter((_, at) => at !== index));
@@ -133,7 +145,7 @@ export function NoteTags({
             aria-controls={`${id}-list`}
             aria-describedby={`${id}-help`}
             aria-activedescendant={active >= 0 ? `${id}-opt-${active}` : undefined}
-            placeholder={value.length === 0 ? "Add a tag" : ""}
+            placeholder={value.length === 0 ? t`Add a tag` : ""}
             autoComplete="off"
             value={typed}
             onChange={(event) => {
@@ -155,7 +167,7 @@ export function NoteTags({
           hidden={shown.length === 0}
         >
           {/* The options take no focus: the input keeps it and names the active one. */}
-          <div id={`${id}-list`} role="listbox" aria-label="Suggested tags">
+          <div id={`${id}-list`} role="listbox" aria-label={t`Suggested tags`}>
             {shown.map((item, index) => {
               const heading = item.group !== last;
               last = item.group;
@@ -163,7 +175,7 @@ export function NoteTags({
                 <div key={`${item.group}-${item.label}`} style={{ display: "contents" }}>
                   {heading && (
                     <p className="menu-note" role="presentation">
-                      {GROUPS[item.group].title}
+                      {headings[item.group]}
                     </p>
                   )}
                   {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard route is the combobox's arrows and Enter */}
@@ -176,7 +188,7 @@ export function NoteTags({
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => pick(item)}
                   >
-                    <Icon name={GROUPS[item.group].icon} />
+                    <Icon name={ICONS[item.group]} />
                     <span>{item.label}</span>
                     {item.count !== undefined && <span className="hint">{item.count}</span>}
                   </div>
@@ -185,13 +197,17 @@ export function NoteTags({
             })}
           </div>
           {found.more > 0 && (
-            <p className="menu-note">{found.more} more: keep typing to narrow them</p>
+            <p className="menu-note">
+              {t`${plural(found.more, { one: "# more: keep typing to narrow them", other: "# more: keep typing to narrow them" })}`}
+            </p>
           )}
         </div>
       </div>
-      <p className="field-help" id={`${id}-help`}>
-        Type any tag. Tags already used on notes, and the project’s keywords and themes, are
-        suggested; one from your keywords or themes is kept as a vocabulary tag.
+      <p className="sr-only" id={`${id}-help`}>
+        <Trans>
+          Type any tag and press Enter. Tags already used, and your keywords and themes, are
+          suggested.
+        </Trans>
       </p>
     </div>
   );

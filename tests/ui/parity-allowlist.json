@@ -204,111 +204,6 @@
   },
   {
     "screen": "reader",
-    "item": "tree \"Outline of Okonkwo #\" in complementary \"Dock\" > region \"Outline\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (the reference's title, which names the tab and the outline) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "tab \"Johnson # Close Johnson #\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (the reference's title, which names the tab and the outline) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "tree \"Outline of Johnson #\" in complementary \"Dock\" > region \"Outline\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (the reference's title, which names the tab and the outline) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"i-library\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-reader-is-a-tab-of-the-library",
-    "reason": "The reader is a tab of the Library interface, whose status bar carries the library's record count (library.html); reader.html's status bar omits it."
-  },
-  {
-    "screen": "reader",
-    "item": "tab \"Okonkwo # Close Okonkwo #\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "heading \"#. Fatigue tests\" in main \"Reader\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "heading \"#.# Specimens and spectra\" in main \"Reader\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "heading \"#.# Life under spectrum loading\" in main \"Reader\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "button \"Extract table\" in main \"Reader\" {} icons=[\"i-table\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "table \"\" in main \"Reader\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "columnheader \"Adhesive\" in main \"Reader\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "columnheader \"Mean life\" in main \"Reader\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "columnheader \"Ratio\" in main \"Reader\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "heading \"#.# Stiffness evolution\" in main \"Reader\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "heading \"#. Parameter identification\" in main \"Reader\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
@@ -323,31 +218,10 @@
   },
   {
     "screen": "reader",
-    "item": "button \"Note on page #: The # % gain holds only for spectrum B. Check it against […\" in main \"Reader\" {} icons=[\"i-sticky-note\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-4",
-    "reason": "A note adds a margin marker with the sticky-note icon at the end of its passage (ADR-0056 decision 4), so the note is found on the page without colour; the mockup's page draws the highlight only."
-  },
-  {
-    "screen": "reader",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
-  },
-  {
-    "screen": "reader",
-    "item": "ordering in main \"Reader\": [\"tablist \\\"Library views\\\" in main \\\"Reader\\\" {} icons=[]\",\"button \\\"Previous page\\\" in main \\\"Reader\\\" {} icons=[\\\"i-chevron-left\\\"]\",\"textbox \\\"Page number\\\" in main \\\"Reader\\\" {} icons=[]\",\"button \\\"Next page\\\" in main \\\"Reader\\\" {} icons=[\\\"i-chevron-right\\\"]\",\"button \\\"Zoom out\\\" in main \\\"Reader\\\" {} icons=[\\\"i-zoom-out\\\"]\",\"button \\\"Zoom level, # percent\\\" in main \\\"Reader\\\" {} icons=[]\",\"button \\\"Zoom in\\\" in main \\\"Reader\\\" {} icons=[\\\"i-zoom-in\\\"]\",\"button \\\"Fit page\\\" in main \\\"Reader\\\" {} icons=[\\\"i-maximize\\\"]\",\"button \\\"Hand\\\" in main \\\"Reader\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"i-hand\\\"]\",\"button \\\"Select\\\" in main \\\"Reader\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-text-cursor\\\"]\",\"button \\\"Highlight\\\" in main \\\"Reader\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-highlighter\\\"]\",\"button \\\"Note\\\" in main \\\"Reader\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-sticky-note\\\"]\",\"button \\\"Area\\\" in main \\\"Reader\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-square-dashed\\\"]\",\"button \\\"Highlight colour: Yellow\\\" in main \\\"Reader\\\" {\\\"expanded\\\":false} icons=[\\\"i-chevron-down\\\"]\",\"button \\\"Extract table\\\" in main \\\"Reader\\\" {} icons=[\\\"i-table\\\"]\",\"button \\\"Find in document\\\" in main \\\"Reader\\\" {} icons=[\\\"i-search\\\"]\",\"button \\\"Extract table\\\" in main \\\"Reader\\\" {} icons=[\\\"i-table\\\"]\",\"heading \\\"Note\\\" in main \\\"Reader\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Close note\\\" in main \\\"Reader\\\" {} icons=[\\\"i-x\\\"]\",\"radio \\\"Yellow\\\" in main \\\"Reader\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"radio \\\"Green\\\" in main \\\"Reader\\\" {\\\"checked\\\":\\\"true\\\"} icons=[\\\"i-check\\\"]\",\"radio \\\"Blue\\\" in main \\\"Reader\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"radio \\\"Pink\\\" in main \\\"Reader\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"radio \\\"Orange\\\" in main \\\"Reader\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"button \\\"Delete…\\\" in main \\\"Reader\\\" {} icons=[\\\"i-trash\\\"]\",\"button \\\"Edit\\\" in main \\\"Reader\\\" {} icons=[\\\"i-pencil\\\"]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "ordering in main \"Reader\": [\"tablist \\\"Library views\\\" in main \\\"Reader\\\" {} icons=[]\",\"button \\\"Previous page\\\" in main \\\"Reader\\\" {} icons=[\\\"i-chevron-left\\\"]\",\"textbox \\\"Page number\\\" in main \\\"Reader\\\" {} icons=[]\",\"button \\\"Next page\\\" in main \\\"Reader\\\" {} icons=[\\\"i-chevron-right\\\"]\",\"button \\\"Zoom out\\\" in main \\\"Reader\\\" {} icons=[\\\"i-zoom-out\\\"]\",\"button \\\"Zoom level, # percent\\\" in main \\\"Reader\\\" {} icons=[]\",\"button \\\"Zoom in\\\" in main \\\"Reader\\\" {} icons=[\\\"i-zoom-in\\\"]\",\"button \\\"Fit page\\\" in main \\\"Reader\\\" {} icons=[\\\"i-maximize\\\"]\",\"button \\\"Hand\\\" in main \\\"Reader\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[\\\"i-hand\\\"]\",\"button \\\"Select\\\" in main \\\"Reader\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-text-cursor\\\"]\",\"button \\\"Highlight\\\" in main \\\"Reader\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-highlighter\\\"]\",\"button \\\"Note\\\" in main \\\"Reader\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-sticky-note\\\"]\",\"button \\\"Area\\\" in main \\\"Reader\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-square-dashed\\\"]\",\"button \\\"Highlight colour: Yellow\\\" in main \\\"Reader\\\" {\\\"expanded\\\":false} icons=[\\\"i-chevron-down\\\"]\",\"button \\\"Extract table\\\" in main \\\"Reader\\\" {} icons=[\\\"i-table\\\"]\",\"button \\\"Find in document\\\" in main \\\"Reader\\\" {} icons=[\\\"i-search\\\"]\",\"heading \\\"Note\\\" in main \\\"Reader\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Close note\\\" in main \\\"Reader\\\" {} icons=[\\\"i-x\\\"]\",\"radio \\\"Yellow\\\" in main \\\"Reader\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"radio \\\"Green\\\" in main \\\"Reader\\\" {\\\"checked\\\":\\\"true\\\"} icons=[\\\"i-check\\\"]\",\"radio \\\"Blue\\\" in main \\\"Reader\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"radio \\\"Pink\\\" in main \\\"Reader\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"radio \\\"Orange\\\" in main \\\"Reader\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"button \\\"Delete…\\\" in main \\\"Reader\\\" {} icons=[\\\"i-trash\\\"]\",\"button \\\"Edit\\\" in main \\\"Reader\\\" {} icons=[\\\"i-pencil\\\"]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
-    "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
   },
   {
     "screen": "notebook",
@@ -467,20 +341,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
-  },
-  {
-    "screen": "reader",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "map",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
     "screen": "Settings appearance",
@@ -9112,5 +8972,397 @@
     "kind": "extra",
     "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#decision-2",
     "reason": "The words of a preferred term are data: the vocabulary keeps them in alphabetical order, and the fixture of the mockup writes them in another."
+  },
+  {
+    "screen": "reader",
+    "item": "heading \"#. Fatigue tests\" in main \"Reader\" > region \"Pages\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "heading \"#.# Specimens and spectra\" in main \"Reader\" > region \"Pages\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"conditioned for # days at # °C and # % relative humidity\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"Spectrum B is a #-block sequence\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "heading \"#.# Life under spectrum loading\" in main \"Reader\" > region \"Pages\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"Life to failure was defined as a # % loss of secant stiffness\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"no run-outs below # cycles\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"mean life to failure of adhesive T# was # # cycles, # % above the baseline (Table #)\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"Extract equation\" in main \"Reader\" > region \"Pages\" {} icons=[\"i-table\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-15",
+    "reason": "Not built: taking a table, the data of a figure or an equation out of a page (Extract…)."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"Extract data\" in main \"Reader\" > region \"Pages\" {} icons=[\"i-table\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-15",
+    "reason": "Not built: taking a table, the data of a figure or an equation out of a page (Extract…)."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"Extract table\" in main \"Reader\" > region \"Pages\" {} icons=[\"i-table\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-15",
+    "reason": "Not built: taking a table, the data of a figure or an equation out of a page (Extract…)."
+  },
+  {
+    "screen": "reader",
+    "item": "table \"\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "columnheader \"Adhesive\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "columnheader \"Mean life\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "columnheader \"Ratio\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "heading \"#.# Stiffness evolution\" in main \"Reader\" > region \"Pages\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"Stiffness loss accelerated once the load ratio drifted between blocks.\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "heading \"#. Parameter identification\" in main \"Reader\" > region \"Pages\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"conditioned for # days\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"Under spectrum B the mean life of adhesive T# was # cycles\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"The scatter of the baseline is larger\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader",
+    "item": "button \"Rainflow counting under-predicts\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
+  },
+  {
+    "screen": "reader agent",
+    "item": "button \"Find evidence in this PDF\" in complementary \"Dock\" > region \"Agent conversation\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-9",
+    "reason": "Not built: the agent looking for the evidence of a claim in this PDF, and its Review tab."
+  },
+  {
+    "screen": "reader agent",
+    "item": "combobox \"Thinking level\" in complementary \"Dock\" {\"expanded\":false} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-21",
+    "reason": "Not built: a thinking level for one message; the application owns the routing of models."
+  },
+  {
+    "screen": "reader no text",
+    "item": "tab \"Okonkwo # Close Okonkwo #\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader replaced",
+    "item": "tab \"Okonkwo # Close Okonkwo #\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader no text",
+    "item": "heading \"Okonkwo #\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader replaced",
+    "item": "heading \"Okonkwo #\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader no text",
+    "item": "tab \"okonkwo-# Close okonkwo-#\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader replaced",
+    "item": "tab \"okonkwo-# Close okonkwo-#\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader no text",
+    "item": "heading \"okonkwo-#\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader replaced",
+    "item": "heading \"okonkwo-#\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader note",
+    "item": "button \"Use as evidence…\" in main \"Reader\" > region \"Pages\" {} icons=[\"i-target\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-9",
+    "reason": "Not built: a passage as evidence for or against a claim; the ledger is read only for a person."
+  },
+  {
+    "screen": "reader selection",
+    "item": "button \"Evidence…\" in main \"Reader\" > region \"Pages\" {} icons=[\"i-target\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-9",
+    "reason": "Not built: a passage as evidence for or against a claim; the ledger is read only for a person."
+  },
+  {
+    "screen": "notes",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notes",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notes",
+    "item": "region \"Suggested tag\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
+  },
+  {
+    "screen": "notes",
+    "item": "button \"Accept\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
+  },
+  {
+    "screen": "notes",
+    "item": "button \"Reject\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
+  },
+  {
+    "screen": "notes",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "notes",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notes",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notes",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "notes",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "notes",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "map",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "map",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "map",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "map",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "map",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "map",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "map",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "map note",
+    "item": "region \"Suggested tag\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
+  },
+  {
+    "screen": "map note",
+    "item": "button \"Accept\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
+  },
+  {
+    "screen": "map note",
+    "item": "button \"Reject\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
   }
 ]

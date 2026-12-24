@@ -53,13 +53,16 @@ for (const file of pages) {
         links: [...new Set([...document.querySelectorAll("[href], [src]")].map((element) => element.getAttribute("href") ?? element.getAttribute("src")!))],
         ids: [...document.querySelectorAll("[id]")].map((element) => element.id),
       }));
+      const scripts = await Promise.all([...(await readFile(`${directory}/${file}`, "utf8")).matchAll(/<script\b[^>]*src=["']([^"':]+\.js)["']/g)].map((m) => readFile(resolve(directory, m[1]!), "utf8")));
       const unresolved: string[] = [];
       const checked = new Set<string>();
       for (const link of links) {
         const url = new URL(link, page.url());
         if (url.origin !== origin) continue; // External navigation links are not followed.
         if (url.pathname === new URL(page.url()).pathname && url.hash) {
-          if (!ids.includes(decodeURIComponent(url.hash.slice(1)))) unresolved.push(link);
+          const name = decodeURIComponent(url.hash.slice(1));
+          // An element of the page, or a state its own scripts name (#conflict, #note=…).
+          if (!ids.includes(name) && !scripts.some((script) => new RegExp(`["'\`#]${name.split("=")[0]!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(script))) unresolved.push(link);
         } else {
           // Fetch a shared asset or target page once, not once per icon/link instance.
           url.hash = "";

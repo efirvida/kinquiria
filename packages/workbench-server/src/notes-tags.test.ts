@@ -36,9 +36,9 @@ test("the suggestions are the tags in use and the selected vocabulary, counted, 
     const service = createNoteTagsService({
       projectDir: dir,
       themes: () => [
-        { id: "T-2", label: "Fatigue" },
-        { id: "T-1", label: "Adhesives" },
-        { id: "T-9", label: "adhesives" },
+        { id: "T-2", label: "Fatigue", includes: [] },
+        { id: "T-1", label: "Adhesives", includes: ["bond line"] },
+        { id: "T-9", label: "adhesives", includes: ["bond line", "interface failure"] },
       ],
       selection: () =>
         ({
@@ -64,8 +64,8 @@ test("the suggestions are the tags in use and the selected vocabulary, counted, 
         { label: "Crack growth", count: 0 },
       ],
       themes: [
-        { id: "T-1", label: "Adhesives" },
-        { id: "T-2", label: "Fatigue" },
+        { id: "T-1", label: "Adhesives", includes: ["bond line", "interface failure"] },
+        { id: "T-2", label: "Fatigue", includes: [] },
       ],
     });
   } finally {

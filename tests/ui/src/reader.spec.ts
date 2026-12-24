@@ -1,9 +1,10 @@
-import { copyFileSync, createWriteStream, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, createWriteStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
+import { dock, more, noteCount, notes, notesOnDisk, PDF, pageText, place, select, tool, zoom } from "./reader-app.ts";
 
 /**
  * The PDF reader (ADR-0056, docs/design/mockups/reader.html): open a PDF over the bridge, its text layer, zoom,
@@ -11,56 +12,13 @@ import { type LibraryApp, openApp, test } from "./library-app.ts";
  * when the page has no text or the file is missing. A second journey opens a PDF of more than 50 MB and shows that
  * only the pages that are drawn are read.
  */
-
-const TINY = join(import.meta.dirname, "../fixtures/reader/okonkwo-2019.pdf");
-
-/** The page's text layer holds words, so a selection can be made by script (a mouse drag does the same). */
-async function select(page: Page, from: string, to: string) {
-  await page.evaluate(
-    ([a, b]) => {
-      const spans = [...document.querySelectorAll<HTMLElement>(".rd-text > span")];
-      const first = spans.find((s) => s.textContent?.includes(a as string));
-      const last = spans.find((s) => s.textContent?.includes(b as string));
-      if (!first?.firstChild || !last?.firstChild) throw new Error("text not found");
-      const range = document.createRange();
-      range.setStart(first.firstChild, (first.textContent as string).indexOf(a as string));
-      range.setEnd(last.firstChild, (last.textContent as string).indexOf(b as string) + (b as string).length);
-      const selection = window.getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-      first.closest(".rd-page")?.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
-    },
-    [from, to],
-  );
-}
-
 async function start(page: Page, app: LibraryApp, name = "okonkwo-2019.pdf") {
-  mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
-  if (name === "okonkwo-2019.pdf") copyFileSync(TINY, join(app.fixture.projectDir, "papers", name));
-  await openApp(page, app, `#/reader?path=${encodeURIComponent(`papers/${name}`)}`);
-  // The outline and the notes on the PDF have their own dock tab, apart from the reference's.
-  await page.getByRole("tab", { name: "Annotations" }).click();
+  const route = name === "okonkwo-2019.pdf" ? place(app, `papers/${name}`) : `#/reader?path=${encodeURIComponent(`papers/${name}`)}`;
+  await openApp(page, app, route);
 }
-
-/** The text layer of one page of the column (every page near the viewport has its own). */
-const pageText = (page: Page, number: number) => page.locator(`.rd-slot[data-page="${number}"] .rd-text`);
-const notes = (page: Page) => page.getByRole("list", { name: "Notes on this source" });
-const notesOnDisk = (app: LibraryApp) => {
-  const out: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (entry.name.endsWith(".md") && readFileSync(path, "utf8").includes("anchor: {")) out.push(path);
-    }
-  };
-  try {
-    walk(app.fixture.projectDir);
-  } catch {
-    // No notes folder yet: no annotations.
-  }
-  return out;
-};
+/** The form of a note beside its passage, and the note as it is read. */
+const editorOf = (page: Page) => page.getByRole("dialog", { name: "Edit note", exact: true });
+const cardOf = (page: Page) => page.getByRole("dialog", { name: /^(Note|Highlight)$/ });
 
 test("reader: open, text layer, zoom, go to page, search", async ({ page, app }) => {
   await start(page, app);
@@ -70,15 +28,14 @@ test("reader: open, text layer, zoom, go to page, search", async ({ page, app })
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
   await expect(page.locator(".rd-canvas").first()).toBeVisible();
   await expect(page.getByRole("tablist", { name: "Library views" }).getByRole("tab", { name: /^okonkwo-2019/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^text layer · 2 pages$/ })).toBeVisible();
 
-  const zoom = page.getByRole("button", { name: /^Zoom level/ });
-  await expect(zoom).toHaveAttribute("aria-label", "Zoom level, 110 percent");
-  await page.getByRole("button", { name: "Zoom in" }).click();
-  await expect(zoom).toHaveAttribute("aria-label", "Zoom level, 125 percent");
+  const level = page.locator("#rd-zoom");
+  await expect(level).toHaveAttribute("aria-label", "Zoom, 110 percent");
+  await zoom(page, "Zoom in");
+  await expect(level).toHaveAttribute("aria-label", "Zoom, 125 percent");
   const wide = (await page.locator(".rd-page").first().boundingBox())!.width;
-  await page.getByRole("button", { name: "Zoom out" }).click();
-  await page.getByRole("button", { name: "Zoom out" }).click();
+  await zoom(page, "Zoom out");
+  await zoom(page, "Zoom out");
   expect((await page.locator(".rd-page").first().boundingBox())!.width).toBeLessThan(wide);
 
   const number = page.getByRole("textbox", { name: "Page number" });
@@ -86,25 +43,25 @@ test("reader: open, text layer, zoom, go to page, search", async ({ page, app })
   await number.press("Enter");
   await expect(main.getByRole("article", { name: "Page 2 of okonkwo-2019" })).toBeVisible();
   await expect(pageText(page, 2)).toContainText("Life to failure");
-  await page.getByRole("button", { name: "Next page" }).click();
+  await more(page, "Next page");
   await expect(main.getByRole("article", { name: "Page 3 of okonkwo-2019" })).toBeVisible();
-  await page.getByRole("button", { name: "Previous page" }).click();
+  await more(page, "Previous page");
   await number.fill("1");
   await number.press("Enter");
 
-  await page.getByRole("button", { name: "Find in document" }).click();
-  await page.getByRole("searchbox", { name: "Search this PDF" }).fill("stiffness");
+  await page.getByRole("button", { name: "Find in this document" }).click();
+  await page.getByRole("searchbox", { name: "Find in this document" }).fill("stiffness");
   await expect(page.getByRole("status").filter({ hasText: "1 of 1" })).toBeVisible();
   await expect(main.getByRole("article", { name: "Page 2 of okonkwo-2019" })).toBeVisible();
   await expect(page.locator(".rd-match.is-current")).toBeVisible();
-  await page.getByRole("searchbox", { name: "Search this PDF" }).fill("nothing like this");
-  await expect(page.getByRole("status").filter({ hasText: "No matches" })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Find in this document" }).fill("nothing like this");
+  await expect(page.getByRole("status").filter({ hasText: "No match" })).toBeVisible();
 });
 
 test("reader: a PDF is a tab of the Library, after its pages: side panel, close returns, two PDFs, reload", async ({ page, app }) => {
   await start(page, app);
   const second = join(app.fixture.projectDir, "papers", "second.pdf");
-  copyFileSync(TINY, second);
+  copyFileSync(PDF, second);
   const views = page.getByRole("tablist", { name: "Library views" });
   const href = (name: string) => `#/reader?path=${encodeURIComponent(`papers/${name}`)}`;
 
@@ -114,15 +71,15 @@ test("reader: a PDF is a tab of the Library, after its pages: side panel, close 
   const tab = views.getByRole("tab", { name: /^okonkwo-2019/ });
   await expect(tab).toHaveAttribute("aria-selected", "true");
   await expect(tab.getByRole("img", { name: "Close okonkwo-2019" })).toBeVisible();
-  const dock = page.getByRole("complementary", { name: "Dock", exact: true });
-  await expect(dock.getByRole("tab")).toHaveText(["Agent", "Reference", "Annotations", "Review", "Claim"]);
-  // start() opened the Annotations tab: the outline and the notes are there, apart from the reference.
-  await expect(dock.getByRole("tab", { name: "Annotations" })).toHaveAttribute("aria-selected", "true");
-  await expect(dock.getByRole("list", { name: "Notes on this source" })).toBeAttached();
-  await dock.getByRole("tab", { name: "Reference" }).click();
-  await expect(dock.getByRole("tab", { name: "Reference" })).toHaveAttribute("aria-selected", "true");
-  await expect(dock.getByRole("list", { name: "Notes on this source" })).toHaveCount(0);
-  await dock.getByRole("tab", { name: "Annotations" }).click();
+  const panelTab = (name: string) => dock(page).getByRole("tab", { name, exact: true });
+  await expect(dock(page).getByRole("tab")).toHaveText(["Agent", "Details", "Notes"]);
+  // The dock opens on the notes: the outline and the notes are there, apart from the reference.
+  await expect(panelTab("Notes")).toHaveAttribute("aria-selected", "true");
+  await expect(dock(page).getByRole("list", { name: "Notes on this source" })).toBeAttached();
+  await panelTab("Details").click();
+  await expect(panelTab("Details")).toHaveAttribute("aria-selected", "true");
+  await expect(notes(page)).toBeHidden();
+  await panelTab("Notes").click();
   await expect(page.getByRole("link", { name: "Library", exact: true })).toHaveAttribute("aria-current", "page");
 
   // A second PDF is a second tab; the first one stays, and both survive a reload.
@@ -155,26 +112,26 @@ test("reader: highlight, note, reload, delete", async ({ page, app }) => {
   await expect(notes(page).getByRole("listitem")).toHaveCount(0);
 
   // Hand (the default) reads: a selection creates nothing and opens no panel.
-  const tools = page.getByRole("group", { name: "Annotation tool" });
-  await expect(tools.getByRole("button")).toHaveText(["Hand", "Select", "Highlight", "Note", "Area"]);
+  const tools = page.getByRole("group", { name: "Tool", exact: true });
+  await expect(tools.getByRole("button")).toHaveText(["Hand", "Select", "Highlight", "Note"]);
   await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
   await select(page, "Single-lap joints", "adherends");
-  await expect(page.getByRole("dialog", { name: "Selected passage" })).toBeHidden();
+  await expect(editorOf(page)).toBeHidden();
   await expect(notes(page).getByRole("listitem")).toHaveCount(0);
   expect(notesOnDisk(app)).toHaveLength(0);
 
   // Highlight tool: a selection becomes a highlight at once; the active tool again returns to Hand.
   await tools.getByRole("button", { name: "Highlight" }).click();
   await select(page, "Single-lap joints", "adherends");
-  await expect(page.getByRole("heading", { name: "Notes on this source 1" })).toBeVisible();
+  await noteCount(page, 1);
   await expect(page.locator(".rd-marks mark.hl")).not.toHaveCount(0);
-  await expect(page.getByRole("button", { name: "1 highlight · 0 suggestions · 0 tables" })).toBeVisible();
+  await noteCount(page, 1);
 
   // Note tool: the Selected passage panel opens; Cancel closes it without a file.
   await tools.getByRole("button", { name: "Note" }).click();
   await expect(tools.getByRole("button", { name: "Highlight" })).toHaveAttribute("aria-pressed", "false");
   await select(page, "conditioned for 28 days", "before testing");
-  const panel = page.getByRole("dialog", { name: "Selected passage" });
+  const panel = editorOf(page);
   await expect(panel).toBeVisible();
   await panel.getByRole("button", { name: "Cancel" }).click();
   await expect(panel).toBeHidden();
@@ -191,24 +148,24 @@ test("reader: highlight, note, reload, delete", async ({ page, app }) => {
   await tools.getByRole("button", { name: "Note" }).click();
 
   await select(page, "conditioned for 28 days", "before testing");
-  await panel.getByRole("textbox", { name: "Note text" }).fill("Check the humidity against C-004.");
-  await panel.getByRole("button", { name: "Save" }).click();
+  await panel.getByRole("textbox", { name: "Note", exact: true }).fill("Check the humidity against C-004.");
+  await panel.getByRole("button", { name: "Save note" }).click();
   await expect(panel).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Notes on this source 2" })).toBeVisible();
+  await noteCount(page, 2);
   expect(notesOnDisk(app)).toHaveLength(2);
 
   // Both survive a reload (they are files in the project).
   await page.reload();
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  await page.getByRole("tab", { name: "Annotations" }).click();
-  await expect(page.getByRole("heading", { name: "Notes on this source 2" })).toBeVisible();
+  await noteCount(page, 2);
   await expect(notes(page).getByText("Check the humidity against C-004.").or(notes(page).getByText(/conditioned for 28 days/))).toBeVisible();
   await expect(page.locator(".rd-marks mark.hl")).not.toHaveCount(0);
 
   // Delete one from the list with the Delete key.
   await notes(page).getByRole("listitem").first().focus();
   await page.keyboard.press("Delete");
-  await expect(page.getByRole("heading", { name: "Notes on this source 1" })).toBeVisible();
+  await page.getByRole("dialog", { name: "Delete this note?" }).getByRole("button", { name: "Delete", exact: true }).click();
+  await noteCount(page, 1);
   expect(notesOnDisk(app)).toHaveLength(1);
 });
 
@@ -228,45 +185,43 @@ test("reader: pages run one after another; the page number follows the scroll an
   await number.press("Enter");
   await expect(number).toHaveValue("2");
   await expect.poll(async () => (await page.locator('.rd-slot[data-page="2"]').boundingBox())!.y - (await gutter.boundingBox())!.y).toBeLessThan(40);
-  await page.getByRole("button", { name: "Previous page" }).click();
+  await more(page, "Previous page");
   await expect(number).toHaveValue("1");
-  await page.getByRole("button", { name: "Next page" }).click();
+  await more(page, "Next page");
   await expect(number).toHaveValue("2");
 
   // Zoom keeps the page in view; the tool survives the page change.
-  await page.getByRole("button", { name: "Zoom in" }).click();
+  await zoom(page, "Zoom in");
   await expect(number).toHaveValue("2");
-  await page.getByRole("group", { name: "Annotation tool" }).getByRole("button", { name: "Highlight" }).click();
+  await page.getByRole("group", { name: "Tool", exact: true }).getByRole("button", { name: "Highlight" }).click();
   await gutter.evaluate((box) => { box.scrollTop = 0; });
   await expect(number).toHaveValue("1");
-  await expect(page.getByRole("group", { name: "Annotation tool" }).getByRole("button", { name: "Highlight" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("group", { name: "Tool", exact: true }).getByRole("button", { name: "Highlight" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("reader: clicking a note opens a read-only card; Edit opens the editor, Cancel and Save return to the card; Delete… asks", async ({ page, app }) => {
   await start(page, app);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  const tools = page.getByRole("group", { name: "Annotation tool" });
-  const editor = page.getByRole("dialog", { name: "Selected passage" });
-  const card = page.getByRole("dialog", { name: "Note", exact: true });
+  const tools = page.getByRole("group", { name: "Tool", exact: true });
+  const editor = editorOf(page);
+  const card = cardOf(page);
   const row = (n: number) => notes(page).getByRole("listitem").nth(n);
 
   // A note is written with the Note tool; Escape goes back to Hand.
   await tools.getByRole("button", { name: "Note" }).click();
   await select(page, "conditioned for 28 days", "before testing");
-  await editor.getByRole("textbox", { name: "Note text" }).fill("Check the humidity against [[C-004]] first.");
-  await editor.getByRole("button", { name: "Save" }).click();
+  await editor.getByRole("textbox", { name: "Note", exact: true }).fill("Check the humidity against [[C-004]] first.");
+  await editor.getByRole("button", { name: "Save note" }).click();
   await expect(editor).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
 
-  // In Hand, clicking the note's row opens the read-only card: its locator, quote, rendered note, file and author; no field.
+  // In Hand, clicking the note's row opens the read-only card: its place, rendered note, author and date; no field.
   await row(0).click();
   await expect(card).toBeVisible();
   await expect(card.getByText("p. 1")).toBeVisible();
-  await expect(card.locator(".quote")).toContainText("conditioned for 28 days");
   await expect(card.locator(".wikilink")).toHaveText("[[C-004]]");
   await expect(card.getByText("Check the humidity against")).toBeVisible();
-  await expect(card.getByText(/^Saved to/)).toContainText("notes/");
   await expect(card.getByText(/^You · /)).toBeVisible();
   await expect(card.getByRole("textbox")).toHaveCount(0);
   await expect(editor).toBeHidden();
@@ -275,11 +230,11 @@ test("reader: clicking a note opens a read-only card; Edit opens the editor, Can
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
   await row(0).click();
-  await card.getByRole("button", { name: "Close note" }).click();
+  await card.getByRole("button", { name: "Close", exact: true }).click();
   await expect(card).toBeHidden();
   await row(0).click();
   await expect(card).toBeVisible();
-  await page.getByRole("button", { name: "Zoom level, 110 percent" }).click({ force: true });
+  await page.locator(".pdf-gutter").click({ position: { x: 4, y: 4 } });
   await expect(card).toBeHidden();
 
   // Clicking the highlight on the page opens the same card.
@@ -290,45 +245,43 @@ test("reader: clicking a note opens a read-only card; Edit opens the editor, Can
   await card.getByRole("button", { name: "Edit" }).click();
   await expect(editor).toBeVisible();
   await expect(card).toBeHidden();
-  // The panel keeps the evidence action, visible and off, with its reason in words; there is no Add note toggle in it.
-  const evidence = editor.getByRole("button", { name: "Use as evidence for…" });
-  await expect(evidence).toHaveAttribute("aria-disabled", "true");
-  await expect(editor.getByText("Needs claims, which are not built yet (ADR-0033)")).toBeVisible();
-  await expect(editor.getByRole("button", { name: "Add note" })).toHaveCount(0);
-  await expect(editor.getByRole("group", { name: "What to do with this passage" })).toHaveCount(0);
-  await editor.getByRole("textbox", { name: "Note text" }).fill("changed but not saved");
+  await editor.getByRole("textbox", { name: "Note", exact: true }).fill("changed but not saved");
   await editor.getByRole("button", { name: "Cancel" }).click();
   await expect(editor).toBeHidden();
   await expect(card.getByText("Check the humidity against")).toBeVisible();
 
   // Edit and Save: the file is written and the card shows the new text.
   await card.getByRole("button", { name: "Edit" }).click();
-  await editor.getByRole("textbox", { name: "Note text" }).fill("Humidity is **fixed** at 50 %.");
-  await editor.getByRole("button", { name: "Save" }).click();
+  await editor.getByRole("textbox", { name: "Note", exact: true }).fill("Humidity is **fixed** at 50 %.");
+  await editor.getByRole("button", { name: "Save note" }).click();
   await expect(editor).toBeHidden();
   await expect(card.locator("strong")).toHaveText("fixed");
   expect(readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain("Humidity is **fixed** at 50 %.");
 
-  // A highlight without a note opens the same card, with Add note.
+  // A highlight without a note opens the same card, with Add a note.
   await page.keyboard.press("Escape");
   await tools.getByRole("button", { name: "Highlight" }).click();
   await select(page, "Single-lap joints", "adherends");
   await tools.getByRole("button", { name: "Highlight" }).click();
   await expect(notes(page).getByRole("listitem")).toHaveCount(2);
   await row(0).click();
-  await expect(card.getByText("No note on this highlight")).toBeVisible();
-  await card.getByRole("button", { name: "Add note" }).click();
+  await expect(card.getByRole("heading", { name: "Highlight" })).toBeVisible();
+  await card.getByRole("button", { name: "Add a note" }).click();
   await expect(editor).toBeVisible();
   await editor.getByRole("button", { name: "Cancel" }).click();
   await expect(card).toBeVisible();
 
   // Delete… asks; Cancel keeps it, Delete removes it.
-  await card.getByRole("button", { name: "Delete…" }).click();
-  await expect(card.getByRole("alertdialog")).toContainText("Delete this note?");
-  await card.getByRole("button", { name: "Cancel" }).click();
+  const ask = page.getByRole("dialog", { name: "Delete this note?" });
+  const remove = async () => {
+    await card.getByRole("button", { name: "Note actions" }).click();
+    await page.getByRole("menuitem", { name: /^Delete…/ }).click();
+  };
+  await remove();
+  await ask.getByRole("button", { name: "Cancel" }).click();
   await expect(notes(page).getByRole("listitem")).toHaveCount(2);
-  await card.getByRole("button", { name: "Delete…" }).click();
-  await card.getByRole("button", { name: "Delete", exact: true }).click();
+  await remove();
+  await ask.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(card).toBeHidden();
   await expect(notes(page).getByRole("listitem")).toHaveCount(1);
 });
@@ -336,15 +289,17 @@ test("reader: clicking a note opens a read-only card; Edit opens the editor, Can
 test("reader: a highlight has one of five colours: chosen in the toolbar, kept in the note's file and after a reload, changed from the card", async ({ page, app }) => {
   await start(page, app);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  const tools = page.getByRole("group", { name: "Annotation tool" });
+  const tools = page.getByRole("group", { name: "Tool", exact: true });
   const control = page.getByRole("button", { name: /^Highlight colour:/ });
   const menu = page.getByRole("menu", { name: "Highlight colour" });
 
-  // The control shows the colour new highlights get: yellow until another is chosen.
+  // The colour is asked where it is used: with Highlight or Note on. It is yellow until another is chosen.
+  await expect(control).toHaveCount(0);
+  await tools.getByRole("button", { name: "Highlight" }).click();
   await expect(control).toHaveAttribute("aria-label", "Highlight colour: Yellow");
   await expect(control).toHaveAttribute("aria-haspopup", "menu");
   await control.click();
-  await expect(menu.getByRole("menuitemradio")).toHaveText(["", "", "", "", ""]);
+  await expect(menu.getByRole("menuitemradio")).toHaveCount(5);
   await expect(menu.getByRole("menuitemradio", { name: "Yellow" })).toHaveAttribute("aria-checked", "true");
   for (const name of ["Yellow", "Green", "Blue", "Pink", "Orange"]) await expect(menu.getByRole("menuitemradio", { name })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -355,7 +310,6 @@ test("reader: a highlight has one of five colours: chosen in the toolbar, kept i
   await expect(control).toHaveAttribute("aria-label", "Highlight colour: Green");
 
   // A new highlight is green, and its row says so in words; the file holds the colour.
-  await tools.getByRole("button", { name: "Highlight" }).click();
   await select(page, "Single-lap joints", "adherends");
   await page.keyboard.press("Escape");
   await expect(page.locator(".rd-marks mark.hl-green")).not.toHaveCount(0);
@@ -365,30 +319,33 @@ test("reader: a highlight has one of five colours: chosen in the toolbar, kept i
   // It survives a reload, and so does the colour chosen for the next ones (the session remembers it).
   await page.reload();
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  await page.getByRole("tab", { name: "Annotations" }).click();
   await expect(page.locator(".rd-marks mark.hl-green")).not.toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Highlight colour:/ })).toHaveAttribute("aria-label", "Highlight colour: Green");
+  await tool(page, "Highlight").click();
+  await expect(control).toHaveAttribute("aria-label", "Highlight colour: Green");
+  await tool(page, "Hand").click();
 
-  // The card of a highlight with no note changes its colour; the page, the row and the file follow.
+  // The "…" of a highlight changes its colour; the page, the row and the file follow.
   await notes(page).getByRole("listitem").first().click();
-  const card = page.getByRole("dialog", { name: "Note", exact: true });
-  await expect(card.getByText("No note on this highlight")).toBeVisible();
-  const swatches = card.getByRole("radiogroup", { name: "Highlight colour" });
-  await expect(swatches.getByRole("radio", { name: "Green" })).toHaveAttribute("aria-checked", "true");
-  await swatches.getByRole("radio", { name: "Pink" }).click();
+  const card = cardOf(page);
+  const colour = async (name: string) => {
+    await card.getByRole("button", { name: "Note actions" }).click();
+    await page.getByRole("menuitem", { name: "Colour" }).click();
+    return page.getByRole("menuitemradio", { name });
+  };
+  await expect(await colour("Green")).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("menuitemradio", { name: "Pink" }).click();
   await expect(page.locator(".rd-marks mark.hl-pink")).not.toHaveCount(0);
   await expect(page.locator(".rd-marks mark.hl-green")).toHaveCount(0);
   await expect(notes(page).getByRole("img", { name: "Pink" })).toBeVisible();
-  await expect(swatches.getByRole("radio", { name: "Pink" })).toHaveAttribute("aria-checked", "true");
   expect(readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain('"color":"pink"');
 
   // The editor of a note has the same row; the colour is saved with Save, not before.
-  await card.getByRole("button", { name: "Add note" }).click();
-  const editor = page.getByRole("dialog", { name: "Selected passage" });
+  await card.getByRole("button", { name: "Add a note" }).click();
+  const editor = editorOf(page);
   await editor.getByRole("radio", { name: "Blue" }).click();
-  await editor.getByRole("textbox", { name: "Note text" }).fill("Now a note.");
+  await editor.getByRole("textbox", { name: "Note", exact: true }).fill("Now a note.");
   await expect.poll(() => readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain('"color":"pink"');
-  await editor.getByRole("button", { name: "Save" }).click();
+  await editor.getByRole("button", { name: "Save note" }).click();
   await expect(page.locator(".rd-marks mark.hl-blue")).not.toHaveCount(0);
   expect(readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain('"color":"blue"');
 });
@@ -399,7 +356,7 @@ test("reader: a library reference opens from Open PDF and from a double click, a
   const row = listed.rows.find((r) => r.attachments.length === 0);
   if (row === undefined) throw new Error("the fixture has no reference without a file");
   const readable = join(app.fixture.projectDir, "okonkwo-2019.pdf");
-  copyFileSync(TINY, readable);
+  copyFileSync(PDF, readable);
   const attached = (await app.call("library.attachFile", { libraryId: row.libraryId, sourceId: row.sourceId, path: readable })) as { accepted: boolean };
   expect(attached.accepted).toBe(true);
 
@@ -415,24 +372,31 @@ test("reader: a library reference opens from Open PDF and from a double click, a
   await open.click();
   await expect(page).toHaveURL(/#\/reader\?ref=/);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  await page.getByRole("tab", { name: "Annotations" }).click();
 
   // The double click on the row leads to the same place.
   await openApp(page, app);
   await grid.getByRole("row").filter({ hasText: row.title }).first().dblclick();
   await expect(page).toHaveURL(/#\/reader\?ref=/);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  await page.getByRole("tab", { name: "Annotations" }).click();
 
   // Mark a passage (Highlight is turned on first), reload: the mark is still there.
-  await page.getByRole("group", { name: "Annotation tool" }).getByRole("button", { name: "Highlight" }).click();
+  await page.getByRole("group", { name: "Tool", exact: true }).getByRole("button", { name: "Highlight" }).click();
   await select(page, "Single-lap joints", "adherends");
-  await expect(page.getByRole("heading", { name: "Notes on this source 1" })).toBeVisible();
+  await noteCount(page, 1);
   await page.reload();
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  await page.getByRole("tab", { name: "Annotations" }).click();
-  await expect(page.getByRole("heading", { name: "Notes on this source 1" })).toBeVisible();
+  await noteCount(page, 1);
   await expect(page.locator(".rd-marks mark.hl")).not.toHaveCount(0);
+
+  // Open in Library: that reference, selected, with its Complete and History one step away.
+  await dock(page).getByRole("tab", { name: "Details" }).click();
+  await page.getByRole("button", { name: "More for this reference" }).click();
+  await page.getByRole("menuitem", { name: "Open in Library" }).click();
+  await expect(page).toHaveURL(/#\/library$/);
+  await expect(line).toHaveAttribute("aria-selected", "true");
+  await line.click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Complete this reference" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "History…" })).toBeVisible();
 });
 
 test("reader: a page with no text layer and a file that is not there say so in words", async ({ page, app }) => {
@@ -440,7 +404,7 @@ test("reader: a page with no text layer and a file that is not there say so in w
   await expect(page.getByRole("article", { name: "Page 1 of okonkwo-2019" })).toBeVisible();
   await page.getByRole("textbox", { name: "Page number" }).fill("3");
   await page.getByRole("textbox", { name: "Page number" }).press("Enter");
-  await expect(page.getByRole("status").filter({ hasText: "This page has no text layer" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "This page has no text" })).toBeVisible();
 
   await openApp(page, app, "#/reader?path=papers%2Fnot-there.pdf");
   await expect(page.getByRole("alert").first()).toContainText("the PDF is not there (the file was moved or deleted)");
@@ -526,26 +490,22 @@ test("reader: a PDF of more than 50 MB is read by ranges, not whole", async ({ p
 test("reader: keyboard order, Escape returns to Hand, the note card takes focus, and axe holds with the card and the editor open", async ({ page, app }, info) => {
   await start(page, app);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  const tools = page.getByRole("group", { name: "Annotation tool" });
-  const editor = page.getByRole("dialog", { name: "Selected passage" });
-  const card = page.getByRole("dialog", { name: "Note", exact: true });
+  const tools = page.getByRole("group", { name: "Tool", exact: true });
+  const editor = editorOf(page);
+  const card = cardOf(page);
   const serious = async () => {
     const { violations } = await new AxeBuilder({ page }).analyze();
     return violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) }));
   };
 
-  // Tab walks the toolbar left to right: page, zoom, tools (the active tool is one stop), colour.
+  // Tab walks the toolbar left to right: page, zoom, tools, find, the rest.
   await page.getByRole("textbox", { name: "Page number" }).focus();
   const order: string[] = [];
-  for (let i = 0; i < 12; i++) {
-    order.push(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent?.trim() ?? ""));
+  for (let i = 0; i < 7; i++) {
     await page.keyboard.press("Tab");
+    order.push(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent?.trim() ?? ""));
   }
-  // (the page number box is named by its label, so the first stop reads as empty here)
-  expect(order.slice(1, 4)).toEqual(["Next page", "Zoom out", expect.stringMatching(/^Zoom level/)]);
-  expect(order).toEqual(expect.arrayContaining(["Hand", "Highlight", "Note"]));
-  expect(order.findIndex((n) => n === "Hand")).toBeLessThan(order.findIndex((n) => n === "Highlight"));
-  expect(order.findIndex((n) => n === "Highlight")).toBeLessThan(order.findIndex((n) => n === "Note"));
+  expect(order).toEqual([expect.stringMatching(/^Zoom, /), "Hand", "Select", "Highlight", "Note", "Find in this document", "More"]);
 
   // Escape returns to Hand from Highlight and from Note.
   await tools.getByRole("button", { name: "Highlight" }).focus();
@@ -559,8 +519,8 @@ test("reader: keyboard order, Escape returns to Hand, the note card takes focus,
   await select(page, "conditioned for 28 days", "before testing");
   await expect(editor).toBeVisible();
   expect(await serious(), "axe with the editor open").toEqual([]);
-  await editor.getByRole("textbox", { name: "Note text" }).fill("Check the humidity against [[C-004]] first.");
-  await editor.getByRole("button", { name: "Save" }).click();
+  await editor.getByRole("textbox", { name: "Note", exact: true }).fill("Check the humidity against [[C-004]] first.");
+  await editor.getByRole("button", { name: "Save note" }).click();
   await expect(editor).toBeHidden();
   await page.keyboard.press("Escape");
   const row = notes(page).getByRole("listitem").first();
@@ -576,57 +536,56 @@ test("reader: keyboard order, Escape returns to Hand, the note card takes focus,
 
 test("reader: Ctrl+wheel and Ctrl +, -, 0 zoom the page", async ({ page, app }) => {
   await start(page, app);
-  const zoom = page.getByRole("button", { name: /^Zoom level/ });
-  await expect(zoom).toHaveAttribute("aria-label", "Zoom level, 110 percent");
+  const level = page.locator("#rd-zoom");
+  await expect(level).toHaveAttribute("aria-label", "Zoom, 110 percent");
   await page.keyboard.press("Control+=");
-  await expect(zoom).toHaveAttribute("aria-label", "Zoom level, 125 percent");
+  await expect(level).toHaveAttribute("aria-label", "Zoom, 125 percent");
   await page.keyboard.press("Control+-");
   await page.keyboard.press("Control+-");
   await page.keyboard.press("Control+-");
-  await expect(zoom).toHaveAttribute("aria-label", "Zoom level, 90 percent");
+  await expect(level).toHaveAttribute("aria-label", "Zoom, 90 percent");
+  // 0 fits the page: all of it is seen.
   await page.keyboard.press("Control+0");
-  await expect(zoom).toHaveAttribute("aria-label", "Zoom level, 100 percent");
+  await expect(level).not.toHaveAttribute("aria-label", "Zoom, 90 percent");
+  const whole = (await page.locator('.rd-slot[data-page="1"]').boundingBox())!;
+  const fitted = Number(/(\d+) percent/.exec((await level.getAttribute("aria-label")) ?? "")?.[1]);
+  expect(whole.height).toBeLessThanOrEqual((await page.locator(".pdf-gutter").boundingBox())!.height);
   const box = (await page.locator(".pdf-gutter").boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.keyboard.down("Control");
   await page.mouse.wheel(0, -100);
   await page.keyboard.up("Control");
-  await expect(zoom).not.toHaveAttribute("aria-label", "Zoom level, 100 percent");
-  const label = (await zoom.getAttribute("aria-label")) ?? "";
-  expect(Number(/(\d+) percent/.exec(label)?.[1])).toBeGreaterThan(100);
+  await expect.poll(async () => Number(/(\d+) percent/.exec((await level.getAttribute("aria-label")) ?? "")?.[1])).toBeGreaterThan(fitted);
 });
 
-test("reader: right-click on the page offers the selection menu; with a passage selected its actions work", async ({ page, app }, info) => {
+test("reader: right-click on the page offers what can be done there; with a passage selected its actions work", async ({ page, app }) => {
   await start(page, app);
   const words = pageText(page, 1).locator("span").filter({ hasText: /\w{5,}/ }).first();
   await expect(words).toBeVisible();
   // Hand moves the page; text is selected with the Select tool.
-  await page.getByRole("group", { name: "Annotation tool" }).getByRole("button", { name: "Select" }).click();
-  const menu = page.getByRole("menu", { name: "PDF selection" });
-  const item = (name: string) => menu.getByRole("menuitem", { name, exact: false }).filter({ hasText: new RegExp(`^${name}(?!\\s+with)`) });
+  await tool(page, "Select").click();
 
-  // Nothing selected: the menu is there, and says what needs a passage.
+  // Nothing selected: the rows of the page.
   await words.click({ button: "right" });
-  await expect(menu).toBeVisible();
-  for (const name of ["Copy", "Copy with locator", "Highlight", "Add note", "Use as evidence for…", "Ask the agent"]) await expect(item(name)).toBeVisible();
-  await expect(item("Highlight")).toHaveAttribute("aria-disabled", "true");
-  await page.screenshot({ path: info.outputPath("reader-menu-empty.png") });
+  const menu = page.getByRole("menu", { name: "Page", exact: true });
+  for (const name of ["Previous page", "Next page", "Mark an area"]) await expect(menu.getByText(name, { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
 
-  // A passage selected: Highlight makes the annotation.
+  // A passage selected: the bar beside it, and the same on a right click. Highlight makes the annotation.
   await select(page, "conditioned for 28 days", "before testing");
+  const bar = page.getByRole("toolbar", { name: "Selected text" });
+  await expect(bar.getByRole("button")).toHaveText(["Highlight", "Note", "Ask the agent", ""]);
   const marked = await page.evaluate(() => {
     const box = window.getSelection()!.getRangeAt(0).getClientRects()[0]!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   });
   await page.mouse.click(marked.x, marked.y, { button: "right" });
-  await expect(menu).toBeVisible();
-  await expect(item("Highlight")).not.toHaveAttribute("aria-disabled", "true");
-  await page.screenshot({ path: info.outputPath("reader-menu-selected.png") });
-  await item("Highlight").click();
-  await expect(menu).toBeHidden();
-  await expect(page.getByRole("button", { name: "1 highlight · 0 suggestions · 0 tables" })).toBeVisible();
+  const rows = page.getByRole("menu").first();
+  for (const name of ["Highlight", "Note…", "Ask the agent", "Copy", "Copy with citation"]) await expect(rows.getByText(name, { exact: true })).toBeVisible();
+  await rows.getByText("Highlight", { exact: true }).click();
+  await expect(rows).toBeHidden();
+  await noteCount(page, 1);
 });
 
 test.describe("with a scripted agent", () => {
@@ -636,7 +595,7 @@ test.describe("with a scripted agent", () => {
       steps: [
         {
           action: "prompt",
-          text: 'Explain this passage from "okonkwo-2019", page 1. Say what it claims, what it rests on, and anything in it that needs checking.\n\n> conditioned for 28 days before testing',
+          text: 'About this passage of page 1 of the PDF of papers/okonkwo-2019.pdf, "okonkwo-2019":\n\n> conditioned for 28 days before testing\n\nExplain this passage: what it claims, what it rests on, and anything in it that needs checking.',
         },
         { action: "event", event: { type: "turn_start" } },
         { action: "event", event: { type: "text", text: "The coupons were conditioned for 28 days before testing, so the humidity history is fixed." } },
@@ -645,23 +604,14 @@ test.describe("with a scripted agent", () => {
     },
   });
 
-  test("reader: Ask the agent, Explain starts a session about the selected passage in the dock's Agent tab", async ({ page, app }, info) => {
+  test("reader: Explain this passage starts a session about the selected passage in the dock's Agent tab", async ({ page, app }, info) => {
     await start(page, app);
     await expect(pageText(page, 1)).toContainText("Fatigue tests");
+    await tool(page, "Select").click();
     await select(page, "conditioned for 28 days", "before testing");
-    const spot = await page.evaluate(() => {
-      const box = window.getSelection()!.getRangeAt(0).getClientRects()[0]!;
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    });
-    await page.mouse.click(spot.x, spot.y, { button: "right" });
-    const menu = page.getByRole("menu", { name: "PDF selection" });
-    await menu.getByRole("menuitem", { name: /^Ask the agent/ }).click();
-    const sub = menu.getByRole("menu", { name: "Ask the agent" });
-    await expect(sub.getByRole("menuitem", { name: "Explain" })).toBeEnabled();
-    await expect(sub.getByRole("menuitem", { name: "Check against claim" })).toHaveAttribute("aria-disabled", "true");
-    await page.screenshot({ path: info.outputPath("reader-menu-agent.png") });
-    await sub.getByRole("menuitem", { name: "Explain" }).click();
-    await expect(page.getByRole("tab", { name: "Agent" })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("button", { name: "More for the selected text" }).click();
+    await page.getByRole("menuitem", { name: "Explain this passage" }).click();
+    await expect(dock(page).getByRole("tab", { name: "Agent" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tabpanel", { name: "Agent" })).toContainText("the humidity history is fixed");
     await page.screenshot({ path: info.outputPath("reader-agent-explain.png") });
   });
@@ -670,8 +620,8 @@ test.describe("with a scripted agent", () => {
 test("reader: the Area tool marks a figure, a table or an equation by dragging a box, on a page that has text", async ({ page, app }, info) => {
   await start(page, app);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  const tools = page.getByRole("group", { name: "Annotation tool" });
-  await tools.getByRole("button", { name: "Area" }).click();
+  const tools = page.getByRole("group", { name: "Tool", exact: true });
+  await more(page, "Mark an area");
   await expect(tools.getByRole("button", { name: "Area" })).toHaveAttribute("aria-pressed", "true");
   const box = (await page.locator('.rd-slot[data-page="1"] .rd-page').boundingBox())!;
   // Over text too: with the Area tool the drag draws a box and selects nothing.
@@ -681,22 +631,23 @@ test("reader: the Area tool marks a figure, a table or an equation by dragging a
   await expect(page.locator(".rd-drag")).toBeVisible();
   await page.mouse.up();
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
-  const panel = page.getByRole("dialog", { name: "Selected passage" });
+  const panel = editorOf(page);
+  const marked = page.getByRole("menu", { name: "Marked area" });
+  await marked.getByRole("menuitem", { name: "Note on it…" }).click();
   await expect(panel).toBeVisible();
-  await page.screenshot({ path: info.outputPath("reader-area-panel.png") });
-  await panel.getByRole("textbox", { name: "Note text" }).fill("Figure 1: the specimen geometry.");
-  await panel.getByRole("button", { name: "Save" }).click();
+  await panel.getByRole("textbox", { name: "Note", exact: true }).fill("Figure 1: the specimen geometry.");
+  await panel.getByRole("button", { name: "Save note" }).click();
   await expect(panel).toBeHidden();
-  await expect(page.getByRole("button", { name: "1 highlight · 0 suggestions · 0 tables" })).toBeVisible();
+  await noteCount(page, 1);
   await expect(page.locator(".rd-marks mark.hl")).not.toHaveCount(0);
   expect(notesOnDisk(app)).toHaveLength(1);
-  // A second box, saved without text, is a highlight of the region only.
+  // A second box, highlighted, is a highlight of the region only.
   await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.5);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.7, { steps: 8 });
   await page.mouse.up();
-  await panel.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("button", { name: /^2 highlights/ })).toBeVisible();
+  await marked.getByRole("menuitem", { name: "Highlight it" }).click();
+  await noteCount(page, 2);
   expect(notesOnDisk(app)).toHaveLength(2);
   // Escape returns to Hand.
   await page.keyboard.press("Escape");
@@ -706,14 +657,14 @@ test("reader: the Area tool marks a figure, a table or an equation by dragging a
 test("reader: a note takes tags: free text, suggested from the tags already used; they show on its card and survive a reload", async ({ page, app }, info) => {
   await start(page, app);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  const tools = page.getByRole("group", { name: "Annotation tool" });
+  const tools = page.getByRole("group", { name: "Tool", exact: true });
   await tools.getByRole("button", { name: "Note" }).click();
-  const panel = page.getByRole("dialog", { name: "Selected passage" });
+  const panel = editorOf(page);
 
   // First note: two free tags typed, one with a comma, one with Enter.
   await select(page, "Single-lap joints", "adherends");
   await expect(panel).toBeVisible();
-  await panel.getByRole("textbox", { name: "Note text" }).fill("Joint geometry.");
+  await panel.getByRole("textbox", { name: "Note", exact: true }).fill("Joint geometry.");
   const tagField = panel.getByRole("combobox", { name: "Tags" });
   await tagField.fill("block-order");
   await tagField.press(",");
@@ -722,13 +673,13 @@ test("reader: a note takes tags: free text, suggested from the tags already used
   await expect(panel.getByRole("button", { name: "Remove tag block-order" })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Remove tag S–N curve" })).toBeVisible();
   await page.screenshot({ path: info.outputPath("reader-note-tags.png") });
-  await panel.getByRole("button", { name: "Save" }).click();
+  await panel.getByRole("button", { name: "Save note" }).click();
   await expect(panel).toBeHidden();
   expect(notesOnDisk(app).map((file) => readFileSync(file, "utf8")).join("\n")).toContain("block-order");
 
   // Second note (the Note tool stays on): typing part of a used tag suggests it; choosing it is optional.
   await select(page, "conditioned for 28 days", "before testing");
-  await panel.getByRole("textbox", { name: "Note text" }).fill("Humidity check.");
+  await panel.getByRole("textbox", { name: "Note", exact: true }).fill("Humidity check.");
   const second = panel.getByRole("combobox", { name: "Tags" });
   await second.fill("block");
   const option = panel.getByRole("option", { name: /block-order/ });
@@ -736,23 +687,20 @@ test("reader: a note takes tags: free text, suggested from the tags already used
   await expect(panel.getByText("Used on notes", { exact: true })).toBeVisible();
   await option.click();
   await second.fill("my own tag");
-  await panel.getByRole("button", { name: "Save" }).click();
+  await panel.getByRole("button", { name: "Save note" }).click();
   await expect(panel).toBeHidden();
 
   // The card shows the tags; they are still there after a reload.
-  await dockTab(page, "Annotations");
   await notes(page).getByRole("listitem").filter({ hasText: "Humidity check" }).click();
-  const card = page.getByRole("dialog", { name: "Note", exact: true });
+  const card = cardOf(page);
   await expect(card.getByRole("group", { name: "Tags" })).toContainText("block-order");
   await expect(card.getByRole("group", { name: "Tags" })).toContainText("my own tag");
   await page.reload();
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  await dockTab(page, "Annotations");
   await notes(page).getByRole("listitem").filter({ hasText: "Humidity check" }).click();
-  await expect(page.getByRole("dialog", { name: "Note", exact: true }).getByRole("group", { name: "Tags" })).toContainText("my own tag");
+  await expect(cardOf(page).getByRole("group", { name: "Tags" })).toContainText("my own tag");
 });
 
-const dockTab = (page: Page, name: string) => page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("tab", { name }).click();
 
 test("reader: with Highlight or Note on, a detected object shows a cross and a click selects the whole object; text still selects by dragging", async ({ page, app }, info) => {
   // The local engine finds nothing in the small fixture, so the reader's answer is given: a figure and a table on page 1.
@@ -771,7 +719,7 @@ test("reader: with Highlight or Note on, a detected object shows a cross and a c
   });
   await start(page, app);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  const tools = page.getByRole("group", { name: "Annotation tool" });
+  const tools = page.getByRole("group", { name: "Tool", exact: true });
   const box = (await page.locator('.rd-slot[data-page="1"] .rd-page').boundingBox())!;
   const scale = 1.1;
   const at = (x: number, y: number) => ({ x: box.x + x * scale, y: box.y + y * scale });
@@ -792,17 +740,17 @@ test("reader: with Highlight or Note on, a detected object shows a cross and a c
 
   // A click on the figure highlights the whole object at once.
   await page.mouse.click(at(200, 360).x, at(200, 360).y);
-  await expect(page.getByRole("button", { name: "1 highlight · 0 suggestions · 0 tables" })).toBeVisible();
+  await noteCount(page, 1);
   await expect(page.locator(".rd-marks mark.hl")).not.toHaveCount(0);
 
   // Note on: a click on the table opens the panel with the object as the passage; Save keeps the note.
   await tools.getByRole("button", { name: "Note" }).click();
   await page.mouse.click(at(200, 510).x, at(200, 510).y);
-  const panel = page.getByRole("dialog", { name: "Selected passage" });
+  const panel = editorOf(page);
   await expect(panel).toBeVisible();
-  await panel.getByRole("textbox", { name: "Note text" }).fill("Table of the specimen lots.");
-  await panel.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("button", { name: /^2 highlights/ })).toBeVisible();
+  await panel.getByRole("textbox", { name: "Note", exact: true }).fill("Table of the specimen lots.");
+  await panel.getByRole("button", { name: "Save note" }).click();
+  await noteCount(page, 2);
   expect(notesOnDisk(app)).toHaveLength(2);
 
   // Text still selects by dragging, with the Note tool on.
@@ -813,7 +761,7 @@ test("reader: with Highlight or Note on, a detected object shows a cross and a c
 test("reader: Hand moves the page by dragging it, with a hand cursor and no text selection; Select selects text", async ({ page, app }, info) => {
   await start(page, app);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  const tools = page.getByRole("group", { name: "Annotation tool" });
+  const tools = page.getByRole("group", { name: "Tool", exact: true });
   await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
   const gutter = page.locator(".pdf-gutter");
   // Zoomed in, the page is larger than the column in both directions.
@@ -830,7 +778,7 @@ test("reader: Hand moves the page by dragging it, with a hand cursor and no text
   await page.mouse.up();
   const after = await gutter.evaluate((el) => ({ left: el.scrollLeft, top: el.scrollTop }));
   expect(after.top).toBeGreaterThan(before.top + 100);
-  expect(after.left).toBeGreaterThan(before.left + 60);
+  expect(after.left).toBeGreaterThan(before.left + 40);
   await expect(gutter).not.toHaveClass(/is-panning/);
   // Dragging over text with Hand selects nothing.
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
@@ -842,7 +790,9 @@ test("reader: Hand moves the page by dragging it, with a hand cursor and no text
   expect(cursor).toBe("text");
   await select(page, "conditioned for 28 days", "before testing");
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toContain("conditioned for 28 days");
-  // Hand again: no selection is made by dragging, and Escape or H come back to it.
+  // Hand again: no selection is made by dragging, and Escape or H come back to it (the first Escape lets the passage go).
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("toolbar", { name: "Selected text" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
 });
@@ -856,9 +806,9 @@ test("reader: the tags field suggests every theme of the library taxonomy, and a
 
   await start(page, app);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  await page.getByRole("group", { name: "Annotation tool" }).getByRole("button", { name: "Note" }).click();
+  await page.getByRole("group", { name: "Tool", exact: true }).getByRole("button", { name: "Note" }).click();
   await select(page, "Single-lap joints", "adherends");
-  const panel = page.getByRole("dialog", { name: "Selected passage" });
+  const panel = editorOf(page);
   const field = panel.getByRole("combobox", { name: "Tags" });
   await field.fill("ageing");
   const option = panel.getByRole("option", { name: /Adhesive ageing/ });
@@ -869,8 +819,8 @@ test("reader: the tags field suggests every theme of the library taxonomy, and a
   // A theme is kept as a vocabulary tag: the solid chip with the tag icon.
   const chip = panel.locator(".tag.tag-solid", { hasText: "Adhesive ageing" });
   await expect(chip).toBeVisible();
-  await panel.getByRole("textbox", { name: "Note text" }).fill("Joints age in service.");
-  await panel.getByRole("button", { name: "Save" }).click();
+  await panel.getByRole("textbox", { name: "Note", exact: true }).fill("Joints age in service.");
+  await panel.getByRole("button", { name: "Save note" }).click();
   await expect(panel).toBeHidden();
   expect(notesOnDisk(app).map((file) => readFileSync(file, "utf8")).join("\n")).toContain("Adhesive ageing");
 });

@@ -6,6 +6,7 @@ import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
 import {
   currentThemes,
   LIBRARY_REGISTRY_ENV,
+  listConcepts,
   MAX_SEARCH_LIMIT,
   writeSessionConstraints,
 } from "@kinquiria/harness";
@@ -605,12 +606,32 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     documents,
     mapFiles: () => map.filesNamed(),
+    sourceName: (qualifiedRef) => {
+      try {
+        const { authors, year, title } = library.source({ qualifiedRef }).metadata;
+        const first = authors[0]?.trim() ?? "";
+        const family = first.includes(",") ? first.split(",")[0] : first.split(/\s+/).at(-1);
+        return family && year !== undefined ? `${family} ${year}` : title;
+      } catch {
+        return undefined;
+      }
+    },
   });
   const noteTags = createNoteTagsService({
     projectDir: options.projectDir,
     selection: () => keywordSelection.list({}),
     themes: () =>
-      scopes.all().flatMap((scope) => currentThemes(scope.root).filter((theme) => !theme.reserved)),
+      scopes.all().flatMap((scope) => {
+        // A theme includes a keyword by its normal form or a preferred term by its id.
+        const terms = new Map(listConcepts(scope.root).map((c) => [c.id, c.preferredLabel]));
+        return currentThemes(scope.root)
+          .filter((theme) => !theme.reserved)
+          .map(({ id, label, includes }) => ({
+            id,
+            label,
+            includes: includes.map((entry) => terms.get(entry) ?? entry),
+          }));
+      }),
   });
   const ledger = createLedgerService({
     libraries: () => library.ledgers(),
@@ -625,6 +646,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     now,
     changed: () => emit({ event: "annotations.changed", data: {} }),
+    assertUnused: (path) => notes.assertUnused(path),
   });
 
   const agentOptions =
@@ -1008,6 +1030,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notes.read": (params) => domainAsync(() => notes.read(params.path)),
     "notes.write": (params) => domainAsync(() => notes.write(params)),
     "notes.create": (params) => domainAsync(() => notes.create(params)),
+    "notes.rename": (params) => domainAsync(() => notes.rename(params)),
+    "notes.tag": (params) => domainAsync(() => notes.tag(params)),
+    "notes.delete": (params) => domainAsync(() => notes.delete(params.path)),
     "notes.tagSuggestions": () => noteTags.suggestions(),
     "ledger.claims": () => domainAsync(() => ledger.claims()),
     "ledger.claim": (params) => domainAsync(() => ledger.claim(params.id)),
@@ -1066,6 +1091,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "map.read": (params) => map.read(params),
     "map.save": (params) => map.save(params),
     "map.create": (params) => map.create(params),
+    "map.rename": (params) => map.rename(params),
+    "map.delete": (params) => map.delete(params.path),
     "notebook.list": () => notebook.list(),
     "notebook.read": (params) => notebook.read(params),
     "notebook.save": (params) => notebook.save(params),

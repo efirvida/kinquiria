@@ -54,7 +54,7 @@ function agentOf(given: AgentScript | AgentScripts): ReturnType<typeof scriptAge
   };
 }
 
-export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notebook|environments|ledger|settings)(\/[\w-]+)*$/;
+export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notes|notebook|environments|ledger|settings)(\/[\w-]+)*(\?[^#]*)?$/;
 
 /** A 1×1 transparent PNG, for an image output. */
 export const TINY_PNG =
@@ -293,7 +293,8 @@ export async function startLibraryApp(
       await release?.close();
       await ltexRelease?.close();
       if (fake) await new Promise<void>((resolve, reject) => fake.close((error) => error ? reject(error) : resolve()));
-      await rm(dir, { recursive: true, force: true });
+      // A write that was on its way when the server closed (the index of the vocabulary) can still land in the folder.
+      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     },
   };
 }

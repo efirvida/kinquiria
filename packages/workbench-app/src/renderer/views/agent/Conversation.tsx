@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useRef, useState } from "react";
-import { HREF } from "../../route";
+import { noteHref } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
@@ -364,7 +364,7 @@ export function Conversation({
             <Icon name="check-circle" />
             <span>
               {made.existing ? <Trans>Already in Notes:</Trans> : <Trans>Added to Notes:</Trans>}{" "}
-              <a className="cite" href={HREF.map}>
+              <a className="cite" href={noteHref(made.path)}>
                 {made.title}
               </a>
               {made.cited && <Trans>. Support not checked.</Trans>}

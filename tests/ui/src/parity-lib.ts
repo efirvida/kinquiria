@@ -56,10 +56,12 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         // demo records: their controls must remain in the inventory.
         const configuration = el.closest('main[aria-label="Settings"], .settings, .settings-main');
         const dataRow = row && !configuration && !row.querySelector("th[scope=col], [role=columnheader]") && !row.closest("thead");
-        const record = el.closest("[role=treeitem], [role=option], [role=listitem], li, .sess, .msg, .react-flow__node, .map-node, .nd, .nd-group");
+        const record = el.closest("[role=treeitem], [role=option], [role=listitem], li, .sess, .msg, .react-flow__node, .map-node, .nd, .nd-group, .react-flow__edge");
         const inRecords = record && !configuration && !record.closest("nav, [role=navigation], [role=menu], .settings-nav");
         // The claims, maps and manuscripts a reference is used in are records, like table rows.
         const used = el.closest('[aria-labelledby="used-label"] dd, .claim-chip');
+        // What a card of a map can be made of: the notes, references, claims and files of the project.
+        const choice = el.closest(".map-pick .np-choice");
         // The nodes of a network figure are records, like table rows: how many there are depends on the works.
         const graphNode = el.closest("#net-chart svg [role=button], .country-labels .chip, #km-links button");
         // "Show all N" is there only when a ranking has more rows than it shows: how many it has is data.
@@ -74,7 +76,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         metadata[id] = {
           order: Number(id),
           title: el.getAttribute("title") ?? "",
-          excluded: Boolean(hitFile || dataRow || inRecords || used || graphNode || longList || picked),
+          excluded: Boolean(hitFile || dataRow || inRecords || used || choice || graphNode || longList || picked),
           datum,
           icons: (control ? [...el.querySelectorAll("svg")].filter((svg) => svg.getClientRects().length && getComputedStyle(svg).visibility !== "hidden") : []).map((svg) => {
             const use = svg.querySelector("use");

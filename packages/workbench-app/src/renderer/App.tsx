@@ -18,6 +18,7 @@ import {
   go,
   goFile,
   mainManuscript,
+  mapHref,
   resetProjectNavigation,
   useHash,
   useRoute,
@@ -44,7 +45,8 @@ import { useFilesSession } from "./views/files/useFilesSession";
 import { LedgerShell } from "./views/ledger/LedgerShell";
 import { LibraryShell } from "./views/library/LibraryShell";
 import { useMapSession } from "./views/map/useMapSession";
-import { useNotes } from "./views/map/useNotes";
+import { NotesShell } from "./views/notes/NotesShell";
+import { useNotes } from "./views/notes/useNotes";
 import { forgetOpenPdfs } from "./views/reader/openPdfs";
 import { readerHref } from "./views/reader/target";
 import { SettingsShell } from "./views/settings/SettingsShell";
@@ -120,8 +122,8 @@ function Workbench({
             ? "agent"
             : route === "manuscript"
               ? "manuscript"
-              : route === "map"
-                ? "map"
+              : route === "map" || route === "notes"
+                ? route
                 : route === "notebook"
                   ? "notebook"
                   : route === "environments"
@@ -134,17 +136,27 @@ function Workbench({
   const filesSession = useFilesSession();
   // So does the open map: leaving Maps keeps it, and the guards see its unsaved edits.
   const seen = useRef({ map: false, notebook: false });
-  seen.current.map ||= view === "map";
+  seen.current.map ||= view === "map" || view === "notes";
   seen.current.notebook ||= view === "notebook";
-  const mapSession = useMapSession(seen.current.map);
+  const mapSession = useMapSession(seen.current.map, view === "map");
   const noteSession = useNotes(seen.current.map);
   const analysis = useAnalysis(seen.current.notebook, filesSession.documents);
+  // A note or a card of a map asks for the notebook it was made in.
+  const { open: openNotebook } = analysis;
+  useEffect(() => {
+    const open = (event: Event) => {
+      openNotebook((event as CustomEvent<string>).detail);
+      go("notebook");
+    };
+    window.addEventListener("kinquiria-notebook", open);
+    return () => window.removeEventListener("kinquiria-notebook", open);
+  }, [openNotebook]);
   // A file of Files opened in its place of work (ADR-0060 §4a).
   const leaveFiles = ({ place, path }: Leaving) => {
     if (place === "reader" && path !== undefined) window.location.hash = readerHref({ path });
     else if (place === "notes") {
-      if (path !== undefined) mapSession.select(path);
-      go("map");
+      if (path !== undefined) window.location.hash = mapHref(path);
+      else go("notes");
     } else {
       if (path !== undefined) analysis.open(path);
       // A new notebook is made by the server, which names it; when it cannot be, Analysis opens and says what it has.
@@ -180,7 +192,6 @@ function Workbench({
     view === "start" ||
     view === "settings" ||
     view === "agent" ||
-    view === "map" ||
     // The form that makes the first environment has the place to itself (notebook-first-use.html).
     (view === "notebook" && analysis.proposing);
   return (
@@ -217,13 +228,22 @@ function Workbench({
         {view === "map" && (
           <Suspense
             fallback={
-              <main className="main" aria-label="Map">
-                <p className="empty">Loading…</p>
+              <main className="main" aria-label={t`Map`}>
+                <p className="empty">
+                  <Trans>Loading…</Trans>
+                </p>
               </main>
             }
           >
             <MapShell session={mapSession} notes={noteSession} />
           </Suspense>
+        )}
+        {view === "notes" && (
+          <NotesShell
+            session={noteSession}
+            maps={mapSession.maps}
+            projectName={info.data?.projectName ?? project?.name ?? ""}
+          />
         )}
         {view === "notebook" && (
           <Suspense
