@@ -390,12 +390,21 @@ test("every method's real response and every emitted event pass the protocol val
         // Settings methods are declared once with all other protocol methods. Credentials have
         // no scope field: both their values and environment names are user-global only.
         await exercise("settings.get", {});
-        await exercise("settings.set", { scope: "project", key: "packages.pypi", value: false });
+        await exercise("settings.set", {
+          scope: "project",
+          key: "manuscript.autoBuild",
+          value: false,
+        });
         await exercise("settings.set", {
           scope: "project",
           key: "notebook.idleSeconds",
           value: 3600,
         });
+        await exercise("usage.month", {});
+        await exercise("disk.status", {});
+        await exercise("disk.clean", { consent: true });
+        // Port 9 answers nobody: the test of a mirror says so.
+        await exercise("environments.mirror.test", { address: "http://127.0.0.1:9/conda" });
         await exercise("routing.get", {});
         await exercise("routing.set", { scope: "project", kind: "writing", thinking: "low" });
         await exercise("providers.list", {});

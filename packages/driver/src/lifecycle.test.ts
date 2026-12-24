@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { normalizePiEventCompat } from "./compat.js";
 import type { AgentScript, DriverEvent } from "./index.js";
 import { ScriptedDriver } from "./index.js";
 
@@ -119,4 +120,23 @@ test("a stream listener can synchronously abort a dialog", { timeout: 1000 }, as
   } finally {
     await driver.dispose();
   }
+});
+
+test("each answer says what it used; without a price in the catalogue there is no cost, not a zero", () => {
+  const answer = (total: number, more: object = {}) =>
+    normalizePiEventCompat({
+      type: "message_end",
+      message: {
+        role: "assistant",
+        content: [],
+        usage: { totalTokens: 120, cacheRead: 20, cost: { total } },
+        ...more,
+      },
+    } as never);
+  assert.deepEqual(answer(0.25), [{ type: "usage", tokens: 120, cached: 20, cost: 0.25 }]);
+  assert.deepEqual(answer(0), [{ type: "usage", tokens: 120, cached: 20 }]);
+  assert.deepEqual(answer(0, { stopReason: "error", errorMessage: "stopped" }), [
+    { type: "usage", tokens: 120, cached: 20 },
+    { type: "error", message: "stopped" },
+  ]);
 });

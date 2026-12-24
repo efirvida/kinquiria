@@ -74,19 +74,19 @@ test("settings: defaults, per-value override and reset; needs-you cannot be disa
   fixture(async ({ call, raw }) => {
     const defaults = await call("settings.get", { scope: "user" });
     assert.equal(defaults.values["notifications.needs_you.inApp"]?.value, true);
-    await call("settings.set", { scope: "user", key: "packages.pypi", value: false });
+    await call("settings.set", { scope: "user", key: "manuscript.autoBuild", value: false });
     const over = await call("settings.set", {
       scope: "project",
-      key: "packages.pypi",
+      key: "manuscript.autoBuild",
       value: true,
     });
-    assert.deepEqual(over.values["packages.pypi"], { value: true, overridden: true });
+    assert.deepEqual(over.values["manuscript.autoBuild"], { value: true, overridden: true });
     const reset = await call("settings.set", {
       scope: "project",
-      key: "packages.pypi",
+      key: "manuscript.autoBuild",
       reset: true,
     });
-    assert.deepEqual(reset.values["packages.pypi"], { value: false, overridden: false });
+    assert.deepEqual(reset.values["manuscript.autoBuild"], { value: false, overridden: false });
     const before = await call("settings.get", { scope: "project" });
     for (const params of [
       { key: "notifications.needs_you.inApp", value: false },
@@ -762,8 +762,6 @@ test("providers: a plugin provider already signed in is connected once at startu
 const KERNEL_RANGES = [
   ["notebook.idleSeconds", 1800, 60, 21600, "1 min", "6 h"],
   ["notebook.cellSeconds", 600, 10, 86400, "10 s", "24 h"],
-  ["notebook.jobDeadlineSeconds", 14400, 60, 259200, "1 min", "72 h"],
-  ["notebook.jobGraceSeconds", 60, 1, 3600, "1 s", "1 h"],
 ] as const;
 
 test("notebook kernel settings: defaults from ADR-0053, both range ends accepted, outside refused with the range", () =>
@@ -936,4 +934,48 @@ test("a project says whether its manuscript builds by itself and after how long,
         ).code,
         "invalid_params",
       );
+  }));
+
+test("settings of earlier versions that nothing reads: a file that has them opens, and they go at the next change", () =>
+  fixture(async ({ root, call, raw }) => {
+    const old = {
+      "packages.pypi": false,
+      "tools.texEngine": "texlive",
+      "notebook.jobDeadlineSeconds": 7200,
+      "notifications.onlyMine": true,
+      "notifications.background_started.toast": true,
+    };
+    const user = join(root, "user", "settings.json");
+    const project = layoutPath(join(root, "project"), "settings");
+    for (const [path, values] of [
+      [user, { ...old, "manuscript.quietSeconds": 7 }],
+      // A mirror that travels with a project is not used: it would choose where this computer's packages come from.
+      [project, { ...old, "packages.mirror": "https://else.example/conda" }],
+    ] as const) {
+      mkdirSync(join(path, ".."), { recursive: true });
+      writeFileSync(path, JSON.stringify({ values }), { mode: 0o600 });
+    }
+    const { values } = await call("settings.get", { scope: "project" });
+    assert.equal(values["manuscript.quietSeconds"]?.value, 7);
+    assert.deepEqual(values["packages.mirror"], { value: "", overridden: false });
+    for (const key of Object.keys(old)) {
+      assert.equal(Object.hasOwn(values, key), false, key);
+      const refused = await raw("settings.set", { scope: "user", key, value: true });
+      assert.equal(refused.ok, false, key);
+    }
+    await call("settings.set", { scope: "user", key: "manuscript.quietSeconds", value: 8 });
+    assert.deepEqual(JSON.parse(readFileSync(user, "utf8")).values, {
+      "manuscript.quietSeconds": 8,
+    });
+  }));
+
+test("the mirror of packages is one for the computer, and holds no password", () =>
+  fixture(async ({ call, raw }) => {
+    const key = "packages.mirror";
+    const value = "https://packages.example.org/conda";
+    assert.equal((await raw("settings.set", { scope: "project", key, value })).ok, false);
+    for (const bad of ["packages", "https://me:secret@packages.example.org", "ftp://a.example"])
+      assert.equal((await raw("settings.set", { scope: "user", key, value: bad })).ok, false, bad);
+    const saved = await call("settings.set", { scope: "user", key, value });
+    assert.equal(saved.values[key]?.value, value);
   }));

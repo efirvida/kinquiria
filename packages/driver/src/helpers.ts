@@ -16,7 +16,7 @@ import {
   SettingsManager,
   type ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
-import { headlessUiCompat } from "./compat.js";
+import { headlessUiCompat, usageCompat } from "./compat.js";
 import type {
   DialogAnswer,
   DialogRequest,
@@ -144,14 +144,7 @@ async function openHelper(
         isError: event.isError,
       });
     else if (event.type === "message_end" && event.message.role === "assistant") {
-      const { usage } = event.message;
-      // A server of the person's has no prices: zero there means that the cost is not known.
-      request.on({
-        type: "usage",
-        tokens: usage.totalTokens,
-        cached: usage.cacheRead,
-        ...(usage.cost.total ? { cost: usage.cost.total } : {}),
-      });
+      request.on(usageCompat(event.message.usage));
     }
   });
   let disposed = false;

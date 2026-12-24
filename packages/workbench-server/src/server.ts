@@ -760,23 +760,26 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     bind: (labels, held) => noteTags.bind(labels, held),
   });
 
-  const agentOptions =
+  const agentOptions = application.usage.counted(
     options.agent ??
-    configuredAgent({
-      providers,
-      routing,
-      credentials,
-      subscriptionsPath: application.subscriptionsPath,
-      plugins: plugins.paths,
-      projectDir: options.projectDir,
-      // The agent's own Pi environment is configuration.
-      dataDir: configDir,
-      notebookPort: (conversation) => createNotebookPort(notebook, conversation),
-      manuscriptPort: manuscript.portFor,
-      suggestionPort: suggestions.portFor,
-      scriptPort: createScriptPort(scripts, documents, sessions.info),
-      notebookPermissions,
-    });
+      configuredAgent({
+        providers,
+        routing,
+        credentials,
+        subscriptionsPath: application.subscriptionsPath,
+        plugins: plugins.paths,
+        projectDir: options.projectDir,
+        // The agent's own Pi environment is configuration.
+        dataDir: configDir,
+        notebookPort: (conversation) => createNotebookPort(notebook, conversation),
+        manuscriptPort: manuscript.portFor,
+        suggestionPort: suggestions.portFor,
+        scriptPort: createScriptPort(scripts, documents, sessions.info),
+        notebookPermissions,
+      }),
+  );
+  // The calls that judge the works of a search are made by the harness itself, in this process.
+  (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.spent")] = application.usage.spent;
   const agent = createAgentService({
     sessionRun: discover.sessionRun,
     sources:
@@ -807,6 +810,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     emit,
     agent: agentOptions,
+    spent: application.usage.spent,
     routing,
     revision: () => projectRevision,
     freeze: {

@@ -85,6 +85,8 @@ export type DriverEvent =
       tokens?: number;
       cost?: number;
     }
+  /** One answer of the session's own model. Without `cost`, its price is not known. */
+  | { type: "usage"; tokens: number; cached: number; cost?: number }
   | { type: "handoff"; id: string; target: string }
   | { type: "dialog"; request: DialogRequest }
   | { type: "error"; message: string };

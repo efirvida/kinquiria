@@ -63,6 +63,7 @@ import {
   recordChecks,
   refereeTask,
   secondReportTask,
+  type TaskUsage,
   type Thinking,
 } from "@kinquiria/harness";
 import { ClaimBook, lineDiff } from "@kinquiria/ledger";
@@ -95,6 +96,8 @@ export interface ReviewServiceOptions {
   readonly emit: (event: WorkbenchEvent) => void;
   readonly agent: AgentOptions;
   readonly routing: Pick<ReturnType<typeof createRoutingService>, "get">;
+  /** Told what each reading and each judging used, for the sums of Settings. */
+  readonly spent?: (work: WorkKind, usage: TaskUsage) => void;
   /** Grows with every change of the project. */
   revision(): number;
   readonly freeze: FreezeOptions;
@@ -182,6 +185,9 @@ export function createReviewsService(options: ReviewServiceOptions) {
         `The model ${away.id} cannot be used: connect ${away.provider} in Settings, or choose another model.`,
       );
   };
+  const spent = (kind: WorkKind, { usage }: RunResult): void => {
+    if (usage !== undefined) options.spent?.(kind, usage);
+  };
   const delegation = (id: string, models: OpenModels) =>
     new DelegationService(new NestedRuntime(models.ask), {
       ceiling: childThinking(rows().ceiling.value) ?? "medium",
@@ -216,6 +222,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
       const service = delegation(id, models);
       const { runId } = await launch(service, task, "reviewer", model, thinkingOf("conversation"));
       const result = await service.wait(runId);
+      spent("reviewing", result);
       if (result.usage !== undefined) update(id, (one) => addAssistance(one, usageOf(result)));
       if (result.status !== "completed")
         throw new MethodError("rejected", reasonOf(result, "The model"));
@@ -405,6 +412,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
             result = { status: "failed", runId: one.id, reason: (error as Error).message };
           }
           job.since.delete(one.id);
+          spent(step.kind, result);
           if (job.stopped) return;
           const from = { from: one.id, at: stamp(), ...usageOf(result) };
           const given = (
