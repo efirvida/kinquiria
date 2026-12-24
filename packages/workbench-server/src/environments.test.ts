@@ -16,6 +16,7 @@ import { layoutPath } from "@kinquiria/core";
 import { createEnvironments, type Exec } from "./environments.js";
 import { MethodError } from "./errors.js";
 import { createFixtureProject } from "./fixture.js";
+import { FAKE_LAB } from "./jupyterlab-fake.js";
 import { validateEvent, validateResult } from "./protocol.js";
 import { createWorkbenchServer } from "./server.js";
 import { NOW } from "./test-support.js";
@@ -632,6 +633,115 @@ describe("a notebook's kernel", () => {
       assert.equal((await kernel()).running, false);
       assert.equal((await kernel()).environment, "other");
       for (const event of events) assert.deepEqual(validateEvent(event as never), [], event.event);
+    } finally {
+      await server.close();
+    }
+  });
+});
+
+describe("the kernels of other languages, and JupyterLab", () => {
+  it("a notebook runs in its language's kernel, says when there is none, and opens in JupyterLab when it is there", async () => {
+    const root = mkdtempSync(join(dir, "languages-"));
+    writeFileSync(join(root, "pixi"), "");
+    const fixture = await createFixtureProject(join(root, "fx"), { now: () => NOW });
+    const fake = fakePixi();
+    const server = createWorkbenchServer({
+      projectDir: fixture.projectDir,
+      registry: fixture.registry,
+      now: () => NOW,
+      watch: false,
+      pythonKernel: {},
+      environments: { exec: fake.exec, env: { KINQUIRIA_PIXI: join(root, "pixi") }, home: root },
+    });
+    const ask = (method: string, params: unknown) => server.handle({ id: "e", method, params });
+    const call = async (method: string, params: unknown) => {
+      const answer = await ask(method, params);
+      assert.equal(answer.ok, true, JSON.stringify(answer));
+      const { result } = answer as { result: Record<string, unknown> };
+      assert.deepEqual(validateResult(method as never, result as never), [], method);
+      return result;
+    };
+    const path = "analysis/model.ipynb";
+    writeFileSync(
+      join(fixture.projectDir, path),
+      JSON.stringify({
+        nbformat: 4,
+        nbformat_minor: 5,
+        metadata: { kernelspec: { name: "ir", language: "R", display_name: "R" } },
+        cells: [
+          {
+            id: "a",
+            cell_type: "code",
+            source: "1",
+            metadata: {},
+            outputs: [],
+            execution_count: null,
+          },
+        ],
+      }),
+    );
+    const kernel = async () =>
+      ((await call("notebook.read", { path })) as { kernel: Record<string, unknown> }).kernel;
+    try {
+      assert.equal((await kernel()).needsEnvironment, true);
+      await call("environments.create", { name: "stats-r", packages: ["r-base"], language: "r" });
+      assert.deepEqual(fake.calls.find((args) => args[0] === "add")?.slice(3), [
+        "r-irkernel",
+        "jupyter_client",
+        "r-base",
+      ]);
+      // The kernel's package is not there: the notebook says which language is missing, and nothing runs.
+      const without = await kernel();
+      assert.equal(without.available, false);
+      assert.equal(without.missingLanguage, "r");
+      assert.equal(without.environment, "stats-r");
+      const refused = await call("notebook.run", { path, cellId: "a" });
+      assert.equal(refused.reason, "the environment stats-r has no kernel for r");
+      const lab = await ask("notebook.openLab", { path });
+      assert.match(JSON.stringify(lab), /JupyterLab is not in the environment stats-r/);
+
+      const { environments } = (await call("environments.status", {})) as {
+        environments: { python: string }[];
+      };
+      const prefix = dirname(dirname(String(environments[0]?.python)));
+      const spec = join(prefix, "share", "jupyter", "kernels", "ir");
+      mkdirSync(spec, { recursive: true });
+      writeFileSync(
+        join(spec, "kernel.json"),
+        JSON.stringify({ language: "R", display_name: "R" }),
+      );
+      writeFileSync(join(prefix, "conda-meta", "r-base-4.4.2-h1_0.json"), "{}");
+      writeFileSync(join(prefix, "bin", "jupyter-lab"), "");
+      const found = await kernel();
+      assert.equal(found.available, true);
+      assert.equal(found.language, "r");
+      assert.equal(found.version, "4.4.2");
+      assert.equal(found.python, undefined);
+      assert.equal(found.jupyterLab, true);
+      // An environment with kernels and none of Python's says so to a notebook in Python; a new one is written in R.
+      const python = (await call("notebook.read", { path: fixture.notebook })) as {
+        kernel: Record<string, unknown>;
+      };
+      assert.equal(python.kernel.missingLanguage, "python");
+      const made = await call("notebook.create", {});
+      const { notebook } = (await call("notebook.read", { path: made.path })) as {
+        notebook: { metadata: { kernelspec: unknown } };
+      };
+      assert.deepEqual(notebook.metadata.kernelspec, {
+        display_name: "R",
+        language: "R",
+        name: "ir",
+      });
+      const interpreter = String(environments[0]?.python);
+      writeFileSync(interpreter, `#!${process.execPath}\n${FAKE_LAB}`);
+      chmodSync(interpreter, 0o755);
+      const { url } = await call("notebook.openLab", { path });
+      assert.match(
+        await (await fetch(String(url))).text(),
+        /^JupyterLab \/lab\/tree\/analysis\/model\.ipynb of /,
+      );
+      const outside = await ask("notebook.openLab", { path: "../other.ipynb" });
+      assert.equal(outside.ok, false);
     } finally {
       await server.close();
     }

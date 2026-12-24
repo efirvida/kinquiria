@@ -628,7 +628,20 @@ const artifactView = object(
   { cellId: nonEmpty(), executionCount: int(), environment: nonEmpty(), lockDigest: nonEmpty() },
 );
 const environmentSummary = object(
-  { name: nonEmpty(), ready: bool(), isDefault: bool(), requested: array(str()) },
+  {
+    name: nonEmpty(),
+    ready: bool(),
+    isDefault: bool(),
+    requested: array(str()),
+    // The kernels it brings, Python's first: a notebook runs in the one of its language.
+    kernels: array(
+      object(
+        { name: nonEmpty(), language: nonEmpty(), label: nonEmpty() },
+        { version: nonEmpty() },
+      ),
+    ),
+    jupyterLab: bool(),
+  },
   {
     python: nonEmpty(),
     pythonVersion: nonEmpty(),
@@ -868,6 +881,12 @@ const kernelInfo = object(
     lockfile: nonEmpty(),
     sandboxed: bool(),
     needsEnvironment: bool(),
+    // The version of the language, when it is not Python (`python` says that one).
+    version: nonEmpty(),
+    // The environment has kernels, and none for this language: the one the notebook is written in.
+    missingLanguage: nonEmpty(),
+    // JupyterLab is installed in the environment (`notebook.openLab`).
+    jupyterLab: bool(),
     // Its process: whether there is one, since when, and that the last one stopped by itself after this long
     // without use; `ended` says that one ran and there is none now (ADR-0053 decision 1). Absent when the kernel cannot say.
     running: bool(),
@@ -3352,7 +3371,10 @@ export const METHODS = {
   "environments.pixi.remove": { params: empty, result: environmentsResult },
   // Creates an environment from the packages asked for, plus the kernel's; answers when it is done.
   "environments.create": {
-    params: object({ name: nonEmpty(), packages: array(nonEmpty()) }, { makeDefault: bool() }),
+    params: object(
+      { name: nonEmpty(), packages: array(nonEmpty()) },
+      { makeDefault: bool(), language: oneOf(["python", "r"]) },
+    ),
     result: environmentsResult,
   },
   "environments.setDefault": { params: object({ name: nonEmpty() }), result: environmentsResult },
@@ -3488,6 +3510,12 @@ export const METHODS = {
     result: object({ restarted: bool() }),
   },
   // Cancels the notebook's runs and stops its kernel, so its memory is free; false when it had none.
+  // The notebook's file in the JupyterLab of the environment: starts it on this computer when it is not running yet, and
+  // answers the address to open in the browser.
+  "notebook.openLab": {
+    params: object({ path: nonEmpty() }),
+    result: object({ url: nonEmpty() }),
+  },
   "notebook.shutdown": {
     params: object({ path: nonEmpty() }),
     result: object({ stopped: bool() }),

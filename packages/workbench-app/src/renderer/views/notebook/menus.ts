@@ -27,6 +27,7 @@ export interface NotebookActions {
   clearOutput(): void;
   scrollLong(): void;
   showInFiles(): void;
+  openLab(): void;
   keys(): void;
   details(): void;
   /** On an output of the selected cell, by its place; without one, the output a person would mean (`Target.output`). */
@@ -176,12 +177,19 @@ export const addMenu = (a: NotebookActions): MenuRow[] => [
   { label: t`Plain text, never run`, keys: "B  R", run: a.addPlain },
 ];
 
-export const moreMenu = (a: NotebookActions, target: Target, shown: Shown): MenuRow[] => [
+export const moreMenu = (
+  a: NotebookActions,
+  target: Target,
+  shown: Shown,
+  /** Why the notebook cannot be opened in JupyterLab now, in words. */
+  noLab: string | undefined,
+): MenuRow[] => [
   { label: t`Edit cells`, icon: "pencil", sub: editItems(a) },
   { label: t`Show and hide`, icon: "eye-off", sub: viewItems(a, target, shown) },
   { label: t`Clear all outputs`, icon: "trash", run: a.clearAll },
   "-",
   { label: t`Show in Files`, icon: "folder", run: a.showInFiles },
+  { label: t`Open in JupyterLab`, icon: "external", run: a.openLab, reason: noLab },
   "-",
   {
     label: t`All commands and keys…`,

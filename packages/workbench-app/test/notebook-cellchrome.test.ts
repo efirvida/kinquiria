@@ -72,6 +72,10 @@ describe("the package a cell did not find", () => {
   it("is the first part of the module's name, and only for that error", () => {
     assert.equal(missingModule("ModuleNotFoundError", "No module named 'meshio'"), "meshio");
     assert.equal(missingModule("ModuleNotFoundError", "No module named 'a.b'"), "a");
+    assert.equal(
+      missingModule("ERROR", "Error in library(lmerTest): there is no package called ‘lmerTest’"),
+      "r-lmertest",
+    );
     assert.equal(missingModule("NameError", "name 'meshio' is not defined"), undefined);
   });
 });

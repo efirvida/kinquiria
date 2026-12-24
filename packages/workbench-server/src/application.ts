@@ -302,6 +302,7 @@ export function createApplicationServices(
           name: params.name,
           packages: params.packages,
           makeDefault: params.makeDefault ?? true,
+          ...(params.language === undefined ? {} : { language: params.language }),
         });
         return await environmentsStatus();
       }),

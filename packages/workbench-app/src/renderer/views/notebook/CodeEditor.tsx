@@ -1,5 +1,5 @@
 import { lazy, type RefObject, Suspense, useCallback, useEffect, useRef } from "react";
-import { LANGUAGES } from "../../languages";
+import { LANGUAGES, type LanguageDef } from "../../languages";
 import type { TextEditorHandle } from "../../ui/TextEditor";
 import { FnHelp } from "./FnHelp";
 import { type Completions, editorCompletions, type HelpAnswer, type RunHow } from "./python";
@@ -18,16 +18,19 @@ export interface FocusHandle {
   offset?(): number | undefined;
 }
 
-const PYTHON = LANGUAGES.find((language) => language.id === "python") ?? (LANGUAGES[0] as never);
+/** The editor's language of a kernel's: its colours and its keys. One it does not know is plain text. */
+const languageFor = (kernel: string): LanguageDef =>
+  LANGUAGES.find((language) => language.id === kernel) ?? (LANGUAGES[0] as LanguageDef);
 let made = 0;
 
 /**
- * One Python cell in the shared text editor (ADR-0060 Q1). It exists only while the cell is edited, so a notebook
+ * One code cell in the shared text editor (ADR-0060 Q1). It exists only while the cell is edited, so a notebook
  * holds one Monaco, not one per cell; the others show their source as text. The editor starts from `text` and owns it
  * from then on; a reload of the notebook mounts new editors, so the text never has to be pushed back in.
  */
 export function CodeEditor({
   text,
+  language,
   label,
   onChange,
   onRun,
@@ -37,6 +40,8 @@ export function CodeEditor({
   handle,
 }: {
   text: string;
+  /** The language of the notebook's kernel, in lower case. */
+  language: string;
   label: string;
   onChange(text: string): void;
   /** Ctrl/⌘+Enter, Shift+Enter or Alt+Enter ran the cell from the editor. */
@@ -48,7 +53,8 @@ export function CodeEditor({
   help?(source: string, cursor: number): Promise<HelpAnswer | undefined>;
   handle: RefObject<FocusHandle | null>;
 }) {
-  const path = useRef(`notebook-cell-${++made}.py`);
+  const syntax = languageFor(language);
+  const path = useRef(`notebook-cell-${++made}${syntax.extensions[0]}`);
   const inner = useRef<TextEditorHandle | null>(null);
   const lines = useRef(text.split("\n").length);
   lines.current = text.split("\n").length;
@@ -134,12 +140,12 @@ export function CodeEditor({
           <TextEditor
             path={path.current}
             value={text}
-            language={PYTHON}
+            language={syntax}
             readOnly={false}
             label={label}
             cell
             numbers
-            tabSize={4}
+            tabSize={syntax.id === "r" ? 2 : 4}
             handle={inner}
             onReady={arrive}
             onChange={onChange}

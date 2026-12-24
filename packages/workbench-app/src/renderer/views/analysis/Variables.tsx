@@ -5,6 +5,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { size } from "../environments/format";
+import { languageName } from "../notebook/language";
 import { numericColumns } from "../notebook/table";
 import type { Whereabouts } from "../notebook/words";
 import { type KernelSource, useKernelChanges, useVariable, useVariables } from "./kernelSource";
@@ -115,15 +116,19 @@ export function Results({ label, children }: { label: string; children: ReactNod
 export function Variables({
   source,
   state,
+  language = "python",
   className,
 }: {
   source: KernelSource | undefined;
   /** What the kernel does now. */
   state: Whereabouts;
+  /** What the kernel runs, in lower case; Python when it is not said. */
+  language?: string | undefined;
   className?: string | undefined;
 }) {
   const { t } = useLingui();
-  const list = useVariables(source);
+  // Nothing but Python can say what it holds: the others are not asked.
+  const list = useVariables(language === "python" ? source : undefined);
   const [finding, setFinding] = useState(false);
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState<string>();
@@ -152,18 +157,21 @@ export function Variables({
   const rows = all.filter(
     (row) => row.name.toLowerCase().includes(wanted) || row.type.toLowerCase().includes(wanted),
   );
+  const name = languageName(language);
   const none =
     state === "none"
       ? t`There is no kernel, so there are no variables.`
       : state === "stopped"
         ? t`The kernel is stopped, so it holds no variables.`
-        : all.length === 0
-          ? source !== undefined && "console" in source
-            ? t`No variables yet. Run the file to make some.`
-            : t`No variables yet. Run a cell to make some.`
-          : rows.length === 0
-            ? t`No variable matches “${query.trim()}”.`
-            : undefined;
+        : language !== "python"
+          ? t`The variables of ${name} cannot be listed here: only Python’s can. Write a name in a cell and run it to see what it holds.`
+          : all.length === 0
+            ? source !== undefined && "console" in source
+              ? t`No variables yet. Run the file to make some.`
+              : t`No variables yet. Run a cell to make some.`
+            : rows.length === 0
+              ? t`No variable matches “${query.trim()}”.`
+              : undefined;
   const picked = all.some((row) => row.name === chosen) ? chosen : undefined;
   const onRowKey = (event: KeyboardEvent<HTMLTableRowElement>, name: string) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -188,7 +196,8 @@ export function Variables({
           className="btn btn-ghost btn-icon btn-sm"
           type="button"
           aria-label={t`Search variables`}
-          title={t`Search variables`}
+          title={language === "python" ? t`Search variables` : t`There is no list to search`}
+          disabled={language !== "python"}
           aria-expanded={finding}
           aria-controls="an-find"
           onClick={() => {

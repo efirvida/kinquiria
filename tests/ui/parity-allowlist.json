@@ -2738,24 +2738,10 @@
   },
   {
     "screen": "notebook first-use",
-    "item": "button \"Python\" in main \"Create an environment\" {\"pressed\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "notebook first-use",
-    "item": "button \"R\" in main \"Create an environment\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "notebook first-use",
     "item": "button \"Julia\" in main \"Create an environment\" {\"pressed\":\"false\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "notebook first-use",
@@ -2791,13 +2777,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
     "reason": "Not built: only the last run of a cell is kept, so there is no list of runs and nothing to compare with."
-  },
-  {
-    "screen": "notebook menu-more",
-    "item": "menuitem \"Open in JupyterLab\" in menu \"More\" {} icons=[\"i-external\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "Not built: no method opens JupyterLab with the environment of the notebook."
   },
   {
     "screen": "notebook menu-run",
@@ -2874,91 +2853,91 @@
     "item": "region \"Code cell #, run #, coloured text\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, coloured text\" {} icons=[\"i-play\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, coloured text\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "region \"Code cell #, run #, long output\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, long output\" {} icons=[\"i-play\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in # s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, long output\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "region \"Code cell #, run #, formatted text and a figure, selected\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-play\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Cell actions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {\"expanded\":false} icons=[\"i-more\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Keep\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-pin\"]",
     "kind": "missing",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
   },
   {
     "screen": "notebook output",
     "item": "button \"Make a note\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-pencil\"]",
     "kind": "missing",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
   },
   {
     "screen": "notebook output",
     "item": "button \"Keep this one too\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The figure that changed since it was kept is tried in notebook-workbench.spec.ts; the sample of this page has none."
+    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
   },
   {
     "screen": "notebook output",
@@ -3028,56 +3007,56 @@
     "item": "region \"Code cell #, run #\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {} icons=[\"i-play\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in # s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "region \"Code cell #, run #, selected\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[\"i-play\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Cell actions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {\"expanded\":false} icons=[\"i-more\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
@@ -3305,24 +3284,10 @@
   },
   {
     "screen": "environments failed",
-    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments failed",
-    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments failed",
     "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "environments failed",
@@ -3368,24 +3333,10 @@
   },
   {
     "screen": "environments new",
-    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments new",
-    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments new",
     "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "environments new",
@@ -3417,24 +3368,10 @@
   },
   {
     "screen": "environments offline",
-    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments offline",
-    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments offline",
     "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "environments offline",
@@ -3466,24 +3403,10 @@
   },
   {
     "screen": "environments no-pixi",
-    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments no-pixi",
-    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments no-pixi",
     "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "environments no-pixi",

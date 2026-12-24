@@ -42,12 +42,14 @@ import { createFullTextService } from "./fulltext.js";
 import { createGrammarStore } from "./grammar-store.js";
 import { createGroundedSources, type GroundedSources } from "./grounded-sources.js";
 import { createImportTasks } from "./import-tasks.js";
+import { createJupyterLab } from "./jupyterlab.js";
 import {
   createPythonKernelHost,
   type PythonKernelRequest,
   pythonKernelAvailability,
 } from "./kernel.js";
 import { createKernelSessions } from "./kernel-sessions.js";
+import { chooseKernel, type WantedKernel } from "./kernelspecs.js";
 import { createKeywordInferenceService } from "./keyword-inference.js";
 import { createKeywordProvenanceService } from "./keyword-provenance.js";
 import { createKeywordSelectionService } from "./keyword-selection.js";
@@ -539,7 +541,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         readonly kernels?: KernelHost;
         readonly reason?: string;
         readonly version?: string;
-        readonly gate?: () => KernelGate;
+        readonly gate?: (wanted: WantedKernel) => KernelGate;
       }
     | undefined =
     options.pythonKernel === undefined || options.kernel !== undefined
@@ -567,21 +569,46 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
             kernels: createPythonKernelHost({
               ...options.pythonKernel,
               python: () => environments.defaultEnvironment()?.python,
+              // Python's is the interpreter's own; another language's is started by its name.
+              kernelName: (path) => {
+                const kernels = environments.defaultEnvironment()?.kernels ?? [];
+                const chosen = chooseKernel(kernels, sessions.wantedBy(path));
+                return chosen?.language === "python" ? undefined : chosen?.name;
+              },
               cwd: options.projectDir,
               limits: () => notebookLimits(),
               onProcess: kernelChanged,
             }),
-            gate: (): KernelGate => {
+            gate: (wanted): KernelGate => {
               const chosen = environments.defaultEnvironment();
               if (chosen === undefined)
                 return {
                   reason: "no environment: create one to run this notebook",
                   needsEnvironment: true,
                 };
+              const kernel = chooseKernel(chosen.kernels, wanted);
+              const { language } = wanted;
+              // An environment whose packages declare no kernel is asked for Python's: the worker says what it lacks.
+              const missing =
+                kernel === undefined && (chosen.kernels.length > 0 || language !== "python");
               return {
+                ...(missing
+                  ? {
+                      reason: `the environment ${chosen.name} has no kernel for ${language}`,
+                      missingLanguage: language,
+                    }
+                  : {}),
                 description: {
                   environment: chosen.name,
-                  ...(chosen.pythonVersion === undefined ? {} : { python: chosen.pythonVersion }),
+                  language,
+                  jupyterLab: chosen.jupyterLab,
+                  ...(language !== "python"
+                    ? kernel?.version === undefined
+                      ? {}
+                      : { version: kernel.version }
+                    : chosen.pythonVersion === undefined
+                      ? {}
+                      : { python: chosen.pythonVersion }),
                   ...(chosen.lockDigest === undefined ? {} : { lockfile: chosen.lockDigest }),
                   // ADR-0042 amendment: the environment is the boundary and no OS sandbox is applied.
                   sandboxed: false,
@@ -609,6 +636,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(hosted?.kernels === undefined ? {} : { idleSeconds: () => notebookLimits().idleSeconds }),
   });
 
+  const lab = createJupyterLab({ projectDir: options.projectDir });
   const notebook = createNotebookService({
     takenNotes: () => notes.takenNames(),
     documents,
@@ -616,6 +644,18 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     ...(options.now === undefined ? {} : { now: options.now }),
     sessions,
+    openLab: (path) => {
+      const place = environments.defaultEnvironment();
+      if (place?.python === undefined)
+        throw new MethodError("rejected", "no environment: create one to open JupyterLab");
+      if (!place.jupyterLab)
+        throw new MethodError(
+          "rejected",
+          `JupyterLab is not in the environment ${place.name}: add the package jupyterlab to it`,
+        );
+      return lab.open({ name: place.name, python: place.python }, path);
+    },
+    newKernel: () => environments.defaultEnvironment()?.kernels[0],
     changed: (path, revision) => emit({ event: "notebook.changed", data: { path, revision } }),
     output: (runId, cellId, output) =>
       emit({ event: "notebook.output", data: { runId, cellId, output } }),
@@ -1375,6 +1415,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.input": (params) => notebook.input(params),
     "notebook.restart": (params) => notebook.restart(params),
     "notebook.shutdown": (params) => notebook.shutdown(params),
+    "notebook.openLab": (params) => notebook.openLab(params),
     "notebook.help": (params) => notebook.help(params),
     "notebook.complete": (params) => notebook.complete(params),
     "notebook.variables": (params) => notebook.variables(params),
@@ -1505,6 +1546,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       closed = true;
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();
+      await lab.close();
       ledger.close();
       await files.close();
       await reader.close();

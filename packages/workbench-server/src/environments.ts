@@ -17,6 +17,7 @@ import { delimiter, dirname, join } from "node:path";
 import { condaPlatform, pythonPath } from "@kinquiria/compute";
 import { layoutPath } from "@kinquiria/core";
 import { InvalidParams, MethodError } from "./errors.js";
+import { type EnvironmentKernel, languageVersion, readKernels } from "./kernelspecs.js";
 import { safeEndpoint } from "./settings.js";
 
 /** The result of one command: its output lines are for the person, its exit for the service. */
@@ -122,6 +123,10 @@ export interface EnvironmentSummary {
   readonly isDefault: boolean;
   readonly python?: string;
   readonly pythonVersion?: string;
+  /** The kernels it brings, by language; none when no package of it is one. */
+  readonly kernels: readonly EnvironmentKernel[];
+  /** JupyterLab is installed in it. */
+  readonly jupyterLab: boolean;
   /** The first 8 characters of the sha256 of `pixi.lock`. */
   readonly lockDigest?: string;
   readonly createdAt?: string;
@@ -182,8 +187,16 @@ export interface EnvironmentsOptions {
 const NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 /** `numpy`, `numpy=2.1` or `numpy>=2,<3`: a name, then an optional version constraint. */
 const PACKAGE = /^[A-Za-z0-9][A-Za-z0-9._-]*([<>=!~][A-Za-z0-9.*<>=!~, _-]*)?$/;
-/** The interpreter the cells need. Always installed, whatever else the person picked. */
-export const REQUIRED_PACKAGES = ["ipykernel"] as const;
+/** The languages an environment can be made for. Julia's kernel is not on conda-forge, the only place packages come from. */
+export type EnvironmentLanguage = "python" | "r";
+/**
+ * What the cells of a language need, always installed whatever else the person picked: its kernel, and for R the client the
+ * application speaks to kernels with, which ipykernel brings by itself.
+ */
+export const REQUIRED_PACKAGES: Readonly<Record<EnvironmentLanguage, readonly string[]>> = {
+  python: ["ipykernel"],
+  r: ["r-irkernel", "jupyter_client"],
+};
 
 /** What a person may type to search conda-forge: a name or part of one, with `*` as a wildcard. */
 const QUERY = /^[A-Za-z0-9*][A-Za-z0-9._*-]{0,59}$/;
@@ -334,7 +347,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
     } catch {
       lockDigest = undefined;
     }
-    const pythonVersion = pythonVersionOf(name);
+    const pythonVersion = languageVersion(prefixOf(name), "python");
     const sizeBytes =
       withSize && ready ? sizeOf(name, `${lockDigest ?? ""} ${changedAt ?? ""}`) : undefined;
     return {
@@ -343,24 +356,20 @@ export function createEnvironments(options: EnvironmentsOptions) {
       isDefault: defaultName() === name,
       ...(ready ? { python } : {}),
       ...(pythonVersion === undefined ? {} : { pythonVersion }),
+      kernels: ready ? readKernels(prefixOf(name)) : [],
+      jupyterLab:
+        ready &&
+        existsSync(
+          platform === "win32"
+            ? join(prefixOf(name), "Scripts", "jupyter-lab.exe")
+            : join(prefixOf(name), "bin", "jupyter-lab"),
+        ),
       ...(lockDigest === undefined ? {} : { lockDigest }),
       ...(meta.createdAt === undefined ? {} : { createdAt: meta.createdAt }),
       ...(changedAt === undefined ? {} : { changedAt }),
       ...(sizeBytes === undefined ? {} : { sizeBytes }),
       requested: meta.requested ?? [],
     };
-  }
-
-  /** The interpreter's version, read from the environment's own metadata and not by starting it. */
-  function pythonVersionOf(name: string): string | undefined {
-    try {
-      const meta = join(prefixOf(name), "conda-meta");
-      const file = readdirSync(meta).find((entry) => /^python-\d.*\.json$/.test(entry));
-      const match = file?.match(/^python-(\d+(?:\.\d+)*)-/);
-      return match?.[1];
-    } catch {
-      return undefined;
-    }
   }
 
   function list(withSize = true): EnvironmentSummary[] {
@@ -421,6 +430,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
     readonly name: string;
     readonly packages: readonly string[];
     readonly makeDefault: boolean;
+    /** What it is for; Python when it is not said. */
+    readonly language?: EnvironmentLanguage;
   }): Promise<void> {
     const { name } = input;
     if (!NAME.test(name))
@@ -438,7 +449,9 @@ export function createEnvironments(options: EnvironmentsOptions) {
     if (!pixi.found || pixi.path === undefined)
       throw new MethodError("rejected", pixi.reason ?? "pixi was not found");
     const packages = [
-      ...REQUIRED_PACKAGES.filter((req) => !asked.some((a) => a.split(/[<>=!~]/)[0] === req)),
+      ...REQUIRED_PACKAGES[input.language ?? "python"].filter(
+        (req) => !asked.some((a) => a.split(/[<>=!~]/)[0] === req),
+      ),
       ...asked,
     ];
     const lines: string[] = [];

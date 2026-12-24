@@ -12,6 +12,9 @@ export interface StoredRun {
   readonly files?: RunFiles;
   readonly environment?: string;
   readonly python?: string;
+  /** Another language that ran it, and its version, in place of Python's. */
+  readonly language?: string;
+  readonly version?: string;
   readonly lockfile?: string;
   /** The agent ran it; without it, a person did. */
   readonly by?: "agent";
@@ -24,5 +27,8 @@ export const runRecordOf = (report: RunReport, kernel: KernelInfo): StoredRun =>
   ...(report.files === undefined ? {} : { files: report.files }),
   ...(kernel.environment === undefined ? {} : { environment: kernel.environment }),
   ...(kernel.python === undefined ? {} : { python: kernel.python }),
+  ...(kernel.version === undefined || kernel.language === undefined
+    ? {}
+    : { language: kernel.language, version: kernel.version }),
   ...(kernel.lockfile === undefined ? {} : { lockfile: kernel.lockfile }),
 });

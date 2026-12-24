@@ -31,4 +31,24 @@ interface Desktop {
 /** Whether the interface runs in the desktop application; a browser has no file dialogs. */
 export const isDesktop = (): boolean => window.workbench !== undefined;
 
+/**
+ * A place for a page of the person's browser whose address is not known yet. A browser opens a new tab only at the press
+ * itself, so there it is opened empty and filled later; the desktop application opens the address when it comes.
+ */
+export function browserPage(bridge: WorkbenchBridge): { go(url: string): void; drop(): void } {
+  if (isDesktop())
+    return {
+      go: (url) => void desktop(bridge).request("shell.openExternal", { url }),
+      drop: () => undefined,
+    };
+  const tab = window.open("about:blank", "_blank");
+  if (tab !== null) tab.opener = null;
+  return {
+    go: (url) => {
+      if (tab !== null) tab.location.replace(url);
+    },
+    drop: () => tab?.close(),
+  };
+}
+
 export const desktop = (bridge: WorkbenchBridge): Desktop => bridge as unknown as Desktop;

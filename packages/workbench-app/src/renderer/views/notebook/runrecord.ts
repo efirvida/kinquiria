@@ -29,6 +29,9 @@ export interface RunRecord {
 export interface RunPlace {
   readonly environment?: string | undefined;
   readonly python?: string | undefined;
+  /** Another language, and its version. */
+  readonly language?: string | undefined;
+  readonly version?: string | undefined;
   readonly lockfile?: string | undefined;
 }
 
@@ -41,6 +44,9 @@ export interface StoredRun {
   environment?: string;
   /** The Python that ran it and the first characters of its `pixi.lock`'s hash (ADR-0061). */
   python?: string;
+  /** Another language that ran it, and its version, in place of Python's. */
+  language?: string;
+  version?: string;
   lockfile?: string;
   /** The project files the run read and wrote; absent when its kernel did not say. */
   files?: RunFiles;
@@ -64,6 +70,9 @@ export function withRun(cell: NbCell, record: RunRecord, place: RunPlace | undef
     ...record.usage,
     ...(place?.environment === undefined ? {} : { environment: place.environment }),
     ...(place?.python === undefined ? {} : { python: place.python }),
+    ...(place?.version === undefined || place.language === undefined
+      ? {}
+      : { language: place.language, version: place.version }),
     ...(place?.lockfile === undefined ? {} : { lockfile: place.lockfile }),
     ...(record.at === undefined ? {} : { at: record.at }),
     ...(record.source === undefined ? {} : { source: record.source }),
@@ -111,6 +120,8 @@ export function runOf(cell: NbCell): StoredRun | undefined {
     peakRssKb: run.peakRssKb,
     ...(typeof run.environment === "string" ? { environment: run.environment } : {}),
     ...(typeof run.python === "string" ? { python: run.python } : {}),
+    ...(typeof run.language === "string" ? { language: run.language } : {}),
+    ...(typeof run.version === "string" ? { version: run.version } : {}),
     ...(typeof run.lockfile === "string" ? { lockfile: run.lockfile } : {}),
     ...(typeof run.at === "string" ? { at: run.at } : {}),
     ...(typeof run.source === "string" ? { source: run.source } : {}),

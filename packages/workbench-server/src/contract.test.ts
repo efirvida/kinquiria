@@ -103,6 +103,7 @@ const needsKernel = (name: string) =>
     "environments.manifest",
     "notebook.kernel",
     "notebook.shutdown",
+    "notebook.openLab",
     "notebook.help",
   ].includes(name);
 // What only a refresh that reaches a provider writes: the contract run is offline, so citations.test.ts emits it
@@ -1523,7 +1524,8 @@ test("every notebook method's real response and every notebook event pass the pr
       assert.deepEqual(
         [...seen].sort(),
         Object.keys(METHODS)
-          .filter((name) => name.startsWith("notebook."))
+          // JupyterLab needs an environment that has it: environments.test.ts checks its answer.
+          .filter((name) => name.startsWith("notebook.") && name !== "notebook.openLab")
           .sort(),
         "every notebook method is exercised",
       );

@@ -2,7 +2,8 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useBridge } from "../../bridge/bridge";
+import { messageOf, useBridge } from "../../bridge/bridge";
+import { browserPage } from "../../bridge/native";
 import { go, goFile, HREF, noteHref } from "../../route";
 import { useLooking } from "../../shell/looking";
 import { copyText, type ImageClipboard } from "../../ui/clipboard";
@@ -64,6 +65,7 @@ import { copyImage, isImage, outputData } from "./copyout";
 import { KeysDialog } from "./KeysDialog";
 import { keptState } from "./keeping";
 import { type Command, commandFor, type Pending } from "./keys";
+import { notebookLanguage } from "./language";
 import {
   addMenu,
   cellMenu,
@@ -124,6 +126,9 @@ export function NotebookShell({
   const dirtyRef = useRef(doc.dirty);
   dirtyRef.current = doc.dirty;
   const saved = useCallback(async () => !dirtyRef.current || (await save()), [save]);
+  const [labStarting, setLabStarting] = useState(false);
+  /** What went wrong the last time JupyterLab was asked for, and for which notebook. */
+  const [labFailure, setLabFailure] = useState<{ path: string; words: string }>();
   const artifacts = useArtifacts(doc.path, saved);
   useLooking(doc.path === undefined ? {} : { file: { path: doc.path } });
   // The selection (ADR-0064): the active cell, which has the keyboard, and the range Shift+arrows made. Cells are selected
@@ -136,6 +141,7 @@ export function NotebookShell({
 
   const [dockTab, setDockTab] = useState<DockTab>("results");
   const kernelState = whereabouts(doc.kernel, runs.running);
+  const language = notebookLanguage(doc.notebook);
   const agent = agentCount(doc.rows);
   const firstKey = doc.rows[0]?.key;
   // One cell is always the selected one: the first, until the person chooses.
@@ -717,6 +723,7 @@ export function NotebookShell({
         goFile(doc.path);
         go("files");
       },
+      openLab: () => void openLab(),
       keys: () => setShowKeys(true),
       details: () => key !== undefined && onDetails(key),
       keep: () => at !== undefined && void artifacts.keep(index, at),
@@ -731,6 +738,34 @@ export function NotebookShell({
   };
 
   const { kernel } = doc;
+  const labPlace = kernel?.environment ?? "";
+  const noLab =
+    kernel === undefined || kernel.needsEnvironment === true
+      ? noKernel
+      : labStarting
+        ? t`JupyterLab is starting`
+        : kernel.jupyterLab !== true
+          ? labPlace === ""
+            ? t`JupyterLab is opened from an environment`
+            : t`JupyterLab is not in ${labPlace}. Add the package jupyterlab in Environments`
+          : undefined;
+  /** What is written is saved first: JupyterLab reads the file. */
+  const openLab = async () => {
+    const { path } = doc;
+    if (path === undefined) return;
+    const page = browserPage(bridge);
+    setLabFailure(undefined);
+    setLabStarting(true);
+    try {
+      if (await saved()) page.go((await bridge.request("notebook.openLab", { path })).url);
+      else page.drop();
+    } catch (error) {
+      page.drop();
+      setLabFailure({ path, words: messageOf(error) });
+    } finally {
+      setLabStarting(false);
+    }
+  };
   const where = () =>
     whereMenu({
       note: whereNote(kernel, noKernel),
@@ -761,7 +796,9 @@ export function NotebookShell({
   const busyCell = busyAt + 1;
   const status =
     busyAt < 0
-      ? undefined
+      ? labStarting
+        ? t`JupyterLab is starting`
+        : undefined
       : waitingCells === 0
         ? t`Cell ${busyCell} is running`
         : plural(waitingCells, {
@@ -775,7 +812,11 @@ export function NotebookShell({
     status ?? "",
   );
 
-  const failure = doc.failure ?? control.failure ?? artifacts.problem;
+  const failure =
+    doc.failure ??
+    control.failure ??
+    artifacts.problem ??
+    (labFailure?.path === doc.path ? labFailure?.words : undefined);
   const notice: NoticeKind | undefined =
     failure !== undefined
       ? "failure"
@@ -880,7 +921,7 @@ export function NotebookShell({
                 run: () => runMenu(actionsOn(selected), targetOf(selected), restartBlocked),
                 add: () => addMenu(actionsOn(selected)),
                 where,
-                more: () => moreMenu(actionsOn(selected), targetOf(selected), shown),
+                more: () => moreMenu(actionsOn(selected), targetOf(selected), shown, noLab),
               }}
               onRunAll={() => void runAllNotebook()}
               onInterrupt={interruptKernel}
@@ -933,6 +974,7 @@ export function NotebookShell({
                         active={row.key === selected}
                         numbers={numbers}
                         scroll={scrollLong}
+                        language={language}
                         run={phases[index]}
                         focus={focus?.key === row.key ? focus : undefined}
                         onFocused={onFocused}
@@ -1002,7 +1044,7 @@ export function NotebookShell({
         onAsked={setOffer}
       >
         <Results label={t`Results of the kernel`}>
-          <Variables key={doc.path} source={source} state={kernelState} />
+          <Variables key={doc.path} source={source} state={kernelState} language={language} />
           <PlotList
             plots={plots}
             onPlot={(plot) => {
