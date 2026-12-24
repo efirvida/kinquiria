@@ -56,7 +56,9 @@ export default function proposals(pi) {
     },
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
-      return result(await proposeChange(params));
+      // Only these: `asked` opens a blocked change, and here nobody can verify that a person said it (ADR-0034).
+      const { workspace, proposalsRoot, target, change, alsoRead, rationale } = params;
+      return result(await proposeChange({ workspace, proposalsRoot, target, change, alsoRead, rationale }));
     },
   });
   pi.registerTool({

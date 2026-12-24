@@ -46,7 +46,7 @@ export default function grounding(pi) {
     (p) => searchProviders(p, { credentialsPath: credentialsFile(process.env), env: process.env }), { ...readOnly, openWorldHint: true });
   tool("propose_change", `Propose a change to a research-project file (for example a finding as a new note under ${layoutRelative("notes")}/). It changes nothing; a person decides.`,
     { target: string, change: { type: "object" }, rationale: { type: "string", maxLength: 2000 } }, ["target", "change"],
-    (p) => proposeChange({ workspace, proposalsRoot, ...p }, { author: "agent:code-session" }),
+    ({ target, change, rationale }) => proposeChange({ workspace, proposalsRoot, target, change, rationale }, { author: { id: "agent:code-session", kind: "agent" } }),
     { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false });
   // The research project's memory (ADR-0024), bound to the same workspace, never to the code repo.
   memoryTools(pi, () => workspace);
