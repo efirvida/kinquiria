@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { NoteUse } from "../../bridge/bridge";
 import { goClaim, goFile, mapHref, noteHref } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { kindOf, type TagSuggestions } from "./note-tags";
+import { standingOf, type TagSuggestions } from "./note-tags";
 
 /** The tags of a note: one of the project's keywords or themes is solid, with the tag icon; the person's own is plain. */
 export function TagChips({
@@ -13,18 +13,25 @@ export function TagChips({
   suggestions: TagSuggestions;
 }) {
   const { t } = useLingui();
-  return tags.map((label) =>
-    kindOf(label, suggestions) === "vocabulary" ? (
+  return tags.map((label) => {
+    const { kind } = standingOf(label, suggestions);
+    return kind === "vocabulary" ? (
       <span key={label} className="tag tag-solid" title={t`In your vocabulary`}>
         <Icon name="tag" />
         {label}
       </span>
     ) : (
-      <span key={label} className="tag" title={t`Your own tag`}>
+      <span
+        key={label}
+        className="tag"
+        title={
+          kind === "gone" ? t`No longer in your vocabulary; kept as a plain tag` : t`Your own tag`
+        }
+      >
         {label}
       </span>
-    ),
-  );
+    );
+  });
 }
 
 /** The maps, the notes, the manuscripts and the claims that use a note, each a link to it. */

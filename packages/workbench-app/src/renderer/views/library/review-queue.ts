@@ -6,6 +6,7 @@ import type { ThemeProposalView } from "./taxonomy";
 
 export type ProposalView = Methods["vocabulary.proposals.list"]["result"]["proposals"][number];
 export type InferredView = Methods["keywords.infer.list"]["result"]["proposals"][number];
+export type TagView = Methods["notes.tags.list"]["result"]["proposals"][number];
 
 /** What the queue holds: two words that mean the same, a keyword the agent read in a reference, a new theme, a subject of a vocabulary. */
 export type QueueKind = "same" | "keyword" | "theme" | "import";
@@ -31,6 +32,8 @@ export interface InferredGroup {
   readonly label: string;
   readonly model: string;
   readonly grounds: readonly InferredGround[];
+  /** It is a tag of the person's notes and no agent read it anywhere: how many notes have it. */
+  readonly notes?: number;
 }
 
 interface Common {
@@ -105,6 +108,7 @@ export function queueItems(
   pairs: readonly ProposalView[],
   keywords: readonly InferredView[],
   themes: readonly ThemeProposalView[],
+  tags: readonly TagView[] = [],
 ): QueueItem[] {
   return [
     ...pairs.flatMap((pair): QueueItem[] =>
@@ -128,6 +132,16 @@ export function queueItems(
           ],
     ),
     ...keywordItems(keywords),
+    ...tags.map(
+      ({ id, libraryId, normalForm, label, notes, state, decidedBy, decidedTs }): QueueItem => ({
+        id,
+        kind: "keyword",
+        state: state === "pending" ? "waiting" : state,
+        decidedBy,
+        decidedTs,
+        keyword: { libraryId, normalForm, label, model: "", grounds: [], notes },
+      }),
+    ),
     ...themes.map(
       (theme): QueueItem => ({
         id: theme.id,
@@ -180,6 +194,18 @@ export function pairOrigin(pair: ProposalView): string | undefined {
       return i18n._(msg`from their spelling`);
   }
 }
+
+/** The suggestion is a tag of the person's own notes. */
+export const ofNotes = (item: QueueItem): boolean =>
+  item.kind === "keyword" && item.keyword.notes !== undefined;
+
+/** Where a suggestion that no agent made comes from. */
+export const originOf = (item: QueueItem): string | undefined =>
+  "pair" in item
+    ? pairOrigin(item.pair)
+    : ofNotes(item)
+      ? i18n._(msg`from a tag of your notes`)
+      : undefined;
 
 /** Why a pair was suggested, in words; what a model or a procedure wrote is shown as it is. */
 export function pairReason(pair: ProposalView): string {

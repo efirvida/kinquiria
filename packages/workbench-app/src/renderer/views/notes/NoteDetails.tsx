@@ -10,13 +10,82 @@ import { ByAgent, TagChips, UsedList } from "./NoteParts";
 import { NoteTags } from "./NoteTags";
 import { KIND, placeHref } from "./note-kind";
 import { kindOfNote, type NoteEntry } from "./note-list";
-import { type TagSuggestions, tagsOf } from "./note-tags";
+import { standingOf, type TagSuggestions, tagsOf } from "./note-tags";
 import { proseOf } from "./note-text";
 import type { ClaimRow } from "./useClaims";
 import { noteWhen } from "./when";
 
 /** Past this many characters the text is a beginning, faded at its end; "Open note" shows the rest. */
 const LONG = 400;
+
+/** What became of a tag in the vocabulary, and the word the vocabulary has; only the person changes the note's. */
+function TagWords({
+  tags,
+  suggestions,
+  onUse,
+}: {
+  tags: readonly string[];
+  suggestions: TagSuggestions;
+  onUse(tag: string, word: string): void;
+}) {
+  const { t } = useLingui();
+  return tags.map((tag) => {
+    const standing = standingOf(tag, suggestions);
+    if (standing.kind === "gone")
+      return (
+        <p className="note-caption" key={tag}>
+          <Trans>“{tag}” is no longer in your vocabulary, so it is a plain tag now.</Trans>
+        </p>
+      );
+    const renamed = standing.kind === "vocabulary";
+    const word = renamed ? standing.now : standing.near;
+    if (word === undefined) return null;
+    return (
+      <p className="note-caption np-word" key={tag}>
+        {renamed
+          ? t`“${tag}” is now called “${word}” in your vocabulary.`
+          : t`Your vocabulary has “${word}”.`}{" "}
+        <button className="btn btn-ghost btn-sm" type="button" onClick={() => onUse(tag, word)}>
+          <Trans>Use “{word}”</Trans>
+        </button>
+      </p>
+    );
+  });
+}
+
+/** A tag the agent suggests for the note: it is a tag only when the person accepts it. */
+function SuggestedTag({
+  suggested,
+  onDecide,
+}: {
+  suggested: NonNullable<NoteEntry["suggested"]>[number];
+  onDecide(decision: "accept" | "reject"): void;
+}) {
+  const { t } = useLingui();
+  return (
+    <section className="proposal np-proposal" aria-label={t`Suggested tag`}>
+      <div className="proposal-head">
+        <Icon name="sparkle" className="ico-agent" />
+        <span className="label">
+          <Trans>Suggested tag</Trans>
+        </span>
+      </div>
+      <p className="np-sug">
+        <span className="tag tag-proposed" title={suggested.reason}>
+          {suggested.label}
+        </span>
+      </p>
+      <div className="ref-actions">
+        <button className="btn btn-sm btn-primary" type="button" onClick={() => onDecide("accept")}>
+          <Trans>Accept</Trans>
+        </button>
+        <button className="btn btn-sm" type="button" onClick={() => onDecide("reject")}>
+          <Trans>Reject</Trans>
+        </button>
+      </div>
+    </section>
+  );
+}
 
 /** The tags of a note, and the field that edits them: each change is kept as it is made. */
 function Tags({
@@ -36,16 +105,19 @@ function Tags({
   const tags = held ?? note.tags;
   // biome-ignore lint/correctness/useExhaustiveDependencies: what the server says of the note takes over when it changes
   useEffect(() => setHeld(undefined), [note.tags.join("\n")]);
-  const save = async (next: string[]) => {
-    setHeld(next);
+  const act = async (run: () => Promise<unknown>) => {
     try {
       await before(note.path);
-      await bridge.request("notes.tag", { path: note.path, tags: next });
+      await run();
       setFailure(undefined);
     } catch (error) {
       setHeld(undefined);
       setFailure(messageOf(error));
     }
+  };
+  const save = (next: string[]) => {
+    setHeld(next);
+    return act(() => bridge.request("notes.tag", { path: note.path, tags: next }));
   };
   return (
     <section className="ref-sec" aria-label={t`Tags`}>
@@ -90,6 +162,28 @@ function Tags({
           )}
         </div>
       )}
+      {!editing && (
+        <TagWords
+          tags={tags}
+          suggestions={suggestions}
+          onUse={(tag, word) => void save(tags.map((one) => (one === tag ? word : one)))}
+        />
+      )}
+      {note.suggested?.map((suggested) => (
+        <SuggestedTag
+          key={suggested.id}
+          suggested={suggested}
+          onDecide={(decision) =>
+            void act(() =>
+              bridge.request("notes.suggestion.decide", {
+                path: note.path,
+                id: suggested.id,
+                decision,
+              }),
+            )
+          }
+        />
+      ))}
       {failure !== undefined && (
         <p className="notice is-error" role="alert">
           <Icon name="alert" />

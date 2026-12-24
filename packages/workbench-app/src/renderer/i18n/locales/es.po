@@ -47,6 +47,14 @@ msgstr "«{name}» ya existe en {dir}/."
 msgid "“{name}” already exists in the project."
 msgstr "«{name}» ya existe en el proyecto."
 
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "“{tag}” is no longer in your vocabulary, so it is a plain tag now."
+msgstr "«{tag}» ya no está en tu vocabulario, así que ahora es una etiqueta corriente."
+
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "“{tag}” is now called “{word}” in your vocabulary."
+msgstr "«{tag}» ahora se llama «{word}» en tu vocabulario."
+
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "“{title}” cannot be deleted while something rests on it. Remove it there first."
 msgstr "«{title}» no se puede eliminar mientras algo se apoye en ella. Quítala antes de ahí."
@@ -1560,6 +1568,10 @@ msgstr "{notClassified} sin clasificar y {notRun} sin mirar."
 msgid "{notebooks, plural, one {# notebook} other {# notebooks}}"
 msgstr "{notebooks, plural, one {# cuaderno} other {# cuadernos}}"
 
+#: src/renderer/views/library/ReviewQueue.tsx
+msgid "{notes, plural, one {on # note} other {on # notes}}"
+msgstr "{notes, plural, one {en # nota} other {en # notas}}"
+
 #: src/renderer/views/analysis/Dock.tsx
 msgid "{notRun, plural, one {# cell of the agent has not run} other {# cells of the agent have not run}}"
 msgstr "{notRun, plural, one {# celda del agente sin ejecutar} other {# celdas del agente sin ejecutar}}"
@@ -2663,6 +2675,7 @@ msgstr "Solo resumen"
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
+#: src/renderer/views/notes/NoteDetails.tsx
 msgid "Accept"
 msgstr "Aceptar"
 
@@ -2759,6 +2772,15 @@ msgstr "Añadir"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Add “{0}”"
 msgstr "Añadir “{0}”"
+
+#. placeholder {0}: note.tag
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "Add “{0}” to the vocabulary…"
+msgstr "Añadir «{0}» al vocabulario…"
+
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Add “{tag}” to the vocabulary?"
+msgstr "¿Añadir «{tag}» al vocabulario?"
 
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "Add “{word}” to the dictionary"
@@ -3128,6 +3150,10 @@ msgstr "Añade una variante al término. Nada más cambia."
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Adds the keyword to <0/>, marked as not printed by its authors."
 msgstr "Añade la palabra clave a <0/>, marcada como no impresa por sus autores."
+
+#: src/renderer/views/library/ReviewQueue.tsx
+msgid "Adds the keyword to the library, with no references yet, and to your project. The notes with this tag follow it; what they say does not change."
+msgstr "Añade la palabra clave a la biblioteca, aún sin referencias, y a tu proyecto. Las notas con esta etiqueta la siguen; lo que dicen no cambia."
 
 #: src/renderer/views/library/review-queue.ts
 msgid "Adds the subject as a preferred term, with “{word}” as its variant. Your references keep their own keywords."
@@ -7902,6 +7928,10 @@ msgstr "Falló."
 msgid "It fails"
 msgstr "No la supera"
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "It goes to the review queue as a new keyword. If it is accepted there, every note with this tag follows it."
+msgstr "Va a la cola de revisión como palabra clave nueva. Si se acepta allí, todas las notas con esta etiqueta la siguen."
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It has no references; nothing else changes"
 msgstr "No tiene referencias; no cambia nada más"
@@ -10008,6 +10038,10 @@ msgstr "No se nombró ninguna línea del texto. El final del registro dice dónd
 #: src/renderer/views/library/taxonomy.ts
 msgid "no longer excludes {lost}"
 msgstr "ya no excluye {lost}"
+
+#: src/renderer/views/notes/NoteParts.tsx
+msgid "No longer in your vocabulary; kept as a plain tag"
+msgstr "Ya no está en tu vocabulario; se conserva como etiqueta corriente"
 
 #: src/renderer/views/library/taxonomy.ts
 msgid "no longer includes {lost}"
@@ -12280,6 +12314,7 @@ msgstr "Expresión regular"
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
+#: src/renderer/views/notes/NoteDetails.tsx
 msgid "Reject"
 msgstr "Rechazar"
 
@@ -13547,6 +13582,10 @@ msgstr "Enviar el mensaje"
 msgid "Send the answers"
 msgstr "Enviar las respuestas"
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Send to review"
+msgstr "Enviar a revisión"
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Sent. If you did not see it, look at your system’s settings."
 msgstr "Enviado. Si no lo viste, mira los ajustes de tu sistema."
@@ -14228,7 +14267,7 @@ msgstr "Sugerir temas"
 msgid "Suggest themes…"
 msgstr "Sugerir temas…"
 
-#. placeholder {0}: pairOrigin(item.pair)
+#. placeholder {0}: originOf(item)
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Suggested {0}"
 msgstr "Sugerida {0}"
@@ -14258,6 +14297,10 @@ msgstr "sugerido por el agente, por el título y el resumen"
 msgid "suggested by the agent, from the title only"
 msgstr "sugerido por el agente, solo por el título"
 
+#: src/renderer/views/notes/NotesTable.tsx
+msgid "Suggested by the agent. Accept or reject it in Details."
+msgstr "Sugerida por el agente. Acéptala o recházala en Detalles."
+
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Suggested by the agent. Change what you need, then accept."
 msgstr "Sugerido por el agente. Cambia lo que necesites y acepta."
@@ -14269,6 +14312,10 @@ msgstr "Sugeridos para este caso. Cada uno lo lee todo y escribe un informe, sin
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Suggested keywords"
 msgstr "Palabras clave sugeridas"
+
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "Suggested tag"
+msgstr "Etiqueta sugerida"
 
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "Suggested tags"
@@ -16334,6 +16381,10 @@ msgstr "Actualizando {name}"
 msgid "Updating the project"
 msgstr "Actualizando el proyecto"
 
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "Use “{word}”"
+msgstr "Usar «{word}»"
+
 #: src/renderer/views/discover/Start.tsx
 msgid "Use a .bib or PDFs…"
 msgstr "Usar un .bib o PDF…"
@@ -17561,6 +17612,10 @@ msgstr "tus propios permisos; no está aislado"
 msgid "Your own tag"
 msgstr "Etiqueta tuya"
 
+#: src/renderer/views/notes/NotesFilters.tsx
+msgid "Your own tags"
+msgstr "Tus propias etiquetas"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Your publisher rules"
 msgstr "Tus reglas de editoriales"
@@ -17600,6 +17655,10 @@ msgstr "Tu texto sigue aquí y no está guardado."
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Your vocabulary"
 msgstr "Tu vocabulario"
+
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "Your vocabulary has “{word}”."
+msgstr "Tu vocabulario tiene «{word}»."
 
 #: src/renderer/views/library/VocabularyMap.tsx
 #: src/renderer/views/map/MapCanvas.tsx

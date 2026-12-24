@@ -152,6 +152,27 @@ export function InUseDialog({
   );
 }
 
+/** Offers a tag of the person's own to the review queue of the keywords. */
+export function OfferTagDialog({ tag, onClose }: { tag: string; onClose(): void }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  return (
+    <AskDialog
+      title={t`Add “${tag}” to the vocabulary?`}
+      action={t`Send to review`}
+      act={() => bridge.request("notes.tags.offer", { label: tag })}
+      onClose={onClose}
+    >
+      <p>
+        <Trans>
+          It goes to the review queue as a new keyword. If it is accepted there, every note with
+          this tag follows it.
+        </Trans>
+      </p>
+    </AskDialog>
+  );
+}
+
 export function DeleteNoteDialog({
   title,
   remove,

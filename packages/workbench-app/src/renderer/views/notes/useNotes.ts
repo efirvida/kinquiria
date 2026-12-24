@@ -123,8 +123,9 @@ export function useNotes(enabled = true) {
 
   useEvent("ledger.changed", reloadList);
   useEvent("files.changed", ({ paths, revisions }) => {
-    // The list is the notes folder's: a note made, changed or removed anywhere changes it.
-    if (paths.some((changed) => /(^|\/)notes\/[^/]+\.md$/i.test(changed))) reloadList();
+    // The list is the notes folder's: a note made, changed or removed anywhere changes it, and so does a tag suggested for one.
+    if (paths.some((changed) => /(^|\/)(notes\/[^/]+\.md|note-tags\.jsonl)$/i.test(changed)))
+      reloadList();
     // Only the note that is open and has been read: while another is being read, an event about the old one is not about this view's text.
     if (!disk || disk.path !== path || !paths.includes(disk.path) || busy.current) return;
     const revision = revisions?.[disk.path];

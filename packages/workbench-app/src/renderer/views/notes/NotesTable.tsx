@@ -132,17 +132,29 @@ export function NotesTable({
   };
   const cell = (note: NoteEntry, column: Column) => {
     switch (column) {
-      case "tags":
+      case "tags": {
+        const [suggested] = note.suggested ?? [];
+        const room = suggested === undefined ? TAGS : TAGS - 1;
         return (
           <div className="notes-tags">
-            <TagChips tags={note.tags.slice(0, TAGS)} suggestions={suggestions} />
-            {note.tags.length > TAGS && (
+            {suggested !== undefined && (
+              <span
+                className="tag tag-proposed"
+                title={t`Suggested by the agent. Accept or reject it in Details.`}
+              >
+                <Icon name="sparkle" />
+                {suggested.label}
+              </span>
+            )}
+            <TagChips tags={note.tags.slice(0, room)} suggestions={suggestions} />
+            {note.tags.length > room && (
               <span className="meta" title={note.tags.join(", ")}>
-                +{note.tags.length - TAGS}
+                +{note.tags.length - room}
               </span>
             )}
           </div>
         );
+      }
       case "used":
         return note.uses;
       case "on":

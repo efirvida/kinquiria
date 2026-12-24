@@ -10,15 +10,17 @@ import {
   shownNotes,
   tagCounts,
 } from "./note-list";
-import { normalForm } from "./note-tags";
+import { kindOf, normalForm, type TagSuggestions } from "./note-tags";
 
 /** The filters of the notes (notes.html #filter); the list and the graph obey the same. */
 export function NotesFilters({
   notes,
+  suggestions,
   filter,
   onFilter,
 }: {
   notes: readonly NoteEntry[];
+  suggestions: TagSuggestions;
   filter: NoteFilter;
   onFilter(filter: NoteFilter): void;
 }) {
@@ -50,6 +52,30 @@ export function NotesFilters({
       </select>
     </>
   );
+  const counts = tagCounts(shownNotes(notes, NO_FILTER, "when"));
+  const options = (kind: "vocabulary" | "free") =>
+    counts
+      .filter(({ label }) => kindOf(label, suggestions) === kind)
+      .map(({ label, count }) => {
+        const form = normalForm(label);
+        return (
+          <label className="notes-tag-option" key={form}>
+            <input
+              type="checkbox"
+              checked={filter.tags.has(form)}
+              onChange={(event) => {
+                const tags = new Set(filter.tags);
+                if (event.target.checked) tags.add(form);
+                else tags.delete(form);
+                onFilter({ ...filter, tags });
+              }}
+            />
+            <span>{label}</span>
+            <span className="tnum muted">{count}</span>
+          </label>
+        );
+      });
+  const own = options("free");
   return (
     <PanelButton
       id="notes-filter"
@@ -67,25 +93,13 @@ export function NotesFilters({
       </h2>
       {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group (docs/design/mockups/notes.html) */}
       <div className="notes-tag-options" role="group" aria-labelledby={`${id}-tags`}>
-        {tagCounts(shownNotes(notes, NO_FILTER, "when")).map(({ label, count }) => {
-          const form = normalForm(label);
-          return (
-            <label className="notes-tag-option" key={form}>
-              <input
-                type="checkbox"
-                checked={filter.tags.has(form)}
-                onChange={(event) => {
-                  const tags = new Set(filter.tags);
-                  if (event.target.checked) tags.add(form);
-                  else tags.delete(form);
-                  onFilter({ ...filter, tags });
-                }}
-              />
-              <span>{label}</span>
-              <span className="tnum muted">{count}</span>
-            </label>
-          );
-        })}
+        {options("vocabulary")}
+        {own.length > 0 && (
+          <p className="notes-tag-own">
+            <Trans>Your own tags</Trans>
+          </p>
+        )}
+        {own}
       </div>
       {field(
         "kind",

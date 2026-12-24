@@ -11,10 +11,12 @@ export function useReviewQueue(active: boolean) {
   const pairs = useRequest("vocabulary.proposals.list", {});
   const keywords = useRequest("keywords.infer.list", {});
   const themes = useRequest("taxonomy.themes.list", {});
+  const tags = useRequest("notes.tags.list", {});
   const reload = () => {
     pairs.reload();
     keywords.reload();
     themes.reload();
+    tags.reload();
   };
   useEvent("vocabulary.proposals.changed", reload);
   useEvent("keywords.changed", keywords.reload);
@@ -39,8 +41,13 @@ export function useReviewQueue(active: boolean) {
     () =>
       pairs.data === undefined || keywords.data === undefined || themes.data === undefined
         ? undefined
-        : queueItems(pairs.data.proposals, keywords.data.proposals, themes.data.proposals),
-    [pairs.data, keywords.data, themes.data],
+        : queueItems(
+            pairs.data.proposals,
+            keywords.data.proposals,
+            themes.data.proposals,
+            tags.data?.proposals,
+          ),
+    [pairs.data, keywords.data, themes.data, tags.data],
   );
   // The one just decided stays in place until the person goes on.
   const shown = useMemo(
@@ -56,7 +63,7 @@ export function useReviewQueue(active: boolean) {
     shown,
     waiting: items?.filter((item) => item.state === "waiting").length,
     current: nextOf(shown, picked),
-    error: failure ?? pairs.error ?? keywords.error ?? themes.error,
+    error: failure ?? pairs.error ?? keywords.error ?? themes.error ?? tags.error,
     /** The library the pairs belong to: the project's destination library. */
     libraryId: pairs.data?.libraryId,
     select: setPicked,

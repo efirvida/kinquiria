@@ -5,7 +5,7 @@ import { mapHref } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import type { MenuRow } from "../../ui/Menu";
 import { ClaimFromDialog } from "./ClaimFromDialog";
-import { DeleteNoteDialog, InUseDialog, RenameNoteDialog } from "./NoteDialogs";
+import { DeleteNoteDialog, InUseDialog, OfferTagDialog, RenameNoteDialog } from "./NoteDialogs";
 
 /** What the actions need to know of a note. */
 export interface NoteSubject {
@@ -16,12 +16,15 @@ export interface NoteSubject {
   readonly map?: string | undefined;
   /** It is on a passage of a reference, so a claim can rest on it. */
   readonly passage: boolean;
+  /** A tag of it that is not in the vocabulary (`ownTag`). */
+  readonly tag?: string | undefined;
   /** How it is deleted, where it is more than its file (a mark on a PDF). */
   remove?(): Promise<unknown>;
 }
 
 type Asked =
   | { readonly kind: "rename" | "delete" | "claim"; readonly note: NoteSubject }
+  | { readonly kind: "offer"; readonly tag: string }
   | { readonly kind: "in-use"; readonly note: NoteSubject; readonly uses: readonly NoteUse[] };
 
 /**
@@ -69,6 +72,15 @@ export function useNoteActions(
         : { reason: t`A claim rests on a passage of a reference, and this note is not on one` }),
     },
     { label: t`Copy link`, icon: "link", run: () => void copyText(`[[${note.title}]]`) },
+    ...(note.tag === undefined
+      ? []
+      : [
+          {
+            label: t`Add “${note.tag}” to the vocabulary…`,
+            icon: "tag" as const,
+            run: () => setAsked({ kind: "offer", tag: note.tag as string }),
+          },
+        ]),
     "-",
     ...(inReader
       ? []
@@ -78,6 +90,8 @@ export function useNoteActions(
   const dialog: ReactNode =
     asked === undefined ? null : asked.kind === "in-use" ? (
       <InUseDialog title={asked.note.title} uses={asked.uses} onClose={close} />
+    ) : asked.kind === "offer" ? (
+      <OfferTagDialog tag={asked.tag} onClose={close} />
     ) : asked.kind === "claim" ? (
       <ClaimFromDialog
         title={t`New claim from this note`}

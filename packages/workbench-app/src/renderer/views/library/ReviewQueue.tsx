@@ -1,5 +1,5 @@
 import { plural } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Fold } from "../../ui/Fold";
@@ -10,8 +10,9 @@ import { keywordOptions } from "./keyword-group-list";
 import {
   countsPhrase,
   joinsTerm,
+  ofNotes,
+  originOf,
   pairEffect,
-  pairOrigin,
   pairReason,
   QUEUE_KINDS,
   type QueueFilter,
@@ -107,6 +108,10 @@ function Facts({ item }: { item: QueueItem }) {
       <Trans>as a variant of {term}</Trans>
     );
   }
+  if (item.keyword.notes !== undefined) {
+    const { notes } = item.keyword;
+    return <Plural value={notes} one="on # note" other="on # notes" />;
+  }
   return (
     <Trans>
       for <SourceNames item={item} />
@@ -132,7 +137,8 @@ function StateLine({ item }: { item: QueueItem }) {
   );
 }
 
-const byAgent = (item: QueueItem) => !("pair" in item) || item.pair.origin === "agent";
+const byAgent = (item: QueueItem) =>
+  "pair" in item ? item.pair.origin === "agent" : !ofNotes(item);
 
 /** The library an item belongs to, and why nothing can be decided there. */
 function useLocked(queue: ReviewQueue, path: readonly Location[]) {
@@ -158,6 +164,11 @@ export function useDecisions(queue: ReviewQueue) {
     const inThis = id === undefined ? {} : { libraryId: id };
     if ("pair" in item)
       await bridge.request("vocabulary.proposal.reopen", { proposalId: item.id, ...inThis });
+    else if (item.kind === "keyword" && ofNotes(item))
+      await bridge.request("notes.tags.reopen", {
+        id: item.id,
+        libraryId: item.keyword.libraryId,
+      });
     else if (item.kind === "keyword")
       await bridge.request("keywords.infer.reopen", {
         normalForm: item.keyword.normalForm,
@@ -215,7 +226,13 @@ export function useDecisions(queue: ReviewQueue) {
             state === "apart" ? "vocabulary.proposal.split" : "vocabulary.proposal.reject",
             params,
           );
-      } else if (item.kind === "keyword")
+      } else if (item.kind === "keyword" && ofNotes(item))
+        await bridge.request("notes.tags.decide", {
+          id: item.id,
+          libraryId: item.keyword.libraryId,
+          decision: state === "accepted" ? "accept" : "reject",
+        });
+      else if (item.kind === "keyword")
         await bridge.request("keywords.infer.decide", {
           normalForm: item.keyword.normalForm,
           decision: state === "accepted" ? "accept" : "reject",
@@ -500,7 +517,7 @@ function Row({
             <Trans>the agent</Trans>
           </span>
         ) : (
-          "pair" in item && <span>{pairOrigin(item.pair)}</span>
+          <span>{originOf(item)}</span>
         )}
         <span>
           <Facts item={item} />
@@ -653,7 +670,7 @@ export function ReviewQueueDetails({
             </>
           ) : (
             <span className="what">
-              {"pair" in item && <Trans>Suggested {pairOrigin(item.pair)}</Trans>}
+              <Trans>Suggested {originOf(item)}</Trans>
             </span>
           )}
           {(item.kind === "same" || item.kind === "theme") && waits && (
@@ -767,6 +784,11 @@ export function ReviewQueueDetails({
         <p className="ref-line">
           {"pair" in item ? (
             pairEffect(item.pair)
+          ) : ofNotes(item) ? (
+            <Trans>
+              Adds the keyword to the library, with no references yet, and to your project. The
+              notes with this tag follow it; what they say does not change.
+            </Trans>
           ) : item.kind === "keyword" ? (
             <Trans>
               Adds the keyword to <SourceNames item={item} />, marked as not printed by its authors.

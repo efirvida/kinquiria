@@ -47,6 +47,14 @@ msgstr ""
 msgid "“{name}” already exists in the project."
 msgstr ""
 
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "“{tag}” is no longer in your vocabulary, so it is a plain tag now."
+msgstr ""
+
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "“{tag}” is now called “{word}” in your vocabulary."
+msgstr ""
+
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "“{title}” cannot be deleted while something rests on it. Remove it there first."
 msgstr ""
@@ -1560,6 +1568,10 @@ msgstr ""
 msgid "{notebooks, plural, one {# notebook} other {# notebooks}}"
 msgstr ""
 
+#: src/renderer/views/library/ReviewQueue.tsx
+msgid "{notes, plural, one {on # note} other {on # notes}}"
+msgstr ""
+
 #: src/renderer/views/analysis/Dock.tsx
 msgid "{notRun, plural, one {# cell of the agent has not run} other {# cells of the agent have not run}}"
 msgstr ""
@@ -2663,6 +2675,7 @@ msgstr ""
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
+#: src/renderer/views/notes/NoteDetails.tsx
 msgid "Accept"
 msgstr ""
 
@@ -2758,6 +2771,15 @@ msgstr ""
 #. placeholder {0}: item.keyword.label
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Add “{0}”"
+msgstr ""
+
+#. placeholder {0}: note.tag
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "Add “{0}” to the vocabulary…"
+msgstr ""
+
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Add “{tag}” to the vocabulary?"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/grammar.ts
@@ -3127,6 +3149,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Adds the keyword to <0/>, marked as not printed by its authors."
+msgstr ""
+
+#: src/renderer/views/library/ReviewQueue.tsx
+msgid "Adds the keyword to the library, with no references yet, and to your project. The notes with this tag follow it; what they say does not change."
 msgstr ""
 
 #: src/renderer/views/library/review-queue.ts
@@ -7902,6 +7928,10 @@ msgstr ""
 msgid "It fails"
 msgstr ""
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "It goes to the review queue as a new keyword. If it is accepted there, every note with this tag follows it."
+msgstr ""
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It has no references; nothing else changes"
 msgstr ""
@@ -10007,6 +10037,10 @@ msgstr ""
 
 #: src/renderer/views/library/taxonomy.ts
 msgid "no longer excludes {lost}"
+msgstr ""
+
+#: src/renderer/views/notes/NoteParts.tsx
+msgid "No longer in your vocabulary; kept as a plain tag"
 msgstr ""
 
 #: src/renderer/views/library/taxonomy.ts
@@ -12280,6 +12314,7 @@ msgstr ""
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
+#: src/renderer/views/notes/NoteDetails.tsx
 msgid "Reject"
 msgstr ""
 
@@ -13547,6 +13582,10 @@ msgstr ""
 msgid "Send the answers"
 msgstr ""
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Send to review"
+msgstr ""
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Sent. If you did not see it, look at your system’s settings."
 msgstr ""
@@ -14228,7 +14267,7 @@ msgstr ""
 msgid "Suggest themes…"
 msgstr ""
 
-#. placeholder {0}: pairOrigin(item.pair)
+#. placeholder {0}: originOf(item)
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Suggested {0}"
 msgstr ""
@@ -14258,6 +14297,10 @@ msgstr ""
 msgid "suggested by the agent, from the title only"
 msgstr ""
 
+#: src/renderer/views/notes/NotesTable.tsx
+msgid "Suggested by the agent. Accept or reject it in Details."
+msgstr ""
+
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Suggested by the agent. Change what you need, then accept."
 msgstr ""
@@ -14268,6 +14311,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Suggested keywords"
+msgstr ""
+
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "Suggested tag"
 msgstr ""
 
 #: src/renderer/views/notes/NoteTags.tsx
@@ -16334,6 +16381,10 @@ msgstr ""
 msgid "Updating the project"
 msgstr ""
 
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "Use “{word}”"
+msgstr ""
+
 #: src/renderer/views/discover/Start.tsx
 msgid "Use a .bib or PDFs…"
 msgstr ""
@@ -17561,6 +17612,10 @@ msgstr ""
 msgid "Your own tag"
 msgstr ""
 
+#: src/renderer/views/notes/NotesFilters.tsx
+msgid "Your own tags"
+msgstr ""
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Your publisher rules"
 msgstr ""
@@ -17599,6 +17654,10 @@ msgstr ""
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Your vocabulary"
+msgstr ""
+
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "Your vocabulary has “{word}”."
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx

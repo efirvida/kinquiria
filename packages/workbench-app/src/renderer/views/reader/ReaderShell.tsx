@@ -16,7 +16,7 @@ import type { AgentAsk, AgentContext } from "../agent/DockAgent";
 import { ClaimFromDialog } from "../notes/ClaimFromDialog";
 import { MakeNoteDialog } from "../notes/NoteDialogs";
 import { labelsOf, type NoteFields } from "../notes/NoteForm";
-import { tagsOf } from "../notes/note-tags";
+import { ownTag, tagsOf } from "../notes/note-tags";
 import { type NoteSubject, useNoteActions } from "../notes/useNoteActions";
 import { useTagSuggestions } from "../notes/useTagSuggestions";
 import { excerpt, findPassage } from "./anchor";
@@ -416,6 +416,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       uses: note?.uses ?? 0,
       map: note?.map,
       passage: notEvidence === undefined && !isWhole(item),
+      tag: ownTag(item.tags ?? [], suggestions),
       remove: async () => {
         await bridge.request("annotations.delete", { id: item.id });
         await reload();
