@@ -135,6 +135,11 @@ test("library.sources filters by library and text and pages", () =>
       ["thesis:S-0006", "thesis:S-0007"],
     );
     assert.equal((await call("library.sources", { filter: "no such thing" })).total, 0);
+    // As a person remembers it: some words of the title, in any order, and the year.
+    const [known] = galerkin.rows;
+    const remembered = [known?.year, ...(known?.title ?? "").split(" ").reverse()].join("  ");
+    assert.equal((await call("library.sources", { filter: remembered })).total, 2);
+    assert.equal((await call("library.sources", { filter: "galerkin 1066" })).total, 0);
     for (const params of [
       { limit: 0 },
       { limit: 501 },

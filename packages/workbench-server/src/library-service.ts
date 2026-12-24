@@ -1098,28 +1098,37 @@ export function createLibraryService(options: LibraryServiceOptions) {
   type Described = ReturnType<typeof describe>;
   const name = (d: Described) => d.location.name ?? d.location.id;
 
-  /** The table's free-text filter, in the library's query language: any of these fields contains it. */
+  /** More words than these say nothing more, and a query has a limit of clauses. */
+  const FILTER_WORDS = 8;
+
+  /**
+   * The free-text filter, in the library's query language: every word is in one of these fields, in any order, as a person
+   * remembers a paper ("savage 2008", "scaling mammals").
+   */
   const filterQuery = (
     filter: string | undefined,
     keyed: Readonly<Record<string, { readonly key: string }>>,
   ): SourceFilter | undefined => {
-    const text = filter?.trim() ?? "";
-    if (text === "") return undefined;
-    // The citation key a person types in `\cite{…}` finds its source too (M1 of Phase M).
-    const lower = text.toLowerCase();
-    const byKey = Object.entries(keyed)
-      .filter(([, held]) => held.key.toLowerCase().includes(lower))
-      .map(([ref]) => ref);
-    return {
-      $or: [
-        ...(byKey.length === 0 ? [] : [{ qualifiedRef: { $in: byKey } }]),
-        { sourceId: { $contains: text } },
-        { title: { $contains: text } },
-        { venue: { $contains: text } },
-        { authors: { $contains: text } },
-        ...(/^\d{4}$/.test(text) ? [{ year: Number(text) }] : []),
-      ],
+    const words = (filter ?? "").split(/\s+/).filter((word) => word !== "");
+    if (words.length === 0) return undefined;
+    const has = (word: string): SourceFilter => {
+      // The citation key a person types in `\cite{…}` finds its source too (M1 of Phase M).
+      const lower = word.toLowerCase();
+      const byKey = Object.entries(keyed)
+        .filter(([, held]) => held.key.toLowerCase().includes(lower))
+        .map(([ref]) => ref);
+      return {
+        $or: [
+          ...(byKey.length === 0 ? [] : [{ qualifiedRef: { $in: byKey } }]),
+          { sourceId: { $contains: word } },
+          { title: { $contains: word } },
+          { venue: { $contains: word } },
+          { authors: { $contains: word } },
+          ...(/^\d{4}$/.test(word) ? [{ year: Number(word) }] : []),
+        ],
+      };
     };
+    return { $and: words.slice(0, FILTER_WORDS).map(has) };
   };
 
   /** The ISSN and language the descriptors state (.bib, providers); absent when none does. */
