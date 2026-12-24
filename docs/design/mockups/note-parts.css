@@ -23,6 +23,9 @@
 .np-choice input { margin: 3px 0 0; accent-color: var(--primary); }
 .np-choice b { display: block; font-weight: 500; }
 .np-choice .meta { display: block; margin-top: 1px; }
+/* One thing of a list that is searched: a note, a passage, a reference, a claim, a file. */
+.np-pick { max-height: 240px; overflow: auto; margin-top: var(--s-2); }
+.np-pick [hidden] { display: none; }
 .np-agents { margin-top: var(--s-2); padding-top: var(--s-3); border-top: 1px solid var(--border); border-radius: 0; }
 .np-list { margin-top: var(--s-2); }
 

@@ -7448,41 +7448,6 @@
     "reason": "The status bar shows what runs, and nothing runs in the test project."
   },
   {
-    "screen": "claims",
-    "item": "heading \"Only mentions it #\" in complementary \"Dock\" > region \"Claim\" > region \"Evidence\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
-    "reason": "Not built: a draft with more than one piece of evidence. A draft is a staged file with one evidence link, so the draft of the test project has the passage for it and not the one that only mentions it."
-  },
-  {
-    "screen": "claims",
-    "item": "link \"Okonkwo et al. #\" in complementary \"Dock\" > region \"Claim\" > region \"Evidence\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
-    "reason": "Not built: a draft with more than one piece of evidence. A draft is a staged file with one evidence link, so the draft of the test project has the passage for it and not the one that only mentions it."
-  },
-  {
-    "screen": "claims menu-options",
-    "item": "menuitem \"Add evidence…\" in menu \"Claim options\" {} icons=[\"i-quote\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: choosing a passage or a note as evidence from Claims. The mockup draws the entry and not what it opens."
-  },
-  {
-    "screen": "claims new",
-    "item": "button \"From a passage…\" in page {} icons=[\"i-quote\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: choosing a passage as evidence from Claims. The mockup draws the button and not what it opens."
-  },
-  {
-    "screen": "claims new",
-    "item": "button \"From a note…\" in page {} icons=[\"i-pencil\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: choosing a note as evidence from Claims. The mockup draws the button and not what it opens."
-  },
-  {
     "screen": "agent menu-kinds",
     "item": "menuitem \"Research session with Codex\" in menu \"New session\" {} icons=[\"i-external\"]",
     "kind": "missing",
@@ -9203,20 +9168,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
     "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
-  },
-  {
-    "screen": "reader note",
-    "item": "button \"Use as evidence…\" in main \"Reader\" > region \"Pages\" {} icons=[\"i-target\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-9",
-    "reason": "Not built: a passage as evidence for or against a claim; the ledger is read only for a person."
-  },
-  {
-    "screen": "reader selection",
-    "item": "button \"Evidence…\" in main \"Reader\" > region \"Pages\" {} icons=[\"i-target\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-9",
-    "reason": "Not built: a passage as evidence for or against a claim; the ledger is read only for a person."
   },
   {
     "screen": "notes",

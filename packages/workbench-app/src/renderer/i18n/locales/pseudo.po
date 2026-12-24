@@ -1453,6 +1453,10 @@ msgstr ""
 msgid "{name}, page {0} of {pages}"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "{name}, page {page}"
+msgstr ""
+
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "{name}, plot {number}"
 msgstr ""
@@ -1702,6 +1706,10 @@ msgstr ""
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{shown} rows of {total}"
+msgstr ""
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "{source}, page {page}"
 msgstr ""
 
 #: src/renderer/views/discover/Start.tsx
@@ -2234,6 +2242,10 @@ msgstr ""
 msgid "A claim is one sentence you want to defend, with the passages for and against it."
 msgstr ""
 
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "A claim rests on a passage of a reference, and this note is not on one"
+msgstr ""
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "A claim…"
 msgstr ""
@@ -2631,6 +2643,8 @@ msgstr ""
 
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/environments/AddPackage.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/PickEvidence.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
@@ -2724,6 +2738,7 @@ msgstr ""
 msgid "Add a key…"
 msgstr ""
 
+#: src/renderer/views/ledger/PickEvidence.tsx
 #: src/renderer/views/map/PickDialog.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "Add a note"
@@ -2732,6 +2747,10 @@ msgstr ""
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Add a package"
+msgstr ""
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "Add a passage"
 msgstr ""
 
 #: src/renderer/views/library/AddReference.tsx
@@ -2809,6 +2828,14 @@ msgstr ""
 msgid "Add as one concept (or)"
 msgstr ""
 
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "Add evidence"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Add evidence…"
+msgstr ""
+
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "Add from a folder…"
 msgstr ""
@@ -2853,6 +2880,10 @@ msgstr ""
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Add the works you read and cite. What you import waits in Documents to review until you put it in a library."
+msgstr ""
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Add this PDF to a library first: evidence is a passage of a reference."
 msgstr ""
 
 #: src/renderer/views/library/AddReference.tsx
@@ -3012,7 +3043,7 @@ msgstr ""
 msgid "After the last key you press."
 msgstr ""
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/useRelationNames.ts
 msgid "Against"
 msgstr ""
 
@@ -3909,6 +3940,7 @@ msgstr ""
 #: src/renderer/views/library/VocabularyMigration.tsx
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 #: src/renderer/views/notes/NoteDialogs.tsx
+#: src/renderer/views/reader/EvidenceCard.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 #: src/renderer/views/scripts/dialogs.tsx
@@ -4377,12 +4409,17 @@ msgstr ""
 msgid "Cites in your library"
 msgstr ""
 
+#: src/renderer/views/notes/NoteParts.tsx
+msgid "claim"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/map/useCards.ts
+#: src/renderer/views/reader/EvidenceCard.tsx
 #: src/renderer/views/reader/ReaderReference.tsx
 msgid "Claim"
 msgstr ""
@@ -4520,6 +4557,7 @@ msgstr ""
 #: src/renderer/ui/Modal.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 #: src/renderer/views/files/menus.ts
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/theme-parts.tsx
@@ -4679,6 +4717,10 @@ msgstr ""
 #. placeholder {0}: word.toLowerCase()
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Comment by {who}, {0}"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Comment on this claim"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
@@ -5810,6 +5852,10 @@ msgstr ""
 msgid "Every file has a row here."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Every passage has to be found in its source first."
+msgstr ""
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Every report is kept as its own check, also where they disagree."
 msgstr ""
@@ -5866,6 +5912,7 @@ msgstr ""
 msgid "everywhere"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "Evidence"
@@ -5881,6 +5928,10 @@ msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Evidence links: {links}"
+msgstr ""
+
+#: src/renderer/views/reader/SelectionBar.tsx
+msgid "Evidence…"
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -6452,7 +6503,7 @@ msgstr ""
 msgid "Following the references of your works"
 msgstr ""
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/useRelationNames.ts
 msgid "For"
 msgstr ""
 
@@ -6621,6 +6672,14 @@ msgstr ""
 
 #: src/renderer/views/discover/found.ts
 msgid "from {from}"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "From a note…"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "From a passage…"
 msgstr ""
 
 #: src/renderer/views/library/review-queue.ts
@@ -7026,6 +7085,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Hold messages and sounds"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "How it bears on the claim"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -7440,6 +7503,10 @@ msgstr ""
 msgid "Interrupt kernel"
 msgstr ""
 
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "Is against it"
+msgstr ""
+
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "is between"
 msgstr ""
@@ -7677,6 +7744,14 @@ msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
 msgid "It says it has"
+msgstr ""
+
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "It starts as a draft and keeps the link to this note."
+msgstr ""
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "It starts as a draft with this passage as its first evidence."
 msgstr ""
 
 #: src/renderer/views/library/ProjectToggle.tsx
@@ -8569,6 +8644,10 @@ msgstr ""
 msgid "Major concerns"
 msgstr ""
 
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "Make a claim from it…"
+msgstr ""
+
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Make a map"
 msgstr ""
@@ -8611,6 +8690,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Make a reference…"
+msgstr ""
+
+#: src/renderer/views/notes/ClaimFromDialog.tsx
+msgid "Make draft"
 msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -8733,6 +8816,10 @@ msgstr ""
 msgid "Mark an area"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Mark as answered"
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Mark as retracted"
 msgstr ""
@@ -8799,6 +8886,10 @@ msgstr ""
 
 #: src/renderer/views/agent/Composer.tsx
 msgid "Mention something in the project"
+msgstr ""
+
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "Mentions it"
 msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
@@ -9264,6 +9355,19 @@ msgstr ""
 msgid "New claim"
 msgstr ""
 
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "New claim from this note"
+msgstr ""
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "New claim from this passage"
+msgstr ""
+
+#: src/renderer/views/reader/EvidenceCard.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "New claim from this passage…"
+msgstr ""
+
 #: src/renderer/views/scripts/menus.ts
 msgid "New console"
 msgstr ""
@@ -9635,6 +9739,10 @@ msgstr ""
 msgid "No note matches."
 msgstr ""
 
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "No notes on a passage yet. Open a PDF of your library, select some text and choose Note."
+msgstr ""
+
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "No notes on this source yet. Select a passage to make one."
 msgstr ""
@@ -9665,6 +9773,10 @@ msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "No package has this name, here or on the network."
+msgstr ""
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "No passages yet. Open a PDF of your library, select some text and choose Highlight."
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -10055,6 +10167,7 @@ msgid "not finished"
 msgstr ""
 
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "Not found"
 msgstr ""
@@ -10460,7 +10573,7 @@ msgstr ""
 msgid "Nothing matches these filters."
 msgstr ""
 
-#: src/renderer/views/map/PickDialog.tsx
+#: src/renderer/views/notes/ChooseDialog.tsx
 msgid "Nothing matches."
 msgstr ""
 
@@ -10677,7 +10790,7 @@ msgstr ""
 msgid "Only me"
 msgstr ""
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/useRelationNames.ts
 msgid "Only mentions it"
 msgstr ""
 
@@ -10738,6 +10851,10 @@ msgstr ""
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Open a file from the tree to read it here."
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Open again"
 msgstr ""
 
 #: src/renderer/views/files/menus.ts
@@ -11851,6 +11968,7 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/discover/Builder.tsx
+#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ProjectToggle.tsx
 #: src/renderer/views/library/ReferenceDock.tsx
@@ -11862,9 +11980,11 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
+#. placeholder {0}: line.place
 #. placeholder {0}: name(one.id)
 #. placeholder {0}: nameOf(form)
 #: src/renderer/views/agent/review/Draft.tsx
+#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "Remove {0}"
 msgstr ""
@@ -12799,9 +12919,14 @@ msgstr ""
 msgid "Search your library"
 msgstr ""
 
+#: src/renderer/views/ledger/PickEvidence.tsx
 #: src/renderer/views/map/PickDialog.tsx
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Search your notes"
+msgstr ""
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "Search your passages"
 msgstr ""
 
 #: src/renderer/views/library/LibraryContainer.tsx
@@ -13747,6 +13872,10 @@ msgstr ""
 
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "Support not checked"
+msgstr ""
+
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "Supports it"
 msgstr ""
 
 #: src/renderer/viewers/csv/ChartSide.tsx
@@ -15305,6 +15434,10 @@ msgstr ""
 msgid "This page has no text, so nothing on it can be selected or searched. You can still mark an area and note it."
 msgstr ""
 
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "This passage"
+msgstr ""
+
 #: src/renderer/views/reader/useReader.ts
 msgid "This PDF could not be read: it is damaged or not a PDF."
 msgstr ""
@@ -15769,6 +15902,15 @@ msgstr ""
 msgid "Use another environment"
 msgstr ""
 
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "Use as evidence"
+msgstr ""
+
+#: src/renderer/views/reader/NoteCard.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Use as evidence…"
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Use it by default"
 msgstr ""
@@ -16074,6 +16216,7 @@ msgid "What did you find?"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/notes/ClaimFromDialog.tsx
 msgid "What do you claim?"
 msgstr ""
 

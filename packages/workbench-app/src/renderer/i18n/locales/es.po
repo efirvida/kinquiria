@@ -1453,6 +1453,10 @@ msgstr "{name}, mapa"
 msgid "{name}, page {0} of {pages}"
 msgstr "{name}, página {0} de {pages}"
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "{name}, page {page}"
+msgstr "{name}, página {page}"
+
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "{name}, plot {number}"
 msgstr "{name}, gráfica {number}"
@@ -1703,6 +1707,10 @@ msgstr "{settled, plural, one {Una se resolvió con tus respuestas.} =2 {Dos se 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{shown} rows of {total}"
 msgstr "{shown} filas de {total}"
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "{source}, page {page}"
+msgstr "{source}, página {page}"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "{sources, plural, one {# source} other {# sources}}"
@@ -2234,6 +2242,10 @@ msgstr "Una celda puede ejecutarse de 1 a 1440 min; escribe 10 s para diez segun
 msgid "A claim is one sentence you want to defend, with the passages for and against it."
 msgstr "Una afirmación es una frase que quieres defender, con los pasajes a favor y en contra."
 
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "A claim rests on a passage of a reference, and this note is not on one"
+msgstr "Una afirmación se apoya en un pasaje de una referencia, y esta nota no está sobre ninguno"
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "A claim…"
 msgstr "Una afirmación…"
@@ -2631,6 +2643,8 @@ msgstr "Actividades"
 
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/environments/AddPackage.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/PickEvidence.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
@@ -2724,6 +2738,7 @@ msgstr "Añadir una clave para {name}"
 msgid "Add a key…"
 msgstr "Añadir una clave…"
 
+#: src/renderer/views/ledger/PickEvidence.tsx
 #: src/renderer/views/map/PickDialog.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "Add a note"
@@ -2733,6 +2748,10 @@ msgstr "Añadir una nota"
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Add a package"
 msgstr "Añadir un paquete"
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "Add a passage"
+msgstr "Añadir un pasaje"
 
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -2809,6 +2828,14 @@ msgstr "Añadir como concepto"
 msgid "Add as one concept (or)"
 msgstr "Añadir como un solo concepto (o)"
 
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "Add evidence"
+msgstr "Añadir evidencia"
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Add evidence…"
+msgstr "Añadir evidencia…"
+
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "Add from a folder…"
 msgstr "Añadir desde una carpeta…"
@@ -2854,6 +2881,10 @@ msgstr "Añadir los sinónimos de mi vocabulario"
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Add the works you read and cite. What you import waits in Documents to review until you put it in a library."
 msgstr "Añade las obras que lees y citas. Lo que importas espera en Documentos por revisar hasta que lo pones en una biblioteca."
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Add this PDF to a library first: evidence is a passage of a reference."
+msgstr "Añade antes este PDF a una biblioteca: la evidencia es un pasaje de una referencia."
 
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -3012,7 +3043,7 @@ msgstr "Después"
 msgid "After the last key you press."
 msgstr "Desde la última tecla que pulsas."
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/useRelationNames.ts
 msgid "Against"
 msgstr "En contra"
 
@@ -3909,6 +3940,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/views/library/VocabularyMigration.tsx
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 #: src/renderer/views/notes/NoteDialogs.tsx
+#: src/renderer/views/reader/EvidenceCard.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 #: src/renderer/views/scripts/dialogs.tsx
@@ -4377,12 +4409,17 @@ msgstr "Citada en este proyecto"
 msgid "Cites in your library"
 msgstr "Cita de tu biblioteca"
 
+#: src/renderer/views/notes/NoteParts.tsx
+msgid "claim"
+msgstr "afirmación"
+
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/map/useCards.ts
+#: src/renderer/views/reader/EvidenceCard.tsx
 #: src/renderer/views/reader/ReaderReference.tsx
 msgid "Claim"
 msgstr "Afirmación"
@@ -4520,6 +4557,7 @@ msgstr "Borrado."
 #: src/renderer/ui/Modal.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 #: src/renderer/views/files/menus.ts
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/theme-parts.tsx
@@ -4680,6 +4718,10 @@ msgstr "Comandos y teclas"
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Comment by {who}, {0}"
 msgstr "Comentario de {who}, {0}"
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Comment on this claim"
+msgstr "Comenta esta afirmación"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Comment out with %"
@@ -5810,6 +5852,10 @@ msgstr "Todos los colores, al menos 7:1"
 msgid "Every file has a row here."
 msgstr "Cada archivo tiene aquí su fila."
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Every passage has to be found in its source first."
+msgstr "Antes hay que encontrar cada pasaje en su fuente."
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Every report is kept as its own check, also where they disagree."
 msgstr "Cada informe se guarda como su propia comprobación, también donde no coinciden."
@@ -5866,6 +5912,7 @@ msgstr "Todo está listo."
 msgid "everywhere"
 msgstr "en todas partes"
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "Evidence"
@@ -5882,6 +5929,10 @@ msgstr "Evidencia a favor"
 #: src/renderer/views/library/library-remove.ts
 msgid "Evidence links: {links}"
 msgstr "Enlaces de evidencia: {links}"
+
+#: src/renderer/views/reader/SelectionBar.tsx
+msgid "Evidence…"
+msgstr "Evidencia…"
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Exact versions"
@@ -6452,7 +6503,7 @@ msgstr "Carpetas de las bibliotecas"
 msgid "Following the references of your works"
 msgstr "Siguiendo las referencias de tus obras"
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/useRelationNames.ts
 msgid "For"
 msgstr "A favor"
 
@@ -6622,6 +6673,14 @@ msgstr "De {FONT_MIN} a {FONT_MAX} px."
 #: src/renderer/views/discover/found.ts
 msgid "from {from}"
 msgstr "desde {from}"
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "From a note…"
+msgstr "Desde una nota…"
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "From a passage…"
+msgstr "Desde un pasaje…"
 
 #: src/renderer/views/library/review-queue.ts
 msgid "from a tag of your notes"
@@ -7027,6 +7086,10 @@ msgstr "Historial…"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Hold messages and sounds"
 msgstr "Retener mensajes y sonidos"
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "How it bears on the claim"
+msgstr "Qué dice sobre la afirmación"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "How it was made"
@@ -7440,6 +7503,10 @@ msgstr "Interrumpir (I I): no se ejecuta nada"
 msgid "Interrupt kernel"
 msgstr "Interrumpir el kernel"
 
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "Is against it"
+msgstr "Está en contra"
+
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "is between"
 msgstr "está entre"
@@ -7678,6 +7745,14 @@ msgstr "Se ejecuta con tus permisos."
 #: src/renderer/views/discover/Results.tsx
 msgid "It says it has"
 msgstr "Dice que tiene"
+
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "It starts as a draft and keeps the link to this note."
+msgstr "Empieza como borrador y conserva el enlace a esta nota."
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "It starts as a draft with this passage as its first evidence."
+msgstr "Empieza como borrador, con este pasaje como primera evidencia."
 
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "It stays in the project while it is cited."
@@ -8569,6 +8644,10 @@ msgstr "Creado con"
 msgid "Major concerns"
 msgstr "Objeciones importantes"
 
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "Make a claim from it…"
+msgstr "Crear una afirmación con ella…"
+
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Make a map"
 msgstr "Hacer un mapa"
@@ -8612,6 +8691,10 @@ msgstr "Crear una referencia de esta tabla"
 #: src/renderer/views/notebook/menus.ts
 msgid "Make a reference…"
 msgstr "Crear una referencia…"
+
+#: src/renderer/views/notes/ClaimFromDialog.tsx
+msgid "Make draft"
+msgstr "Crear borrador"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Make it a heading"
@@ -8733,6 +8816,10 @@ msgstr "¿Marcar {0} como retractado?"
 msgid "Mark an area"
 msgstr "Marcar un área"
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Mark as answered"
+msgstr "Marcar como respondido"
+
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Mark as retracted"
 msgstr "Marcar como retractado"
@@ -8800,6 +8887,10 @@ msgstr "Medio"
 #: src/renderer/views/agent/Composer.tsx
 msgid "Mention something in the project"
 msgstr "Mencionar algo del proyecto"
+
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "Mentions it"
+msgstr "La menciona"
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Merge and split"
@@ -9264,6 +9355,19 @@ msgstr "Nuevo"
 msgid "New claim"
 msgstr "Nueva afirmación"
 
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "New claim from this note"
+msgstr "Nueva afirmación a partir de esta nota"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "New claim from this passage"
+msgstr "Nueva afirmación a partir de este pasaje"
+
+#: src/renderer/views/reader/EvidenceCard.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "New claim from this passage…"
+msgstr "Nueva afirmación a partir de este pasaje…"
+
 #: src/renderer/views/scripts/menus.ts
 msgid "New console"
 msgstr "Nueva consola"
@@ -9635,6 +9739,10 @@ msgstr "No se muestra ninguna nota"
 msgid "No note matches."
 msgstr "Ninguna nota coincide."
 
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "No notes on a passage yet. Open a PDF of your library, select some text and choose Note."
+msgstr "Aún no hay notas sobre un pasaje. Abre un PDF de tu biblioteca, selecciona un texto y elige Nota."
+
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "No notes on this source yet. Select a passage to make one."
 msgstr "Todavía no hay notas sobre esta fuente. Selecciona un pasaje para crear una."
@@ -9666,6 +9774,10 @@ msgstr "No hay ningún otro archivo abierto."
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "No package has this name, here or on the network."
 msgstr "Ningún paquete se llama así, ni aquí ni en la red."
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "No passages yet. Open a PDF of your library, select some text and choose Highlight."
+msgstr "Aún no hay pasajes. Abre un PDF de tu biblioteca, selecciona un texto y elige Resaltar."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "No PDF attached"
@@ -10055,6 +10167,7 @@ msgid "not finished"
 msgstr "sin terminar"
 
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "Not found"
 msgstr "No encontrado"
@@ -10460,7 +10573,7 @@ msgstr "Nada aparece tantas veces. Baja los límites en Opciones."
 msgid "Nothing matches these filters."
 msgstr "Nada coincide con estos filtros."
 
-#: src/renderer/views/map/PickDialog.tsx
+#: src/renderer/views/notes/ChooseDialog.tsx
 msgid "Nothing matches."
 msgstr "Nada coincide."
 
@@ -10677,7 +10790,7 @@ msgstr "Solo en Para ti"
 msgid "Only me"
 msgstr "Solo yo"
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/useRelationNames.ts
 msgid "Only mentions it"
 msgstr "Solo la menciona"
 
@@ -10739,6 +10852,10 @@ msgstr "Abrir {0}"
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Open a file from the tree to read it here."
 msgstr "Abre un archivo del árbol para leerlo aquí."
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Open again"
+msgstr "Volver a abrir"
 
 #: src/renderer/views/files/menus.ts
 msgid "Open as"
@@ -11851,6 +11968,7 @@ msgstr "Respuestas recordadas"
 
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/discover/Builder.tsx
+#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ProjectToggle.tsx
 #: src/renderer/views/library/ReferenceDock.tsx
@@ -11862,9 +11980,11 @@ msgstr "Respuestas recordadas"
 msgid "Remove"
 msgstr "Quitar"
 
+#. placeholder {0}: line.place
 #. placeholder {0}: name(one.id)
 #. placeholder {0}: nameOf(form)
 #: src/renderer/views/agent/review/Draft.tsx
+#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "Remove {0}"
 msgstr "Quitar {0}"
@@ -12799,10 +12919,15 @@ msgstr "Buscar en tus afirmaciones"
 msgid "Search your library"
 msgstr "Buscar en tu biblioteca"
 
+#: src/renderer/views/ledger/PickEvidence.tsx
 #: src/renderer/views/map/PickDialog.tsx
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Search your notes"
 msgstr "Buscar en tus notas"
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "Search your passages"
+msgstr "Buscar en tus pasajes"
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Search your references"
@@ -13748,6 +13873,10 @@ msgstr "Apoyo"
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "Support not checked"
 msgstr "Respaldo sin comprobar"
+
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "Supports it"
+msgstr "La apoya"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Surface"
@@ -15305,6 +15434,10 @@ msgstr "No se pudo dibujar esta página"
 msgid "This page has no text, so nothing on it can be selected or searched. You can still mark an area and note it."
 msgstr "Esta página no tiene texto, así que no se puede seleccionar ni buscar nada en ella. Aún puedes marcar un área y anotarla."
 
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "This passage"
+msgstr "Este pasaje"
+
 #: src/renderer/views/reader/useReader.ts
 msgid "This PDF could not be read: it is damaged or not a PDF."
 msgstr "No se pudo leer este PDF: está dañado o no es un PDF."
@@ -15769,6 +15902,15 @@ msgstr "Usar otra consola"
 msgid "Use another environment"
 msgstr "Usar otro entorno"
 
+#: src/renderer/views/reader/EvidenceCard.tsx
+msgid "Use as evidence"
+msgstr "Usar como evidencia"
+
+#: src/renderer/views/reader/NoteCard.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Use as evidence…"
+msgstr "Usar como evidencia…"
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Use it by default"
 msgstr "Usarlo por defecto"
@@ -16074,6 +16216,7 @@ msgid "What did you find?"
 msgstr "¿Qué encontraste?"
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/notes/ClaimFromDialog.tsx
 msgid "What do you claim?"
 msgstr "¿Qué afirmas?"
 

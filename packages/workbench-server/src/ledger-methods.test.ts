@@ -92,7 +92,7 @@ test("ledger.claim reads the evidence with its locator and validity, every check
     );
     const draft = await call("ledger.claim", { id: "C-019" });
     assert.equal(draft.status, "draft");
-    assert.equal(draft.evidence.length, 1);
+    assert.equal(draft.evidence.length, 2);
     assert.equal(draft.evidence[0]?.validity.outcome, "pass");
     assert.deepEqual(draft.findingList, []);
     assert.ok(draft.stagedAt);

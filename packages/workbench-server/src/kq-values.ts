@@ -78,8 +78,9 @@ export async function listValues(roots: () => readonly string[]): Promise<Listed
   const seen = new Set<string>();
   for (const snapshot of snapshots) {
     for (const entity of snapshot.entities) {
-      // A library keeps its own records (keywords, import records) in the same ledger with no kind: they are not values of the study.
-      if (entity.kind === "" || seen.has(entity.id) || out.length >= MAX_VALUES) continue;
+      // A library keeps its own records (keywords, import records) in the same ledger: they are not values of the study.
+      if (entity.path.startsWith("library/") || seen.has(entity.id) || out.length >= MAX_VALUES)
+        continue;
       seen.add(entity.id);
       let content: unknown;
       try {

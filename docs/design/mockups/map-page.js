@@ -15,10 +15,10 @@
   function choose(kind, at) {
     const [title, search, list] = LISTS[kind], p = at || MapCanvas.center();
     dialog({
-      title, body: '<div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" aria-label="' + search + '" placeholder="' + search + '"></div><div class="np-choices map-pick" role="radiogroup" aria-label="' + title + '">'
-        + list.map((row, i) => '<label class="np-choice"><input type="radio" name="map-pick" value="' + i + '"' + (i ? '' : ' checked') + '><span><b>' + esc(row[0]) + '</b><span class="meta">' + esc(row[1]) + '</span></span></label>').join('') + '</div>',
+      title, body: '<div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" aria-label="' + search + '" placeholder="' + search + '"></div><div class="np-choices np-pick" role="radiogroup" aria-label="' + title + '">'
+        + list.map((row, i) => '<label class="np-choice"><input type="radio" name="np-pick" value="' + i + '"' + (i ? '' : ' checked') + '><span><b>' + esc(row[0]) + '</b><span class="meta">' + esc(row[1]) + '</span></span></label>').join('') + '</div>',
       actions: [{ label: 'Cancel' }, { label: 'Add to the map', kind: 'primary', run: () => {
-        const row = list[document.querySelector('[name="map-pick"]:checked').value];
+        const row = list[document.querySelector('[name="np-pick"]:checked').value];
         MapCanvas.add(kind === 'figure' ? 'figure' : kind, p, el => {
           const head = el.querySelector('.nd-head').outerHTML;
           el.innerHTML = head + '<h3>' + esc(row[0]) + '</h3>' + (kind === 'note' ? '' : '<p class="meta">' + esc(row[1]) + '</p>');
@@ -28,7 +28,7 @@
       } }],
       onOpen: root => root.querySelector('input[type="search"]').addEventListener('input', event => {
         const q = event.target.value.toLowerCase();
-        root.querySelectorAll('.map-pick label').forEach(label => { label.hidden = !label.textContent.toLowerCase().includes(q); });
+        root.querySelectorAll('.np-pick label').forEach(label => { label.hidden = !label.textContent.toLowerCase().includes(q); });
       })
     });
   }

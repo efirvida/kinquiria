@@ -12,7 +12,7 @@ import { Arrow, type Under, useBeside } from "./Beside";
 import type { Annotation } from "./types";
 
 /** A card beside its passage: a head with its icon, its title and its page, and what it holds. */
-function Card({
+export function Card({
   under,
   label,
   icon,
@@ -85,6 +85,8 @@ export function NoteCard({
   error,
   rows,
   onEdit,
+  onEvidence,
+  notEvidence,
   onClose,
 }: {
   item: Annotation;
@@ -98,6 +100,9 @@ export function NoteCard({
   error: string | undefined;
   rows(): readonly MenuRow[];
   onEdit(): void;
+  onEvidence(): void;
+  /** Why it cannot be evidence. */
+  notEvidence: string | undefined;
   onClose(): void;
 }) {
   const { t } = useLingui();
@@ -144,6 +149,16 @@ export function NoteCard({
         <button className="btn btn-sm" type="button" onClick={onEdit}>
           <Icon name={noted ? "pencil" : "sticky-note"} />
           {noted ? <Trans>Edit</Trans> : <Trans>Add a note</Trans>}
+        </button>
+        <button
+          className="btn btn-sm"
+          type="button"
+          aria-disabled={notEvidence !== undefined || undefined}
+          title={notEvidence}
+          onClick={() => notEvidence === undefined && onEvidence()}
+        >
+          <Icon name="target" />
+          <Trans>Use as evidence…</Trans>
         </button>
         <MenuButton
           className="btn btn-ghost btn-icon btn-sm"

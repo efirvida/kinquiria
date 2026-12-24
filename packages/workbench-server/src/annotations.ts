@@ -20,6 +20,7 @@ import {
   tagsProblem,
 } from "@kinquiria/library";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import type { NotedPassage } from "./ledger-service.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin } from "./notebook-notes.js";
 
@@ -215,7 +216,27 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     return {};
   }
 
+  /** The passages of library references that the project's notes and highlights are on; not a note on a whole source. */
+  async function passages(): Promise<NotedPassage[]> {
+    return (await scan()).flatMap(({ record: { id, ref, anchor, text }, path }) => {
+      const quote = anchor.selectors.find((one) => one.type === "TextQuoteSelector")?.exact.trim();
+      if (ref === undefined || (anchor.rects.length === 0 && !quote)) return [];
+      return [
+        {
+          note: id,
+          path,
+          ref,
+          asset: anchor.asset,
+          page: anchor.page,
+          ...(quote ? { quote } : {}),
+          ...(text === "" ? {} : { text }),
+        },
+      ];
+    });
+  }
+
   return {
+    passages,
     list: (params: Methods["annotations.list"]["params"]) => domainAsync(() => list(params)),
     create: (params: PdfParams) => domainAsync(() => create(params)),
     update: (params: Methods["annotations.update"]["params"]) => domainAsync(() => update(params)),

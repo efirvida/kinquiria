@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { goReference } from "../../route";
 import { Icon } from "../../ui/Icon";
@@ -173,18 +173,19 @@ export function ReaderReference({
   pdf,
   name,
   ask,
+  claim,
+  setClaim,
 }: {
   target: ReaderTarget | undefined;
   pdf: OpenedPdf | undefined;
   /** The short name of the PDF ("Okonkwo 2019"). */
   name: string;
   ask: DetailActions["ask"];
+  /** The claim that takes the place of the reference; another PDF puts it away. */
+  claim: string | undefined;
+  setClaim(id: string | undefined): void;
 }) {
   const { t } = useLingui();
-  const [claim, setClaim] = useState<string>();
-  const key = JSON.stringify(target);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another PDF is another reference.
-  useEffect(() => setClaim(undefined), [key]);
   const qualifiedRef = target !== undefined && "ref" in target ? target.ref : undefined;
   // The metadata editor is drawn in this tab, beside the PDF (reader.html): no dialog, so text can be copied from the PDF.
   const actions = useReferenceActions("inline");

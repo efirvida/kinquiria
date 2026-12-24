@@ -96,6 +96,9 @@ summary.lg-check:hover { background: var(--sunken); }
 .lg-modal { position: fixed; z-index: 30; top: 12vh; left: 50%; width: min(500px, calc(100vw - 48px)); max-height: 78vh; overflow: auto; transform: translateX(-50%); }
 .lg-modal .select { width: 100%; }
 .lg-modal .dialog-list .select { width: auto; }
+.lg-modal .dialog-list li { align-items: center; }
+.lg-pick { position: fixed; z-index: 32; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+#pick-scrim { z-index: 31; }
 .lg-outs { display: flex; flex-wrap: wrap; gap: var(--s-4); margin: var(--s-3) 0 0; padding: 0; border: 0; }
 .lg-outs legend { padding: 0; }
 .lg-outs label { display: inline-flex; align-items: center; gap: 6px; }

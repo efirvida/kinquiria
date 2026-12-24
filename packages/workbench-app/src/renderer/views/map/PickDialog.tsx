@@ -1,9 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useMemo, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
-import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
-import { AskDialog } from "../notes/NoteDialogs";
+import { type Choice, ChooseDialog } from "../notes/ChooseDialog";
 import { NO_FILTER, type NoteEntry, shownNotes } from "../notes/note-list";
 import { normalForm } from "../notes/note-tags";
 import type { ClaimRow } from "../notes/useClaims";
@@ -11,10 +10,7 @@ import { shortName } from "../reader/anchor";
 import { claimText, type NewCard, referenceText } from "./canvas";
 
 export type PickKind = "note" | "reference" | "claim" | "file";
-interface Row {
-  readonly key: string;
-  readonly name: string;
-  readonly meta: string;
+interface Row extends Choice {
   readonly card: NewCard;
 }
 
@@ -46,7 +42,6 @@ export function PickDialog({
   const { t } = useLingui();
   const [query, setQuery] = useState("");
   const [asked, setAsked] = useState("");
-  const [chosen, setChosen] = useState<string>();
   // The library and the files are searched by the server, once the person stops typing.
   useEffect(() => {
     const timer = setTimeout(() => setAsked(query.trim()), 200);
@@ -117,56 +112,18 @@ export function PickDialog({
         }));
     }
   }, [kind, query, notes, claims, sources.data, files.data, t]);
-  const picked = rows.find(({ key }) => key === chosen) ?? rows[0];
-  const failure = sources.error ?? files.error;
   return (
-    <AskDialog
+    <ChooseDialog
       title={title}
+      search={search}
       action={t`Add to the map`}
-      ready={picked !== undefined}
-      act={async () => {
-        if (picked !== undefined) onPick(picked.card);
-      }}
+      rows={rows}
+      query={query}
+      onQuery={setQuery}
+      loading={sources.loading || files.loading}
+      failure={sources.error ?? files.error}
+      onPick={({ card }) => onPick(card)}
       onClose={onClose}
-    >
-      <div className="field">
-        <Icon name="search" />
-        <input
-          className="input"
-          type="search"
-          data-autofocus
-          aria-label={search}
-          placeholder={search}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
-      <div className="np-choices map-pick" role="radiogroup" aria-label={title}>
-        {rows.map(({ key, name, meta }) => (
-          <label className="np-choice" key={key}>
-            <input
-              type="radio"
-              name="map-pick"
-              checked={key === picked?.key}
-              onChange={() => setChosen(key)}
-            />
-            <span>
-              <b>{name}</b>
-              <span className="meta">{meta}</span>
-            </span>
-          </label>
-        ))}
-      </div>
-      {failure !== undefined ? (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      ) : (
-        rows.length === 0 &&
-        !sources.loading &&
-        !files.loading && <p className="dialog-note">{t`Nothing matches.`}</p>
-      )}
-    </AskDialog>
+    />
   );
 }

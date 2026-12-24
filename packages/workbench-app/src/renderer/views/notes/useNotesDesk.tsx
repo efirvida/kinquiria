@@ -22,11 +22,12 @@ type Asked =
   | { readonly kind: "map"; readonly notes: readonly NoteEntry[] }
   | { readonly kind: "tag"; readonly notes: readonly NoteEntry[] };
 
-const subjectOf = ({ path, title, uses, map }: NoteEntry): NoteSubject => ({
+const subjectOf = ({ path, title, uses, map, place }: NoteEntry): NoteSubject => ({
   path,
   title,
   uses,
   map,
+  passage: place?.ref !== undefined && place.page !== undefined,
 });
 
 /** The cards of a new map made from notes: a grid, near a square, with room for a line between two of them. */

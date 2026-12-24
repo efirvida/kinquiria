@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { i18n } from "../../i18n/language";
 import { DIMENSIONS, type Dimension, OUTCOME_DOT, OUTCOME_NAME } from "../../ui/claim-words";
@@ -13,18 +13,19 @@ import { relativeTime } from "../../ui/relativeTime";
 import { setUpReview } from "../agent/review/review-model";
 import { passageHash, readerHref } from "../reader/target";
 import { DraftTag } from "./ClaimsTable";
-import { type ClaimDetail, standing } from "./ledger-model";
+import { type ClaimDetail, RELATIONS, standing } from "./ledger-model";
+import { useRelationNames } from "./useRelationNames";
 
 type Evidence = ClaimDetail["evidence"][number];
 type Finding = ClaimDetail["findingList"][number];
+type Said = ClaimDetail["comments"][number];
 
-const RELATIONS = ["supports", "refutes", "mentions"] as const;
 /** How each relation is called in the class names of the mockup. */
 const REL_CLASS = { supports: "for", refutes: "against", mentions: "mentions" } as const;
 
 function EvidenceItem({ line }: { line: Evidence }) {
   const { t } = useLingui();
-  const { target, page, quote } = line;
+  const { target, page, quote, validity } = line;
   const name = target.title ?? target.id;
   const href =
     target.ref === undefined
@@ -43,13 +44,19 @@ function EvidenceItem({ line }: { line: Evidence }) {
           {t`Retracted`}
         </span>
       )}
+      {(validity.outcome === "fail" || validity.outcome === "inconclusive") && (
+        <span className="st st-sm lg-bad" title={validity.reason}>
+          <Icon name="alert" />
+          {t`Not found`}
+        </span>
+      )}
     </div>
   );
 }
 
 function EvidenceList({ claim }: { claim: ClaimDetail }) {
   const { t } = useLingui();
-  const label = { supports: t`For`, refutes: t`Against`, mentions: t`Only mentions it` };
+  const label = useRelationNames();
   return RELATIONS.map((relation) => {
     const lines = claim.evidence.filter((line) => line.relation === relation);
     if (lines.length === 0 && relation === "mentions") return null;
@@ -163,11 +170,42 @@ function CheckRow({
 
 const STEP = { open: "circle-dot", addressed: "circle-half", confirmed: "check-circle" } as const;
 
-/** What a failed check says about the claim: open, answered by a later version, or closed by another check of it. */
-function Comment({ finding, onEdit }: { finding: Finding; onEdit(): void }) {
+/** One thing that was said about the claim, and where it stands. */
+function Comment({
+  who,
+  status,
+  text,
+  step,
+  children,
+}: {
+  who: string;
+  status: Finding["status"];
+  text: string;
+  step?: string | undefined;
+  /** What can be done with it. */
+  children?: ReactNode;
+}) {
   const { t } = useLingui();
-  const words = { open: t`Open`, addressed: t`Answered`, confirmed: t`Closed` };
-  const word = words[finding.status];
+  const word = { open: t`Open`, addressed: t`Answered`, confirmed: t`Closed` }[status];
+  return (
+    <article className="lg-finding" aria-label={t`Comment by ${who}, ${word.toLowerCase()}`}>
+      <div className="lg-f-top">
+        <b>{who}</b>
+        <span className={`st st-sm lg-st-${status}`}>
+          <Icon name={STEP[status]} />
+          {word}
+        </span>
+      </div>
+      <p>{text}</p>
+      {step !== undefined && <p className="meta">{step}</p>}
+      {children && <div className="card-actions">{children}</div>}
+    </article>
+  );
+}
+
+/** What a failed check says about the claim: open, answered by a later version, or closed by another check of it. */
+function FailedCheck({ finding, onEdit }: { finding: Finding; onEdit(): void }) {
+  const { t } = useLingui();
   const who = finding.byYou === true ? t`You` : finding.byAgent ? t`The agent` : finding.by;
   const { raisedOn, confirmedOn, at } = finding;
   const step =
@@ -179,24 +217,92 @@ function Comment({ finding, onEdit }: { finding: Finding; onEdit(): void }) {
           ? undefined
           : relativeTime(at);
   return (
-    <article className="lg-finding" aria-label={t`Comment by ${who}, ${word.toLowerCase()}`}>
-      <div className="lg-f-top">
-        <b>{who}</b>
-        <span className={`st st-sm lg-st-${finding.status}`}>
-          <Icon name={STEP[finding.status]} />
-          {word}
-        </span>
-      </div>
-      <p>{finding.reason}</p>
-      {step !== undefined && <p className="meta">{step}</p>}
+    <Comment who={who} status={finding.status} text={finding.reason} step={step}>
       {finding.status === "open" && (
-        <div className="card-actions">
+        <button className="btn btn-sm btn-ghost" type="button" onClick={onEdit}>
+          {t`Edit the claim…`}
+        </button>
+      )}
+    </Comment>
+  );
+}
+
+/** What a person said: they answer it, close it, and open it again. */
+function PersonComment({
+  comment,
+  busy,
+  onMark,
+  onEdit,
+}: {
+  comment: Said;
+  busy: boolean;
+  onMark(status: Said["status"]): void;
+  onEdit(): void;
+}) {
+  const { t } = useLingui();
+  const mark = (status: Said["status"], label: string, ghost = false) => (
+    <button
+      className={`btn btn-sm${ghost ? " btn-ghost" : ""}`}
+      type="button"
+      disabled={busy}
+      onClick={() => onMark(status)}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <Comment
+      who={comment.byYou === true ? t`You` : comment.by}
+      status={
+        ({ open: "open", answered: "addressed", closed: "confirmed" } as const)[comment.status]
+      }
+      text={comment.text}
+      step={relativeTime(comment.at)}
+    >
+      {comment.status === "open" ? (
+        <>
+          {mark("answered", t`Mark as answered`)}
           <button className="btn btn-sm btn-ghost" type="button" onClick={onEdit}>
             {t`Edit the claim…`}
           </button>
-        </div>
+        </>
+      ) : (
+        <>
+          {comment.status === "answered" && mark("closed", t`Close`)}
+          {mark("open", t`Open again`, true)}
+        </>
       )}
-    </article>
+    </Comment>
+  );
+}
+
+/** The line under the comments where the person writes one. */
+function SayBox({ busy, onSay }: { busy: boolean; onSay(text: string): Promise<boolean> }) {
+  const { t } = useLingui();
+  const [text, setText] = useState("");
+  const say = async () => {
+    if (text.trim() !== "" && !busy && (await onSay(text))) setText("");
+  };
+  return (
+    <div className="lg-say">
+      <label className="sr-only" htmlFor="say">
+        {t`Comment on this claim`}
+      </label>
+      <input
+        className="input"
+        id="say"
+        maxLength={2000}
+        placeholder={t`Comment on this claim`}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") void say();
+        }}
+      />
+      <button className="btn btn-sm" type="button" onClick={() => void say()}>
+        {t`Add`}
+      </button>
+    </div>
   );
 }
 
@@ -291,15 +397,18 @@ export function ClaimPanel({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
   const { id } = claim;
-  const act = async (request: () => Promise<unknown>) => {
+  const act = async (request: () => Promise<unknown>): Promise<boolean> => {
     setBusy(true);
     setFailure(undefined);
     try {
       await request();
+      return true;
     } catch (error) {
       setFailure(messageOf(error));
+      return false;
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
   const look = () =>
     void act(async () => {
@@ -319,8 +428,7 @@ export function ClaimPanel({
   const cited = claim.evidence.find(({ target }) => target.ref !== undefined && !target.retracted);
   // A claim enters the record with a passage that was found in its source (ADR-0006).
   const found = claim.states["locator-validity"] === "pass";
-  const open = claim.findingList.filter(({ status }) => status === "open").length;
-  const total = claim.findingList.length;
+  const { open, total } = claim.findings;
   return (
     <>
       <section aria-label={t`Statement`}>
@@ -333,6 +441,7 @@ export function ClaimPanel({
             label={t`Claim options`}
             items={[
               { label: t`Edit…`, icon: "pencil", run: onEdit },
+              { label: t`Add evidence…`, icon: "quote", run: onEdit },
               { label: t`Make a note`, icon: "comment", run: onNote },
               { label: t`Copy the text`, icon: "copy", run: () => void copyText(claim.text) },
               ...(cited?.target.ref === undefined
@@ -378,7 +487,13 @@ export function ClaimPanel({
               className="btn btn-primary"
               type="button"
               disabled={busy || !found}
-              title={found ? undefined : t`It needs a passage that was found in its source first.`}
+              title={
+                found
+                  ? undefined
+                  : claim.evidence.length === 0
+                    ? t`It needs a passage that was found in its source first.`
+                    : t`Every passage has to be found in its source first.`
+              }
               onClick={() => void act(() => bridge.request("ledger.claim.accept", { id }))}
             >
               {t`Accept`}
@@ -458,8 +573,25 @@ export function ClaimPanel({
           }
         >
           {claim.findingList.map((finding) => (
-            <Comment key={finding.id} finding={finding} onEdit={onEdit} />
+            <FailedCheck key={finding.id} finding={finding} onEdit={onEdit} />
           ))}
+          {claim.comments.map((comment) => (
+            <PersonComment
+              key={comment.id}
+              comment={comment}
+              busy={busy}
+              onEdit={onEdit}
+              onMark={(status) =>
+                void act(() =>
+                  bridge.request("ledger.claim.comment.mark", { id, comment: comment.id, status }),
+                )
+              }
+            />
+          ))}
+          <SayBox
+            busy={busy}
+            onSay={(text) => act(() => bridge.request("ledger.claim.comment", { id, text }))}
+          />
         </Fold>
         <UsedIn id={id} />
         <History claim={claim} />
