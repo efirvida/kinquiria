@@ -6,6 +6,7 @@ import { size } from "../environments/format";
 import { SetupItem } from "../setup/SetupItem";
 import type { Readiness, SetupId } from "../setup/setup-items";
 import { useSetup } from "../setup/useSetup";
+import { Disk } from "./Disk";
 import { Advanced, Block, More, PageHead, Say, Subject } from "./page";
 
 interface Tool {
@@ -164,6 +165,7 @@ export function About() {
           </ul>
         </Block>
       )}
+      <Disk installed={on} />
       <Advanced page="about" hint={t`More tools, licences`}>
         {on !== undefined && offered.length > 0 && (
           <Subject id="more-tools" label={t`More tools`} hint={t`${offered.length} not installed`}>

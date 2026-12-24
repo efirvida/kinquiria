@@ -42,7 +42,7 @@ function useMatches(query: string): { hits: Hit[]; error: string | undefined } {
             ...rows.map((row) => ({
               key: `reference ${row.qualifiedRef}`,
               name: row.title,
-              kind: t`Reference`,
+              kind: row.retraction === "retracted" ? t`Retracted reference` : t`Reference`,
               run: () => goReference(row.qualifiedRef),
             })),
             ...paths.map((file) => ({

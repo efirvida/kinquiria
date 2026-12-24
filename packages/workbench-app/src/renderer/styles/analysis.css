@@ -75,7 +75,8 @@ pre.src { display: block; }
 /* "Añadir…" is wider than "Add…". */
 :lang(es) .found-table col:nth-child(5) { width: 100px; }
 
-.ask-card .diff .ctx { display: block; color: var(--ink); }
+.diff[role="group"] .ctx { display: block; }
+.ask-card .diff .ctx { color: var(--ink); }
 
 /* ---------- A transparent figure, on the ground its ink is read on ---------- */
 .plot.needs-light { background: var(--pdf-paper); }

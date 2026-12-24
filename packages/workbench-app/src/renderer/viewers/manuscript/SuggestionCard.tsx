@@ -1,25 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { copyText } from "../../ui/clipboard";
+import { ProposalHead, SuggestionCheck, WordDiff } from "../../ui/Diff";
 import { Icon } from "../../ui/Icon";
 import { changesInWords } from "./invariants";
 import { initialsOf } from "./people";
 import { Card, type CardActs, Failure } from "./ReviewCard";
-import { isSentence, isStale, type Suggestion } from "./suggestion";
+import { isSentence, isStale } from "./suggestion";
 import type { Review, SuggestionItem } from "./useReview";
 import { Writing } from "./Writing";
-
-/** The words that go struck through, and the words that come after them. */
-const Diff = ({ suggestion: { removed, added }, by }: { suggestion: Suggestion; by: string }) => (
-  <div className="diff">
-    {removed.trim() !== "" && (
-      <>
-        <del className={`tc ${by}`}>{removed.trim()}</del>{" "}
-      </>
-    )}
-    {added.trim() !== "" && <ins className={`tc ${by}`}>{added.trim()}</ins>}
-  </div>
-);
 
 /** What was just decided, and the way back. */
 export function Done({ item, review }: { item: SuggestionItem; review: Review }) {
@@ -55,28 +44,19 @@ export function Done({ item, review }: { item: SuggestionItem; review: Review })
   );
 }
 
-const Check = ({
-  icon,
-  warn = false,
-  children,
-}: {
-  icon: "check" | "list-checks" | "alert";
-  warn?: boolean;
-  children: ReactNode;
-}) => (
-  <p className={warn ? "rv-check is-warn" : "rv-check"}>
-    <Icon name={icon} />
-    <span>{children}</span>
-  </p>
-);
-
 /** What the application checked of a suggestion of the agent, and what is wrong with one that cannot be accepted. */
-function Checks({ item: { proposal, suggestion } }: { item: SuggestionItem }) {
+export function SuggestionChecks({
+  proposal,
+  near,
+}: {
+  proposal: SuggestionItem["proposal"];
+  /** The line where its words were changed, when that can be told. */
+  near?: number | undefined;
+}) {
   const { rationale, invariants, asked, blocked } = proposal;
-  const { near } = suggestion;
   if (isStale(proposal))
     return (
-      <Check icon="alert" warn>
+      <SuggestionCheck icon="alert" warn>
         {near === undefined ? (
           <Trans>
             <b>Out of date:</b> the text changed after this suggestion, so it cannot be accepted as
@@ -88,29 +68,29 @@ function Checks({ item: { proposal, suggestion } }: { item: SuggestionItem }) {
             as it is.
           </Trans>
         )}
-      </Check>
+      </SuggestionCheck>
     );
   const changes = changesInWords(invariants ?? []);
   return (
     <>
-      {rationale !== undefined && <Check icon="list-checks">{rationale}</Check>}
+      {rationale !== undefined && <SuggestionCheck icon="list-checks">{rationale}</SuggestionCheck>}
       {blocked ? (
-        <Check icon="alert" warn>
+        <SuggestionCheck icon="alert" warn>
           <Trans>
             <b>Blocked:</b> {changes}. Copy the words you want by hand.
           </Trans>
-        </Check>
+        </SuggestionCheck>
       ) : invariants === undefined ? null : invariants.length === 0 ? (
-        <Check icon="check">
+        <SuggestionCheck icon="check">
           <Trans>Checked: citations, numbers and formulas did not change.</Trans>
-        </Check>
+        </SuggestionCheck>
       ) : (
-        <Check icon="check">
+        <SuggestionCheck icon="check">
           <Trans>
             <b>You asked for this:</b> “{asked}”. Checked: {changes}, and nothing else of the
             citations, numbers and formulas.
           </Trans>
-        </Check>
+        </SuggestionCheck>
       )}
     </>
   );
@@ -166,27 +146,28 @@ export function SuggestionCard({
                   : t`The agent suggests a change`
       }
     >
-      <div className="proposal-head">
-        {person ? (
-          <span className="avatar avatar-sm" aria-hidden="true">
-            {initialsOf(by.name)}
-          </span>
+      <ProposalHead
+        {...(person
+          ? {
+              who: (
+                <span className="avatar avatar-sm" aria-hidden="true">
+                  {initialsOf(by.name)}
+                </span>
+              ),
+            }
+          : {})}
+        end={<When line={suggestion.at?.line ?? suggestion.near} />}
+      >
+        {own ? (
+          <Trans>You suggest</Trans>
+        ) : person ? (
+          <Trans>{name} suggests</Trans>
         ) : (
-          <Icon name="sparkle" className="ico-agent" />
+          <Trans>The agent suggests</Trans>
         )}
-        <span className="label">
-          {own ? (
-            <Trans>You suggest</Trans>
-          ) : person ? (
-            <Trans>{name} suggests</Trans>
-          ) : (
-            <Trans>The agent suggests</Trans>
-          )}
-        </span>
-        <When line={suggestion.at?.line ?? suggestion.near} />
-      </div>
-      <Diff suggestion={suggestion} by={colour} />
-      <Checks item={item} />
+      </ProposalHead>
+      <WordDiff removed={suggestion.removed} added={suggestion.added} by={colour} />
+      <SuggestionChecks proposal={proposal} near={suggestion.near} />
       {item.failure !== undefined && <Failure text={item.failure} />}
       {answer !== undefined && (
         <Writing

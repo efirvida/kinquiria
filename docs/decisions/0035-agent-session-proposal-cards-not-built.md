@@ -3,6 +3,7 @@
 **Date:** 2026-10-30
 **Status:** Accepted (2026-12-10, acceptance review; the rule is in force). History: Proposed (the owner's decision, 2026-10-30: build every structure and control the app can have; allow only the data-bearing card below to differ)
 **Implementation:** the Agent view (`packages/workbench-app/src/renderer/views/agent`) follows `docs/design/mockups/agent.html`. The parity seed `tests/ui/src/agent-parity.ts` gives it the mockup's code session, "Basquin S–N fit".
+**Implementation (2026-12-24):** the proposal item is built and the four allowances are gone. An answer also says where a statement that does not rest on the project comes from: the web, the agent's own knowledge, or not found (`packages/workbench-server/src/origins.ts`, `views/agent/OwnText.tsx`). The agent marks these itself; "the web" is accepted only for a database the session asked.
 **Supersedes:** — (it narrows what ADR-0013 decision 4 and ADR-0029 leave unbuilt in the Agent view)
 **Related:** [ADR-0013](0013-desktop-workbench.md) decision 4 (the agent's writes are proposals) and decision 17 (the Agent activity); [ADR-0029](0029-grounded-conversation-and-notes-from-answers.md); [ADR-0033](0033-map-and-notebook-agent-proposals-claims-and-backlinks-not-built.md) (the same limit on maps and notebooks)
 

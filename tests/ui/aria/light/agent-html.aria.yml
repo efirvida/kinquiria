@@ -5,7 +5,7 @@
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything Ctrl K"
-  - 'button "For you: 5 waiting"'
+  - 'button "For you: 6 waiting"'
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
@@ -42,7 +42,7 @@
       - option /Does the stepped joint last \d+ % longer\? \d+:\d+ 2 concerns to answer/
       - option /Is C-\d+ well supported\? Tue 6 checks to record/
 - main "Agent session":
-  - region "Analysis session":
+  - region "Research session":
     - heading "Basquin S–N fit" [level=1]
     - paragraph:
       - text: Writes in
@@ -92,14 +92,15 @@
           - text: ""
           - code: analysis/sn_fit.py
           - text: ""
-        - paragraph: /The fit above, \d+ lines\. It opens in Analysis, where you can run and change it\./
+        - paragraph: The fit above. It opens in Analysis, where you can run and change it.
+        - group: /What is in the file \d+ lines/
         - button "Accept"
         - button "Reject"
     - text: Message the agent
     - textbox "Message the agent":
       - /placeholder: Message the agent. Type @ to name a source, a note, a claim or a file.
     - button "Attach a file"
-    - button "Sonnet 5.5 · low"
+    - button "Sonnet 5.5 · medium"
     - button "Send message"
 - contentinfo "Status bar":
   - button "2 running"

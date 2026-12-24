@@ -79,11 +79,12 @@ describe("the files a manuscript brings in", () => {
 });
 
 describe("the kq macros", () => {
-  it("lists the five macros of ADR-0068 decision 3", () => {
+  it("lists the macros of ADR-0068 decision 3", () => {
     assert.deepEqual(Object.keys(KQ_MACROS).sort(), [
       "kqcaption",
       "kqcite",
       "kqfigure",
+      "kqnote",
       "kqtable",
       "kqvalue",
     ]);

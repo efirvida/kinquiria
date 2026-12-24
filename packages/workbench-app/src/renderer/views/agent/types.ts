@@ -9,6 +9,10 @@ export type RunState = Extract<Item, { kind: "tool" }>["state"];
 /** What a person names in a message with "@". */
 export type Mention = NonNullable<Methods["agent.prompt"]["params"]["mentions"]>[number];
 
+/** What goes with a message besides its words. */
+export type MessageExtras = Pick<Methods["agent.prompt"]["params"], "mentions" | "files">;
+export type AttachedFile = NonNullable<MessageExtras["files"]>[number];
+
 export const isBusy = (state: SessionStateName): boolean =>
   state === "working" || state === "needs_you";
 

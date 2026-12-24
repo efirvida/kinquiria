@@ -32,10 +32,10 @@ export interface FileRow {
 /** One file of a result as it stands now: what happened to it, and what its document still needs. */
 export function fileRow(
   file: ImportedFile,
-  documents: readonly InboxRow[],
+  /** The document it waits as; none when it was discarded, or the file made none. */
+  found: InboxRow | undefined,
   library: { readonly importedTo: string; name(id: string): string },
 ): FileRow {
-  const found = documents.find((row) => row.id === file.documentId);
   if (file.status === "failed")
     return {
       file,

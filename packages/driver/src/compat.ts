@@ -4,7 +4,7 @@ import type {
   ExtensionUIContext,
   ExtensionUIDialogOptions,
 } from "@earendil-works/pi-coding-agent";
-import { confirmDecision, rememberOffer } from "./confirm.js";
+import { confirmDecision, permissionOffer, rememberOffer } from "./confirm.js";
 import type { DialogAnswer, DialogRequest, DriverEvent } from "./types.js";
 
 /** Pi 1.4 does not export AuthStorage. Reuse its in-memory store rather than
@@ -74,8 +74,15 @@ export function headlessUiCompat(
       // A confirmation that offers "Don't ask again" (ADR-0052) gets the richer answer back; every other
       // caller keeps the boolean Pi's API promises.
       const remember = rememberOffer(opts);
+      const permission = permissionOffer(opts);
       const answer = await ask(
-        { kind: "confirm", title, message, ...(remember === undefined ? {} : { remember }) },
+        {
+          kind: "confirm",
+          title,
+          message,
+          ...(remember === undefined ? {} : { remember }),
+          ...(permission === undefined ? {} : { permission }),
+        },
         opts,
       );
       return remember === undefined ? answer === true : (confirmDecision(answer) as never);
@@ -126,6 +133,18 @@ export function headlessUiCompat(
   }) as ExtensionUIContext;
 }
 
+/** What one answer used. A server of the person's has no prices: zero there means that the cost is not known. */
+export const usageCompat = (usage: {
+  readonly totalTokens: number;
+  readonly cacheRead: number;
+  readonly cost: { readonly total: number };
+}): Extract<DriverEvent, { type: "usage" }> => ({
+  type: "usage",
+  tokens: usage.totalTokens,
+  cached: usage.cacheRead,
+  ...(usage.cost.total ? { cost: usage.cost.total } : {}),
+});
+
 /** What Pi reports, as the driver's own events. Custom handoffs use the explicit host-owned
  * driver:handoff message convention.
  */
@@ -155,8 +174,12 @@ export function normalizePiEventCompat(event: AgentSessionEvent): DriverEvent[] 
       ];
     case "message_end": {
       const message = event.message;
-      if (message.role === "assistant" && message.stopReason === "error") {
-        return [{ type: "error", message: message.errorMessage ?? "Pi provider failed" }];
+      if (message.role === "assistant") {
+        // An answer that failed half way was used too.
+        const used = message.usage?.totalTokens ? [usageCompat(message.usage)] : [];
+        return message.stopReason === "error"
+          ? [...used, { type: "error", message: message.errorMessage ?? "Pi provider failed" }]
+          : used;
       }
       if (message.role === "custom" && message.customType === "driver:handoff") {
         const details: unknown = message.details;

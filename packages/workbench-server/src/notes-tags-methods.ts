@@ -1,5 +1,16 @@
 /** The note protocol schemas: tag suggestions (ADR-0030) and the list of notes (ADR-0067 d.4). Browser-safe: no Node or harness import. */
-import { array, int, nonEmpty, nullable, object, oneOf, record, str, variants } from "./schema.js";
+import {
+  array,
+  bool,
+  int,
+  nonEmpty,
+  nullable,
+  object,
+  oneOf,
+  record,
+  str,
+  variants,
+} from "./schema.js";
 
 const counted = object({ label: nonEmpty(), count: int() });
 
@@ -16,6 +27,18 @@ const notePlace = object(
     url: nonEmpty(),
   },
 );
+/** A tag the agent suggests for a note and a person has not decided (ADR-0030 decision 3). */
+const suggestedTag = object({ id: nonEmpty(), label: nonEmpty() }, { reason: nonEmpty() });
+const tagDecision = object({
+  id: nonEmpty(),
+  libraryId: nonEmpty(),
+  decision: oneOf(["accept", "reject"]),
+});
+/** The library a note can be public in: the one its source is of. In a `read_only` one it cannot. */
+const noteSharing = object({
+  library: nonEmpty(),
+  state: oneOf(["private", "public", "read_only"]),
+});
 const noteAuthor = oneOf(["person", "agent"]);
 /** What puts a note to use: a map that has it on its canvas, another note that links to it, or a claim (`path` is its id) it is evidence of. */
 const noteUse = object({
@@ -51,7 +74,12 @@ export const NOTES_TAG_METHODS = {
             uses: int(),
             links: array(nonEmpty()),
           },
-          { place: notePlace, map: nonEmpty() },
+          {
+            place: notePlace,
+            map: nonEmpty(),
+            suggested: array(suggestedTag),
+            sharing: noteSharing,
+          },
         ),
       ),
     }),
@@ -118,6 +146,82 @@ export const NOTES_TAG_METHODS = {
     result: object({ revision: nonEmpty(), tags: array(str()) }),
   },
   /**
+   * Makes a note public for every project that uses the library its source is of, or private again (ADR-0063). The file
+   * moves; the note keeps its `path` in this project. Refused for a note that is not on a source of a library
+   * (`rejected`) and for a read-only library (`read_only_library`).
+   */
+  "notes.share": {
+    params: object({ path: nonEmpty(), public: bool() }),
+    result: object({}),
+  },
+  /** The public notes other projects have on one library source, by page; `copied`: this project has the same note. */
+  "notes.shared": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({
+      notes: array(
+        object(
+          {
+            id: nonEmpty(),
+            libraryId: nonEmpty(),
+            text: nonEmpty(),
+            author: nonEmpty(),
+            project: nonEmpty(),
+            copied: bool(),
+          },
+          { page: int() },
+        ),
+      ),
+    }),
+  },
+  /** Copies a public note of another project into this one: its own id and owner, the same passage and words. */
+  "notes.copy": {
+    params: object({ libraryId: nonEmpty(), id: nonEmpty() }),
+    result: object({ path: nonEmpty() }),
+  },
+  /** Decides a tag the agent suggested for a note: accepting adds it to the note's tags. A rejected one is not suggested again. */
+  "notes.suggestion.decide": {
+    params: object({ path: nonEmpty(), id: nonEmpty(), decision: oneOf(["accept", "reject"]) }),
+    result: object({}),
+  },
+  /**
+   * Offers a free tag as a keyword (ADR-0030 decision 4): `waiting` in the review queue of the library that takes the
+   * project's keywords, or `added` at once when a library of the project has that keyword or term already.
+   */
+  "notes.tags.offer": {
+    params: object({ label: nonEmpty() }),
+    result: object({ state: oneOf(["waiting", "added"]) }),
+  },
+  /** The tags offered as keywords, of every library of the project; `notes`: how many notes of the project have the tag. */
+  "notes.tags.list": {
+    params: object({}),
+    result: object({
+      proposals: array(
+        object(
+          {
+            id: nonEmpty(),
+            libraryId: nonEmpty(),
+            label: nonEmpty(),
+            normalForm: nonEmpty(),
+            notes: int(),
+            ts: nonEmpty(),
+            state: oneOf(["pending", "accepted", "rejected"]),
+          },
+          { decidedBy: nonEmpty(), decidedTs: nonEmpty() },
+        ),
+      ),
+    }),
+  },
+  /**
+   * Accepting writes the keyword in the library, adds it to the project's keywords and binds the notes that have the tag to
+   * it; what the notes say does not change. Rejecting leaves the tag free.
+   */
+  "notes.tags.decide": { params: tagDecision, result: object({}) },
+  /** Undoes the decision: the tag waits again, and a keyword that accepting wrote is withdrawn. */
+  "notes.tags.reopen": {
+    params: object({ id: nonEmpty(), libraryId: nonEmpty() }),
+    result: object({}),
+  },
+  /**
    * Deletes a note nothing uses. A note that a map or another note uses is refused (ADR-0056 amendment 1, ADR-0063):
    * `rejected`, with `uses` in the error's data.
    */
@@ -127,14 +231,22 @@ export const NOTES_TAG_METHODS = {
    * note or annotation of the project (count = notes), most used first. `keywords`: the project's
    * selected keywords and preferred terms (count = notes that already carry that label). `themes`: every
    * theme of the taxonomy of the project's libraries (not only the selected ones), one per label, with
-   * the keywords it includes in words, so that notes can be grouped by theme. Each list holds at most 200. Reads the project's files only.
+   * the keywords it includes in words, so that notes can be grouped by theme. A keyword is a tag in any of its
+   * spellings; a term (`exact`) or a theme only as it is written. `bound`: the tags the notes hold by the id of an item of
+   * the vocabulary: `kept`, `renamed` (its words are `now` others) or `gone` from it. Each list holds at most 200. Reads the project's files only.
    */
   "notes.tagSuggestions": {
     params: object({}),
     result: object({
       used: array(counted),
-      keywords: array(counted),
+      keywords: array(object({ label: nonEmpty(), count: int(), exact: bool() })),
       themes: array(object({ id: nonEmpty(), label: nonEmpty(), includes: array(str()) })),
+      bound: array(
+        object(
+          { label: nonEmpty(), state: oneOf(["kept", "renamed", "gone"]) },
+          { now: nonEmpty() },
+        ),
+      ),
     }),
   },
 } as const;

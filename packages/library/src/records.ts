@@ -1500,13 +1500,16 @@ export function validateEquivalenceDecisionRecord(value: unknown): readonly Vali
   });
 }
 
-/** A person's decision about two author records. The latest decision for a pair is in force (#156). */
+/**
+ * A person's decision about a group of author records, two or more. The latest decision for the same group is in force
+ * (#156); `undecided` takes it back, and the records wait for a decision again.
+ */
 export interface AuthorDecisionRecord {
   readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
   readonly id: string;
-  /** The pair, sorted. */
-  readonly authorIds: readonly [string, string];
-  readonly decision: "same-person" | "different-people";
+  /** The records, sorted. */
+  readonly authorIds: readonly string[];
+  readonly decision: "same-person" | "different-people" | "undecided";
   readonly approvedBy: string;
   readonly ts: string;
   readonly provenance: RecordProvenance;
@@ -1518,12 +1521,15 @@ export function validateAuthorDecisionRecord(value: unknown): readonly Validatio
     checkRecordIdArray(record.authorIds, "authorIds", problems);
     if (
       !Array.isArray(record.authorIds) ||
-      record.authorIds.length !== 2 ||
-      record.authorIds[0] === record.authorIds[1]
+      record.authorIds.length < 2 ||
+      new Set(record.authorIds).size !== record.authorIds.length
     )
-      problems.push({ path: "authorIds", message: "must be two different author ids" });
-    if (record.decision !== "same-person" && record.decision !== "different-people")
-      problems.push({ path: "decision", message: "must be same-person or different-people" });
+      problems.push({ path: "authorIds", message: "must be two or more different author ids" });
+    if (!["same-person", "different-people", "undecided"].includes(String(record.decision)))
+      problems.push({
+        path: "decision",
+        message: "must be same-person, different-people or undecided",
+      });
     checkNonEmptyString(record.approvedBy, "approvedBy", problems);
     checkTs(record.ts, problems);
     checkProvenance(record.provenance, "provenance", problems);

@@ -4,6 +4,7 @@ import { noteHref } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
+import { AttachedList } from "./Attach";
 import type { NoteDraft } from "./answer-notes";
 import { DialogCard } from "./DialogCard";
 import {
@@ -14,7 +15,9 @@ import {
   GroundedText,
 } from "./GroundedAnswer";
 import { type MadeNote, NoteFromAnswer } from "./NoteFromAnswer";
+import { OwnText } from "./OwnText";
 import { RunStateLabel } from "./SessionState";
+import { Suggested } from "./Suggested";
 import type { Answer, AnswerText, Citation, GroundedTurnItem, Item, OpenDialog } from "./types";
 import { useAnswerSelection } from "./useAnswerSelection";
 import { useFollowEnd } from "./useFollowEnd";
@@ -42,6 +45,7 @@ export function UserMessage({ item }: { item: Extract<Item, { kind: "user_text" 
       </div>
       <div className="msg-body">
         <p>{item.text}</p>
+        <AttachedList files={item.files ?? []} />
       </div>
     </div>
   );
@@ -100,6 +104,8 @@ export function AgentTurn({
   after?: ReactNode;
 }) {
   const parts: ReactNode[] = [];
+  // What is offered to accept or reject comes after what was said, one card under another.
+  const offers: ReactNode[] = [];
   let rows: AgentPiece[] = [];
   // A grounded turn ends with its citations, which the numbers in the text refer to.
   const ending = pieces.find((p): p is GroundedTurnItem => p.kind === "grounded_turn");
@@ -138,11 +144,11 @@ export function AgentTurn({
         grounded !== undefined ? (
           <GroundedText key={piece.id} item={piece} citations={ending?.citations ?? []} />
         ) : (
-          <div className="msg-body" key={piece.id}>
-            <MarkdownText text={piece.text} />
-          </div>
+          <OwnText key={piece.id} item={piece} />
         ),
       );
+    } else if (piece.kind === "suggestion") {
+      offers.push(<Suggested key={piece.id} proposalId={piece.proposalId} />);
     } else if (piece.kind !== "grounded_turn") rows.push(piece);
   }
   flush();
@@ -156,15 +162,18 @@ export function AgentTurn({
     );
   }
   return (
-    <div className="msg msg-agent">
-      <div className="msg-head">
-        <Icon name="sparkle" />
-        <Trans>Agent</Trans>
-        <When ts={pieces[0]?.ts} />
+    <>
+      <div className="msg msg-agent">
+        <div className="msg-head">
+          <Icon name="sparkle" />
+          <Trans>Agent</Trans>
+          <When ts={pieces[0]?.ts} />
+        </div>
+        {parts}
+        {after}
       </div>
-      {parts}
-      {after}
-    </div>
+      {offers.length > 0 && <div className="ag-flow">{offers}</div>}
+    </>
   );
 }
 

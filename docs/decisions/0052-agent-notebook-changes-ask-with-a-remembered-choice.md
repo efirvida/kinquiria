@@ -1,8 +1,8 @@
 # ADR-0052 — The agent's notebook edits and runs ask, and the person can make the answer stick
 
 **Date:** 2026-11-02
-**Status:** Accepted (owner's decision; mockup approved 2026-11-02; not built)
-**Implementation:** none. Today `notebook_edit` and `execute_cell` (`packages/harness/src/notebook-tools.ts`) run with no confirmation.
+**Status:** Accepted (owner's decision; mockup approved 2026-11-02)
+**Implementation (2026-12-24):** built. Edits and runs of a notebook or a script ask, with "Next time"; Settings lists what was remembered and forgets it. The same choice is offered for a command (this session) and for a site (this session or this project).
 **Supersedes:** —
 **Related:** [ADR-0046](0046-a-confirmation-shows-the-change-it-asks-for.md) (the confirmation shows the change); [ADR-0051](0051-a-notebook-is-saved-by-hand-or-by-each-run.md); [research note](../research/2026-11-claude-science-notebook-execution.md) §2 (Claude Science asks per call and shows the code)
 

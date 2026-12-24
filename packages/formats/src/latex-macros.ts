@@ -20,6 +20,8 @@ export const KQ_MACROS = {
   kqcaption: { optional: false },
   /** `\kqvalue{<entity>/<field>}`: one admitted scalar of the ledger. */
   kqvalue: { optional: false },
+  /** `\kqnote{R-xxxxxxxx}`: the words of a note, or a quoted answer of the agent (ADR-0063 decision 3). */
+  kqnote: { optional: false },
 } as const satisfies Record<string, { readonly optional: boolean }>;
 export type KqMacroName = keyof typeof KQ_MACROS;
 

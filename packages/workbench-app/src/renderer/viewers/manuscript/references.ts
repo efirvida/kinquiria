@@ -1,4 +1,4 @@
-import { type Insertion, writeInsertion } from "@kinquiria/formats";
+import { type Insertion, writeInsertion, writeMacro } from "@kinquiria/formats";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg, plural } from "@lingui/core/runtime-macro";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
@@ -11,6 +11,8 @@ import type { IconName } from "../../ui/Icon";
  * the check the build makes, and the text it writes is `@kinquiria/formats`', the module the build's scanner shares.
  */
 export type PickerKind = "figure" | "table" | "value" | "passage";
+/** What the completion offers beside those: a note is written by its command, and has no window of its own. */
+export type ListedKind = PickerKind | "note";
 
 type Result = Methods["manuscript.references"]["result"];
 type Kept =
@@ -31,6 +33,8 @@ export interface RowView {
   /** What takes the place of the name alone, when another one is chosen for it. */
   readonly name: string;
   readonly reason?: string;
+  /** A reference that was retracted, or is reported to be. */
+  readonly retraction?: "reported" | "retracted" | undefined;
 }
 
 /** "fatigue-sn-fit.ipynb, cell 5" */
@@ -113,6 +117,17 @@ export function choicesOf(result: Result): readonly RowView[] {
             ? {
                 insertion: writeInsertion({ kind: "value", entity: row.entity, field: row.field }),
               }
+            : { reason: sentence(row.reason ?? "") }),
+        }));
+      case "note":
+        return result.notes.map((row) => ({
+          key: row.id,
+          name: row.id,
+          icon: "file-text",
+          title: row.title,
+          meta: row.by === "agent" ? i18n._(msg`An answer of the agent`) : i18n._(msg`Your note`),
+          ...(row.insertable
+            ? { insertion: writeMacro("kqnote", row.id) }
             : { reason: sentence(row.reason ?? "") }),
         }));
       case "passage":

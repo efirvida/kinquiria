@@ -97,6 +97,9 @@ export function createDiscoverExtension(services = {}) {
           if (/\b429\b|rate.?limit/i.test(String(error?.message ?? error))) throw new RateLimited();
           throw new Error("the screening model failed");
         }
+        // Counted with the rest of the work of searching (Settings); without a price the cost is not told.
+        const { totalTokens: tokens = 0, cost } = response.usage ?? {};
+        globalThis[Symbol.for("kinquiria.spent")]?.("searching", { tokens, ...(cost?.total ? { cost: cost.total } : {}) });
         const text = nestedAnswerText(response);
         if (text === undefined) throw new Error("the screening model gave an incomplete answer");
         return text;

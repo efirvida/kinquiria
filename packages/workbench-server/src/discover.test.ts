@@ -991,7 +991,7 @@ test("Discover expands canned OpenAlex seeds into ranked candidates with reached
   );
 });
 
-test("saved reruns count distinct new keys against only their previous run", () => {
+test("saved reruns count the works that no earlier run had", () => {
   let round = 0;
   const responses = [
     ["a", "b"],
@@ -1008,7 +1008,8 @@ test("saved reruns count distinct new keys against only their previous run", () 
       for (const [count, newCount] of [
         [2, 2],
         [2, 1],
-        [2, 1],
+        // The third run finds again a work of the first one: it is no news.
+        [2, 0],
       ]) {
         const result = await context.call("discover.saved.run", saved);
         const list = await context.call("discover.saved.list", {});
@@ -1546,6 +1547,152 @@ test("a saved search is new only against providers that answered in the earlier 
     },
     { http: online },
   ));
+
+/** OpenAlex as a week goes by, invented: one more work each time, unless it is down. */
+function weeks() {
+  const at = { now: new Date(NOW), works: 1, down: false };
+  const http: WorkbenchServerOptions["http"] = {
+    async get(url) {
+      if (new URL(url).hostname === "doi.org")
+        return { status: 200, headers: {}, body: '{"responseCode":1}' };
+      if (at.down) return { status: 403, headers: {}, body: "" };
+      return {
+        status: 200,
+        headers: {},
+        body: JSON.stringify({
+          results: Array.from({ length: at.works }, (_, i) => ({
+            id: `https://openalex.org/W${i + 1}`,
+            title: `Paper ${i + 1}`,
+            authorships: [],
+          })),
+        }),
+      };
+    },
+  };
+  const forward = (days: number) => {
+    at.now = new Date(at.now.getTime() + days * 86_400_000);
+  };
+  return { at, forward, options: { http, now: () => at.now } };
+}
+const until = async (ready: () => Promise<boolean>) => {
+  for (let i = 0; i < 400; i++) {
+    if (await ready()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.fail("it never happened");
+};
+
+test("a search watched every week runs when it is due, and its new works wait until they are opened", () => {
+  const { at, forward, options } = weeks();
+  return withDiscover(
+    async ({ call, events }) => {
+      const search = { query: "paper", providers: ["openalex"] };
+      const { runId } = await call("discover.search", search);
+      assert.ok(runId);
+      const { id } = await call("discover.saved.save", {
+        ...search,
+        name: "Watched",
+        runId,
+        weekly: true,
+      });
+      await call("discover.saved.save", { ...search, name: "Not watched", runId });
+      const both = async () => (await call("discover.saved.list", {})).saved;
+      const watched = async () => (await both()).find((saved) => saved.id === id);
+      const first = NOW.toISOString();
+      assert.equal((await watched())?.checkedAt, first);
+
+      forward(6);
+      at.works = 2;
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      assert.equal((await watched())?.checkedAt, first, "not before a week");
+
+      forward(1);
+      await until(async () => (await watched())?.newCount === 1);
+      assert.deepEqual(
+        [(await watched())?.newKeys?.length, (await watched())?.newSince],
+        [1, first],
+      );
+      assert.equal((await both()).find((saved) => saved.id !== id)?.checkedAt, first);
+      assert.ok(events.some(({ event }) => event === "discover.changed"));
+
+      // The next week brings another; the one that was not opened is still new.
+      forward(7);
+      at.works = 3;
+      await until(async () => (await watched())?.newCount === 2);
+      assert.equal((await watched())?.newSince, first);
+
+      await call("discover.saved.seen", { id });
+      assert.deepEqual([(await watched())?.newCount, (await watched())?.newKeys?.length], [0, 2]);
+
+      // Unticked, it is not looked at again.
+      await call("discover.saved.save", { ...search, id, name: "Watched", weekly: false });
+      const last = (await watched())?.checkedAt;
+      forward(30);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      assert.equal((await watched())?.checkedAt, last);
+    },
+    { ...options, savedWatch: { first: 5, every: 5 } },
+  );
+});
+
+test("a watched search whose source does not answer says so, keeps what it had and is tried the next day", () => {
+  const { at, forward, options } = weeks();
+  return withDiscover(
+    async ({ call }) => {
+      const search = { query: "paper", providers: ["openalex"] };
+      const { runId } = await call("discover.search", search);
+      assert.ok(runId);
+      const { id } = await call("discover.saved.save", {
+        ...search,
+        name: "Watched",
+        runId,
+        weekly: true,
+      });
+      const saved = async () => (await call("discover.saved.list", {})).saved[0];
+      const before = await saved();
+      at.down = true;
+      forward(7);
+      await until(async () => (await saved())?.failure !== undefined);
+      const failed = await saved();
+      assert.match(failed?.failure?.reason ?? "", /^openalex/);
+      assert.deepEqual(
+        [failed?.checkedAt, failed?.lastRunId, failed?.count],
+        [before?.checkedAt, runId, 1],
+      );
+      const { runs } = await call("discover.runs", {});
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      assert.equal((await call("discover.runs", {})).runs.length, runs.length, "not again at once");
+
+      at.down = false;
+      at.works = 2;
+      forward(1);
+      await until(async () => (await saved())?.newCount === 1);
+      assert.equal((await saved())?.failure, undefined);
+      assert.equal(id, (await saved())?.id);
+    },
+    { ...options, savedWatch: { first: 5, every: 5 } },
+  );
+});
+
+test("with no network granted nothing is looked for by itself", () => {
+  let now = NOW;
+  return withDiscover(
+    async ({ call }) => {
+      await call("discover.saved.save", {
+        name: "Watched",
+        query: "paper",
+        providers: ["openalex"],
+        weekly: true,
+      });
+      now = new Date(NOW.getTime() + 30 * 86_400_000);
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      const [saved] = (await call("discover.saved.list", {})).saved;
+      assert.deepEqual([saved?.checkedAt, saved?.failure], [undefined, undefined]);
+      assert.deepEqual((await call("discover.runs", {})).runs, []);
+    },
+    { http: undefined as never, now: () => now, savedWatch: { first: 5, every: 5 } },
+  );
+});
 
 const manyRows = (n: number) =>
   JSON.stringify({

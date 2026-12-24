@@ -726,6 +726,12 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 14%, transparent); 
 .callout p { max-width: 74ch; line-height: 1.5; }
 .callout .sandbox { display: inline-flex; font-size: inherit; vertical-align: -3px; }
 
+/* A question about a text that another program changed */
+.np-notice { display: flex; align-items: flex-start; gap: var(--s-2); flex: none; margin: var(--s-3); padding: var(--s-3); border: 1px solid var(--inconclusive); border-radius: var(--radius-card); background: var(--inconclusive-soft); }
+.np-notice[hidden] { display: none; }
+.np-notice > .i { flex: none; margin-top: 2px; color: var(--inconclusive); }
+.np-notice h2 { font-size: var(--text-md); font-weight: 600; }
+
 /* Secret entry: two columns, a notice that the agent never sees the value, and where it is kept */
 .keybox { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); padding-top: var(--s-3); border-top: 1px solid var(--border); white-space: normal; }
 .keybox h3 { font-size: var(--text-md); font-weight: 600; }
@@ -904,6 +910,9 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 14%, transparent); 
 .dialog-field .select { width: 100%; }
 .field-help { margin-top: 4px; font-size: var(--text-xs); color: var(--ink-muted); }
 /* Note tags: vocabulary = .tag-solid, free = plain, proposed by the agent = dashed in the agent colour, unresolved = struck */
+/* A press on the words of a suggested tag takes it. */
+.tag-take { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.tag-take:hover { text-decoration: underline; }
 .tag-proposed { border-style: dashed; color: var(--agent); border-color: var(--agent); background: var(--agent-soft); }
 .tag-unresolved { color: var(--ink-muted); background: var(--paper); text-decoration: line-through; }
 .tag .i { width: 10px; height: 10px; margin-right: 3px; }
@@ -1005,3 +1014,10 @@ details[open] > summary .twisty { transform: rotate(90deg); }
 .palette-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-kind { flex: none; font-size: var(--text-sm); color: var(--ink-muted); }
 .palette-empty { padding: var(--s-4); color: var(--ink-muted); }
+/* The files of a message to the agent: in its box, and in the message once it is sent. */
+.ag-files { list-style: none; margin: 0; padding: var(--s-2) var(--s-2) 0; display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.ag-files[hidden] { display: none; }
+.ag-files .chip { max-width: 100%; height: 24px; }
+.ag-files .chip .trunc { max-width: 28ch; }
+.ag-files .btn { width: 18px; height: 18px; margin-right: -4px; }
+.msg-body .ag-files { padding: var(--s-2) 0 0; }

@@ -26,28 +26,32 @@ const waiting = (fields: object = {}) =>
 
 test("a file of the result says what its document still needs", () => {
   const read = file({ status: "waiting", documentId: "D-1" });
-  assert.equal(fileRow(read, [waiting()], library).group, "ready");
+  assert.equal(fileRow(read, waiting(), library).group, "ready");
   assert.match(
-    fileRow(read, [waiting()], library).meta,
+    fileRow(read, waiting(), library).meta,
     /^Ruiz, J\. · 2020 · Fatigue · Found by DOI$/,
   );
   assert.equal(
-    fileRow(read, [waiting({ outcome: "nothing", fields: {} })], library).group,
+    fileRow(read, waiting({ outcome: "nothing", fields: {} }), library).group,
     "incomplete",
   );
   const held = waiting({ heldBy: { scheme: "doi", qualifiedRef: "lab:S-0001" } });
-  assert.equal(fileRow(read, [held], library).group, "confirm");
+  assert.equal(fileRow(read, held, library).group, "confirm");
 });
 
 test("a file that is in a library, was not read, or whose document is gone says so", () => {
-  const known = fileRow(file({ status: "skipped_known" }), [], library);
+  const known = fileRow(file({ status: "skipped_known" }), undefined, library);
   assert.deepEqual([known.group, known.meta], ["known", "The same file is in the library thesis"]);
-  const failed = fileRow(file({ status: "failed", reason: "The file is damaged." }), [], library);
+  const failed = fileRow(
+    file({ status: "failed", reason: "The file is damaged." }),
+    undefined,
+    library,
+  );
   assert.deepEqual([failed.group, failed.meta], ["failed", "The file is damaged."]);
-  const gone = fileRow(file({ status: "waiting", documentId: "D-9" }), [], library);
+  const gone = fileRow(file({ status: "waiting", documentId: "D-9" }), undefined, library);
   assert.deepEqual([gone.group, gone.label], [undefined, "Discarded"]);
   const promoted = waiting({ promotedTo: { libraryId: "lab", sourceId: "S-0002" } });
-  const added = fileRow(file({ status: "waiting", documentId: "D-1" }), [promoted], library);
+  const added = fileRow(file({ status: "waiting", documentId: "D-1" }), promoted, library);
   assert.equal(added.group, "known");
   assert.deepEqual(groupCounts([known, failed, gone, added]), {
     ready: 0,

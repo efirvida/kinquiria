@@ -74,22 +74,26 @@ export async function claimUses(
   };
 }
 
-/** The files with a `\cite` of a reference `cited` accepts, under its key or an alias of it. */
-export async function manuscriptsCiting(
+/** The files with a `\cite` of a reference `cited` accepts, under its key or an alias of it, and the lines. */
+export async function passagesCiting(
   projectDir: string,
   scanner: ProjectScanner,
   keys: KeyMap,
   cited: (qualifiedRef: string) => boolean,
-): Promise<string[]> {
-  const found = new Set<string>();
+): Promise<{ path: string; lines: number[] }[]> {
+  const found = new Map<string, Set<number>>();
   for (const path of (await scanner.scan()).files.manuscript) {
-    const { places } = await collectCitations(projectDir, join(projectDir, ...path.split("/")));
-    for (const place of places) {
+    const { cites } = await collectCitations(projectDir, join(projectDir, ...path.split("/")));
+    for (const place of cites) {
       const ref = resolveKey(keys, place.key);
-      if (ref !== undefined && cited(ref)) found.add(place.file);
+      if (ref === undefined || !cited(ref)) continue;
+      const lines = found.get(place.file) ?? new Set<number>();
+      found.set(place.file, lines.add(place.line));
     }
   }
-  return [...found].sort();
+  return [...found]
+    .map(([path, lines]) => ({ path, lines: [...lines].sort((a, b) => a - b) }))
+    .sort((a, b) => (a.path < b.path ? -1 : 1));
 }
 
 type Metadata = Methods["library.source"]["result"]["metadata"];

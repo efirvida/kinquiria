@@ -5,6 +5,7 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"
 import { LibraryDialog } from "./LibraryDialog";
 import { when } from "./library-import";
 import { ActNotice } from "./RemoveReference";
+import { providerName } from "./types";
 import { useFieldLabels } from "./useFieldLabels";
 
 type Entry = Methods["library.source.history"]["result"]["entries"][number];
@@ -33,7 +34,29 @@ export function ReferenceHistory({
   const history = useRequest("library.source.history", { qualifiedRef });
   useEvent("library.changed", history.reload);
   const [error, setError] = useState<string>();
-  const entries = [...(history.data?.entries ?? [])].sort((a, b) => b.at.localeCompare(a.at));
+  const rows = [
+    ...(history.data?.entries ?? []).map((entry) => ({
+      key: `${entry.editId}/${entry.field}`,
+      field: labels[entry.field],
+      before: words(entry.from),
+      after: words(entry.to),
+      actor: entry.actor,
+      at: entry.at,
+      back: () => void putBack(entry),
+    })),
+    ...(history.data?.retractions ?? []).map(({ accepted, by, reason = "", actor, at }) => {
+      const who = by.map(providerName).join(", ");
+      return {
+        key: `retraction ${at}`,
+        field: t`Retraction`,
+        before: who === "" ? undefined : t`Reported by ${who}`,
+        after: accepted ? t`Retracted` : t`Not marked: ${reason}`,
+        actor,
+        at,
+        back: undefined,
+      };
+    }),
+  ].sort((a, b) => b.at.localeCompare(a.at));
   const metadata = detail.data?.metadata;
   const day = metadata?.added?.slice(0, 10);
   const file = metadata?.importedFrom;
@@ -64,7 +87,7 @@ export function ReferenceHistory({
       {(error ?? history.error) !== undefined && (
         <ActNotice tone="error">{error ?? history.error}</ActNotice>
       )}
-      {entries.length > 0 && (
+      {rows.length > 0 && (
         <table className="table is-wrap lb-history" aria-label={t`Changes, newest first`}>
           <colgroup>
             <col style={{ width: 74 }} />
@@ -85,25 +108,23 @@ export function ReferenceHistory({
             </tr>
           </thead>
           <tbody>
-            {entries.map((entry) => {
-              const before = words(entry.from);
-              const field = labels[entry.field];
+            {rows.map(({ key, field, before, after, actor, at, back }) => {
               return (
-                <tr key={`${entry.editId}/${entry.field}`}>
+                <tr key={key}>
                   <th scope="row">{field}</th>
                   <td className="muted">{before ?? t`none`}</td>
-                  <td>{words(entry.to) ?? t`none`}</td>
+                  <td>{after ?? t`none`}</td>
                   <td>
-                    {/^(human:|app:)/.test(entry.actor) ? t`You` : entry.actor}
-                    <span className="cell-meta">{when(entry.at)}</span>
+                    {/^(human:|app:)/.test(actor) ? t`You` : actor}
+                    <span className="cell-meta">{when(at)}</span>
                   </td>
                   <td>
-                    {!readOnly && before !== undefined && (
+                    {!readOnly && before !== undefined && back !== undefined && (
                       <button
                         className="btn btn-sm btn-ghost"
                         type="button"
                         aria-label={t`Use again: ${before} as ${field}`}
-                        onClick={() => void putBack(entry)}
+                        onClick={back}
                       >
                         <Trans>Use again</Trans>
                       </button>
@@ -118,7 +139,7 @@ export function ReferenceHistory({
       {metadata !== undefined && history.data !== undefined && (
         <p className="meta">
           {day === undefined || file === undefined ? null : t`Added from ${file} on ${day}.`}{" "}
-          {entries.length === 0
+          {rows.length === 0
             ? t`Nobody has changed it since.`
             : t`Every value it ever had is kept.`}
         </p>

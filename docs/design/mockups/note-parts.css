@@ -58,6 +58,7 @@
 .notes-tags .tag { height: 20px; }
 .notes-tags.is-editing { display: block; }
 .notes-tags.is-editing .field-label { display: none; }
+.np-word { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-2); margin-top: var(--s-2); }
 .np-proposal { margin-top: var(--s-3); }
 .np-sug { margin-top: var(--s-2); }
 .np-sug .tag { height: 20px; }

@@ -2,22 +2,34 @@
  * The project's notes as the Maps and notes view lists, reads, edits and makes them (ADR-0067 d.4, ADR-0063): the
  * Markdown files directly in the notes folder, which the layout module names and the generic file methods refuse. A
  * note is read and written only through the methods here, by a path `notes.list` gave; nothing outside that one folder
- * is ever touched. A write is the document service's one `commit` (atomic, at the revision the person read), so a
+ * is ever touched, but the public notes of the project's libraries (`note-files.ts` of the harness). A write is the document service's one `commit` (atomic, at the revision the person read), so a
  * note conflicts like any other file.
  */
-import { open, readdir, unlink } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { mkdir, open, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import {
   FRAGMENT_SPEC,
   formatNote,
-  layoutPath,
   layoutRelative,
   parseNote,
   type Reference,
+  referenceIdentity,
   validateReference,
 } from "@kinquiria/core";
-import { workspacePath } from "@kinquiria/harness";
-import { cleanTags, tagsProblem } from "@kinquiria/library";
+import {
+  type NoteLibrary,
+  noteFile,
+  noteFiles,
+  noteWords,
+  projectIdOf,
+  publicNoteFile,
+  publicNotesOf,
+  suggestedTags,
+  workspacePath,
+} from "@kinquiria/harness";
+import { cleanTags, readTagsField, tagKey, tagLabel, tagsProblem } from "@kinquiria/library";
 import { type DocumentService, revisionOf } from "./documents.js";
 import { InvalidParams, MethodError, type NoteUse } from "./errors.js";
 import { describeNote, splitFrontMatter, wikilinkTargets } from "./map.js";
@@ -47,19 +59,9 @@ const keyOf = (text: string): string =>
     .toLowerCase()
     .replace(/[\s_-]+/g, "-");
 
-/** The `tags` of a note's front matter, in either of YAML's list forms (or the JSON the app writes). */
-function tagsOf(front: readonly string[]): string[] {
-  const at = front.findIndex((line) => /^tags\s*:/.test(line));
-  if (at < 0) return [];
-  const inline = /^tags\s*:\s*\[(.*)\]\s*$/.exec(front[at] ?? "")?.[1];
-  const listed: string[] = [];
-  for (const line of front.slice(at + 1)) {
-    if (!/^\s+-\s/.test(line)) break;
-    listed.push(line.replace(/^\s*-\s*/, ""));
-  }
-  const raw = inline !== undefined ? inline.split(",") : listed;
-  return raw.map((tag) => tag.trim().replace(/^["']|["']$/g, "")).filter((tag) => tag !== "");
-}
+/** The `tags` of a note's front matter as they are written: free text, or bound to the vocabulary by an id. */
+const writtenTags = (text: string): string[] =>
+  readTagsField(splitFrontMatter(text).front.join("\n"));
 
 /** Where a note lives, for the tree's icon: the type its front matter says (ADR-0063), else a free note. */
 function originOf(front: readonly string[]): Origin {
@@ -85,6 +87,8 @@ interface Indexed {
   readonly targets: readonly string[];
   readonly place?: Place;
   readonly quote?: string;
+  /** The library that holds it, when it is public. */
+  readonly libraryId?: string;
 }
 
 const flat = (text: string): string => text.replace(/\s+/g, " ").trim();
@@ -162,15 +166,31 @@ export function createNotesService(options: {
   claims?: () => Promise<ReadonlyMap<string, readonly { id: string; text: string }[]>>;
   /** What a person calls a library source ("Okonkwo 2019"); undefined when it has no record. */
   sourceName?: (qualifiedRef: string) => string | undefined;
+  /** The libraries of the project: each can hold public notes (ADR-0063). */
+  libraries?: () => readonly (NoteLibrary & {
+    readonly name: string;
+    readonly readOnly: boolean;
+  })[];
+  /** The tags a person gave, each as a note writes it: by the id of the vocabulary it is exactly (`notes-tags.ts`). */
+  bind?: (labels: readonly string[], held?: readonly string[]) => string[];
 }) {
+  const bind = (labels: readonly string[], held: readonly string[] = []): string[] =>
+    cleanTags(options.bind?.(cleanTags(labels), held) ?? labels);
   const folder = () => workspacePath(options.projectDir, layoutRelative("notes"));
+  const libraries = () => options.libraries?.() ?? [];
 
-  /** A note by a path `list` gave: one Markdown file directly in the notes folder, confined and never a symlink. */
+  /**
+   * A note by a path `list` gave: one Markdown file directly in the notes folder, confined and never a symlink, or the
+   * file of a library that the note was moved to when it was shared.
+   */
   function confine(path: string): { target: string; rel: string } {
     const target = workspacePath(options.projectDir, path);
     if (dirname(target) !== folder() || !/\.md$/i.test(basename(target)))
       throw new MethodError("rejected", "not a note");
-    return { target, rel: layoutRelative("notes", basename(target)) };
+    return {
+      target: noteFile(options.projectDir, libraries(), basename(target))?.file ?? target,
+      rel: layoutRelative("notes", basename(target)),
+    };
   }
 
   /** A note's bytes, whole: a regular file no larger than a note may be. */
@@ -287,7 +307,7 @@ export function createNotesService(options: {
       title: called,
       origin: originOf(front),
       by: reference?.origin.by ?? "person",
-      tags: tagsOf(front),
+      tags: writtenTags(text).map(tagLabel),
       text: words.slice(0, MAX_LISTED),
       updated,
       targets: wikilinkTargets(body),
@@ -299,33 +319,52 @@ export function createNotesService(options: {
 
   /** Every note with what the list and the links need, read once; by file name. */
   async function index(): Promise<Indexed[]> {
-    let names: string[];
-    try {
-      const entries = await readdir(layoutPath(options.projectDir, "notes"), {
-        withFileTypes: true,
-      });
-      names = entries
-        .filter((entry) => entry.isFile() && /\.md$/i.test(entry.name))
-        .map((entry) => entry.name);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-      throw error;
-    }
-    names.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     const found = await Promise.all(
-      names.map(async (file): Promise<Indexed | undefined> => {
-        const path = layoutRelative("notes", file);
-        const name = file.replace(/\.md$/i, "");
+      noteFiles(options.projectDir, libraries()).map(async (held): Promise<Indexed | undefined> => {
+        const path = layoutRelative("notes", held.name);
+        const name = held.name.replace(/\.md$/i, "");
         let read: { text: string; updated: string };
         try {
-          read = await head(layoutPath(options.projectDir, "notes", file));
+          read = await head(held.file);
         } catch {
           return undefined; // Gone since the listing, or a link: not a note.
         }
-        return described(path, name, read.text, read.updated);
+        return {
+          ...described(path, name, read.text, read.updated),
+          ...(held.libraryId === undefined ? {} : { libraryId: held.libraryId }),
+        };
       }),
     );
     return found.filter((note): note is Indexed => note !== undefined);
+  }
+
+  /** The tags the agent suggested and nobody decided, by the note's file name; dropped when the note's words changed. */
+  async function suggestions(): Promise<Map<string, NonNullable<Entry["suggested"]>>> {
+    const waiting = new Map<string, NonNullable<Entry["suggested"]>>();
+    const texts = new Map<string, string | undefined>();
+    for (const one of suggestedTags(options.projectDir).list()) {
+      if (one.state !== "pending") continue;
+      if (!texts.has(one.note))
+        texts.set(
+          one.note,
+          await bytesOf(confine(layoutRelative("notes", one.note)).target).then(
+            ({ bytes }) => bytes.toString("utf8"),
+            () => undefined,
+          ),
+        );
+      const text = texts.get(one.note);
+      if (text === undefined || noteWords(text) !== one.words) continue;
+      if (writtenTags(text).some((tag) => tagKey(tagLabel(tag)) === tagKey(one.label))) continue;
+      waiting.set(one.note, [
+        ...(waiting.get(one.note) ?? []),
+        {
+          id: one.id,
+          label: one.label,
+          ...(one.reason === undefined ? {} : { reason: one.reason }),
+        },
+      ]);
+    }
+    return waiting;
   }
 
   /** The note a `[[Target]]` names: by file name or by title. */
@@ -342,6 +381,22 @@ export function createNotesService(options: {
         .filter((path): path is string => path !== undefined && path !== note.path),
     ),
   ];
+
+  /** The library a note can be public in, the one its source is of, and whether it is; nothing for a note on anything else. */
+  function sharingOf(note: Indexed): Entry["sharing"] {
+    if (note.origin !== "source" || note.id === undefined) return undefined;
+    const library = libraries().find(({ id }) => note.place?.ref?.startsWith(`${id}:`));
+    return library === undefined
+      ? undefined
+      : {
+          library: library.name,
+          state:
+            note.libraryId !== undefined ? "public" : library.readOnly ? "read_only" : "private",
+        };
+  }
+  /** The names that are taken by the notes of the project that are public. */
+  const takenNames = () =>
+    new Set(publicNotesOf(options.projectDir, libraries(), "this project").map(({ name }) => name));
 
   const mapTitle = (path: string): string => basename(path).replace(/\.canvas$/i, "");
 
@@ -402,15 +457,141 @@ export function createNotesService(options: {
     return title;
   }
 
+  /**
+   * Moves a note to the library its source is of, or back to the project (ADR-0063: visibility is where the note lives).
+   * Written whole at the new place before the old one goes; its address in this project stays.
+   */
+  async function share(
+    params: Methods["notes.share"]["params"],
+  ): Promise<Methods["notes.share"]["result"]> {
+    const { rel } = confine(params.path);
+    const name = basename(rel);
+    const held = noteFile(options.projectDir, libraries(), name);
+    if (held === undefined) throw new MethodError("not_found", "not found");
+    if ((held.libraryId !== undefined) === params.public) return {};
+    let { bytes } = await bytesOf(held.file);
+    let next = workspacePath(options.projectDir, rel);
+    if (params.public) {
+      const parsed = parseNote(bytes.toString("utf8"));
+      const reference = "note" in parsed ? parsed.note.reference : undefined;
+      const source =
+        reference?.type === "source-passage" ? reference.anchor.target.source : undefined;
+      const library = libraries().find(({ id }) => source?.startsWith(`${id}:`));
+      if (reference === undefined || library === undefined)
+        throw new MethodError("rejected", "Only a note on a source of a library can be shared.");
+      if (library.readOnly)
+        throw new MethodError("read_only_library", `library ${library.id} is read-only`);
+      next = publicNoteFile(library.root, reference.id, name);
+      // The project that shares it answers for it, and is the one that finds it there again.
+      const project = projectIdOf(options.projectDir);
+      if (reference.origin.project !== project && "note" in parsed)
+        bytes = Buffer.from(
+          formatNote({
+            reference: { ...reference, origin: { ...reference.origin, project } },
+            body: parsed.note.body,
+          }),
+          "utf8",
+        );
+    } else if (libraries().find(({ id }) => id === held.libraryId)?.readOnly)
+      throw new MethodError("read_only_library", `library ${held.libraryId} is read-only`);
+    await mkdir(dirname(next), { recursive: true });
+    await writeFile(next, bytes, { flag: "wx" });
+    await unlink(held.file);
+    options.documents.announce(rel, revisionOf(bytes));
+    return {};
+  }
+
+  /** The notes the other projects of the libraries shared about one source, by page. */
+  function shared(params: Methods["notes.shared"]["params"]): Methods["notes.shared"]["result"] {
+    const mine = new Set(
+      noteFiles(options.projectDir, libraries()).flatMap(({ file }) => {
+        try {
+          const parsed = parseNote(readFileSync(file, "utf8"));
+          return "note" in parsed
+            ? [`${referenceIdentity(parsed.note.reference)}\n${flat(parsed.note.body)}`]
+            : [];
+        } catch {
+          return [];
+        }
+      }),
+    );
+    return {
+      notes: publicNotesOf(options.projectDir, libraries(), "others")
+        .filter(
+          ({ reference }) =>
+            reference.type === "source-passage" &&
+            reference.anchor.target.source === params.qualifiedRef,
+        )
+        .map(({ libraryId, reference, body }) => {
+          const { place, quote } = placeOf(reference);
+          return {
+            id: reference.id,
+            libraryId,
+            text: flat(body) || quote || reference.title || reference.id,
+            author: reference.origin.actor.id.replace(/^[a-z]+:/, ""),
+            project: reference.origin.project,
+            copied: mine.has(`${referenceIdentity(reference)}\n${flat(body)}`),
+            ...(place?.page === undefined ? {} : { page: place.page }),
+          };
+        })
+        .sort((a, b) => (a.page ?? 0) - (b.page ?? 0)),
+    };
+  }
+
+  /** A public note of another project as a note of this one, to change it: the same anchor and words, its own id and owner. */
+  async function copy(
+    params: Methods["notes.copy"]["params"],
+  ): Promise<Methods["notes.copy"]["result"]> {
+    const found = publicNotesOf(options.projectDir, libraries(), "others").find(
+      (note) => note.reference.id === params.id && note.libraryId === params.libraryId,
+    );
+    if (found === undefined) throw new MethodError("not_found", "This note is no longer shared.");
+    const taken = takenNames();
+    const [, stem = "note"] = /^(.*)\.md$/i.exec(found.name) ?? [];
+    const now = options.now().toISOString();
+    const { updated: _, ...reference } = found.reference;
+    const text = formatNote({
+      reference: {
+        ...reference,
+        id: `R-${randomBytes(4).toString("hex")}`,
+        created: now,
+        origin: { by: "person", from: "notes", ...noteOrigin(options.projectDir) },
+      } as Reference,
+      body: found.body,
+    });
+    await mkdir(folder(), { recursive: true });
+    for (let number = 1; number < 1000; number++) {
+      const name = `${number === 1 ? stem : `${stem}-${number}`}.md`;
+      if (taken.has(name)) continue;
+      const path = layoutRelative("notes", name);
+      try {
+        await writeFile(workspacePath(options.projectDir, path), text, { flag: "wx" });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "EEXIST") continue;
+        throw error;
+      }
+      options.documents.announce(path, revisionOf(Buffer.from(text, "utf8")));
+      return { path };
+    }
+    throw new MethodError("rejected", "too many notes of that title");
+  }
+
   return {
     assertUnused,
+    share,
+    shared,
+    copy,
+    takenNames,
 
     async list(): Promise<Methods["notes.list"]["result"]> {
       const notes = await index();
       const used = await backlinksOf(notes);
+      const waiting = await suggestions();
       return {
         notes: notes.map((indexed) => {
-          const { targets: _, quote: __, id: ___, ...note } = indexed;
+          const suggested = waiting.get(basename(indexed.path));
+          const { targets: _, quote: __, id: ___, libraryId: ____, ...note } = indexed;
+          const sharing = sharingOf(indexed);
           const uses = used.get(note.path) ?? [];
           const map = uses.find((use) => use.kind === "map")?.path;
           return {
@@ -418,6 +599,8 @@ export function createNotesService(options: {
             uses: uses.length,
             links: linkedFrom(notes, indexed),
             ...(map === undefined ? {} : { map }),
+            ...(suggested === undefined ? {} : { suggested }),
+            ...(sharing === undefined ? {} : { sharing }),
           };
         }),
       };
@@ -496,15 +679,19 @@ export function createNotesService(options: {
         if (refused !== undefined)
           throw new InvalidParams(`params.about: ${refused.path} ${refused.message}`);
       }
-      const path = await writeNote(options.projectDir, {
-        title,
-        text: params.text ?? "",
-        tags: cleanTags(params.tags ?? []),
-        now,
-        origin,
-        from: "notes",
-        ...(about === undefined ? {} : { about }),
-      });
+      const path = await writeNote(
+        options.projectDir,
+        {
+          title,
+          text: params.text ?? "",
+          tags: bind(params.tags ?? []),
+          now,
+          origin,
+          from: "notes",
+          ...(about === undefined ? {} : { about }),
+        },
+        takenNames(),
+      );
       const { bytes } = await bytesOf(workspacePath(options.projectDir, path));
       const revision = revisionOf(bytes);
       options.documents.announce(path, revision);
@@ -539,9 +726,52 @@ export function createNotesService(options: {
     async tag(params: Methods["notes.tag"]["params"]): Promise<Methods["notes.tag"]["result"]> {
       const problem = tagsProblem(params.tags);
       if (problem !== undefined) throw new InvalidParams(`params.tags: ${problem}`);
-      const tags = cleanTags(params.tags);
       const now = options.now().toISOString();
-      return { revision: await rewrite(params.path, (text) => retagged(text, tags, now)), tags };
+      let tags: string[] = [];
+      const revision = await rewrite(params.path, (text) => {
+        tags = bind(params.tags, writtenTags(text));
+        return retagged(text, tags, now);
+      });
+      return { revision, tags: tags.map(tagLabel) };
+    },
+
+    /** Gives every note whose tags change the ones `next` returns, as they are written. */
+    async retag(next: (tags: readonly string[]) => readonly string[]): Promise<void> {
+      const now = options.now().toISOString();
+      for (const { path } of await index()) {
+        const { bytes } = await bytesOf(confine(path).target);
+        const held = writtenTags(bytes.toString("utf8"));
+        if (held.length === 0 || next(held).every((tag, at) => tag === held[at])) continue;
+        await rewrite(path, (text) => retagged(text, next(writtenTags(text)), now));
+      }
+    },
+
+    /** A tag the agent suggested: accepted, it joins the note's; rejected, it is not suggested for it again. */
+    async decideSuggestion(
+      params: Methods["notes.suggestion.decide"]["params"],
+    ): Promise<Methods["notes.suggestion.decide"]["result"]> {
+      const { rel } = confine(params.path);
+      const waits = (await suggestions())
+        .get(basename(rel))
+        ?.find((suggested) => suggested.id === params.id);
+      if (waits === undefined) throw new MethodError("not_found", "This suggestion is gone.");
+      const now = options.now().toISOString();
+      if (params.decision === "accept")
+        await rewrite(rel, (text) => {
+          const held = writtenTags(text);
+          const labels = [...held.map(tagLabel), waits.label];
+          const problem = tagsProblem(labels);
+          if (problem !== undefined) throw new MethodError("rejected", problem);
+          return retagged(text, bind(labels, held), now);
+        });
+      suggestedTags(options.projectDir).decide(
+        params.id,
+        params.decision === "accept" ? "accepted" : "rejected",
+        noteOrigin(options.projectDir).actor.id,
+        now,
+      );
+      options.documents.announce(rel, revisionOf((await bytesOf(confine(rel).target)).bytes));
+      return {};
     },
 
     async delete(path: string): Promise<Methods["notes.delete"]["result"]> {

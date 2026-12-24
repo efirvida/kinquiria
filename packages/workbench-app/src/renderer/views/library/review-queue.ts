@@ -6,11 +6,14 @@ import type { ThemeProposalView } from "./taxonomy";
 
 export type ProposalView = Methods["vocabulary.proposals.list"]["result"]["proposals"][number];
 export type InferredView = Methods["keywords.infer.list"]["result"]["proposals"][number];
+export type TagView = Methods["notes.tags.list"]["result"]["proposals"][number];
 
-/** What the queue holds: two words that mean the same, a keyword the agent read in a reference, a new theme, a subject of a vocabulary. */
-export type QueueKind = "same" | "keyword" | "theme" | "import";
+export type PeopleView = Methods["library.people.list"]["result"]["proposals"][number];
+
+/** What the queue holds: two words that mean the same, a keyword the agent read in a reference, a new theme, a subject of a vocabulary, authors that may be one person. */
+export type QueueKind = "same" | "keyword" | "theme" | "import" | "person";
 /** The groups of the queue, in their order. */
-export const QUEUE_KINDS: readonly QueueKind[] = ["same", "keyword", "theme", "import"];
+export const QUEUE_KINDS: readonly QueueKind[] = ["same", "keyword", "theme", "import", "person"];
 /** The Filters menu: any of the kinds switched on, and any of the two flags. */
 export type QueueFilter = QueueKind | "unsure" | "blocked";
 export type QueueState = "waiting" | "accepted" | "rejected" | "apart";
@@ -31,6 +34,8 @@ export interface InferredGroup {
   readonly label: string;
   readonly model: string;
   readonly grounds: readonly InferredGround[];
+  /** It is a tag of the person's notes and no agent read it anywhere: how many notes have it. */
+  readonly notes?: number;
 }
 
 interface Common {
@@ -47,6 +52,7 @@ export type QueueItem = Common &
     | { readonly kind: "import"; readonly pair: ProposalView }
     | { readonly kind: "keyword"; readonly keyword: InferredGroup }
     | { readonly kind: "theme"; readonly theme: ThemeProposalView }
+    | { readonly kind: "person"; readonly people: PeopleView }
   );
 
 /** What a suggestion is about, as the person wrote or a reference printed it. */
@@ -57,7 +63,9 @@ export const titleOf = (item: QueueItem): string =>
       ? subjectOf(item.pair).name
       : item.kind === "keyword"
         ? item.keyword.label
-        : item.theme.name;
+        : item.kind === "person"
+          ? item.people.names.map(({ name }) => name).join(" = ")
+          : item.theme.name;
 
 /** The subject of an `import` suggestion, and the keyword of the library that is another name of it. */
 export const subjectOf = (pair: ProposalView) => ({
@@ -105,6 +113,8 @@ export function queueItems(
   pairs: readonly ProposalView[],
   keywords: readonly InferredView[],
   themes: readonly ThemeProposalView[],
+  people: readonly PeopleView[] = [],
+  tags: readonly TagView[] = [],
 ): QueueItem[] {
   return [
     ...pairs.flatMap((pair): QueueItem[] =>
@@ -128,6 +138,16 @@ export function queueItems(
           ],
     ),
     ...keywordItems(keywords),
+    ...tags.map(
+      ({ id, libraryId, normalForm, label, notes, state, decidedBy, decidedTs }): QueueItem => ({
+        id,
+        kind: "keyword",
+        state: state === "pending" ? "waiting" : state,
+        decidedBy,
+        decidedTs,
+        keyword: { libraryId, normalForm, label, model: "", grounds: [], notes },
+      }),
+    ),
     ...themes.map(
       (theme): QueueItem => ({
         id: theme.id,
@@ -136,6 +156,16 @@ export function queueItems(
         state: theme.state === "pending" ? "waiting" : theme.state,
         decidedBy: theme.decidedBy,
         decidedTs: theme.decidedTs,
+      }),
+    ),
+    ...people.map(
+      (group): QueueItem => ({
+        id: group.id,
+        kind: "person",
+        people: group,
+        state: group.state === "pending" ? "waiting" : group.state,
+        decidedBy: group.decidedBy,
+        decidedTs: group.decidedTs,
       }),
     ),
   ];
@@ -165,6 +195,43 @@ export function countsPhrase(pair: ProposalView): string | undefined {
   );
 }
 
+/** "5 and 2 references": the works that print each name. */
+export function peoplePhrase({ names, references }: PeopleView): string {
+  if (names.length < 2)
+    return i18n._(msg`${plural({ references }, { one: "# reference", other: "# references" })}`);
+  const counts = new Intl.ListFormat(i18n.locale).format(
+    names.map((name) => String(name.references)),
+  );
+  return i18n._(msg`${{ counts }} references`);
+}
+
+/** Why the names may be one person: what the works print, and which of the names has an ORCID. */
+export function peopleReason({ sameOrcid, coauthors, affiliation, names }: PeopleView): string {
+  if (sameOrcid) return i18n._(msg`Their works give the same ORCID.`);
+  const said = [
+    names.length === 1 ? i18n._(msg`The same name.`) : i18n._(msg`Same surname and initial.`),
+  ];
+  if (coauthors.length > 0) {
+    const count = coauthors.length;
+    const list = new Intl.ListFormat(i18n.locale).format(coauthors);
+    said.push(
+      i18n._(
+        msg`${plural({ count }, { one: "# co-author", other: "# co-authors" })} in common: ${{ list }}.`,
+      ),
+    );
+  }
+  if (affiliation !== undefined) said.push(i18n._(msg`The same affiliation: ${{ affiliation }}.`));
+  if (names.length > 1 && names.filter(({ orcid }) => orcid).length === 1)
+    said.push(i18n._(msg`Only one of them has an ORCID.`));
+  return said.join(" ");
+}
+
+/** What accepting does: one author in the counts, and nothing else. */
+export const peopleEffect = ({ references }: PeopleView): string =>
+  i18n._(
+    msg`Counts their ${plural({ references }, { one: "# reference", other: "# references" })} as one author’s in Bibliometrics. The names stay as printed, and you can undo it.`,
+  );
+
 /** Where a pair comes from when no model made it: "from their spelling". */
 export function pairOrigin(pair: ProposalView): string | undefined {
   switch (pair.origin) {
@@ -180,6 +247,20 @@ export function pairOrigin(pair: ProposalView): string | undefined {
       return i18n._(msg`from their spelling`);
   }
 }
+
+/** The suggestion is a tag of the person's own notes. */
+export const ofNotes = (item: QueueItem): boolean =>
+  item.kind === "keyword" && item.keyword.notes !== undefined;
+
+/** Where a suggestion that no agent made comes from. */
+export const originOf = (item: QueueItem): string | undefined =>
+  "pair" in item
+    ? pairOrigin(item.pair)
+    : item.kind === "person"
+      ? i18n._(msg`from similar names`)
+      : ofNotes(item)
+        ? i18n._(msg`from a tag of your notes`)
+        : undefined;
 
 /** Why a pair was suggested, in words; what a model or a procedure wrote is shown as it is. */
 export function pairReason(pair: ProposalView): string {

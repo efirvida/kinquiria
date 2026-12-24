@@ -95,6 +95,39 @@ test("import.folder.start refuses a read-only library, and an online lookup whil
     assert.deepEqual((await call("tasks.list", {})).tasks, []);
   }));
 
+test("the files read so far are asked for while the folder is read, and the last answer is the result", () =>
+  withHarness(async ({ call, raw, finished, server }) => {
+    const seen: Promise<number>[] = [];
+    server.subscribe((event) => {
+      if (event.event !== "task.updated") return;
+      const { task } = event.data as { task: Task };
+      if (task.state !== "running" || (task.progress?.done ?? 0) === 0) return;
+      if (task.progress?.current !== undefined) return;
+      const { done } = task.progress ?? { done: 0 };
+      // Each progress says how many files have a row; the caller asks only for the last one.
+      seen.push(
+        call("import.folder.files", { taskId: task.id, from: done - 1 }).then(
+          ({ files }) => files.length,
+        ),
+      );
+    });
+    const { taskId } = await call("import.folder.start", {
+      folder: "papers",
+      libraryId: "thesis",
+      lookupOnline: false,
+    });
+    const done = await finished(taskId);
+    const counted = await Promise.all(seen);
+    assert.equal(counted.length, 6);
+    assert.ok(counted.every((count) => count >= 1));
+    const { files } = await call("import.folder.files", { taskId, from: 0 });
+    assert.deepEqual(files, done.result?.files);
+    assert.equal(
+      errorOf(await raw("import.folder.files", { taskId: "T-9999", from: 0 })).code,
+      "not_found",
+    );
+  }));
+
 test("a folder import gives the event loop a turn between files, so progress can leave the server", () =>
   withHarness(async ({ call, finished, server }) => {
     // A turn of the loop is what lets a socket write go out: it is what a timer or setImmediate waits for.

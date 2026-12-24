@@ -72,6 +72,32 @@ test("Stop keeps what was read, Go on finishes it, and a reloaded window finds t
   expect(new Set(documents.map(({ source }) => source)).size).toBe(documents.length);
 });
 
+test("the files read so far have their rows while the folder is read, and one of them can be told what it is", async ({ page, app }) => {
+  await app.bigFolder("big", 600);
+  await begin(page, app, "big");
+  const progress = page.getByRole("region", { name: "Progress" });
+  const result = page.getByRole("region", { name: "Result" });
+  await expect(files(page).getByRole("row").nth(3)).toBeVisible({ timeout: 60_000 });
+  await expect(progress.getByRole("button", { name: "Stop" })).toBeVisible();
+  // Nothing is chosen while the list grows, and the sentence of the result is not said yet.
+  await expect(dock(page)).toContainText("Select a file of the result to see it here.");
+  await expect(result).not.toContainText("Every file has a row here.");
+  await files(page).getByRole("row", { name: /copy-001\.pdf/ }).click();
+  await dock(page).getByRole("textbox", { name: "DOI or title" }).fill("Fatigue of bonded joints");
+  await dock(page).getByRole("button", { name: "Find", exact: true }).click();
+  await expect(dock(page).getByRole("status")).toContainText("The title is kept as you typed it.");
+  await expect(progress.getByRole("button", { name: "Stop" })).toBeVisible();
+  await expect(files(page).getByRole("row", { selected: true })).toContainText("copy-001.pdf");
+  const before = await files(page).getByRole("row").count();
+  await expect.poll(() => files(page).getByRole("row").count()).toBeGreaterThan(before);
+  await progress.getByRole("button", { name: "Stop" }).click();
+  await expect(progress).toContainText(/Stopped after file \d+ of 600/, { timeout: 60_000 });
+  // What was read stays in view after Stop, and the reading did not undo what the person typed.
+  await expect(files(page).getByRole("row", { name: /copy-001\.pdf/ })).toBeVisible();
+  const { documents } = (await app.call("imports.list", {})) as { documents: { source: string; fields: { title?: string } }[] };
+  expect(documents.find(({ source }) => source.endsWith("copy-001.pdf"))?.fields.title).toBe("Fatigue of bonded joints");
+});
+
 test("with the network off a DOI and a title are kept as typed, and half a DOI is refused", async ({ page, app }) => {
   await begin(page, app, "papers");
   await expect(files(page)).toBeVisible({ timeout: 60_000 });

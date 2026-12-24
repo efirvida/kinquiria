@@ -106,7 +106,9 @@
   /* ---------- Filters ---------- */
   const counts = {};
   NOTES.forEach(n => n.tags.forEach(t => { (counts[t.label] = counts[t.label] || { n: 0, kind: t.kind }).n += 1; }));
-  document.querySelector('.notes-tag-options').innerHTML = Object.entries(counts).sort((a, b) => b[1].n - a[1].n).map(([label, c]) => '<label class="notes-tag-option"><input type="checkbox" value="' + esc(label) + '"><span>' + esc(label) + '</span><span class="tnum muted">' + c.n + '</span></label>').join('');
+  /* The vocabulary first, then the tags that are only the person's. */
+  const optionsOf = vocabulary => Object.entries(counts).filter(([, c]) => (c.kind === 'vocabulary') === vocabulary).sort((a, b) => b[1].n - a[1].n).map(([label, c]) => '<label class="notes-tag-option"><input type="checkbox" value="' + esc(label) + '"><span>' + esc(label) + '</span><span class="tnum muted">' + c.n + '</span></label>').join('');
+  document.querySelector('.notes-tag-options').innerHTML = optionsOf(true) + '<p class="notes-tag-own">Your own tags</p>' + optionsOf(false);
   const filters = SharedUI.popover({ button: $('notes-filter'), panel: $('notes-filter-panel'), inside: '.menu-anchor:has(#notes-filter)' });
   $('notes-filter-panel').addEventListener('change', event => {
     if (event.target.type === 'checkbox') event.target.checked ? state.tags.add(event.target.value) : state.tags.delete(event.target.value);
@@ -149,10 +151,12 @@
   /* ---------- The address ---------- */
   $('view-table').addEventListener('click', () => { location.hash = '#'; });
   $('view-graph').addEventListener('click', () => { location.hash = '#graph'; });
-  const DIALOG = { '#new': () => NoteParts.makeNote({ title: 'Test plan B3' }), '#rename': () => NoteParts.rename(byId('spectrum')), '#delete': () => NoteParts.remove(byId('interface')), '#in-use': () => NoteParts.remove(byId('spectrum')), '#share': () => NoteParts.share(byId('spectrum')), '#memory': NoteParts.memory };
+  const DIALOG = { '#new': () => NoteParts.makeNote({ title: 'Test plan B3' }), '#rename': () => NoteParts.rename(byId('spectrum')), '#delete': () => NoteParts.remove(byId('interface')), '#in-use': () => NoteParts.remove(byId('spectrum')), '#share': () => NoteParts.share(byId('okonkwo')), '#offer': () => NoteParts.offerTag('block-order'), '#memory': NoteParts.memory };
   NoteParts.onDialogClose = () => { if (DIALOG[location.hash]) history.replaceState(null, '', location.pathname + location.search); };
   function route() {
     const hash = location.hash, one = /^#note(?:=(.+))?$/.exec(hash), edit = hash === '#edit' || hash === '#conflict';
+    // The menu of a note selects it before its dialog opens.
+    if (hash === '#share') state.selected = [state.anchor = 'okonkwo'];
     if (DIALOG[hash]) { if (!table.tBodies[0].rows.length) { draw(); drawDetails(); } DIALOG[hash](); return; }
     if (one) { if (one[1]) state.selected = [byId(one[1]).id]; else if (state.selected.length !== 1) state.selected = ['spectrum']; }
     if (hash === '#selected') state.selected = ['spectrum', 'rainflow', 'okonkwo'];

@@ -1,8 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
+import { AttachButton, AttachedList, useAttached } from "./Attach";
 import { LEVELS, ModelPick, useThinkingWords } from "./ModelPick";
-import type { Mention } from "./types";
+import type { Mention, MessageExtras } from "./types";
 import { type MentionRow, useMentions } from "./useMentions";
 import type { ModelChoice, Models } from "./useModels";
 
@@ -154,13 +155,16 @@ export function Composer({
   /** Put the caret in the box; a new object asks again. */
   focus?: object | undefined;
   /** Resolves true when the message was taken, so that the box can be emptied. */
-  onSend(text: string, mentions: readonly Mention[]): Promise<boolean>;
+  onSend(text: string, extras: MessageExtras): Promise<boolean>;
 }) {
   const { t } = useLingui();
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [named, setNamed] = useState<readonly Mention[]>([]);
+  const attached = useAttached();
+  /** The boxes of a conversation on its own page take files, and so does the one that answers from the sources. */
+  const attaching = place === "page" || place === "start" || grounded;
   const [sending, setSending] = useState(false);
   const [query, setQuery] = useState<string>();
   const [at, setAt] = useState(0);
@@ -207,11 +211,15 @@ export function Composer({
         text.includes(`@${one.name}`) &&
         named.findIndex((other) => other.ref === one.ref) === index,
     );
-    const taken = await onSend(text, still);
+    const taken = await onSend(text, {
+      ...(still.length === 0 ? {} : { mentions: still }),
+      ...(attached.files.length === 0 ? {} : { files: [...attached.files] }),
+    });
     setSending(false);
     if (taken) {
       setText("");
       setNamed([]);
+      attached.clear();
     }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -283,6 +291,7 @@ export function Composer({
           </div>
         )}
         {inside}
+        <AttachedList files={attached.files} onRemove={attached.remove} />
         <label className="sr-only" htmlFor={id}>
           {words}
         </label>
@@ -301,6 +310,12 @@ export function Composer({
           onKeyDown={onKeyDown}
         />
         <div className="composer-bar">
+          {attaching && (
+            <AttachButton
+              attached={attached}
+              disabled={disabled ? (placeholder ?? t`The agent cannot be asked now.`) : undefined}
+            />
+          )}
           {model !== undefined &&
             (place === "dock" && !grounded ? (
               <>

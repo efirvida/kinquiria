@@ -19,6 +19,7 @@ import { isReferenceId, type Reference } from "@kinquiria/core";
 import type { KqMacroName } from "@kinquiria/formats";
 import { collectCitations, GENERATED_FOLDER, type MacroUse } from "./citations-scan.js";
 import { FILE_PASSAGE } from "./kq-cite.js";
+import { noteBody } from "./kq-notes.js";
 import { splitValueName } from "./kq-values.js";
 import { codePoint, nonAscii } from "./latex-printable.js";
 import type { ReferenceIndex } from "./reference-index.js";
@@ -116,6 +117,7 @@ const FIXED_MACROS: readonly (readonly [KqMacroName, string, string])[] = [
   ["kqcaption", "cap@", "[1]{\\kq@call{cap@}{#1}{}}"],
   ["kqtable", "tab@", "[1]{\\kq@call{tab@}{#1}{}}"],
   ["kqvalue", "val@", "[1]{\\kq@call{val@}{#1}{}}"],
+  ["kqnote", "note@", "[1]{\\kq@call{note@}{#1}{}}"],
   ["kqcite", "cite@", "[2][]{\\kq@call{cite@}{#2}{#1}}"],
 ];
 const KIND: Record<KqMacroName, string> = {
@@ -124,6 +126,7 @@ const KIND: Record<KqMacroName, string> = {
   kqtable: "tab@",
   kqvalue: "val@",
   kqcite: "cite@",
+  kqnote: "note@",
 };
 
 /** The fixed part of the definitions file: the macros, and what an unresolved one prints and warns. */
@@ -193,6 +196,7 @@ async function resolveOne(
       ? { ok: false, reason: "tables are not available in this build" }
       : resolvers.table(reference as Reference & { type: "table" }, id);
   }
+  if (macro === "kqnote") return noteBody(reference, find.words?.(id) ?? "", texEscape);
   if (reference.type !== "source-passage")
     return { ok: false, reason: `this reference is a ${reference.type}, not a source passage` };
   if (reference.anchor.target.file) return { ok: false, reason: FILE_PASSAGE };

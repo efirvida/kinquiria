@@ -43,6 +43,7 @@ const notebookFile = () => ({
 
 let dir: string;
 let port: ReturnType<typeof createNotebookPort>;
+let service: ReturnType<typeof createNotebookService>;
 let outputs: string[];
 let done: string[];
 
@@ -59,15 +60,14 @@ before(() => {
     },
     lastRun: () => ({ wallSeconds: 0.2, cpuSeconds: 0.1, peakRssKb: 4096, files }),
   };
-  port = createNotebookPort(
-    createNotebookService({
-      projectDir: dir,
-      kernel,
-      changed: () => undefined,
-      output: (_runId, _cellId, output) => outputs.push(String(output.output_type)),
-      done: (_runId, status) => done.push(status),
-    }),
-  );
+  service = createNotebookService({
+    projectDir: dir,
+    kernel,
+    changed: () => undefined,
+    output: (_runId, _cellId, output) => outputs.push(String(output.output_type)),
+    done: (_runId, status) => done.push(status),
+  });
+  port = createNotebookPort(service);
 });
 after(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -114,6 +114,25 @@ describe("the notebook port", () => {
       cells: { metadata: { kinquiria?: { run?: { files?: unknown } } } }[];
     };
     assert.deepEqual(file.cells[1]?.metadata.kinquiria?.run?.files, files);
+  });
+
+  it("says in the cell which conversation wrote it, and after which message", async () => {
+    const before = readFileSync(join(dir, PATH));
+    const said = ["Load the data", "Now the interval"];
+    const { revision } = await port.read(PATH);
+    const { index } = await createNotebookPort(service, { id: "s9", said: () => said }).insertCell({
+      path: PATH,
+      type: "code",
+      source: "1 + 1",
+      baseRevision: revision,
+    });
+    const file = JSON.parse(readFileSync(join(dir, PATH), "utf8")) as {
+      cells: { metadata: { kinquiria?: Record<string, unknown> } }[];
+    };
+    const { at, ...mark } = file.cells[index]?.metadata.kinquiria ?? {};
+    assert.equal(typeof at, "string");
+    assert.deepEqual(mark, { origin: "agent", session: "s9", turn: 2 });
+    writeFileSync(join(dir, PATH), before);
   });
 
   it("names what a run printed, returned and raised as text, and a figure as a figure", () => {

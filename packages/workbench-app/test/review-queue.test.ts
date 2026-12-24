@@ -5,11 +5,14 @@ import {
   type InferredView,
   joinsTerm,
   nextOf,
+  type PeopleView,
   type ProposalView,
   pairEffect,
   pairOrigin,
   pairReason,
   passes,
+  peoplePhrase,
+  peopleReason,
   type QueueFilter,
   queueItems,
   titleOf,
@@ -63,6 +66,7 @@ test("the queue holds the pairs, the keywords and the themes, each in its state;
     ],
     [inferred()],
     [theme({ state: "accepted" })],
+    [],
   );
   assert.deepEqual(
     items.map((item) => [item.id, item.kind, item.state]),
@@ -86,6 +90,7 @@ test("a suggested keyword is one item per library, with every reference it is re
       inferred({ id: "KI-0003", libraryId: "lab" }),
       inferred({ id: "KI-0004", state: "rejected" }),
     ],
+    [],
     [],
   );
   assert.deepEqual(
@@ -112,6 +117,7 @@ test("the filters join: any of the kinds, and any of the two flags", () => {
     ],
     [inferred({ id: "keyword" })],
     [theme({ id: "theme" })],
+    [],
   );
   const shown = (...filters: QueueFilter[]) =>
     items.filter((item) => passes(item, new Set(filters))).map((item) => item.id);
@@ -164,6 +170,7 @@ test("the selection stays; when its item is gone it falls to the next that waits
     [proposal({ id: "P-1", state: "accepted" }), proposal({ id: "P-2" }), proposal({ id: "P-3" })],
     [],
     [],
+    [],
   );
   assert.equal(nextOf(items, "P-3")?.id, "P-3");
   assert.equal(nextOf(items, "P-9")?.id, "P-2");
@@ -186,7 +193,7 @@ test("a vocabulary: two names of one subject are a pair, and the subject one key
       { form: "rainflow counting", label: "rainflow counting" },
     ],
   });
-  const items = queueItems([pair, subject], [], []);
+  const items = queueItems([pair, subject], [], [], []);
   assert.deepEqual(
     items.map((item) => item.kind),
     ["same", "import"],
@@ -210,4 +217,36 @@ test("a vocabulary: two names of one subject are a pair, and the subject one key
   assert.equal(pairEffect(owned), "Adds one variant to the term. Nothing else changes.");
   assert.equal(passes(items[1] as (typeof items)[number], new Set<QueueFilter>(["import"])), true);
   assert.equal(passes(items[0] as (typeof items)[number], new Set<QueueFilter>(["import"])), false);
+});
+
+test("authors that may be one person are a group of their own, with what the works print as the reason", () => {
+  const people = (overrides: Partial<PeopleView> = {}): PeopleView => ({
+    id: "thesis-P-1-P-2",
+    libraryId: "thesis",
+    authorIds: ["P-1", "P-2"],
+    names: [
+      { name: "C. Okonkwo", references: 5, orcid: false },
+      { name: "Chidi Okonkwo", references: 2, orcid: true },
+    ],
+    references: 7,
+    coauthors: ["Lena Haverkamp", "Wei Zhang"],
+    sameOrcid: false,
+    state: "pending",
+    ...overrides,
+  });
+  const [item] = queueItems([], [], [], [people()]);
+  assert.deepEqual([item?.kind, item?.state], ["person", "waiting"]);
+  assert.equal(titleOf(item as never), "C. Okonkwo = Chidi Okonkwo");
+  assert.equal(peoplePhrase(people()), "5 and 2 references");
+  assert.equal(
+    peopleReason(people()),
+    "Same surname and initial. 2 co-authors in common: Lena Haverkamp and Wei Zhang. Only one of them has an ORCID.",
+  );
+  assert.equal(peopleReason(people({ sameOrcid: true })), "Their works give the same ORCID.");
+  const one = people({
+    names: [{ name: "Wei Zhang", references: 3, orcid: false }],
+    references: 3,
+  });
+  assert.equal(peoplePhrase(one), "3 references");
+  assert.match(peopleReason(one), /^The same name\. 2 co-authors in common/);
 });

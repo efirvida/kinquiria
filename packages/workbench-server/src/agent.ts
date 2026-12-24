@@ -31,8 +31,11 @@ import {
   type NotebookPort,
   notebookExtension,
   type ScriptPort,
+  type SuggestionPort,
+  suggestionExtension,
 } from "@kinquiria/harness";
 import { appendSessionLog, deleteSession, loadSessions, saveSession } from "./agent-store.js";
+import type { Attached } from "./attachments.js";
 import type { CredentialsStore } from "./credentials.js";
 import { InvalidParams, MethodError, safeMessage } from "./errors.js";
 import {
@@ -56,10 +59,11 @@ import type {
   Methods,
   WorkKind,
 } from "./methods.js";
+import { citedIn, databasesOf, type ReadItem, readBy, readOrigins } from "./origins.js";
 import type { WorkbenchEvent } from "./protocol.js";
 import type { createProvidersService } from "./providers.js";
 import { type createRoutingService, WORK_LABELS } from "./routing.js";
-import { type WorkStep, workDetail } from "./work-trace.js";
+import { type WorkStep, workDone } from "./work-trace.js";
 
 export interface AgentOptions {
   available?(): boolean;
@@ -74,8 +78,8 @@ export interface AgentOptions {
     grounded?: GroundedPort,
     /** The model and the thinking the person chose for this session, over the route. */
     choice?: ModelChoice,
-    /** What the person wrote in this session, for a tool that has to know what they asked for. */
-    said?: () => readonly string[],
+    /** The conversation the driver serves, for a tool that has to know it. */
+    conversation?: ConversationFacts,
   ): PiDriver | Promise<PiDriver>;
   /** The model that kind of work runs with now, as it is said to the person. */
   routed?(work: WorkKind, choice?: ModelChoice): UsedModel | undefined;
@@ -87,6 +91,13 @@ export interface OpenModels {
   /** Whether a provider is connected in this session. */
   reaches(provider: string): boolean;
   close(): Promise<void>;
+}
+
+/** What a tool may know of the conversation it works in. */
+export interface ConversationFacts {
+  readonly id: string;
+  /** What the person wrote in it, for a tool that has to know what they asked for. */
+  said(): readonly string[];
 }
 
 type Thinking = NonNullable<AgentSession["thinking"]>;
@@ -181,14 +192,16 @@ export function configuredAgent(options: {
   plugins: () => readonly string[];
   projectDir: string;
   dataDir: string;
-  /** The agent's door to the notebooks. Absent: the notebook tools are not offered at all. */
-  notebookPort?: NotebookPort;
+  /** The agent's door to the notebooks, for one conversation. Absent: the notebook tools are not offered at all. */
+  notebookPort?: (conversation?: ConversationFacts) => NotebookPort;
   /** The same for the scripts of Analysis (ADR-0073); offered with the notebooks. */
   scriptPort?: ScriptPort;
   /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
   notebookPermissions?: NotebookPermissions;
   /** The project's manuscripts, for a conversation in which the person said this. */
   manuscriptPort?: (said: () => readonly string[]) => ManuscriptPort;
+  /** The door through which the agent offers a file or a note to accept, from the conversation of that id. */
+  suggestionPort?: (session: () => string) => SuggestionPort;
 }): AgentOptions {
   const thinkingOf = (route: Rows[number]): Thinking =>
     route.thinking.value ??
@@ -211,7 +224,7 @@ export function configuredAgent(options: {
       if (options.credentials.secrets().some((secret) => text.includes(secret)))
         throw new MethodError("rejected", "A credential cannot be sent in a prompt.");
     },
-    async createDriver(onDialog, session, work, grounded, choice, said = () => []) {
+    async createDriver(onDialog, session, work, grounded, choice, conversation) {
       const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
       const model = choice?.model ?? route?.model.value;
       if (!model || !route) throw new Error("Choose a conversation model in Settings.");
@@ -242,6 +255,11 @@ export function configuredAgent(options: {
           ? { provider: chosen.value.provider, id: chosen.value.id }
           : undefined;
       });
+      const workplaces = {
+        notebook: options.notebookPort?.(conversation),
+        scripts: options.scriptPort,
+        permissions: options.notebookPermissions,
+      };
       return SdkDriver.create({
         ...sessionOf(options, model, provider.baseUrl, reach),
         harnessPackage,
@@ -249,31 +267,26 @@ export function configuredAgent(options: {
         ...(session ? { session } : {}),
         ...(options.notebookPort === undefined &&
         options.manuscriptPort === undefined &&
+        options.suggestionPort === undefined &&
         grounded === undefined
           ? {}
           : {
-              extensionFactory: piExtension(
-                options.notebookPort,
-                options.scriptPort,
-                options.notebookPermissions,
+              extensionFactory: piExtension({
+                ...workplaces,
                 grounded,
                 // A grounded conversation answers from its sources and has nothing wider.
-                grounded === undefined ? options.manuscriptPort?.(said) : undefined,
-              ),
+                ...(grounded === undefined && conversation !== undefined
+                  ? {
+                      manuscript: options.manuscriptPort?.(conversation.said),
+                      suggestions: options.suggestionPort?.(() => conversation.id),
+                    }
+                  : {}),
+              }),
             }),
         // The calculations handed to a helper use the same notebooks and scripts, and ask the person the same way.
         ...(options.notebookPort === undefined
           ? {}
-          : {
-              helperExtensions: {
-                analysis: piExtension(
-                  options.notebookPort,
-                  options.scriptPort,
-                  options.notebookPermissions,
-                  undefined,
-                ),
-              },
-            }),
+          : { helperExtensions: { analysis: piExtension(workplaces) } }),
         onDialog,
       });
     },
@@ -334,23 +347,24 @@ const sessionOf = (
  * The notebook tools as Pi's extension factory. Harness states Pi's extension API structurally, so this
  * is the one place the two meet: the runtime contract is the one the notebook-tools tests check.
  */
-function piExtension(
-  port: NotebookPort | undefined,
-  scripts: ScriptPort | undefined,
-  permissions: NotebookPermissions | undefined,
-  grounded: GroundedPort | undefined,
-  manuscript?: ManuscriptPort,
-): NonNullable<SdkDriverOptions["extensionFactory"]> {
-  const notebook =
-    port === undefined
-      ? undefined
-      : notebookExtension(port, permissions === undefined ? {} : { permissions }, scripts);
-  const search = grounded === undefined ? undefined : groundedExtension(grounded);
-  const writing = manuscript === undefined ? undefined : manuscriptExtension(manuscript);
+function piExtension(ports: {
+  notebook?: NotebookPort | undefined;
+  scripts?: ScriptPort | undefined;
+  permissions?: NotebookPermissions | undefined;
+  grounded?: GroundedPort | undefined;
+  manuscript?: ManuscriptPort | undefined;
+  suggestions?: SuggestionPort | undefined;
+}): NonNullable<SdkDriverOptions["extensionFactory"]> {
+  const { notebook, scripts, permissions, grounded, manuscript, suggestions } = ports;
+  const parts = [
+    notebook &&
+      notebookExtension(notebook, permissions === undefined ? {} : { permissions }, scripts),
+    grounded && groundedExtension(grounded),
+    manuscript && manuscriptExtension(manuscript),
+    suggestions && suggestionExtension(suggestions),
+  ];
   return ((pi: never) => {
-    notebook?.(pi);
-    search?.(pi);
-    writing?.(pi);
+    for (const part of parts) part?.(pi);
   }) as NonNullable<SdkDriverOptions["extensionFactory"]>;
 }
 
@@ -386,6 +400,14 @@ const HANDS_OVER: ReadonlySet<string> = new Set([
   "review_panel",
 ]);
 
+/** The tools that offer something to accept: the card they leave in the conversation is their trace. */
+const OFFERS: ReadonlySet<string> = new Set([
+  "file_suggest",
+  "note_suggest",
+  "map_suggest",
+  "manuscript_suggest",
+]);
+
 // Whole words only: "judged" or "writers" in the agent's own prose must stay readable.
 const FORBIDDEN = /\b(?:gentle-pi|posture|scout|worker|verifier|critic|judge|writer)\b/gi;
 const clean = (text: string): string => text.replace(FORBIDDEN, "assistant");
@@ -414,6 +436,14 @@ function describeResult(result: unknown): string {
   return clean(shorten(text, 200));
 }
 
+/** The suggestion a tool recorded; one that cannot be accepted is not offered. */
+function proposalIn(result: unknown): string | undefined {
+  const details = isRecord(result) ? result.details : undefined;
+  if (!isRecord(details) || details.status === "blocked") return undefined;
+  const id = isRecord(details.proposal) ? details.proposal.id : details.proposalId;
+  return typeof id === "string" && /^P-[\w-]+$/.test(id) ? id : undefined;
+}
+
 function cleanRequest(request: DialogRequest): DialogRequest {
   switch (request.kind) {
     case "confirm":
@@ -435,6 +465,9 @@ function cleanRequest(request: DialogRequest): DialogRequest {
                   : { before: request.remember.before }),
               },
             }),
+        ...(request.permission?.kind === "command"
+          ? { permission: { ...request.permission, command: clean(request.permission.command) } }
+          : {}),
       };
     case "select":
       return { ...request, title: clean(request.title) };
@@ -491,6 +524,8 @@ interface Session {
   unsubscribe: (() => void) | undefined;
   items: AgentItem[];
   dialogs: Map<string, Pending>;
+  /** The permissions the person gave for the rest of this session, as they were asked. */
+  readonly allowed: Set<string>;
   /** The text item the current stretch of streamed text appends to. */
   text: Extract<AgentItem, { kind: "agent_text" }> | undefined;
   rawText: string;
@@ -501,6 +536,9 @@ interface Session {
   counter: number;
   choice: ModelChoice;
   used: UsedModel[];
+  /** What the agent was given to read, and the databases it asked (origins.ts). */
+  read: ReadItem[];
+  asked: Set<string>;
   failure: string | undefined;
   /** Read back from disk: the agent has no memory of it until the next prompt hands it the conversation. */
   restored?: boolean;
@@ -532,7 +570,13 @@ export interface AgentService {
     work?: WorkKind;
   }): Promise<{ sessionId: string }>;
   /** `shown` is what the conversation displays when the text sent to the agent carries instructions of ours. */
-  prompt(params: Methods["agent.prompt"]["params"] & { shown?: string }): Record<string, never>;
+  /** `text` is all the agent is told; `shown` and `files` are what the conversation shows of it. */
+  prompt(
+    params: Pick<Methods["agent.prompt"]["params"], "sessionId" | "text"> & {
+      shown?: string;
+      files?: readonly Attached[];
+    },
+  ): Record<string, never>;
   abort(params: Methods["agent.abort"]["params"]): Promise<Record<string, never>>;
   rename(params: Methods["agent.session.rename"]["params"]): Record<string, never>;
   remove(params: Methods["agent.session.delete"]["params"]): Promise<Record<string, never>>;
@@ -556,6 +600,8 @@ export function createAgentService(options: {
   /** Where conversations are kept between runs; without it they live only as long as the server. */
   sessionsDir?: string;
   sessionRun?(sessionId: string): AgentSession["run"];
+  /** The sites the person lets the agent reach from this project (ADR-0052); without it, each is asked. */
+  sites?: { allowsSite(site: string): boolean; grantSite(site: string): unknown };
   /** The libraries and notes a grounded session can answer from. Absent: no session can be grounded. */
   sources?: GroundedSources;
 }): AgentService {
@@ -587,6 +633,8 @@ export function createAgentService(options: {
         ...(session.piFile === undefined ? {} : { piSession: session.piFile }),
         ...session.choice,
         used: session.used,
+        read: session.read,
+        asked: [...session.asked],
         items: session.items,
         ...(session.grounded === undefined
           ? {}
@@ -626,6 +674,7 @@ export function createAgentService(options: {
         item.kind === "work" && item.state === "running" ? { ...item, state: "error" } : item,
       ),
       dialogs: new Map(),
+      allowed: new Set(),
       text: undefined,
       rawText: "",
       work: new Map(),
@@ -633,6 +682,8 @@ export function createAgentService(options: {
       counter: saved.counter,
       choice: { model: saved.model, thinking: saved.thinking },
       used: [...(saved.used ?? [])],
+      read: [...(saved.read ?? [])],
+      asked: new Set(saved.asked),
       failure: undefined,
       restored: true,
       piFile: saved.piSession,
@@ -706,13 +757,17 @@ export function createAgentService(options: {
         .filter((info) => ticked.has(info.id))
         .map((info) => ({ id: info.id, name: info.name, root: info.root })),
       ...(session.grounded?.notes && notes
-        ? { notes: { dir: notes.dir, label: notes.label } }
+        ? { notes: { dir: notes.dir, label: notes.label, libraries: sources?.libraries() ?? [] } }
         : {}),
     };
   };
   /** The person's own messages of a session, in their words. */
   const saidIn = (session: Session): string[] =>
     session.items.flatMap((item) => (item.kind === "user_text" ? [item.text] : []));
+  const factsOf = (session: Session): ConversationFacts => ({
+    id: session.id,
+    said: () => saidIn(session),
+  });
   const portOf = (session: Session): GroundedPort | undefined =>
     session.grounded && sources
       ? { scope: () => scopeOf(session), handle: () => ++session.handleCounter }
@@ -898,6 +953,13 @@ export function createAgentService(options: {
     else setState(session, "error", session.failure);
   };
 
+  /** What a call recorded for the person to decide takes its place in the conversation, once. */
+  const offer = (session: Session, result: unknown): void => {
+    const proposalId = proposalIn(result);
+    if (proposalId === undefined || itemOf(session, `offer:${proposalId}`) !== undefined) return;
+    put(session, { kind: "suggestion", id: `offer:${proposalId}`, proposalId });
+  };
+
   const onEvent = (session: Session, event: DriverEvent): void => {
     switch (event.type) {
       case "turn_start":
@@ -918,19 +980,22 @@ export function createAgentService(options: {
           const resolved = resolveText(text.id, session.text.text, session.registry, session.turn);
           if (resolved.text.trim() !== "") session.turn.answered = true;
           session.text = { ...text, text: resolved.text, segments: resolved.segments };
+        } else {
+          const { text: said, origins } = readOrigins(session.text.text, session.asked);
+          session.text = { ...text, text: said, ...(origins.length === 0 ? {} : { origins }) };
         }
         put(session, session.text);
         return;
       }
       case "tool_start":
         session.text = undefined;
-        if (HANDS_OVER.has(event.name)) return;
+        if (HANDS_OVER.has(event.name) || OFFERS.has(event.name)) return;
+        session.calls.set(event.id, {
+          name: event.name,
+          input: event.input,
+          started: Date.now(),
+        });
         if (session.grounded) {
-          session.calls.set(event.id, {
-            name: event.name,
-            input: event.input,
-            started: Date.now(),
-          });
           // Tool discovery is plumbing, and a call through `capability_call` is drawn by the call it makes (Pi
           // reports that one as its own event, with the inner tool's name): neither draws a row of its own.
           if (PLUMBING_TOOLS.has(event.name)) return;
@@ -955,6 +1020,19 @@ export function createAgentService(options: {
         return;
       case "tool_end": {
         if (HANDS_OVER.has(event.name)) return;
+        if (!event.isError) offer(session, event.result);
+        if (OFFERS.has(event.name)) return;
+        if (!session.grounded && !event.isError) {
+          const input = session.calls.get(event.id)?.input;
+          for (const database of databasesOf(event.name, input, event.result))
+            session.asked.add(database);
+          for (const one of readBy(event.name, input, event.result, (root, id) =>
+            sources?.sourceName?.(root, id),
+          ))
+            if (!session.read.some(({ id, kind }) => id === one.id && kind === one.kind))
+              session.read.push(one);
+          session.calls.delete(event.id);
+        }
         if (session.grounded) {
           const call = session.calls.get(event.id);
           session.calls.delete(event.id);
@@ -1005,7 +1083,7 @@ export function createAgentService(options: {
             tool: words.tool,
             state: event.isError ? "error" : "done",
             summary: words.summary,
-            ...(words.detail === undefined ? {} : { detail: words.detail }),
+            ...(words.looked === undefined ? {} : { looked: words.looked }),
             ...(outcome === undefined ? {} : { found: outcome.hits.length }),
             ms,
           });
@@ -1045,18 +1123,15 @@ export function createAgentService(options: {
         const before = itemOf(session, `work:${event.id}`);
         const { type: _type, id, input: _input, ...step } = event;
         logCall(session, { work: id, ...step });
+        for (const database of event.isError ? [] : databasesOf(event.tool, event.input))
+          session.asked.add(database);
         if (steps === undefined || before?.kind !== "work" || event.isError) return;
         steps.push(step);
-        const detail = workDetail(steps);
-        put(session, { ...before, ...(detail === undefined ? {} : { detail }) });
+        put(session, { ...before, did: workDone(steps) });
         return;
       }
       case "subagent_end": {
         const before = itemOf(session, `work:${event.id}`);
-        const detail = workDetail(
-          session.work.get(event.id) ?? [],
-          event.reason === undefined ? undefined : clean(shorten(event.reason, 300)),
-        );
         const { type: _type, id, ...how } = event;
         logCall(session, { work: id, ended: true, ...how });
         put(session, {
@@ -1064,7 +1139,8 @@ export function createAgentService(options: {
           id: `work:${event.id}`,
           label: before?.kind === "work" ? before.label : FALLBACK_LABEL,
           state: event.isError ? "error" : "done",
-          ...(detail === undefined ? {} : { detail }),
+          did: workDone(session.work.get(event.id) ?? []),
+          ...(event.reason === undefined ? {} : { reason: clean(shorten(event.reason, 300)) }),
           ...(before?.ts === undefined
             ? {}
             : {
@@ -1076,6 +1152,8 @@ export function createAgentService(options: {
       case "error":
         session.failure = clean(shorten(event.message, 200));
         setState(session, "error", session.failure);
+        return;
+      case "usage": // counted by `usage.ts`, for Settings
         return;
       case "handoff": // who gets the work is never shown
       case "dialog": // announced from the dialog handler, which also carries the answer
@@ -1096,14 +1174,39 @@ export function createAgentService(options: {
     }
   };
 
+  /** What the person allowed is that command with those files and sites, or that site; nothing like it. */
+  const permitted = (session: Session, request: DialogRequest): boolean => {
+    const asked = request.kind === "confirm" ? request.permission : undefined;
+    if (asked === undefined) return false;
+    return (
+      session.allowed.has(JSON.stringify(asked)) ||
+      (asked.kind === "site" && options.sites?.allowsSite(asked.site) === true)
+    );
+  };
+  const remember = (session: Session, request: DialogRequest, answer: DialogAnswer): void => {
+    const asked = request.kind === "confirm" ? request.permission : undefined;
+    if (asked === undefined || typeof answer !== "object" || !answer.approved) return;
+    const scope = answer.remember?.scope;
+    if (scope === "session") session.allowed.add(JSON.stringify(asked));
+    if (scope === "project" && asked.kind === "site") options.sites?.grantSite(asked.site);
+  };
+
   const onDialog =
     (session: Session): DialogHandler =>
     (request, signal) =>
       new Promise<DialogAnswer>((resolve) => {
         if (signal.aborted) return resolve(undefined);
+        if (permitted(session, request)) return resolve(true);
         const dialogId = `d${++session.counter}`;
         const shown = cleanRequest(request);
-        session.dialogs.set(dialogId, { request: shown, resolve });
+        session.dialogs.set(dialogId, {
+          request: shown,
+          resolve(answer) {
+            remember(session, request, answer);
+            const asked = request.kind === "confirm" && request.permission !== undefined;
+            resolve(asked && typeof answer === "object" ? answer.approved : answer);
+          },
+        });
         signal.addEventListener(
           "abort",
           () => {
@@ -1171,6 +1274,7 @@ export function createAgentService(options: {
         unsubscribe: undefined,
         items: [],
         dialogs: new Map(),
+        allowed: new Set(),
         text: undefined,
         rawText: "",
         work: new Map(),
@@ -1178,6 +1282,8 @@ export function createAgentService(options: {
         counter: 0,
         choice: { model, thinking },
         used: [],
+        read: [],
+        asked: new Set(),
         failure: undefined,
         ...(scope === undefined ? {} : { grounded: scope }),
         registry: new HitRegistry(),
@@ -1192,7 +1298,7 @@ export function createAgentService(options: {
           work,
           portOf(session),
           session.choice,
-          () => saidIn(session),
+          factsOf(session),
         );
         noteModel(session, work ?? "conversation");
         session.driver = driver;
@@ -1217,7 +1323,7 @@ export function createAgentService(options: {
       sessions.set(session.id, session);
       return { sessionId: session.id };
     },
-    prompt({ sessionId, text, shown }) {
+    prompt({ sessionId, text, shown, files }) {
       options.agent?.guardPrompt?.(text);
       const session = find(sessionId);
       if (session.state === "working" || session.state === "needs_you")
@@ -1234,7 +1340,12 @@ export function createAgentService(options: {
         session.turn = newTurn(session.counter);
         session.turnItemId = `g${++session.counter}`;
       }
-      put(session, { kind: "user_text", id: `u${++session.counter}`, text: visible });
+      put(session, {
+        kind: "user_text",
+        id: `u${++session.counter}`,
+        text: visible,
+        ...(files === undefined ? {} : { files: [...files] }),
+      });
       session.busy = true;
       setState(session, "working");
       const run = (driver: PiDriver, sent: string) =>
@@ -1272,7 +1383,7 @@ export function createAgentService(options: {
           undefined,
           portOf(session),
           session.choice,
-          () => saidIn(session),
+          factsOf(session),
         ),
       ).then((driver) => {
         noteModel(session, "conversation");
@@ -1347,6 +1458,17 @@ export function createAgentService(options: {
       for (const item of session.items)
         if (item.kind === "grounded_turn")
           for (const found of item.citations) cited.add(found.label);
+      if (session.grounded === undefined) {
+        const answers = session.items
+          .flatMap((item) => (item.kind === "agent_text" ? [item.text] : []))
+          .join("\n");
+        return {
+          read: session.read
+            .map((one) => ({ label: one.label, kind: one.kind, cited: citedIn(one, answers) }))
+            .sort((a, b) => Number(b.cited) - Number(a.cited)),
+          models: session.used,
+        };
+      }
       const labels = [...new Set(session.registry.all().map((hit) => hit.label))];
       return {
         read: labels

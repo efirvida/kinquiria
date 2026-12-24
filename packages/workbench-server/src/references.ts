@@ -39,6 +39,8 @@ const shown = (text: string): string => plain(text.replace(/[`*_~\\]/g, ""));
 export function createReferencesService(options: {
   projectDir: string;
   now: () => Date;
+  /** The names of the project's notes that are in a library: a new note takes none of them. */
+  takenNotes?: () => ReadonlySet<string>;
   /** The session's items, citations checked against the texts they were read from (`agent.transcript`). */
   transcript(sessionId: string): Promise<readonly AgentItem[]>;
   /** A note made from a notebook (cell, output or free); the path of the file it wrote. */
@@ -157,7 +159,7 @@ export function createReferencesService(options: {
     const base = slug(title, "note");
     for (let attempt = 1; attempt < 1000; attempt++) {
       const name = `${attempt === 1 ? base : `${base}-${attempt}`}.md`;
-      if (existsSync(join(notesDir, name))) continue;
+      if (options.takenNotes?.().has(name) || existsSync(join(notesDir, name))) continue;
       let handle: Awaited<ReturnType<typeof open>> | undefined;
       try {
         handle = await open(join(notesDir, name), "wx");

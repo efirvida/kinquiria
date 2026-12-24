@@ -16,6 +16,7 @@
   var SYMBOLS = {
     'i-alert': '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/>',
     'i-bell': '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    'i-bookmark': '<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/>',
     'i-box': '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
     'i-download': '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/>',
     'i-library': '<path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/>',
@@ -27,12 +28,13 @@
   // href turns the action into a link to the page it leads to.
   var GROUPS = [
     { id: 'ask', label: 'The agent is waiting', count: 1, live: 'polite', items: [
-      { origin: 'agent', icon: 'i-sparkle', title: 'May the agent download from data.mendeley.com?', time: '4 min', meta: 'Fatigue limit, GFRP laminate', answers: ['Allow', 'Deny'], href: 'agent.html#permission' }
+      { origin: 'agent', icon: 'i-sparkle', title: 'May the agent connect to data.mendeley.com?', time: '4 min', meta: 'Fatigue limit, GFRP laminate', answers: ['Allow', 'Deny'], href: 'agent.html#permission' }
     ] },
-    { id: 'decide', label: 'For you to decide', count: 4, live: 'polite', items: [
+    { id: 'decide', label: 'For you to decide', count: 5, live: 'polite', items: [
       { origin: 'agent', icon: 'i-sparkle', title: '2 suggestions in results.tex', time: '14 min', href: 'files-manuscript.html#review' },
       { origin: 'app', icon: 'i-library', title: '14 documents to review', time: '1 h', href: 'imports-inbox.html' },
       { origin: 'agent', icon: 'i-tag', title: '16 keywords to review', time: 'yesterday', href: 'keyword-review.html' },
+      { origin: 'app', icon: 'i-bookmark', title: '3 new works', time: '2 h', meta: 'fatigue models, variable amplitude', href: 'discover-search.html#new' },
       { origin: 'app', icon: 'i-alert', title: 'A reference may be retracted', time: '3 d', meta: 'Haverkamp 2018: 2 claims rest on it', href: 'library.html#retraction' }
     ] },
     { id: 'run', label: 'Working', count: 2, live: 'off', items: [
@@ -41,6 +43,7 @@
     ] },
     { id: 'earlier', label: 'Earlier', live: 'polite', items: [
       { origin: 'app', icon: 'i-alert', failed: true, title: 'Environment fatigue-gpu was not installed', time: 'just now', meta: 'The sandbox blocked the network', href: 'environments.html' },
+      { origin: 'app', icon: 'i-alert', failed: true, title: 'Looking for new works was not complete', time: '10 min', meta: 'humidity ageing: some sources did not answer. It is tried again the next day.', href: 'discover-search.html#new' },
       { origin: 'app', icon: 'i-download', read: true, title: '11 of 14 PDFs downloaded', time: '9:41', meta: '3 are not available', href: 'library.html#complete-done' },
       { origin: 'agent', icon: 'i-sparkle', read: true, title: 'Independent review of C-011 finished', time: '8:47', meta: '6 checks to record', href: 'agent-review.html' }
     ] }
@@ -77,12 +80,12 @@
 
   var CENTER = '<div class="nc-head"><h2 id="nc-title">For you</h2>' +
     '<a class="btn btn-ghost btn-icon btn-sm" href="settings-notifications.html" aria-label="Notification settings" title="Notification settings">' + icon('i-settings') + '</a></div>' +
-    '<p class="sr-only" role="status" id="nc-live">5 things wait for you. 2 are running.</p>' +
+    '<p class="sr-only" role="status" id="nc-live">6 things wait for you. 2 are running.</p>' +
     '<div class="nc-body" tabindex="0" role="group" aria-label="What waits, what runs and what happened">' + GROUPS.map(groupHtml).join('') + '</div>';
 
   var BELL = '<div class="bell">' +
-    '<button class="btn btn-ghost btn-icon" id="bell-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="nc" aria-label="For you: 5 waiting" title="For you: 5 waiting">' + icon('i-bell') + '</button>' +
-    '<span class="bell-badge" aria-hidden="true">5</span></div>';
+    '<button class="btn btn-ghost btn-icon" id="bell-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="nc" aria-label="For you: 6 waiting" title="For you: 6 waiting">' + icon('i-bell') + '</button>' +
+    '<span class="bell-badge" aria-hidden="true">6</span></div>';
 
   var RING = '<svg class="ring" viewBox="0 0 16 16" aria-hidden="true"><circle class="trk" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg>';
 

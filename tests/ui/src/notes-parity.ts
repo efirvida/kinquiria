@@ -5,25 +5,30 @@ import { expect, type Page } from "@playwright/test";
 import { layoutPath, layoutRelative } from "@kinquiria/workbench-server";
 import { formatNote, type Reference } from "../../../packages/core/dist/reference.js";
 import { buildAnchor } from "../../../packages/library/dist/annotations.js";
+import { NOTE_SUGGESTIONS_FILE, suggestNoteTags } from "../../../packages/harness/dist/index.js";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { type LibraryApp, openApp } from "./library-app.ts";
 import { ABSTRACT, SEEDED } from "./library-parity.ts";
 import { pdfOf, place } from "./reader-app.ts";
+import { noteText, seedSuggestion } from "./suggestion-seed.ts";
 
 /**
  * The project notes.html and map.html draw: its notes, its two maps and what they stand for. What the application has no
- * way to hold is left out: a note about a claim, a tag that left the vocabulary, a card the agent suggested, a "Question" card.
+ * way to hold is left out: a note about a claim, a card the agent suggested, a "Question" card.
  */
 const QUOTE = "Stiffness loss accelerated once the load ratio drifted between blocks.";
 const BYTES = pdfOf([["Fatigue tests"], ["Stiffness"], ["3.3 Stiffness evolution", QUOTE]]);
 const HASH = `sha256:${createHash("sha256").update(BYTES).digest("hex")}`;
 const REF = "thesis:S-0001";
+/** What the suggested card of the map is based on. */
+const OTHER = "thesis:S-0002";
 const { asset, selectors, rects } = buildAnchor({ asset: HASH, page: 3, rects: [[72, 74, 400, 16]], quote: { pageText: QUOTE, start: 0, end: QUOTE.length } });
 const PASSAGE = { target: { source: REF }, locator: { assetId: asset, selectors }, rects };
 export const MAP = "Why bonded joints fail early";
 
 const origin = (by: "person" | "agent") => ({ by, actor: { id: by === "agent" ? "agent:harness" : "human:owner" }, project: "p-parity", from: "notes" });
 interface NoteSeed { title: string; by?: "agent"; tags: string[]; body: string; anchored?: object }
+const LOTS = "adhesive lots";
 export const NOTES: readonly NoteSeed[] = [
   {
     title: "Spectrum loading hypotheses",
@@ -48,7 +53,8 @@ Is *R* constant across the whole spectrum? If not, the S–N curve at *R* = 0.1 
   },
   {
     title: "Interface failure modes",
-    tags: ["interface failure", "bond-line damage"],
+    // The library no longer has the second one: the note keeps it as a plain tag.
+    tags: ["interface failure", "[[kw:thesis/bond line damage|bond-line damage]]"],
     body: "Adhesive failure at the interface, cohesive failure inside the bond line, and mixed. Batch B2 is almost all interface.",
   },
   {
@@ -61,7 +67,7 @@ Is *R* constant across the whole spectrum? If not, the S–N curve at *R* = 0.1 
   {
     title: "Residuals of batch B2",
     // The mockup has this tag on its note about a claim: so many notes carry it.
-    tags: ["S–N curve", "check-later"],
+    tags: ["S–N curve", LOTS, "check-later"],
     anchored: { type: "cell", anchor: { notebook: "analysis/fatigue-sn-fit.ipynb", cell: "cell-2" } },
     body: "B2 sits below the fitted line at every level. Same machine, different adhesive lot. [[Load ratio drifts between blocks]]",
   },
@@ -113,6 +119,8 @@ export async function seedNotes(app: LibraryApp, { empty = false } = {}): Promis
     mkdirSync(folder, { recursive: true });
     for (const name of readdirSync(folder)) rmSync(join(folder, name), { recursive: true });
   }
+  // Emptied and not removed, for the same reason: the file is watched.
+  put(app, NOTE_SUGGESTIONS_FILE, "");
   await seedLedger(app.fixture.thesisRoot);
   place(app, "papers/okonkwo-2019.pdf", BYTES);
   await app.call("library.attachFile", { libraryId: "thesis", sourceId: "S-0001", path: join(project, "papers/okonkwo-2019.pdf") });
@@ -127,6 +135,10 @@ export async function seedNotes(app: LibraryApp, { empty = false } = {}): Promis
     items.push({ libraryId: "thesis", kind: "keyword", id: keyword.normalForm });
   }
   await app.call("keywords.selection.add", { items });
+  // A word the vocabulary changed after a note was tagged with it: the note keeps its own.
+  const theme = (label: string, id?: string) => app.call("taxonomy.theme.save", { libraryId: "thesis", theme: { ...(id === undefined ? {} : { id }), label, definition: "The batches of adhesive of the test programme." } }) as Promise<{ themeId: string }>;
+  const { themeId } = await theme("adhesive lots");
+  await theme("adhesive batches", themeId);
   if (!empty)
     NOTES.forEach(({ title, by, tags, body, anchored }, index) => {
       const reference = {
@@ -137,17 +149,35 @@ export async function seedNotes(app: LibraryApp, { empty = false } = {}): Promis
         created: "2026-10-12T10:00:00.000Z",
         origin: origin(by ?? "person"),
         title,
-        tags,
+        tags: tags.map((tag) => (tag === LOTS ? `[[theme:thesis/${themeId}|${LOTS}]]` : tag)),
       } as unknown as Reference;
       const file = put(app, notePath(title), formatNote({ reference, body: `# ${title}\n\n${body}` }));
       const at = new Date(Date.now() - (index + 1) * 26 * 3_600_000);
       utimesSync(file, at, at);
     });
+  if (!empty)
+    suggestNoteTags(project, { note: slug("Spectrum loading hypotheses"), tags: [{ label: "interface failure" }], model: "claude-haiku-5-5", ts: "2026-10-13T10:00:00.000Z" });
   const canvas = (value: object) => `${JSON.stringify(value, null, "\t")}\n`;
   put(app, layoutRelative("keptOutputs", "sn-curve.svg"), FIGURE);
   put(app, layoutRelative("keptOutputRecords", "sn-curve.svg.artifact.json"), JSON.stringify({ source: { notebook: "analysis/fatigue-sn-fit.ipynb" } }));
   put(app, `maps/${MAP}.canvas`, canvas(empty ? SECOND : CANVAS));
   put(app, "maps/Test programme B3.canvas", canvas(SECOND));
+  if (!empty) await seedMapSuggestion(app);
+}
+
+/** The card the agent suggests on the map, waiting for the person. */
+async function seedMapSuggestion(app: LibraryApp): Promise<void> {
+  await app.call("library.source.edit", { qualifiedRef: OTHER, fields: { title: "Cycle-block tests of bonded joints", authors: ["Haverkamp, J."], year: "2018" } });
+  const title = "Rainflow counting discards block order";
+  seedSuggestion(
+    app,
+    "P-map-card",
+    notePath(title),
+    { type: "create", content: noteText(title, "Haverkamp 2018, §4: cycle-block tests keep the sequence.", []) },
+    "It answers the question of this map: if counting drops the order of the blocks, it cannot see the damage the order causes.",
+    undefined,
+    { map: `maps/${MAP}.canvas`, to: "q", reference: OTHER, page: 4 },
+  );
 }
 
 const main = (page: Page) => page.getByRole("main");
@@ -204,7 +234,8 @@ export const NOTES_STATES: Readonly<Record<string, State>> = {
     await page.locator(".note-editor .view-line").first().click();
     await page.keyboard.press("Control+End");
     await page.keyboard.type(" ");
-    appendFileSync(join(app.fixture.projectDir, notePath("Spectrum loading hypotheses")), "\nChecked outside.\n");
+    // Another file, the same words: what was suggested for them stays.
+    appendFileSync(join(app.fixture.projectDir, notePath("Spectrum loading hypotheses")), "\n");
     await expect(page.getByRole("alert").filter({ hasText: "This note changed outside the app" })).toBeVisible({ timeout: 20_000 });
   } },
   "notes new": { hash: "#new", drive: async (page) => {
@@ -217,11 +248,20 @@ export const NOTES_STATES: Readonly<Record<string, State>> = {
     await row(page, "Interface failure").focus();
     await page.keyboard.press("Delete");
   } },
+  "notes offer": { hash: "#offer", drive: (page) => noteMenu(page, "Spectrum loading", "Add “block-order” to the vocabulary…") },
+  "notes share": { hash: "#share", drive: async (page) => {
+    await noteMenu(page, "Load ratio drifts", "Share…");
+    await expect(page.getByRole("radio", { name: /Everyone who uses/ })).toBeEnabled();
+  } },
   "notes in-use": { hash: "#in-use", drive: async (page) => {
     await noteMenu(page, "Spectrum loading", "Delete…");
     await expect(page.getByRole("dialog", { name: "This note is in use" })).toBeVisible();
   } },
   map: { hash: "", drive: pick("q") },
+  "map suggestion": { hash: "#suggestion", drive: async (page) => {
+    await page.getByRole("article", { name: /^Suggested by the agent/ }).click({ position: { x: 20, y: 20 } });
+    await expect(page.getByRole("region", { name: "Suggested card" }).getByRole("link", { name: "Haverkamp 2018 · p. 4" })).toBeVisible();
+  } },
   "map note": { hash: "#note=spectrum", drive: async (page) => {
     await page.getByRole("tree", { name: "Notes", exact: true }).getByRole("treeitem", { name: /Spectrum loading/ }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Spectrum loading hypotheses" })).toBeVisible();
@@ -257,7 +297,7 @@ export async function openNotesState(page: Page, app: LibraryApp, screen: string
   if (state === undefined) throw new Error(`no such state: ${screen}`);
   await seedNotes(app, { empty: state.empty ?? false });
   await openApp(page, app, isMap(screen) ? `#/map?${new URLSearchParams({ path: `maps/${MAP}.canvas` })}` : "#/notes");
-  if (isMap(screen)) await expect(page.locator(".react-flow__node")).toHaveCount(CANVAS.nodes.length, { timeout: 20_000 });
+  if (isMap(screen)) await expect(page.locator(".react-flow__node")).toHaveCount(CANVAS.nodes.length + 1, { timeout: 20_000 });
   else if (state.empty) await expect(page.getByRole("heading", { name: "No notes yet" })).toBeVisible({ timeout: 20_000 });
   else await expect(row(page, "Spectrum loading")).toBeVisible({ timeout: 20_000 });
   await state.drive?.(page, app);

@@ -6,6 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { layoutPath, layoutRelative } from "@kinquiria/core";
+import { publicNotesOf } from "@kinquiria/harness";
 import {
   ASSET_MEDIA_TYPE,
   type CatalogState,
@@ -53,6 +54,8 @@ const MAX_NOTE_DEPTH = 4;
 export function notesOfReference(
   projectDir: string,
   qualifiedRef: string,
+  /** The library of the reference, which holds the notes on it that the project shared. */
+  libraryRoot: string,
 ): { id: string; notePath: string }[] {
   const found: { id: string; notePath: string }[] = [];
   let seen = 0;
@@ -84,6 +87,13 @@ export function notesOfReference(
   };
   const notes = layoutPath(projectDir, "notes");
   if (existsSync(notes)) walk(notes, layoutRelative("notes"), 0);
+  for (const { reference, name } of publicNotesOf(
+    projectDir,
+    [{ id: qualifiedRef.split(":")[0] ?? "", root: libraryRoot }],
+    "this project",
+  ))
+    if (reference.type === "source-passage" && reference.anchor.target.source === qualifiedRef)
+      found.push({ id: reference.id, notePath: layoutRelative("notes", name) });
   return found;
 }
 
@@ -100,7 +110,7 @@ export async function dependantsOf(
     artifacts: used.affectedArtifacts,
     questions: used.affectedQuestions,
     evidenceLinks: used.evidenceLinkIds,
-    notes: notesOfReference(projectDir, qualifiedRef),
+    notes: notesOfReference(projectDir, qualifiedRef, libraryRoot),
   };
 }
 

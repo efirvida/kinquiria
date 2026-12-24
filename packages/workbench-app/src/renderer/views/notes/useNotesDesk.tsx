@@ -11,7 +11,7 @@ import { AskDialog, MakeNoteDialog, NameDialog } from "./NoteDialogs";
 import type { NotesTab } from "./NotesDock";
 import { NoteTags } from "./NoteTags";
 import type { NoteEntry } from "./note-list";
-import { addTerms, type NoteTag, normalForm } from "./note-tags";
+import { addTerms, type NoteTag, normalForm, ownTag, type TagSuggestions } from "./note-tags";
 import { useClaims } from "./useClaims";
 import { type NoteSubject, useNoteActions } from "./useNoteActions";
 import type { NoteSession } from "./useNotes";
@@ -22,12 +22,17 @@ type Asked =
   | { readonly kind: "map"; readonly notes: readonly NoteEntry[] }
   | { readonly kind: "tag"; readonly notes: readonly NoteEntry[] };
 
-const subjectOf = ({ path, title, uses, map, place }: NoteEntry): NoteSubject => ({
+const subjectOf = (
+  { path, title, uses, map, place, tags }: NoteEntry,
+  suggestions: TagSuggestions,
+): NoteSubject => ({
   path,
   title,
   uses,
   map,
   passage: place?.ref !== undefined && place.page !== undefined,
+  onSource: place?.ref !== undefined,
+  tag: ownTag(tags, suggestions),
 });
 
 /** The cards of a new map made from notes: a grid, near a square, with room for a line between two of them. */
@@ -163,9 +168,10 @@ export function useNotesDesk({
       setAsk({ text });
     },
     before,
-    rows: (note: NoteEntry, where?: { inMap?: boolean }) => actions.rows(subjectOf(note), where),
-    rename: (note: NoteEntry) => actions.rename(subjectOf(note)),
-    remove: (note: NoteEntry) => actions.remove(subjectOf(note)),
+    rows: (note: NoteEntry, where?: { inMap?: boolean }) =>
+      actions.rows(subjectOf(note, suggestions), where),
+    rename: (note: NoteEntry) => actions.rename(subjectOf(note, suggestions)),
+    remove: (note: NoteEntry) => actions.remove(subjectOf(note, suggestions)),
     newNote,
     newMap,
     tagAll: (notes: readonly NoteEntry[]) => {

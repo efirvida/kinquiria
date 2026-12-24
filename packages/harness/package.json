@@ -38,7 +38,7 @@
     "@earendil-works/pi-tui": { "optional": true }
   },
   "pi": {
-    "extensions": ["./extensions/application-folder.js", "./extensions/evidence.js", "./extensions/ledger.js", "./extensions/library.js", "./extensions/discovery.js", "./extensions/discover.js", "./extensions/write.js", "./extensions/record.js", "./extensions/capabilities.js", "./extensions/delegation.js", "./extensions/proposals.js", "./extensions/taxonomy.js", "./extensions/curation.js", "./extensions/keywords.js", "./extensions/keyword-variants.js", "./extensions/keyword-inference.js", "./extensions/theme-proposals.js", "./extensions/workspace.js", "./extensions/project.js", "./extensions/memory.js", "./extensions/compute.js"],
+    "extensions": ["./extensions/application-folder.js", "./extensions/evidence.js", "./extensions/ledger.js", "./extensions/library.js", "./extensions/discovery.js", "./extensions/discover.js", "./extensions/write.js", "./extensions/record.js", "./extensions/capabilities.js", "./extensions/delegation.js", "./extensions/proposals.js", "./extensions/taxonomy.js", "./extensions/curation.js", "./extensions/keywords.js", "./extensions/keyword-variants.js", "./extensions/keyword-inference.js", "./extensions/theme-proposals.js", "./extensions/note-tags.js", "./extensions/workspace.js", "./extensions/project.js", "./extensions/memory.js", "./extensions/compute.js"],
     "prompts": ["./prompts"],
     "skills": ["./skills"]
   },

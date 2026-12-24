@@ -185,14 +185,14 @@ export async function recordInferredKeyword(
   );
 }
 
-/** A person takes back an accepted proposal: its keyword is not written any more. Nothing is erased. */
-export const withdrawInferredKeyword = (
+/** A person takes back an accepted proposal: its keyword is not written any more. `origin`: inferred when absent. Nothing is erased. */
+export const withdrawKeyword = (
   workspace: string,
-  input: { form: string; by: string; ts: string },
+  input: { form: string; by: string; ts: string; origin?: KeywordAssertionOrigin },
 ): Promise<void> =>
   locked(workspace, () => {
     const held = listKeywordAssertions(workspace).find(
-      (entry) => entry.form === input.form && entry.origin === "inferred",
+      (entry) => entry.form === input.form && entry.origin === (input.origin ?? "inferred"),
     );
     if (held === undefined) return;
     const line: Withdrawal = { withdraws: held.id, by: input.by, ts: input.ts };

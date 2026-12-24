@@ -45,6 +45,8 @@ export interface CandidateMatch {
 /** Import-level policy. Admitting without an identifier must be explicit. */
 export interface ResolvePolicy {
   readonly admitWithoutIdentifier?: boolean;
+  /** Sources a person said are other works than the entry: they are not compared with it. */
+  readonly distinctFrom?: readonly string[];
 }
 
 /** What the resolver concluded. Only `reuse` and `admit-new` admit anything. */
@@ -262,7 +264,12 @@ export function resolveEntry(input: {
   readonly existing: readonly ExistingSource[];
   readonly policy?: ResolvePolicy;
 }): ResolutionDecision {
-  const { entry, existing } = input;
+  const { entry } = input;
+  const apart = input.policy?.distinctFrom ?? [];
+  const existing =
+    apart.length === 0
+      ? input.existing
+      : input.existing.filter(({ source }) => !apart.includes(source.id));
   const entryIdentifiers = entryKeys(entry);
   const missingTitleDetail =
     entry.fields.title === undefined || entry.fields.title.trim().length === 0

@@ -1,7 +1,10 @@
 import { copyFileSync, mkdirSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
+import { recordRetractionCheck } from "../../../packages/library/dist/index.js";
+import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { type LibraryApp, startLibraryApp } from "./library-app.ts";
 
 /**
@@ -47,6 +50,30 @@ async function find(page: Page, text: string): Promise<void> {
   await dialog.getByRole("button", { name: "Find", exact: true }).click();
 }
 
+/** What Crossref would say of a retracted work, invented: it reports it and OpenAlex does not. */
+export async function reportRetraction(app: LibraryApp, sourceId = "S-0003"): Promise<void> {
+  await seedLedger(app.fixture.thesisRoot, new Date());
+  await recordRetractionCheck(app.fixture.thesisRoot, {
+    answers: [
+      { sourceId, provider: "crossref", reported: true, on: "2026-12-12", notice: "10.5555/notice.1" },
+      { sourceId, provider: "openalex", reported: false },
+    ],
+    actor: { id: "app:test" },
+    ts: "2026-12-20T09:00:00.000Z",
+  });
+}
+async function reviewRetraction(page: Page, app: LibraryApp): Promise<void> {
+  await reportRetraction(app);
+  // An edit makes the page read the library again.
+  await app.call("library.source.edit", { qualifiedRef: "thesis:S-0003", fields: { container: "Int. J. Fatigue" } });
+  const reported = grid(page).getByRole("row", { name: /Retraction reported/ });
+  await reported.click();
+  await dock(page).getByRole("button", { name: "See what rests on it" }).click();
+  await expect(dock(page).getByRole("article", { name: "Retraction suggestion" }).getByRole("listitem").first()).toBeVisible();
+  // The report also arrives as a message, which the mockup draws on its own page.
+  await page.getByRole("button", { name: "Dismiss toast" }).click();
+}
+
 const LIBRARY: Record<string, State> = {
   filters: {
     hash: "#filters",
@@ -86,6 +113,15 @@ const LIBRARY: Record<string, State> = {
     async drive(page) {
       await find(page, "10.5555/nothing.1");
       await expect(page.getByRole("dialog").getByRole("status")).toBeVisible();
+    },
+  },
+  retraction: { hash: "#retraction", drive: reviewRetraction },
+  retracted: {
+    hash: "#retracted",
+    async drive(page, app) {
+      await reviewRetraction(page, app);
+      await dock(page).getByRole("button", { name: "Accept", exact: true }).click();
+      await expect(dock(page).getByText(/Accepted by you on .* checks again/)).toBeVisible();
     },
   },
   history: { hash: "#history", drive: (page) => act(page, "History…") },
@@ -165,7 +201,24 @@ const BIBLIOMETRICS: Record<string, State> = {
     },
   },
 };
+/** A folder that takes a while to read; the page shows its first rows. */
+async function readBigFolder(page: Page, app: LibraryApp): Promise<void> {
+  await app.bigFolder("big", 900);
+  await page.getByRole("textbox", { name: "Folder", exact: true }).fill("big");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Start import", exact: true }).click();
+  await expect(page.getByRole("grid", { name: "One row per file" })).toBeVisible({ timeout: 60_000 });
+}
 const IMPORT: Record<string, State> = {
+  running: { hash: "#running", drive: readBigFolder },
+  stopped: {
+    hash: "#cancelled",
+    async drive(page, app) {
+      await readBigFolder(page, app);
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Go on", exact: true })).toBeVisible();
+    },
+  },
   result: {
     hash: "#review",
     async drive(page) {
@@ -174,7 +227,22 @@ const IMPORT: Record<string, State> = {
     },
   },
 };
+/** Another library already has the work of hassan2023, as the mockup draws it; a library asked for it held it back. */
+const held = (fields: string): State["drive"] => async (page, app) => {
+  await writeFile(join(app.fixture.projectDir, "held.bib"), `@article{held, title={A review of cohesive-zone models for fatigue of bonded joints}, author={Hassan, R. and Lee, S.}, ${fields}}`);
+  const { documentIds } = (await app.call("library.importFile", { path: "held.bib", libraryId: "thesis" })) as { documentIds: string[] };
+  await app.call("imports.promote", { id: documentIds[0], libraryId: "thesis" });
+  if (!fields.includes("doi")) {
+    const { documents } = (await app.call("imports.list", {})) as { documents: { id: string; source: string }[] };
+    const id = documents.find(({ source }) => source.includes("hassan2023"))?.id;
+    await app.call("imports.update", { id, fields: { doi: "" } });
+    await app.call("imports.promote", { id, libraryId: "thesis" }).catch(() => undefined);
+  }
+  await page.getByRole("button", { name: /^To confirm/ }).click();
+};
 const INBOX: Record<string, State> = {
+  conflict: { hash: "#conflict", drive: held("doi={10.5555/ijaa.2023.112}, year={2022}") },
+  "conflict title": { hash: "#conflict-title", drive: held("year={2023}") },
   "add ready": {
     hash: "#add-ready",
     async drive(page) {

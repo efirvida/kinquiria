@@ -1,8 +1,8 @@
 # ADR-0020 — Watching the literature and retractions: scheduled re-runs that only propose
 
 **Date:** 2026-10-26
-**Status:** Accepted (intent, 2026-12-10, acceptance review; not built; to build before the first version is released). History: Proposed (no spike run)
-**Implementation:** none. Saved searches exist in Discover; nothing re-runs them, and the `retracted` descriptor is read once.
+**Status:** Accepted (intent, 2026-12-10, acceptance review; built in part on 2026-12-24, see the note at the end). History: Proposed (no spike run)
+**Implementation:** partial (2026-12-24): retraction checks the person starts, and saved searches looked at every week. See the note at the end.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0008](0008-external-discovery-connector.md); [ADR-0010](0010-acquisition-and-enrichment.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [research note](../research/2026-10-competitive-landscape.md)
 
@@ -101,3 +101,15 @@ So a retraction published next month changes nothing until a person happens to l
 3. A retraction proposal lists the claims and the manuscript passages that rest on the source before the person decides.
 
 Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## Note 2026-12-24: what is built
+
+- **Retractions.** *Retractions* is a step of *Complete this library*, which the person starts. It asks Crossref and OpenAlex about every reference with a DOI and records each answer with its date (`library/retraction-checks`). A reference that no source knows reads "not checked", and a source that stops reporting has not taken its report back. A report waits in *For you* and in the dock of the reference, with the claims, passages and notes that rest on it; the answer is recorded (`library/retraction-decisions`) and, when accepted, retracts the source in the ledger of the project.
+- **Saved searches.** The tick in *Save* (ADR-0074 decision 7) runs a search every week while the application is open, and at start-up when it was due. A work is new when no earlier run had it, and only against sources that had answered before. New works wait in *For you*, one row for each search, and are marked in the list. A look where some source did not answer is said and tried again the next day; it is never read as "nothing new".
+
+Not built, or not decided here:
+
+- No schedule for the retraction check: no record gives one.
+- A correction or an expression of concern (decision 3) makes no proposal yet: only a retraction does.
+- Records whose descriptors changed (decision 2) are not part of what is new.
+- No answer with a retraction was ever recorded from the live services: the tests use invented ones, and the shape of Crossref's `updated-by` is to be checked live.

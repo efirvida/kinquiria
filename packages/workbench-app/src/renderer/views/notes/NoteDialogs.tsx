@@ -2,7 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { messageOf, type NoteUse, useBridge } from "../../bridge/bridge";
+import { messageOf, type NoteUse, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { labelsOf, type NoteFields, NoteForm } from "./NoteForm";
@@ -148,6 +148,96 @@ export function InUseDialog({
         </Trans>
       </p>
       <UsedList uses={uses} />
+    </AskDialog>
+  );
+}
+
+/** Offers a tag of the person's own to the review queue of the keywords. */
+export function OfferTagDialog({ tag, onClose }: { tag: string; onClose(): void }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  return (
+    <AskDialog
+      title={t`Add “${tag}” to the vocabulary?`}
+      action={t`Send to review`}
+      act={() => bridge.request("notes.tags.offer", { label: tag })}
+      onClose={onClose}
+    >
+      <p>
+        <Trans>
+          It goes to the review queue as a new keyword. If it is accepted there, every note with
+          this tag follows it.
+        </Trans>
+      </p>
+    </AskDialog>
+  );
+}
+
+/** Who can read a note: this project, or every project that uses the library its source is of (ADR-0063). */
+export function ShareNoteDialog({ path, onClose }: { path: string; onClose(): void }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const { data, loading } = useRequest("notes.list", {});
+  const [chosen, setChosen] = useState<boolean>();
+  const sharing = data?.notes.find((note) => note.path === path)?.sharing;
+  const shared = chosen ?? sharing?.state === "public";
+  const library = sharing?.library ?? "";
+  const closed = sharing?.state === "read_only";
+  // It opens knowing where the note is: a choice made before would be taken for the one that is already so.
+  if (loading && data === undefined) return null;
+  return (
+    <AskDialog
+      title={t`Share this note`}
+      action={t`Save`}
+      ready={sharing !== undefined}
+      act={() => bridge.request("notes.share", { path, public: shared })}
+      onClose={onClose}
+    >
+      <div className="np-choices" role="radiogroup" aria-label={t`Who can read it`}>
+        <label className="np-choice">
+          <input
+            type="radio"
+            data-autofocus
+            name="np-share"
+            checked={!shared}
+            onChange={() => setChosen(false)}
+          />
+          <span>
+            <b>
+              <Trans>Only this project</Trans>
+            </b>
+            <span className="meta">
+              <Trans>The default for every note.</Trans>
+            </span>
+          </span>
+        </label>
+        <label className="np-choice">
+          <input
+            type="radio"
+            name="np-share"
+            checked={shared}
+            disabled={closed || sharing === undefined}
+            onChange={() => setChosen(true)}
+          />
+          <span>
+            <b>
+              <Trans>Everyone who uses the library “{library}”</Trans>
+            </b>
+            <span className="meta">
+              {closed ? (
+                <Trans>
+                  This project can only read that library, so it cannot put notes in it.
+                </Trans>
+              ) : (
+                <Trans>
+                  Other projects can read and copy it. You stay its author, and you can take it
+                  back.
+                </Trans>
+              )}
+            </span>
+          </span>
+        </label>
+      </div>
     </AskDialog>
   );
 }

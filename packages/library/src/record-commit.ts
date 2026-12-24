@@ -17,7 +17,9 @@ export async function commitRecordFile(
   root: string,
   input: {
     readonly path: string;
-    readonly record: { readonly ts: string; readonly sourceId: string };
+    readonly record: { readonly ts: string; readonly sourceId?: string };
+    /** The references the record is about, when it is not the one it names. */
+    readonly sourceIds?: readonly string[];
     readonly actor: { readonly id: string };
     /** Names the kind of record in the ledger event, e.g. `library.source-edit.v1`. */
     readonly instrument: string;
@@ -41,7 +43,9 @@ export async function commitRecordFile(
       capabilityVersion: input.capabilityVersion,
     },
     used: [],
-    generated: [{ kind: "source" as const, id: record.sourceId }],
+    generated: (input.sourceIds ?? (record.sourceId === undefined ? [] : [record.sourceId])).map(
+      (id) => ({ kind: "source" as const, id }),
+    ),
     agent: { id: actor.id },
     outcome: "success",
     note,

@@ -100,8 +100,23 @@ export interface InboxDocument {
   };
 }
 
+/** What a document has in common with a reference it was held back for (ADR-0005). */
+export const INBOX_LIKENESS = ["doi", "isbn", "title", "authors"] as const;
+export type InboxLikeness = (typeof INBOX_LIKENESS)[number];
+
+/** A library held the document back: it may be the work this reference is. */
+export interface InboxQuestion {
+  /** `<library>:<source>`. */
+  readonly qualifiedRef: string;
+  readonly likeness: InboxLikeness;
+}
+
 export interface InboxRecord {
   readonly document: InboxDocument;
+  /** The references a library held this document back for; a person answers each one. */
+  readonly questions: readonly InboxQuestion[];
+  /** The references a person said are other works, `<library>:<source>`. */
+  readonly apart: readonly string[];
   /** The values a person set, by field. `null` cleared the field. */
   readonly edits: Readonly<Record<string, unknown>>;
   readonly promotion?: InboxPromotion;
@@ -131,6 +146,21 @@ type InboxEvent =
       readonly ts: string;
     }
   | { readonly op: "promote"; readonly id: string; readonly promotion: InboxPromotion }
+  | {
+      readonly op: "question";
+      readonly id: string;
+      readonly questions: readonly InboxQuestion[];
+      readonly by: string;
+      readonly ts: string;
+    }
+  /** A person said that the document and a reference are two works. */
+  | {
+      readonly op: "apart";
+      readonly id: string;
+      readonly qualifiedRef: string;
+      readonly by: string;
+      readonly ts: string;
+    }
   /** A waiting document removed for good. The line stays: the log keeps the fact. */
   | { readonly op: "discard"; readonly id: string; readonly by: string; readonly ts: string };
 
@@ -156,12 +186,23 @@ function readEvents(workspace: string): InboxEvent[] {
 function foldEvents(workspace: string): { records: InboxRecord[]; allIds: string[] } {
   const records = new Map<
     string,
-    { document: InboxDocument; edits: Record<string, unknown>; promotion?: InboxPromotion }
+    {
+      document: InboxDocument;
+      edits: Record<string, unknown>;
+      questions: readonly InboxQuestion[];
+      apart: string[];
+      promotion?: InboxPromotion;
+    }
   >();
   const allIds: string[] = [];
   for (const event of readEvents(workspace)) {
     if (event.op === "import") {
-      records.set(event.document.id, { document: event.document, edits: {} });
+      records.set(event.document.id, {
+        document: event.document,
+        edits: {},
+        questions: [],
+        apart: [],
+      });
       allIds.push(event.document.id);
       continue;
     }
@@ -171,7 +212,12 @@ function foldEvents(workspace: string): { records: InboxRecord[]; allIds: string
     }
     const record = records.get(event.id);
     if (record === undefined) continue;
-    if (event.op === "edit") Object.assign(record.edits, event.edits);
+    if (event.op === "edit") {
+      Object.assign(record.edits, event.edits);
+      // What was asked was asked of the values it had: the library is asked again with the new ones.
+      record.questions = [];
+    } else if (event.op === "question") record.questions = event.questions;
+    else if (event.op === "apart") record.apart.push(event.qualifiedRef);
     else record.promotion = event.promotion;
   }
   return { records: [...records.values()], allIds };
@@ -337,6 +383,32 @@ export function recordInboxEdit(
   ts: string,
 ): void {
   append(workspace, [JSON.stringify({ op: "edit", id, edits, by, ts } satisfies InboxEvent)]);
+}
+
+/** A library held the document back for these references. The person decides; nothing was written to the library. */
+export function recordInboxQuestions(
+  workspace: string,
+  id: string,
+  questions: readonly InboxQuestion[],
+  by: string,
+  ts: string,
+): void {
+  append(workspace, [
+    JSON.stringify({ op: "question", id, questions, by, ts } satisfies InboxEvent),
+  ]);
+}
+
+/** A person's answer: this document is another work than that reference. */
+export function recordInboxApart(
+  workspace: string,
+  id: string,
+  qualifiedRef: string,
+  by: string,
+  ts: string,
+): void {
+  append(workspace, [
+    JSON.stringify({ op: "apart", id, qualifiedRef, by, ts } satisfies InboxEvent),
+  ]);
 }
 
 /** The document moved into a library. From here it is no longer waiting. */

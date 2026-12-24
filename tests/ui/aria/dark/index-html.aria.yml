@@ -174,10 +174,13 @@
         - 'link "Agent and models Model providers, the model and thinking of the agent, use of the month. Advanced: models for each kind of work, reviewers, plugins, other agents, memory. settings-models.html"':
           - /url: settings-models.html
       - listitem:
+        - 'link "About the project What the agent knows of the project: title, description, rules, what each library is for. settings-project.html"':
+          - /url: settings-project.html
+      - listitem:
         - 'link "Library and sources Search services and keys, contact email, search in your library. Advanced: PDF readers, terms, publisher rules, connectors. settings-sources.html"':
           - /url: settings-sources.html
       - listitem:
-        - 'link "Notebooks and environments pixi and its download, environments, time limits. Advanced: package sources. settings-notebooks.html"':
+        - 'link "Notebooks and environments pixi and its download, environments, time limits. Advanced: a mirror for the packages. settings-notebooks.html"':
           - /url: settings-notebooks.html
       - listitem:
         - 'link "Writing How the PDF is built, grammar, help with the language. Advanced: editor and keyboard. settings-latex.html"':

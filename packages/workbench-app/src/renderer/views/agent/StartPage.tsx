@@ -3,7 +3,7 @@ import { useState } from "react";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "./Composer";
-import type { Mention } from "./types";
+import type { MessageExtras } from "./types";
 import { type ModelChoice, useModels } from "./useModels";
 
 /** The page of a new session (agent.html `#start`): the question first, then what one can begin with. */
@@ -12,11 +12,7 @@ export function StartPage({
   onStart,
 }: {
   onlyMySources: boolean;
-  onStart(
-    text: string,
-    mentions: readonly Mention[],
-    choice: ModelChoice | undefined,
-  ): Promise<boolean>;
+  onStart(text: string, extras: MessageExtras, choice: ModelChoice | undefined): Promise<boolean>;
 }) {
   const { t } = useLingui();
   const [choice, setChoice] = useState<ModelChoice>();
@@ -47,7 +43,7 @@ export function StartPage({
             model={{ models, onChoose: setChoice }}
             draft={draft}
             focus={focus}
-            onSend={(text, mentions) => onStart(text, mentions, choice)}
+            onSend={(text, extras) => onStart(text, extras, choice)}
           />
           <h2 className="ag-h">
             <Trans>For example</Trans>

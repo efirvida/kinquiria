@@ -36,3 +36,7 @@ on a cell timeout, and runs long work as jobs with a deadline, a grace period an
   the job deadline when a job starts.
 - The 600 s cap in `packages/compute/src/local.ts` applies to compute runs, not to notebook cells; whether jobs reuse
   `packages/compute` (wrapper, deadline, harvest) is decided when the Jobs lane is built.
+
+## Amendment of 2026-12-24: the two settings of a job wait for the jobs
+
+The Jobs lane of decision 4 does not exist yet, so nothing read `notebook.jobDeadlineSeconds` and `notebook.jobGraceSeconds`. Both leave the settings, and *Stop a job after* and *Time a job has to finish* leave `settings-notebooks.html`. The decision stands: the lane brings them back with the defaults and the ranges written above. A settings file that has them still opens; they go at the next change.

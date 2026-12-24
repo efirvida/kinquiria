@@ -71,7 +71,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         const hitFile = el.matches(".fx-hit-file") || (el.matches("ul") && el.closest(".fx-search") !== null);
         // The keywords or references a picker offers, and the ones picked, are records (keyword-picker.js).
         const picked = el.closest(".kt-pick, .kt-picked .tag");
-        const datum = el.matches(".ref-title") || el.matches('[aria-labelledby="ref-title"], [aria-labelledby="km-title"]');
+        const datum = el.matches(".ref-title") || el.matches('[aria-labelledby="ref-title"], [aria-labelledby="other-title"], [aria-labelledby="km-title"]');
         const control = el.matches('button, a, input, select, textarea, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]');
         metadata[id] = {
           order: Number(id),

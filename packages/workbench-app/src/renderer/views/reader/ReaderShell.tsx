@@ -16,7 +16,7 @@ import type { AgentAsk, AgentContext } from "../agent/DockAgent";
 import { ClaimFromDialog } from "../notes/ClaimFromDialog";
 import { MakeNoteDialog } from "../notes/NoteDialogs";
 import { labelsOf, type NoteFields } from "../notes/NoteForm";
-import { tagsOf } from "../notes/note-tags";
+import { ownTag, tagsOf } from "../notes/note-tags";
 import { type NoteSubject, useNoteActions } from "../notes/useNoteActions";
 import { useTagSuggestions } from "../notes/useTagSuggestions";
 import { excerpt, findPassage } from "./anchor";
@@ -35,6 +35,7 @@ import { ReaderReference } from "./ReaderReference";
 import { FindBar, ReaderToolbar } from "./ReaderToolbar";
 import { placeAgain } from "./replace";
 import { SelectionBar } from "./SelectionBar";
+import { SharedNotes } from "./SharedNotes";
 import { useReaderPage, useReaderTarget } from "./target";
 import type { Annotation, DetectedObject, PageActions, Pending, Tool } from "./types";
 import { useFind } from "./useFind";
@@ -416,6 +417,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       uses: note?.uses ?? 0,
       map: note?.map,
       passage: notEvidence === undefined && !isWhole(item),
+      onSource: item.ref !== undefined,
+      tag: ownTag(item.tags ?? [], suggestions),
       remove: async () => {
         await bridge.request("annotations.delete", { id: item.id });
         await reload();
@@ -978,6 +981,11 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
             }}
             onKeep={(item, at) => void keepHere(item, at)}
             onNew={() => setWhole(true)}
+            shared={
+              target !== undefined && "ref" in target ? (
+                <SharedNotes qualifiedRef={target.ref} />
+              ) : null
+            }
           />
         }
       />

@@ -38,9 +38,9 @@
       quote: 'Stiffness loss accelerated once the load ratio drifted between blocks.',
       used: [link('Residuals of batch B2', 'residuals'), ['file-code', 'main.tex', 'manuscript', 'files-manuscript.html']],
       body: '<p>The authors see faster stiffness loss when R changes from one block to the next. They do not say by how much.</p>' },
-    { id: 'execution', title: 'Reproduce the ratio of C-004', kind: 'claim', on: 'C-004 · Mean life to failure', href: 'ledger.html', by: 'you', when: '12 Oct · 14:05', tags: [v('fatigue'), f('check-later')], used: [],
+    { id: 'execution', title: 'Reproduce the ratio of C-004', kind: 'claim', on: 'C-004 · Mean life to failure', href: 'ledger.html', by: 'you', when: '12 Oct · 14:05', tags: [v('fatigue'), f('check-later'), { label: 's-n curve', kind: 'free', near: 'S–N curve' }], used: [],
       body: '<p>The 1.38 comes from Table 2. Run it again from the raw coupons before citing it.</p>' },
-    { id: 'residuals', title: 'Residuals of batch B2', kind: 'cell', on: 'fatigue-sn-fit · cell 2', href: 'notebook.html', by: 'you', when: '12 Oct · 10:18', tags: [v('S–N curve')], used: [link('Load ratio drifts between blocks', 'okonkwo')],
+    { id: 'residuals', title: 'Residuals of batch B2', kind: 'cell', on: 'fatigue-sn-fit · cell 2', href: 'notebook.html', by: 'you', when: '12 Oct · 10:18', tags: [v('S–N curve'), { label: 'adhesive lots', kind: 'vocabulary', now: 'adhesive batches' }], used: [link('Load ratio drifts between blocks', 'okonkwo')],
       body: '<p>B2 sits below the fitted line at every level. Same machine, different adhesive lot.</p>' }
   ];
   const byId = id => NOTES.find(note => note.id === id) || NOTES[0];
@@ -189,7 +189,8 @@
       + (open || text ? '<div class="ref-actions">' + (open ? '<a class="btn btn-primary" href="notes.html#note=' + note.id + '">Open note</a>' : '') + '<button class="btn" type="button" data-ask>' + ic('sparkle', 'ico-agent') + 'Ask the agent</button></div>' : '')
       + '</section>'
       + '<section class="ref-sec" aria-label="Tags"><div class="np-tagline"><h3 class="ref-label">Tags</h3><button class="btn btn-ghost btn-sm" type="button" data-tag-edit>Edit</button></div><div class="notes-tags" data-tags>' + (tags(note) || '<span class="meta">None</span>') + '</div>'
-      + (gone.length ? '<p class="note-caption">“' + esc(gone[0].label) + '” is no longer in your vocabulary, so it is a plain tag now.</p>' : '')
+      + gone.map(t => '<p class="note-caption">“' + esc(t.label) + '” is no longer in your vocabulary, so it is a plain tag now.</p>').join('')
+      + note.tags.filter(t => t.now || t.near).map(t => '<p class="note-caption np-word">' + (t.now ? '“' + esc(t.label) + '” is now called “' + esc(t.now) + '” in your vocabulary.' : 'Your vocabulary has “' + esc(t.near) + '”.') + ' <button class="btn btn-ghost btn-sm" type="button" data-word="' + esc(t.label) + '">Use “' + esc(t.now || t.near) + '”</button></p>').join('')
       + (note.suggested ? '<section class="proposal np-proposal" aria-label="Suggested tag"><div class="proposal-head">' + ic('sparkle', 'ico-agent') + '<span class="label">Suggested tag</span></div><p class="np-sug"><span class="tag tag-proposed">' + esc(note.suggested) + '</span></p><div class="ref-actions"><button class="btn btn-sm btn-primary" type="button" data-accept>Accept</button><button class="btn btn-sm" type="button" data-reject>Reject</button></div></section>' : '')
       + '</section>' + extra
       + '<details class="ref-fold"' + (foldUsed ? '' : ' open') + '><summary>' + ic('chevron-right', 'i-sm twisty') + '<span class="label">Used in</span><span class="meta">' + (usedCount(note) || 'nothing yet') + '</span></summary>' + (usedCount(note) ? usedList(note.used) : '<p class="note-caption">No map, claim, note or conversation uses it.</p>') + '</details>';
@@ -198,6 +199,7 @@
     on('[data-tag-edit]', () => { const box = host.querySelector('[data-tags]'); NoteTags.mount(box, { id: 'np-tags', suggestions: SUGGESTED, tags: note.tags.map(t => ({ label: t.label, kind: t.kind === 'vocabulary' ? 'vocabulary' : 'free' })) }); box.classList.add('is-editing'); box.querySelector('input').focus(); host.querySelector('[data-tag-edit]').hidden = true; });
     on('[data-accept]', () => { note.tags.push(v(note.suggested)); note.suggested = ''; details(host, note, { text, open, extra, inMap, foldUsed }); if (NoteParts.onChange) NoteParts.onChange(); });
     on('[data-reject]', () => { note.suggested = ''; host.querySelector('.np-proposal').remove(); if (NoteParts.onChange) NoteParts.onChange(); });
+    host.querySelectorAll('[data-word]').forEach(b => b.addEventListener('click', () => { note.tags = note.tags.map(t => t.label === b.dataset.word ? v(t.now || t.near) : t); details(host, note, { text, open, extra, inMap, foldUsed }); if (NoteParts.onChange) NoteParts.onChange(); }));
     on('[data-ask]', () => { const tab = document.getElementById('tab-agent'); if (tab) tab.click(); });
   }
 
@@ -236,5 +238,5 @@
     host.querySelectorAll('[data-ask]').forEach(b => b.addEventListener('click', () => { const a = ask[b.dataset.ask]; if (a.run) a.run(); else { const box = host.querySelector('textarea'); box.value = a.label; box.focus(); } }));
   }
 
-  window.NoteParts = { agent, NOTES, KIND, SUGGESTED, byId, ic, esc, tags, details, rows, form, claim, dialog, makeNote, makeMap, remove, rename, share, memory, swatches, pickColour, usedList, onChange: null, onDialogClose: null };
+  window.NoteParts = { agent, NOTES, KIND, SUGGESTED, byId, ic, esc, tags, details, rows, form, claim, dialog, makeNote, makeMap, remove, rename, share, offerTag, memory, swatches, pickColour, usedList, onChange: null, onDialogClose: null };
 })();

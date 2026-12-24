@@ -425,16 +425,30 @@ export function createDiscoverState(options: DiscoverStateOptions) {
   /** The keys a saved search found new in its last run: server-side, beside the saved records. */
   const newKeysFile = (id: string) =>
     join(workspace, DISCOVER_DIRECTORY, "saved-new", `${id}.json`);
-  const readNewKeys = (id: string, runId: string | undefined): string[] | undefined => {
+  /** What a saved search brought: what is new in its last run, and everything any of its runs had. */
+  interface Brought {
+    readonly runId: string;
+    readonly keys: readonly string[];
+    readonly since?: string;
+    /** Every work any run had, and the sources that ever answered: what a new work is told by. */
+    readonly known?: readonly string[];
+    readonly answered?: readonly string[];
+  }
+  const readBrought = (id: string, runId: string | undefined): Brought | undefined => {
     try {
-      const stored = JSON.parse(readFileSync(newKeysFile(id), "utf8")) as {
-        runId?: string;
-        keys?: string[];
-      };
-      return stored.runId === runId && Array.isArray(stored.keys) ? stored.keys : undefined;
+      const stored = JSON.parse(readFileSync(newKeysFile(id), "utf8")) as Brought;
+      return stored.runId === runId && Array.isArray(stored.keys) ? stored : undefined;
     } catch {
       return undefined;
     }
+  };
+  /** The sources that answered every request of a run. */
+  const answeredIn = (run: RunRecord): string[] => {
+    const states = new Map<string, boolean>();
+    for (const query of run.queries)
+      for (const { provider, status } of query.coverage)
+        states.set(provider, (states.get(provider) ?? true) && status === "ok");
+    return [...states].flatMap(([provider, ok]) => (ok ? [provider] : []));
   };
 
   return {
@@ -683,20 +697,35 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     savedList: () =>
       checked(() => ({
         saved: listSavedSearches(workspace).map((saved) => {
-          const newKeys = readNewKeys(saved.id, saved.lastRunId);
-          return newKeys === undefined ? saved : { ...saved, newKeys };
+          const brought = readBrought(saved.id, saved.lastRunId);
+          return brought === undefined
+            ? saved
+            : {
+                ...saved,
+                newKeys: [...brought.keys],
+                ...(brought.since === undefined ? {} : { newSince: brought.since }),
+              };
         }),
       })),
     savedSave: (params: Methods["discover.saved.save"]["params"]) =>
       checked(() => {
         validateYears(params);
         const providers = validateDiscoveryQuery(params.query, params.providers);
-        const { runId, ...search } = params;
+        const { runId, id, ...search } = params;
+        if (id !== undefined) {
+          savedOf(id);
+          updateSavedSearch(workspace, id, { name: params.name, weekly: params.weekly === true });
+          options.changed({});
+          return { id };
+        }
         const run = runId === undefined ? undefined : runOf(runId);
         const saved = saveSavedSearch(workspace, {
           ...search,
           providers,
-          ...(run === undefined ? {} : { lastRunId: run.id, count: run.keys.length }),
+          // The results it is saved with are the first look: the next one is a week after them.
+          ...(run === undefined
+            ? {}
+            : { lastRunId: run.id, count: run.keys.length, checkedAt: run.ts }),
           ts: options.now().toISOString(),
         });
         options.changed({});
@@ -710,7 +739,19 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         options.changed({});
         return {};
       }),
-    async savedRun({ id, searchId }: Methods["discover.saved.run"]["params"], search: Search) {
+    savedSeen: ({ id }: Methods["discover.saved.seen"]["params"]) =>
+      checked(() => {
+        if ((savedOf(id).newCount ?? 0) === 0) return {};
+        updateSavedSearch(workspace, id, { newCount: 0 });
+        options.changed({});
+        return {};
+      }),
+    /** `watched`: nobody is looking at it, so what they have not opened yet stays new. */
+    async savedRun(
+      { id, searchId }: Methods["discover.saved.run"]["params"],
+      search: Search,
+      watched = false,
+    ) {
       const saved = checked(() => savedOf(id));
       const previous = checked(() =>
         saved.lastRunId === undefined ? undefined : readRun(workspace, saved.lastRunId),
@@ -722,40 +763,88 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         ...(saved.yearTo === undefined ? {} : { yearTo: saved.yearTo }),
         ...(searchId === undefined ? {} : { searchId }),
       });
+      const at = options.now().toISOString();
       const runId = result.runId;
-      if (runId !== undefined)
-        checked(() => {
-          // A provider that did not answer in the earlier run cannot say what was absent: only the
-          // providers whose coverage was ok there are compared against.
-          const answered = new Set<string>();
-          if (previous !== undefined) {
-            const states = new Map<string, boolean>();
-            for (const query of previous.queries)
-              for (const entry of query.coverage)
-                states.set(
-                  entry.provider,
-                  (states.get(entry.provider) ?? true) && entry.status === "ok",
-                );
-            for (const [provider, ok] of states) if (ok) answered.add(provider);
-          }
-          const earlier = new Set(previous?.keys);
-          const newKeys = result.results
-            .filter(
-              (work) =>
-                previous === undefined ||
-                (!earlier.has(work.key) &&
-                  (work.providers ?? []).some((provider) => answered.has(provider))),
-            )
-            .map((work) => work.key);
-          mkdirSync(join(workspace, DISCOVER_DIRECTORY, "saved-new"), { recursive: true });
-          writeFileSync(newKeysFile(id), `${JSON.stringify({ runId, keys: newKeys })}\n`);
-          updateSavedSearch(workspace, id, {
-            lastRunId: runId,
-            count: result.unique,
-            newCount: newKeys.length,
-          });
-          options.changed({ runId });
+      // A source that cannot run these words, or was read as far as its limit, has not failed.
+      const run = runId === undefined ? undefined : checked(() => readRun(workspace, runId));
+      const settled = new Set(
+        run?.queries.flatMap(({ coverage }) =>
+          coverage.flatMap(({ provider, status }) =>
+            status === "unsupported_query" || status === "budget_exhausted" ? [provider] : [],
+          ),
+        ),
+      );
+      const silent = result.perProvider.filter(
+        ({ id: provider, status }) =>
+          status === "offline" || (status === "error" && !settled.has(provider)),
+      );
+      const nobody = result.perProvider.every(({ status }) => status !== "ok");
+      checked(() => {
+        // A source that did not answer is said, and never read as "nothing new" (ADR-0020 decision 1).
+        const outcome =
+          silent.length === 0
+            ? { checkedAt: at, failure: undefined }
+            : {
+                failure: {
+                  at,
+                  reason: silent
+                    .map(({ id: provider, reason }) =>
+                      reason === undefined ? provider : `${provider}: ${reason}`,
+                    )
+                    .join("; "),
+                },
+              };
+        if (runId === undefined || nobody) {
+          // What it had stays: an answer from nobody takes nothing away.
+          updateSavedSearch(workspace, id, outcome);
+          options.changed({});
+          return;
+        }
+        const brought = readBrought(id, saved.lastRunId);
+        // A source that never answered this search cannot say what was absent.
+        const answered = new Set(
+          brought?.answered ?? (previous === undefined ? [] : answeredIn(previous)),
+        );
+        const known = new Set(brought?.known ?? previous?.keys);
+        const fresh = result.results
+          .filter(
+            (work) =>
+              previous === undefined ||
+              (!known.has(work.key) &&
+                (work.providers ?? []).some((provider) => answered.has(provider))),
+          )
+          .map((work) => work.key);
+        const listed = new Set(result.results.map((work) => work.key));
+        const unopened =
+          watched && (saved.newCount ?? 0) > 0
+            ? (brought?.keys ?? []).filter((key) => listed.has(key) && !fresh.includes(key))
+            : [];
+        const since = unopened.length > 0 ? brought?.since : previous?.ts;
+        const keys = [...unopened, ...fresh];
+        mkdirSync(join(workspace, DISCOVER_DIRECTORY, "saved-new"), { recursive: true });
+        writeFileSync(
+          newKeysFile(id),
+          `${JSON.stringify({
+            runId,
+            keys,
+            ...(since === undefined ? {} : { since }),
+            known: [...new Set([...known, ...listed])],
+            answered: [
+              ...new Set([
+                ...answered,
+                ...result.perProvider.flatMap((one) => (one.status === "ok" ? [one.id] : [])),
+              ]),
+            ],
+          } satisfies Brought)}\n`,
+        );
+        updateSavedSearch(workspace, id, {
+          ...outcome,
+          lastRunId: runId,
+          count: result.unique,
+          newCount: keys.length,
         });
+        options.changed({ runId });
+      });
       return result;
     },
     concepts(

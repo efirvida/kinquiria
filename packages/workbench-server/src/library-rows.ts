@@ -1,6 +1,11 @@
 /** Which references the table shows and in which order: the filters and the sort of `library.sources`. */
 import { readTaxonomy } from "@kinquiria/harness";
-import type { LibraryCatalog, SourceView } from "@kinquiria/library";
+import {
+  type LibraryCatalog,
+  type RetractionStanding,
+  retractionStandings,
+  type SourceView,
+} from "@kinquiria/library";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import type { Methods } from "./methods.js";
 
@@ -10,7 +15,8 @@ type Params = Methods["library.sources"]["params"];
 export interface RowFacts {
   /** The day the source entered its library, by source id. */
   readonly added: ReadonlyMap<string, string>;
-  readonly retracted: ReadonlySet<string>;
+  /** What is known of the retraction of each source somebody was asked about. */
+  readonly retractions: ReadonlyMap<string, RetractionStanding>;
   readonly enriched: ReadonlySet<string>;
   /** How many files each source has. */
   files(sourceId: string): number;
@@ -29,9 +35,7 @@ export function rowFacts(
         return at === undefined ? [] : [[source.id, at] as const];
       }),
     ),
-    retracted: new Set(
-      state.descriptors.filter((d) => d.fields.retracted === true).map((d) => d.sourceId),
-    ),
+    retractions: retractionStandings(state),
     enriched: new Set(
       state.enrichments
         .filter((record) => record.status === "enriched")
@@ -41,25 +45,45 @@ export function rowFacts(
   };
 }
 
-/** What the sources state about a retraction: reported when one says so; absent when none was asked about it. */
+/** How a reference is marked wherever it is shown: reported and waiting for the person, or accepted by them. */
+export const retractionMark = (
+  standing: RetractionStanding | undefined,
+): "reported" | "retracted" | undefined =>
+  standing?.decision?.decision === "accepted"
+    ? "retracted"
+    : standing?.pending === true
+      ? "reported"
+      : undefined;
+
+/** What is known of the retraction of one reference, for its details; absent when nobody was asked. */
 export function retractionOf(
   catalog: LibraryCatalog,
   sourceId: string,
-): { reported: boolean; by: string[]; asOf: string } | undefined {
-  const stated = catalog.state.descriptors.filter(
-    (record) => record.sourceId === sourceId && record.fields.retracted !== undefined,
-  );
-  if (stated.length === 0) return undefined;
-  const reported = stated.some((record) => record.fields.retracted === true);
-  const saying = stated.filter((record) => record.fields.retracted === reported);
+  person: string,
+): Methods["library.source"]["result"]["metadata"]["retraction"] {
+  const standing = retractionStandings(catalog.state).get(sourceId);
+  if (standing === undefined) return undefined;
+  const { reported, by, silent, asOf, on, notice, decision } = standing;
+  const mark = retractionMark(standing);
   return {
     reported,
-    by: [...new Set(saying.map((record) => record.provider))].sort(),
-    asOf:
-      saying
-        .map((record) => record.asOf)
-        .sort()
-        .at(-1) ?? "",
+    by: [...by],
+    asOf,
+    ...(silent.length === 0 ? {} : { silent: [...silent] }),
+    ...(on === undefined ? {} : { on }),
+    ...(notice === undefined ? {} : { notice }),
+    ...(mark === undefined ? {} : { mark }),
+    ...(decision === undefined
+      ? {}
+      : {
+          decision: {
+            accepted: decision.decision === "accepted",
+            at: decision.ts,
+            by: decision.actor.id,
+            ...(decision.reason === undefined ? {} : { reason: decision.reason }),
+            ...(decision.actor.id === person ? { byYou: true as const } : {}),
+          },
+        }),
   };
 }
 
@@ -105,7 +129,11 @@ export function narrow(
       return false;
     if (theme !== undefined && !theme.has(view.qualifiedRef)) return false;
     if (params.usedInClaim === true && !claims.has(view.qualifiedRef)) return false;
-    if (params.retracted === true && own?.retracted.has(view.sourceId) !== true) return false;
+    if (
+      params.retracted === true &&
+      retractionMark(own?.retractions.get(view.sourceId)) === undefined
+    )
+      return false;
     return !(params.notEnriched === true && own?.enriched.has(view.sourceId) === true);
   });
 }

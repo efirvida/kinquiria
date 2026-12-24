@@ -1,0 +1,38 @@
+import { plural, t } from "@lingui/core/macro";
+import type { OpenDialog } from "./types";
+
+/** What a permission asks, in the person's language when it says what it is about; else as the tool wrote it. */
+export function permissionWords({
+  title,
+  message,
+  permission,
+}: Extract<OpenDialog["request"], { kind: "confirm" }>): { title: string; note: string } {
+  if (permission === undefined) return { title, note: message };
+  if (permission.kind === "site") {
+    const { site } = permission;
+    return {
+      title: t`May the agent connect to ${site}?`,
+      note: t`The calculation it wants to run next needs it.`,
+    };
+  }
+  const { seconds, reads, writes, sites } = permission;
+  const minutes = Math.ceil(seconds / 60);
+  const limit =
+    seconds < 60
+      ? plural(seconds, { one: "# second", other: "# seconds" })
+      : plural(minutes, { one: "# minute", other: "# minutes" });
+  const read = reads.join(", ");
+  const written = writes.join(", ");
+  const reached = sites.join(", ");
+  return {
+    title: t`May the agent run this calculation?`,
+    note: [
+      t`It runs closed off from the rest of the computer, for ${limit} at most.`,
+      reads.length > 0 ? t`It reads ${read}.` : "",
+      writes.length > 0 ? t`It can change ${written}.` : t`It changes none of your files.`,
+      sites.length > 0 ? t`It connects to ${reached}.` : t`No network.`,
+    ]
+      .filter((line) => line !== "")
+      .join(" "),
+  };
+}

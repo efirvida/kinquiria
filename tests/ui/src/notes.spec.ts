@@ -286,7 +286,7 @@ test("a new note has a title, words, what it is about and tags; the same title d
   await expect(text(page)).toContainText("R = 0.1.");
   const made = readFileSync(layoutPath(app.fixture.projectDir, "notes", "senal-de-fatiga-que-paso.md"), "utf8");
   expect(made).toMatch(/\ntitle: "Señal de fatiga: ¿qué pasó\?"\n[\s\S]*\n# Señal de fatiga: ¿qué pasó\?\n/);
-  expect(made).toContain('tags: ["fatigue"]');
+  expect(made).toContain('tags: ["[[kw:thesis/fatigue|fatigue]]"]');
   await make("Another.");
   await expect(text(page)).toContainText("Another.");
   expect(readFileSync(layoutPath(app.fixture.projectDir, "notes", "senal-de-fatiga-que-paso.md"), "utf8")).toBe(made);
@@ -344,7 +344,7 @@ test("the tags of a note are edited in Details, from the project's words or new 
   await tags.getByRole("button", { name: "Remove tag bond-line damage" }).click();
   await tags.getByRole("combobox").fill("S–N");
   await page.getByRole("option", { name: /S–N curve/ }).click();
-  await expect.poll(() => read(app, INTERFACE)).toContain('tags: ["interface failure","S–N curve"]');
+  await expect.poll(() => read(app, INTERFACE)).toMatch(/tags: \["\[\[kw:thesis\/interface failure\|interface failure\]\]","\[\[kw:thesis\/[^|]+\|S–N curve\]\]"\]/);
 });
 
 test("the graph groups the notes, says why one is connected and keeps the filters", async ({ page, app }) => {
@@ -382,6 +382,8 @@ test("a note opens from its card on the map, with its menu, Enter and a double c
     await page.goBack();
     await expect(card).toBeVisible();
   };
+  // The map opens whole, with the cards the person put in it and not only what is suggested for it.
+  await expect(card).toBeInViewport({ ratio: 1 });
   await card.locator(".nd-head").click({ button: "right" });
   await item(page, /^Open note/).click();
   await back();

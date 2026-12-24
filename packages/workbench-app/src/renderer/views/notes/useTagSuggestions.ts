@@ -6,5 +6,8 @@ export function useTagSuggestions(): TagSuggestions {
   const { data, reload } = useRequest("notes.tagSuggestions", {});
   useEvent("annotations.changed", reload);
   useEvent("files.changed", reload);
+  useEvent("keywords.changed", reload);
+  useEvent("vocabulary.changed", reload);
+  useEvent("taxonomy.changed", reload);
   return data ?? NO_SUGGESTIONS;
 }

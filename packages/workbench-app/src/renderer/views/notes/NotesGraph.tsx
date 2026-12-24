@@ -223,7 +223,11 @@ export const NotesGraph = forwardRef<
   return (
     <section className="notes-view" id="notes-graph" aria-label={t`Notes graph`} ref={section}>
       <div className="map-controls" role="toolbar" aria-label={t`Graph controls`}>
-        <label className="ctl" htmlFor="cluster-by">
+        <label
+          className="ctl"
+          htmlFor="cluster-by"
+          title={t`The groups are worked out each time you open the graph, so they can change`}
+        >
           <Trans>Group by</Trans>
           <select
             className="select"

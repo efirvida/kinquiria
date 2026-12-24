@@ -5,6 +5,7 @@ import { useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF, useSettingsPlace } from "../../route";
 import { Icon } from "../../ui/Icon";
+import { Memory } from "./Memory";
 import {
   choicesOf,
   KINDS,
@@ -22,6 +23,7 @@ import { ProviderDialog, providerName } from "./ProviderDialog";
 import { ProviderPlugins } from "./ProviderPlugins";
 import { Advanced, Block, More, Over, PageHead, Row, Say, Subject } from "./page";
 import { type Provider, useSettings } from "./shared";
+import { Usage } from "./Usage";
 import { useWork } from "./useWork";
 
 function ProviderRow({
@@ -367,9 +369,10 @@ export function Agent() {
           </div>
         </Block>
       )}
+      {connected && <Usage />}
       <Advanced
         page="models"
-        hint={t`Models for each kind of work, plugins`}
+        hint={t`Models for each kind of work, plugins, memory`}
         names={["thinkingCeiling"]}
         changed={changed}
       >
@@ -527,6 +530,7 @@ export function Agent() {
         >
           <ProviderPlugins plugins={loaded} onChanged={refresh} />
         </Subject>
+        <Memory />
       </Advanced>
       {connecting !== undefined && list.length > 0 && (
         <ProviderDialog

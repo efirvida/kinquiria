@@ -260,7 +260,12 @@ export function NotesShell({
                   onChange={(event) => setFilter({ ...filter, text: event.target.value })}
                 />
               </div>
-              <NotesFilters notes={notes} filter={filter} onFilter={setFilter} />
+              <NotesFilters
+                notes={notes}
+                suggestions={desk.suggestions}
+                filter={filter}
+                onFilter={setFilter}
+              />
               <span className="grow" />
               <span className="meta tnum" role="status">
                 {filter.text === "" && filtersOn(filter) === 0

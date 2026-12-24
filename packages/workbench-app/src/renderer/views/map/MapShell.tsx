@@ -27,7 +27,7 @@ import type { NoteEntry } from "../notes/note-list";
 import { mapName } from "../notes/note-text";
 import type { NoteSession } from "../notes/useNotes";
 import { useFollow, useNotesDesk } from "../notes/useNotesDesk";
-import { CardDetails, LineDetails } from "./CardDetails";
+import { CardDetails, LineDetails, SuggestedDetails } from "./CardDetails";
 import { type Card, firstWords, linksOfCard, mapInWords, type NewCard } from "./canvas";
 import { MapCanvas, type Point, type Tool } from "./MapCanvas";
 import { MapActionsContext } from "./nodes";
@@ -35,6 +35,7 @@ import { PickDialog, type PickKind } from "./PickDialog";
 import { useCards } from "./useCards";
 import { useMap } from "./useMap";
 import type { MapSession } from "./useMapSession";
+import { type SuggestedCard, useSuggested } from "./useSuggested";
 
 type Asked =
   | { readonly kind: "rename" }
@@ -68,6 +69,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
   const desk = useNotesDesk({ session: noteSession, maps: session.maps });
   const { notes, claims, suggestions } = desk;
   const cards = useCards(map.nodes, notes, claims);
+  const suggested = useSuggested(session);
   const wantedNote = useAddressValue("note");
   const leaving = useFollow({
     kind: "map",
@@ -344,16 +346,60 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
       editing,
       edit: setEditing,
       from,
+      suggested: { decide: suggested.decide, busy: suggested.busy },
     }),
-    [cards, setText, setLabel, editing, from],
+    [cards, setText, setLabel, editing, from, suggested.decide, suggested.busy],
   );
   const makeFrom = useCallback((title: string) => desk.newNote(title), [desk.newNote]);
 
   /* ---------- Details ---------- */
-  const ties = node === undefined ? [] : linksOfCard(node.id, map.edges);
-  const connected: ReactNode = node !== undefined && (
+  const offer = suggested.selected;
+  const pickSuggested = (one: SuggestedCard) => {
+    select(undefined);
+    suggested.select(one.proposalId);
+  };
+  const ties: readonly {
+    readonly key: string;
+    readonly name: string;
+    readonly label: string;
+    readonly agent: boolean;
+    go(): void;
+  }[] =
+    offer !== undefined
+      ? offer.to === undefined || !cards.cards.has(offer.to)
+        ? []
+        : [
+            {
+              key: offer.to,
+              name: cards.nameOf(offer.to),
+              label: t`suggested`,
+              agent: true,
+              go: () => select(offer.to),
+            },
+          ]
+      : node === undefined
+        ? []
+        : [
+            ...linksOfCard(node.id, map.edges).map(({ id, label }, index) => ({
+              key: `${id} ${index}`,
+              name: cards.nameOf(id),
+              label,
+              agent: false,
+              go: () => select(id),
+            })),
+            ...suggested.cards
+              .filter(({ to }) => to === node.id)
+              .map((one) => ({
+                key: one.proposalId,
+                name: one.title,
+                label: t`suggested`,
+                agent: true,
+                go: () => pickSuggested(one),
+              })),
+          ];
+  const connected: ReactNode = (node !== undefined || offer !== undefined) && (
     <Fold
-      key={node.id}
+      key={node?.id ?? offer?.proposalId}
       label={<Trans>Connected to</Trans>}
       opened={linksOpen}
       onToggle={setLinksOpen}
@@ -361,12 +407,11 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
     >
       {ties.length > 0 && (
         <ul className="np-used np-links">
-          {ties.map(({ id, label }, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: two lines may join the same cards with the same words
-            <li key={`${id} ${index}`}>
-              <Icon name="link" />
-              <button className="trunc" type="button" onClick={() => select(id)}>
-                {cards.nameOf(id)}
+          {ties.map(({ key, name: called, label, agent, go }) => (
+            <li key={key}>
+              {agent ? <Icon name="sparkle" className="ico-agent" /> : <Icon name="link" />}
+              <button className="trunc" type="button" onClick={go}>
+                {called}
               </button>
               <span className="kind">{label}</span>
             </li>
@@ -377,7 +422,14 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
   );
   const note = shownNote === undefined ? undefined : cards.notes.get(shownNote);
   let details: ReactNode;
-  if (edge !== undefined)
+  if (offer !== undefined)
+    details = (
+      <>
+        <SuggestedDetails card={offer} failure={suggested.failure} />
+        {connected}
+      </>
+    );
+  else if (edge !== undefined)
     details = (
       <LineDetails
         edge={edge}
@@ -551,7 +603,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
                 }}
               />
             )}
-            {loaded && (
+            {loaded && !suggested.waiting && (
               <MapActionsContext.Provider value={actions}>
                 <MapCanvas
                   key={map.path}
@@ -569,6 +621,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
                   onNewText={newText}
                   minimap={minimap}
                   onMinimap={setMinimap}
+                  suggested={suggested}
                 />
               </MapActionsContext.Provider>
             )}
@@ -586,7 +639,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
         ]}
         ask={desk.ask}
       >
-        {details}
+        <MapActionsContext.Provider value={actions}>{details}</MapActionsContext.Provider>
       </NotesDock>
       {asked?.kind === "rename" ? (
         <NameDialog

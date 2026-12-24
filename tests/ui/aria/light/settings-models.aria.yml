@@ -13,4 +13,4 @@
       - paragraph: Claude Code Found on this computer
       - paragraph: Uses the account you are signed in with there. Check that its terms allow your use.
       - button "Connect Claude Code"
-- group: Advanced Models for each kind of work, plugins
+- group: Advanced Models for each kind of work, plugins, memory

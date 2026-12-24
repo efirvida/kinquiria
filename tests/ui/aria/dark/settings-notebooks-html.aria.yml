@@ -5,7 +5,7 @@
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything Ctrl K"
-  - 'button "For you: 5 waiting"'
+  - 'button "For you: 6 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
@@ -76,14 +76,6 @@
     - paragraph: /What it had printed is kept\. From \d+ s to \d+ h\./
     - textbox "Stop a cell after": /\d+/
     - text: min
-    - paragraph: Stop a job after
-    - paragraph: /Each job can have its own limit when it starts\. Up to \d+ h\./
-    - textbox "Stop a job after": "4"
-    - text: h
-    - paragraph: Time a job has to finish
-    - paragraph: To save its results, once it is told to stop.
-    - textbox "Time a job has to finish": /\d+/
-    - text: ""
-  - group: Advanced Package sources and an internal mirror 1 changed for this project
+  - group: Advanced A mirror for the packages
 - contentinfo "Status bar":
   - button "2 running"

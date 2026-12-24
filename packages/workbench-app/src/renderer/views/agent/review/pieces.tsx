@@ -2,6 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { listOf } from "../../../i18n/list";
 import { goClaim, goFile, HREF } from "../../../route";
+import { dollars } from "../../../ui/amounts";
 import { Fold } from "../../../ui/Fold";
 import { Icon } from "../../../ui/Icon";
 import { useModels } from "../useModels";
@@ -185,11 +186,7 @@ export function DetailsFold({ review }: { review: Review }) {
   const others = read.filter(({ role }) => role !== "subject").map(({ title }) => title);
   const partial = round.frozen.filter(({ given }) => given !== "whole");
   const tokens = review.used.tokens.toLocaleString(i18n.locale);
-  const cost = review.used.cost?.toLocaleString(i18n.locale, {
-    style: "currency",
-    currency: "USD",
-    currencyDisplay: "narrowSymbol",
-  });
+  const cost = review.used.cost === undefined ? undefined : dollars(review.used.cost, i18n.locale);
   return (
     <Fold label={t`Details`} end={<span className="meta">{t`models, versions, cost`}</span>}>
       <dl className="ab-dl">

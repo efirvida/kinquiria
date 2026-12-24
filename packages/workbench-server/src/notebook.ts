@@ -228,6 +228,8 @@ const MAX_NOTEBOOK_BYTES = 32 * 1024 * 1024;
 export type RunStatus = Events["notebook.run.done"]["status"];
 
 export interface NotebookServiceOptions extends KernelSessionsOptions {
+  /** The names of the project's notes that are in a library: a new note takes none of them. */
+  readonly takenNotes?: () => ReadonlySet<string>;
   readonly projectDir: string;
   /** The shared walk that finds the project's files by type; one of its own, without a cache, when absent. */
   readonly scanner?: ProjectScanner;
@@ -499,26 +501,30 @@ export function createNotebookService(options: NotebookServiceOptions) {
           : listArtifacts(options.projectDir).find(
               (record) => record.name === params.anchor?.artifact,
             );
-      const path = await writeNote(options.projectDir, {
-        title: params.title.trim(),
-        text: params.text,
-        tags: params.tags.map((tag) => tag.trim()).filter((tag) => tag !== ""),
-        ...(anchored === undefined || params.anchor === undefined
-          ? {}
-          : {
-              anchor: {
-                notebook: anchored.rel,
-                cell: anchored.cell,
-                cellIndex: params.anchor.cellIndex,
-                ...(anchored.out === undefined || params.anchor.output === undefined
-                  ? {}
-                  : { output: anchored.out, outputIndex: params.anchor.output }),
-                ...(artifact === undefined ? {} : { artifact }),
-              },
-            }),
-        now: clock(),
-        origin: noteOrigin(options.projectDir),
-      });
+      const path = await writeNote(
+        options.projectDir,
+        {
+          title: params.title.trim(),
+          text: params.text,
+          tags: params.tags.map((tag) => tag.trim()).filter((tag) => tag !== ""),
+          ...(anchored === undefined || params.anchor === undefined
+            ? {}
+            : {
+                anchor: {
+                  notebook: anchored.rel,
+                  cell: anchored.cell,
+                  cellIndex: params.anchor.cellIndex,
+                  ...(anchored.out === undefined || params.anchor.output === undefined
+                    ? {}
+                    : { output: anchored.out, outputIndex: params.anchor.output }),
+                  ...(artifact === undefined ? {} : { artifact }),
+                },
+              }),
+          now: clock(),
+          origin: noteOrigin(options.projectDir),
+        },
+        options.takenNotes?.(),
+      );
       return { path };
     });
   }

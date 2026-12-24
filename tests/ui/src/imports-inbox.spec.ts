@@ -1,4 +1,4 @@
-import { copyFile } from "node:fs/promises";
+import { copyFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
@@ -93,6 +93,36 @@ test("documents to review: groups, edit, add to a library, and the same work in 
   await dock(page).getByRole("link", { name: "Open that reference" }).click();
   await expect(page).toHaveURL(/#\/library$/);
   await expect(dock(page).getByRole("heading", { level: 2, name: ADAPTIVE })).toBeVisible();
+});
+
+test("two works with the same DOI: the person says so, and the library takes the second one", async ({ page, app }) => {
+  await importRefs(app);
+  await openApp(page, app, "#/library/imports");
+  await rowOf(page, ADAPTIVE).click();
+  await dock(page).getByRole("article", { name: "Same DOI" }).getByRole("button", { name: "Two works", exact: true }).click();
+  await expect(rowOf(page, ADAPTIVE)).toContainText("A different work, says you");
+  await expect(show(page, "To confirm")).toHaveText("To confirm 0");
+  await act(page, ADAPTIVE, "Add to library…");
+  await chooser(page).getByRole("radio", { name: /^Thesis/ }).check();
+  await chooser(page).getByRole("button", { name: "Add to library", exact: true }).click();
+  await expect(rowOf(page, ADAPTIVE)).toContainText("Added to Thesis");
+  const { rows } = (await app.call("library.sources", { libraryId: "thesis", filter: ADAPTIVE })) as { rows: object[] };
+  expect(rows).toHaveLength(2);
+});
+
+test("a title the library already has: it holds the document back, and the question waits on the screen", async ({ page, app }) => {
+  await writeFile(join(app.fixture.projectDir, "same.bib"), `@article{same, title={${ADAPTIVE}}, author={Sosa, A.}}\n@article{other, title={Another one}, doi={10.5555/other.1}}`);
+  await app.call("library.importFile", { path: "same.bib", libraryId: "thesis" });
+  await openApp(page, app, "#/library/imports");
+  await act(page, ADAPTIVE, "Add to library…");
+  await chooser(page).getByRole("radio", { name: /^Thesis/ }).check();
+  await chooser(page).getByRole("button", { name: "Add to library", exact: true }).click();
+  await expect(rowOf(page, ADAPTIVE)).toContainText("Same title in Thesis");
+  const card = dock(page).getByRole("article", { name: "Same title" });
+  await expect(card.getByRole("table", { name: "Both records" })).toBeVisible();
+  await card.getByRole("button", { name: "Two works", exact: true }).click();
+  await expect(card).toBeHidden();
+  await expect(rowOf(page, ADAPTIVE)).toContainText("A different work, says you");
 });
 
 test("the ready ones go into one library together, and the others stay", async ({ page }) => {

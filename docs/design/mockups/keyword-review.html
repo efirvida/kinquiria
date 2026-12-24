@@ -182,7 +182,7 @@
 <script src="vocabulary-fixture.js"></script>
 <script>
 /* Mockup only: suggestions about the vocabulary; nothing is saved. Select one, decide in Review (or with A and R in the list).
-   States: #unsure, #cannot-tell, #blocked, #keyword, #theme, #import, #person, #filters, #edit (edit before accepting), #empty. */
+   States: #unsure, #cannot-tell, #blocked, #keyword, #note-tag, #theme, #import, #person, #filters, #edit (edit before accepting), #empty. */
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const {icon, esc, plural, menu, fold, say} = VocabularyUI, fixture = VocabularyFixture;
@@ -204,6 +204,7 @@
     pair('p9', 'hygrothermal ageing', 'environmental ageing', AGENT, [7, 13, 3], { read: 'titles', flag: 'unsure', note: 'Not sure: the answer changed when the two words were asked in the other order.', why: 'Heat and moisture are one part of the environment.', how: ['Related, not the same', SAME] }),
     { id: 'k1', kind: 'keyword', by: 'its abstract', title: 'stiffness degradation', where: 'for Okonkwo 2019', quote: 'We propose a stiffness-degradation model in which the joint compliance grows…', from: 'Okonkwo 2019, abstract', does: 'Adds the keyword to Okonkwo 2019, marked as not printed by its authors.' },
     { id: 'k2', kind: 'keyword', by: AGENT, title: 'load sequence effects', where: 'for Haverkamp 2018', note: 'The abstract does not say these words. They are the agent’s own reading.', why: 'The reference compares two ways of ordering the load blocks.', does: 'Adds the keyword to Haverkamp 2018, marked as not printed by its authors.' },
+    { id: 'k3', kind: 'keyword', by: 'a tag of your notes', title: 'block-order', where: 'on 2 notes', does: 'Adds the keyword to the library, with no references yet, and to your project. The notes with this tag follow it; what they say does not change.' },
     ...fixture.themeProposals.filter(p => p.state === 'pending').map(p => ({ id: p.id, kind: 'theme', by: AGENT, title: p.name, where: p.parentThemeId ? 'under ' + p.parentThemeId : 'at the top level', theme: p,
       why: p.definition, does: 'Creates the theme. References with its keywords are then suggested for it, for you to confirm.' })),
     { id: 'i1', kind: 'import', by: 'MSC2020', title: 'Anelastic fracture and damage', where: 'as a new preferred term', why: 'Subject 74R20. “anelastic damage” is another name of it, in 5 references.', does: 'Adds the subject as a preferred term, with “anelastic damage” as its variant. Your references keep their own keywords.' },
@@ -306,7 +307,7 @@
   $('#rq-suggest').onclick = () => VocabularyUI.suggestDialog($('#rq-more'));
   $('#rq-import').onclick = () => VocabularyUI.importDialog($('#rq-more'));
   SharedUI.dockTabs();
-  const at = { '#unsure': 'p5', '#cannot-tell': 'p6', '#blocked': 'p7', '#keyword': 'k2', '#theme': 'tp-1', '#import': 'i1', '#person': 'a1', '#edit': 'p1' }[location.hash];
+  const at = { '#unsure': 'p5', '#cannot-tell': 'p6', '#blocked': 'p7', '#keyword': 'k2', '#note-tag': 'k3', '#theme': 'tp-1', '#import': 'i1', '#person': 'a1', '#edit': 'p1' }[location.hash];
   if (at) current = items.find(i => i.id === at);
   if (location.hash === '#empty') { items.forEach(i => { i.state = 'rejected'; }); current = null; }
   draw();

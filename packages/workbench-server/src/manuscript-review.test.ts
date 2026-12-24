@@ -195,7 +195,7 @@ test("the agent's suggestion is checked; it is blocked unless the person's own w
       quote: "Joints fail",
       replacement: "Joints break",
     });
-    assert.deepEqual(kept, { blocked: false, changes: [] });
+    assert.deepEqual([kept.blocked, kept.changes], [false, []]);
     const blocked = await agent.suggest({ ...change, replacement: "60 coupons" });
     assert.equal(blocked.blocked, true);
     await assert.rejects(

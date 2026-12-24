@@ -5,7 +5,13 @@ import { mapHref } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import type { MenuRow } from "../../ui/Menu";
 import { ClaimFromDialog } from "./ClaimFromDialog";
-import { DeleteNoteDialog, InUseDialog, RenameNoteDialog } from "./NoteDialogs";
+import {
+  DeleteNoteDialog,
+  InUseDialog,
+  OfferTagDialog,
+  RenameNoteDialog,
+  ShareNoteDialog,
+} from "./NoteDialogs";
 
 /** What the actions need to know of a note. */
 export interface NoteSubject {
@@ -16,12 +22,17 @@ export interface NoteSubject {
   readonly map?: string | undefined;
   /** It is on a passage of a reference, so a claim can rest on it. */
   readonly passage: boolean;
+  /** It is on a source of a library, which can hold it for the other projects. */
+  readonly onSource: boolean;
+  /** A tag of it that is not in the vocabulary (`ownTag`). */
+  readonly tag?: string | undefined;
   /** How it is deleted, where it is more than its file (a mark on a PDF). */
   remove?(): Promise<unknown>;
 }
 
 type Asked =
-  | { readonly kind: "rename" | "delete" | "claim"; readonly note: NoteSubject }
+  | { readonly kind: "rename" | "delete" | "claim" | "share"; readonly note: NoteSubject }
+  | { readonly kind: "offer"; readonly tag: string }
   | { readonly kind: "in-use"; readonly note: NoteSubject; readonly uses: readonly NoteUse[] };
 
 /**
@@ -44,8 +55,9 @@ export function useNoteActions(
       backlinks.length === 0 ? { kind: "delete", note } : { kind: "in-use", note, uses: backlinks },
     );
   };
-  const rename = (note: NoteSubject) =>
-    void Promise.resolve(before?.(note.path)).then(() => setAsked({ kind: "rename", note }));
+  const saved = (kind: "rename" | "share") => (note: NoteSubject) =>
+    void Promise.resolve(before?.(note.path)).then(() => setAsked({ kind, note }));
+  const rename = saved("rename");
   const rows = (
     note: NoteSubject,
     { inMap = false, inReader = false }: { inMap?: boolean; inReader?: boolean } = {},
@@ -69,15 +81,35 @@ export function useNoteActions(
         : { reason: t`A claim rests on a passage of a reference, and this note is not on one` }),
     },
     { label: t`Copy link`, icon: "link", run: () => void copyText(`[[${note.title}]]`) },
+    ...(note.tag === undefined
+      ? []
+      : [
+          {
+            label: t`Add “${note.tag}” to the vocabulary…`,
+            icon: "tag" as const,
+            run: () => setAsked({ kind: "offer", tag: note.tag as string }),
+          },
+        ]),
     "-",
     ...(inReader
       ? []
       : [{ label: t`Rename…`, icon: "pencil" as const, keys: "F2", run: () => rename(note) }]),
+    {
+      label: t`Share…`,
+      icon: "upload",
+      ...(note.onSource
+        ? { run: () => saved("share")(note) }
+        : { reason: t`Only a note on a source of a library can be read by other projects` }),
+    },
     { label: t`Delete…`, icon: "trash", keys: t`Del`, run: () => void remove(note) },
   ];
   const dialog: ReactNode =
     asked === undefined ? null : asked.kind === "in-use" ? (
       <InUseDialog title={asked.note.title} uses={asked.uses} onClose={close} />
+    ) : asked.kind === "offer" ? (
+      <OfferTagDialog tag={asked.tag} onClose={close} />
+    ) : asked.kind === "share" ? (
+      <ShareNoteDialog path={asked.note.path} onClose={close} />
     ) : asked.kind === "claim" ? (
       <ClaimFromDialog
         title={t`New claim from this note`}

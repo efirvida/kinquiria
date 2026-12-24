@@ -1,6 +1,6 @@
 /** Bounded PDF-to-draft service; the Pi manifest loads extensions/evidence.js. */
 
-export type { ExecuteRequest } from "./compute-tools.js";
+export type { ComputeConfirmUi, ComputePermission, ExecuteRequest } from "./compute-tools.js";
 export { executeCompute } from "./compute-tools.js";
 export type { ExtractionInput, ExtractionModel, ExtractionRequest } from "./evidence.js";
 export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
@@ -166,11 +166,16 @@ export {
   memoryLine,
   memoryProject,
   openMemory,
+  PERSON_MEMORY,
 } from "./memory.js";
+export * from "./note-files.js";
+export * from "./note-tags.js";
 export {
   allowNotebookChange,
+  askUntilSettled,
   CONFIRM_TEXT_CAP,
   type ConfirmAnswer,
+  cutToFit,
   NOTEBOOK_PERMISSION_SCOPES,
   type NotebookChangeOffer,
   type NotebookConfirmUi,
@@ -205,18 +210,24 @@ export { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor } from "./pdfjs-text.js";
 export type {
   DeriveOptions,
   ProjectDescriptor,
+  ProjectField,
   ProjectLibrary,
   ProjectLocation,
+  ProjectPlace,
   ProjectProblem,
   ProjectSection,
 } from "./project.js";
 export {
+  briefIsCut,
   checkProject,
   DEFAULT_KNOWLEDGE_SOURCES,
   deriveProject,
   describeProject,
+  editProject,
+  PROJECT_FIELDS,
   PROJECT_SCHEMA,
   PROJECT_SECTIONS,
+  projectText,
   readProject,
   renderProjectBrief,
   syncProject,
@@ -314,6 +325,14 @@ export type { BrowserSession, GateState, SiteProfile, WaitHooks } from "./site-g
 export { pausableLimit, SiteGate } from "./site-gate.js";
 export type { StructureResult } from "./structure-tool.js";
 export { extractStructure } from "./structure-tool.js";
+export {
+  type SuggestedCard,
+  type SuggestedFile,
+  type SuggestedNote,
+  type SuggestionPort,
+  suggestionExtension,
+  suggestionTools,
+} from "./suggestion-tools.js";
 export {
   approveTaxonomyVersion,
   proposeTaxonomyVersion,

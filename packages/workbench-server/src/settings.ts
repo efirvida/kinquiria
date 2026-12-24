@@ -35,18 +35,12 @@ const defaults: Record<string, Value> = {
   "appearance.pdfPages": "theme",
   "files.openWithoutAsking": "",
   thinkingCeiling: "high",
-  "packages.condaForge": true,
-  "packages.juliaForge": true,
-  "packages.pypi": true,
-  "packages.cranBioconductor": false,
   "packages.mirror": "",
-  "tools.texEngine": "tectonic",
   "manuscript.engine": "pdflatex",
   "manuscript.autoBuild": true,
   "manuscript.quietSeconds": 3,
   "manuscript.language": DEFAULT_LANGUAGE,
   "sources.contactEmail": "",
-  "notifications.onlyMine": false,
   "notifications.longTask": true,
   "notifications.longTaskMinutes": 10,
   "notifications.quietHours": {
@@ -68,18 +62,6 @@ const NOTEBOOK_LIMITS: Record<
     max: 21600,
   },
   "notebook.cellSeconds": { label: "Time limit for a cell", fallback: 600, min: 10, max: 86400 },
-  "notebook.jobDeadlineSeconds": {
-    label: "Default deadline for a job",
-    fallback: 14400,
-    min: 60,
-    max: 259200,
-  },
-  "notebook.jobGraceSeconds": {
-    label: "Grace before a job is stopped",
-    fallback: 60,
-    min: 1,
-    max: 3600,
-  },
 };
 for (const [key, limit] of Object.entries(NOTEBOOK_LIMITS)) defaults[key] = limit.fallback;
 const duration = (seconds: number): string =>
@@ -90,7 +72,7 @@ const duration = (seconds: number): string =>
       : `${seconds} s`;
 for (const kind of NOTIFICATION_KINDS) {
   defaults[`notifications.${kind}.inApp`] = true;
-  defaults[`notifications.${kind}.toast`] = kind !== "background_started";
+  defaults[`notifications.${kind}.toast`] = true;
   defaults[`notifications.${kind}.native`] = kind === "needs_you" || kind === "failed";
   defaults[`notifications.${kind}.sound`] = false;
 }
@@ -154,7 +136,6 @@ export function validateSetting(key: string, value: unknown): void {
   else if (key === "manuscript.quietSeconds")
     valid = Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= 60;
   else if (key === "manuscript.language") valid = isLtexLanguage(value);
-  else if (key === "tools.texEngine") valid = value === "tectonic" || value === "texlive";
   else valid = typeof value === "boolean";
   if (!valid) throw new InvalidParams("Invalid setting value.");
   if (key === "notifications.needs_you.inApp" && value !== true)
@@ -175,6 +156,24 @@ export function safeEndpoint(value: unknown): boolean {
     return false;
   }
 }
+
+/**
+ * Settings of earlier versions that nothing reads (ADR-0013, amendment of 2026-12-24). A file may still have them: they are
+ * left out when it is read and go at the next change. The mirror is the computer's, so a project's is one of them.
+ */
+const RETIRED: ReadonlySet<string> = new Set([
+  "packages.condaForge",
+  "packages.juliaForge",
+  "packages.pypi",
+  "packages.cranBioconductor",
+  "tools.texEngine",
+  "notebook.jobDeadlineSeconds",
+  "notebook.jobGraceSeconds",
+  "notifications.onlyMine",
+  ...["inApp", "toast", "native", "sound"].map((c) => `notifications.background_started.${c}`),
+]);
+const retired = (scope: Scope, key: string): boolean =>
+  RETIRED.has(key) || (scope === "project" && key === "packages.mirror");
 
 /** The kinds of work stored before ADR-0078, and the one each choice moves to; the other kinds of code are dropped. */
 const MOVED: Readonly<Record<string, WorkKind>> = {
@@ -251,7 +250,10 @@ export function createSettingsStore(options: { dataDir: string; projectDir?: str
     for (const entry of [v.values, v.routing])
       if (entry !== undefined && (!entry || typeof entry !== "object" || Array.isArray(entry)))
         throw new MethodError("rejected", "Invalid settings file.");
-    for (const [key, value] of Object.entries(v.values ?? {})) {
+    const values = Object.fromEntries(
+      Object.entries(v.values ?? {}).filter(([key]) => !retired(scope, key)),
+    );
+    for (const [key, value] of Object.entries(values)) {
       validateSetting(key, value);
       if (scope === "project" && isPersonal(key))
         throw new MethodError(
@@ -267,7 +269,7 @@ export function createSettingsStore(options: { dataDir: string; projectDir?: str
       )
         throw new MethodError("rejected", "Invalid routing settings.");
     }
-    return { values: v.values ?? {}, routing };
+    return { values, routing };
   };
   const effective = (scope: Scope) => {
     const user = read("user");

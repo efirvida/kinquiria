@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { messageOf, refusalOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { takeImportAsked } from "../../route";
 import { libraryNameIn } from "./AddToLibrary";
-import { type FileRow, fileRow } from "./folder-import";
+import { type FileRow, fileRow, type ImportedFile } from "./folder-import";
 import type { InboxState } from "./ImportsInbox";
 import { isWritable, type Location, type Task } from "./types";
 
@@ -25,6 +25,41 @@ export interface FolderImportState {
   /** Reads the same folder again: what was read before stays, and nothing is added twice. */
   again(): void;
   reload(): void;
+}
+
+/** How often the files read are asked for: they arrive faster than a person reads them. */
+const EVERY_MS = 400;
+const NONE: readonly ImportedFile[] = [];
+
+/** The files the import that is running has read so far (ADR-0036); only the ones not here yet are asked for. */
+function useFilesRead(taskId: string | undefined): readonly ImportedFile[] {
+  const bridge = useBridge();
+  const [read, setRead] = useState<{ taskId: string; files: readonly ImportedFile[] }>();
+  useEffect(() => {
+    if (taskId === undefined) return;
+    let files = NONE;
+    let asking = false;
+    let left = false;
+    const ask = async () => {
+      if (asking) return;
+      asking = true;
+      // An answer that does not come is asked for again; the result brings every file.
+      const answer = await bridge
+        .request("import.folder.files", { taskId, from: files.length })
+        .catch(() => undefined);
+      asking = false;
+      if (left || answer === undefined || answer.files.length === 0) return;
+      files = [...files, ...answer.files];
+      setRead({ taskId, files });
+    };
+    void ask();
+    const timer = setInterval(() => void ask(), EVERY_MS);
+    return () => {
+      left = true;
+      clearInterval(timer);
+    };
+  }, [bridge, taskId]);
+  return read !== undefined && read.taskId === taskId ? read.files : NONE;
 }
 
 /** Importing a folder of PDFs. The server holds the import, so it goes on when the page is left and is found again. */
@@ -101,9 +136,20 @@ export function useFolderImport(
       setError(messageOf(failure));
     }
   };
-  const rows = (stage === "result" ? (task?.result?.files ?? []) : []).map((file) =>
-    fileRow(file, inbox.known, { importedTo: task?.libraryId ?? "", name: libraryNameIn(path) }),
-  );
+  const read = useFilesRead(shown && running ? task?.id : undefined);
+  const files = stage === "setup" ? NONE : (task?.result?.files ?? read);
+  const importedTo = task?.libraryId ?? "";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the names of the libraries do not change while a folder is read
+  const rows = useMemo(() => {
+    const documents = new Map(inbox.known.map((row) => [row.id, row]));
+    const library = { importedTo, name: libraryNameIn(path) };
+    return (
+      files
+        .map((file) => fileRow(file, documents.get(file.documentId ?? ""), library))
+        // While the folder is read, a file waits for its document to be in the list before it says what it needs.
+        .filter((row) => stage === "result" || row.group !== undefined)
+    );
+  }, [files, inbox.known, importedTo, stage, path.length]);
   return {
     stage,
     folder,
@@ -115,7 +161,10 @@ export function useFolderImport(
     error: error ?? (folder === "" ? undefined : preview.error),
     task,
     rows,
-    selected: rows.find((row) => row.file.path === selectedPath) ?? rows[0],
+    selected:
+      rows.find((row) => row.file.path === selectedPath) ??
+      // The list still grows: nothing is chosen for the person.
+      (stage === "result" ? rows[0] : undefined),
     select: setSelectedPath,
     start: () => void begin(folder, libraryId),
     stop: () => {

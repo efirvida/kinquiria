@@ -5,7 +5,7 @@
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything Ctrl K"
-  - 'button "For you: 5 waiting"'
+  - 'button "For you: 6 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
@@ -79,12 +79,6 @@
       - option "Only in For you"
       - option "Message in the window"
       - option "Message on the desktop too" [selected]
-      - option "With a sound too"
-    - paragraph: The agent started work on its own
-    - combobox "The agent started work on its own":
-      - option "Only in For you" [selected]
-      - option "Message in the window"
-      - option "Message on the desktop too"
       - option "With a sound too"
     - paragraph: A message on the desktop appears only while you are in another window.
   - region "Quiet hours":

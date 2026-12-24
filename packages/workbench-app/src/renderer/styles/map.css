@@ -48,6 +48,7 @@
 /* Lines, and their words on the middle of them */
 .react-flow__edge-path { stroke-linecap: round; }
 .react-flow__edge:hover:not(.selected) .react-flow__edge-path { stroke: var(--ink); }
+.react-flow__edge.is-agent .react-flow__edge-path { stroke: var(--agent); stroke-dasharray: 6 5; }
 .react-flow__edge.selected .react-flow__edge-path { stroke-width: 2; }
 .react-flow__edge:focus-visible { outline: none; }
 .react-flow__edge:focus-visible .react-flow__edge-path { stroke: var(--primary); stroke-width: 2; }
@@ -79,6 +80,10 @@
 /* A selected card has its own frame (`.nd.is-selected`): of the resizer, only the corners are drawn. */
 .react-flow__resize-control.line { border-color: transparent; }
 .react-flow__node:is(:hover, .selected, :focus-within, :focus-visible) .map-handle { opacity: 1; }
+
+/* The size of a suggested card is the one its note will have: what does not fit is in Details, and the buttons stay. */
+.react-flow__node .nd.is-proposed > p { min-height: 0; overflow: hidden; }
+.react-flow__node .nd.is-proposed > .nd-actions { flex: none; margin-top: auto; }
 
 /* The small map fills the mockup's box */
 .cv-minimap .react-flow__minimap { position: absolute; z-index: 0; inset: 0; margin: 0; }

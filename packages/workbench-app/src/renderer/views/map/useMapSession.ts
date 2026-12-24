@@ -168,11 +168,17 @@ export function useMapSession(
   };
 
   /** Opens another map; the one that was open is dropped, so nothing of it is kept for the next. */
-  const select = useCallback((target: string) => {
-    setNodes([]);
-    setEdges([]);
-    setPath(target);
-  }, []);
+  const select = useCallback(
+    (target: string) => {
+      if (target === path) return;
+      // With what it held on disk too: the next map is not loaded, nor is the last one an empty map with unsaved work.
+      setDisk(undefined);
+      setNodes([]);
+      setEdges([]);
+      setPath(target);
+    },
+    [path],
+  );
   const close = useCallback(() => {
     wanted.current = undefined;
     setPath(undefined);

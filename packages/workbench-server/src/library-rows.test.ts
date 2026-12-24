@@ -158,6 +158,7 @@ test("library.source.uses names the claims, the maps and the manuscripts", () =>
       claims: [],
       maps: [],
       manuscripts: [],
+      passages: [],
     });
     assert.equal(
       errorOf(await raw("library.source.uses", { qualifiedRef: "thesis:S-9999" })).code,
@@ -277,7 +278,7 @@ test("library.source says which file a reference came from, and what the sources
     const stated = (provider: string, retracted: boolean, asOf: string) =>
       ({ sourceId: "S-0001", provider, asOf, fields: { retracted } }) as never;
     const withStatements = (...descriptors: never[]) =>
-      retractionOf({ state: { ...catalog.state, descriptors } } as never, "S-0001");
+      retractionOf({ state: { ...catalog.state, descriptors } } as never, "S-0001", "me");
     assert.deepEqual(withStatements(stated("crossref", false, "2026-12-20")), {
       reported: false,
       by: ["crossref"],
@@ -289,7 +290,13 @@ test("library.source says which file a reference came from, and what the sources
         stated("openalex", false, "2026-12-21"),
         stated("crossref", true, "2026-12-20"),
       ),
-      { reported: true, by: ["crossref"], asOf: "2026-12-20" },
+      {
+        reported: true,
+        by: ["crossref"],
+        asOf: "2026-12-20",
+        silent: ["openalex"],
+        mark: "reported",
+      },
     );
   }));
 
@@ -329,4 +336,51 @@ test("library.inspect says what a folder holds, and library.uses what rests on a
     await seedLedger(fixture.thesisRoot);
     assert.ok((await call("library.uses", { libraryId: "thesis" })).claims > 1);
     assert.equal((await call("library.uses", { libraryId: "lab-shared" })).claims, 0);
+  }));
+
+test("a document held back for a reference is decided by the person: two works, and the library takes it", () =>
+  withHarness(async ({ call, raw, fixture }) => {
+    const { metadata, qualifiedRef } = await call("library.source", {
+      qualifiedRef: "thesis:S-0001",
+    });
+    const doi = metadata.identifiers.find(({ scheme }) => scheme === "doi")?.value as string;
+    writeFileSync(
+      join(fixture.projectDir, "held.bib"),
+      `@article{one, title={A comment on that work}, author={Sosa, A.}, doi={${doi}}, year={2020}}
+@article{two, title={${metadata.title}}, author={Sosa, A.}, year={${metadata.year}}}`,
+    );
+    const { documentIds } = await call("library.importFile", {
+      path: "held.bib",
+      libraryId: "thesis",
+    });
+    const [sameDoi, sameTitle] = documentIds as [string, string];
+    const row = async (id: string) =>
+      (await call("imports.list", {})).documents.find((one) => one.id === id);
+    // Nothing is known of the title until a library is asked to take the document; then the question stays with it.
+    assert.equal((await row(sameTitle))?.heldBy, undefined);
+    assert.equal(
+      errorOf(await raw("imports.promote", { id: sameTitle, libraryId: "thesis" })).code,
+      "duplicate",
+    );
+    assert.deepEqual((await row(sameTitle))?.heldBy, { scheme: "title", qualifiedRef });
+    // The same DOI and another title: the library cannot say, and nothing entered it.
+    assert.ok(errorOf(await raw("imports.promote", { id: sameDoi, libraryId: "thesis" })).code);
+    assert.deepEqual((await row(sameDoi))?.heldBy, { scheme: "doi", qualifiedRef });
+
+    for (const id of [sameDoi, sameTitle]) {
+      const said = await call("imports.keepApart", { id, qualifiedRef });
+      assert.deepEqual(said.apart, [qualifiedRef]);
+      assert.equal((await row(id))?.heldBy, undefined);
+      const { sourceId } = await call("imports.promote", { id, libraryId: "thesis" });
+      assert.notEqual(`thesis:${sourceId}`, qualifiedRef);
+      assert.equal(
+        (await call("library.source", { qualifiedRef })).metadata.title,
+        metadata.title,
+        "the reference they were held back for is as it was",
+      );
+    }
+    assert.equal(
+      errorOf(await raw("imports.keepApart", { id: sameDoi, qualifiedRef })).code,
+      "rejected",
+    );
   }));
