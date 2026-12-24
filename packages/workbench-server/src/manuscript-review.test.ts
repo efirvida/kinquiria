@@ -202,6 +202,11 @@ test("the agent's suggestion is checked; it is blocked unless the person's own w
       agent.suggest({ ...change, replacement: "60 coupons", asked: "change 50 to 60" }),
       /exactly as they wrote/,
     );
+    // One word of theirs is not a request.
+    await assert.rejects(
+      agent.suggest({ ...change, replacement: "60 coupons", asked: "were" }),
+      /phrase/,
+    );
     const asked = await agent.suggest({
       ...change,
       replacement: "60 coupons",

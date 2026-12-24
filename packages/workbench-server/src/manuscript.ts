@@ -417,9 +417,12 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     suggest: ({ path, quote, prefix, suffix, replacement, why, asked }) =>
       serial(async () => {
         const flat = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
-        if (asked !== undefined && !said().some((text) => flat(text).includes(flat(asked))))
+        // A letter or a word is in any message and asks for nothing: it is their whole message, or a phrase of it.
+        const asks = (text: string, words: string) =>
+          text === words || (words.length >= 8 && words.includes(" ") && text.includes(words));
+        if (asked !== undefined && !said().some((text) => asks(flat(text), flat(asked))))
           throw new Error(
-            "asked must be words the person wrote in this conversation, exactly as they wrote them",
+            "asked must be the phrase the person wrote in this conversation, exactly as they wrote it",
           );
         const { rel } = confine(path);
         const view = await proposeChange(
