@@ -59,7 +59,17 @@ export {
   resolveAffiliation,
   unbindKeywordConcept,
 } from "./curation-tools.js";
+export {
+  type AskModel,
+  type ModelAnswer,
+  type ModelRegistryLike,
+  modelCaller,
+  NestedRuntime,
+} from "./delegation/nested.js";
 export type { WorkRoute } from "./delegation/routes.js";
+export { childThinking, PANEL_MAX } from "./delegation/routes.js";
+export type { RunResult, SubagentRuntime, TaskUsage, Thinking } from "./delegation/runtime.js";
+export { DelegationService } from "./delegation/service.js";
 export * from "./discover-doi.js";
 export * from "./discover-expand.js";
 export * from "./discover-import.js";

@@ -15,7 +15,14 @@ import {
 } from "@kinquiria/core";
 import { lensBrief, loadLenses } from "../lenses.js";
 import { PANEL_MAX } from "./routes.js";
-import type { LaunchRequest, Posture, RunResult, SubagentRuntime, Thinking } from "./runtime.js";
+import type {
+  LaunchRequest,
+  Posture,
+  RunResult,
+  SubagentRuntime,
+  TaskContract,
+  Thinking,
+} from "./runtime.js";
 
 const validators = {
   scout: validateScoutReport,
@@ -26,6 +33,8 @@ const validators = {
   critic: validateCriticReport,
   judge: validateJudgeReport,
 };
+/** The largest brief of a task with its own contract: it carries all that is read, for nothing else can be. */
+export const MAX_CONTRACT_BRIEF = 1_000_000;
 export function tokenCap(value = process.env.GS_CHILD_TOKEN_CAP ?? "40000"): number {
   const cap = Number(value);
   if (!Number.isSafeInteger(cap) || cap <= 0)
@@ -78,6 +87,7 @@ export class DelegationService {
       currentId: string;
       repaired: boolean;
       failed?: RunResult;
+      contract?: TaskContract;
     }
   >();
   private waits = new Map<string, Promise<RunResult>>();
@@ -102,17 +112,18 @@ export class DelegationService {
 
   async delegate(request: LaunchRequest): Promise<RunResult | { runId: string }> {
     if (!Object.hasOwn(validators, request.posture)) throw new Error("unknown posture");
-    if (!request.brief.trim() || Buffer.byteLength(request.brief) > 16000)
-      throw new Error("brief must be 1–16000 bytes");
+    const limit = request.contract ? MAX_CONTRACT_BRIEF : 16000;
+    if (!request.brief.trim() || Buffer.byteLength(request.brief) > limit)
+      throw new Error(`brief must be 1–${limit} bytes`);
     this.reserve(request.posture, request.brief, request.personApprovedOverride);
     const dir = this.directory();
     const token = randomUUID();
     const reportPath = join(dir, `${token}.report.json`);
-    const auditPath = ["reader", "analyst", "writer", "verifier", "critic"].includes(
-      request.posture,
-    )
-      ? join(dir, `${token}.thinking.jsonl`)
-      : undefined;
+    const auditPath =
+      request.contract === undefined &&
+      ["reader", "analyst", "writer", "verifier", "critic"].includes(request.posture)
+        ? join(dir, `${token}.thinking.jsonl`)
+        : undefined;
     const run = await this.runtime.launch({
       ...request,
       context: "fresh",
@@ -128,6 +139,7 @@ export class DelegationService {
       currentId: run.runId,
       repaired: false,
       ...(auditPath ? { auditPath } : {}),
+      ...(request.contract ? { contract: request.contract } : {}),
     });
     return request.background ? run : this.wait(run.runId);
   }
@@ -152,6 +164,7 @@ export class DelegationService {
     if (run.failed) return run.failed;
     const result = await this.runtime.wait(run.currentId);
     if (result.status !== "completed") return { ...result, runId };
+    const usage = result.usage ? { usage: result.usage } : {};
     // Child assertions and runtime launch metadata are not escalation evidence.
     const report =
       typeof result.report === "object" && result.report !== null && !Array.isArray(result.report)
@@ -172,7 +185,9 @@ export class DelegationService {
       }
       if (audit.length) report.thinkingRaised = audit;
     }
-    const problems = validators[run.posture](report);
+    const problems = run.contract
+      ? run.contract.validate(result.report)
+      : validators[run.posture](report);
     if (problems.length) {
       // Persist raw output even for fake/alternate runtimes; never replace the original on repair.
       const rawPath = run.repaired ? `${run.reportPath}.repair.json` : run.reportPath;
@@ -198,10 +213,17 @@ export class DelegationService {
         reason: `invalid ${run.posture} report; repair exhausted or unavailable`,
         problems,
         reportPath: rawPath,
+        ...usage,
       };
       return run.failed;
     }
-    return { status: "completed", report: report as unknown as SubagentReport };
+    return { status: "completed", report: report as unknown as SubagentReport, ...usage };
+  }
+
+  /** Ends a task of this service, if the runtime can. */
+  stop(runId: string): void {
+    const run = this.runs.get(runId);
+    if (run) this.runtime.stop?.(run.currentId);
   }
 
   async reply(runId: string, requestId: string, message: string): Promise<unknown> {
