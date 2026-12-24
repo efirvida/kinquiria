@@ -154,6 +154,8 @@ before building it. #196, #197 and #223 to #227 were closed that day with their 
 - [ ] N8 Environments and notebooks (#204, #212): the agent proposes a package and the person approves it; what isolates a run asked for by the agent; the window "How to fix it" says what to do on Ubuntu 24.04, where bubblewrap is installed and forbidden (mockup first).
 - [ ] N9 Map proposals (#211) and the letter to the editor with the answer to reviewers (#239).
 - [ ] N10 Memory and size of the installer measured (#213, with I2); styles defined twice (#214); the fidelity list closed row by row (#216).
+- [ ] N12 *(found 2026-12-24 with a real paper)* **The text of a PDF whose font of signs names them wrongly.** In papers set as those of PLOS until about 2015, the minus is written as a "2", the plus-minus as a "6" and the less-than as a comma. `packages/harness/src/pdf-sign.ts` tells them apart by their outline, and the tables and equations use it. The text that is copied, quoted, searched and given to the agent does not: "a slope of −0.37" is still "a slope of 2 0.37". The reader, the anchors of the notes, the check of a passage and the index have to change at once, and a quote taken before has to be found still.
+- [ ] N13 *(found 2026-12-24)* "Extract table…", "Extract equation…" and "Extract data…" are under "…" in the bar of a marked area, where few will look. Put them first for what the area is.
 - [ ] N11 To decide in phase L: #215, #235 (ADR-0083), #241 (ADR-0030 covers most of it), #175, #176, #177, #34 (ADR-0084), #244.
 
 ## Not decided here
