@@ -342,7 +342,7 @@ for (const pair of screens) {
       if (process.env.PARITY_SHOTS) {
         const slug = pair.screen.replaceAll(" ", "-");
         // The reader is on page 2 (the page number follows the scroll): scrolling it back would change what is compared.
-        if (!/^(reader$|notebook|script)/.test(pair.screen)) await page.evaluate(() => { for (const element of document.querySelectorAll("*")) if (element.scrollTop > 0) element.scrollTop = 0; });
+        if (!/^(reader$|notebook|script|Settings)/.test(pair.screen)) await page.evaluate(() => { for (const element of document.querySelectorAll("*")) if (element.scrollTop > 0) element.scrollTop = 0; });
         // The app's page is the one in front, as it is for a person: a page behind draws no focus ring.
         await page.bringToFront();
         // A key press tells the page the last input was the keyboard, as it was for the person who pressed Ctrl+W: the focus ring is drawn.

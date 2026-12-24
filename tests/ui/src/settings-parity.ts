@@ -1,5 +1,6 @@
 import { chmod, mkdir, rm, truncate, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { layoutPath } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { binOf } from "./manuscript-build-fake.ts";
 import type { LibraryApp } from "./library-app.ts";
@@ -18,8 +19,8 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings models none", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#none" },
   { screen: "Settings models connect", mockup: "settings-models.html", route: "#/settings/models/connect", mockupHash: "#dlg-connect" },
   { screen: "Settings models advanced", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#kinds&plugins", folds: ["adv", "kinds", "plugins"] },
-  { screen: "Settings models reviewers", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-reviewers", folds: ["adv", "kinds"], press: "Change the models for reviewing" },
-  { screen: "Settings models find", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-plugins", folds: ["adv", "plugins"], press: "Find plugins…" },
+  { screen: "Settings models reviewers", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#kinds&dlg-reviewers", folds: ["adv", "kinds"], press: "Change the models for reviewing" },
+  { screen: "Settings models find", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#plugins&dlg-plugins", folds: ["adv", "plugins"], press: "Find plugins…" },
   { screen: "Settings sources", mockup: "settings-sources.html", route: "#/settings/sources" },
   { screen: "Settings sources key", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#dlg-key", press: "Add a key for Scopus" },
   { screen: "Settings sources advanced", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#terms&publishers", folds: ["adv", "terms", "publishers"] },
@@ -51,15 +52,35 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
   if (screen.startsWith("Settings latex")) {
     await seedLatexParity(app, /none|steps/.test(screen) ? "none" : screen.endsWith("managed") ? "managed" : "found");
     if (!screen.endsWith("none")) await seedGrammarParity(app);
-    for (const word of ["Basquin", "delamination", "GFRP", "spectrum-loaded", "strain-gauge"]) await app.call("manuscript.grammar.addWord", { word });
     await app.call("settings.set", { scope: "project", key: "manuscript.engine", value: "xelatex" });
     await app.call("settings.set", { scope: "project", key: "manuscript.language", value: "en-GB" });
+    // The words are those of a language: the one just chosen.
+    for (const word of ["Basquin", "delamination", "GFRP", "spectrum-loaded", "strain-gauge"]) await app.call("manuscript.grammar.addWord", { word });
   }
   if (screen === "Settings about") await seedGrammarParity(app);
-  if (screen === "Settings permissions") {
-    // Isolation is ready where bubblewrap runs: a stand-in that runs what it is given.
-    await writeFile(join(binOf(app), "bwrap"), "#!/bin/sh\nexit 0\n");
-    await chmod(join(binOf(app), "bwrap"), 0o755);
+  if (screen.startsWith("Settings sources")) {
+    const rules = join(dirname(app.credentialsPath), "publisher-profiles");
+    await mkdir(rules, { recursive: true });
+    await writeFile(join(rules, "my-society.yaml"), 'id: my-society\nname: Journal of Our Society\ndoiPrefixes: ["10.9999"]\n');
+    await writeFile(join(rules, "old-press.yaml"), 'id: old-press\nname: Old Press\ndoiPrefixes: ["10.9998"]\nversion: 0\n');
+    // A key whose variable is empty is one that is not used, as the refused key of the mockup.
+    await app.call("sources.credentials.set", { name: "WOS_API_KEY", credential: { kind: "environment", name: "WOS_KEY_OF_THE_LAB" } });
+  }
+  if (screen.startsWith("Settings notebooks")) {
+    await app.call("settings.set", { scope: "user", key: "notebook.idleSeconds", value: 3600 });
+    await app.call("settings.set", { scope: "project", key: "notebook.idleSeconds", value: 1800 });
+  }
+  if (screen.startsWith("Settings permissions")) {
+    // Whether this machine has bubblewrap decides nothing here: the state says it.
+    const handle = app.server.handle.bind(app.server);
+    app.server.handle = async (request, ...rest) => {
+      const answer = await handle(request, ...rest);
+      if (request.method === "startup.readiness" && answer.ok) (answer.result as { sandbox: { available: boolean } }).sandbox.available = !screen.endsWith("open");
+      return answer;
+    };
+    const grant = (answers: readonly object[]) => JSON.stringify({ grants: answers.map((answer) => ({ ...answer, grantedAt: "2026-10-22T10:00:00.000Z" })) });
+    await writeFile(layoutPath(app.fixture.projectDir, "notebookPermissions"), grant([{ kind: "run", scope: "notebook", notebook: "analysis/fatigue-sn-fit.ipynb" }, { kind: "edit", scope: "project" }]));
+    await writeFile(join(dirname(app.fixture.registry), "notebook-permissions.json"), grant([{ kind: "run", scope: "everywhere" }]));
   }
 }
 
@@ -72,7 +93,17 @@ export async function driveSettings(page: Page, screen: string): Promise<void> {
     await expect(fold).toBeVisible();
     if ((await fold.getAttribute("open")) === null) await fold.locator(":scope > summary").click();
   }
+  // The mockup's address goes to the last place it opens.
+  const last = state?.folds?.at(-1);
+  if (last !== undefined) await page.locator(`details#${last}`).evaluate((element) => element.scrollIntoView({ block: "start" }));
   if (state?.press !== undefined) await page.getByRole("button", { name: state.press, exact: true }).click();
+  if (screen === "Settings models find") {
+    // The mockup shows what a search found.
+    const dialog = page.getByRole("dialog", { name: "Find plugins" });
+    await dialog.getByRole("searchbox").fill("pi-");
+    await dialog.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(dialog.getByRole("list", { name: "Plugins found" })).toBeVisible();
+  }
 }
 
 /** The person's plan for the kinds of work: this project changes Writing and Analysis, two models review. */

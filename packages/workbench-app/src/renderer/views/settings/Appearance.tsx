@@ -26,7 +26,6 @@ import {
 import { isLanguage, systemLocale } from "../../i18n/language";
 import { Icon } from "../../ui/Icon";
 import { Advanced, Block, PageHead, Subject } from "./page";
-import { useAppearanceSheet } from "./sheet";
 
 const THEME_LABEL = { system: msg`System`, light: msg`Light`, dark: msg`Dark` } as const;
 const THEME_ICON = { system: "monitor", light: "sun", dark: "moon" } as const;
@@ -406,7 +405,6 @@ function SideBarSection({ state }: { state: AppearanceState }) {
 
 /** Settings › Appearance (settings-appearance.html). */
 export function Appearance() {
-  useAppearanceSheet();
   const { t } = useLingui();
   const nameOf = useSchemeName();
   const state = useAppearance();

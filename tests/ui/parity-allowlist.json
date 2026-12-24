@@ -7894,5 +7894,404 @@
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings appearance classics",
+    "item": "button \"Add a scheme from a file…\" in main \"Settings\" {} icons=[\"i-plus\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0065-appearance-editor-colour-schemes-and-text-size.md#7-what-is-not-decided",
+    "reason": "Not built: a colour scheme cannot be read from a file."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "button \"As printed\" in main \"Settings\" > region \"PDF pages\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
+    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
+  },
+  {
+    "screen": "Settings latex none",
+    "item": "button \"Download TinyTeX…\" in main \"Settings\" > region \"PDF of your manuscripts\" {} icons=[\"i-download\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
+    "reason": "Not built: the application downloads Tectonic and no other LaTeX."
+  },
+  {
+    "screen": "Settings latex steps",
+    "item": "button \"Download TinyTeX…\" in main \"Settings\" > region \"PDF of your manuscripts\" {} icons=[\"i-download\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
+    "reason": "Not built: the application downloads Tectonic and no other LaTeX."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "button \"Follow the theme\" in main \"Settings\" > region \"PDF pages\" {\"pressed\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
+    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "button \"Forget: go to Analysis to open a notebook\" in main \"Settings\" > region \"Answers you asked to remember\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the question about going to Analysis is not remembered, so there is no answer to forget."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "button \"Go back to off: Require a review of calculations\" in main \"Settings\" > region \"You decide\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: neither choice is a setting that something reads."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "button \"Open file my-society.yaml\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, and only the application can open a file or a folder of the computer; there the buttons are drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "button \"Open file old-press.yaml\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, and only the application can open a file or a folder of the computer; there the buttons are drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "button \"Open the folder\" in main \"Settings\" {} icons=[\"i-folder-open\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, and only the application can open a file or a folder of the computer; there the buttons are drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "columnheader \"Read more\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings notifications",
+    "item": "combobox \"The agent started work on its own\" in main \"Settings\" > region \"When…\" {\"expanded\":false} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "heading \"Help with the language\" in main \"Settings\" > region \"Help with the language\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
+    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "heading \"PDF pages\" in main \"Settings\" > region \"PDF pages\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
+    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
+  },
+  {
+    "screen": "Settings models",
+    "item": "heading \"Usage this month\" in main \"Settings\" > region \"Usage this month\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: nothing adds up what the providers bill; the page draws it when a method can."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "heading \"You decide\" in main \"Settings\" > region \"You decide\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: neither choice is a setting that something reads."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at Crossref\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at IEEE Xplore\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at OpenAlex\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at PubMed\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at Scopus\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at Semantic Scholar\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at Springer Open Access\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at Web of Science\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at arXiv\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of Crossref\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of IEEE Xplore\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of OpenAlex\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of PubMed\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of Scopus\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of Semantic Scholar\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of Springer Open Access\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of Web of Science\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of arXiv\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "region \"Help with the language\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
+    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "region \"PDF pages\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
+    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
+  },
+  {
+    "screen": "Settings models",
+    "item": "region \"Usage this month\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: nothing adds up what the providers bill; the page draws it when a method can."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "region \"You decide\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: neither choice is a setting that something reads."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "switch \"Ask before running code outside a notebook\" in main \"Settings\" > region \"You decide\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: neither choice is a setting that something reads."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "switch \"Let the agent suggest better wording and translate\" in main \"Settings\" > region \"Help with the language\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
+    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
+  },
+  {
+    "screen": "Settings notifications advanced",
+    "item": "switch \"Only what I started\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the work of other people and of remote computers does not reach this application."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "switch \"Require a review of calculations\" in main \"Settings\" > region \"You decide\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: neither choice is a setting that something reads."
+  },
+  {
+    "screen": "Settings notifications advanced",
+    "item": "switch \"The agent started work on its own: in for you\" in main \"Settings\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
+  },
+  {
+    "screen": "Settings notifications advanced",
+    "item": "switch \"The agent started work on its own: message in the window\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
+  },
+  {
+    "screen": "Settings notifications advanced",
+    "item": "switch \"The agent started work on its own: message on the desktop\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
+  },
+  {
+    "screen": "Settings notifications advanced",
+    "item": "switch \"The agent started work on its own: sound\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
+  },
+  {
+    "screen": "Settings notebooks",
+    "item": "textbox \"Stop a job after\" in main \"Settings\" > region \"Time limits\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
+    "reason": "Not built: there is no Jobs lane yet, so nothing reads the limits of a job (ADR-0053 decision 4)."
+  },
+  {
+    "screen": "Settings notebooks",
+    "item": "textbox \"Time a job has to finish\" in main \"Settings\" > region \"Time limits\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
+    "reason": "Not built: there is no Jobs lane yet, so nothing reads the limits of a job (ADR-0053 decision 4)."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"Check for updates\" in main \"Settings\" > region \"Version\" {} icons=[\"i-refresh\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the application does not look for new versions, of itself or of its tools."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"Clean up #.# GB…\" in main \"Settings\" > region \"Disk\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"Install GROBID\" in main \"Settings\" {} icons=[\"i-download\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#2-what-stays-out",
+    "reason": "Not built: the application does not use this program, so it neither looks for it nor installs it."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"Licences of the # components inside…\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0069-licences-of-shipped-dependencies.md#decision",
+    "reason": "Not built: the list of the components inside is not part of the application yet."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"More for Pandoc\" in main \"Settings\" > region \"Installed tools\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#2-what-stays-out",
+    "reason": "Not built: the application does not use this program, so it neither looks for it nor installs it."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"More for texlab\" in main \"Settings\" > region \"Installed tools\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#2-what-stays-out",
+    "reason": "Not built: the application does not use this program, so it neither looks for it nor installs it."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"Update to #.#\" in main \"Settings\" > region \"Installed tools\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the application does not look for new versions, of itself or of its tools."
+  },
+  {
+    "screen": "Settings about",
+    "item": "heading \"Disk\" in main \"Settings\" > region \"Disk\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
+  },
+  {
+    "screen": "Settings about",
+    "item": "region \"Disk\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
   }
 ]

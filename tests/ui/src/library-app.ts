@@ -231,7 +231,7 @@ export async function startLibraryApp(
     await seed("providers.connect", { id: "ollama", authMethod: "local", baseUrl: `${fakeOrigin}/unreachable` });
     await seed("providers.test", { id: "ollama" });
     for (const name of ["IEEE_XPLORE_API_KEY"]) await seed("sources.credentials.set", { name, credential: { kind: "value", value: "offline-source-fake-key" } });
-    await seed("settings.set", { scope: "project", key: "notifications.quietHours", value: { enabled: true, start: "22:00", end: "07:00", days: [1,2,3,4,5] } });
+    await seed("settings.set", { scope: "user", key: "notifications.quietHours", value: { enabled: true, start: "22:00", end: "07:00", days: [1,2,3,4,5] } });
     await seed("settings.set", { scope: "project", key: "notifications.longTaskMinutes", value: 5 });
     await seed("settings.set", { scope: "user", key: "sources.contactEmail", value: "researcher@lab.example" });
   }

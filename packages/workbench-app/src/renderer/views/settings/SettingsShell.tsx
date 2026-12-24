@@ -122,10 +122,10 @@ export function SettingsShell({
   closed?: boolean;
   projectName?: string | undefined;
 }) {
-  useSettingsSheet();
   const { t } = useLingui();
   const [chosen, setChosen] = useState<Scope>("project");
   const current = sectionOf(route);
+  useSettingsSheet(current.page === "settings-appearance");
   const fixed = closed || current.computer === true;
   const scope = closed ? "user" : chosen;
   const why = closed

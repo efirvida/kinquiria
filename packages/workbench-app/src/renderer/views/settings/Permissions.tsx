@@ -208,7 +208,10 @@ function Remembered() {
   const list = useRequest("notebook.permissions.list", {});
   const words = useAnswerWords();
   const { busy, problem, run } = useWork();
-  const answers = list.data?.permissions ?? [];
+  // From the narrowest to the widest.
+  const answers = ["notebook", "project", "everywhere"].flatMap((scope) =>
+    (list.data?.permissions ?? []).filter((one) => one.scope === scope),
+  );
   const forget = (rows: readonly Answer[]) =>
     void run(async () => {
       for (const { kind, scope, notebook } of rows)

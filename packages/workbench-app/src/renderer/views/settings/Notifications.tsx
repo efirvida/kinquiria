@@ -283,7 +283,7 @@ function Days() {
 
 function LongWork() {
   const { t } = useLingui();
-  const { values, set } = useSettings();
+  const { values, all, set } = useSettings();
   const stored = String(values["notifications.longTaskMinutes"]?.value ?? "");
   const [text, setText] = useState(stored);
   const [bad, setBad] = useState(false);
@@ -318,7 +318,7 @@ function LongWork() {
                 values["notifications.longTaskMinutes"]?.overridden && (
                   <Over
                     label={t`Longer than`}
-                    back={t`the value of all projects`}
+                    back={`${String(all["notifications.longTaskMinutes"]?.value)} min`}
                     onBack={() => void set("notifications.longTaskMinutes")}
                   />
                 )

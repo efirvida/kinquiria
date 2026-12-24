@@ -85,7 +85,11 @@ function ProviderRow({
             <span className="warn-line">
               <Icon name="alert" />
               <span>
-                {reason ?? <Trans>It does not answer.</Trans>}{" "}
+                {authMethod === "local" && baseUrl ? (
+                  <Trans>It does not answer at {baseUrl.replace(/^https?:\/\/|\/$/g, "")}.</Trans>
+                ) : (
+                  (reason ?? <Trans>It does not answer.</Trans>)
+                )}{" "}
                 {modelCount > 0 &&
                   plural(modelCount, {
                     one: "Its model cannot be used now.",
@@ -252,30 +256,28 @@ export function Agent() {
           Which services the agent uses, and which model does what. Changes apply to new work.
         </Trans>
       </PageHead>
-      {providers.data !== undefined && !connected && (
-        <div className="callout" role="status">
-          <Icon name="plug" />
-          <div className="grow">
-            <p>
-              <strong>
-                <Trans>Connect a provider to use the agent.</Trans>
-              </strong>
-            </p>
-            <p className="meta">
-              <Trans>
-                Everything else works without one: library, files, notes, notebooks and claims.
-              </Trans>
-            </p>
-          </div>
-          <button
-            className="btn btn-sm btn-primary"
-            type="button"
-            onClick={() => setConnecting("new")}
-          >
-            <Trans>Connect a provider…</Trans>
-          </button>
+      <div className="callout" role="status" hidden={providers.data === undefined || connected}>
+        <Icon name="plug" />
+        <div className="grow">
+          <p>
+            <strong>
+              <Trans>Connect a provider to use the agent.</Trans>
+            </strong>
+          </p>
+          <p className="meta">
+            <Trans>
+              Everything else works without one: library, files, notes, notebooks and claims.
+            </Trans>
+          </p>
         </div>
-      )}
+        <button
+          className="btn btn-sm btn-primary"
+          type="button"
+          onClick={() => setConnecting("new")}
+        >
+          <Trans>Connect a provider…</Trans>
+        </button>
+      </div>
       <Say bad>{problem ?? providers.error ?? routing.error}</Say>
       {(shown.length > 0 || found.length > 0) && (
         <Block

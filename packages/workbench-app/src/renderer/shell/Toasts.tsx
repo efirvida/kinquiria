@@ -56,13 +56,18 @@ function Toast({ notice, onClose }: { notice: Notice; onClose(): void }) {
         <button
           className="btn btn-ghost btn-icon btn-sm"
           type="button"
-          aria-label={t`Dismiss`}
+          aria-label={t`Dismiss toast`}
           title={t`Dismiss`}
           onClick={onClose}
         >
           <Icon name="x" />
         </button>
       </div>
+      {!stays && (
+        <span className="toast-timer" aria-hidden="true">
+          <span style={{ animationDuration: `${STAYS_MS}ms` }} />
+        </span>
+      )}
     </div>
   );
 }

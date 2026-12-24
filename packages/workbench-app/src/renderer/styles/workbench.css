@@ -179,6 +179,11 @@ table, th, td { cursor: default; }
 /* Messages stand at the corner of the main area, never over the dock's composer. */
 .workbench > .toasts { right: calc(var(--dock-w) + var(--s-4)); }
 .workbench:is(.no-dock, .dock-hidden) > .toasts { right: var(--s-4); }
+/* The line under a message that closes by itself shows the time it has left. */
+.toast-timer > span { width: 100%; transform-origin: left; animation: toast-left linear forwards; }
+@keyframes toast-left { to { transform: scaleX(0); } }
+/* `.note` is the note page of Notes (map.css) too: in Settings it is a line under a card. */
+.set-page .note { padding: 0; max-width: 84ch; font-family: inherit; font-size: var(--text-sm); line-height: inherit; }
 .splitter:hover, .splitter:focus-visible { background: var(--primary-soft); }
 .splitter:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .workbench.side-hidden .sidepanel, .workbench.dock-hidden .dock { visibility: hidden; overflow: hidden; }

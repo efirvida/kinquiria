@@ -16,7 +16,7 @@
  */
 import { readdir, rename, rm, rmdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { languagesIn } from "./ltex-languages.js";
+import { LTEX_LANGUAGES, type LtexLanguage, languagesIn } from "./ltex-languages.js";
 import {
   assetOf,
   createDownloads,
@@ -108,7 +108,10 @@ export interface LtexStatus {
   readonly path?: string;
   /** What the tree takes on the disk, measured. */
   readonly diskBytes?: number;
-  /** The languages this installation can check (its `lib/` holds their modules), by LanguageTool code and name. */
+  /**
+   * The languages this installation can check (its `lib/` holds their modules), by LanguageTool code and name. With none
+   * installed, those LTeX+ has: the language of the manuscripts can be chosen before.
+   */
   readonly languages?: readonly { readonly code: string; readonly name: string }[];
   /** The tool's own folder. */
   readonly keptIn: string;
@@ -216,18 +219,18 @@ export function createLtexTool(options: LtexToolOptions) {
     hosts: downloads.hosts,
 
     async status(): Promise<LtexStatus> {
+      const named = (languages: readonly LtexLanguage[]) =>
+        languages.map(({ code, name }) => ({ code, name }));
       const base = { keptIn: home, ...releaseFacts(version, wanted) };
       const [present] = await installed();
-      if (present === undefined) return { installed: false, ...base };
+      if (present === undefined)
+        return { installed: false, languages: named(LTEX_LANGUAGES), ...base };
       return {
         installed: true,
         version: present.version,
         path: launcherOf(present.folder),
         diskBytes: await sizeOfTree(join(home, present.folder)),
-        languages: (await languagesIn(join(home, present.folder, "lib"))).map(({ code, name }) => ({
-          code,
-          name,
-        })),
+        languages: named(await languagesIn(join(home, present.folder, "lib"))),
         ...base,
       };
     },

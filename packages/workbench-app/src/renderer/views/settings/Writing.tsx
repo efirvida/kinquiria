@@ -8,7 +8,17 @@ import { size } from "../environments/format";
 import { SetupItem } from "../setup/SetupItem";
 import { useSetup } from "../setup/useSetup";
 import { ENGINES, latexOf, type OwnLatex } from "./latex-model";
-import { Advanced, Block, PageHead, Row, Say, SelectSetting, SetDialog, Subject } from "./page";
+import {
+  Advanced,
+  Block,
+  PageHead,
+  Row,
+  Say,
+  SelectSetting,
+  SetDialog,
+  Subject,
+  SwitchSetting,
+} from "./page";
 import { useSettings } from "./shared";
 import { useWork } from "./useWork";
 
@@ -358,7 +368,6 @@ export function Writing() {
     return () => window.removeEventListener("focus", onFocus);
   }, [none, look]);
   const on = setup.found.data;
-  const installed = on?.grammar.installed === true;
   // Removing Tectonic from its row changes what a build uses.
   const managed = on?.tex.managed === true;
   const shown = latex?.state === "managed" && on !== undefined && !managed ? "none" : latex?.state;
@@ -396,8 +405,8 @@ export function Writing() {
             </li>
           )}
         </ul>
-        {latex?.state === "found" && !latex.whole && (
-          <div className="card rows set-gap">
+        <div className="card rows set-gap">
+          {latex?.state === "found" && !latex.whole && (
             <SelectSetting
               name="manuscript.engine"
               label={t`Engine`}
@@ -408,14 +417,31 @@ export function Writing() {
                 disabled: !latex.has.has(value),
               }))}
             />
-          </div>
-        )}
+          )}
+          <SwitchSetting
+            name="manuscript.autoBuild"
+            label={t`Build the PDF when you stop typing`}
+            note={
+              <Trans>Your files are saved first, so the PDF always shows what is on disk.</Trans>
+            }
+          />
+          <SelectSetting
+            name="manuscript.quietSeconds"
+            label={t`Wait before building`}
+            note={<Trans>After the last key you press.</Trans>}
+            options={[1, 2, 3, 5, 10, 20, 30].map((seconds) => ({
+              value: String(seconds),
+              label: `${seconds} s`,
+            }))}
+            write={Number}
+          />
+        </div>
       </Block>
       <Block id="grammar" title={t`Grammar and spelling`}>
         <ul className="rows card" aria-label={t`Grammar and spelling`}>
           {on !== undefined && <SetupItem id="ltex" title="LTeX+" on={on} setup={setup} />}
         </ul>
-        {installed && (
+        {(languages.length > 0 || !closed) && (
           <div className="card rows set-gap">
             {languages.length > 0 && (
               <SelectSetting
