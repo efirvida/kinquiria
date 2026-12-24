@@ -131,6 +131,7 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 
 - [ ] L1 Read every record, and every decision inside an accepted one, that was not built because it is only proposed: ADR-0080, ADR-0083, the decisions of ADR-0077 beyond 1 and 6, the viewers for 3D and HDF5 of ADR-0060, and whatever else says so. For each one: can it be built, and what does it give a researcher. The answer is written in the record.
 - [ ] L2 Build those worth it, revised where they need it. One that is not worth it is rejected with its reason, and not left as proposed.
+- [ ] L3 *(owner, 2026-12-24)* Integration with Lean (ADR-0085, **proposed**): a derivation of the manuscript or a claim tied to a theorem that Lean checks. A trial on one real derivation of the owner comes first and decides the scope. Mockups before building.
 
 ## Phase M — The whole application against good research practice (owner, 2026-12-24; after phase L)
 
