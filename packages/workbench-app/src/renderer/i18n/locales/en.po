@@ -160,6 +160,11 @@ msgstr "{0, plural, one {# confirmed reference goes to Not sorted yet} other {# 
 msgid "{0, plural, one {# day} other {# days}}"
 msgstr "{0, plural, one {# day} other {# days}}"
 
+#. placeholder {0}: places.length
+#: src/renderer/views/files/Compare.tsx
+msgid "{0, plural, one {# difference} other {# differences}}"
+msgstr "{0, plural, one {# difference} other {# differences}}"
+
 #. placeholder {0}: coverage?.droppedItems ?? 0
 #. placeholder {1}: coverage?.droppedLinks ?? 0
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -665,6 +670,12 @@ msgstr "{0} pages"
 msgid "{0} preferred terms · {1} spellings as printed"
 msgstr "{0} preferred terms · {1} spellings as printed"
 
+#. placeholder {0}: done.matches
+#. placeholder {1}: done.files.length
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "{0} replaced in {1, plural, one {# file} other {# files}}"
+msgstr "{0} replaced in {1, plural, one {# file} other {# files}}"
+
 #. placeholder {0}: checks.reported
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} reported"
@@ -875,6 +886,11 @@ msgstr "{changes} in {inFiles}"
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{chosen, plural, one {# cell selected} other {# cells selected}}"
 msgstr "{chosen, plural, one {# cell selected} other {# cells selected}}"
+
+#. placeholder {0}: chosen.length
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "{chosenMatches} of {matches, plural, one {# match} other {# matches}} chosen, in {0, plural, one {# file} other {# files}}"
+msgstr "{chosenMatches} of {matches, plural, one {# match} other {# matches}} chosen, in {0, plural, one {# file} other {# files}}"
 
 #. placeholder {0}: data.citations.missing
 #: src/renderer/views/library/BibliometricsCharts.tsx
@@ -1764,6 +1780,14 @@ msgstr "{passages} from {sources} in {libraries}"
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{passed} passed"
 msgstr "{passed} passed"
+
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "{path} was changed since, so it stays as it is."
+msgstr "{path} was changed since, so it stays as it is."
+
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "{path} was not changed: {reason}"
+msgstr "{path} was not changed: {reason}"
 
 #: src/renderer/shell/useForYou.ts
 msgid "{pending, plural, one {# keyword to review} other {# keywords to review}}"
@@ -3771,6 +3795,10 @@ msgstr "And"
 msgid "and {more} more values"
 msgstr "and {more} more values"
 
+#: src/renderer/views/files/FileGroup.tsx
+msgid "Another file…"
+msgstr "Another file…"
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Another subject"
 msgstr "Another subject"
@@ -4135,6 +4163,10 @@ msgstr "Back to Analysis"
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Back to Taxonomy"
 msgstr "Back to Taxonomy"
+
+#: src/renderer/views/files/Compare.tsx
+msgid "Back to the file"
+msgstr "Back to the file"
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Back to the files"
@@ -5227,6 +5259,27 @@ msgstr "Comment…"
 msgid "Comments"
 msgstr "Comments"
 
+#: src/renderer/views/files/FileGroup.tsx
+#: src/renderer/views/files/FileViewer.tsx
+msgid "Compare"
+msgstr "Compare"
+
+#: src/renderer/views/files/FileGroup.tsx
+msgid "Compare with"
+msgstr "Compare with"
+
+#: src/renderer/views/files/FileGroup.tsx
+msgid "Compare with another file"
+msgstr "Compare with another file"
+
+#: src/renderer/views/files/Compare.tsx
+msgid "Compared with {name}"
+msgstr "Compared with {name}"
+
+#: src/renderer/views/files/Compare.tsx
+msgid "Compared with <0>{name}</0>"
+msgstr "Compared with <0>{name}</0>"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Complete this library"
 msgstr "Complete this library"
@@ -6038,6 +6091,10 @@ msgstr "Dots and links"
 msgid "Dots: {0} of {1}"
 msgstr "Dots: {0} of {1}"
 
+#: src/renderer/views/files/menus.ts
+msgid "Down"
+msgstr "Down"
+
 #: src/renderer/views/setup/SetupItem.tsx
 msgid "Download"
 msgstr "Download"
@@ -6321,6 +6378,10 @@ msgstr "Empty project · <0>{0}</0>"
 msgid "Empty. Double-click to write."
 msgstr "Empty. Double-click to write."
 
+#: src/renderer/viewers/shared/encodingRow.ts
+msgid "Encoding"
+msgstr "Encoding"
+
 #: src/renderer/views/settings/sections.ts
 #: src/renderer/views/settings/Writing.tsx
 msgid "Engine"
@@ -6469,6 +6530,10 @@ msgstr "Everything else works without one: library, files, notes, notebooks and 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Everything is ready."
 msgstr "Everything is ready."
+
+#: src/renderer/views/files/FileGroup.tsx
+msgid "Everything is saved."
+msgstr "Everything is saved."
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "everywhere"
@@ -6714,6 +6779,22 @@ msgstr "File, and which lines or rows"
 #: src/renderer/views/startup/Start.tsx
 msgid "Files"
 msgstr "Files"
+
+#: src/renderer/views/files/Groups.tsx
+msgid "Files above"
+msgstr "Files above"
+
+#: src/renderer/views/files/Groups.tsx
+msgid "Files below"
+msgstr "Files below"
+
+#: src/renderer/views/files/Groups.tsx
+msgid "Files on the left"
+msgstr "Files on the left"
+
+#: src/renderer/views/files/Groups.tsx
+msgid "Files on the right"
+msgstr "Files on the right"
 
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "Files read"
@@ -8948,6 +9029,10 @@ msgstr "LaTeX source"
 msgid "LaTeX: {0}"
 msgstr "LaTeX: {0}"
 
+#: src/renderer/viewers/shared/encodingRow.ts
+msgid "Latin 1 does not have “{missing}”, which is in this text."
+msgstr "Latin 1 does not have “{missing}”, which is in this text."
+
 #: src/renderer/views/discover/Builder.tsx
 msgid "Leave it out"
 msgstr "Leave it out"
@@ -9120,6 +9205,10 @@ msgstr "Line {from}"
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "line {line}"
 msgstr "line {line}"
+
+#: src/renderer/views/files/Compare.tsx
+msgid "Line {line}"
+msgstr "Line {line}"
 
 #: src/renderer/viewers/manuscript/definitions.tsx
 msgid "Line {line} was added to the preamble. Figures, tables and values need it."
@@ -9860,6 +9949,7 @@ msgstr "Monospace"
 
 #: src/renderer/views/analysis/toolbar.tsx
 #: src/renderer/views/discover/Results.tsx
+#: src/renderer/views/files/FileGroup.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -9936,7 +10026,7 @@ msgstr "More for this document"
 
 #: src/renderer/viewers/shared/fileMenu.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
-#: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/files/FileGroup.tsx
 msgid "More for this file"
 msgstr "More for this file"
 
@@ -11693,6 +11783,10 @@ msgstr "Only from your sources"
 msgid "Only in For you"
 msgstr "Only in For you"
 
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Only in these files"
+msgstr "Only in these files"
+
 #: src/renderer/views/agent/Attach.tsx
 msgid "only its beginning"
 msgstr "only its beginning"
@@ -11712,6 +11806,10 @@ msgstr "Only mine"
 #: src/renderer/views/library/review-queue.ts
 msgid "Only one of them has an ORCID."
 msgstr "Only one of them has an ORCID."
+
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Only some files…"
+msgstr "Only some files…"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Only the claim and its evidence"
@@ -11845,7 +11943,7 @@ msgstr "Open in {name}"
 msgid "Open in {name}?"
 msgstr "Open in {name}?"
 
-#: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/files/FileGroup.tsx
 msgid "Open in {place}"
 msgstr "Open in {place}"
 
@@ -11878,7 +11976,7 @@ msgstr "Open in References"
 msgid "Open in the file manager"
 msgstr "Open in the file manager"
 
-#: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/files/FileGroup.tsx
 msgid "Open in the reader"
 msgstr "Open in the reader"
 
@@ -11986,6 +12084,10 @@ msgstr "Open these yourself"
 #: src/renderer/views/agent/SessionTranscript.tsx
 msgid "Open this conversation in Agent"
 msgstr "Open this conversation in Agent"
+
+#: src/renderer/views/files/menus.ts
+msgid "Open to the side"
+msgstr "Open to the side"
 
 #: src/renderer/views/map/CardDetails.tsx
 msgid "Open where it was made"
@@ -13102,6 +13204,7 @@ msgid "Repeated"
 msgstr "Repeated"
 
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/views/files/SearchFiles.tsx
 msgid "Replace"
 msgstr "Replace"
 
@@ -13113,6 +13216,21 @@ msgstr "Replace all"
 msgid "Replace file…"
 msgstr "Replace file…"
 
+#. placeholder {0}: file.path
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Replace in {0}"
+msgstr "Replace in {0}"
+
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Replace in files…"
+msgstr "Replace in files…"
+
+#. placeholder {0}: hit.line
+#. placeholder {1}: file.path
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "Replace in line {0} of {1}"
+msgstr "Replace in line {0} of {1}"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Replace the key for {name}"
 msgstr "Replace the key for {name}"
@@ -13122,6 +13240,7 @@ msgid "Replace the key…"
 msgstr "Replace the key…"
 
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/views/files/SearchFiles.tsx
 msgid "Replace with"
 msgstr "Replace with"
 
@@ -13425,6 +13544,10 @@ msgstr "Reviews"
 msgid "Robot check"
 msgstr "Robot check"
 
+#: src/renderer/views/files/Groups.tsx
+msgid "Room for each side. Arrows resize."
+msgstr "Room for each side. Arrows resize."
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/analysis/Variables.tsx
@@ -13699,7 +13822,7 @@ msgstr "Sat"
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/CloseAsk.tsx
-#: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/files/FileGroup.tsx
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
@@ -13713,7 +13836,7 @@ msgstr "Sat"
 msgid "Save"
 msgstr "Save"
 
-#: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/files/FileGroup.tsx
 msgid "Save (Ctrl+S)"
 msgstr "Save (Ctrl+S)"
 
@@ -13971,7 +14094,7 @@ msgstr "Search services and their keys"
 msgid "Search settings"
 msgstr "Search settings"
 
-#: src/renderer/views/agent/Attach.tsx
+#: src/renderer/views/files/PickFile.tsx
 msgid "Search the files of the project"
 msgstr "Search the files of the project"
 
@@ -14434,7 +14557,7 @@ msgstr "Show all {total}"
 msgid "Show and hide"
 msgstr "Show and hide"
 
-#: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/files/FileGroup.tsx
 msgid "Show as"
 msgstr "Show as"
 
@@ -14762,6 +14885,10 @@ msgstr "Spelling check stopped"
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Spelling: “{words}”"
 msgstr "Spelling: “{words}”"
+
+#: src/renderer/views/files/menus.ts
+msgid "Split"
+msgstr "Split"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
@@ -15267,6 +15394,10 @@ msgstr "Text source"
 msgid "Text, icons and buttons of the whole window. Ctrl + and Ctrl - do the same."
 msgstr "Text, icons and buttons of the whole window. Ctrl + and Ctrl - do the same."
 
+#: src/renderer/views/files/Compare.tsx
+msgid "That file cannot be read as text here."
+msgstr "That file cannot be read as text here."
+
 #: src/renderer/views/files/newEntry.ts
 msgid "The .git folder is not changed from here."
 msgstr "The .git folder is not changed from here."
@@ -15491,6 +15622,10 @@ msgstr "The application of your system"
 #: src/renderer/views/agent/review/ReviewPage.tsx
 msgid "The application was closed while they were reading."
 msgstr "The application was closed while they were reading."
+
+#: src/renderer/views/files/SearchFiles.tsx
+msgid "The application writes this file, so a change here would be lost."
+msgstr "The application writes this file, so a change here would be lost."
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "The application, by comparing the text"
@@ -15807,6 +15942,18 @@ msgstr "The last 256 KiB of the log. What came before was not kept."
 msgid "The last build failed. This PDF does not show your latest changes."
 msgstr "The last build failed. This PDF does not show your latest changes."
 
+#: src/renderer/views/files/Compare.tsx
+msgid "the last snapshot"
+msgstr "the last snapshot"
+
+#: src/renderer/views/files/FileGroup.tsx
+msgid "The last snapshot"
+msgstr "The last snapshot"
+
+#: src/renderer/views/files/Compare.tsx
+msgid "The last snapshot does not have this file."
+msgstr "The last snapshot does not have this file."
+
 #: src/renderer/views/discover/found.ts
 msgid "The last try failed, so this is the earlier answer: {why}"
 msgstr "The last try failed, so this is the earlier answer: {why}"
@@ -15944,6 +16091,14 @@ msgstr "The old keywords and terms show here after you move them."
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "The one that could not move will only be there. It is saved as <0>leftovers.txt</0>."
 msgstr "The one that could not move will only be there. It is saved as <0>leftovers.txt</0>."
+
+#: src/renderer/views/files/Compare.tsx
+msgid "the other text"
+msgstr "the other text"
+
+#: src/renderer/views/files/Compare.tsx
+msgid "the other version"
+msgstr "the other version"
 
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "The output changed since you kept it."
@@ -16169,6 +16324,10 @@ msgstr "The tab stays open and your changes are still in it. Nothing was lost."
 msgid "The text was changed and these words are no longer in it."
 msgstr "The text was changed and these words are no longer in it."
 
+#: src/renderer/views/files/Compare.tsx
+msgid "the text you have open"
+msgstr "the text you have open"
+
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "The theme includes this keyword."
 msgstr "The theme includes this keyword."
@@ -16180,6 +16339,10 @@ msgstr "The themes"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The title is kept as you typed it."
 msgstr "The title is kept as you typed it."
+
+#: src/renderer/views/files/Compare.tsx
+msgid "The two texts say the same."
+msgstr "The two texts say the same."
 
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "The value was not saved."
@@ -16581,6 +16744,10 @@ msgstr "This file has not run yet."
 msgid "This file is a part and has no preamble. The line goes into the main file."
 msgstr "This file is a part and has no preamble. The line goes into the main file."
 
+#: src/renderer/views/files/FileGroup.tsx
+msgid "This file is not open as a text that can be changed."
+msgstr "This file is not open as a text that can be changed."
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "This file was not made by the application, so it was left as it is and the bibliography was not written. Rename it, or point {command} at another name."
 msgstr "This file was not made by the application, so it was left as it is and the bibliography was not written. Rename it, or point {command} at another name."
@@ -16768,8 +16935,8 @@ msgstr "This project has a vocabulary of its own from an earlier version"
 msgid "This project has no environment"
 msgstr "This project has no environment"
 
-#: src/renderer/views/agent/Attach.tsx
 #: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/files/PickFile.tsx
 msgid "This project has no files yet."
 msgstr "This project has no files yet."
 
@@ -16930,6 +17097,10 @@ msgstr "to review"
 msgid "To review"
 msgstr "To review"
 
+#: src/renderer/views/files/menus.ts
+msgid "To the right"
+msgstr "To the right"
+
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "To year"
@@ -17046,6 +17217,7 @@ msgstr "under a theme that no longer exists"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
+#: src/renderer/views/files/SearchFiles.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/RemoveReference.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -17225,6 +17397,14 @@ msgstr "Use the counts of {0}"
 msgid "Use the other one"
 msgstr "Use the other one"
 
+#: src/renderer/views/files/Compare.tsx
+msgid "Use the other text"
+msgstr "Use the other text"
+
+#: src/renderer/views/files/Compare.tsx
+msgid "Use the other text at line {line}"
+msgstr "Use the other text at line {line}"
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Use the other version"
 msgstr "Use the other version"
@@ -17260,6 +17440,10 @@ msgstr "Used on notes"
 #: src/renderer/views/settings/Agent.tsx
 msgid "Uses the account you are signed in with there. Check that its terms allow your use."
 msgstr "Uses the account you are signed in with there. Check that its terms allow your use."
+
+#: src/renderer/viewers/index.ts
+msgid "UTF-8 with its mark"
+msgstr "UTF-8 with its mark"
 
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/viewers/manuscript/build.ts
@@ -17599,6 +17783,14 @@ msgstr "What is reviewed"
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "What is running stops."
 msgstr "What is running stops."
+
+#: src/renderer/views/files/Compare.tsx
+msgid "what is saved"
+msgstr "what is saved"
+
+#: src/renderer/views/files/FileGroup.tsx
+msgid "What is saved"
+msgstr "What is saved"
 
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 msgid "What it always asks, one question on each line"

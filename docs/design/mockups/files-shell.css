@@ -112,3 +112,37 @@
 .rv .card-actions [data-act="discuss"] { visibility: hidden; }
 .rv:hover .card-actions [data-act="discuss"], .rv:focus .card-actions [data-act="discuss"], .rv:focus-within .card-actions [data-act="discuss"] { visibility: visible; }
 .rv.is-current.proposal { border-color: var(--border-strong); border-left-color: var(--tc, var(--agent)); box-shadow: 0 0 0 1px var(--border-strong); }
+
+/* ---------- Compare: what differs between the open text and another one, in place of the viewer ---------- */
+.is-comparing > :not(.fx-compare):not(#notices):not(.fx-head):not(.sr-only) { display: none; }
+.fx-compare { flex: 1; min-height: 0; overflow: auto; padding: var(--s-3); }
+.fx-compare-head, .fx-place-head { display: flex; align-items: center; gap: var(--s-2); }
+.fx-compare-head > p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fx-compare .gutter { margin-left: var(--s-2); }
+.fx-place { margin-top: var(--s-4); }
+.fx-place-head h3 { flex: 1; margin: 0; font-size: var(--text-md); font-weight: 600; }
+.fx-compare .diff { padding-left: var(--s-2); }
+.fx-compare .diff .ctx { display: block; padding-left: 5.4em; text-indent: -5.4em; }
+.fx-compare .diff .is-changed { color: var(--ink); }
+.fx-compare .diff .ln { display: inline-block; width: 3.4em; padding-right: 0.6em; text-align: right; text-indent: 0; color: var(--ink-muted); user-select: none; }
+.fx-compare .diff .gutter { width: 1.4em; margin-left: 0.6em; text-indent: 0; }
+
+/* ---------- Two files side by side ---------- */
+.fx-groups, .fx-groups > .fx-group { display: contents; }
+.fx-groups.is-split { display: flex; flex: 1; min-height: 0; }
+.fx-groups.is-split.is-down { flex-direction: column; }
+.fx-groups.is-split > .fx-group { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; }
+.fx-groups.is-split > .fx-group:first-child { flex-grow: calc(var(--share, 50) / (100 - var(--share, 50))); }
+.fx-groups.is-split > .fx-group:not(.is-current) .fx-head .tab[aria-selected="true"] { color: var(--ink-muted); }
+.fx-divider { position: relative; z-index: 5; flex: none; width: 7px; margin: 0 -3px; cursor: col-resize; touch-action: none; }
+.fx-divider::before { content: ""; position: absolute; inset: 0 3px; background: var(--border-strong); }
+.fx-groups.is-down > .fx-divider { width: auto; height: 7px; margin: -3px 0; cursor: row-resize; }
+.fx-groups.is-down > .fx-divider::before { inset: 3px 0; }
+.fx-divider:hover, .fx-divider:focus-visible { background: var(--primary-soft); }
+.fx-divider:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+/* ---------- Replace in files: what changes is chosen file by file and line by line ---------- */
+.fx-search input[type="checkbox"] { flex: none; margin: 0; accent-color: var(--primary); }
+.fx-search li:has(> input) { display: flex; align-items: center; gap: var(--s-1); }
+.fx-search li > .fx-hit { min-width: 0; }
+.fx-search [role="status"] .btn { margin-left: var(--s-1); }

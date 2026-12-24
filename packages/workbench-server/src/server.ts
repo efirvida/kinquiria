@@ -1146,6 +1146,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.tree": (params) => files.tree(params),
     "files.find": (params) => files.find(params),
     "files.search": (params) => files.search(params),
+    "files.snapshot": (params) => files.snapshot(params),
     "files.read": (params) => files.read(params),
     "files.read2": (params) => documents.read(params),
     "files.rows": (params) => documents.rows(params),

@@ -8,12 +8,15 @@ export function ConflictCard({
   busy,
   onReload,
   onOverwrite,
+  onCompare,
   words,
 }: {
   busy: boolean;
   onReload(): void;
   onOverwrite(): void;
-  words?: { title: string; note: string; theirs: string; mine: string };
+  /** Shows what differs; absent while it is shown. */
+  onCompare?: (() => void) | undefined;
+  words?: { title: string; note: string; theirs: string; mine: string; compare: string };
 }) {
   const Title = words ? "h2" : "h3";
   return (
@@ -39,6 +42,11 @@ export function ConflictCard({
           >
             {words?.mine ?? "Keep mine (overwrite)"}
           </button>
+          {words && onCompare && (
+            <button className="btn btn-sm btn-ghost" type="button" onClick={onCompare}>
+              {words.compare}
+            </button>
+          )}
         </div>
       </div>
     </section>

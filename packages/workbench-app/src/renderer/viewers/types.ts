@@ -57,6 +57,8 @@ export interface HostRows {
   /** Absent when only one viewer opens the file. */
   readonly openAs: readonly MenuRow[];
   readonly copyPath: MenuRow;
+  /** What differs from another text. */
+  readonly compare: MenuRow;
   readonly show: MenuRow;
 }
 
@@ -118,6 +120,8 @@ export interface OpenDocuments {
 
 /** What a viewer may ask of the host. Data in, data out, so a viewer can later run behind a frame. */
 export interface HostApi {
+  /** The person is in this viewer: with two files side by side, a key of the page acts on one of them. */
+  isCurrent(): boolean;
   /** Adds the viewer's pieces to the host's slots; the returned function takes them away, and a new call replaces them. */
   contribute(contributions: LiveContributions): Dispose;
   request<M extends MethodName>(

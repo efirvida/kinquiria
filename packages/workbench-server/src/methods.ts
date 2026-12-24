@@ -2651,20 +2651,27 @@ export const METHODS = {
   "files.search": {
     params: object(
       { query: nonEmpty() },
-      { matchCase: bool(), wholeWord: bool(), regex: bool(), limit: int() },
+      // `only`: globs or folders, with commas between (`*.tex, data/`).
+      { matchCase: bool(), wholeWord: bool(), regex: bool(), only: str(), limit: int() },
     ),
     result: object({
       files: array(
-        object({
-          path: nonEmpty(),
-          /** A long line is cut around its first match; `ranges` are the matches in `text`, as offsets. */
-          hits: array(object({ line: int(), text: str(), ranges: array(span) })),
-        }),
+        object(
+          {
+            path: nonEmpty(),
+            /** A long line is cut around its first match; `ranges` are the matches in `text`, as offsets. */
+            hits: array(object({ line: int(), text: str(), ranges: array(span) })),
+          },
+          /** The application writes this file, so a change of it by hand is lost. */
+          { generated: bool() },
+        ),
       ),
       matches: int(),
       truncated: bool(),
     }),
   },
+  /** A text file as the last snapshot of the project has it; no `text` when it is not in one, or is not text. */
+  "files.snapshot": { params: object({ path: nonEmpty() }), result: object({}, { text: str() }) },
   /** A copy of a file beside it, under a name that is free (`name-copy.ext`). */
   "files.copy": {
     params: object({ path: nonEmpty() }),

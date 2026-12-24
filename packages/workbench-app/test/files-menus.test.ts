@@ -21,6 +21,7 @@ const act: TreeActions & TabActions = {
   copyPath: did("copyPath"),
   viewerOf: () => undefined,
   readOf: () => undefined,
+  openAside: (_, down) => void calls.push(`aside ${down}`),
   newFile: did("newFile"),
   newFolder: did("newFolder"),
   rename: did("rename"),
@@ -42,9 +43,10 @@ const find = (rows: readonly MenuRow[], label: string) => {
 };
 
 describe("the menu of a row of the tree (files-shell.js)", () => {
-  it("a file has eight rows at most, with what is not daily one level down", () => {
+  it("a file has few rows, with what is not daily one level down", () => {
     const rows = treeRows(file("data/coupons.csv"), act);
     assert.deepEqual(names(rows), [
+      "Open to the side",
       "Open in",
       "Open as",
       "-",

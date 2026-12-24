@@ -112,7 +112,7 @@ export function CsvTable({
   keys.current = { openFind, commands };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || !host.isCurrent()) return;
       const target = event.target as Element;
       const writing = target.closest("input, textarea, [contenteditable], .monaco-editor") !== null;
       if (target.closest(".dock, [role=dialog]") || (writing && !target.closest(".find-bar")))
@@ -141,7 +141,7 @@ export function CsvTable({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [host]);
 
   // ---------- Menus ----------
   const menus = useSheetMenus({

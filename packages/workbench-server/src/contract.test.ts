@@ -583,6 +583,7 @@ test("every method's real response and every emitted event pass the protocol val
         assert.equal(csvDoc.format, "csv");
         await exercise("files.rows", { path: "table.csv", from: 0, count: 10 });
         await exercise("files.copy", { path: "table.csv" });
+        await exercise("files.snapshot", { path: "table.csv" });
         await exercise("files.read2", { path: "plot.png" });
         await exercise("files.read2", { path: "blob.bin" });
         await exercise("files.create", { path: "scratch/new.md", text: "# new\n" });

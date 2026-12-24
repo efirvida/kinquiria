@@ -180,6 +180,7 @@ export function useTextTools({
         own.openIn,
         ...own.openAs,
         "-",
+        own.compare,
         own.copyPath,
         ...(shown
           ? [

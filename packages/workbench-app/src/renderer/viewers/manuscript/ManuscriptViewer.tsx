@@ -588,7 +588,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   commentKey.current = comment;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!event.ctrlKey || !event.altKey) return;
+      if (!event.ctrlKey || !event.altKey || !host.isCurrent()) return;
       const key = event.key.toLowerCase();
       if (key === "b") session.build();
       else if (key === "m") commentKey.current();
@@ -597,7 +597,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     };
     window.document.addEventListener("keydown", onKeyDown);
     return () => window.document.removeEventListener("keydown", onKeyDown);
-  }, [session]);
+  }, [session, host]);
   const onKey = (event: KeyboardEvent): boolean => {
     if (placing !== undefined && (event.key === "Enter" || event.key === "Escape")) {
       const range = editor.current?.range();

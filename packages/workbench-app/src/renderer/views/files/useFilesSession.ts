@@ -1,7 +1,8 @@
-import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEvent } from "../../bridge/bridge";
 import { unsavedGuard } from "../../unsaved";
 import type { DocumentPlace, DocumentStore } from "./documents";
+import { type Layout, ONE_GROUP, openIn } from "./groups";
 import { filesUnsaved } from "./unsaved";
 import { useDocuments } from "./useFile";
 
@@ -11,10 +12,11 @@ export interface FilesSession {
   readonly documents: DocumentStore;
   /** Files as one of the places that have these buffers open. */
   readonly place: DocumentPlace;
-  readonly tabs: readonly string[];
-  readonly setTabs: Dispatch<SetStateAction<readonly string[]>>;
-  readonly active: string | undefined;
-  readonly setActive: Dispatch<SetStateAction<string | undefined>>;
+  /** The open files, in one group of tabs or in two. */
+  readonly layout: Layout;
+  /** The layout with every change so far, also before the next drawing. */
+  now(): Layout;
+  change(next: (layout: Layout) => Layout): void;
   /** The Files view says whether one of its tabs has a question open (see `UnsavedSource.asking`). */
   readonly asking: { current: boolean };
 }
@@ -26,12 +28,15 @@ export interface FilesSession {
  */
 export function useFilesSession(): FilesSession {
   const documents = useDocuments();
-  const [tabs, setTabs] = useState<readonly string[]>([]);
-  const [active, setActive] = useState<string>();
-  const tabsRef = useRef(tabs);
-  tabsRef.current = tabs;
+  const [layout, setLayout] = useState<Layout>(ONE_GROUP);
+  const latest = useRef(layout);
+  const now = useCallback(() => latest.current, []);
+  const change = useCallback((next: (layout: Layout) => Layout) => {
+    latest.current = next(latest.current);
+    setLayout(latest.current);
+  }, []);
   const asking = useRef(false);
-  const place = useMemo<DocumentPlace>(() => ({ paths: () => tabsRef.current }), []);
+  const place = useMemo<DocumentPlace>(() => ({ paths: () => openIn(latest.current) }), []);
   useEffect(() => documents.place(place), [documents, place]);
 
   useEvent("files.changed", ({ paths, revisions }) => {
@@ -52,8 +57,8 @@ export function useFilesSession(): FilesSession {
     };
   }, [documents]);
   // A tab opened or closed changes what is unsaved without the buffer changing.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `tabs` is the trigger.
-  useEffect(() => unsavedGuard.changed(), [tabs]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `layout` is the trigger.
+  useEffect(() => unsavedGuard.changed(), [layout]);
 
-  return { documents, place, tabs, setTabs, active, setActive, asking };
+  return { documents, place, layout, now, change, asking };
 }

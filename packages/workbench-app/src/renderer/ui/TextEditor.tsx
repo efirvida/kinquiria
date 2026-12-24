@@ -357,6 +357,9 @@ function replaceText(
   editor.pushUndoStop();
 }
 
+/** A file can be in two editors at once, each with its own model: the text they share is the owner's. */
+let editors = 0;
+
 /**
  * The only place Monaco is used (ADR-0060 §6). A viewer asks for an editor with text and a language and gets edits back;
  * Monaco's types do not leave this file. It is a lazy chunk of its own (vite.config.ts) because viewers are lazy.
@@ -474,6 +477,7 @@ export function TextEditor(props: TextEditorProps) {
     if (!node) return;
     let disposed = false;
     const disposables: monaco.IDisposable[] = [];
+    let own: monaco.editor.ITextModel | undefined;
     applyTheme();
     const rethemed = new MutationObserver(applyTheme);
     rethemed.observe(document.documentElement, {
@@ -492,10 +496,9 @@ export function TextEditor(props: TextEditorProps) {
     void register(language).then(() => {
       if (disposed) return;
       const { value, readOnly, label } = latest.current;
-      const uri = monaco.Uri.from({ scheme: "project", path: `/${path}` });
-      const model =
-        monaco.editor.getModel(uri) ?? monaco.editor.createModel(value, language.id, uri);
-      if (model.getValue() !== value) model.setValue(value);
+      const uri = monaco.Uri.from({ scheme: "project", path: `/${path}`, query: `${++editors}` });
+      const model = monaco.editor.createModel(value, language.id, uri);
+      own = model;
       agreed.current = value;
       const cell = latest.current.cell === true;
       const completes = cell || latest.current.complete !== undefined;
@@ -631,8 +634,19 @@ export function TextEditor(props: TextEditorProps) {
         );
       }
       // Ctrl+. at the caret or on the selection, as Monaco's quick-fix action does ("quick fix action" is its trigger source).
+      // Ctrl and a key, in this editor: a command of Monaco belongs to the last editor made, whichever has the focus.
+      const onChord = (key: monaco.KeyCode, run: () => void) =>
+        disposables.push(
+          made.onKeyDown((event) => {
+            const { ctrlKey, metaKey, shiftKey, altKey, keyCode } = event;
+            if (keyCode !== key || !(ctrlKey || metaKey) || shiftKey || altKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            run();
+          }),
+        );
       if (latest.current.diagnostics !== undefined)
-        made.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Period, () =>
+        onChord(monaco.KeyCode.Period, () =>
           (
             made.getContribution(CodeActionController.ID) as unknown as {
               manualTriggerAtCurrentPosition(message: string, source: string): void;
@@ -690,8 +704,7 @@ export function TextEditor(props: TextEditorProps) {
         }),
       );
       // A cell does not take Ctrl+S: it is the notebook's, and reaches it.
-      if (!cell)
-        made.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => latest.current.onSave());
+      if (!cell) onChord(monaco.KeyCode.KeyS, () => latest.current.onSave());
       if (latest.current.onContextMenu)
         disposables.push(
           made.onContextMenu((event) => {
@@ -1076,7 +1089,7 @@ export function TextEditor(props: TextEditorProps) {
       lit.current = undefined;
       setMade(undefined);
       if (latest.current.handle) latest.current.handle.current = null;
-      monaco.editor.getModel(monaco.Uri.from({ scheme: "project", path: `/${path}` }))?.dispose();
+      own?.dispose();
       latest.current.onCursor(undefined);
     };
   }, []);

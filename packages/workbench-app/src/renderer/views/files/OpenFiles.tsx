@@ -5,14 +5,12 @@ import { panelId, tabId } from "../../ui/Tabs";
 import { iconOf } from "./icons";
 import { baseName } from "./types";
 
-export const PREFIX = "files";
-export const viewerPanelId = (path: string) => panelId(PREFIX, path);
-
 /**
  * The tabs of the open files: a roving tabindex, arrows, Home and End to move, Delete to close. A tab with unsaved text
  * has the dot before its close mark, and asks before it closes.
  */
 export function OpenFiles({
+  prefix,
   paths,
   active,
   dirty,
@@ -20,6 +18,8 @@ export function OpenFiles({
   onClose,
   onMenu,
 }: {
+  /** The start of the ids of its tabs and panel. */
+  prefix: string;
   paths: readonly string[];
   active: string | undefined;
   /** Whether the tab's buffer holds text not yet saved. */
@@ -33,12 +33,12 @@ export function OpenFiles({
   // The tab being read is in view, however many are open.
   useEffect(() => {
     if (active !== undefined)
-      document.getElementById(tabId(PREFIX, active))?.scrollIntoView({ inline: "nearest" });
-  }, [active]);
+      document.getElementById(tabId(prefix, active))?.scrollIntoView({ inline: "nearest" });
+  }, [prefix, active]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // The focused tab is the one the key acts on; `active` may lag a render behind fast key repeats.
-    const focused = paths.findIndex((path) => tabId(PREFIX, path) === document.activeElement?.id);
+    const focused = paths.findIndex((path) => tabId(prefix, path) === document.activeElement?.id);
     const path = paths[focused];
     if (path === undefined) return;
     if (event.key === "Delete") {
@@ -67,7 +67,7 @@ export function OpenFiles({
     if (target === undefined) return;
     event.preventDefault();
     onSelect(target);
-    document.getElementById(tabId(PREFIX, target))?.focus();
+    document.getElementById(tabId(prefix, target))?.focus();
   };
 
   return (
@@ -87,10 +87,10 @@ export function OpenFiles({
             role="tab"
             type="button"
             key={path}
-            id={tabId(PREFIX, path)}
+            id={tabId(prefix, path)}
             title={path}
             aria-selected={path === active}
-            aria-controls={viewerPanelId(path)}
+            aria-controls={panelId(prefix, path)}
             tabIndex={path === active ? 0 : -1}
             onClick={() => onSelect(path)}
             onAuxClick={(event) => event.button === 1 && onClose(path)}

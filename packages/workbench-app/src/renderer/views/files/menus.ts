@@ -154,7 +154,7 @@ const showRow = (path: string, act: FileActions): MenuRow => {
 };
 
 /** What the host puts at the disposal of a viewer's own "…". */
-export const hostRows = (path: string, act: FileActions): HostRows => ({
+export const hostRows = (path: string, act: FileActions): Omit<HostRows, "compare"> => ({
   openIn: openInRow(path, act),
   openAs: openAsRow(path, act),
   copyPath: copyPathRow(path, act),
@@ -163,6 +163,8 @@ export const hostRows = (path: string, act: FileActions): HostRows => ({
 
 /** What the tree can do besides: its own names and folders. */
 export interface TreeActions extends FileActions {
+  /** Opens it beside the file that is open. */
+  openAside(path: string): void;
   newFile(dir: string): void;
   newFolder(dir: string): void;
   rename(path: string): void;
@@ -199,6 +201,7 @@ export function treeRows(
       remove,
     ];
   return [
+    { label: say(msg`Open to the side`), keys: "Ctrl+Enter", run: () => act.openAside(path) },
     openInRow(path, act),
     ...openAsRow(path, act),
     "-",
@@ -212,6 +215,8 @@ export function treeRows(
 }
 
 export interface TabActions extends FileActions {
+  /** Shows it on both sides; `down`: one above the other. */
+  openAside(path: string, down?: boolean): void;
   close(path: string): void;
   closeOthers(path: string): void;
   closeRight(path: string): void;
@@ -237,6 +242,17 @@ export const tabRows = (
       : { run: () => act.closeRight(path) }),
   },
   "-",
+  {
+    label: say(msg`Split`),
+    sub: [
+      {
+        label: say(msg`To the right`),
+        keys: "Ctrl+\\",
+        run: () => act.openAside(path, false),
+      },
+      { label: say(msg`Down`), run: () => act.openAside(path, true) },
+    ],
+  },
   openInRow(path, act),
   ...openAsRow(path, act),
   "-",
@@ -246,7 +262,7 @@ export const tabRows = (
 
 /** The "…" of a file whose viewer adds nothing of its own. */
 export const plainRows = (
-  host: HostRows,
+  host: Omit<HostRows, "compare">,
   own: readonly MenuRow[],
   ask: MenuRow,
 ): readonly MenuRow[] => [
