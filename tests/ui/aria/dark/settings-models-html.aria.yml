@@ -4,26 +4,22 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Settings sections":
@@ -31,490 +27,76 @@
   - text: Search settings
   - searchbox "Search settings"
   - navigation "Settings sections":
-    - link "Models 2 connected":
-      - /url: settings-models.html
-    - link "Data sources 2 keys set":
-      - /url: settings-sources.html
-    - link "Tools and packages 1 installing":
-      - /url: settings-tools.html
-    - link "Environments":
-      - /url: environments.html
-    - link "Permissions and sandbox":
-      - /url: settings.html
-    - link "Editor and LaTeX":
-      - /url: "#"
+    - link "Agent and models":
+      - /url: settings-models.html?theme=dark
+    - link "Library and sources":
+      - /url: settings-sources.html?theme=dark
+    - link "Notebooks and environments":
+      - /url: settings-notebooks.html?theme=dark
+    - link "Writing":
+      - /url: settings-latex.html?theme=dark
     - link "Appearance":
-      - /url: settings-appearance.html
+      - /url: settings-appearance.html?theme=dark
     - link "Notifications":
-      - /url: settings-notifications.html
+      - /url: settings-notifications.html?theme=dark
+    - link "Permissions":
+      - /url: settings.html?theme=dark
     - link "About":
-      - /url: "#"
+      - /url: settings-about.html?theme=dark
+  - paragraph: Only you change these. The agent cannot.
 - main "Settings":
-  - tablist "Open views":
-    - tab "Settings" [selected]
-  - group "Scope of these settings":
-    - button "Defaults for all projects"
-    - button "This project (overrides)" [pressed]
-  - paragraph:
-    - text: Showing
-    - strong: Blade fatigue study
-    - text: . A row that differs from the defaults is tagged overridden .
-  - heading "Models" [level=1]
-  - paragraph: Which model each kind of work uses, how much it may think, and what that costs. Changes apply to new runs.
-  - paragraph: The agent cannot change these settings.
-  - region "Providers":
-    - heading "Providers" [level=2]
-    - paragraph: Where models come from. A key is typed by you and stored in an owner-only file; the agent never sees it. Models are read once when a provider is connected; testing a connection and refreshing models again run only when you press them.
-    - link "Connect a provider…":
-      - /url: settings-providers.html
-    - table "Providers":
-      - rowgroup:
-        - row "Provider Connects with Models Status Actions":
-          - columnheader "Provider"
-          - columnheader "Connects with"
-          - columnheader "Models"
-          - columnheader "Status"
-          - columnheader "Actions"
-      - rowgroup:
-        - row "Anthropic Account sign-in 4 models Connected Test connection for Anthropic Refresh models for Anthropic Edit for Anthropic Disconnect for Anthropic":
-          - cell "Anthropic"
-          - cell "Account sign-in"
-          - cell "4 models"
-          - cell "Connected"
-          - cell "Test connection for Anthropic Refresh models for Anthropic Edit for Anthropic Disconnect for Anthropic":
-            - button "Test connection for Anthropic"
-            - button "Refresh models for Anthropic"
-            - button "Edit for Anthropic"
-            - button "Disconnect for Anthropic"
-        - row /OpenRouter API key Stored in an owner-only file \d+ models Connected Test connection for OpenRouter Refresh models for OpenRouter Edit for OpenRouter Disconnect for OpenRouter/:
-          - cell "OpenRouter"
-          - cell "API key Stored in an owner-only file"
-          - cell /\d+ models/
-          - cell "Connected"
-          - cell "Test connection for OpenRouter Refresh models for OpenRouter Edit for OpenRouter Disconnect for OpenRouter":
-            - button "Test connection for OpenRouter"
-            - button "Refresh models for OpenRouter"
-            - button "Edit for OpenRouter"
-            - button "Disconnect for OpenRouter"
-        - row /Local endpoint · Ollama Local endpoint http:\/\/\d+\.\d+\.0\.1:\d+ · no key 3 models last seen Error · endpoint unreachable Test connection for Local endpoint · Ollama Refresh models for Local endpoint · Ollama Edit for Local endpoint · Ollama Disconnect for Local endpoint · Ollama/:
-          - cell "Local endpoint · Ollama"
-          - cell /Local endpoint http:\/\/\d+\.\d+\.0\.1:\d+ · no key/
-          - cell "3 models last seen"
-          - cell "Error · endpoint unreachable"
-          - cell "Test connection for Local endpoint · Ollama Refresh models for Local endpoint · Ollama Edit for Local endpoint · Ollama Disconnect for Local endpoint · Ollama":
-            - button "Test connection for Local endpoint · Ollama"
-            - button "Refresh models for Local endpoint · Ollama"
-            - button "Edit for Local endpoint · Ollama"
-            - button "Disconnect for Local endpoint · Ollama"
-        - row "OpenAI-compatible endpoint OpenAI-compatible Any server that speaks the OpenAI API, with an optional key 0 models Not connected Test connection for OpenAI-compatible endpoint Refresh models for OpenAI-compatible endpoint Edit for OpenAI-compatible endpoint Disconnect for OpenAI-compatible endpoint":
-          - cell "OpenAI-compatible endpoint"
-          - cell "OpenAI-compatible Any server that speaks the OpenAI API, with an optional key"
-          - cell "0 models"
-          - cell "Not connected"
-          - cell "Test connection for OpenAI-compatible endpoint Refresh models for OpenAI-compatible endpoint Edit for OpenAI-compatible endpoint Disconnect for OpenAI-compatible endpoint":
-            - button "Test connection for OpenAI-compatible endpoint" [disabled]
-            - button "Refresh models for OpenAI-compatible endpoint" [disabled]
-            - button "Edit for OpenAI-compatible endpoint"
-            - button "Disconnect for OpenAI-compatible endpoint" [disabled]
-  - region "Tasks":
-    - heading "Tasks" [level=2]
-    - paragraph: The agent hands each kind of work to the model you choose here. “May raise” says whether a task can raise its own thinking for one run, with a reason that is recorded.
-    - table "Model and thinking per task":
-      - rowgroup:
-        - row "Task Model Default thinking May raise Panel size Note":
-          - columnheader "Task"
-          - columnheader "Model"
-          - columnheader "Default thinking"
-          - columnheader "May raise"
-          - columnheader "Panel size"
-          - columnheader "Note"
-      - rowgroup:
-        - row "Conversation The agent you talk to; plans, hands work off and asks before it acts. Model for conversation Claude Opus 5.5 Thinking for conversation medium — not applicable — not applicable Also set per message in the composer.":
-          - cell "Conversation The agent you talk to; plans, hands work off and asks before it acts."
-          - cell "Model for conversation Claude Opus 5.5":
-            - text: ""
-            - combobox "Model for conversation":
-              - option "Claude Opus 5.5" [selected]
-              - option "Claude Sonnet 5.5"
-              - option "Claude Haiku 5.5"
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-          - cell "Thinking for conversation medium":
-            - text: ""
-            - combobox "Thinking for conversation":
-              - option "off"
-              - option "minimal"
-              - option "low"
-              - option "medium" [selected]
-              - option "high"
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "— not applicable"
-          - cell "— not applicable"
-          - cell "Also set per message in the composer."
-        - 'row "Literature search Read-only search of the literature, the library and the ledger; returns pointers. Model for literature search Claude Haiku 5.5 Thinking for literature search low No — not applicable No thinking raise: it only points."':
-          - cell "Literature search Read-only search of the literature, the library and the ledger; returns pointers."
-          - cell "Model for literature search Claude Haiku 5.5":
-            - text: ""
-            - combobox "Model for literature search":
-              - option "Claude Opus 5.5"
-              - option "Claude Sonnet 5.5"
-              - option "Claude Haiku 5.5" [selected]
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-          - cell "Thinking for literature search low":
-            - text: ""
-            - combobox "Thinking for literature search":
-              - option "off"
-              - option "minimal"
-              - option "low" [selected]
-              - option "medium"
-              - option "high"
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "No"
-          - cell "— not applicable"
-          - 'cell "No thinking raise: it only points."'
-        - row "Extraction Bounded extraction or computation on declared files; no verdict. Model for extraction Claude Sonnet 5.5 Thinking for extraction low Yes — not applicable Runs shell commands in the sandbox.":
-          - cell "Extraction Bounded extraction or computation on declared files; no verdict."
-          - cell "Model for extraction Claude Sonnet 5.5":
-            - text: ""
-            - combobox "Model for extraction":
-              - option "Claude Opus 5.5"
-              - option "Claude Sonnet 5.5" [selected]
-              - option "Claude Haiku 5.5"
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-          - cell "Thinking for extraction low":
-            - text: ""
-            - combobox "Thinking for extraction":
-              - option "off"
-              - option "minimal"
-              - option "low" [selected]
-              - option "medium"
-              - option "high"
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "Yes"
-          - cell "— not applicable"
-          - cell "Runs shell commands in the sandbox."
-        - 'row "Writing overridden Drafts synthesis from the ledger without adding new claims. Model for writing Claude Opus 5.5 Thinking for writing high Yes — not applicable Default: Claude Sonnet 5.5, medium. Reset"':
-          - cell "Writing overridden Drafts synthesis from the ledger without adding new claims."
-          - cell "Model for writing Claude Opus 5.5":
-            - text: ""
-            - combobox "Model for writing":
-              - option "Claude Opus 5.5" [selected]
-              - option "Claude Sonnet 5.5"
-              - option "Claude Haiku 5.5"
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-          - cell "Thinking for writing high":
-            - text: ""
-            - combobox "Thinking for writing":
-              - option "off"
-              - option "minimal"
-              - option "low"
-              - option "medium"
-              - option "high" [selected]
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "Yes"
-          - cell "— not applicable"
-          - 'cell "Default: Claude Sonnet 5.5, medium. Reset"':
-            - text: ""
-            - button "Reset"
-        - row "Verification Adversarial check of claims against sources, per dimension and revision. Model for verification Claude Sonnet 5.5 Thinking for verification medium Yes Panel size for verification panel of 2 Blind panel; members on the panel line below.":
-          - cell "Verification Adversarial check of claims against sources, per dimension and revision."
-          - cell "Model for verification Claude Sonnet 5.5":
-            - text: ""
-            - combobox "Model for verification":
-              - option "Claude Opus 5.5"
-              - option "Claude Sonnet 5.5" [selected]
-              - option "Claude Haiku 5.5"
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-          - cell "Thinking for verification medium":
-            - text: ""
-            - combobox "Thinking for verification":
-              - option "off"
-              - option "minimal"
-              - option "low"
-              - option "medium" [selected]
-              - option "high"
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "Yes"
-          - cell "Panel size for verification panel of 2":
-            - text: ""
-            - combobox "Panel size for verification":
-              - option "1 (no panel)"
-              - option "panel of 2" [selected]
-              - option "panel of 3"
-          - cell "Blind panel; members on the panel line below."
-        - row "Method review Read-only methodological assessment under a declared domain profile. Model for method review Claude Opus 5.5 Thinking for method review medium Yes Panel size for method review panel of 2 Blind panel; members on the panel line below.":
-          - cell "Method review Read-only methodological assessment under a declared domain profile."
-          - cell "Model for method review Claude Opus 5.5":
-            - text: ""
-            - combobox "Model for method review":
-              - option "Claude Opus 5.5" [selected]
-              - option "Claude Sonnet 5.5"
-              - option "Claude Haiku 5.5"
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-          - cell "Thinking for method review medium":
-            - text: ""
-            - combobox "Thinking for method review":
-              - option "off"
-              - option "minimal"
-              - option "low"
-              - option "medium" [selected]
-              - option "high"
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "Yes"
-          - cell "Panel size for method review panel of 2":
-            - text: ""
-            - combobox "Panel size for method review":
-              - option "1 (no panel)"
-              - option "panel of 2" [selected]
-              - option "panel of 3"
-          - cell "Blind panel; members on the panel line below."
-        - row "Comparison of reviews Compares the independent reviews; maps agreements and disagreements, no verdict. Model for comparison of reviews Claude Sonnet 5.5 Thinking for comparison of reviews medium No — not applicable Reads only the panel files.":
-          - cell "Comparison of reviews Compares the independent reviews; maps agreements and disagreements, no verdict."
-          - cell "Model for comparison of reviews Claude Sonnet 5.5":
-            - text: ""
-            - combobox "Model for comparison of reviews":
-              - option "Claude Opus 5.5"
-              - option "Claude Sonnet 5.5" [selected]
-              - option "Claude Haiku 5.5"
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-          - cell "Thinking for comparison of reviews medium":
-            - text: ""
-            - combobox "Thinking for comparison of reviews":
-              - option "off"
-              - option "minimal"
-              - option "low"
-              - option "medium" [selected]
-              - option "high"
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "No"
-          - cell "— not applicable"
-          - cell "Reads only the panel files."
-        - row "Code 5 kinds of work, used by code sessions. Collapsed by default; open here.":
-          - cell "Code 5 kinds of work, used by code sessions. Collapsed by default; open here.":
-            - button "Code 5 kinds of work, used by code sessions. Collapsed by default; open here." [expanded]
-        - 'row "Code exploration Reads the code and the project to answer questions; changes nothing. Model for code exploration Claude Haiku 5.5 Thinking for code exploration low No — not applicable No thinking raise: it only reads."':
-          - cell "Code exploration Reads the code and the project to answer questions; changes nothing."
-          - cell "Model for code exploration Claude Haiku 5.5":
-            - text: ""
-            - combobox "Model for code exploration":
-              - option "Claude Opus 5.5"
-              - option "Claude Sonnet 5.5"
-              - option "Claude Haiku 5.5" [selected]
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-          - cell "Thinking for code exploration low":
-            - text: ""
-            - combobox "Thinking for code exploration":
-              - option "off"
-              - option "minimal"
-              - option "low" [selected]
-              - option "medium"
-              - option "high"
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "No"
-          - cell "— not applicable"
-          - 'cell "No thinking raise: it only reads."'
-        - row "Writing and testing code Edits files and runs the tests in the sandbox, then fixes what fails. Model for writing and testing code Claude Sonnet 5.5 Thinking for writing and testing code medium Yes — not applicable Runs commands in the sandbox.":
-          - cell "Writing and testing code Edits files and runs the tests in the sandbox, then fixes what fails."
-          - cell "Model for writing and testing code Claude Sonnet 5.5":
-            - text: ""
-            - combobox "Model for writing and testing code":
-              - option "Claude Opus 5.5"
-              - option "Claude Sonnet 5.5" [selected]
-              - option "Claude Haiku 5.5"
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-          - cell "Thinking for writing and testing code medium":
-            - text: ""
-            - combobox "Thinking for writing and testing code":
-              - option "off"
-              - option "minimal"
-              - option "low"
-              - option "medium" [selected]
-              - option "high"
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "Yes"
-          - cell "— not applicable"
-          - cell "Runs commands in the sandbox."
-        - 'row "Code verification Checks the change against its task and the test results. Model for code verification Claude Opus 5.5 overridden Thinking for code verification medium Yes — not applicable Default: Claude Sonnet 5.5. Reset"':
-          - cell "Code verification Checks the change against its task and the test results."
-          - cell "Model for code verification Claude Opus 5.5 overridden":
-            - text: ""
-            - combobox "Model for code verification":
-              - option "Claude Opus 5.5" [selected]
-              - option "Claude Sonnet 5.5"
-              - option "Claude Haiku 5.5"
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-            - text: ""
-          - cell "Thinking for code verification medium":
-            - text: ""
-            - combobox "Thinking for code verification":
-              - option "off"
-              - option "minimal"
-              - option "low"
-              - option "medium" [selected]
-              - option "high"
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "Yes"
-          - cell "— not applicable"
-          - 'cell "Default: Claude Sonnet 5.5. Reset"':
-            - text: ""
-            - button "Reset"
-        - row "Code review Reads the change from several angles; reports findings and edits nothing. Model for code review Claude Sonnet 5.5 Thinking for code review medium Yes — not applicable Findings only.":
-          - cell "Code review Reads the change from several angles; reports findings and edits nothing."
-          - cell "Model for code review Claude Sonnet 5.5":
-            - text: ""
-            - combobox "Model for code review":
-              - option "Claude Opus 5.5"
-              - option "Claude Sonnet 5.5" [selected]
-              - option "Claude Haiku 5.5"
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-          - cell "Thinking for code review medium":
-            - text: ""
-            - combobox "Thinking for code review":
-              - option "off"
-              - option "minimal"
-              - option "low"
-              - option "medium" [selected]
-              - option "high"
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "Yes"
-          - cell "— not applicable"
-          - cell "Findings only."
-        - row "Independent code judgment Two reviewers who do not see each other judge the change; their opinions are compared. Model for independent code judgment Claude Opus 5.5 Thinking for independent code judgment high Yes panel of 2 Second reviewer on the panel line below.":
-          - cell "Independent code judgment Two reviewers who do not see each other judge the change; their opinions are compared."
-          - cell "Model for independent code judgment Claude Opus 5.5":
-            - text: ""
-            - combobox "Model for independent code judgment":
-              - option "Claude Opus 5.5" [selected]
-              - option "Claude Sonnet 5.5"
-              - option "Claude Haiku 5.5"
-              - option "Claude Fable 5.1"
-              - option "Qwen 3.6 (OpenRouter)"
-              - 'option "Local: qwen3-coder (Ollama)"'
-          - cell "Thinking for independent code judgment high":
-            - text: ""
-            - combobox "Thinking for independent code judgment":
-              - option "off"
-              - option "minimal"
-              - option "low"
-              - option "medium"
-              - option "high" [selected]
-              - option "xhigh (above ceiling)" [disabled]
-              - option "max (above ceiling)" [disabled]
-          - cell "Yes"
-          - cell "panel of 2"
-          - cell "Second reviewer on the panel line below."
-  - region "Thinking ceiling":
-    - heading "Thinking ceiling" [level=2]
-    - group "Thinking ceiling":
-      - button "off"
-      - button "minimal"
-      - button "low"
-      - button "medium"
-      - button "high" [pressed]
-      - button "xhigh"
-      - button "max"
+  - group "Which projects these settings are for":
+    - button "This project" [pressed]
+    - button "All projects"
+  - status: What you change here is only for Blade fatigue study.
+  - heading "Agent and models" [level=1]
+  - paragraph: Which services the agent uses, and which model does what. Changes apply to new work.
+  - region "Model providers":
+    - heading "Model providers" [level=2]
+    - button "Connect a provider…"
+    - list "Model providers":
+      - listitem:
+        - paragraph: Anthropic
+        - paragraph: Signed in with your account · 4 models
+        - button "More for Anthropic"
+      - listitem:
+        - paragraph: OpenRouter
+        - paragraph: /Key saved · \d+ models/
+        - button "More for OpenRouter"
+      - listitem:
+        - paragraph: Ollama, on this computer
+        - paragraph: /It does not answer at \d+\.\d+\.0\.1:\d+\. Its 3 models cannot be used now\./
+        - button "Try again"
+        - button "More for Ollama, on this computer"
+      - listitem:
+        - paragraph: Claude Code Found on this computer
+        - paragraph: Uses the account you are signed in with there. Check that its terms allow your use.
+        - button "Connect Claude Code"
+  - region "The agent":
+    - heading "The agent" [level=2]
+    - paragraph: Model
     - paragraph:
-      - text: No task can think above this level, whatever its own setting says. A task may raise its thinking for one run, with a reason that is recorded, but never above the ceiling and never below where it started. Levels above the ceiling are disabled in the table.
-      - code: GS_MAX_THINKING
-  - region "Blind panels":
-    - heading "Blind panels" [level=2]
-    - paragraph: Verification, method review and independent code judgment can run as a panel whose members review without seeing each other. Members from different model families make different mistakes, so that is what we recommend.
-    - paragraph: Verification panel
-    - text: Claude Sonnet 5.5 Qwen 3.6
-    - paragraph: Claude Sonnet 5.5 + Qwen 3.6 — 2 model families
-    - button "Change members…"
-    - paragraph: Method review panel
-    - text: Claude Opus 5.5 Claude Sonnet 5.5
-    - paragraph: Claude Opus 5.5 + Claude Sonnet 5.5 — 1 model family
-    - button "Change members…"
-    - paragraph: Both members are Claude models, so they may share blind spots. The panel still runs, but it is less independent than one with two families.
-    - paragraph: Independent code judgment panel
-    - text: Claude Opus 5.5 Claude Sonnet 5.5
-    - paragraph: Claude Opus 5.5 + Claude Sonnet 5.5 — 1 model family
-    - button "Change members…"
-    - paragraph: Both reviewers are Claude models, so an independent code judgment may share their blind spots. It still runs, but it is less independent than one with two families.
+      - text: For the conversation. Each kind of delegated work has its own, in
+      - emphasis: Advanced
+      - text: .
+    - combobox "Model":
+      - option "Claude Opus 5.5"
+      - option "Claude Sonnet 5.5" [selected]
+      - option "Claude Haiku 5.5"
+      - option "Claude Fable 5.1"
+      - option "Qwen 3.6 (OpenRouter)"
+      - option "qwen3-coder (Ollama)"
+    - paragraph: Thinking
+    - paragraph: More thinking is slower and costs more. You can change it for one message where you write it.
+    - combobox "Thinking":
+      - option "Off"
+      - option "Minimal"
+      - option "Low"
+      - option "Medium" [selected]
+      - option "High"
   - region "Usage this month":
     - heading "Usage this month" [level=2]
-    - paragraph: /Oct 1–\d+, all projects\. Cost is an estimate from list prices\./
-    - table "Tokens and cost per task":
-      - row "Task Share of tokens Tokens Cost":
-        - columnheader "Task"
-        - columnheader "Share of tokens"
-        - columnheader "Tokens"
-        - columnheader "Cost"
-      - row /Conversation \d+\.\d+ M \$\d+\.\d+/:
-        - cell "Conversation"
-        - cell /\d+\.\d+ M/
-        - cell /\$\d+\.\d+/
-      - row /Literature search \d+\.\d+ M \$\d+\.\d+/:
-        - cell "Literature search"
-        - cell /\d+\.\d+ M/
-        - cell /\$\d+\.\d+/
-      - row /Extraction \d+\.\d+ M \$\d+\.\d+/:
-        - cell "Extraction"
-        - cell /\d+\.\d+ M/
-        - cell /\$\d+\.\d+/
-      - row /Writing \d+\.\d+ M \$\d+\.\d+/:
-        - cell "Writing"
-        - cell /\d+\.\d+ M/
-        - cell /\$\d+\.\d+/
-      - row /Verification \(panel\) \d+\.\d+ M \$\d+\.\d+/:
-        - cell "Verification (panel)"
-        - cell /\d+\.\d+ M/
-        - cell /\$\d+\.\d+/
-      - row /Method review \(panel\) \d+\.\d+ M \$\d+\.\d+/:
-        - cell "Method review (panel)"
-        - cell /\d+\.\d+ M/
-        - cell /\$\d+\.\d+/
-      - row /Comparison of reviews \d+\.\d+ M \$\d+\.\d+/:
-        - cell "Comparison of reviews"
-        - cell /\d+\.\d+ M/
-        - cell /\$\d+\.\d+/
-      - row /Code \(all kinds\) \d+\.\d+ M \$\d+\.\d+/:
-        - cell "Code (all kinds)"
-        - cell /\d+\.\d+ M/
-        - cell /\$\d+\.\d+/
-      - row /Total \d+\.\d+ M \$\d+\.\d+/:
-        - cell "Total"
-        - cell
-        - cell /\d+\.\d+ M/
-        - cell /\$\d+\.\d+/
+    - group: /\d+\.\d+ M tokens · about \$\d+\.\d+ by kind of work/
+  - group: Advanced Models for each kind of work, plugins, other agents, memory
 - contentinfo "Status bar":
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
-  - button "no kernel running"
   - button "2 running"
-  - button "Sandboxed"

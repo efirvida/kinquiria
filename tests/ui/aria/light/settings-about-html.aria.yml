@@ -1,0 +1,90 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Settings sections":
+  - heading "Settings" [level=2]
+  - text: Search settings
+  - searchbox "Search settings"
+  - navigation "Settings sections":
+    - link "Agent and models":
+      - /url: settings-models.html?theme=light
+    - link "Library and sources":
+      - /url: settings-sources.html?theme=light
+    - link "Notebooks and environments":
+      - /url: settings-notebooks.html?theme=light
+    - link "Writing":
+      - /url: settings-latex.html?theme=light
+    - link "Appearance":
+      - /url: settings-appearance.html?theme=light
+    - link "Notifications":
+      - /url: settings-notifications.html?theme=light
+    - link "Permissions":
+      - /url: settings.html?theme=light
+    - link "About":
+      - /url: settings-about.html?theme=light
+  - paragraph: Only you change these. The agent cannot.
+- main "Settings":
+  - group "Which projects these settings are for":
+    - button "This project" [disabled]
+    - button "All projects" [pressed]
+  - status: These settings are the same in all your projects.
+  - heading "About" [level=1]
+  - paragraph: "Kinquiria: from first question to scientific work. Human-led. AI-assisted."
+  - region "Version":
+    - heading "Version" [level=2]
+    - list "Version":
+      - listitem:
+        - paragraph: Kinquiria 0.4.0
+        - paragraph: /Up to date\. Checked today at \d+:\d+\./
+        - button "Check for updates"
+  - region "Installed tools":
+    - heading "Installed tools" [level=2]
+    - paragraph:
+      - text: The application keeps its own copies. Packages of a notebook are in its
+      - link "environment":
+        - /url: settings-notebooks.html
+      - text: .
+    - list "Installed tools":
+      - listitem:
+        - paragraph: /LTeX\+ \d+\.\d+\.0/
+        - paragraph: /Grammar and spelling · \d+ MB/
+        - button "More for LTeX+"
+      - listitem:
+        - paragraph: /texlab \d+\.\d+\.0/
+        - paragraph: /Completion in LaTeX files · \d+ MB/
+        - button /Update to \d+\.\d+/
+        - button "More for texlab"
+      - listitem:
+        - paragraph: Pandoc 3.5
+        - paragraph: /Exports a manuscript to Word · \d+ MB/
+        - button "More for Pandoc"
+  - region "Disk":
+    - heading "Disk" [level=2]
+    - paragraph: 9.2 GB used by the application
+    - button "Clean up 2.3 GB…"
+    - img "Environments 6.4 GB, tools 0.5 GB, downloads kept 2.3 GB"
+    - text: Environments 6.4 GB Tools 0.5 GB Downloads kept 2.3 GB
+  - group: Advanced More tools, file viewers, licences
+- contentinfo "Status bar":
+  - button "2 running"

@@ -4,104 +4,81 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
-- complementary "Notebooks side panel":
-  - heading "Notebooks" [level=2]
-  - button "New notebook"
-  - text: In this project 4
-  - tree "Notebooks":
-    - treeitem "fatigue-sn-fit fatigue-fe" [level=1] [selected]
-    - treeitem "coupon-cleaning" [level=1]
-    - treeitem "fractography base" [level=1]
-    - treeitem "mesh-convergence fatigue-fe" [level=1]
-  - region "Kernel":
-    - heading "Kernel" [level=3]
-    - text: Idle
-    - term: Environment
-    - definition: fatigue-fe
-    - term: Lockfile
-    - definition: e7f3a91c
-    - term: Python
-    - definition: /\d+\.\d+\.4/
-    - term: Sandbox
-    - definition: Sandboxed
-    - term: Started
-    - definition: /\d+:\d+ · 3 runs/
-    - button "Interrupt" [disabled]
-    - button "Restart"
-  - region "Jobs":
-    - heading "Jobs" [level=3]
-    - text: /Bootstrap \d+ % interval running/
-    - term: Deadline
-    - definition: /\d+:\d+ · \d+ min left/
-    - term: Grace
-    - definition: /\d+ s/
-    - term: Provider
-    - definition: local sandbox
-    - term: Logs
-    - definition: /runs\/\d+\/job\.log/
-    - text: Fatigue sweep, B1–B3 succeeded
-    - term: Harvest
-    - definition: 3 files · 2.4 MiB
-    - term: Archive
-    - definition: sweep-b1-b3.tar.zst
-    - button "Open outputs" [disabled]
+- complementary "Analysis side panel":
+  - heading "Analysis" [level=2]
+  - button "New"
+  - text: Scripts
+  - list "Scripts":
+    - listitem:
+      - link "fit_sn.py":
+        - /url: analysis.html
+    - listitem:
+      - link "clean_coupons.py":
+        - /url: "#"
+    - listitem:
+      - link "bootstrap.py":
+        - /url: "#"
+  - text: Notebooks
+  - list "Notebooks":
+    - listitem:
+      - link "fatigue-sn-fit":
+        - /url: notebook.html
+    - listitem:
+      - link "coupon-cleaning":
+        - /url: "#"
+    - listitem:
+      - link "fractography":
+        - /url: "#"
+    - listitem:
+      - link "mesh-convergence":
+        - /url: "#"
 - main "Notebook fatigue-sn-fit":
-  - tablist "Open notebooks":
-    - tab "fatigue-sn-fit.ipynb Close fatigue-sn-fit.ipynb" [selected]:
-      - text: ""
-      - img "Close fatigue-sn-fit.ipynb"
+  - heading "fatigue-sn-fit" [level=1]
+  - tablist "Open files":
+    - tab "fit_sn.py"
+    - tab "fatigue-sn-fit.ipynb Unsaved changes. Ctrl+S saves; every run saves first" [selected]
   - toolbar "Notebook actions":
     - button "Run all"
+    - button "Ways to run"
     - button "Interrupt kernel" [disabled]
     - button "Restart kernel"
-    - button "Code"
-    - button "Markdown"
-    - button "Clear outputs"
-    - text: /3 of 4 code cells run fatigue-fe · Python \d+\.\d+ · idle/
-  - region "Markdown cell":
-    - text: ""
-    - heading "S–N fit, bonded single-lap coupons" [level=1]
+    - button "Cell"
+    - button "fatigue-fe · idle"
+    - button "More"
+  - region "Text cell":
+    - heading "S–N fit, bonded single-lap coupons" [level=2]
     - paragraph:
       - text: Batches B1–B3, load ratio R = 0.1, room temperature. Tests that were aborted before any damage was recorded (
       - code: cycles = 0
       - text: ) are left out of the fit and kept in the file.
-  - region "Code cell, run 1":
+  - region "Code cell 1, run 1":
     - button "Run cell"
-    - text: "[1] 0.3 s"
+    - text: "[1]"
+    - button "Finished in 0.3 s. Run details"
     - code: import pandas as pd import numpy as np coupons = pd.read_csv("data/coupons.csv") print(coupons.shape) coupons.head()
-    - text: /Run \d+ succeeded fatigue-fe ·/
-    - code: e7f3a91c
-    - text: /0\.3 s · 0\.2 s CPU · \d+ MiB peak/
-    - group "Files this run touched":
-      - code: data/coupons.csv
-      - text: read
     - text: /\(\d+, 7\)/
     - table "First five rows of coupons":
       - rowgroup:
-        - row "coupon_id batch stress_max_mpa r_ratio cycles failure_mode temp_c":
-          - columnheader
+        - row "Row coupon_id batch stress_max_mpa r_ratio cycles failure_mode temp_c":
+          - columnheader "Row"
           - columnheader "coupon_id"
           - columnheader "batch"
           - columnheader "stress_max_mpa"
@@ -155,82 +132,91 @@
           - cell /\d+/
           - cell "cohesive"
           - cell /\d+\.\d+/
-    - group "Actions for this table output":
-      - button "Make a note from this table" [disabled]
-      - button "Make a reference from this table" [disabled]
-  - region "Code cell, run 2, selected":
+  - region "Code cell 2, run 2, selected":
     - button "Run cell"
-    - text: "[2] 1.2 s"
-    - toolbar "Cell actions":
-      - button "Run cell"
-      - button "Move cell up"
-      - button "Move cell down"
-      - button "Duplicate cell"
-      - button "Make a note from this cell" [disabled]
-      - button "Delete cell"
-    - code: "/valid = coupons\\[coupons\\[\"cycles\"\\] > 0\\] # drops the 2 aborted tests logN, logS = np\\.log10\\(valid\\[\"cycles\"\\]\\), np\\.log10\\(valid\\[\"stress_max_mpa\"\\]\\) b, logA = np\\.polyfit\\(logN, logS, 1\\) # Basquin: S = A \\* N\\*\\*b r2 = np\\.corrcoef\\(logN, logS\\)\\[0, 1\\] \\*\\* 2 print\\(f\"b = \\{b:\\.3f\\} A = \\{\\d+\\*\\*logA:\\.1f\\} MPa R² = \\{r2:\\.3f\\} n = \\{len\\(valid\\)\\}\"\\) n = np\\.logspace\\(3\\.2, 6\\.4\\) ax = valid\\.plot\\.scatter\\(\"cycles\", \"stress_max_mpa\", loglog=True\\) ax\\.plot\\(n, \\d+\\*\\*logA \\* n\\*\\*b, color=\"k\"\\)/"
-    - text: /Run \d+ succeeded fatigue-fe ·/
-    - code: e7f3a91c
-    - text: /1\.2 s · 1\.1 s CPU · \d+ MiB peak/
-    - group "Files this run touched":
-      - code: fit-params.json
-      - text: written
-      - code: residuals.csv
-      - text: written
-      - code: sn-curve.svg
-      - text: written
-    - text: /b = -\d+\.\d+ A = \d+\.\d+ MPa R² = \d+\.\d+ n = \d+/
+    - text: "[2]"
+    - button "Finished in 1.2 s. Run details"
+    - button "Cell actions"
+    - code: "/valid = coupons\\[coupons\\[\"cycles\"\\] > 0\\] # drops the 2 aborted tests logN = np\\.log10\\(valid\\[\"cycles\"\\]\\) logS = np\\.log10\\(valid\\[\"stress_max_mpa\"\\]\\) b, logA = np\\.polyfit\\(logN, logS, 1\\) # Basquin: S = A \\* N\\*\\*b r2 = np\\.corrcoef\\(logN, logS\\)\\[0, 1\\] \\*\\* 2 print\\(f\"b = \\{b:\\.3f\\} A = \\{\\d+\\*\\*logA:\\.1f\\} MPa R² = \\{r2:\\.3f\\}\"\\) n = np\\.logspace\\(3\\.2, 6\\.4\\) ax = valid\\.plot\\.scatter\\(\"cycles\", \"stress_max_mpa\", loglog=True\\) ax\\.plot\\(n, \\d+\\*\\*logA \\* n\\*\\*b, color=\"k\"\\)/"
+    - text: /b = -\d+\.\d+ A = \d+\.\d+ MPa R² = \d+\.\d+/
     - figure "Legend":
       - img /S–N curve of \d+ coupons, log–log Maximum stress against cycles to failure, both on logarithmic axes\. Points fall along a straight line that slopes down from about \d+ MPa at 5 \d+ cycles to about \d+ MPa at 1\.2 million cycles\. Batch B1 is drawn as circles, B2 as squares and B3 as triangles\. A shaded band marks the \d+ % interval of the fit\./: /\d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ Cycles to failure N Max\. stress \(MPa\)/
       - text: /Batch B1 Batch B2 Batch B3 Basquin fit \d+ % interval/
-    - group "Actions for this figure output":
-      - button "Make a note from this figure" [disabled]
-      - button "Make a reference from this figure" [disabled]
-    - group "Kept as artifact":
-      - text: ""
-      - code: sn-curve.svg
-      - text: fatigue-fe e7f3a91c succeeded Used by claim
-      - 'button /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: inconclusive\. Method: not run\./'
-    - group "Outputs captured with this run":
-      - paragraph: Outputs are captured with the run. Nothing is in the ledger until you keep it.
-      - code: fit-params.json
-      - text: /JSON \d+ B/
-      - code: 9c1e4a07
-      - 'button "Keep as artifact: fit-params.json" [disabled]'
-      - code: residuals.csv
-      - text: CSV 3.1 KiB
-      - code: 5b0d3f72
-      - 'button "Keep as artifact: residuals.csv" [disabled]'
-  - region "Code cell, run 3, failed":
+    - group "Actions for this figure":
+      - status:
+        - text: Kept used in
+        - link /claim C-\d+/:
+          - /url: ledger.html
+        - text: ", 3 of 4 checks done"
+      - button "Make a note"
+  - region "Code cell 3, run 3, failed":
     - button "Run cell"
-    - text: "[3] 0.4 s"
-    - code: "import pandas as pd # Batch B4 was tested after the fit was frozen. It joins the fit once its file exists. BATCHES = [\"B1\", \"B2\", \"B3\", \"B4\"] frames = [] for batch in BATCHES: path = f\"data/coupons_{batch.lower()}.csv\" if batch == \"B4\": print(\"B4 requested:\", path) # the lab export that writes this file has not run yet frames.append(pd.read_csv(path))"
-    - text: /Run \d+ failed host toolchain only 0\.4 s · 0\.2 s CPU · \d+ MiB peak/
-    - group "Files this run touched":
-      - code: data/coupons_b4.csv
-      - text: read
-    - text: "/FileNotFoundError: \\[Errno 2\\] No such file or directory: 'data\\/coupons_b4\\.csv' at cell line \\d+/"
-    - button /Go to line \d+/ [disabled]
-  - region "Code cell written by the agent, not run":
+    - text: "[3]"
+    - button "Failed after 0.4 s. Run details"
+    - code: "# Batch B4 was tested later. It joins once its file exists. BATCHES = [\"B1\", \"B2\", \"B3\", \"B4\"] frames = [] for batch in BATCHES: path = f\"data/coupons_{batch.lower()}.csv\" if batch == \"B4\": print(\"B4 requested:\", path) # the lab export that writes this file has not run yet frames.append(pd.read_csv(path))"
+    - text: "/B4 requested: data\\/coupons_b4\\.csv FileNotFoundError: no such file: 'data\\/coupons_b4\\.csv' at line \\d+ of this cell/"
+    - button /Go to line \d+/
+    - button "Ask the agent to fix it"
+  - region "Code cell 4, written by the agent, not run":
     - button "Run cell"
-    - text: "[ ] not run Written by the agent Runs in fatigue-fe, sandboxed. Nothing is kept until you keep it."
+    - text: "[ ] not run Written by the agent in"
+    - link "Fatigue limit, GFRP laminate":
+      - /url: agent.html
+    - text: /, \d+:\d+/
     - button "Run"
     - button "Edit"
     - button "Discard"
-    - code: "/# Bootstrap the \\d+ % interval of b: \\d+ resamples of the \\d+ valid coupons x, y = logN\\.to_numpy\\(\\), logS\\.to_numpy\\(\\) idx = np\\.random\\.default_rng\\(7\\)\\.integers\\(0, len\\(x\\), \\(\\d+, len\\(x\\)\\)\\) slopes = \\[np\\.polyfit\\(x\\[i\\], y\\[i\\], 1\\)\\[0\\] for i in idx\\] np\\.percentile\\(slopes, \\[2\\.5, \\d+\\.\\d+\\]\\)\\.round\\(3\\)/"
+    - code: "/# \\d+ % interval of b: \\d+ resamples of the \\d+ valid coupons x, y = logN\\.to_numpy\\(\\), logS\\.to_numpy\\(\\) idx = np\\.random\\.default_rng\\(7\\)\\.integers\\(0, len\\(x\\), \\(\\d+, len\\(x\\)\\)\\) slopes = \\[np\\.polyfit\\(x\\[i\\], y\\[i\\], 1\\)\\[0\\] for i in idx\\] np\\.percentile\\(slopes, \\[2\\.5, \\d+\\.\\d+\\]\\)\\.round\\(3\\)/"
   - button "Code"
-  - button "Markdown"
-- complementary "Dock, collapsed":
-  - button "Open the Agent panel, 1 cell waiting"
-  - button "Open the Review panel"
-  - button "Open the Claim panel"
+  - button "Text"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent 1"
+    - tab "Results" [selected]
+  - tabpanel "Results":
+    - region "Results of the kernel":
+      - heading "Variables" [level=2]
+      - button "Search variables"
+      - table "Variables":
+        - rowgroup:
+          - row "Name Type Value":
+            - columnheader "Name"
+            - columnheader "Type"
+            - columnheader "Value"
+        - rowgroup:
+          - row "ax Axes 1 plot":
+            - cell "ax"
+            - cell "Axes"
+            - cell "1 plot"
+          - row /b float64 -\d+\.\d+/:
+            - cell "b"
+            - cell "float64"
+            - cell /-\d+\.\d+/
+          - row /coupons DataFrame \d+ × 7/:
+            - cell "coupons"
+            - cell "DataFrame"
+            - cell /\d+ × 7/
+          - row /logA float64 \d+\.\d+/:
+            - cell "logA"
+            - cell "float64"
+            - cell /\d+\.\d+/
+          - row /logN Series \d+/:
+            - cell "logN"
+            - cell "Series"
+            - cell /\d+/
+          - row /n ndarray \(\d+,\)/:
+            - cell "n"
+            - cell "ndarray"
+            - cell /\(\d+,\)/
+          - row /r2 float64 \d+\.\d+/:
+            - cell "r2"
+            - cell "float64"
+            - cell /\d+\.\d+/
+          - row /valid DataFrame \d+ × 7/:
+            - cell "valid"
+            - cell "DataFrame"
+            - cell /\d+ × 7/
+      - region "The selected variable"
+      - group: Plots 1
 - contentinfo "Status bar":
-  - button "kernel idle"
-  - button "env fatigue-fe e7f3a91c":
-    - text: ""
-    - code: e7f3a91c
-  - button "1 agent cell not run"
   - button "2 running"
-  - button "Cell 3 of 5"
-  - button /Python \d+\.\d+\.4/
-  - button "Sandboxed"

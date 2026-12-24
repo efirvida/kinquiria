@@ -13,7 +13,7 @@
   - link "Library":
     - /url: "#/library"
   - link "Notes":
-    - /url: "#/map"
+    - /url: "#/notes"
   - link "Analysis":
     - /url: "#/notebook"
   - link "Claims":

@@ -324,7 +324,7 @@
     + '<h2 class="cov-h">What is missing</h2><ul class="cov-list" id="cov-list">' + [
       ['calendar', 'No reference from 2025', 'The newest one is from 2024.', '<a class="btn btn-sm" href="discover-search.html#start">Search literature…</a>'],
       ['file', '7 of 19 have no full text', 'The agent reads only their abstract.', '<button class="btn btn-sm" type="button" id="cov-text">Get full texts</button>'],
-      ['link', '11 works are cited here but are not in the library', 'Each one is cited by three or more of these references.', '<a class="btn btn-sm" href="discover-citations.html">See them</a>'],
+      ['link', '11 works are cited here but are not in the library', 'Each one is cited by three or more of these references.', '<a class="btn btn-sm" href="discover-search.html">See them</a>'],
       ['tag', 'Only 3 references about load sequence effects', 'Two of the open problems are about it.', '<a class="btn btn-sm" href="discover-search.html#start">Search literature…</a>'],
     ].map(([ic, a, b, act]) => '<li>' + icon(ic) + '<div class="txt"><b>' + a + '</b><span class="meta">' + b + '</span></div>' + act + '</li>').join('') + '</ul>';
   $('#cov-text').onclick = () => say('Looking for 7 full texts in open access. The ones it finds are added to the references.');

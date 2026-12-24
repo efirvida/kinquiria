@@ -4,26 +4,22 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Library side panel":
@@ -31,141 +27,96 @@
   - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
-    - treeitem /All libraries in the path \d+,\d+/ [level=1]
+    - treeitem /All libraries \d+,\d+/ [level=1]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
-  - text: Vocabulary
-  - navigation "Vocabulary":
-    - link /Keywords \d+/:
-      - /url: keywords.html
-    - link /Review queue \d+/:
-      - /url: keyword-review.html
-    - link "Taxonomy 9":
-      - /url: taxonomy.html
-    - link "Vocabulary map":
-      - /url: vocabulary-map.html
-  - text: Imports
-  - navigation "Imports":
-    - link /Documents to review \d+/:
-      - /url: imports-inbox.html
+  - group:
+    - text: /Vocabulary \d+/
+    - navigation "Vocabulary":
+      - link /Keywords \d+/:
+        - /url: keywords.html
+      - link /Review queue \d+/:
+        - /url: keyword-review.html
+      - link "Taxonomy 9":
+        - /url: taxonomy.html
+      - link "Vocabulary map":
+        - /url: vocabulary-map.html
+  - group: /Imports \d+/
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
-      - /url: discover.html
-  - text: Saved searches
-  - list "Saved searches":
-    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
-    - listitem: /scarf repair, review articles \d+/
-    - listitem: rainflow counting joints 9
-    - listitem: /adhesive ageing standards \d+/
+      - /url: discover-search.html#start
+  - group: Saved searches 3 new
 - main "Keywords":
+  - heading "Keywords" [level=1]
   - toolbar "Keyword filters":
-    - group "Show keywords from":
-      - button /All in thesis \d+/
-      - button "In project 5" [pressed]
+    - button "This project"
     - searchbox "Filter keywords"
-    - button "Filter"
-    - switch "Show variants"
-    - text: /Show variants 5 of \d+/
-    - 'button "Sort: documents"'
+    - button "Filters"
     - button "New"
-  - table "Keywords in thesis":
+    - button "More"
+  - table "Keywords":
     - rowgroup:
-      - row "Keyword Documents Provenance Project":
+      - row "Keyword References Given by Project":
         - columnheader "Keyword"
-        - columnheader "Documents"
-        - columnheader "Provenance"
+        - columnheader "References"
+        - columnheader "Given by"
         - columnheader "Project"
     - rowgroup:
-      - row /FEM 3 variants \d+ \d+ extracted 3 inferred FEM is in the project\. Remove it/ [selected]:
+      - row /FEM 3 variants \d+ \d+ by authors 3 by the agent In project Remove FEM from the project/ [selected]:
         - cell "FEM 3 variants"
         - cell /\d+/
-        - cell /\d+ extracted 3 inferred/
-        - cell "FEM is in the project. Remove it":
-          - button "FEM is in the project. Remove it" [pressed]: In project
-      - row /cohesive zone model 3 variants \d+ \d+ extracted 3 inferred cohesive zone model is in the project\. Remove it/:
+        - cell /\d+ by authors 3 by the agent/
+        - cell "In project Remove FEM from the project":
+          - text: ""
+          - button "Remove FEM from the project"
+      - row /cohesive zone model 3 variants \d+ \d+ by authors 3 by the agent In project Remove cohesive zone model from the project/:
         - cell "cohesive zone model 3 variants"
         - cell /\d+/
-        - cell /\d+ extracted 3 inferred/
-        - cell "cohesive zone model is in the project. Remove it":
-          - button "cohesive zone model is in the project. Remove it" [pressed]: In project
-      - row /s-n curve \d+ \d+ extracted s-n curve is in the project\. Remove it/:
+        - cell /\d+ by authors 3 by the agent/
+        - cell "In project Remove cohesive zone model from the project":
+          - text: ""
+          - button "Remove cohesive zone model from the project"
+      - row /s-n curve \d+ \d+ by authors In project Remove s-n curve from the project/:
         - cell "s-n curve"
         - cell /\d+/
-        - cell /\d+ extracted/
-        - cell "s-n curve is in the project. Remove it":
-          - button "s-n curve is in the project. Remove it" [pressed]: In project
-      - row /variable amplitude loading \d+ \d+ extracted 2 inferred variable amplitude loading is in the project because it is cited in note spectrum-loading-hypotheses, theme Variable-amplitude loading/:
+        - cell /\d+ by authors/
+        - cell "In project Remove s-n curve from the project":
+          - text: ""
+          - button "Remove s-n curve from the project"
+      - row /variable amplitude loading \d+ \d+ by authors 2 by the agent Cited/:
         - cell "variable amplitude loading"
         - cell /\d+/
-        - cell /\d+ extracted 2 inferred/
-        - cell "variable amplitude loading is in the project because it is cited in note spectrum-loading-hypotheses, theme Variable-amplitude loading":
-          - img "variable amplitude loading is in the project because it is cited in note spectrum-loading-hypotheses, theme Variable-amplitude loading": Cited
-      - row /spectrum loading \d+ 9 extracted 2 inferred spectrum loading is in the project because it is cited in theme Variable-amplitude loading/:
+        - cell /\d+ by authors 2 by the agent/
+        - cell "Cited"
+      - row /spectrum loading \d+ 9 by authors 2 by the agent Cited/:
         - cell "spectrum loading"
         - cell /\d+/
-        - cell "9 extracted 2 inferred"
-        - cell "spectrum loading is in the project because it is cited in theme Variable-amplitude loading":
-          - img "spectrum loading is in the project because it is cited in theme Variable-amplitude loading": Cited
-  - text: /\d+ keywords, 3 of them preferred terms · 5 in this project · \d+ labels as printed · \d+ sources, \d+ without keywords/
+        - cell "9 by authors 2 by the agent"
+        - cell "Cited"
+  - status: /5 of 5 keywords · \d+ references, \d+ without keywords/
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
-    - tab "Keyword" [selected]
-    - tab "Review"
-    - tab "Claim"
-  - tabpanel "Keyword":
-    - heading "FEM" [level=2]
-    - button "More actions" [disabled]
-    - region "Summary":
-      - paragraph: Preferred term · 3 variants
-      - term: Documents
-      - definition: /\d+/
-      - term: Provenance
-      - definition: /\d+ extracted 3 inferred/
-      - term: Project
-      - definition:
-        - text: Selected by you
-        - button "Remove FEM from this project"
-    - region "Variants 3 Edit…":
-      - heading "Variants 3 Edit…" [level=3]:
-        - text: ""
-        - button "Edit…"
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - region "FEM":
+      - text: Preferred term
+      - button "More about this keyword"
+      - heading "FEM" [level=2]
+      - text: /\d+ references \d+ by authors 3 by the agent/
+      - paragraph: In this project, chosen by you
+      - button "Remove from project"
+      - button "Edit…"
+    - group:
+      - text: Variants 3
       - list:
         - listitem: /finite element method Printed as finite element method, Finite Element Method, finite-element method \d+/
         - listitem: /fem Printed as FEM, fem \d+/
         - listitem: metodo de elementos finitos Printed as método de elementos finitos 4
-    - region /Documents \d+/:
-      - heading /Documents \d+/ [level=3]
-      - list:
-        - listitem:
-          - button "Mixed-mode fatigue of bonded composite joints"
-        - listitem:
-          - button "Cohesive laws for adhesive layers under spectrum loading"
-        - listitem:
-          - button "A finite element study of scarf repairs in wind blades"
-        - listitem:
-          - button "Variable amplitude fatigue of thick adhesive bond lines"
-        - listitem:
-          - 'button "Stiffness degradation in bonded joints: a review"'
-      - button /Show all \d+/
-    - region "History 1":
-      - heading "History 1" [level=3]
-      - list:
-        - listitem:
-          - time: /\d+-\d+-\d+/
-          - text: Preferred term created from 3 keywords · E. Firvida
-    - button "Ask the agent for variants"
-    - text: Answers arrive as
-    - link "proposals in the queue":
-      - /url: keyword-review.html
-    - text: .
+    - group: /References \d+/
+    - group: Notes 2
+    - group: Used in 0
+    - group: History 1
 - contentinfo "Status bar":
-  - button /\d+ keywords/
-  - button /\d+ pending/
-  - button "kernel idle"
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
   - button "2 running"
-  - button "Sandboxed"

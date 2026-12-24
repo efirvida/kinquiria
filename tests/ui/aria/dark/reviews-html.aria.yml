@@ -1,0 +1,117 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - button "Add to the library"
+  - text: Libraries
+  - tree "Libraries and collections":
+    - treeitem /All libraries \d+,\d+/ [level=1]
+    - treeitem /thesis \d+/ [level=1]
+    - treeitem /Lab shared \d+,\d+/ [level=1]
+  - group: /Vocabulary \d+/
+  - group: /Imports \d+/
+  - group:
+    - text: Reviews
+    - navigation "Reviews":
+      - link /Cohesive zones in fatigue of bonded joints \d+/:
+        - /url: reviews.html
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: discover-search.html#start
+  - group: Saved searches 3 new
+- main "Systematic review":
+  - heading "Cohesive zones in fatigue of bonded joints" [level=1]
+  - text: Protocol version 2
+  - button "More for this review"
+  - toolbar "Parts of the review":
+    - group "Part":
+      - button "Protocol"
+      - button "Screening" [pressed]
+      - button "Extraction"
+      - button "Flow"
+    - text: /\d+ of \d+ decided/
+  - region "Screening":
+    - toolbar "Works to screen":
+      - text: Stage
+      - combobox "Stage":
+        - option "Title and abstract" [selected]
+        - option "Full text"
+      - text: Show
+      - combobox "Show":
+        - option /To decide · \d+/ [selected]
+        - option "Disagreements · 2"
+        - option "Unclear · 6"
+        - option /Included · \d+/
+        - option /Excluded · \d+/
+      - text: I include E exclude U unclear
+    - region "Works":
+      - grid "Works to screen":
+        - rowgroup:
+          - row "Work Decision":
+            - columnheader "Work"
+            - columnheader "Decision"
+        - rowgroup:
+          - row /A cohesive zone model for fatigue crack growth in adhesive joints under spectrum loading Adler et al\. · \d+ · Int\. J\. Fatigue Suggests include/ [selected]:
+            - gridcell /A cohesive zone model for fatigue crack growth in adhesive joints under spectrum loading Adler et al\. · \d+ · Int\. J\. Fatigue/
+            - gridcell "Suggests include"
+          - row /Static strength of thick adhesive bond lines in blade shells Moreau and Sato · \d+ · Compos\. Struct\. Suggests exclude, E2/:
+            - gridcell /Static strength of thick adhesive bond lines in blade shells Moreau and Sato · \d+ · Compos\. Struct\./
+            - gridcell "Suggests exclude, E2"
+          - row /Fatigue delamination of bonded laminates with a rate-dependent interface Lindqvist et al\. · \d+ · Eng\. Fract\. Mech\. Suggests include/:
+            - gridcell /Fatigue delamination of bonded laminates with a rate-dependent interface Lindqvist et al\. · \d+ · Eng\. Fract\. Mech\./
+            - gridcell "Suggests include"
+          - row /Life prediction of scarf repairs from S–N curves Duarte · \d+ · J\. Adhes\. Sci\. Technol\. Suggests exclude, E3/:
+            - gridcell /Life prediction of scarf repairs from S–N curves Duarte · \d+ · J\. Adhes\. Sci\. Technol\./
+            - gridcell "Suggests exclude, E3"
+          - 'row /Interface damage in composite joints: progress report Brandt · \d+ · Conference paper Cannot tell/':
+            - 'gridcell /Interface damage in composite joints: progress report Brandt · \d+ · Conference paper/'
+            - gridcell "Cannot tell"
+      - paragraph: /5 of \d+ works\./
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - region "Selection":
+      - heading "A cohesive zone model for fatigue crack growth in adhesive joints under spectrum loading" [level=2]
+      - paragraph: /Adler et al\. · \d+ · Int\. J\. Fatigue/
+      - article "Agent suggestion":
+        - text: Include
+        - blockquote: /A cohesive zone model with a damage law per cycle block predicts the crack length within \d+ % of the tests\./
+        - paragraph: Abstract
+        - button "Accept"
+        - button "Reject"
+      - group "Your decision":
+        - button "Include"
+        - button "Exclude"
+        - button "Unclear"
+      - heading "Abstract" [level=3]
+      - paragraph:
+        - text: Bonded double-lap joints were loaded with a wind-turbine spectrum.
+        - mark: /A cohesive zone model with a damage law per cycle block predicts the crack length within \d+ % of the tests\./
+        - text: Load sequence matters more than the mean stress.
+- contentinfo "Status bar":
+  - button "2 running"

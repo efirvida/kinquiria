@@ -51,7 +51,7 @@ async function audit(
     const CONTROLS =
       "button, [role=button], [role=tab], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=treeitem], [role=option], [role=switch], [role=checkbox], [role=radio], select, summary, .btn, .tab, .titlebar, .statusbar, .activitybar, .tabbar, nav, .sidepanel > h2, .toolbar";
     const READING =
-      "input[type=text], input[type=search], input:not([type]), textarea, [contenteditable]:not([contenteditable=false]), .cm-content, .pdf-page, .msg-body, .md, .abstract, .quote, .out-text, .codeblock, pre, .map-notes";
+      "input[type=text], input[type=search], input:not([type]), textarea, [contenteditable]:not([contenteditable=false]), .cm-content, .pdf-page:not(.is-hand), .msg-body, .md, .abstract, .quote, .out-text, .codeblock, pre, .map-notes";
     const name = (el: Element) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === "string" ? `.${el.className.split(" ").join(".")}` : ""}`;
     const visible = (el: Element) => {
       const r = (el as HTMLElement).getBoundingClientRect();

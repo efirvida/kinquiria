@@ -310,7 +310,7 @@ a.tree-row[aria-current="page"] .badge-count { color: var(--primary); }
 .th-form { display: flex; flex-direction: column; gap: var(--s-2); }
 .th-form .field-label { margin-top: var(--s-2); }
 
-/* Shared keyword group editor: canonical in keyword-group.html. */
+/* Shared keyword group editor: keywords.html#edit-term. */
 .keyword-group-editor { width: min(480px, calc(100vw - 32px)); }
 .keyword-group-editor .dialog-field + .dialog-field { margin-top: var(--s-3); }
 .keyword-group-editor .input, .keyword-group-editor .textarea { width: 100%; }

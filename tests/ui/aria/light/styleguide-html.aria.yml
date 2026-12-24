@@ -155,7 +155,7 @@
     - text: Invalid
     - textbox "Invalid" [invalid]: /C-\d+/
     - text: Disabled
-    - textbox "Disabled" [disabled]: gs-values.tex
+    - textbox "Disabled" [disabled]: kq-generated/
     - text: Search
     - searchbox "Search"
     - text: Select

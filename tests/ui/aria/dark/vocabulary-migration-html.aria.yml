@@ -4,26 +4,22 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Library side panel":
@@ -31,60 +27,38 @@
   - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
-    - treeitem /All libraries in the path \d+,\d+/ [level=1]
+    - treeitem /All libraries \d+,\d+/ [level=1]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
-  - text: Vocabulary
-  - navigation "Vocabulary":
-    - link /Keywords \d+/:
-      - /url: keywords.html
-    - link /Review queue \d+/:
-      - /url: keyword-review.html
-    - link "Taxonomy 9":
-      - /url: taxonomy.html
-    - link "Vocabulary map":
-      - /url: vocabulary-map.html
-  - text: Imports
-  - navigation "Imports":
-    - link /Documents to review \d+/:
-      - /url: imports-inbox.html
+  - group:
+    - text: /Vocabulary \d+/
+    - navigation "Vocabulary":
+      - link /Keywords \d+/:
+        - /url: keywords.html
+      - link /Review queue \d+/:
+        - /url: keyword-review.html
+      - link "Taxonomy 9":
+        - /url: taxonomy.html
+      - link "Vocabulary map":
+        - /url: vocabulary-map.html
+  - group: /Imports \d+/
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
-      - /url: discover.html
-  - text: Saved searches
-  - list "Saved searches":
-    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
-    - listitem: /scarf repair, review articles \d+/
-    - listitem: rainflow counting joints 9
-    - listitem: /adhesive ageing standards \d+/
+      - /url: discover-search.html#start
+  - group: Saved searches 3 new
 - main "Keywords":
-  - tablist "Keyword views":
-    - tab "Keywords" [selected]
-    - tab "Map"
-  - region "This project has its own vocabulary from before":
-    - heading "This project has its own vocabulary from before" [level=2]
-    - paragraph: Preferred terms, themes and review proposals now belong to the library they describe. The ones saved in this project do not show until you move them. Moving changes nothing until you confirm, and no file is deleted.
+  - heading "Keywords" [level=1]
+  - region "This project has a vocabulary of its own from an earlier version":
+    - heading "This project has a vocabulary of its own from an earlier version" [level=2]
+    - paragraph: Terms and themes now live in the library they describe. The old ones do not show until you move them. No file is deleted.
     - button "Review the move…"
-  - paragraph: Preferred terms, themes and proposals saved in this project are not shown until they have moved into their libraries.
+  - paragraph: The old keywords and terms show here after you move them.
 - complementary "Dock":
   - tablist "Dock panels":
-    - tab "Move" [selected]
-  - tabpanel "Move":
-    - heading "What moving does" [level=2]
-    - region "Where each record goes":
-      - heading "Where each record goes" [level=3]
-      - paragraph: A record goes to the library whose sources it describes. A preferred term that joins labels of two libraries is divided, one preferred term in each. Libraries are never merged.
-    - region "What stays in the project":
-      - heading "What stays in the project" [level=3]
-      - paragraph: Labels that belong to no library, records that need a read-only library, and records a library already holds differently. The plan lists each with its reason.
-    - region "Safe to repeat":
-      - heading "Safe to repeat" [level=3]
-      - paragraph: The plan changes nothing. Running the move twice changes nothing the second time. The old files are only archived when you ask, into a folder you can restore from.
+    - tab "Agent"
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - paragraph: Select a keyword to see its variants, its references and where it is used.
 - contentinfo "Status bar":
-  - button /\d+ keywords/
-  - button /\d+ pending/
-  - button "kernel idle"
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
+  - button "2 running"

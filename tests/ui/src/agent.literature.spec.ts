@@ -28,6 +28,8 @@ test.describe("literature searches in the Agent view", () => {
     await openApp(page, app, "#/discover");
     await page.getByRole("textbox", { name: "Your question", exact: true }).fill("Which fatigue models are validated?");
     await page.locator("#go").click();
+    // The page is loaded again below: the search has begun by then.
+    await expect.poll(async () => ((await app.call("agent.sessions", {})) as { sessions: unknown[] }).sessions.length).toBe(2);
 
     await openApp(page, app, "#/agent");
     const literature = page.getByRole("listbox", { name: "Literature searches", exact: true });

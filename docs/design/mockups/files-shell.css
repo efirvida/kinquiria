@@ -20,7 +20,7 @@
 
 /* ---------- Side panel ---------- */
 .sidepanel > .panel-body { flex: 1 1 auto; }
-.sidepanel [role="treeitem"] { cursor: pointer; }
+.sidepanel [role="treeitem"]:not([aria-disabled="true"]) { cursor: pointer; }
 .sidepanel [role="treeitem"]:focus-visible, .fx-outline .tree-row:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
 .fx-name { padding: var(--s-2); }
 .fx-name .input { width: 100%; }

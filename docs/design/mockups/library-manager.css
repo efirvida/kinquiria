@@ -73,7 +73,7 @@
 .af-chosen .st { align-self: flex-start; white-space: normal; }
 
 /* The list of 2026-12-23: one list, its settings in the dock. */
-#lib-path .path-row { grid-template-columns: 16px 16px minmax(0, 1fr) auto 88px; cursor: default; }
+#lib-path .path-row { grid-template-columns: 16px 16px minmax(0, 1fr) auto 88px; }
 #lib-path .path-row[aria-selected="true"] { background: var(--primary-soft); }
 #lib-path .path-row:hover:not([aria-selected="true"]) { background: var(--sunken); }
 .path-row.lb-out { grid-template-columns: minmax(0, 1fr) auto auto; }

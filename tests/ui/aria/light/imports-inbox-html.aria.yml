@@ -4,26 +4,22 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Library side panel":
@@ -31,235 +27,132 @@
   - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
-    - treeitem /All libraries in the path \d+,\d+/ [level=1]
+    - treeitem /All libraries \d+,\d+/ [level=1]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
-  - text: Vocabulary
-  - navigation "Vocabulary":
-    - link /Keywords \d+/:
-      - /url: keywords.html
-    - link /Review queue \d+/:
-      - /url: keyword-review.html
-    - link "Taxonomy 9":
-      - /url: taxonomy.html
-    - link "Vocabulary map":
-      - /url: vocabulary-map.html
-  - text: Imports
-  - navigation "Imports":
-    - link /Documents to review \d+/:
-      - /url: imports-inbox.html
+  - group: /Vocabulary \d+/
+  - group:
+    - text: /Imports \d+/
+    - navigation "Imports":
+      - link /Documents to review \d+/:
+        - /url: imports-inbox.html
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
-      - /url: discover.html
-  - text: Saved searches
-  - list "Saved searches":
-    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
-    - listitem: /scarf repair, review articles \d+/
-    - listitem: rainflow counting joints 9
-    - listitem: /adhesive ageing standards \d+/
+      - /url: discover-search.html#start
+  - group: Saved searches 3 new
 - main "Documents to review":
   - heading "Documents to review" [level=1]
-  - paragraph: "Every document imported from a folder of PDFs or from a .bib file lands here, with the metadata that could be read. Nothing enters a library by itself: you add each document to a library yourself, one at a time."
-  - term: Waiting for a library
-  - definition: /\d+/
-  - term: Identified
-  - definition: "9"
-  - term: Not identified
-  - definition: "5"
+  - paragraph: What you import waits here until you choose its library.
+  - toolbar "Documents to review":
+    - group "Show":
+      - button /All \d+/ [pressed]
+      - button "Ready 8"
+      - button "To confirm 3"
+      - button "Incomplete 3"
+    - searchbox "Search these documents"
+    - button "More"
   - region "Documents to review":
-    - table "Documents waiting for a library":
+    - grid "Documents waiting for a library":
       - rowgroup:
-        - row "Document Where it came from Outcome Actions":
+        - row "Document State From Actions":
           - columnheader "Document"
-          - columnheader "Where it came from"
-          - columnheader "Outcome"
+          - columnheader "State"
+          - columnheader "From"
           - columnheader "Actions"
       - rowgroup:
-        - row /Cohesive-zone calibration under spectrum loading in joints Ruiz, J\. et al\. · \d+ · Int\. J\. Fatigue papers\/fatigue\/ruiz2020-cohesive\.pdf Imported \d+-\d+-\d+ \d+:\d+ Identified Found by DOI \d+\.\d+\/ijf\.\d+\.\d+ Edit Open PDF Add to library… Discard/ [selected]:
-          - cell /Cohesive-zone calibration under spectrum loading in joints Ruiz, J\. et al\. · \d+ · Int\. J\. Fatigue/
-          - cell /papers\/fatigue\/ruiz2020-cohesive\.pdf Imported \d+-\d+-\d+ \d+:\d+/
-          - cell /Identified Found by DOI \d+\.\d+\/ijf\.\d+\.\d+/:
-            - text: ""
-            - code: /\d+\.\d+\/ijf\.\d+\.\d+/
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - link "Open PDF":
-              - /url: reader.html
-            - button "Add to library…"
-            - button "Discard"
-        - row /Mode-mixity effects on fatigue delamination in bonded laminates Lindqvist, A\. · \d+ · Eng\. Fract\. Mech\. papers\/fatigue\/lindqvist2021-mixed\.pdf Imported \d+-\d+-\d+ \d+:\d+ Identified Found by DOI \d+\.\d+\/efm\.\d+\.\d+ Edit Open PDF Add to library… Discard/:
-          - cell /Mode-mixity effects on fatigue delamination in bonded laminates Lindqvist, A\. · \d+ · Eng\. Fract\. Mech\./
-          - cell /papers\/fatigue\/lindqvist2021-mixed\.pdf Imported \d+-\d+-\d+ \d+:\d+/
-          - cell /Identified Found by DOI \d+\.\d+\/efm\.\d+\.\d+/:
-            - text: ""
-            - code: /\d+\.\d+\/efm\.\d+\.\d+/
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - link "Open PDF":
-              - /url: reader.html
-            - button "Add to library…"
-            - button "Discard"
-        - row /Scarf repair under constant and variable amplitude fatigue Adler, K\. and Brandt, M\. · \d+ · Compos\. Part B papers\/fatigue\/adler2017-scarf\.pdf Imported \d+-\d+-\d+ \d+:\d+ Identified Found by DOI \d+\.\d+\/cpb\.\d+\.\d+ Edit Open PDF Add to library… Discard/:
-          - cell /Scarf repair under constant and variable amplitude fatigue Adler, K\. and Brandt, M\. · \d+ · Compos\. Part B/
-          - cell /papers\/fatigue\/adler2017-scarf\.pdf Imported \d+-\d+-\d+ \d+:\d+/
-          - cell /Identified Found by DOI \d+\.\d+\/cpb\.\d+\.\d+/:
-            - text: ""
-            - code: /\d+\.\d+\/cpb\.\d+\.\d+/
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - link "Open PDF":
-              - /url: reader.html
-            - button "Add to library…"
-            - button "Discard"
-        - row /Bond-line thickness and static strength of scarf joints Brandt, M\. et al\. · \d+ · J\. Adhes\. referencias\.bib Entry brandt2016bond · imported \d+-\d+-\d+ \d+:\d+ Identified Found by DOI \d+\.\d+\/jad\.\d+\.\d+ Edit Open PDF Add to library… Discard/:
-          - cell /Bond-line thickness and static strength of scarf joints Brandt, M\. et al\. · \d+ · J\. Adhes\./
-          - cell /referencias\.bib Entry brandt2016bond · imported \d+-\d+-\d+ \d+:\d+/
-          - cell /Identified Found by DOI \d+\.\d+\/jad\.\d+\.\d+/:
-            - text: ""
-            - code: /\d+\.\d+\/jad\.\d+\.\d+/
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - button "Open PDF" [disabled]
-            - button "Add to library…"
-            - button "Discard"
-        - row /Fatigue life prediction of bonded joints from coupon data Sato, T\. · \d+ · Fatigue of adhesive joints referencias\.bib Entry sato2015chapter · imported \d+-\d+-\d+ \d+:\d+ Identified Found by ISBN \d+-0-\d+-\d+-7 Edit Open PDF Add to library… Discard/:
-          - cell /Fatigue life prediction of bonded joints from coupon data Sato, T\. · \d+ · Fatigue of adhesive joints/
-          - cell /referencias\.bib Entry sato2015chapter · imported \d+-\d+-\d+ \d+:\d+/
-          - cell /Identified Found by ISBN \d+-0-\d+-\d+-7/:
-            - text: ""
-            - code: /\d+-0-\d+-\d+-7/
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - button "Open PDF" [disabled]
-            - button "Add to library…"
-            - button "Discard"
-        - row /Environmental ageing of structural adhesives Nkeng, E\. · \d+ · Adhesion series referencias\.bib Entry nkeng2019book · imported \d+-\d+-\d+ \d+:\d+ Identified Found by ISBN \d+-1-\d+-\d+-0 Edit Open PDF Add to library… Discard/:
-          - cell /Environmental ageing of structural adhesives Nkeng, E\. · \d+ · Adhesion series/
-          - cell /referencias\.bib Entry nkeng2019book · imported \d+-\d+-\d+ \d+:\d+/
-          - cell /Identified Found by ISBN \d+-1-\d+-\d+-0/:
-            - text: ""
-            - code: /\d+-1-\d+-\d+-0/
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - button "Open PDF" [disabled]
-            - button "Add to library…"
-            - button "Discard"
-        - row /Learned cohesive laws from digital image correlation Wu, L\. et al\. · \d+ · Preprint referencias\.bib Entry wu2022preprint · imported \d+-\d+-\d+ \d+:\d+ Identified Found by URL repository\.example\.org\/preprints\/wu-\d+ Edit Open PDF Add to library… Discard/:
-          - cell /Learned cohesive laws from digital image correlation Wu, L\. et al\. · \d+ · Preprint/
-          - cell /referencias\.bib Entry wu2022preprint · imported \d+-\d+-\d+ \d+:\d+/
-          - cell /Identified Found by URL repository\.example\.org\/preprints\/wu-\d+/:
-            - text: ""
-            - code: /repository\.example\.org\/preprints\/wu-\d+/
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - button "Open PDF" [disabled]
-            - button "Add to library…"
-            - button "Discard"
-        - row /A review of cohesive-zone models for fatigue of bonded joints Hassan, R\. · \d+ · Int\. J\. Adhes\. Adhes\. papers\/review\/hassan2023-review\.pdf Imported \d+-\d+-\d+ \d+:\d+ Identified Found by DOI \d+\.\d+\/ijaa\.\d+\.\d+ Edit Open PDF Add to library… Discard/:
-          - cell /A review of cohesive-zone models for fatigue of bonded joints Hassan, R\. · \d+ · Int\. J\. Adhes\. Adhes\./
-          - cell /papers\/review\/hassan2023-review\.pdf Imported \d+-\d+-\d+ \d+:\d+/
-          - cell /Identified Found by DOI \d+\.\d+\/ijaa\.\d+\.\d+/:
-            - text: ""
-            - code: /\d+\.\d+\/ijaa\.\d+\.\d+/
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - link "Open PDF":
-              - /url: reader.html
-            - button "Add to library…"
-            - button "Discard"
-        - row /Fatigue crack growth rates in epoxy adhesives at low temperature Tanaka, H\. · \d+ · Polym\. Test\. Excluded from Thesis Was thesis:S-\d+ · excluded \d+-\d+-\d+ \d+:\d+ Identified Found by DOI \d+\.\d+\/pt\.\d+\.\d+ Edit Open PDF Add to library… Discard/:
-          - cell /Fatigue crack growth rates in epoxy adhesives at low temperature Tanaka, H\. · \d+ · Polym\. Test\./
-          - cell /Excluded from Thesis Was thesis:S-\d+ · excluded \d+-\d+-\d+ \d+:\d+/:
-            - text: ""
-            - code: /thesis:S-\d+/
-            - text: ""
-          - cell /Identified Found by DOI \d+\.\d+\/pt\.\d+\.\d+/:
-            - text: ""
-            - code: /\d+\.\d+\/pt\.\d+\.\d+/
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - link "Open PDF":
-              - /url: reader.html
-            - button "Add to library…"
-            - button "Discard"
-        - row /Fatigue behaviour of adhesively bonded scarf repairs Smith, J\. · \d+ · venue not read papers\/misc\/smith2019\.pdf Imported \d+-\d+-\d+ \d+:\d+ From PDF header DOI \d+\.\d+\/misc\.\d+\.\d+ in the text, not resolved Edit Open PDF Add to library… Discard/:
-          - cell /Fatigue behaviour of adhesively bonded scarf repairs Smith, J\. · \d+ · venue not read/
-          - cell /papers\/misc\/smith2019\.pdf Imported \d+-\d+-\d+ \d+:\d+/
-          - cell /From PDF header DOI \d+\.\d+\/misc\.\d+\.\d+ in the text, not resolved/:
-            - text: ""
-            - code: /\d+\.\d+\/misc\.\d+\.\d+/
-            - text: ""
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - link "Open PDF":
-              - /url: reader.html
-            - button "Add to library…"
-            - button "Discard"
-        - 'row /Fatigue model draft, version 3 Title only: no author, year or venue read papers\/misc\/draft-\d+\.pdf Imported \d+-\d+-\d+ \d+:\d+ From PDF header No DOI in the text Edit Open PDF Add to library… Discard/':
-          - 'cell "Fatigue model draft, version 3 Title only: no author, year or venue read"'
-          - cell /papers\/misc\/draft-\d+\.pdf Imported \d+-\d+-\d+ \d+:\d+/
-          - cell "From PDF header No DOI in the text"
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - link "Open PDF":
-              - /url: reader.html
-            - button "Add to library…"
-            - button "Discard"
-        - row /scan-\d+\.pdf No title or DOI could be read from the file\. scans\/scan-\d+\.pdf Imported \d+-\d+-\d+ \d+:\d+ Nothing could be read The source keeps the file and its name\. Edit Open PDF Add to library… Discard/:
-          - cell /scan-\d+\.pdf No title or DOI could be read from the file\./
-          - cell /scans\/scan-\d+\.pdf Imported \d+-\d+-\d+ \d+:\d+/
-          - cell "Nothing could be read The source keeps the file and its name."
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - link "Open PDF":
-              - /url: reader.html
-            - button "Add to library…"
-            - button "Discard"
-        - row /scan-\d+\.pdf No title or DOI could be read from the file\. scans\/scan-\d+\.pdf Imported \d+-\d+-\d+ \d+:\d+ Nothing could be read The source keeps the file and its name\. Edit Open PDF Add to library… Discard/:
-          - cell /scan-\d+\.pdf No title or DOI could be read from the file\./
-          - cell /scans\/scan-\d+\.pdf Imported \d+-\d+-\d+ \d+:\d+/
-          - cell "Nothing could be read The source keeps the file and its name."
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - link "Open PDF":
-              - /url: reader.html
-            - button "Add to library…"
-            - button "Discard"
-        - row /Report on bonded joint testing Ferreira, L\. · \d+ · Technical report referencias\.bib Entry rep2009 · imported \d+-\d+-\d+ \d+:\d+ From the \.bib entry Nothing matched by DOI, ISSN, ISBN, URL or title Edit Open PDF Add to library… Discard/:
-          - cell /Report on bonded joint testing Ferreira, L\. · \d+ · Technical report/
-          - cell /referencias\.bib Entry rep2009 · imported \d+-\d+-\d+ \d+:\d+/
-          - cell "From the .bib entry Nothing matched by DOI, ISSN, ISBN, URL or title"
-          - cell "Edit Open PDF Add to library… Discard":
-            - button "Edit"
-            - button "Open PDF" [disabled]
-            - button "Add to library…"
-            - button "Discard"
+        - row /Cohesive-zone calibration under spectrum loading in joints Ruiz, J\. et al\. · \d+ · Int\. J\. Fatigue Ready Found by DOI ruiz2020-cohesive\.pdf \d+-\d+-\d+ More for this document/ [selected]:
+          - gridcell /Cohesive-zone calibration under spectrum loading in joints Ruiz, J\. et al\. · \d+ · Int\. J\. Fatigue/
+          - gridcell "Ready Found by DOI"
+          - gridcell /ruiz2020-cohesive\.pdf \d+-\d+-\d+/
+          - gridcell "More for this document":
+            - button "More for this document"
+        - row /Mode-mixity effects on fatigue delamination in bonded laminates Lindqvist, A\. · \d+ · Eng\. Fract\. Mech\. Ready Found by DOI lindqvist2021-mixed\.pdf \d+-\d+-\d+/:
+          - gridcell /Mode-mixity effects on fatigue delamination in bonded laminates Lindqvist, A\. · \d+ · Eng\. Fract\. Mech\./
+          - gridcell "Ready Found by DOI"
+          - gridcell /lindqvist2021-mixed\.pdf \d+-\d+-\d+/
+          - gridcell
+        - row /Scarf repair under constant and variable amplitude fatigue Adler, K\. and Brandt, M\. · \d+ · Compos\. Part B Ready Found by DOI adler2017-scarf\.pdf \d+-\d+-\d+/:
+          - gridcell /Scarf repair under constant and variable amplitude fatigue Adler, K\. and Brandt, M\. · \d+ · Compos\. Part B/
+          - gridcell "Ready Found by DOI"
+          - gridcell /adler2017-scarf\.pdf \d+-\d+-\d+/
+          - gridcell
+        - row /Bond-line thickness and static strength of scarf joints Brandt, M\. et al\. · \d+ · J\. Adhes\. Ready Found by DOI referencias\.bib \d+-\d+-\d+/:
+          - gridcell /Bond-line thickness and static strength of scarf joints Brandt, M\. et al\. · \d+ · J\. Adhes\./
+          - gridcell "Ready Found by DOI"
+          - gridcell /referencias\.bib \d+-\d+-\d+/
+          - gridcell
+        - row /Fatigue life prediction of bonded joints from coupon data Sato, T\. · \d+ · Fatigue of adhesive joints Ready Found by ISBN referencias\.bib \d+-\d+-\d+/:
+          - gridcell /Fatigue life prediction of bonded joints from coupon data Sato, T\. · \d+ · Fatigue of adhesive joints/
+          - gridcell "Ready Found by ISBN"
+          - gridcell /referencias\.bib \d+-\d+-\d+/
+          - gridcell
+        - row /Environmental ageing of structural adhesives Nkeng, E\. · \d+ · Adhesion series Ready Found by ISBN referencias\.bib \d+-\d+-\d+/:
+          - gridcell /Environmental ageing of structural adhesives Nkeng, E\. · \d+ · Adhesion series/
+          - gridcell "Ready Found by ISBN"
+          - gridcell /referencias\.bib \d+-\d+-\d+/
+          - gridcell
+        - row /Learned cohesive laws from digital image correlation Wu, L\. et al\. · \d+ · Preprint Ready Found by its page referencias\.bib \d+-\d+-\d+/:
+          - gridcell /Learned cohesive laws from digital image correlation Wu, L\. et al\. · \d+ · Preprint/
+          - gridcell "Ready Found by its page"
+          - gridcell /referencias\.bib \d+-\d+-\d+/
+          - gridcell
+        - row /A review of cohesive-zone models for fatigue of bonded joints Hassan, R\. · \d+ · Int\. J\. Adhes\. Adhes\. Already in a library\? Same DOI in Lab shared hassan2023-review\.pdf \d+-\d+-\d+/:
+          - gridcell /A review of cohesive-zone models for fatigue of bonded joints Hassan, R\. · \d+ · Int\. J\. Adhes\. Adhes\./
+          - gridcell "Already in a library? Same DOI in Lab shared"
+          - gridcell /hassan2023-review\.pdf \d+-\d+-\d+/
+          - gridcell
+        - row /Fatigue crack growth rates in epoxy adhesives at low temperature Tanaka, H\. · \d+ · Polym\. Test\. Ready Excluded from thesis before thesis \d+-\d+-\d+/:
+          - gridcell /Fatigue crack growth rates in epoxy adhesives at low temperature Tanaka, H\. · \d+ · Polym\. Test\./
+          - gridcell "Ready Excluded from thesis before"
+          - gridcell /thesis \d+-\d+-\d+/
+          - gridcell
+        - row /Fatigue behaviour of adhesively bonded scarf repairs Smith, J\. · \d+ · venue not read Incomplete DOI not found in the sources smith2019\.pdf \d+-\d+-\d+/:
+          - gridcell /Fatigue behaviour of adhesively bonded scarf repairs Smith, J\. · \d+ · venue not read/
+          - gridcell "Incomplete DOI not found in the sources"
+          - gridcell /smith2019\.pdf \d+-\d+-\d+/
+          - gridcell
+        - 'row /Fatigue model draft, version 3 Title only: no author, year or venue read Is it this work\? Found by title only draft-\d+\.pdf \d+-\d+-\d+/':
+          - 'gridcell "Fatigue model draft, version 3 Title only: no author, year or venue read"'
+          - gridcell "Is it this work? Found by title only"
+          - gridcell /draft-\d+\.pdf \d+-\d+-\d+/
+          - gridcell
+        - row /scan-\d+\.pdf No title or DOI could be read from the file\. Incomplete Nothing could be read scan-\d+\.pdf \d+-\d+-\d+/:
+          - gridcell /scan-\d+\.pdf No title or DOI could be read from the file\./
+          - gridcell "Incomplete Nothing could be read"
+          - gridcell /scan-\d+\.pdf \d+-\d+-\d+/
+          - gridcell
+        - row /scan-\d+\.pdf No title or DOI could be read from the file\. Incomplete Nothing could be read scan-\d+\.pdf \d+-\d+-\d+/:
+          - gridcell /scan-\d+\.pdf No title or DOI could be read from the file\./
+          - gridcell "Incomplete Nothing could be read"
+          - gridcell /scan-\d+\.pdf \d+-\d+-\d+/
+          - gridcell
+        - row /Report on bonded joint testing Ferreira, L\. · \d+ · Technical report Is it this work\? Found by title only referencias\.bib \d+-\d+-\d+/:
+          - gridcell /Report on bonded joint testing Ferreira, L\. · \d+ · Technical report/
+          - gridcell "Is it this work? Found by title only"
+          - gridcell /referencias\.bib \d+-\d+-\d+/
+          - gridcell
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
-    - tab "Document" [selected]
-  - tabpanel "Document":
+    - tab "Details" [selected]
+  - tabpanel "Details":
     - region "Selected document":
       - region "Cohesive-zone calibration under spectrum loading in joints":
         - text: Journal article Not in a library yet
+        - button "More for this document"
         - heading "Cohesive-zone calibration under spectrum loading in joints" [level=2]
+        - paragraph: /Ruiz, J\. et al\. · \d+ · Int\. J\. Fatigue/
+        - button "Add to library…"
+        - link "Open PDF":
+          - /url: reader.html
+      - region "What is known":
         - term: DOI
         - definition: /\d+\.\d+\/ijf\.\d+\.\d+/
         - term: From
         - definition: papers/fatigue/ruiz2020-cohesive.pdf
         - term: Imported
         - definition: /\d+-\d+-\d+ \d+:\d+/
-        - paragraph: "Not in a library yet. Nothing adds it for you: choose a library, and it becomes one reference there."
-      - region "This document":
-        - heading "This document" [level=3]
-        - button "Edit metadata"
-        - link "Open PDF":
-          - /url: reader.html
-        - button "Add to library…"
-        - button "Discard"
+        - button "Edit metadata…"
 - contentinfo "Status bar":
-  - button /\d+ documents to review/
-  - button /thesis · \d+ records/
   - button "2 running"
-  - button "Sandboxed"

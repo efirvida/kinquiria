@@ -4,86 +4,75 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Files side panel":
   - heading "Files" [level=2]
-  - button "New file"
-  - button "New folder"
-  - button "Refresh"
-  - text: Blade fatigue study
+  - button "New"
+  - button "More for files"
   - tree "Project files":
-    - treeitem "data/" [expanded] [level=1]
-    - treeitem "coupons.csv modified" [level=2]:
+    - treeitem "data" [expanded] [level=1]
+    - treeitem "coupons.csv changed" [level=2]:
       - text: ""
-      - img "modified"
-    - treeitem /bench-run-\d+\.mp4/ [level=2] [selected]
+      - img "changed"
     - treeitem "spectrum-blocks.csv new" [level=2]:
       - text: ""
       - img "new"
     - treeitem "batch-notes.txt" [level=2]
-    - treeitem "figures/" [expanded] [level=1]
-    - treeitem "setup.png" [level=2]
-    - treeitem "sn-curve.svg new" [level=2]:
+    - treeitem "raw-log.txt" [level=2]
+    - treeitem /bench-run-\d+\.mp4/ [level=2] [selected]
+    - treeitem "specimen.vtu" [level=2]
+    - treeitem "docs" [level=1]
+    - treeitem "figures has changed files" [level=1]:
       - text: ""
-      - img "new"
-    - treeitem /fractograph-b2-\d+\.png/ [level=2]
-    - treeitem "sections/" [expanded] [level=1]
-    - treeitem "abstract.tex" [level=2]
-    - treeitem "methods.tex" [level=2]
-    - treeitem "results.tex modified" [level=2]:
+      - img "has changed files"
+    - treeitem "notebooks has changed files" [level=1]:
       - text: ""
-      - img "modified"
-    - treeitem "notebooks/" [expanded] [level=1]
-    - treeitem "fatigue-sn-fit.ipynb modified" [level=2]:
+      - img "has changed files"
+    - treeitem "sections has changed files" [level=1]:
       - text: ""
-      - img "modified"
-    - treeitem "coupon-cleaning.ipynb" [level=2]
+      - img "has changed files"
     - treeitem "main.tex" [level=1]
-    - treeitem "refs.bib generated" [level=1]
-  - text: Modified 3 New 2
 - main "File viewer":
+  - heading /data\/bench-run-\d+\.mp4/ [level=1]
   - tablist "Open files":
-    - tab "coupons.csv Close coupons.csv":
-      - text: ""
-      - img "Close coupons.csv"
     - tab /bench-run-\d+\.mp4 Close bench-run-\d+\.mp4/ [selected]:
       - text: ""
       - img /Close bench-run-\d+\.mp4/
-  - heading /data\/bench-run-\d+\.mp4/ [level=1]
-  - paragraph: /video\/mp4 ·\d+\.\d+ MB ·\d+ × \d+ ·2:\d+/
-  - button "Copy path"
-  - button "Open in system application"
-- complementary "Dock, collapsed":
-  - button "Open the Agent panel"
-  - button "Open the Review panel"
-  - button "Open the Claim panel"
+    - tab "coupons.csv"
+  - button "More for this file"
+  - img /First image of bench-run-\d+\.mp4/
+  - button /Play bench-run-\d+\.mp4/
+  - slider /Place in bench-run-\d+\.mp4/: /\d+/
+  - text: /0:\d+ of 2:\d+/
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - paragraph: /bench-run-\d+\.mp4/
+    - term: Place
+    - definition: /data\/bench-run-\d+\.mp4/
+    - term: Size
+    - definition: /2 min \d+ s, \d+ × \d+, \d+\.\d+ MB/
+    - term: Changed
+    - definition: /today, \d+:\d+/
 - contentinfo "Status bar":
-  - button "5 changed"
-  - button "kernel idle"
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
   - button "2 running"
-  - button "MP4"
-  - button "Sandboxed"
+  - text: MP4

@@ -4,26 +4,22 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Library side panel":
@@ -31,171 +27,50 @@
   - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
-    - treeitem /All libraries in the path \d+,\d+/ [level=1] [selected]
+    - treeitem /All libraries \d+,\d+/ [level=1] [selected]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
-  - text: Vocabulary
-  - navigation "Vocabulary":
-    - link /Keywords \d+/:
-      - /url: keywords.html
-    - link /Review queue \d+/:
-      - /url: keyword-review.html
-    - link "Taxonomy 9":
-      - /url: taxonomy.html
-    - link "Vocabulary map":
-      - /url: vocabulary-map.html
-  - text: Imports
-  - navigation "Imports":
-    - link /Documents to review \d+/:
-      - /url: imports-inbox.html
+  - group: /Vocabulary \d+/
+  - group: /Imports \d+/
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
-      - /url: discover.html
-  - text: Saved searches
-  - list "Saved searches":
-    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
-    - listitem: /scarf repair, review articles \d+/
-    - listitem: rainflow counting joints 9
-    - listitem: /adhesive ageing standards \d+/
+      - /url: discover-search.html#start
+  - group: Saved searches 3 new
 - main "Libraries":
   - tablist "Library views":
     - tab "References"
     - tab "Bibliometrics"
     - tab "Libraries" [selected]
-    - tab "Import"
   - tabpanel "Libraries":
-    - region "Registered libraries":
-      - heading "Registered libraries" [level=1]
-      - button "New library…"
-      - button "Add an existing folder…"
-      - table "Registered libraries":
-        - rowgroup:
-          - row "Name Id Location on disk Sources State In this path Actions":
-            - columnheader "Name"
-            - columnheader "Id"
-            - columnheader "Location on disk"
-            - columnheader "Sources"
-            - columnheader "State"
-            - columnheader "In this path"
-            - columnheader "Actions"
-        - rowgroup:
-          - row /thesis thesis ~\/research\/thesis-library \d+ Ready 1 · first Rename thesis… Show thesis in the file manager Remove thesis from the list/:
-            - cell "thesis"
-            - cell "thesis"
-            - cell "~/research/thesis-library"
-            - cell /\d+/
-            - cell "Ready"
-            - cell "1 · first"
-            - cell "Rename thesis… Show thesis in the file manager Remove thesis from the list":
-              - button "Rename thesis…"
-              - button "Show thesis in the file manager"
-              - button "Remove thesis from the list"
-          - row /lab-shared lab-shared \/mnt\/lab\/shared-library \d+,\d+ Ready 2 · read-only Rename lab-shared… Show lab-shared in the file manager Remove lab-shared from the list/:
-            - cell "lab-shared"
-            - cell "lab-shared"
-            - cell "/mnt/lab/shared-library"
-            - cell /\d+,\d+/
-            - cell "Ready"
-            - cell "2 · read-only"
-            - cell "Rename lab-shared… Show lab-shared in the file manager Remove lab-shared from the list":
-              - button "Rename lab-shared…"
-              - button "Show lab-shared in the file manager"
-              - button "Remove lab-shared from the list"
-          - row "personal personal-notes ~/notes/personal-library — Missing 3 Rename personal… Show personal in the file manager Remove personal from the list":
-            - cell "personal"
-            - cell "personal-notes"
-            - cell "~/notes/personal-library"
-            - cell "—"
-            - cell "Missing"
-            - cell "3"
-            - cell "Rename personal… Show personal in the file manager Remove personal from the list":
-              - button "Rename personal…"
-              - button "Show personal in the file manager"
-              - button "Remove personal from the list"
-          - row /archive-\d+ archive-\d+ ~\/archive\/\d+-library \d+ Ready not in this path Rename archive-\d+… Show archive-\d+ in the file manager Remove archive-\d+ from the list/:
-            - cell /archive-\d+/
-            - cell /archive-\d+/
-            - cell /~\/archive\/\d+-library/
-            - cell /\d+/
-            - cell "Ready"
-            - cell "not in this path"
-            - cell /Rename archive-\d+… Show archive-\d+ in the file manager Remove archive-\d+ from the list/:
-              - button /Rename archive-\d+…/
-              - button /Show archive-\d+ in the file manager/
-              - button /Remove archive-\d+ from the list/
-      - paragraph: "Rename… asks you to confirm, because it changes existing metadata. Remove from the list deletes no file. This table shows this project only: the registry does not record which other projects use a library."
-    - region "This project reads, in order":
-      - heading "This project reads, in order" [level=2]
-      - text: Sharing is recorded, not enforced
-      - list "This project reads, in order":
-        - listitem:
-          - text: /thesis \d+ sources · read and write Read-only/
-          - switch "Read-only thesis"
-          - text: Off Share
-          - combobox "Share":
-            - option "never" [selected]
-            - option "group"
-            - option "user"
-            - option "public"
-          - button "Move thesis up" [disabled]
-          - button "Move thesis down"
-          - button "Remove thesis from this project"
-        - listitem:
-          - text: /lab-shared \d+,\d+ sources · read only Read-only/
-          - switch "Read-only lab-shared" [checked]
-          - text: On Share
-          - combobox "Share":
-            - option "never"
-            - option "group" [selected]
-            - option "user"
-            - option "public"
-          - button "Move lab-shared up"
-          - button "Move lab-shared down"
-          - button "Remove lab-shared from this project"
-        - listitem:
-          - text: personal folder missing · cannot be read Read-only
-          - switch "Read-only personal"
-          - text: Off Share
-          - combobox "Share":
-            - option "never" [selected]
-            - option "group"
-            - option "user"
-            - option "public"
-          - button "Move personal up"
-          - button "Move personal down" [disabled]
-          - button "Remove personal from this project"
-      - button "Add a library to the path" [expanded]
-      - paragraph: "/Not in this path: archive-\\d+ · \\d+ sources/"
-      - button /Add archive-\d+ to the path/
-      - paragraph: When the same work is in two libraries, the higher one is listed first; nothing is merged.
-      - paragraph:
-        - text: Saving writes this project’s
-        - code: libraries.json
-        - text: . It is your edit, so it asks for no confirmation.
-      - button "Save path"
+    - region "Libraries of this project":
+      - heading "Libraries of this project" [level=1]
+      - button "Add library"
+      - paragraph: Read in this order. When a work is in two libraries, the higher one is used; nothing is merged.
+      - listbox "Libraries, in order":
+        - option /1 thesis ~\/research\/thesis-library \d+ references/ [selected]
+        - option /2 Lab shared \/mnt\/lab\/shared-library \d+,\d+ references Read-only/
+        - option "3 personal ~/notes/personal-library Folder not found"
+      - status
+      - group: Not in this project 1
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
-    - tab "Reference" [selected]
-  - tabpanel "Reference":
-    - region "Selected reference":
-      - region "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading":
-        - text: /Journal article Added \d+-\d+-\d+/
-        - heading "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading" [level=2]
-        - term: Reference
-        - definition:
-          - text: /thesis:S-\d+/
-          - button /Copy the qualified reference thesis:S-\d+/
-        - term: Library
-        - definition: thesis first in this path
-        - term: DOI
-        - definition: /\d+\.\d+\/j\.compstruct\.\d+\.\d+\.\d+/
-      - region "Full text":
-        - heading "Full text" [level=3]
-        - text: /PDF attached 2\.4 MB · \d+ pages/
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - region "Selected library":
+      - text: Library
+      - button "More for this library"
+      - heading "thesis" [level=2]
+      - paragraph: /\d+ references/
+      - link "Open its references":
+        - /url: library.html?library=thesis
+      - region "Settings of this library":
+        - text: Read-only in this project
+        - switch "Read-only in this project"
+        - term: Folder
+        - definition: ~/research/thesis-library
+        - term: Shared with
+        - definition: Only me
 - contentinfo "Status bar":
-  - button "3 libraries in this path"
-  - button "personal is missing"
   - button "2 running"
-  - button "Sandboxed"

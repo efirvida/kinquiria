@@ -1,4 +1,4 @@
-/* Files with a CSV or TSV open as a small spreadsheet (files-csv-sheet.html). Loaded after mockup.css, files.css and files-text.css.
+/* Files with a CSV or TSV open as a small spreadsheet (files.html). Loaded after mockup.css, files.css and files-text.css.
    Tokens only; no colours of its own. Drafted by the agent from files-csv-edit.css and files.css; the owner has not reviewed it yet.
    It adds to files.html: the Table / Text switch (at the right end of the tab bar), Save, find and replace, ranges, the filter
    dialog and the context menus. The heads, the foot and the placeholder rows are files.html's. */

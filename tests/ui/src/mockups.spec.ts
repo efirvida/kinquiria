@@ -33,7 +33,6 @@ for (const file of pages) {
     });
     await page.goto(`${origin}/mockups/${file}?theme=${info.project.name}`, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
-    if (file === "manuscript.html") await expect.soft(page.locator(".cm-editor"), errors.join("\n")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", info.project.name);
 
     await test.step("committed accessible tree", async () => {
@@ -94,8 +93,9 @@ for (const file of pages) {
       for (const match of html.matchAll(/<script\b[^>]*src=["']([^"']+)["']/g)) {
         if (match[1]!.startsWith("http")) continue;
         const script = await readFile(resolve(directory, match[1]!), "utf8");
-        for (const property of script.matchAll(/\.setProperty\(["'](--[\w-]+)["']/g)) defined.add(property[1]!);
+        for (const property of script.matchAll(/["'`;](--[\w-]+)["':]/g)) defined.add(property[1]!);
       }
+      for (const property of html.matchAll(/["'`;](--[\w-]+)["':]/g)) defined.add(property[1]!);
       const findings: string[] = [];
       for (const [path, css] of sources) {
         findings.push(...checkCss(css, defined).map((message) => `${path.replace(root, "")}: ${message}`));

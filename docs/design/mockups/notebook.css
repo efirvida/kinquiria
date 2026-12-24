@@ -200,7 +200,7 @@
 .first-env-screen { max-width: 640px; margin: var(--s-6) auto; }
 
 
-/* The agent asks before it edits or runs a cell (notebook-agent-confirm.html only; ADR-0052). */
+/* The agent asks before it edits or runs a cell (ADR-0052). */
 .ask-card .ask-remember { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); font-weight: 500; cursor: pointer; }
 .ask-card .ask-remember:has(input:disabled) { cursor: default; }
 .ask-card .ask-remember input { margin: 0; accent-color: var(--primary); }
@@ -210,7 +210,7 @@
 .ask-card .diff .ctx { display: block; }
 .ask-card .diff .c { color: var(--ink-muted); }
 
-/* Notes, references and kept artifacts made from a cell or an output (notebook-note-artifact.html only).
+/* Notes, references and kept artifacts made from a cell or an output.
    The dialog and the confirmation line are the ones of the Agent view; here they sit inside the cell. */
 .nb-note-artifact .cell-main > .dialog.is-inline, .nb-note-artifact .out > .dialog.is-inline { margin-top: var(--s-2); max-width: 640px; }
 .nb-note-artifact .out > .saved-line, .nb-note-artifact .out > .kept { margin-top: 0; }
@@ -219,7 +219,7 @@
 .nb-note-artifact .saved-line .btn { margin-left: var(--s-2); }
 .nb-note-artifact .kept .captured-hash { margin-left: calc(var(--s-1) * -1); }
 
-/* ---------- Line numbers, completions and the Variables panel (notebook-dock.html) ---------- */
+/* ---------- Line numbers, completions and the Variables panel ---------- */
 .src.has-lines { padding-left: 0; }
 .src.has-lines code { display: block; white-space: normal; }
 .src .line { display: block; white-space: pre; padding-right: var(--s-3); }

@@ -189,7 +189,6 @@
     if (k) judge(k); else if (e.key === 'ArrowDown' && seen[i + 1]) { pick(seen[i + 1]); cur.focus(); e.preventDefault(); } else if (e.key === 'ArrowUp' && seen[i - 1]) { pick(seen[i - 1]); cur.focus(); e.preventDefault(); } });
   $('#cov').onclick = () => { const t = $('#cov-t'); t.hidden = !t.hidden; $('#cov').setAttribute('aria-expanded', String(!t.hidden)); };
   ['save', 'more'].forEach((id) => SharedUI.popover({ button: document.getElementById(id), panel: document.getElementById(id + '-menu'), inside: '.menu-anchor' }));
-  $('.sidepanel a[href="discover.html"]')?.setAttribute('href', 'discover-search.html#start');
   $$('.sidepanel details').forEach((d) => { if (d.textContent.includes('Saved searches')) d.open = true; });
 })();
 </script>

@@ -99,7 +99,7 @@
     up() { const c = current(), p = c.previousElementSibling; if (p) p.before(c); }, down() { const c = current(), n = c.nextElementSibling; if (n && n.classList.contains('cell')) n.after(c); },
     lines() { $$('.src').forEach((s) => s.classList.toggle('show-lines')); },
     keep(from) { const c = (from && from.closest && from.closest('.cell')) || current(), k = $('.kept', c), a = $('.out-actions', c); if (k) k.hidden = false; if (a) { const b = $('[data-act="keep"]', a); if (b) b.remove(); } },
-    noted() { const c = current(), p = document.createElement('p'); p.className = 'saved-line'; p.setAttribute('role', 'status'); p.innerHTML = `${ic('check')}<span>Note created: <a class="cite" href="map-notes.html">S–N curve, B1 to B3</a></span>`; $('.saved-line', c)?.remove(); $('.out', c).append(p); window.AnalysisActs.keep(); },
+    noted() { const c = current(), p = document.createElement('p'); p.className = 'saved-line'; p.setAttribute('role', 'status'); p.innerHTML = `${ic('check')}<span>Note created: <a class="cite" href="notes.html">S–N curve, B1 to B3</a></span>`; $('.saved-line', c)?.remove(); $('.out', c).append(p); window.AnalysisActs.keep(); },
     restarted() { quiet(); where('fatigue-fe · idle', ''); $$('.cell-gutter .count').forEach((n) => { n.textContent = '[ ]'; }); place().vars.empty('No variables yet. Run a cell to make some.'); },
     running() {
       quiet(); where('fatigue-fe · running', 'is-busy'); status(`${ic('clock')}Cell 2 is running, 1 is waiting`);

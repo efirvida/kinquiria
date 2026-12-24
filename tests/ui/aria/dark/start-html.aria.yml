@@ -3,44 +3,33 @@
     - /url: welcome.html
   - text: Kinquiria
   - link "Untitled study":
-    - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+    - /url: welcome.html#selector
+  - button "Search everything Ctrl K"
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Files side panel":
   - heading "Files" [level=2]
   - button "New file"
-  - button "Refresh file tree"
-  - tree "Project files":
-    - treeitem "untitled-study empty" [expanded] [level=1]
+  - button "More"
   - group "Drop zone":
     - paragraph: Drop PDFs, data or a .bib file here
     - paragraph: They are copied into the project folder.
-  - button "New file"
-  - button "Import references"
-  - button "Open folder in system file manager"
+    - button "Choose files…"
 - main "Start":
-  - tablist "Open views":
-    - tab "Start" [selected]
   - heading "Untitled study Rename project" [level=1]:
     - text: ""
     - button "Rename project"
@@ -63,52 +52,36 @@
       - 'option "Thinking: low"'
       - 'option "Thinking: medium" [selected]'
       - 'option "Thinking: high"'
-    - button "Send message"
+    - button "Send message" [disabled]
     - paragraph: The agent plans first and asks before it imports, edits or runs anything.
-  - region "Try a question":
-    - heading "Try a question" [level=2]
-    - paragraph: Pick one to fill the box, then change it to fit your work.
-    - group "Discipline":
-      - button "All" [pressed]
-      - button "Engineering"
-      - button "Life sciences"
-      - button "Chemistry & materials"
-      - button "Physical & earth sciences"
-      - button "Social sciences"
-    - button "What fatigue models are used for bonded composite joints under variable-amplitude loading, and how were they validated? Literature review Engineering"
-    - button "Which biomarkers have been proposed for early detection of sepsis, and how strong is the evidence for each? Literature review Life sciences"
-    - button "Collect the reported ionic conductivities of sulfide solid electrolytes, with the temperature and method of each measurement. Read papers Chemistry & materials"
-    - button "Fit a trend to data/sst_monthly.csv and report it with an uncertainty, accounting for seasonality. Analyze data Physical & earth sciences"
-    - button "Find randomized trials on cash transfers and school attendance and extract their effect sizes into a table. Literature review Social sciences"
-    - button "Re-run the mesh convergence study in the attached paper and compare my numbers with Table 3. Reproduce Engineering"
-  - region "Or start from a workflow":
-    - heading "Or start from a workflow" [level=2]
-    - article:
-      - heading "Review the literature" [level=3]
-      - paragraph: Search, screen and import sources, with the reasons for each decision.
-      - button "Start a review"
-    - article:
-      - heading "Import references" [level=3]
-      - paragraph: Bring in a .bib file, a Zotero export or a folder of PDFs.
-      - button "Import…"
-    - article:
-      - heading "Read a paper closely" [level=3]
-      - paragraph: Extract claims, tables and equations with their exact location.
-      - button "Open a PDF…"
-    - article:
-      - heading "Analyze data" [level=3]
-      - paragraph: A Python, R or Julia notebook whose results become tracked runs.
-      - button "New notebook"
-    - article:
-      - heading "Write a manuscript" [level=3]
-      - paragraph: Start from a journal template; citations and values stay linked.
-      - button "Choose a template…"
-    - article:
-      - heading "Reproduce a result" [level=3]
-      - paragraph: Re-run a published analysis and compare it with the reported numbers.
-      - button "Start"
-- contentinfo "Status bar":
-  - 'button "Notebooks: pixi found"'
-  - button "no kernel yet"
-  - button "2 running"
-  - button "Sandboxed"
+  - region "Or try one of these":
+    - heading "Or try one of these" [level=2]
+    - combobox "Discipline of the examples":
+      - option "All disciplines" [selected]
+      - option "Chemistry and materials"
+      - option "Engineering"
+      - option "Life sciences"
+      - option "Physical and earth sciences"
+      - option "Social sciences"
+    - list:
+      - listitem:
+        - button "What fatigue models are used for bonded composite joints under variable-amplitude loading, and how were they validated?"
+      - listitem:
+        - button "Which biomarkers have been proposed for early detection of sepsis, and how strong is the evidence for each?"
+      - listitem:
+        - button "Fit a trend to data/sst_monthly.csv and report it with an uncertainty, accounting for seasonality."
+  - region "Or begin with":
+    - heading "Or begin with" [level=2]
+    - link "Review the literature Search, and decide what is relevant.":
+      - /url: discover-search.html
+    - link "Import references A .bib file, a Zotero export or a folder of PDFs.":
+      - /url: library.html
+    - link "Read a paper closely Highlight, take notes, extract tables.":
+      - /url: reader.html
+    - link "Analyse data A script or a notebook, in Python, R or Julia.":
+      - /url: analysis.html
+    - link "Write a manuscript A draft, an independent review, your decision.":
+      - /url: files-manuscript.html
+    - link "Reproduce a result Run a published analysis and compare the numbers.":
+      - /url: agent.html
+- contentinfo "Status bar"

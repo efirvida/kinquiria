@@ -1,0 +1,76 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Agent side panel":
+  - heading "Agent" [level=2]
+  - button "New session"
+  - button "Choose the kind of session"
+  - group:
+    - text: Research 3
+    - listbox "Research sessions":
+      - option "Fatigue limit, GFRP laminate now Waiting for you"
+      - option "What do my sources say about the Basquin exponent? Wed Only from your sources"
+      - option "Basquin S–N fit 5 min analysis/sn_fit.py"
+  - group:
+    - text: Literature searches 1
+    - listbox "Literature searches":
+      - option /Which fatigue models are validated for bonded joints\? \d+:\d+ \d+ found/
+  - group:
+    - text: Reviews 2
+    - listbox "Reviews":
+      - option /Does the stepped joint last \d+ % longer\? \d+:\d+ 2 concerns to answer/ [selected]
+      - option /Is C-\d+ well supported\? Tue 6 checks to record/
+- main "Reviewer panel":
+  - region "Reviewer panel":
+    - link "Back to the session":
+      - /url: agent.html#review
+    - heading "Reviewer panel" [level=1]
+    - paragraph: /C-\d+ · Waiting for your answers/
+    - region "Review":
+      - paragraph: "The five reports are in: 4 major concerns and 5 minor ones. Answer the major ones; each reviewer then reads your answer and the other reports."
+      - group "Major concerns":
+        - group: Batch and resin lot change together Experimental method, Statistics Answered
+        - group: /The \d+ % has no interval Statistics Answered/
+        - group:
+          - text: Two load blocks were left out and the text does not say so Fatigue of adhesives Needs your answer
+          - blockquote: “except for the two highest load blocks, which were excluded”
+          - paragraph:
+            - link /Moreau \d+, page 5/:
+              - /url: files-manuscript.html
+          - paragraph: With them the factor is 3.4, not 2.
+          - paragraph: "What would settle it: Say it and give the reason, or put them back."
+          - text: Your answer
+          - textbox "Your answer":
+            - /placeholder: Answer with a result, a change in the text, or say that it is a limitation.
+          - button "Draft an answer"
+          - button "It is a limitation"
+        - group: "The specimens may have warmed up A neighbouring field: polymers Needs your answer"
+      - button "Send the answers"
+      - status: 2 of 4 without an answer. They will be sent as not answered.
+      - group: Minor concerns 5, no answer needed
+      - group: Checked before anyone gave an opinion 3 passed, 1 failed
+      - group: The five reports complete, one by one
+      - group: Details models, versions, cost
+- contentinfo "Status bar":
+  - button "2 running"

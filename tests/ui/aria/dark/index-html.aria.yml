@@ -18,28 +18,11 @@
   - region "Start":
     - heading "Start" [level=2]
     - paragraph: Before a project has any content.
-    - paragraph:
-      - text: "Selected startup flow: launch shows Welcome with the recent projects, last used first, and opens nothing by itself; the compact project list in a dialog over Welcome (the open project, recent projects, a new-project form) and the cancellable preparation come from switching or creating a project."
-      - link "startup.html":
-        - /url: startup.html
-        - code: startup.html
-      - text: shows Welcome as at launch,
-      - link "#selector":
-        - /url: startup.html#selector
-        - code: "#selector"
-      - text: the project list;
-      - link "#new":
-        - /url: startup.html#new
-        - code: "#new"
-      - text: the form and
-      - link "#loading":
-        - /url: startup.html#loading
-        - code: "#loading"
-      - text: the preparation stages. Welcome and Start below remain its first-launch and empty-project surfaces.
+    - paragraph: Launch shows Welcome with the recent projects, last used first, and opens nothing by itself. The compact project list, the form of a new project and the preparation, which can be cancelled, come from switching or creating a project.
     - list:
       - listitem:
-        - 'link "Choose a project The compact project list: open project, recent projects, new project and the preparation card. startup.html"':
-          - /url: startup.html
+        - 'link "Choose a project The compact project list: open project, recent projects, new project and the preparation card. welcome.html"':
+          - /url: welcome.html#selector
       - listitem:
         - 'link "Welcome No project open: new or open a project, recent projects and the first-run checklist. welcome.html"':
           - /url: welcome.html
@@ -51,10 +34,16 @@
     - paragraph: The agent has its own activity, first in the activity bar.
     - list:
       - listitem:
-        - link "Agent The conversation fills the main area and the sessions are listed by kind. A code session, grounded read-only in the project’s knowledge, opens first; a research session in grounded mode answers from the selected sources, cites each passage and turns selected text into a note. agent.html":
+        - link "Agent The conversation fills the main area and the sessions are listed by kind. A session that writes and checks a calculation opens first; a research session in grounded mode answers from the selected sources, cites each passage and turns selected text into a note. agent.html":
           - /url: agent.html
+      - listitem:
+        - 'link "Independent review Two separate readings of one claim side by side, where they disagree, and the checks to record. #calculation shows how a calculation was checked. agent-review.html"':
+          - /url: agent-review.html
+      - listitem:
+        - 'link "Reviewer panel Specialists read an important result as for a journal; you answer their major concerns; judges weigh what stays disputed. States: #new, #running, #answer, #outcome. reviewer-panel.html"':
+          - /url: reviewer-panel.html
     - paragraph:
-      - text: The page opens on a code session.
+      - text: The page opens on an analysis session.
       - link "agent.html#research":
         - /url: agent.html#research
         - code: agent.html#research
@@ -68,11 +57,11 @@
     - paragraph: The manuscript and the agent’s proposals.
     - list:
       - listitem:
-        - link "Manuscript LaTeX source beside the synced PDF, tracked changes, comments and claim chips, with the dock open. manuscript.html":
-          - /url: manuscript.html
+        - 'link "Manuscript LaTeX source beside the PDF, suggestions and comments, the build and its problems. Every state opens by its #name. files-manuscript.html"':
+          - /url: files-manuscript.html
       - listitem:
-        - 'link "Manuscript comment A comment being written on a passage: its kind, the @-mention list that includes the agent, and the review panel around it. manuscript-comment.html"':
-          - /url: manuscript-comment.html
+        - link "Check before submitting Rules of the journal, checklist, numbers, references, claims, blind review and the statement on AI. No score. submission-check.html":
+          - /url: submission-check.html
   - region "Read and cite":
     - heading "Read and cite" [level=2]
     - paragraph: References, charts and close reading.
@@ -87,11 +76,11 @@
         - 'link "Folder import A folder of PDFs becomes a library: setup, progress that can be cancelled and resumed, and a review with one row per file and its outcome. folder-import.html"':
           - /url: folder-import.html
       - listitem:
+        - link "Systematic review Protocol, screening, extraction and flow of one review; each number opens its records. reviews.html":
+          - /url: reviews.html
+      - listitem:
         - 'link "Documents to review Documents imported from PDFs and .bib files that no library holds yet: what was read from each file, the metadata form, and the manual step that adds a document to a library. imports-inbox.html"':
           - /url: imports-inbox.html
-      - listitem:
-        - 'link "Library chart One chart expanded: filters, the export menu and the denominator written in the caption. library-chart.html"':
-          - /url: library-chart.html
       - listitem:
         - 'link "Reader A PDF open for close reading: highlights, notes and linking a passage to a claim as evidence. reader.html"':
           - /url: reader.html
@@ -109,31 +98,20 @@
         - link "Review queue Pending same-concept pairs, inferred keywords and vocabulary imports, each with its origin, stability and a person’s accept, reject or split. keyword-review.html":
           - /url: keyword-review.html
       - listitem:
-        - link "Taxonomy Themes with their change history, the reserved none, other and unclear routes, and the thematic view with its denominators and a confirmed-only mode. taxonomy.html":
+        - link "Taxonomy Themes in a tree, with their references, the ones to confirm and their open problems. taxonomy.html":
           - /url: taxonomy.html
       - listitem:
-        - link "Discover A search built from concepts as a typed query with its expansion declared, and each result’s relevance to the research question. discover.html":
-          - /url: discover.html
+        - link "A theme Its open problems and what later work did, its references, and what the library lacks. taxonomy-theme.html":
+          - /url: taxonomy-theme.html
       - listitem:
-        - link "Citations The works that cite the articles already in the library, each with how many of the library’s articles it cites, a snapshot time that is marked stale when a refresh fails, and a person’s choice to import. discover-citations.html":
-          - /url: discover-citations.html
+        - link /Discover, proposal One box to search and one list to decide\. Proposed in ADR-\d+; not accepted\. discover-search\.html/:
+          - /url: discover-search.html#start
       - listitem:
-        - 'link "Vocabulary map A map generated from the vocabulary: concepts linked by co-occurrence, with their sources, notes, claims and manuscript passages. vocabulary-map.html"':
+        - link /Analysis, a script Scripts beside notebooks, with a console, plots and variables\. \(ADR-\d+\) analysis\.html/:
+          - /url: analysis.html
+      - listitem:
+        - link "Vocabulary map Keywords linked by the references they share, with the themes they belong to. vocabulary-map.html":
           - /url: vocabulary-map.html
-    - paragraph:
-      - text: "Discover has four modes: Ask the agent (the default), From sources ("
-      - link "discover.html#sources":
-        - /url: discover.html#sources
-        - code: discover.html#sources
-      - text: ), Build the query (
-      - link "discover.html#build":
-        - /url: discover.html#build
-        - code: discover.html#build
-      - text: ) and Citations (
-      - link "discover-citations.html":
-        - /url: discover-citations.html
-        - code: discover-citations.html
-      - text: ).
   - region "Think":
     - heading "Think" [level=2]
     - paragraph: Maps and notes.
@@ -154,59 +132,68 @@
     - paragraph: Data, notebooks and environments.
     - list:
       - listitem:
-        - link "Notebook Cells written by a person and by the agent, kernel state, and outputs kept as artifacts tied to a run. notebook.html":
+        - 'link "Notebook Cells written by you and by the agent, their outputs, variables and jobs. Every state opens by its #name. notebook.html"':
           - /url: notebook.html
       - listitem:
-        - 'link "Notebook, the agent asks The confirmation when the agent asks to run or edit a cell: the code or the diff, and a remembered choice with its scope. notebook-agent-confirm.html"':
-          - /url: notebook-agent-confirm.html
+        - 'link "Notebook, the agent asks The confirmation when the agent asks to run or edit a cell: the code or the diff, and a remembered choice with its scope. notebook.html#ask"':
+          - /url: notebook.html#ask
       - listitem:
-        - 'link "Notebook, notes and artifacts Making a note from a cell or an output, a reference from a kept figure, and keeping a file as an artifact: the dialog before, the confirmation after. notebook-note-artifact.html"':
-          - /url: notebook-note-artifact.html
+        - link "Notebook, notes and artifacts Making a note from a cell or an output; what the note is about is kept with it. notebook.html#note":
+          - /url: notebook.html#note
       - listitem:
         - link "Files The project tree and a data viewer with column summaries and the rows the agent flagged. files.html":
           - /url: files.html
       - listitem:
-        - link "Environments Packages and lockfile of one environment, an agent proposal and the permission to create another. environments.html":
+        - 'link "Files, text file A text file in the editor: unsaved mark on the tab, Save, line and column in the status bar, the conflict card when the file changes on disk, and a file too large to edit (#conflict, #edit, #too-large). files-text.html"':
+          - /url: files-text.html
+      - listitem:
+        - link "Environments Packages of one environment, what uses it, its details, and what the agent suggests. environments.html":
           - /url: environments.html
   - region "Record":
     - heading "Record" [level=2]
     - paragraph: What the project has established.
     - list:
       - listitem:
-        - link "Ledger Claims with four check dimensions, never rolled into one, and review findings that are open, addressed or confirmed. ledger.html":
+        - link "Claims Claims with four check dimensions, never rolled into one, and comments that are open, answered or closed. ledger.html":
           - /url: ledger.html
   - region "Background work":
     - heading "Background work" [level=2]
     - paragraph: What long tasks tell a person, and where.
     - list:
       - listitem:
-        - link "Notifications and tasks The bell with its count of what needs you, the notification center, toasts by state, the OS notification when the window is unfocused and the Tasks drawer. notifications.html":
+        - link "For you One list for what waits, what runs and what happened, opened from the bell or from \"2 running\". The notices of the app and of the system.":
           - /url: notifications.html
+      - listitem:
+        - 'link "Search and commands Ctrl+K from any page: go to a place, find something of the project, or do something. notifications.html"':
+          - /url: library.html#search
   - region "Settings":
     - heading "Settings" [level=2]
     - paragraph: One page per section; the sections are in the side panel.
     - list:
       - listitem:
-        - 'link "Models Provider connections and their state, which model each kind of work uses (code kinds in their own group), the thinking ceiling, blind panels and usage. Opens on the no-provider state with #no-provider. settings-models.html"':
+        - 'link "Agent and models Model providers, the model and thinking of the agent, use of the month. Advanced: models for each kind of work, reviewers, plugins, other agents, memory. settings-models.html"':
           - /url: settings-models.html
       - listitem:
-        - link "Connect a provider Pick a provider, then connect with an API key, a subscription sign-in, a local endpoint or an OpenAI-compatible endpoint; test, then save. settings-providers.html":
-          - /url: settings-providers.html
-      - listitem:
-        - link "Data sources Literature connectors and their keys, full-text extraction and other connectors. settings-sources.html":
+        - 'link "Library and sources Search services and keys, contact email, search in your library. Advanced: PDF readers, terms, publisher rules, connectors. settings-sources.html"':
           - /url: settings-sources.html
       - listitem:
-        - link "Tools and packages Programs installed once for the whole app, package sources and disk use. settings-tools.html":
-          - /url: settings-tools.html
+        - 'link "Notebooks and environments pixi and its download, environments, time limits. Advanced: package sources. settings-notebooks.html"':
+          - /url: settings-notebooks.html
       - listitem:
-        - link "Notifications Which events notify, in the app and in the operating system, quiet hours and which tasks count. settings-notifications.html":
+        - 'link "Writing How the PDF is built, grammar, help with the language. Advanced: editor and keyboard. settings-latex.html"':
+          - /url: settings-latex.html
+      - listitem:
+        - link "Appearance Language, theme, side bar, sizes, colours of the editor and of PDF pages. settings-appearance.html":
+          - /url: settings-appearance.html
+      - listitem:
+        - link "Notifications What each kind of event does, and quiet hours. settings-notifications.html":
           - /url: settings-notifications.html
       - listitem:
-        - link "Permissions and sandbox Sandbox status, the network allowlist, file access and the confirmations that are always on. settings.html":
+        - link "Permissions What the agent may do on its own, and the answers you asked to remember. settings.html":
           - /url: settings.html
       - listitem:
-        - link "Environments Also reached from the settings list; the same page as under Analyze. environments.html":
-          - /url: environments.html
+        - link "About Version and updates, installed tools, disk, licences. settings-about.html":
+          - /url: settings-about.html
   - region "Design system":
     - heading "Design system" [level=2]
     - paragraph: The rules the pages are built from.

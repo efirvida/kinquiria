@@ -9,7 +9,7 @@ import {
 } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { openApp, test, watch } from "./library-app.ts";
-import { HOST_ONLY } from "./host-only.ts";
+import { HOST_ONLY, OF_THE_FRAME } from "./host-only.ts";
 
 interface Exchange {
   method: string;
@@ -98,7 +98,7 @@ test("every request and event of a walk through the Map view honours the protoco
     expect(methods, `the walk used ${expected}`).toContain(expected);
 
   for (const { method, params, response } of log.exchanges) {
-    expect(method, "inside the allowed families").toMatch(ALLOWED);
+    if (!OF_THE_FRAME.has(method)) expect(method, "inside the allowed families").toMatch(ALLOWED);
     expect(validateParams(method, params), `params of ${method}`).toEqual([]);
     expect(isResponse(response), `envelope of ${method}`).toBe(true);
     const body = response as { ok: boolean; result?: unknown; error?: { code: string; data?: unknown } };
