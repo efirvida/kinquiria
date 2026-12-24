@@ -779,8 +779,9 @@ export function createAgentService(options: {
    * session: the citations, the gaps, and whether it was grounded at all.
    */
   const finishTurn = (session: Session): void => {
+    // Work handed over ends by itself: it can go on after the turn.
     for (const item of [...session.items])
-      if ((item.kind === "tool" || item.kind === "work") && item.state === "running")
+      if (item.kind === "tool" && item.state === "running")
         put(session, { ...item, state: "error" });
     const turn = session.turn;
     const id = session.turnItemId;
