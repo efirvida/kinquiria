@@ -21,6 +21,15 @@ async function fromAdd(page: Page, item: string) {
 
 const cases: Case[] = [
   {
+    name: "New note (Notes)",
+    route: "#/notes",
+    async open(page) {
+      const opener = page.getByRole("main").getByRole("button", { name: "New note" });
+      await opener.click();
+      return { opener, dialog: page.getByRole("dialog", { name: "New note" }) };
+    },
+  },
+  {
     name: "New theme (Taxonomy)",
     route: "#/library/taxonomy",
     async open(page) {

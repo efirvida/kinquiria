@@ -126,7 +126,7 @@ test("the map has its bar, its canvas and the dock, and what is selected is told
   await flowNode(page, "claimText").locator(".nd-head").click();
   await expect(details(page).locator(".chip")).toHaveText("Text");
   await details(page).getByText("Connected to").click();
-  await details(page).getByRole("button", { name: "test-plan-b3" }).click();
+  await details(page).getByRole("button", { name: "test-plan-b3.md" }).click();
   await expect(flowNode(page, "gone")).toHaveClass(/selected/);
   await expect(details(page).locator(".chip")).toHaveText("Missing file");
   // A line: the two cards it joins and its words.
@@ -167,7 +167,7 @@ test("a reference, a claim and a file are chosen from the project and become car
     await page.getByRole("button", { name: "Add to the map" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   };
-  await pick("A reference…", "Adaptive mesh", /Adaptive mesh refinement/);
+  await pick("A reference…", "Adaptive mesh", /^Lovelace 2020/);
   await expect(details(page).locator(".chip")).toHaveText("Reference");
   await pick("A claim…", "C-004", /^C-004/);
   await expect(details(page).getByRole("link", { name: "Open in Claims" })).toBeVisible();
@@ -176,7 +176,7 @@ test("a reference, a claim and a file are chosen from the project and become car
   await saveWithKeys(page);
   await expect(unsaved(page)).toHaveCount(0);
   expect(disk(app).nodes.slice(-3).map(({ type, text, file }) => ({ type, text, file }))).toEqual([
-    { type: "text", text: "[[ref:thesis:S-0001]]", file: undefined },
+    { type: "text", text: "[[ref:lab-shared:S-0001]]", file: undefined },
     { type: "text", text: "[[C-004]]", file: undefined },
     { type: "file", text: undefined, file: "data/coupons.csv" },
   ]);
@@ -186,15 +186,15 @@ test("context menus copy and paste, group, label and reverse without writing bef
   await openMap(page, app);
   const before = disk(app);
   await flowNode(page, "claimText").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Copy", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Copy/ }).click();
   await page.locator(".react-flow__pane").click({ button: "right", position: { x: 20, y: 740 } });
-  await page.getByRole("menuitem", { name: "Paste", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Paste/ }).click();
   await expect(page.locator(".react-flow__node")).toHaveCount(5);
   await flowNode(page, "claimText").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Group", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Group/ }).click();
   await expect(page.locator(".react-flow__node")).toHaveCount(6);
   const edge = page.locator('.react-flow__edge[data-id="e2"]');
-  const words = page.locator('.edge-label-at[data-edge="e2"]');
+  const words = page.locator('.edge-label-at[data-edge="e2"] .edge-label');
   await words.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Label…", exact: true }).click();
   const label = page.getByRole("textbox", { name: "Words of the line" });
@@ -306,6 +306,7 @@ test("our CSS holds the static colours and tokens rules; xyflow's own stylesheet
   expect(hrefs.length).toBeGreaterThan(0);
   const tokens = await readFile(`${root}docs/design/tokens.css`, "utf8");
   const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1] as string));
+  defined.add("--c"); // set on each node and group of a graph (ui/GraphView.tsx): its series token
   defined.add("--total-scale-factor"); // set by pdf.js on the page container at run time, read by the reader chrome
   const vendorFile = `${root}packages/workbench-app/node_modules/@xyflow/react/dist/base.css`;
   const vendor = await readFile(vendorFile, "utf8");

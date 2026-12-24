@@ -2,8 +2,8 @@
   - link "Welcome screen" [disabled]
   - text: Kinquiria
   - link "project" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 1 waiting"'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -12,92 +12,74 @@
     - /url: "#/files"
   - link "Library":
     - /url: "#/library"
-  - link "Maps and notes":
-    - /url: "#/map"
-  - link "Notebooks":
+  - link "Notes":
+    - /url: "#/notes"
+  - link "Analysis":
     - /url: "#/notebook"
-  - link "Ledger":
+  - link "Claims":
     - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
-- complementary "Maps and notes side panel":
-  - heading "Maps and notes" [level=2]
-  - button "New map or note"
+- separator "Dock width. Arrows resize, Enter hides or shows."
+- complementary "Notes side panel":
+  - heading "Notes" [level=2]
+  - button "New note or map"
   - tree "All project notes":
-    - treeitem "All notes 1" [disabled] [level=1]
-  - text: Maps 1
+    - treeitem "All notes 1" [level=1]
+  - text: Maps
   - tree "Maps":
     - treeitem "fatigue" [level=1] [selected]
-  - text: Notes 1
-  - tree "Notes":
-    - treeitem "Free note reading-okonkwo 1" [level=1]:
-      - img "Free note"
-      - text: ""
-  - note "Where a note lives": Free Source Claim Cell
-- main "Maps and notes":
-  - 'region "Map: fatigue.canvas"':
-    - tablist "Open maps":
-      - tab "fatigue.canvas Close fatigue.canvas" [selected]:
+  - group:
+    - text: Notes 1
+    - tree "Notes":
+      - 'treeitem /Note Reading notes: Okonkwo \d+/ [level=1]':
+        - img "Note"
         - text: ""
-        - img "Close fatigue.canvas"
-    - group "Canvas tools":
-      - button "Select" [pressed]
-      - button "Add text note"
-      - button "Add reference from the library" [disabled]
-      - button "Add claim from the ledger" [disabled]
-      - button "Add group"
-      - button "Connect two nodes"
-    - button "Agent 0" [disabled]
-    - application "Canvas keyboard controls":
-      - application "Map fatigue. Tab moves between cards, Enter selects one, arrow keys move it, Delete removes it.":
-        - img:
-          - group /Connection from Mean life drops under block spectra\. See thesis:S-\d+ and C… to \.kinquiria\/notes\/reading-okonkwo\.md/
-        - img:
-          - 'group /Connection from Mean life drops under block spectra\. See thesis:S-\d+ and C… to \.kinquiria\/notes\/test-plan-b3\.md: needs a test/'
-        - img:
-          - group "Connection from .kinquiria/notes/reading-okonkwo.md to .kinquiria/notes/test-plan-b3.md"
-        - 'group "Group: Block loading"'
-        - 'group /Text node: Mean life drops under block spectra\. See thesis:S-\d+ and C…/':
-          - text: Text Colour 4
-          - paragraph:
-            - text: Mean life drops under block spectra. See
-            - link /thesis:S-\d+/:
-              - /url: "#/library"
-            - text: /and C-\d+ \(unchecked\) \./
-        - 'group "File node: .kinquiria/notes/reading-okonkwo.md"':
-          - text: Note
-          - 'heading /Reading notes: Okonkwo \d+/ [level=3]'
-          - blockquote: Stiffness loss accelerated once the load ratio drifted between blocks.
-          - code: /thesis:S-\d+#p3/
-          - paragraph: Open in reader — not yet available
-          - paragraph:
-            - code: .kinquiria/notes/reading-okonkwo.md
-        - 'group "File node: .kinquiria/notes/test-plan-b3.md"':
-          - text: Missing file
-          - paragraph: "Missing: .kinquiria/notes/test-plan-b3.md"
-        - img
-        - group "Zoom":
-          - button "Zoom out"
-          - text: /\d+%/
-          - button "Zoom in"
-          - button "Fit to content"
-        - img "Minimap of the canvas"
-        - button "Hide minimap" [expanded]
-  - region "Notes":
-    - group "Note mode":
-      - button "Reading" [disabled] [pressed]
-      - button "Editing" [disabled]
-    - paragraph: Open a note from the list.
+- main "Map":
+  - toolbar "Map":
+    - heading "fatigue" [level=1]
+    - button "Add"
+    - button "Connect"
+    - button "More"
+  - 'application "Map: fatigue. Drag the background to pan, scroll to zoom, drag a card to move it. Right-click for actions."':
+    - img:
+      - 'group /Line from Mean life drops under block spectra\. See thesis:S-\d+ and C… to Reading notes: Okonkwo \d+/'
+    - img:
+      - 'group /Line from Mean life drops under block spectra\. See thesis:S-\d+ and C… to test-plan-b3\.md: needs a test/'
+    - img:
+      - 'group /Line from Reading notes: Okonkwo \d+ to test-plan-b3\.md/'
+    - text: needs a test
+    - 'article "Group: Block loading"'
+    - 'article /Text: Mean life drops under block spectra\. See thesis:S-\d+ and C…/':
+      - text: Text Colour 4
+      - paragraph:
+        - text: Mean life drops under block spectra. See
+        - link /thesis:S-\d+/:
+          - /url: "#/library"
+        - text: /and C-\d+\./
+    - 'article /Your note: Reading notes: Okonkwo \d+/':
+      - text: ""
+      - 'heading /Reading notes: Okonkwo \d+/ [level=3]'
+      - paragraph: Stiffness loss accelerated once the load ratio drifted between blocks.
+    - 'article "Missing file: test-plan-b3.md"':
+      - text: ""
+      - paragraph: .kinquiria/notes/test-plan-b3.md
+    - img
+    - group "Zoom":
+      - button "Zoom out"
+      - text: /\d+%/
+      - button "Zoom in"
+      - button "Fit to content"
+    - group "Small map":
+      - button "Show the small map"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - region "Details":
+      - paragraph: Select a card or a line to see what it is and what it is connected to.
+  - button "Hide dock"
 - contentinfo "Status bar":
-  - status "Connected · protocol 1 · project"
-  - button "1 maps · 1 notes"
-  - button "2 links · 0 unresolved"
-  - button "No kernel" [disabled]
-  - button "No environment" [disabled]
-  - button "0 running" [disabled]
-  - button /JSON Canvas · \d+%/
-  - button "Markdown"
-  - 'button "Sandbox: not reported" [disabled]'
+  - status: Connected · protocol 1 · project

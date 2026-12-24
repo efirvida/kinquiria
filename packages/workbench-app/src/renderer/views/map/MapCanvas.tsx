@@ -313,6 +313,8 @@ export function MapCanvas({
     <>
       <Arrowheads />
       <ReactFlow<MapNode, MapEdge>
+        // A selected group stays behind the cards it holds and the words of their lines.
+        elevateNodesOnSelect={false}
         ref={canvas}
         className="cv"
         aria-label={t`Map: ${name}. Drag the background to pan, scroll to zoom, drag a card to move it. Right-click for actions.`}

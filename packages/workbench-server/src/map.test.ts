@@ -4,7 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { link, mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { layoutRelative } from "@kinquiria/core";
+import { formatNote, layoutRelative, type Note } from "@kinquiria/core";
+import { buildAnchor } from "@kinquiria/library";
 import { type Canvas, serializeCanvas } from "./json-canvas.js";
 import type { Harness } from "./test-support.js";
 import { errorOf, withHarness } from "./test-support.js";
@@ -151,6 +152,38 @@ test("embeds: notes take the first heading or the file name, about 200 character
     });
     assert.equal((embeds.n3 as { anchor?: string }).anchor, undefined);
     assert.deepEqual(embeds.n4, { kind: "note", title: "empty", excerpt: "" });
+  }));
+
+test("embeds: a note on a passage says the passage, in one line", () =>
+  withHarness(async (h) => {
+    const quote = "stiffness loss\n  accelerated";
+    const { asset, selectors, rects } = buildAnchor({
+      asset: `sha256:${"a".repeat(64)}`,
+      page: 1,
+      rects: [[72, 74, 400, 16]],
+      quote: { pageText: quote, start: 0, end: quote.length },
+    });
+    const file = layoutRelative("notes", "load-ratio.md");
+    const note = {
+      reference: {
+        id: "R-0a1b2c3d",
+        type: "source-passage",
+        created: "2026-10-12T10:00:00.000Z",
+        origin: { by: "person", actor: { id: "human:owner" }, project: "p", from: "pdf" },
+        title: "Load ratio",
+        tags: [],
+        anchor: {
+          target: { source: "thesis:S-0001" },
+          locator: { assetId: asset, selectors },
+          rects,
+        },
+      },
+      body: "Check it against ours.",
+    };
+    await put(h, file, formatNote(note as unknown as Note));
+    await put(h, "maps/passage.canvas", serializeCanvas(canvasOf(fileNode(file))));
+    const { embeds } = await h.call("map.read", { path: "maps/passage.canvas" });
+    assert.equal((embeds.n0 as { quote?: string }).quote, "stiffness loss accelerated");
   }));
 
 test("embeds: an image, a .tex file and a PDF, and anything not in the project is missing", () =>

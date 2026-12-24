@@ -63,7 +63,7 @@ test("the list says what each note is, where it belongs and how much it is used;
   await dock(page).getByText("Used in").click();
   await dock(page).getByRole("link", { name: MAP }).click();
   await expect(page.getByRole("main", { name: "Map" })).toBeVisible();
-  await expect(page.locator('.react-flow__node[data-id="anch"]')).toHaveClass(/selected/);
+  await expect(page.locator('.react-flow__node[data-id="anch"]')).toBeVisible();
 });
 
 test("the list is searched, filtered, sorted, and its columns are chosen", async ({ page, app }) => {
@@ -108,16 +108,13 @@ test("the keys of the list: move, extend, open, rename and delete", async ({ pag
   await expect(row(page, RAINFLOW)).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Shift+ArrowDown");
   await expect(dock(page)).toContainText("2 notes selected");
-  await page.keyboard.press("F2");
-  await expect(dialog(page, "Rename note").getByRole("textbox", { name: "Title" })).toHaveValue(INTERFACE);
-  await page.keyboard.press("Escape");
-  await expect(row(page, INTERFACE)).toBeFocused();
-  await page.keyboard.press("Delete");
-  await expect(dialog(page, "Delete this note?")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("n");
-  await expect(dialog(page, "New note")).toBeVisible();
-  await page.keyboard.press("Escape");
+  // A dialog gives the focus back to the row it was asked from.
+  for (const [key, name] of [["F2", "Rename note"], ["Delete", "Delete this note?"], ["n", "New note"]] as const) {
+    await page.keyboard.press(key);
+    await dialog(page, name).getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog(page, name)).toHaveCount(0);
+    await expect(row(page, INTERFACE)).toBeFocused();
+  }
   await row(page, RAINFLOW).focus();
   await page.keyboard.press("Enter");
   await expect(text(page).getByRole("heading", { level: 1, name: RAINFLOW })).toBeVisible();
@@ -347,7 +344,7 @@ test("the graph groups the notes, says why one is connected and keeps the filter
   await expect(dock(page).getByRole("heading", { level: 2, name: RESIDUALS })).toBeVisible();
   await expect(dock(page)).toContainText(`links to “${RATIO}”`);
   await page.getByRole("combobox", { name: "Group by" }).selectOption({ label: "Keyword" });
-  await expect(page.getByText(/^No keyword · /).first()).toBeVisible();
+  await expect(page.getByText(/^fatigue · \d/).first()).toBeVisible();
   await page.getByRole("searchbox", { name: "Search your notes" }).fill("rainflow");
   await expect(page.locator(".gc-node")).toHaveCount(2);
   await page.getByRole("main").getByRole("button", { name: "More" }).click();

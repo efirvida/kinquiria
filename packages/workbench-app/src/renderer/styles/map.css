@@ -70,12 +70,15 @@
 
 /* Connection points: shown while the card is pointed at, selected or focused */
 .map-handle.react-flow__handle {
-  width: 9px; height: 9px; background: var(--surface); border: 1.5px solid var(--primary); opacity: 0;
+  width: 9px; height: 9px; background: var(--surface); border: 1.5px solid var(--primary);
+  border-radius: 50%; opacity: 0; z-index: 1;
 }
+/* A selected card has its own frame (`.nd.is-selected`): of the resizer, only the corners are drawn. */
+.react-flow__resize-control.line { border-color: transparent; }
 .react-flow__node:is(:hover, .selected, :focus-within, :focus-visible) .map-handle { opacity: 1; }
 
 /* The small map fills the mockup's box */
-.cv-minimap .react-flow__minimap { position: absolute; inset: 0; margin: 0; }
+.cv-minimap .react-flow__minimap { position: absolute; z-index: 0; inset: 0; margin: 0; }
 
 /* The mockup's `.origin` of a note row (mockup.css) shares its name with the dock's `.origin` block (manuscript-comment.css, folder-import.css): in one stylesheet that block's margin, rule and flex would reach the row's icon. */
 .tree-row > .i.origin { display: inline-block; margin: 0; padding: 0; border: 0; }

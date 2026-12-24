@@ -52,6 +52,9 @@ const SIDES = [
   ["left", Position.Left],
 ] as const;
 
+/** The size of a connection point (map.css `.map-handle`). */
+const POINT = 9;
+
 /** Four connection points per card; with the loose connection mode any of them joins any other. */
 function Handles() {
   return SIDES.map(([id, position]) => (
@@ -332,7 +335,6 @@ function CardNode({ id, data, selected }: NodeProps<MapNode>) {
           else if (card.kind === "note") window.location.hash = noteHref(card.path);
         }}
       >
-        <Handles />
         <div className="nd-head">
           <Icon name={icon} />
           {label}
@@ -344,6 +346,7 @@ function CardNode({ id, data, selected }: NodeProps<MapNode>) {
         </div>
         {body()}
       </div>
+      <Handles />
     </>
   );
 }
@@ -399,6 +402,17 @@ function LineEdge(props: EdgeProps<MapEdge>) {
   const along = (side: Position, by: number) =>
     side === Position.Top || side === Position.Bottom ? { x: by, y: 0 } : { x: 0, y: by };
   const [start, end] = [along(props.sourcePosition, from), along(props.targetPosition, to)];
+  // A line begins at the edge of its card, not at the outer edge of the connection point; its arrow keeps that distance.
+  const inward = {
+    [Position.Top]: { x: 0, y: POINT / 2 },
+    [Position.Bottom]: { x: 0, y: -POINT / 2 },
+    [Position.Left]: { x: POINT / 2, y: 0 },
+    [Position.Right]: { x: -POINT / 2, y: 0 },
+  }[props.sourcePosition];
+  if (markerStart === undefined) {
+    start.x += inward.x;
+    start.y += inward.y;
+  }
   const [path, x, y] = getBezierPath({
     ...props,
     sourceX: props.sourceX + start.x,

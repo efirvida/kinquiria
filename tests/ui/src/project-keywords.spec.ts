@@ -59,7 +59,7 @@ test("Keywords: the project's keywords are live — scope, Project cell, dock, b
   await expect(summary).toContainText("Cited in 1 place");
   const cites = summary.getByRole("list", { name: "Cited in", exact: true });
   await expect(cites).toContainText("note");
-  await expect(cites.getByRole("link", { name: "spectrum-loading-hypotheses.md" })).toHaveAttribute("href", "#/map");
+  await expect(cites.getByRole("link", { name: "spectrum-loading-hypotheses.md" })).toHaveAttribute("href", "#/notes?note=spectrum-loading-hypotheses.md");
   await dock.getByRole("button", { name: "Add variable amplitude loading to this project", exact: true }).click();
   await expect(summary).toContainText("Selected, and cited in 1 place");
   await expect(row("variable amplitude loading").getByRole("button", { name: "variable amplitude loading is in the project. Remove it", exact: true })).toBeVisible();

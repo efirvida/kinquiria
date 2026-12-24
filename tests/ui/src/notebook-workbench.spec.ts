@@ -145,7 +145,7 @@ test.describe("making notes and keeping outputs", () => {
     await dialog.getByRole("button", { name: "Create note" }).click();
     // The line under the cell: the title is a link to it in Notes.
     const saved = cell(page, 3).getByRole("status").filter({ hasText: "Note created: Basquin fit" });
-    await expect(saved.getByRole("link", { name: "Basquin fit" })).toHaveAttribute("href", "#/map");
+    await expect(saved.getByRole("link", { name: "Basquin fit" })).toHaveAttribute("href", "#/notes?note=.kinquiria%2Fnotes%2Fbasquin-fit.md");
     expect(existsSync(project(app, "notes")), "no notes folder at the project's root").toBe(false);
     const text = readFileSync(project(app, layoutRelative("notes", "basquin-fit.md")), "utf8");
     expect(text).toMatch(/^---\nid: R-[0-9a-f]{8}\ntype: cell\ntitle: "Basquin fit"\ntags: \["fatigue"\]\n/);
