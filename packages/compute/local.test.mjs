@@ -132,6 +132,21 @@ test("local outputs include hashes of declared output files and preserve logs", 
   assert.equal(run.outputs.exitCode, "0");
 });
 
+test("a sandbox whose programs are installed and cannot isolate is not available, and is tried again", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const present = !spawnSync("bwrap", ["--version"]).error;
+  let exitCode = 1, tried = 0;
+  class Refused extends RuntimeSandbox {
+    async execute() { tried++; return { exitCode, stdout: "", stderr: "Permission denied" }; }
+  }
+  const sandbox = new Refused();
+  assert.equal(await sandbox.available(), false);
+  exitCode = 0;
+  assert.equal(await sandbox.available(), present);
+  assert.equal(await sandbox.available(), present);
+  assert.equal(tried, present ? 2 : 0, "once it works it is not tried again");
+});
+
 test("real Linux sandbox: echo, out-of-grant file and network off", async t => {
   const { spawnSync } = await import("node:child_process");
   if (spawnSync("bwrap", ["--version"]).error) return t.skip("bwrap missing: real sandbox test requires bubblewrap");

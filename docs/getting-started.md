@@ -45,4 +45,6 @@ In **Settings**, connect a model provider with your own account or key. The use 
 
 ## If something goes wrong
 
+**Settings says that commands cannot run isolated, and bubblewrap is installed.** Ubuntu 24.04 and later forbid what it needs. `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` allows it until the computer restarts. It relaxes a protection of your system for every program, so it is your choice: without it Kinquiria works, and the agent does not run commands that need isolation.
+
 [Tell us](https://github.com/efirvida/kinquiria/issues/new/choose) what you did, what you expected and what happened. **Issues can be read by others: do not include unpublished data or text.**
