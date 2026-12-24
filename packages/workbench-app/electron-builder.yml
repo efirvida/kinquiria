@@ -1,6 +1,6 @@
 # Linux package of the workbench (T2.3). Build: `pnpm --filter @kinquiria/workbench-app package:linux`.
 # productName is PRODUCT_NAME (src/renderer/product.ts); test/package-config.test.ts keeps the two equal.
-# appId is not set: the repository states none (see the T2.3 report); electron-builder's default is used.
+appId: io.github.efirvida.kinquiria
 productName: Kinquiria
 directories:
   output: release
@@ -43,9 +43,13 @@ linux:
       arch: [x64]
     - target: deb
       arch: [x64]
+    - target: rpm
+      arch: [x64]
   icon: assets/icon.png
   executableName: kinquiria
-  # Name only, from LICENSE and CITATION.cff; the repository states no Debian-style maintainer line (owner to confirm).
+  category: Science
+  synopsis: A workplace for scientific research
+  description: Literature, notes, data, claims and the manuscript in one place, joined to each other.
   maintainer: Eduardo Firvida
 artifactName: ${productName}-${version}-${arch}.${ext}
 deb:
@@ -63,6 +67,21 @@ deb:
     - libatspi2.0-0
     - libuuid1
     - libsecret-1-0
+    - bubblewrap
+    - socat
+    - ripgrep
+rpm:
+  packageName: kinquiria
+  # The same, with the names of Fedora. electron-builder's list also names openSUSE's.
+  depends:
+    - gtk3
+    - libnotify
+    - nss
+    - libXScrnSaver
+    - (libXtst or libXtst6)
+    - xdg-utils
+    - at-spi2-core
+    - (libuuid or libuuid1)
     - bubblewrap
     - socat
     - ripgrep
