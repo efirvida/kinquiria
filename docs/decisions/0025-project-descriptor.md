@@ -110,3 +110,14 @@ Found by the audit of this date against the code and the later records. The text
 - Decision 1's "at the project root" and the unnamed default library `library/`: `.kinquiria/project.yaml` and `.kinquiria/library` (ADR-0067, which supersedes decisions 1 and 3).
 - Decision 3: `locations` says only where new things are made (ADR-0067 decision 5).
 - Decision 4: the brief is also sent once per session as a hidden message (update of 2026-10-28).
+
+## Amendment of 2026-12-24: where a person writes the descriptor
+
+Unit H3 of `odd/tasks/all-records.md`. *Settings › About the project* (`settings-project.html`) edits what a person writes: title, description, `conventions.notes` as *Rules for the agent*, what each library is for and, folded, field, languages and citation style.
+
+- **Each text is saved alone, when the person leaves it,** and only its key changes: comments, unknown keys and what another program changed elsewhere stay as they are.
+- **A file changed by hand meanwhile is not written over.** The request carries the text the person had read (`was`). When the file has another one, nothing is written, both are shown, and the person chooses.
+- **A file that cannot be read is not written.** The page says why and opens it in Files.
+- **A text that holds a stored key is refused** (decision 6).
+- **The brief gives the conventions before the locations.** A brief longer than its limit loses its end, and what the person asks for must not be what it loses first. The page says when the agent does not get all of it at once.
+- Which libraries a project uses is still chosen in the library manager, and the page leads there. `locations` and `knowledge_sources` are edited in the file: no record asks for a form.

@@ -608,3 +608,11 @@ On Linux first, then macOS and Windows:
 Complies with P11, D7, D8, ADR-0006, ADR-0011 and ADR-0012, and with §15.3.1, which it starts to enforce through the sandbox. It amends §16: LaTeX becomes the canonical manuscript format, generated macros replace placeholders for LaTeX, and Pandoc leaves the manuscript path and becomes an optional exporter. It does not change §10.5: `workbench-tools` is our own Pi extension, not MCP. It complies with P11: the SDK is used through its public exports, and any private access goes through a named seam, not a patch.
 
 texlab is GPL-3.0-or-later and stays behind a process boundary, installed by the user's environment, never shipped by us. The license of each domain viewer is checked at adoption. LanguageTool, inside LTeX+, is used only as a separate process.
+
+## Amendment of 2026-12-24: settings that nothing read
+
+Units J13 and J14 of `odd/tasks/all-records.md`.
+
+- **Removed**, because what they governed does not exist: `notifications.onlyMine` (the work of other people and of remote computers does not reach the application), the kind `background_started` (the agent starts no work on its own), the switches of the package sources ([ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md)), the limits of a job ([ADR-0053](0053-kernel-lifecycle-and-long-runs-are-configurable.md)) and `tools.texEngine` ([ADR-0066](0066-first-version-scope.md)). Each returns with what it governs. A settings file that has one still opens; it goes at the next change.
+- **Built:** `packages.mirror`, as ADR-0061 says.
+- **Usage by kind of work.** Each answer of a model adds one line to `usage/<month>.jsonl` in the application's data folder: when, the kind of work, the tokens and, when the provider's catalogue has a price, the cost. No text and no project is kept. Settings shows the month, for all projects. A cost is always said as an estimate; tokens without a price are said to have none, and are never shown as free.
