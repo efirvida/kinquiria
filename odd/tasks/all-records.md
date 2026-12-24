@@ -122,6 +122,10 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 - [ ] I1 *(0066 list)* Windows and macOS.
 - [ ] I2 The open items of `v1-close.md`: T2.3 (deb), T2.4, T2.5, T5.2, then T6.4 (README, CHANGELOG, tag).
 
+## Phase K — Last (owner, 2026-12-24)
+
+- [ ] K1 An MCP server, so that an agent outside (Claude, Codex, OpenCode) works with a project or brings its own (ADR-0083, **proposed**). It shares its tools and its page in Settings with ADR-0045 (C7). Mockup first.
+
 ## Not decided here
 
 - The order between phases C to H after B is a proposal; the owner may change it.
