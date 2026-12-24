@@ -170,6 +170,21 @@ const BIBLIOMETRICS: Record<string, State> = {
       await page.getByRole("button", { name: "Options", exact: true }).click();
     },
   },
+  "network terms": {
+    hash: "#terms",
+    async drive(page, app) {
+      // Words of several titles, so there is a network to draw.
+      const words = ["Fatigue crack growth", "Bonded joint strength", "Fatigue life prediction", "Crack growth resistance"];
+      const entries = words.flatMap((title, i) => [0, 1, 2].map((j) => `@article{t${i}${j}, title={${title} and ${words[(i + j + 1) % 4]}}, author={Writer, A${i}${j}}, year={${2015 + i + j}}, doi={10.5555/terms.${i}${j}}}`));
+      await writeFile(join(app.fixture.projectDir, "terms.bib"), entries.join("\n"));
+      const { documentIds } = (await app.call("library.importFile", { path: "terms.bib", libraryId: "thesis" })) as { documentIds: string[] };
+      for (const id of documentIds) await app.call("imports.promote", { id, libraryId: "thesis" });
+      await page.reload();
+      await BIBLIOMETRICS["network options"]?.drive(page, app);
+      await page.getByRole("combobox", { name: "Network", exact: true }).selectOption("term-cooccurrence");
+      await expect(page.locator("#network-note")).toContainText("From 28 of 28 works");
+    },
+  },
   missing: {
     hash: "#missing",
     drive: (page) => page.getByRole("button", { name: "What is missing", exact: true }).click(),
