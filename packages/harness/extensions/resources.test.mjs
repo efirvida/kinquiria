@@ -21,8 +21,8 @@ function frontmatter(text) {
 const AGENTS = readdirSync(join(root, "agents")).filter((n) => n.endsWith(".md"));
 const WRITE_TOOLS = ["edit", "write", "bash", "powershell", "ledger_promote_draft", "ledger_retract_source", "library_import_run", "discovery_acquire_fulltext", "discovery_credentials", "evidence_extract_claims"];
 
-test("the package ships the scout and verifier agents, and no README the subagent loader could read as an agent", () => {
-  assert.deepEqual(AGENTS.sort(), ["critic.md", "judge.md", "scout.md", "verifier.md", "worker.md", "writer.md"]);
+test("the package ships the six helpers, and no README the subagent loader could read as an agent", () => {
+  assert.deepEqual(AGENTS.sort(), ["analyst.md", "judge.md", "reader.md", "reviewer.md", "scout.md", "writer.md"]);
 });
 
 test("each agent has a name equal to its file, a routing description, and a declared tool list", () => {
@@ -30,15 +30,21 @@ test("each agent has a name equal to its file, a routing description, and a decl
     const { fields } = frontmatter(read("agents", file));
     assert.equal(fields.name, file.replace(/\.md$/, ""));
     assert.ok(fields.description.length >= 40, `${file}: description must say what it does and when`);
-    assert.ok(fields.tools.split(",").every((t) => t.trim() !== ""), `${file}: tools`);
+    assert.ok(file === "judge.md" ? fields.tools === "" : fields.tools.split(",").every((t) => t.trim() !== ""), `${file}: tools`);
   }
 });
 
-test("scout and verifier cannot write: no edit, shell, ledger or library write tool is granted", () => {
-  for (const file of ["scout.md", "verifier.md", "critic.md", "judge.md"]) {
+test("who searches, reviews or judges cannot write: no edit, shell, ledger or library write tool is granted", () => {
+  for (const file of ["scout.md", "reviewer.md", "judge.md"]) {
     const tools = frontmatter(read("agents", file)).fields.tools.split(",").map((t) => t.trim());
     for (const tool of tools) assert.ok(!WRITE_TOOLS.includes(tool), `${file} grants ${tool}`);
   }
+});
+
+test("no helper has a shell; only the analyst runs code, with tools that ask the person (ADR-0077, ADR-0052)", () => {
+  const having = (name) => AGENTS.filter((file) => frontmatter(read("agents", file)).fields.tools.split(",").some((t) => t.trim() === name));
+  assert.deepEqual(having("bash"), []);
+  for (const tool of ["execute_cell", "run_script", "notebook_edit", "script_edit"]) assert.deepEqual(having(tool), ["analyst.md"], tool);
 });
 
 test("the scout asks for the scout report and a path:line on every finding; it never returns content", () => {
@@ -47,23 +53,20 @@ test("the scout asks for the scout report and a path:line on every finding; it n
   assert.match(body, /2k tokens|8000 bytes/);
 });
 
-test("the verifier judges per dimension and revision, declares its separation, and never says 'verified'", () => {
-  const { body } = frontmatter(read("agents", "verifier.md"));
-  for (const word of ["judgements", "separation", "sameModelFamily", "unknown", "locator-validity", "semantic-support", "revision"]) {
+test("the reviewer judges per dimension and revision, declares its separation, and never says 'verified'", () => {
+  const { body } = frontmatter(read("agents", "reviewer.md"));
+  for (const word of ["judgements", "separation", "sameModelFamily", "unknown", "locator-validity", "semantic-support", "methodological-assessment", "revision"]) {
     assert.match(body, new RegExp(word));
   }
   assert.match(body, /never (write|use|say|report)[^.]*verified/i);
   assert.match(body, /do(es)? not write/i);
 });
 
-test("postures have isolated context, default thinking and explicit child-only extensions; none delegates", () => {
+test("none delegates; who may think harder says so", () => {
   for (const file of AGENTS) {
     const { fields, body } = frontmatter(read("agents", file));
-    assert.match(fields.thinking, /low|medium/);
-    assert.equal(fields.defaultContext, "fresh");
-    assert.equal(fields.inheritProjectContext, "false");
-    assert.ok(!fields.tools.split(",").map(t => t.trim()).includes("subagent"));
-    const raises = /worker|writer|verifier|critic/.test(fields.name);
+    assert.ok(!fields.tools.split(",").map(t => t.trim()).includes("delegate"));
+    const raises = /reader|analyst|writer|reviewer/.test(fields.name);
     assert.equal(fields.tools.includes("raise_thinking"), raises);
     assert.ok(body.includes("blockedReason"));
   }

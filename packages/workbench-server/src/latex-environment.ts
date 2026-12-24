@@ -6,6 +6,8 @@
  * and so is a distribution whose name the version text does not give.
  */
 import { chooseTool, type Toolchain } from "./manuscript-build.js";
+import type { Methods } from "./methods.js";
+import type { TectonicTool } from "./tectonic-tool.js";
 
 export const LATEX_TOOLS = {
   engines: ["pdflatex", "xelatex", "lualatex"],
@@ -102,5 +104,38 @@ export async function detectLatex(toolchain: Toolchain): Promise<LatexEnvironmen
     bibliography: found(bibliography),
     ...(distribution === undefined ? {} : { distribution }),
     ...(route === undefined ? {} : { route: { tool: route.tool, path: route.command } }),
+  };
+}
+
+/**
+ * What `manuscript.toolchain` answers. What was found on PATH is looked at once for the life of the server (a refresh looks
+ * again). The managed Tectonic is looked at each time: it is one file and one folder, and an install or a removal is seen
+ * at once.
+ */
+export function createToolchainReport(options: {
+  readonly toolchain: Toolchain;
+  readonly managed?: Pick<TectonicTool, "status">;
+}) {
+  let environment: Promise<LatexEnvironment> | undefined;
+  return async (
+    params: Methods["manuscript.toolchain"]["params"],
+  ): Promise<Methods["manuscript.toolchain"]["result"]> => {
+    if (environment === undefined || params.refresh === true)
+      environment = detectLatex(options.toolchain);
+    const found = await environment;
+    if (options.managed === undefined) return found;
+    const { installed, ...status } = await options.managed.status();
+    // An environment found on the computer wins; the managed Tectonic is the route only when there is none.
+    const inUse = installed && status.path !== undefined && found.route === undefined;
+    return {
+      ...found,
+      ...(inUse
+        ? {
+            route: { tool: "tectonic", path: status.path as string },
+            distribution: { name: "Tectonic" as const },
+          }
+        : {}),
+      managed: { installed, inUse, ...status },
+    };
   };
 }

@@ -1,0 +1,239 @@
+import { formatOf } from "@kinquiria/formats";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
+import type { MenuRow } from "../../ui/Menu";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { choicesFor, viewerFor } from "../../viewers/index.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { askRow } from "../../viewers/shared/askRow.ts";
+import type { DocumentRead, HostRows, Workspace } from "../../viewers/types";
+
+/** What a menu of Files can do with a file, wherever the menu is opened from: the tree, a tab or the "…". */
+export interface FileActions {
+  /** Go to the place of work of this kind of file. */
+  leaveTo(place: Workspace, path: string): void;
+  /** Hand it to the application of the system, or show it in the file manager; absent in the browser. */
+  readonly openInSystem: ((path: string) => void) | undefined;
+  readonly showInSystem: ((path: string) => void) | undefined;
+  openAs(path: string, viewer: string): void;
+  always(path: string): void;
+  ask(path: string, task: string | undefined): void;
+  copyPath(path: string): void;
+  /** The viewer of a file that is open; `undefined` for one that is not. */
+  viewerOf(path: string): string | undefined;
+  readOf(path: string): DocumentRead | undefined;
+}
+
+const say = (message: MessageDescriptor): string => i18n._(message);
+const DESKTOP = msg`Only the desktop application can do this.`;
+
+/** The extension of a name, without its dot; "" when it has none. */
+export const extensionOf = (path: string): string => {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  return dot <= 0 ? "" : name.slice(dot + 1);
+};
+
+const PLACES: Record<string, Workspace> = {
+  ipynb: "analysis",
+  py: "analysis",
+  canvas: "notes",
+  pdf: "reader",
+};
+export const placeOf = (path: string): Workspace | undefined =>
+  PLACES[extensionOf(path).toLowerCase()];
+
+/** The name of the application's place in "Open in …". */
+export const placeName = (place: Workspace): string =>
+  place === "analysis"
+    ? say(msg`Analysis`)
+    : place === "notes"
+      ? say(msg`Notes`)
+      : say(msg`The reader`);
+
+export function openInRow(path: string, act: FileActions): MenuRow {
+  const place = placeOf(path);
+  const system = act.openInSystem;
+  return {
+    label: say(msg`Open in`),
+    sub: [
+      ...(place === undefined
+        ? []
+        : [{ label: placeName(place), run: () => act.leaveTo(place, path) }]),
+      {
+        label: say(msg`The application of your system`),
+        ...(system === undefined ? { reason: say(DESKTOP) } : { run: () => system(path) }),
+      },
+    ],
+  };
+}
+
+/** The viewers a file can open with, by its name: the file of a tab may already be read as text. */
+export const viewersOf = (path: string, read?: DocumentRead) =>
+  choicesFor({ path, format: formatOf(path) }).map((viewer) => ({
+    id: viewer.id,
+    label: viewer.label({ path, read: read ?? ({ path } as DocumentRead) }),
+  }));
+
+/** The viewer a file opens with now, or would open with. */
+export const viewerNow = (path: string, act: Pick<FileActions, "viewerOf">): string =>
+  viewerFor(formatOf(path), act.viewerOf(path)).id;
+
+/** Nothing when only one viewer opens the file. */
+export function openAsRow(path: string, act: FileActions): MenuRow[] {
+  const choices = viewersOf(path, act.readOf(path));
+  if (choices.length < 2) return [];
+  const now = viewerNow(path, act);
+  const ext = extensionOf(path);
+  return [
+    {
+      label: say(msg`Open as`),
+      sub: [
+        ...choices.map(({ id, label }) => ({
+          label,
+          radio: true,
+          checked: id === now,
+          run: () => act.openAs(path, id),
+        })),
+        ...(ext === ""
+          ? []
+          : [
+              "-" as const,
+              { label: say(msg`Always open .${{ ext }} files as…`), run: () => act.always(path) },
+            ]),
+      ],
+    },
+  ];
+}
+
+/** What the agent is asked of a file from outside it: by what the file is. */
+export function tasksOf(path: string): readonly string[] {
+  const format = formatOf(path);
+  return format === "csv"
+    ? [say(msg`Summarise`), say(msg`Check the data`)]
+    : format === "latex"
+      ? [say(msg`Summarise`), say(msg`Check against its sources`)]
+      : [say(msg`Summarise`), say(msg`Explain`)];
+}
+
+const copyPathRow = (path: string, act: FileActions): MenuRow => ({
+  label: say(msg`Copy path`),
+  keys: "Ctrl+Alt+C",
+  run: () => act.copyPath(path),
+});
+const showRow = (path: string, act: FileActions): MenuRow => {
+  const show = act.showInSystem;
+  return {
+    label: say(msg`Show in the file manager`),
+    ...(show === undefined ? { reason: say(DESKTOP) } : { run: () => show(path) }),
+  };
+};
+
+/** What the host puts at the disposal of a viewer's own "…". */
+export const hostRows = (path: string, act: FileActions): HostRows => ({
+  openIn: openInRow(path, act),
+  openAs: openAsRow(path, act),
+  copyPath: copyPathRow(path, act),
+  show: showRow(path, act),
+});
+
+/** What the tree can do besides: its own names and folders. */
+export interface TreeActions extends FileActions {
+  newFile(dir: string): void;
+  newFolder(dir: string): void;
+  rename(path: string): void;
+  duplicate(path: string): void;
+  remove(path: string): void;
+  importPdfs(dir: string): void;
+}
+
+/** The menu of a row of the tree: eight rows at most, the ones of its kind first. */
+export function treeRows(
+  target: { readonly kind: "file" | "dir"; readonly path: string },
+  act: TreeActions,
+): readonly MenuRow[] {
+  const { path } = target;
+  const rename: MenuRow = { label: say(msg`Rename…`), keys: "F2", run: () => act.rename(path) };
+  const remove: MenuRow = {
+    label: say(msg`Delete…`),
+    keys: "Del",
+    danger: true,
+    run: () => act.remove(path),
+  };
+  if (target.kind === "dir")
+    return [
+      { label: say(msg`New file…`), run: () => act.newFile(path) },
+      { label: say(msg`New folder…`), run: () => act.newFolder(path) },
+      "-",
+      // The mockup has no place for it; the folder is what it acts on, so it stays in the folder's menu.
+      { label: say(msg`Import PDFs into library…`), run: () => act.importPdfs(path) },
+      "-",
+      rename,
+      copyPathRow(path, act),
+      showRow(path, act),
+      "-",
+      remove,
+    ];
+  return [
+    openInRow(path, act),
+    ...openAsRow(path, act),
+    "-",
+    rename,
+    { label: say(msg`Duplicate`), run: () => act.duplicate(path) },
+    { label: say(msg`Copy or show`), sub: [copyPathRow(path, act), showRow(path, act)] },
+    askRow(tasksOf(path), (task) => act.ask(path, task)),
+    "-",
+    remove,
+  ];
+}
+
+export interface TabActions extends FileActions {
+  close(path: string): void;
+  closeOthers(path: string): void;
+  closeRight(path: string): void;
+  reveal(path: string): void;
+}
+
+export const tabRows = (
+  path: string,
+  place: { readonly alone: boolean; readonly last: boolean },
+  act: TabActions,
+): readonly MenuRow[] => [
+  { label: say(msg`Close`), keys: "Ctrl+W", run: () => act.close(path) },
+  {
+    label: say(msg`Close the others`),
+    ...(place.alone
+      ? { reason: say(msg`No other file is open.`) }
+      : { run: () => act.closeOthers(path) }),
+  },
+  {
+    label: say(msg`Close to the right`),
+    ...(place.last
+      ? { reason: say(msg`No file is open to its right.`) }
+      : { run: () => act.closeRight(path) }),
+  },
+  "-",
+  openInRow(path, act),
+  ...openAsRow(path, act),
+  "-",
+  { label: say(msg`Show in the tree`), run: () => act.reveal(path) },
+  copyPathRow(path, act),
+];
+
+/** The "…" of a file whose viewer adds nothing of its own. */
+export const plainRows = (
+  host: HostRows,
+  own: readonly MenuRow[],
+  ask: MenuRow,
+): readonly MenuRow[] => [
+  host.openIn,
+  ...host.openAs,
+  "-",
+  host.copyPath,
+  host.show,
+  ...(own.length === 0 ? [] : (["-", ...own] as const)),
+  "-",
+  ask,
+];

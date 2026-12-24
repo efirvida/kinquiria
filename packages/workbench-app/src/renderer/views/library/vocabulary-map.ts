@@ -5,11 +5,17 @@
  * the keyword list is one node and a row of a preferred term carries the sources of all its variants.
  */
 
+import { msg, plural } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { BEND, type Point, settle, spiral } from "../../ui/graph-layout.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { graphPicture, type PictureColours } from "../../ui/graph-picture.ts";
 import type { KeywordListRow, ProvenanceIndex } from "./keyword-group-list.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { keywordItem, type ProjectItem, singleItem } from "./project-selection.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-import { type Change, historyLine } from "./taxonomy.ts";
+import type { Change } from "./taxonomy.ts";
 
 /** One row of the keyword list as the map needs it: the node, with the sources that carry it. */
 export interface MapKeyword {
@@ -30,6 +36,8 @@ export interface MapEdge {
   readonly b: string;
   /** Sources in common; 0 for the lines of a theme. */
   readonly weight: number;
+  /** Some of those references have a keyword because the agent suggested it. */
+  readonly inferred?: boolean;
 }
 
 /** A theme drawn on the map: not a keyword, so it is never counted among the keywords shown. */
@@ -55,7 +63,6 @@ export interface ThemeInput {
 
 export const HUB = "theme:";
 export const hubId = (themeId: string) => `${HUB}${themeId}`;
-export const isHub = (id: string | undefined): boolean => id?.startsWith(HUB) === true;
 
 export interface MapNode {
   readonly id: string;
@@ -97,22 +104,33 @@ export function itemsOf(graph: MapGraph): MapItem[] {
   ];
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-export { plural };
-
-/** One sentence per kind of line: the tooltip, the keyboard name and the panel's heading say the same thing. */
+/** One sentence per kind of line: the tooltip and the keyboard name say the same thing. */
 export function sentence(edge: MapEdge, label: (id: string) => string): string {
-  if (edge.kind === "includes") return `${label(edge.a)} is an include of theme ${label(edge.b)}`;
-  if (edge.kind === "parent") return `${label(edge.a)} is a child of theme ${label(edge.b)}`;
-  return `${label(edge.a)} and ${label(edge.b)}`;
+  const a = label(edge.a);
+  const b = label(edge.b);
+  if (edge.kind === "includes") return i18n._(msg`${{ a }} is a keyword of the theme ${{ b }}`);
+  if (edge.kind === "parent") return i18n._(msg`${{ a }} is under the theme ${{ b }}`);
+  return i18n._(msg`${{ a }} and ${{ b }}`);
 }
+
+/** "3 keywords in view": how much of a theme the map shows. */
+export const inView = (count: number): string =>
+  i18n._(plural({ count }, { one: "# keyword in view", other: "# keywords in view" }));
+/** "5 shared references". */
+export const sharedPhrase = (count: number): string =>
+  i18n._(plural({ count }, { one: "# shared reference", other: "# shared references" }));
 
 /** The accessible name of a button of the keyboard group. */
 export function itemName(item: MapItem, label: (id: string) => string): string {
-  if (item.kind === "hub")
-    return `Theme: ${item.hub.label}, ${plural(item.hub.includes.length, "keyword", "keywords")} in view`;
-  return `Connection: ${sentence(item.edge, label)}${item.kind === "co" ? `, ${plural(item.edge.weight, "shared article", "shared articles")}` : ""}`;
+  if (item.kind === "hub") {
+    const name = item.hub.label;
+    const held = inView(item.hub.includes.length);
+    return i18n._(msg`Theme: ${{ name }}, ${{ held }}`);
+  }
+  const line = sentence(item.edge, label);
+  if (item.kind !== "co") return i18n._(msg`Connection: ${{ line }}`);
+  const shared = sharedPhrase(item.edge.weight);
+  return i18n._(msg`Connection: ${{ line }}, ${{ shared }}`);
 }
 
 /** The ids of the nodes a selectable item joins (a hub is its own). */
@@ -142,6 +160,29 @@ export function cooccurrence(keywords: readonly MapKeyword[]): MapEdge[] {
     const [a = "", b = ""] = key.split("\u0000");
     return { key: `${a}||${b}`, kind: "co" as const, a, b, weight };
   });
+}
+
+/**
+ * The keywords and the links between them, also counting the references the agent's accepted suggestions gave a keyword
+ * to. A link that counts any of those says so: the map draws it dashed.
+ */
+export function withSuggested(
+  keywords: readonly MapKeyword[],
+  suggested: (id: string) => readonly string[],
+): { readonly keywords: readonly MapKeyword[]; readonly edges: readonly MapEdge[] } {
+  const declared = new Map(cooccurrence(keywords).map((edge) => [edge.key, edge.weight] as const));
+  const all = keywords.map((keyword) => {
+    const more = suggested(keyword.id);
+    return more.length === 0
+      ? keyword
+      : { ...keyword, sources: new Set([...keyword.sources, ...more]) };
+  });
+  return {
+    keywords: all,
+    edges: cooccurrence(all).map((edge) =>
+      (declared.get(edge.key) ?? 0) < edge.weight ? { ...edge, inferred: true } : edge,
+    ),
+  };
 }
 
 /** The legend's "No theme" entry: keywords no theme includes carry no colour, and can be hidden like a theme. */
@@ -260,28 +301,19 @@ export function neighbours(
   return out.sort((x, y) => y.weight - x.weight || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
 }
 
-/**
- * What the taxonomy's change log says about a theme, newest first, as the panel lists it (`Theme: what · who`). With a
- * keyword, only the changes that added it to the theme's own Includes ("Added to the theme").
- */
-export function themeHistory(
+/** The changes of one theme, newest first; with a keyword, only the ones that added it to the theme's own Includes. */
+export function themeChanges(
   history: readonly Change[],
-  theme: { readonly id: string; readonly label: string },
+  themeId: string,
   added?: (entry: string) => boolean,
-): { readonly time: string; readonly text: string }[] {
-  return history
-    .filter((change) => {
-      if (change.themeId !== theme.id) return false;
-      if (added === undefined) return true;
-      return (
-        (change.after?.includes.some(added) ?? false) &&
-        !(change.before?.includes.some(added) ?? false)
-      );
-    })
-    .map((change) => {
-      const line = historyLine(change);
-      return { time: line.time, text: `${theme.label}: ${line.text}` };
-    });
+): readonly Change[] {
+  return history.filter(
+    (change) =>
+      change.themeId === themeId &&
+      (added === undefined ||
+        ((change.after?.includes.some(added) ?? false) &&
+          !(change.before?.includes.some(added) ?? false))),
+  );
 }
 
 /** Node diameter and label size grow with the square root of the sources (graph-view.js sizing and labelSizing). */
@@ -384,153 +416,37 @@ export function themeGroups(
   return { names: tops.map((theme) => theme.label), counts, without, groupOf };
 }
 
-export interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
 /**
  * A deterministic force layout: nodes start on a spiral in the order of their ids and are pushed apart and pulled
  * together by their links. The same graph always gives the same picture.
  */
 export function layout(graph: MapGraph, repulsion = 6800, length = 110): Map<string, Point> {
-  const ids = [...graph.nodes.map((node) => node.id), ...graph.hubs.map((hub) => hub.id)];
-  const n = ids.length;
-  const at = new Map<string, number>(ids.map((id, i) => [id, i]));
-  const x = new Float64Array(n);
-  const y = new Float64Array(n);
-  graph.nodes.forEach((_, i) => {
-    const angle = i * 2.399963;
-    const radius = 20 + 14 * Math.sqrt(i + 1) * 2;
-    x[i] = Math.cos(angle) * radius;
-    y[i] = Math.sin(angle) * radius * 0.75;
-  });
+  const starts = new Map<string, Point>(graph.nodes.map((node, i) => [node.id, spiral(i)]));
   // A hub starts among the keywords it includes (or its child hubs), so each theme opens near what it includes.
-  const seeded = new Map<string, [number, number]>();
-  const hubSeed = (hub: MapHub, depth = 0): [number, number] => {
+  const seeded = new Map<string, Point>();
+  const hubSeed = (hub: MapHub, depth = 0): Point => {
     const held = seeded.get(hub.id);
     if (held !== undefined) return held;
-    const points: [number, number][] = hub.includes.flatMap((id) => {
-      const i = at.get(id);
-      return i === undefined ? [] : [[x[i] ?? 0, y[i] ?? 0] as [number, number]];
-    });
+    const points = hub.includes.flatMap((id) => starts.get(id) ?? []);
     if (points.length === 0 && depth < 20)
       for (const child of graph.hubs)
         if (child.parentId === hub.themeId) points.push(hubSeed(child, depth + 1));
-    const at0: [number, number] =
+    const at =
       points.length === 0
-        ? [0, 0]
-        : [
-            points.reduce((total, p) => total + p[0], 0) / points.length,
-            points.reduce((total, p) => total + p[1], 0) / points.length,
-          ];
-    seeded.set(hub.id, at0);
-    return at0;
+        ? { x: 0, y: 0 }
+        : {
+            x: points.reduce((total, p) => total + p.x, 0) / points.length,
+            y: points.reduce((total, p) => total + p.y, 0) / points.length,
+          };
+    seeded.set(hub.id, at);
+    return at;
   };
-  graph.hubs.forEach((hub, k) => {
-    const i = graph.nodes.length + k;
-    const [px, py] = hubSeed(hub);
-    x[i] = px;
-    y[i] = py;
+  const hubs = graph.hubs.map((hub) => [hub.id, hubSeed(hub)] as const);
+  return settle(new Map([...starts, ...hubs]), [...graph.edges, ...graph.links], {
+    repulsion,
+    length,
   });
-  const links = [...graph.edges, ...graph.links].flatMap((edge) => {
-    const from = at.get(edge.a);
-    const to = at.get(edge.b);
-    return from === undefined || to === undefined
-      ? []
-      : [{ from, to, pull: 1 + Math.sqrt(edge.weight) * 0.15 }];
-  });
-  const rounds = n > 400 ? 60 : n > 150 ? 120 : 240;
-  const dx = new Float64Array(n);
-  const dy = new Float64Array(n);
-  for (let round = 0; round < rounds; round++) {
-    const cooling = 1 - round / rounds;
-    dx.fill(0);
-    dy.fill(0);
-    for (let i = 0; i < n; i++)
-      for (let j = i + 1; j < n; j++) {
-        let ex = (x[i] ?? 0) - (x[j] ?? 0);
-        let ey = (y[i] ?? 0) - (y[j] ?? 0);
-        let d2 = ex * ex + ey * ey;
-        if (d2 < 0.01) {
-          ex = ((i * 7 + j) % 5) - 2 || 1;
-          ey = ((i + j * 3) % 5) - 2 || 1;
-          d2 = ex * ex + ey * ey;
-        }
-        const force = repulsion / d2;
-        const d = Math.sqrt(d2);
-        dx[i] = (dx[i] ?? 0) + (ex / d) * force;
-        dy[i] = (dy[i] ?? 0) + (ey / d) * force;
-        dx[j] = (dx[j] ?? 0) - (ex / d) * force;
-        dy[j] = (dy[j] ?? 0) - (ey / d) * force;
-      }
-    for (const { from, to, pull } of links) {
-      const ex = (x[to] ?? 0) - (x[from] ?? 0);
-      const ey = (y[to] ?? 0) - (y[from] ?? 0);
-      const d = Math.max(1, Math.hypot(ex, ey));
-      const force = ((d - length) / d) * 0.06 * pull;
-      dx[from] = (dx[from] ?? 0) + ex * force;
-      dy[from] = (dy[from] ?? 0) + ey * force;
-      dx[to] = (dx[to] ?? 0) - ex * force;
-      dy[to] = (dy[to] ?? 0) - ey * force;
-    }
-    for (let i = 0; i < n; i++) {
-      // Gravity keeps unlinked groups from drifting away.
-      const gx = (dx[i] ?? 0) - (x[i] ?? 0) * 0.02;
-      const gy = (dy[i] ?? 0) - (y[i] ?? 0) * 0.02;
-      const step = Math.min(30, Math.hypot(gx, gy)) * cooling;
-      const size = Math.hypot(gx, gy) || 1;
-      x[i] = (x[i] ?? 0) + (gx / size) * step;
-      y[i] = (y[i] ?? 0) + (gy / size) * step;
-    }
-  }
-  return new Map(ids.map((id, i) => [id, { x: x[i] ?? 0, y: y[i] ?? 0 }]));
 }
-
-export interface Box {
-  readonly x1: number;
-  readonly y1: number;
-  readonly x2: number;
-  readonly y2: number;
-}
-
-export function boundsOf(points: Iterable<Point>, pad = 0): Box {
-  let x1 = Infinity;
-  let y1 = Infinity;
-  let x2 = -Infinity;
-  let y2 = -Infinity;
-  for (const p of points) {
-    x1 = Math.min(x1, p.x);
-    y1 = Math.min(y1, p.y);
-    x2 = Math.max(x2, p.x);
-    y2 = Math.max(y2, p.y);
-  }
-  if (x1 === Infinity) return { x1: -1, y1: -1, x2: 1, y2: 1 };
-  return { x1: x1 - pad, y1: y1 - pad, x2: x2 + pad, y2: y2 + pad };
-}
-
-/** The zoom and pan that fit a box in a view with a margin. */
-export function fitView(
-  box: Box,
-  width: number,
-  height: number,
-  margin = 36,
-): { readonly zoom: number; readonly x: number; readonly y: number } {
-  const w = Math.max(1, box.x2 - box.x1);
-  const h = Math.max(1, box.y2 - box.y1);
-  const zoom = Math.max(0.01, Math.min((width - margin * 2) / w, (height - margin * 2) / h));
-  return {
-    zoom,
-    x: width / 2 - ((box.x1 + box.x2) / 2) * zoom,
-    y: height / 2 - ((box.y1 + box.y2) / 2) * zoom,
-  };
-}
-
-const esc = (text: string) =>
-  text.replace(
-    /[&<>"]/g,
-    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch] ?? ch,
-  );
 
 /** A hub is a rounded square a little larger than a small keyword (graph-view.js: a value of 1.5). */
 export const HUB_VALUE = 1.5;
@@ -543,16 +459,9 @@ export const DASH: Record<"includes" | "parent", readonly number[]> = {
   includes: [0.1, 5],
   parent: [9, 4, 2, 4],
 };
+/** A line that rests on a keyword the agent suggested. */
+export const SUGGESTED: readonly number[] = [4, 3];
 export const THEME_LINE_WIDTH: Record<"includes" | "parent", number> = { includes: 1.8, parent: 2 };
-
-/** The quadratic curve of a line between two placed nodes: every line bends a little, the same way for the same pair. */
-export function curveOf(a: Point, b: Point, aId: string, bId: string): { readonly d: string } {
-  const len = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
-  const off = 0.1 * len * (aId < bId ? 1 : -1);
-  const cx = (a.x + b.x) / 2 - ((b.y - a.y) / len) * off;
-  const cy = (a.y + b.y) / 2 + ((b.x - a.x) / len) * off;
-  return { d: `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}` };
-}
 
 /**
  * The SVG of the map with its caption and denominators (km-export): written from the model's positions, so it needs no
@@ -563,52 +472,40 @@ export function exportSvg(
   graph: MapGraph,
   positions: ReadonlyMap<string, Point>,
   caption: { readonly title: string; readonly lines: readonly string[] },
-  colours: {
-    readonly ink: string;
-    readonly muted: string;
-    readonly surface: string;
-    readonly edge: string;
-    readonly primary: string;
-    readonly series: readonly string[];
-    readonly font: string;
-  },
+  colours: PictureColours,
 ): string {
-  const box = boundsOf(positions.values(), 60);
-  const w = box.x2 - box.x1;
-  const h = box.y2 - box.y1;
-  const head = 28 + caption.lines.length * 16 + 12;
-  const num = (value: number) => value.toFixed(1);
-  const line = (edge: MapEdge) => {
-    const a = positions.get(edge.a);
-    const b = positions.get(edge.b);
-    if (!a || !b) return "";
-    const d = curveOf(a, b, edge.a, edge.b).d.replace(/-?\d+(\.\d+)?/g, (match) =>
-      num(Number(match)),
-    );
-    if (edge.kind === "co")
-      return `<path d="${d}" fill="none" stroke="${colours.edge}" stroke-opacity=".5" stroke-width="${edgeWidth(edge.weight)}"/>`;
-    return `<path d="${d}" fill="none" stroke="${colours.primary}" stroke-opacity=".6" stroke-width="${THEME_LINE_WIDTH[edge.kind]}" stroke-dasharray="${DASH[edge.kind].join(" ")}" stroke-linecap="round"/>`;
-  };
-  const body = [
-    ...graph.edges.map(line),
-    ...graph.links.map(line),
-    ...graph.nodes.map((node) => {
-      const p = positions.get(node.id);
-      if (!p) return "";
-      const fill =
-        node.group === undefined
-          ? colours.muted
-          : (colours.series[node.group % colours.series.length] ?? colours.muted);
-      return `<circle cx="${num(p.x)}" cy="${num(p.y)}" r="${diameter(node.value) / 2}" fill="${fill}" stroke="${colours.surface}"/><text x="${num(p.x + diameter(node.value) / 2 + 4)}" y="${num(p.y + 3)}" font-size="${labelSize(node.value)}" fill="${colours.ink}">${esc(node.label)}</text>`;
-    }),
-    ...graph.hubs.map((hub) => {
-      const p = positions.get(hub.id);
-      if (!p) return "";
-      const side = HUB_SIDE;
-      return `<rect x="${num(p.x - side / 2)}" y="${num(p.y - side / 2)}" width="${side}" height="${side}" rx="${side / 4}" fill="${colours.primary}" stroke="${colours.surface}"/><text x="${num(p.x + side / 2 + 7)}" y="${num(p.y + 4)}" font-size="${HUB_FONT}" font-weight="700" fill="${colours.ink}">${esc(hub.label)}</text>`;
-    }),
-  ].join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(w)}" height="${Math.ceil(h + head)}" viewBox="0 0 ${Math.ceil(w)} ${Math.ceil(h + head)}" font-family="${esc(colours.font)}"><rect width="100%" height="100%" fill="${colours.surface}"/><text x="14" y="22" font-size="14" font-weight="600" fill="${colours.ink}">${esc(caption.title)}</text>${caption.lines.map((line, i) => `<text x="14" y="${40 + i * 16}" font-size="11" fill="${colours.muted}">${esc(line)}</text>`).join("")}<g transform="translate(${num(-box.x1)} ${num(head - box.y1)})">${body}</g></svg>`;
+  return graphPicture(
+    {
+      nodes: [
+        ...graph.nodes.map((node) => ({
+          id: node.id,
+          label: node.label,
+          size: diameter(node.value),
+          font: labelSize(node.value),
+          group: node.group,
+        })),
+        ...graph.hubs.map((hub) => ({
+          id: hub.id,
+          label: hub.label,
+          size: HUB_SIDE,
+          font: HUB_FONT,
+          square: true,
+        })),
+      ],
+      lines: [...graph.edges, ...graph.links].map((edge) => ({
+        key: edge.key,
+        a: edge.a,
+        b: edge.b,
+        ...(edge.kind === "co"
+          ? { width: edgeWidth(edge.weight), ...(edge.inferred ? { dash: SUGGESTED } : {}) }
+          : { width: THEME_LINE_WIDTH[edge.kind], dash: DASH[edge.kind], strong: true }),
+      })),
+      positions,
+      bend: BEND,
+    },
+    caption,
+    colours,
+  );
 }
 
 /**

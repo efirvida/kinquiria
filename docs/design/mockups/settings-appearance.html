@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=1440">
 <title>Appearance — Settings</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="notifications.css">
 <link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="settings-appearance.css">
 <script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -23,33 +26,28 @@
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
     <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
-    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
     <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
-    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
-    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></symbol>
-    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
     <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
-    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
     <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
-    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
-    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
     <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.4-1-1.6-1-2.8 0-1 .8-1.6 1.8-1.6H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11.5" r="1"/><circle cx="10.5" cy="7.8" r="1"/><circle cx="15" cy="8" r="1"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
     <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.1 8-7.5 9.5-4.4-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
-    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></symbol>
-    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12H8M4 9l4-4M4 9l4 4"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
@@ -62,47 +60,40 @@
       <span class="lockup"><span class="b">Kinquiria</span></span>
       <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
     </div>
-    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
-    <div class="titlebar-end">
-      <div class="theme-select"></div>
-    </div>
+    <button class="palette-trigger" type="button" title="Search and commands"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
+    <div class="titlebar-end"><div class="theme-select"></div></div>
   </header>
 
   <div class="workbench no-dock">
 
-    <nav class="activitybar" aria-label="Activities">
-      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
-      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
-      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
-      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
-      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
-      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
-      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
-      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="settings"></nav>
+    <script src="activitybar.js"></script>
 
     <aside class="sidepanel" aria-label="Settings sections" data-current="appearance"></aside>
-    <script src="settings-sidepanel.js"></script>
+    <script src="settings-nav.js"></script>
 
     <main class="main" aria-label="Settings">
-      <div class="tabbar" role="tablist" aria-label="Open views">
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Settings<span class="tab-close" aria-hidden="true"><svg class="i i-sm"><use href="#i-x"/></svg></span></button>
-      </div>
-
+      <div class="scope-bar" data-scope="computer"></div>
+      <script src="settings-nav.js"></script>
       <div class="set-scroll">
-        <div class="set-col set-wide">
+        <div class="set-col set-page">
 
           <header class="set-head">
             <h1>Appearance</h1>
-            <p class="muted">How the app looks and how large it is. These settings are yours, on this computer: a project never changes them.</p>
-            <p class="lock-note"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>The agent cannot change these settings.</p>
+            <p class="muted">How the application looks, on this computer.</p>
           </header>
 
-          <!-- Theme -->
-          <section class="set-section" aria-labelledby="th-title">
-            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="th-title">Theme</h2><p class="meta">System follows the operating system. The title bar's theme menu sets the same choice.</p></div></div>
+          <section class="set-section" id="language" aria-labelledby="lg-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="lg-title">Language</h2></div></div>
+            <div class="card rows">
+              <div class="set-row">
+                <div><p class="row-title">Language of the interface</p><p class="meta row-sub">Your files, your sources and the agent's answers are not translated.</p></div>
+                <div class="ctl"><select class="select" aria-label="Language of the interface"><option>System (English)</option><option lang="en">English</option><option lang="es">Español</option></select></div>
+              </div>
+            </div>
+          </section>
+          <section class="set-section" id="theme" aria-labelledby="th-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="th-title">Theme</h2></div></div>
             <div class="card rows">
               <div class="set-row">
                 <div><p class="row-title">Colour theme</p></div>
@@ -114,13 +105,23 @@
               </div>
             </div>
           </section>
-
-          <!-- Interface size -->
-          <section class="set-section" aria-labelledby="sz-title">
-            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="sz-title">Interface size</h2><p class="meta">Scales the whole window: text, icons, spacing and controls. The system's own menus and notifications keep the system's size.</p></div></div>
+          <section class="set-section" id="side-bar" aria-labelledby="rb-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="rb-title">Side bar</h2></div></div>
             <div class="card rows">
               <div class="set-row">
-                <div><p class="row-title">Size of the interface</p><p class="meta row-sub" id="sz-note">100 % is the default.</p></div>
+                <div><p class="row-title">Places in the side bar</p><p class="meta row-sub">With icons only, the name shows when you point at one.</p></div>
+                <div class="ctl"><div class="seg" id="rail-seg" role="group" aria-label="Places in the side bar">
+                  <button type="button" data-rail="off" aria-pressed="true">Icons</button>
+                  <button type="button" data-rail="on" aria-pressed="false">Icons and names</button>
+                </div></div>
+              </div>
+            </div>
+          </section>
+          <section class="set-section" id="size" aria-labelledby="sz-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="sz-title">Interface size</h2></div></div>
+            <div class="card rows">
+              <div class="set-row">
+                <div><p class="row-title">Size of the interface</p><p class="meta row-sub" id="sz-note">Text, icons and buttons of the whole window. Ctrl + and Ctrl - do the same.</p></div>
                 <div class="ctl"><div class="seg" id="scale-seg" role="group" aria-label="Size of the interface">
                   <button type="button" data-scale="85" aria-pressed="false">85 %</button>
                   <button type="button" data-scale="100" aria-pressed="true">100 %</button>
@@ -132,20 +133,18 @@
               <div class="sample-wrap">
                 <div class="sample" id="ui-sample" role="group" aria-label="Sample of the interface at the chosen size">
                   <div class="sample-row"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>Blade fatigue study</span><span class="tag">3 files</span></div>
-                  <div class="sample-row"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>manuscript.tex</span><button class="btn btn-sm" type="button">Open</button></div>
-                  <p class="meta">This is how text, icons and buttons look at the chosen size.</p>
+                  <div class="sample-row"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>manuscript.tex</span><span class="btn btn-sm" aria-hidden="true">Open</span></div>
+                  
                 </div>
               </div>
             </div>
-            <p class="meta note" id="sz-width">At this size a 1440 px window has <strong>1440 px</strong> of room.</p>
+            <p class="warn-line" id="sz-width" role="status" hidden></p>
           </section>
-
-          <!-- Editor font size -->
-          <section class="set-section" aria-labelledby="fs-title">
-            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="fs-title">Editor font size</h2><p class="meta">For text files, manuscript source and notebook code cells. It is counted before the interface size.</p></div></div>
+          <section class="set-section" id="font" aria-labelledby="fs-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="fs-title">Editor font size</h2></div></div>
             <div class="card rows">
               <div class="set-row">
-                <div><p class="row-title">Size of the code font</p><p class="meta row-sub" id="fs-note">14 px on screen. Between 10 and 32 px.</p></div>
+                <div><p class="row-title">Size of the text in files, manuscripts and cells</p><p class="meta row-sub" id="fs-note">14 px on screen. Between 10 and 32 px.</p></div>
                 <div class="ctl stepper" role="group" aria-label="Editor font size">
                   <button class="btn btn-icon" type="button" id="fs-dec" aria-label="Smaller"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button>
                   <label class="sr-only" for="fs-input">Editor font size in pixels</label>
@@ -156,44 +155,51 @@
               </div>
             </div>
           </section>
-
-          <!-- Editor colour scheme -->
-          <section class="set-section" aria-labelledby="cs-title">
-            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="cs-title">Editor colour scheme</h2><p class="meta">Colours the editor and code only, not the panels around it. High contrast schemes meet 7:1 for every colour on their background.</p></div></div>
+          <section class="set-section" id="scheme" aria-labelledby="cs-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="cs-title">Editor colour scheme</h2><p class="meta">Only for the text you edit, not for the panels around it.</p></div></div>
             <fieldset class="schemes" id="schemes-built"><legend class="sr-only">Editor colour scheme</legend></fieldset>
-            <h3 class="sub-title" id="more-title">More schemes</h3>
-            <p class="meta more-note">Classic schemes. They do not promise 7:1: the lowest colour of each is shown. Install adds a scheme to this computer and needs no network.</p>
-            <fieldset class="schemes" id="schemes-more"><legend class="sr-only">More schemes</legend></fieldset>
-          </section>
-
-          <!-- Preview -->
-          <section class="set-section" aria-labelledby="pv-title">
-            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="pv-title">Preview</h2><p class="meta" id="pv-note">High contrast dark, 14 px.</p></div></div>
             <div class="pv" id="preview" role="img" aria-label="Preview of LaTeX and Python in the chosen scheme and size"></div>
+            <p class="meta note" id="pv-note">Black, 14 px.</p>
           </section>
 
-          <div class="set-foot">
-            <button class="btn" type="button" id="reset"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Reset to defaults</button>
-            <span class="meta" id="reset-note">Defaults: theme System, interface 100 %, editor 14 px, scheme Default.</span>
-          </div>
-
+          <section class="set-section" id="pages" aria-labelledby="pages-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="pages-title">PDF pages</h2></div></div>
+            <div class="card rows">
+              <div class="set-row"><div><p class="row-title">Colours of the page</p><p class="meta">With a dark theme, pages turn dark too. Figures keep their colours, and so do exports and prints.</p></div><div class="ctl"><div class="seg" id="pages-seg" role="group" aria-label="Colours of PDF pages"><button type="button" data-pages="theme" aria-pressed="true">Follow the theme</button><button type="button" data-pages="original" aria-pressed="false">As printed</button></div></div></div>
+            </div>
+          </section>
+          <details class="adv is-folded" id="adv">
+            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">More colour schemes, high contrast, reset</span></summary>
+            <details class="adv-row is-folded" id="more-schemes">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">More colour schemes</span><span class="meta hint">7</span></summary>
+              <div class="adv-body">
+<p class="meta">Well-known schemes. Their contrast can be lower: the lowest of each is shown.</p><fieldset class="schemes" id="schemes-more"><legend class="sr-only">More colour schemes</legend></fieldset><div class="adv-foot"><button class="btn btn-sm" type="button" data-say="Choose a colour theme made for VS Code."><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a scheme from a file…</button></div>
+              </div>
+            </details>
+            <details class="adv-row is-folded" id="contrast">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Contrast of the interface</span><span class="meta hint"></span></summary>
+              <div class="adv-body">
+            <div class="card rows">
+              <div class="set-row"><div><p class="row-title" id="hc-t">High contrast</p><p class="meta">Stronger text and lines in the whole window, in both themes.</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="hc" aria-checked="false" aria-labelledby="hc-t"></button></div></div>
+            </div>
+              </div>
+            </details>
+            <details class="adv-row is-folded" id="reset-row">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Go back to the original appearance</span><span class="meta hint"></span></summary>
+              <div class="adv-body">
+<p class="meta" id="reset-note"></p><div class="adv-foot"><button class="btn btn-sm" type="button" id=reset><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Reset</button></div>
+              </div>
+            </details>
+          </details>
         </div>
       </div>
     </main>
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>no kernel running</button>
-    </div>
-    <div>
-      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
 </div>
 
+<script src="setup-items.js"></script>
 <script>
 (function () {
   'use strict';
@@ -201,6 +207,7 @@
   var S = [
     { id: 'light', name: 'Light', mode: 'light', hc: false, bg: '#ffffff', fg: '#1c2024', ln: '#6b7178', com: '#5b626a', cmd: '#5d4a42', math: '#4a5d6c', str: '#2a7046', num: '#875800', fn: '#0d6e69', ty: '#5d4a42', br: ['#5b626a'], min: '5.99' },
     { id: 'dark', name: 'Dark', mode: 'dark', hc: false, bg: '#1b1f22', fg: '#e5e7e9', ln: '#9aa1a8', com: '#9aa1a8', cmd: '#c0a595', math: '#bdc8d1', str: '#5cb980', num: '#d9a441', fn: '#3db5ac', ty: '#c0a595', br: ['#9aa1a8'], min: '6.35' },
+    { id: 'black', name: 'Black', mode: 'dark', bg: '#000000', fg: '#bbbebf', ln: '#858889', com: '#8b949e', cmd: '#ff7b72', math: '#79c0ff', str: '#a5d6ff', num: '#b5cea8', fn: '#d2a8ff', ty: '#4ec9b0', br: ['#ffd700', '#da70d6', '#179fff'], min: '6.83' },
     { id: 'hc-dark', name: 'High contrast dark', mode: 'dark', hc: true, bg: '#000000', fg: '#ffffff', ln: '#b8b8b8', com: '#b3bcc6', cmd: '#ffa24d', math: '#5fe3ff', str: '#b6f26b', num: '#ffd84a', fn: '#8fb8ff', ty: '#f09bff', br: ['#ffd84a', '#f09bff', '#5fe3ff', '#ffa24d', '#b6f26b', '#8fb8ff'], min: '10.47' },
     { id: 'hc-light', name: 'High contrast light', mode: 'light', hc: true, bg: '#ffffff', fg: '#000000', ln: '#4a4a4a', com: '#3f4a55', cmd: '#7a3300', math: '#00457a', str: '#0b5428', num: '#5c4200', fn: '#1633a0', ty: '#6b1a7d', br: ['#5c4200', '#6b1a7d', '#00457a', '#7a3300', '#0b5428', '#1633a0'], min: '9.04' },
     { id: 'dark-plus', name: 'Dark+', mode: 'dark', hc: false, bg: '#1e1e1e', fg: '#d4d4d4', ln: '#858585', com: '#6a9955', cmd: '#569cd6', math: '#b5cea8', str: '#ce9178', num: '#b5cea8', fn: '#dcdcaa', ty: '#4ec9b0', br: ['#ffd700', '#da70d6', '#179fff'], min: '5.00' },
@@ -211,7 +218,7 @@
     { id: 'github-dark', name: 'GitHub Dark', mode: 'dark', hc: false, bg: '#0d1117', fg: '#c9d1d9', ln: '#6e7681', com: '#8b949e', cmd: '#ff7b72', math: '#79c0ff', str: '#a5d6ff', num: '#79c0ff', fn: '#d2a8ff', ty: '#ffa657', br: ['#c9d1d9'], min: '6.15' },
     { id: 'github-light', name: 'GitHub Light', mode: 'light', hc: false, bg: '#ffffff', fg: '#24292f', ln: '#8c959f', com: '#6e7781', cmd: '#cf222e', math: '#0550ae', str: '#0a3069', num: '#0550ae', fn: '#8250df', ty: '#953800', br: ['#24292f'], min: '4.55' }
   ];
-  var BUILT = ['light', 'dark', 'hc-dark', 'hc-light'];
+  var BUILT = ['light', 'dark', 'black', 'hc-dark', 'hc-light'];
   var DEFAULTS = { scale: 100, size: 14, scheme: 'default' };
   var state = { theme: 'system', scale: 100, size: 14, scheme: 'default', installed: {} };
   var root = document.documentElement;
@@ -223,7 +230,7 @@
     if (t === 'light' || t === 'dark') return t;
     return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
-  function defaultScheme() { return mode() === 'dark' ? 'hc-dark' : 'light'; }
+  function defaultScheme() { return mode() === 'dark' ? 'black' : 'light'; }
   function current() { return byId(state.scheme === 'default' ? defaultScheme() : state.scheme); }
   function vars(s) {
     return '--pv-bg:' + s.bg + ';--pv-fg:' + s.fg + ';--pv-ln:' + s.ln + ';--pv-com:' + s.com + ';--pv-cmd:' + s.cmd + ';--pv-math:' + s.math +
@@ -309,15 +316,15 @@
     });
     $('ui-sample').style.setProperty('--z', state.scale / 100);
     var w = Math.round(1440 / (state.scale / 100));
-    $('sz-width').innerHTML = 'At this size a 1440 px window has <strong>' + w + ' px</strong> of room' + (w < 1000 ? '. <span class="warn-inline"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Under 1000 px the panels are narrow: close the dock or the side panel when you need the room.</span>' : '.');
-    $('sz-note').textContent = state.scale === 100 ? '100 % is the default.' : state.scale + ' % (the default is 100 %).';
+    $('sz-width').hidden = w >= 1000;
+    $('sz-width').innerHTML = w >= 1000 ? '' : '<svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>Little room is left at this size. Hide a panel when you need more.</span>';
   }
   function drawSize() {
     $('fs-input').value = state.size;
     $('fs-dec').setAttribute('aria-disabled', String(state.size <= 10));
     $('fs-inc').setAttribute('aria-disabled', String(state.size >= 32));
     var eff = (state.size * state.scale / 100).toFixed(1).replace(/\.0$/, '');
-    $('fs-note').textContent = (state.scale === 100 ? state.size + ' px on screen' : state.size + ' px × ' + state.scale + ' % = ' + eff + ' px on screen') + '. Between 10 and 32 px.';
+    $('fs-note').textContent = 'From 10 to 32 px.' + (state.scale === 100 ? '' : ' With the size of the interface, ' + eff + ' px on screen.');
   }
   function drawTheme() {
     var t = root.getAttribute('data-theme') || 'system';
@@ -327,7 +334,7 @@
   function drawReset() {
     var sch = state.scheme === 'default' ? 'Default' : byId(state.scheme).name;
     var th = { system: 'System', light: 'Light', dark: 'Dark' }[state.theme];
-    $('reset-note').textContent = 'Defaults: theme System, interface 100 %, editor 14 px, scheme Default. Now: ' + th + ', ' + state.scale + ' %, ' + state.size + ' px, ' + sch + '.';
+    $('reset-note').textContent = 'Theme, sizes and colours. Now: ' + th + ', ' + state.scale + ' %, ' + state.size + ' px, ' + sch + '.';
   }
   function all() { drawTheme(); drawSchemes(); drawScale(); drawSize(); drawPreview(); drawReset(); }
   function themeChanged() { drawTheme(); drawSchemes(); drawPreview(); drawReset(); }
@@ -365,12 +372,24 @@
   new MutationObserver(themeChanged).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
 
-  /* States reachable by hash: #large (150 %, 24 px); #classics (every classic scheme installed, Dracula chosen) */
+  /* States reachable by hash: #large (150 %, 24 px); #classics (every classic scheme installed, Dracula chosen, its fold open) */
   var h = location.hash;
   if (h === '#large') { state.scale = 150; state.size = 24; }
-  if (h === '#classics') { S.forEach(function (s) { if (BUILT.indexOf(s.id) === -1) state.installed[s.id] = true; }); state.scheme = 'dracula'; }
+  if (h === '#classics') { S.forEach(function (s) { if (BUILT.indexOf(s.id) === -1) state.installed[s.id] = true; }); state.scheme = 'dracula'; $('adv').open = true; $('more-schemes').open = true; addEventListener('load', () => SettingsShow($('more-schemes'))); }
   all();
 })();
 </script>
+<script>
+document.getElementById('pages-seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) e.currentTarget.querySelectorAll('button').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); });
+/* The side bar's names: applied at once and kept for every page (activitybar.js). */
+(() => {
+  const seg = document.getElementById('rail-seg');
+  const paint = () => seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.rail === 'on') === ActivityBar.names())));
+  seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { ActivityBar.set(b.dataset.rail === 'on'); paint(); } });
+  paint();
+})();
+</script>
+
+<script src="settings.js"></script>
 </body>
 </html>

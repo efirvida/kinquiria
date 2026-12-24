@@ -27,7 +27,7 @@
       + '<label class="field-label" for="' + id + '-input">Tags</label>'
       + '<div class="menu-anchor"><div class="tag-edit" id="' + id + '-edit"></div>'
       + '<div class="menu note-tags-menu" id="' + id + '-menu" style="left:0;right:0" hidden><div id="' + id + '-list" role="listbox" aria-label="Suggested tags"></div><p class="menu-note" id="' + id + '-more" hidden></p></div></div>'
-      + '<p class="field-help" id="' + id + '-help">Type any tag. Tags already used on notes, and the project’s keywords and themes, are suggested; one from your keywords or themes is kept as a vocabulary tag.</p></div>';
+      + '<p class="sr-only" id="' + id + '-help">Type any tag and press Enter. Tags already used, and your keywords and themes, are suggested.</p></div>';
     const edit = host.querySelector('.tag-edit'), menu = host.querySelector('.note-tags-menu'), listbox = host.querySelector('[role=listbox]'), more = host.querySelector('.menu-note');
 
     const chip = (tag, index) => '<span class="tag' + (tag.kind === 'vocabulary' ? ' tag-solid' : '') + '" title="' + (tag.kind === 'vocabulary' ? 'Vocabulary tag: ' : 'Free tag: ') + esc(tag.label) + '">'

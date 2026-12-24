@@ -188,6 +188,7 @@ test("without a network grant a pass fails and says why", () =>
     const done = await finished(taskId, "enrichment");
     assert.equal(done.state, "failed");
     assert.match(done.error ?? "", /cannot reach the network/);
+    assert.equal(done.offline, true);
   }));
 
 test("a pass that is cancelled stops, and what was enriched stays", () => {

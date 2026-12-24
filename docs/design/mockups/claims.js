@@ -1,0 +1,312 @@
+/* Claims (ledger.html): the list, its filters, and the Details of the selected claim, all drawn from one fixture.
+   Checks are always in the same order: passage found, source supports it, result repeated, method is sound.
+   Outcomes: p passed, i inconclusive, f failed, n not checked. There is no overall verdict, on purpose (ADR-0001).
+   States: #C-011 (or any claim), #none-selected, #new, #check, #retract, #sources, #damage, #no-model, #filters, #empty,
+   #pick-passage and #pick-note (choosing evidence), #no-passages (nothing to choose from), #new-evidence (a claim with a
+   passage chosen), #edit-evidence (the evidence of a draft), #not-found (a draft with a passage that is not in its text),
+   #comments (a comment in each step). */
+(function () {
+  'use strict';
+  var DIMS = ['Passage found', 'Source supports it', 'Result repeated', 'Method is sound'];
+  var OUT = { p: ['supported', 'Passed'], i: ['inconclusive', 'Inconclusive'], f: ['refuted', 'Failed'], n: ['notrun', 'Not checked'] };
+  var $ = function (id) { return document.getElementById(id); };
+  var icon = AgentUI.icon;
+
+  /* evidence: [for | against | mentions, source, place, quote]; checks: outcome, who and when, reason, limits */
+  var CLAIMS = [
+    { id: 'C-004', text: 'Mean fatigue life of the adhesive joints exceeds the baseline by at least 30 % under variable-amplitude loading', scope: 'Single-lap', more: 'glass-fibre/epoxy, toughened adhesive, 23 °C', ver: 3, last: ['Result', '1 day', 1], checks: 'ppin', used: ['results.tex, 2 places', 'Fatigue models, map'],
+      ev: [['for', 'Okonkwo et al. 2019', 'page 7', 'the mean life rose by 34 % with respect to the reference joints'], ['for', 'Your result: life ratio', 'fatigue-sn-fit', 'ratio 1.31, n = 46']],
+      why: ['', '', 'The second run gave 1.27, outside the tolerance of 2 %. The seed was not fixed.', ''], limits: ['', 'Judged on one laminate only.', '', ''], old: { 2: 'Passed on version 2, 9 December' } },
+    { id: 'C-007', text: 'Secant stiffness loss precedes visible crack initiation in digital image correlation', scope: 'Single-lap', more: 'R = 0.1', ver: 5, last: ['Method', '3 days', 3], checks: 'pppi', used: ['results.tex, 1 place'], ev: [['for', 'Okonkwo et al. 2019', 'page 9', 'stiffness fell in every specimen before a crack was seen'], ['for', 'Your result: life ratio', 'fatigue-sn-fit', '44 of 46 coupons']], why: ['', '', '', 'The camera saw one side of the joint.'] },
+    { id: 'C-011', text: 'Rainflow counting predicts block-spectrum life of bonded joints within a factor of 2', scope: 'Single-lap', more: 'block spectra with up to 6 levels', ver: 4, last: ['Support', '2 days', 2], checks: 'pini', used: ['results.tex, 1 place'],
+      ev: [['for', 'Haverkamp et al. 2018', 'page 5', 'predicted lives fall within a factor of 1.9 of the tests'], ['against', 'Duarte et al. 2023', 'page 9', 'rainflow counting overestimated life by a factor of 2.6'], ['against', 'Moreau et al. 2017', 'page 3', 'predictions were unconservative after ageing']],
+      why: ['', 'Two readings disagree: one takes the factor over all blocks, the other finds two blocks left out.', '', 'The counting threshold is not reported.'], saw: ['', 'Neither reading saw the agent’s reasons.', '', ''],
+      findings: [['Priya Nair', 'open', 'Duarte 2023 tests scarf joints, not single-lap ones. Does it count against this claim?', '2 days'], ['The agent', 'addressed', 'The claim did not say how many load levels it covers.', 'answered in version 4'], ['Tomás Herrera', 'confirmed', 'The passage is on page 5, not on page 6.', 'checked again in version 3']] },
+    { id: 'C-012', text: 'Mode mixity has no significant effect on the fatigue threshold energy release rate', scope: 'DCB, MMB', more: 'fatigue threshold only', ver: 2, last: ['Support', '4 days', 4], checks: 'ppnf', ev: [['for', 'Nakamura et al. 2020', 'page 11', 'no significant effect of mode ratio was observed (p = 0.21)']], why: ['Checked with an older rule for finding passages. Worth doing again.', '', '', 'A test that finds no difference does not show there is none.'], stale: 0 },
+    { id: 'C-015', text: 'A bond-line thickness between 0.1 and 0.3 mm does not change the life ratio', scope: 'Single-lap', draft: 'you', ver: 1, last: null, checks: 'nnnn', ev: [] },
+    { id: 'C-016', text: 'Cohesive-zone parameters calibrated on mode I data transfer to mixed-mode fatigue', scope: 'DCB, MMB', ver: 6, last: ['Result', '5 days', 5], checks: 'pipn', ev: [['for', 'Okonkwo et al. 2019', 'page 12', 'the mode I parameters reproduced the mixed-mode growth rates'], ['for', 'Your result: calibrated parameters', 'cohesive-calibration', 'error 7 %']], why: ['', 'The source covers one mode ratio.', '', ''] },
+    { id: 'C-018', text: 'A 0.2 mm bond-line maximises the fatigue life of the scarf repair', scope: 'Scarf repair', ver: 2, last: ['Support', '6 days', 6], checks: 'pinn', retracted: true, ev: [['for', 'Castel et al. 2014', 'page 8', 'the longest lives were obtained at 0.2 mm']], why: ['', 'One thickness series, four specimens.', '', ''] },
+    { id: 'C-019', text: 'Humidity ageing shifts the S–N slope of the adhesive joint by less than 10 %', scope: 'Single-lap', more: 'glass-fibre/epoxy, toughened adhesive, aged 28 days at 23 °C and 50 % humidity', draft: 'agent', ver: 1, last: ['Passage', '20 min', 0], checks: 'pnnn', ev: [['for', 'Moreau et al. 2017', 'page 3', 'the slope changed by 6 % after conditioning'], ['mentions', 'Okonkwo et al. 2019', 'page 14', 'environmental conditioning was not studied']] },
+    { id: 'C-021', text: 'Static strength of the scarf repair recovers at least 90 % of the pristine joint', scope: 'Scarf repair', ver: 4, last: ['Method', '1 day', 1], checks: 'pppp', used: ['Chapter 4, map'], ev: [['for', 'Duarte et al. 2023', 'page 6', 'repairs reached 93 % of the pristine strength']] },
+    { id: 'C-023', text: 'Cycle-block loading underestimates damage relative to rainflow-counted spectra', scope: 'Single-lap', ver: 3, last: ['Passage', '2 days', 2], checks: 'ipin', ev: [['for', 'Haverkamp et al. 2018', 'pages 6 and 9', 'block loading gave consistently lower damage sums']], why: ['The same words are on page 6 and on page 9.', '', 'The damage sum changed with the block order.', ''], choose: true }
+  ];
+  /* What can be evidence: a highlight or a note on a passage of a reference. */
+  var PASSAGES = [
+    { src: 'Moreau et al. 2017', at: 'page 3', quote: 'the slope changed by 6 % after conditioning' },
+    { src: 'Okonkwo et al. 2019', at: 'page 7', quote: 'the mean life rose by 34 % with respect to the reference joints', note: 'Holds only for spectrum B. Check the variance before citing.' },
+    { src: 'Okonkwo et al. 2019', at: 'page 9', quote: 'stiffness fell in every specimen before a crack was seen', note: 'They saw it in every specimen, but the camera was on one side.' }
+  ];
+  var LABEL = { 'for': 'For', against: 'Against', mentions: 'Only mentions it' };
+  CLAIMS.forEach(function (c) { c.outs = c.checks.split(''); });
+  var state = { view: 'all', sort: 'id', selected: 'C-019', open: '' };
+
+  function count(c, rel) { return c.ev.filter(function (e) { return e[0] === rel; }).length; }
+  function has(c, out) { return c.outs.indexOf(out) >= 0; }
+  function dots(c) { return '<span class="dots" aria-hidden="true">' + c.outs.map(function (o) { return '<span class="dot s-' + OUT[o][0] + '"></span>'; }).join('') + '</span>'; }
+  function progress(c) {
+    var n = function (o) { return c.outs.filter(function (x) { return x === o; }).length; };
+    return (4 - n('n')) + ' of 4 done' + (n('f') ? ' · ' + n('f') + ' failed' : '') + (n('i') ? ' · ' + n('i') + ' inconclusive' : '');
+  }
+  function spoken(c) { return c.outs.map(function (o, i) { return DIMS[i] + ': ' + OUT[o][1].toLowerCase(); }).join('. ') + '.'; }
+  function status(c) {
+    if (c.draft) return '<span class="tag' + (c.draft === 'agent' ? ' tag-agent' : ' lg-draft') + '">' + (c.draft === 'agent' ? 'Draft by the agent' : 'Draft') + '</span>';
+    return '';
+  }
+
+  /* ---------- List ---------- */
+  function shown(c) {
+    var dim = $('dim').value, out = $('out').value, scope = $('scope').value;
+    if ((c.id + ' ' + c.text + ' ' + c.scope).toLowerCase().indexOf($('find').value.trim().toLowerCase()) < 0) return false;
+    if (state.view === 'drafts' && !c.draft) return false;
+    if (state.view === 'unsettled' && !has(c, 'f') && !has(c, 'i')) return false;
+    if (state.view === 'findings' && !(c.findings || []).some(function (f) { return f[1] === 'open'; })) return false;
+    if (state.view === 'saved' && c.scope !== 'Scarf repair') return false;
+    if (out && !(dim ? c.outs[dim] === out : has(c, out))) return false;
+    if (scope && c.scope !== scope) return false;
+    if ($('f-against').checked && !count(c, 'against')) return false;
+    return !$('f-retracted').checked || !!c.retracted;
+  }
+  function list() {
+    var kind = document.querySelector('.lg-other[data-kind="' + state.view + '"]');
+    document.querySelectorAll('.lg-other').forEach(function (t) { t.hidden = t !== kind; });
+    $('claims').hidden = !!kind;
+    var order = { id: function (a, b) { return a.id < b.id ? -1 : 1; }, last: function (a, b) { return (a.last ? a.last[2] : 99) - (b.last ? b.last[2] : 99); }, against: function (a, b) { return count(b, 'against') - count(a, 'against'); } }[state.sort];
+    var rows = CLAIMS.filter(shown).sort(order);
+    $('claims').tBodies[0].innerHTML = rows.map(function (c) {
+      var against = count(c, 'against');
+      return '<tr data-id="' + c.id + '" aria-selected="' + (c.id === state.selected) + '" tabindex="' + (c.id === state.selected ? 0 : -1) + '"><td><span class="lg-text">' + c.text + '</span><span class="lg-meta"><span class="mono">' + c.id + '</span><span>' + c.scope + '</span>' + status(c) + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Rests on a retracted source</span>' : '') + '</span></td>' +
+        '<td><span>' + count(c, 'for') + ' for</span><br><span class="' + (against ? 'lg-against' : 'muted') + '">' + against + ' against</span></td>' +
+        '<td><span role="img" aria-label="' + spoken(c) + '" title="' + spoken(c) + '">' + dots(c) + '</span><span class="lg-prog">' + progress(c) + '</span></td>' +
+        '<td data-c="last">' + (c.last ? c.last[0] + ', ' + c.last[1] : 'None yet') + '</td><td data-c="ver" class="tnum">' + c.ver + '</td></tr>';
+    }).join('');
+    document.querySelectorAll('#more-menu [data-col]').forEach(function (row) {
+      document.querySelectorAll('#claims [data-c="' + row.dataset.col + '"]').forEach(function (cell) { cell.hidden = row.getAttribute('aria-checked') !== 'true'; });
+    });
+    var active = [$('out').value, $('scope').value, $('f-against').checked, $('f-retracted').checked].filter(Boolean).length;
+    $('filters').querySelector('span').textContent = active ? 'Filters · ' + active : 'Filters';
+    $('count').textContent = kind ? kind.tBodies[0].rows.length + ' shown' : rows.length + (rows.length === 1 ? ' claim' : ' claims');
+    $('none').hidden = !!kind || rows.length > 0;
+    document.querySelectorAll('[data-show]').forEach(function (row) { var on = row.dataset.show === state.view; row.setAttribute('aria-selected', String(on)); row.tabIndex = on ? 0 : -1; });
+  }
+  function summary() {
+    $('sum-meta').textContent = CLAIMS.length + ' claims, by kind of check';
+    $('summary').querySelector('tbody').innerHTML = DIMS.map(function (name, i) {
+      return '<tr><td>' + name + '</td>' + ['p', 'i', 'f', 'n'].map(function (o) {
+        var n = CLAIMS.filter(function (c) { return c.outs[i] === o; }).length;
+        return '<td class="tnum"><span class="lg-n"><span class="dot s-' + OUT[o][0] + '"></span>' + n + '</span></td>';
+      }).join('') + '</tr>';
+    }).join('');
+  }
+
+  /* ---------- Details ---------- */
+  function fold(id, label, meta, body) {
+    return '<details class="ref-fold" data-fold="' + id + '"' + (state.open === id ? ' open' : '') + '><summary>' + icon('chevron-right').replace('class="i"', 'class="i i-sm twisty"') + '<span class="label">' + label + '</span><span class="meta">' + meta + '</span></summary>' + body + '</details>';
+  }
+  function evidence(c) {
+    return ['for', 'against', 'mentions'].map(function (rel) {
+      var items = c.ev.filter(function (e) { return e[0] === rel; });
+      if (!items.length) return rel === 'mentions' ? '' : '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta">none recorded</span></h3>';
+      return '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta tnum">' + items.length + '</span></h3>' + items.map(function (e) {
+        var own = e[1].indexOf('Your result') === 0;
+        return '<div class="lg-ev"><blockquote class="quote">“' + e[3] + '”</blockquote><a href="' + (own ? 'notebook.html' : 'reader.html') + '">' + e[1] + '</a><span class="meta">, ' + e[2] + '</span>' + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Retracted</span>' : '') + (e[4] ? '<span class="st st-sm lg-bad" title="' + e[4] + '">' + icon('alert') + 'Not found</span>' : '') + '</div>';
+      }).join('');
+    }).join('');
+  }
+  function checks(c) {
+    return '<ul class="lg-checks" aria-label="Checks">' + c.outs.map(function (o, i) {
+      var head = '<span class="dot s-' + OUT[o][0] + '"></span><span class="grow">' + DIMS[i] + '</span><span class="lg-out">' + OUT[o][1] + '</span>';
+      if (o === 'n') return '<li class="lg-check">' + head + '</li>';
+      var line = function (label, text) { return text ? '<dt>' + label + '</dt><dd>' + text + '</dd>' : ''; };
+      return '<li><details><summary class="lg-check">' + head + '</summary><dl class="lg-dl">' + line('Why', (c.why || [])[i] || 'It agrees with the source.') + line('Limits', (c.limits || [])[i]) + line('Who', c.by && c.by[i] ? c.by[i] : i === 0 ? 'The application, by comparing the text' : 'The agent, after a separate reading') + line('Saw', (c.saw || [])[i]) + line('On', 'version ' + c.ver) + line('Before', c.old && c.old[i]) + '</dl>' +
+        (c.choose && i === 0 ? '<div class="card-actions"><button class="btn btn-sm" type="button" data-place="6">It is page 6</button><button class="btn btn-sm" type="button" data-place="9">It is page 9</button></div>' : '') +
+        (c.stale === i ? '<div class="card-actions"><button class="btn btn-sm" type="button" data-again>Check again</button></div>' : '') + '</details></li>';
+    }).join('') + '</ul>';
+  }
+  function findings(c) {
+    var STEP = { open: ['circle-dot', 'Open'], addressed: ['circle-half', 'Answered'], confirmed: ['check-circle', 'Closed'] };
+    var all = c.findings || [], open = all.filter(function (f) { return f[1] === 'open'; }).length;
+    return fold('findings', 'Comments', all.length ? all.length + (open ? ' · ' + open + ' open' : '') : 'none', all.map(function (f, i) {
+      return '<article class="lg-finding" aria-label="Comment by ' + f[0] + ', ' + STEP[f[1]][1].toLowerCase() + '"><div class="lg-f-top"><b>' + f[0] + '</b><span class="st st-sm lg-st-' + f[1] + '">' + icon(STEP[f[1]][0]) + STEP[f[1]][1] + '</span></div><p>' + f[2] + '</p><p class="meta">' + f[3] + '</p>' +
+        (f[1] === 'open' ? '<div class="card-actions"><button class="btn btn-sm" type="button" data-step="' + i + ':addressed">Mark as answered</button><button class="btn btn-sm btn-ghost" type="button" data-edit>Edit the claim…</button></div>' : f[1] === 'addressed' ? '<div class="card-actions"><button class="btn btn-sm" type="button" data-step="' + i + ':confirmed">Close</button><button class="btn btn-sm btn-ghost" type="button" data-step="' + i + ':open">Open again</button></div>' : '<div class="card-actions"><button class="btn btn-sm btn-ghost" type="button" data-step="' + i + ':open">Open again</button></div>') + '</article>';
+    }).join('') + '<div class="lg-say"><label class="sr-only" for="say">Comment on this claim</label><input class="input" id="say" placeholder="Comment on this claim"><button class="btn btn-sm" type="button" data-say>Add</button></div>');
+  }
+  function history(c) {
+    var rows = [];
+    if (c.accepted) rows.push('Accepted by you, just now');
+    if (!c.draft && !c.accepted) rows.push('Accepted by you, version 1');
+    if (c.id === 'C-011') rows.push('You rejected a suggestion of the agent: “within a factor of 3”');
+    if (c.ver > 1) rows.unshift('Version ' + c.ver + ': the text or its limits changed');
+    rows.push(c.draft === 'agent' || c.id !== 'C-015' ? 'Drafted by the agent, from a literature search' : 'Written by you');
+    return fold('history', 'History', 'version ' + c.ver, '<ol class="lg-hist">' + rows.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ol>');
+  }
+  function detail() {
+    var c = CLAIMS.find(function (x) { return x.id === state.selected; });
+    $('about-id').textContent = c ? c.id : 'your claims';
+    if (!c) { $('detail').innerHTML = '<p class="lg-nothing">Select a claim to see its evidence and its checks.</p>'; return; }
+    var item = function (glyph, name, attr) { return '<button class="menu-item" type="button" role="menuitem" ' + attr + '>' + icon(glyph) + '<span class="grow">' + name + '</span></button>'; };
+    var offline = location.hash === '#no-model';
+    $('detail').innerHTML =
+      '<section aria-label="Statement"><div class="lg-top"><span class="mono">' + c.id + '</span>' + status(c) + '<span class="grow"></span><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="opts" aria-haspopup="menu" aria-expanded="false" aria-controls="opts-menu" aria-label="Claim options" title="Claim options">' + icon('more') + '</button><div class="menu" id="opts-menu" role="menu" aria-label="Claim options" hidden>' +
+      item('pencil', 'Edit…', 'data-edit') + item('quote', 'Add evidence…', 'data-edit') + item('comment', 'Make a note', '') + item('copy', 'Copy the text', '') + (c.ev.length && !c.retracted ? '<div class="menu-sep" role="separator"></div>' + item('minus-circle', 'A source was retracted…', 'data-retract="' + c.ev[0][1] + '"') : '') + '</div></div></div>' +
+      '<h2 class="claim-statement">' + c.text + '.</h2><p class="lg-scope"><b>Applies to</b> ' + c.scope + (c.more ? ', ' + c.more : '') + '</p></section>' +
+      (c.draft ? '<section class="' + (c.draft === 'agent' ? 'proposal' : 'card') + '" aria-label="Draft">' + (c.draft === 'agent' ? '<div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">this claim</span></div>' : '') + '<p class="lg-draft-note">Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are.</p><div class="card-actions"><button class="btn btn-primary" type="button" data-accept' + (c.outs[0] === 'p' ? '' : ' disabled title="' + (c.ev.length ? 'Every passage has to be found in its source first.' : 'It needs a passage that was found in its source first.') + '"') + '>Accept</button><button class="btn" type="button" data-reject>' + (c.draft === 'agent' ? 'Reject' : 'Discard') + '</button></div></section>' : '') +
+      '<section aria-label="Evidence"><h2 class="ref-label">Evidence</h2>' + evidence(c) + '</section>' +
+      '<section aria-label="Checks"><div class="lg-sec"><h2 class="ref-label">Checks</h2><div class="menu-anchor"><button class="btn btn-sm" type="button" id="do" aria-haspopup="menu" aria-expanded="false" aria-controls="do-menu">Check' + icon('chevron-down').replace('class="i"', 'class="i i-sm"') + '</button><div class="menu" id="do-menu" role="menu" aria-label="Check" hidden>' +
+      item('search', 'Look for the passages again', 'data-again') + item('pencil', 'Record what you checked…', 'data-check') + '<button class="menu-item" type="button" role="menuitem" ' + (offline ? 'aria-disabled="true"' : 'data-ask') + '>' + '<svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">Have it reviewed…</span></button>' + (offline ? '<p class="menu-note">No model is connected. The rest works without one.</p>' : '') + '</div></div></div>' + checks(c) + '</section>' +
+      '<div class="lg-folds">' + findings(c) + fold('used', 'Used in', c.used ? String(c.used.length) : 'nowhere yet', '<ul class="lg-hist">' + (c.used || []).map(function (u) { return '<li>' + u + '</li>'; }).join('') + '</ul>') + history(c) + '</div>';
+    AgentUI.menu('opts');
+    AgentUI.menu('do');
+  }
+  function select(id) { state.selected = id; state.open = ''; list(); detail(); }
+  function refresh() { list(); summary(); detail(); }
+  function say(text) { $('fixed').innerHTML = icon('check-circle') + '<span>' + text + '</span>'; $('fixed').hidden = false; }
+
+  /* ---------- Acts ---------- */
+  var edit = AgentUI.modal('edit'), check = AgentUI.modal('check'), retract = AgentUI.modal('retract'), pick = AgentUI.modal('pick'), save = AgentUI.modal('save');
+  var tab = SharedUI.dockTabs(), editing = null, retracting = '';
+  /* The evidence in the window: of an accepted claim it stays, of a draft it can go, and what is new says how it bears on the claim. */
+  var lines = [], picking = [];
+  function drawLines() {
+    $('e-ev').hidden = !lines.length;
+    $('e-ev').innerHTML = lines.map(function (e, i) {
+      var place = e.ev[1] + ', ' + e.ev[2];
+      return '<li><span class="grow">' + place + '</span>' +
+        (e.fresh ? '<select class="select" aria-label="How it bears on the claim">' + Object.keys(LABEL).map(function (r) { return '<option value="' + r + '"' + (r === e.ev[0] ? ' selected' : '') + '>' + LABEL[r] + '</option>'; }).join('') + '</select>' : '<span class="meta">' + LABEL[e.ev[0]] + '</span>') +
+        (e.fresh || editing.draft ? '<button class="btn btn-ghost btn-icon btn-sm" type="button" data-out="' + i + '" aria-label="Remove ' + place + '" title="Remove">' + icon('x') + '</button>' : '') + '</li>';
+    }).join('');
+  }
+  function openPick(kind, none) {
+    var notes = kind === 'note', search = notes ? 'Search your notes' : 'Search your passages';
+    picking = none ? [] : PASSAGES.filter(function (p) { return !notes || p.note; });
+    $('pick-title').textContent = notes ? 'Add a note' : 'Add a passage';
+    $('pick-find').value = ''; $('pick-find').placeholder = search; $('pick-find').setAttribute('aria-label', search);
+    $('pick-list').innerHTML = picking.map(function (p, i) { return '<label class="np-choice"><input type="radio" name="pick" value="' + i + '"' + (i ? '' : ' checked') + '><span><b>' + (notes ? p.note : '“' + p.quote + '”') + '</b><span class="meta">' + p.src + ', ' + p.at + '</span></span></label>'; }).join('');
+    $('pick-none').hidden = picking.length > 0;
+    $('pick-none').textContent = notes ? 'No notes on a passage yet. Open a PDF of your library, select some text and choose Note.' : 'No passages yet. Open a PDF of your library, select some text and choose Highlight.';
+    $('pick-go').disabled = !picking.length;
+    pick.open();
+  }
+  $('pick-find').addEventListener('input', function () { var q = this.value.toLowerCase(); $('pick-list').querySelectorAll('label').forEach(function (l) { l.hidden = l.textContent.toLowerCase().indexOf(q) < 0; }); });
+  $('pick-go').addEventListener('click', function () { var p = picking[document.querySelector('[name="pick"]:checked').value]; lines.push({ fresh: true, ev: ['for', p.src, p.at, p.quote] }); drawLines(); pick.close(); });
+  $('e-ev').addEventListener('click', function (event) { var out = event.target.closest('[data-out]'); if (out) { lines.splice(out.dataset.out, 1); drawLines(); } });
+  $('e-ev').addEventListener('change', function (event) { lines[[].indexOf.call($('e-ev').children, event.target.closest('li'))].ev[0] = event.target.value; });
+  $('e-pass').addEventListener('click', function () { openPick('passage'); });
+  $('e-note').addEventListener('click', function () { openPick('note'); });
+  function openEdit(c) {
+    editing = c || null;
+    lines = c ? c.ev.map(function (ev) { return { ev: ev }; }) : [];
+    drawLines();
+    $('edit-title').textContent = c ? 'Edit ' + c.id : 'New claim';
+    $('edit-note').textContent = c && !c.draft ? 'This makes version ' + (c.ver + 1) + '. The checks have to be done again.' : 'One sentence that evidence can support or contradict.';
+    $('e-text').value = c ? c.text : '';
+    $('e-scope').value = c ? c.scope + (c.more ? ', ' + c.more : '') : '';
+    $('e-save').textContent = c && !c.draft ? 'Save version ' + (c.ver + 1) : 'Save as a draft';
+    edit.open();
+  }
+  function openRetract(source) {
+    retracting = source;
+    $('retract-title').textContent = 'Mark ' + source + ' as retracted?';
+    var hit = CLAIMS.filter(function (c) { return c.ev.some(function (e) { return e[1] === source; }); });
+    $('r-list').innerHTML = hit.map(function (c) { return '<li><span class="mono">' + c.id + '</span><span>' + c.text + '</span></li>'; }).join('');
+    retract.open();
+  }
+  $('e-save').addEventListener('click', function () {
+    var text = $('e-text').value.trim().replace(/\.$/, '');
+    if (!text) { $('e-text').focus(); return; }
+    if (editing) { editing.text = text; if (!editing.draft) { editing.ver += 1; editing.outs = ['n', 'n', 'n', 'n']; editing.last = null; } editing.ev = lines.map(function (e) { return e.ev; }); if (editing.draft) editing.outs[0] = editing.ev.length ? 'p' : 'n'; }
+    else { CLAIMS.push({ id: 'C-024', text: text, scope: $('e-scope').value || 'Not said', draft: 'you', ver: 1, last: null, outs: [lines.length ? 'p' : 'n', 'n', 'n', 'n'], ev: lines.map(function (e) { return e.ev; }) }); state.selected = 'C-024'; state.view = 'all'; }
+    edit.close(); refresh();
+  });
+  $('c-save').addEventListener('click', function () {
+    var c = CLAIMS.find(function (x) { return x.id === state.selected; }), i = $('c-dim').selectedIndex;
+    c.outs[i] = document.querySelector('[name="o"]:checked').value;
+    c.why = (c.why || ['', '', '', '']).slice(); c.why[i] = $('c-why').value || 'No reason given.';
+    c.limits = (c.limits || ['', '', '', '']).slice(); c.limits[i] = $('c-lim').value;
+    c.by = c.by || []; c.by[i] = 'You, just now'; c.last = [DIMS[i].split(' ')[0], 'now', 0];
+    check.close(); refresh();
+  });
+  $('r-go').addEventListener('click', function () {
+    CLAIMS.forEach(function (c) { if (c.ev.some(function (e) { return e[1] === retracting; })) c.retracted = true; });
+    document.querySelectorAll('.lg-other [data-retract]').forEach(function (b) { if (b.dataset.retract === retracting) b.outerHTML = '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Marked as retracted by you</span>'; });
+    retract.close(); refresh(); say(retracting + ' is marked as retracted.');
+  });
+  $('s-go').addEventListener('click', function () {
+    var row = document.querySelector('#saved [data-show]').cloneNode(true);
+    row.removeAttribute('data-show'); row.setAttribute('aria-selected', 'false');
+    row.querySelector('.label').textContent = $('s-name').value; row.querySelector('.badge-count').textContent = CLAIMS.filter(shown).length;
+    $('saved').appendChild(row); $('saved').closest('details').open = true; $('saved-n').textContent = $('saved').children.length;
+    save.close();
+  });
+  $('claim-new').addEventListener('click', function () { openEdit(); });
+  $('empty-new').addEventListener('click', function () { openEdit(); });
+  document.addEventListener('click', function (event) {
+    var b = event.target.closest('[data-accept],[data-reject],[data-edit],[data-check],[data-ask],[data-again],[data-retract],[data-step],[data-say],[data-place],[data-fixed]');
+    if (!b) return;
+    var c = CLAIMS.find(function (x) { return x.id === state.selected; }), d = b.dataset;
+    if ('accept' in d) { delete c.draft; c.accepted = true; refresh(); }
+    else if ('reject' in d) { CLAIMS.splice(CLAIMS.indexOf(c), 1); state.selected = ''; refresh(); }
+    else if ('edit' in d) openEdit(c);
+    else if ('check' in d) check.open();
+    else if ('ask' in d) location.href = 'reviewer-panel.html#new';
+    else if ('again' in d) { delete c.stale; c.outs[0] = c.choose ? 'i' : c.ev.length ? 'p' : 'n'; if (c.why && !c.choose) c.why[0] = ''; refresh(); }
+    else if ('place' in d) { delete c.choose; c.outs[0] = 'p'; c.why[0] = 'You chose page ' + d.place + '.'; refresh(); }
+    else if ('retract' in d) openRetract(d.retract);
+    else if ('step' in d) { var at = d.step.split(':'); c.findings[at[0]][1] = at[1]; state.open = 'findings'; refresh(); }
+    else if ('say' in d) { if ($('say').value.trim()) { c.findings = (c.findings || []).concat([['You', 'open', $('say').value.trim(), 'now']]); state.open = 'findings'; refresh(); } }
+    else if ('fixed' in d) { $('damage').hidden = true; say(d.fixed); }
+  });
+  $('damage-show').addEventListener('click', function () { var on = $('damage-diff').hidden; $('damage-diff').hidden = !on; $('damage-show').setAttribute('aria-expanded', String(on)); });
+
+  /* ---------- List controls ---------- */
+  $('claims').tBodies[0].addEventListener('click', function (event) { var row = event.target.closest('tr'); if (row) { select(row.dataset.id); tab('panel-claim'); } });
+  $('claims').tBodies[0].addEventListener('keydown', function (event) {
+    var row = event.target.closest('tr'), next = { ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling' }[event.key];
+    if (!next || !row[next]) return;
+    event.preventDefault(); select(row[next].dataset.id); $('claims').querySelector('[aria-selected="true"]').focus();
+  });
+  document.querySelectorAll('.sidepanel [role="tree"]').forEach(function (tree) {
+    var go = function (row) { if (row && row.dataset.show) { state.view = row.dataset.show; list(); row.focus(); } };
+    tree.addEventListener('click', function (event) { go(event.target.closest('[role="treeitem"]')); });
+    tree.addEventListener('keydown', function (event) {
+      var row = event.target.closest('[role="treeitem"]'), next = { ArrowDown: row.nextElementSibling, ArrowUp: row.previousElementSibling, Enter: row, ' ': row }[event.key];
+      if (next) { event.preventDefault(); go(next); }
+    });
+  });
+  SharedUI.popover({ button: $('filters'), panel: $('filters-panel') });
+  AgentUI.menu('more');
+  $('more-menu').addEventListener('click', function (event) { var row = event.target.closest('[data-sort]'); if (row) state.sort = row.dataset.sort; list(); });
+  $('view-save').addEventListener('click', function () { save.open(); });
+  ['find', 'dim', 'out', 'scope', 'f-against', 'f-retracted'].forEach(function (id) { $(id).addEventListener('input', list); });
+  function clear() { ['find', 'dim', 'out', 'scope'].forEach(function (id) { $(id).value = ''; }); $('f-against').checked = $('f-retracted').checked = false; state.view = 'all'; list(); }
+  $('filters-clear').addEventListener('click', clear);
+  $('none-clear').addEventListener('click', clear);
+
+  function fromHash() {
+    var name = location.hash.slice(1);
+    $('damage').hidden = name !== 'damage';
+    if (CLAIMS.some(function (c) { return c.id === name; })) state.selected = name;
+    if (name === 'none-selected') state.selected = '';
+    if (name === 'no-model') state.selected = 'C-004';
+    if (name === 'comments') { state.selected = 'C-011'; state.open = 'findings'; }
+    if (name === 'not-found') {
+      var draft = CLAIMS.find(function (c) { return c.id === 'C-015'; });
+      state.selected = draft.id; draft.outs[0] = 'i'; draft.last = ['Passage', 'now', 0]; draft.why = ['The words of one passage are not on its page.', '', '', ''];
+      draft.ev = [['for', 'Moreau et al. 2017', 'page 3', 'the slope changed by 6 % after conditioning'], ['against', 'Okonkwo et al. 2019', 'page 7', 'life fell with every added tenth of a millimetre', 'The words are not on this page.']];
+    }
+    if (name === 'sources') { state.view = 'sources'; $('records').open = true; }
+    if (name === 'empty') { CLAIMS.length = 0; state.selected = ''; }
+    refresh();
+    if (name === 'empty') { $('claims').hidden = $('none').hidden = $('summary').hidden = true; $('empty').hidden = false; $('records').hidden = $('saved').closest('details').hidden = true; document.querySelectorAll('[data-show] .badge-count').forEach(function (n) { n.textContent = '0'; }); }
+    if (name === 'no-model') $('do').click();
+    if (name === 'filters') $('filters').click();
+    if (['new', 'pick-passage', 'pick-note', 'no-passages', 'new-evidence'].indexOf(name) >= 0) openEdit();
+    if (name === 'edit-evidence') openEdit(CLAIMS.find(function (c) { return c.id === 'C-019'; }));
+    if (name === 'pick-passage' || name === 'pick-note') openPick(name.slice(5));
+    if (name === 'no-passages') openPick('passage', true);
+    if (name === 'new-evidence') { lines = [{ fresh: true, ev: ['for', 'Moreau et al. 2017', 'page 3', PASSAGES[0].quote] }]; drawLines(); }
+    if (name === 'check') check.open();
+    if (name === 'retract') openRetract('Haverkamp et al. 2018');
+  }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();

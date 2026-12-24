@@ -51,7 +51,7 @@ const kernel = {
 };
 test.use({ kernel });
 
-const CELL = /^(Code|Markdown|Raw) cell/;
+const CELL = /^(Code|Text|Plain text) cell/;
 const cell = (page: Page, n: number) => page.getByRole("region", { name: CELL }).nth(n - 1);
 const file = (app: LibraryApp) => join(app.fixture.projectDir, app.fixture.notebook);
 const seed = (app: LibraryApp, source: string) => {
@@ -88,16 +88,18 @@ test("a cell that asks input() shows a field, takes the answer and goes on; getp
 
 test("colour from the kernel is drawn from the palette, in a stream and in an error, and no escape reaches the text", async ({ page, app }) => {
   await run(page, app, "ANSI");
-  const out = cell(page, 1).getByRole("group", { name: "Output of cell 1" });
+  const out = cell(page, 1).getByLabel("Output of cell 1");
   await expect(out.locator(".ansi-fg-2", { hasText: "B1" })).toBeVisible();
   await expect(out.locator(".ansi-fg-1.ansi-bold", { hasText: "B4" })).toBeVisible();
+  // The whole trace of an error is under Details.
+  await out.locator("summary").click();
   await expect(out.locator(".ansi-bold", { hasText: "2" }).first()).toBeVisible();
   expect(await out.innerText()).not.toContain("[32m");
 });
 
 test("a progress bar is one line and a display updated in place is one output", async ({ page, app }) => {
   await run(page, app, "BAR");
-  const out = cell(page, 1).getByRole("group", { name: "Output of cell 1" });
+  const out = cell(page, 1).getByLabel("Output of cell 1");
   await expect(out).toContainText("2 of 2");
   await expect(out).not.toContainText("0 of 2");
   await expect(out).toContainText("100%");
@@ -106,7 +108,7 @@ test("a progress bar is one line and a display updated in place is one output", 
 
 test("clear_output removes what the cell had shown", async ({ page, app }) => {
   await run(page, app, "CLEAR");
-  const out = cell(page, 1).getByRole("group", { name: "Output of cell 1" });
+  const out = cell(page, 1).getByLabel("Output of cell 1");
   await expect(out).toContainText("second");
   await expect(out).not.toContainText("first");
 });
@@ -115,7 +117,7 @@ test("Markdown is drawn, LaTeX is drawn as MathML, and an SVG is an image whose 
   const csp: string[] = [];
   page.on("console", (m) => csp.push(m.text()));
   await run(page, app, "RICH");
-  const out = cell(page, 1).getByRole("group", { name: "Output of cell 1" });
+  const out = cell(page, 1).getByLabel("Output of cell 1");
   await expect(out.locator("strong", { hasText: "Basquin:" })).toBeVisible();
   await expect(out.locator("math")).toHaveCount(2);
   await expect(out.locator("math").first()).toContainText("S=ANb");

@@ -1,4 +1,4 @@
-/* PDF pages follow the theme (reader-dark-pages.html, agent draft, ADR-0071 decisions 9 to 14). Loaded after the owner's stylesheets.
+/* PDF pages follow the theme (reader.html#own-colours, ADR-0071 decisions 9 to 14). Loaded after the owner's stylesheets.
    Tokens only; no colours of its own; nothing of the owner's pages is restyled except what a page draws in a dark theme with the choice "theme". */
 
 /* A state that is not the current one is not drawn, and a chrome that is not the current one is not drawn. */

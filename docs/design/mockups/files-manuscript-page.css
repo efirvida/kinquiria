@@ -1,0 +1,91 @@
+/* The manuscript in Files (files-manuscript.html). Loaded after files-shell.css. Tokens only; no colours of its own. */
+.main > .split { flex: 1; min-height: 0; }
+#split.is-single { grid-template-columns: minmax(0, 1fr); }
+#split.is-single > #pdf { display: none; }
+.pane { position: relative; }
+.pane-body { position: relative; }
+.code-line.is-cur { position: relative; }
+.code-line .caret { display: none; }
+html[data-state="complete"] .code-line[data-ln="20"] .caret, html[data-state="complete-insert"] .code-line[data-ln="25"] .caret { display: inline-block; }
+.only-insert { display: none; } html[data-state="complete-insert"] .only-insert { display: inline; }
+.ms-page { position: absolute; right: var(--s-3); bottom: var(--s-3); padding: 2px var(--s-2); border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--surface); font-size: var(--text-sm); color: var(--ink-muted); }
+.ms-key { color: var(--primary); }
+.is-anchor { box-shadow: 0 0 0 2px var(--primary); border-radius: 2px; }
+.pdf-gutter[data-theme-pages] .pdf-page { background: var(--surface); color: var(--ink); }
+.pdf-gutter[data-theme-pages] .pdf-page .affil, .pdf-gutter[data-theme-pages] .pdf-pageno { color: var(--ink-muted); }
+.pdf-gutter[data-theme-pages] .eq .frac > :first-child { border-bottom-color: var(--ink); }
+#pdf .fx-empty { margin: auto; max-width: 320px; }
+#pdf .fx-empty h2 { font-size: var(--text-lg); color: var(--ink); margin-bottom: var(--s-1); }
+#pdf .fx-empty .btn { margin-top: var(--s-3); }
+
+/* What the agent suggests: a block between two lines, not a numbered line. It is not in the file until it is accepted. */
+.ms-ghost { margin: var(--s-1) var(--s-3) var(--s-1) 80px; padding: 4px var(--s-3) 6px; border: 1.5px dashed var(--agent); border-radius: var(--radius-control); background: var(--agent-soft); font: 400 var(--text-md) / 1.5 var(--font-sans); }
+.ms-ghost:focus-visible { box-shadow: var(--focus-ring); }
+.ms-ghost-head { display: flex; align-items: center; gap: 6px; min-height: 24px; font-size: var(--text-sm); font-weight: 600; color: var(--agent); }
+.ms-ghost-head .i { width: 14px; height: 14px; }
+.ms-ghost .card-actions { margin: 0 0 0 auto; }
+.ms-ghost:not(:hover):not(:focus):not(:focus-within):not(.is-open) .card-actions { display: none; }
+.ms-ghost-text { font: 400 var(--code-size) / 21px var(--font-mono); }
+.ms-pair { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: var(--s-3); margin-top: 2px; font-weight: 400; }
+.ms-pair h4 { font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
+
+/* Completion after \cite{, and what is under the pointer on a figure */
+.cite-pop { display: none; left: 8px; right: auto; top: 100%; width: 360px; max-width: calc(100% - 16px); z-index: 30; font-family: var(--font-sans); }
+.code-line .lc { position: relative; }
+html[data-state="complete"] #cite-pop, html[data-state="complete-insert"] #insert-pop { display: block; }
+.cite-pop .menu-item + .pick-row-open[data-insert="citation"] { margin-top: var(--s-1); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-control) var(--radius-control); }
+.cite-pop .menu-item[aria-selected="true"] { background: var(--primary-soft); color: var(--primary); }
+.cite-id { font-family: var(--font-mono); font-size: var(--text-sm); }
+.ms-hover { position: absolute; left: 24px; bottom: calc(100% + 4px); z-index: 30; width: 300px; max-width: calc(100% - 32px); padding: var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-float); font: 400 var(--text-sm) / 1.45 var(--font-sans); white-space: normal; }
+.ms-hover svg.fig { display: block; width: 100%; height: 88px; margin-bottom: var(--s-2); color: var(--ink-muted); }
+.ms-hover b { display: block; font-weight: 600; }
+
+/* Visual editor */
+.ms-visual { max-width: 640px; margin: 0 auto; padding: var(--s-6) var(--s-5); font: 400 15px / 1.6 var(--font-serif); outline: none; }
+.ms-visual h2 { font-size: 24px; line-height: 1.25; } .ms-visual h3 { margin: var(--s-5) 0 var(--s-2); font-size: 17px; }
+.ms-visual .eq { justify-content: center; margin: var(--s-4) 0; } .ms-visual .chip { vertical-align: middle; font-family: var(--font-sans); }
+
+/* What only this application puts into a text: one press opens the window below. Plain LaTeX stays in the menus. In a narrow pane only the icons are left. */
+.pane:has(> .ms-bar) { container: source / inline-size; }
+.ms-bar { display: flex; align-items: center; gap: 2px; flex: none; height: 36px; padding: 0 var(--s-2); border-bottom: 1px solid var(--border); overflow: hidden; }
+.ms-bar[hidden] { display: none; }
+.ms-bar .btn { gap: 6px; padding: 0 var(--s-2); font-weight: 400; }
+@container source (max-width: 500px) { .ms-bar .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+/* Insert: one window for every kind. The list on the left; on the right, what the chosen one is and what goes into the text. */
+.pick-list { max-height: 280px; overflow: auto; margin-top: var(--s-2); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.pick { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: var(--s-1) var(--s-3); padding: var(--s-2) var(--s-3); cursor: pointer; }
+.pick + .pick { border-top: 1px solid var(--border); }
+.pick > .i { color: var(--ink-muted); }
+.pick b { display: block; font-weight: 500; } .pick .meta { display: block; }
+.pick[aria-selected="true"] { background: var(--primary-soft); } .pick[aria-selected="true"] b { color: var(--primary); }
+.pick[aria-disabled="true"] { cursor: default; } .pick[aria-disabled="true"] b { color: var(--ink-muted); }
+.pick .val { font-variant-numeric: tabular-nums; font-weight: 600; }
+.pick-out { margin-top: var(--s-3); } .pick-out summary { cursor: pointer; font-size: var(--text-sm); color: var(--ink-muted); }
+.pick-out pre { margin: var(--s-2) 0 0; padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); font: 400 12px / 18px var(--font-mono); white-space: pre-wrap; }
+
+.close-ask.is-look { width: min(860px, calc(100vw - 48px)); }
+.pick-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: var(--s-4); height: min(400px, calc(100vh - 260px)); margin-top: var(--s-3); }
+.pick-two .pick-list { margin-top: 0; max-height: none; }
+.pick-look { overflow: auto; padding: var(--s-3); border-radius: var(--radius-control); background: var(--sunken); }
+.pick-look:focus-visible { box-shadow: var(--focus-ring); }
+.pick-what { overflow-wrap: anywhere; } .pick-what > * + * { margin-top: var(--s-2); }
+.pick-what > b { display: block; font-weight: 600; }
+.pick-text { font: 400 var(--text-md) / 1.55 var(--font-serif); }
+.pick-img { display: grid; place-items: center; height: 168px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
+.pick-img .fig, .pick-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.pick-img .fig { width: 88%; color: var(--ink-muted); }
+.pick-table { overflow: auto; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
+.pick-code { margin: 0; font: 400 12px / 18px var(--font-mono); white-space: pre-wrap; }
+.pick-look .pick-out pre { padding: var(--s-2) 0 0; }
+
+/* Writing a comment */
+.ms-compose .textarea { width: 100%; margin-top: var(--s-3); }
+.ms-compose .ms-who { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+.ms-compose .note { margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
+.ms-compose .field-error { margin-top: 4px; }
+.ms-mention { margin-top: 4px; border: 1px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-float); background: var(--surface); padding: var(--s-1); }
+details.rv-fold > summary { display: flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; list-style: none; font-weight: 600; }
+details.rv-fold > .stack { margin-top: var(--s-2); }
+.det-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.ms-err { display: inline-flex; margin-right: 4px; vertical-align: -2px; color: var(--refuted); }

@@ -3,14 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>Maps and notes — Blade fatigue study — Kinquiria</title>
+<title>Why bonded joints fail early — Notes — Blade fatigue study — Kinquiria</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<script src="menu.js"></script>
+<script src="row-menu.js"></script>
+<script src="note-tags.js"></script>
+<script src="note-parts.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
 <link rel="stylesheet" href="map.css">
+<link rel="stylesheet" href="note-parts.css">
+<link rel="stylesheet" href="map-page.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -103,6 +111,13 @@
     <symbol id="i-arrow-left-right" viewBox="0 0 24 24"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></symbol>
     <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v.5M9 4.5h6"/></symbol>
     <symbol id="i-diff" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v6M9 11h6M9 16.5h6"/></symbol>
+    <symbol id="i-circle-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.2-7a1.5 1.5 0 0 1 1.4-1h8.8a1.5 1.5 0 0 1 1.4 1L20 13v4.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 13h4.5l1 2.5h5l1-2.5H20"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8 11h6"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M11 8v6M8 11h6"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 4.5a1 1 0 0 1 1-1h6.6a1 1 0 0 1 .7.3l8.4 8.4a1 1 0 0 1 0 1.4l-6.6 6.6a1 1 0 0 1-1.4 0L3.8 11.8a1 1 0 0 1-.3-.7z"/><circle cx="8" cy="8" r="1.3"/></symbol>
   </defs>
 </svg>
 <div class="app">
@@ -113,87 +128,30 @@
       <span class="lockup"><span class="b">Kinquiria</span></span>
       <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
     </div>
-    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
     <div class="titlebar-end">
       <div class="theme-select"></div>
     </div>
   </header>
 
-  <div class="workbench no-dock">
+  <div class="workbench">
 
-    <nav class="activitybar" aria-label="Activities">
-      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
-      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
-      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
-      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
-      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
-      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
-      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
-      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="notes"></nav>
+    <script src="activitybar.js"></script>
 
 
-    <aside class="sidepanel" aria-label="Maps and notes side panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Maps and notes</h2>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="New map or note" title="New map or note"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+    <aside class="sidepanel" aria-label="Notes side panel" data-current="map"></aside>
+    <script src="notes-sidepanel.js"></script>
+
+    <main class="main" aria-label="Map">
+      <div class="toolbar" role="toolbar" aria-label="Map">
+        <h1 class="map-title trunc">Why bonded joints fail early</h1>
+        <button class="btn btn-sm" type="button" id="map-add"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add</button>
+        <span id="cv-tools"><button class="btn btn-sm" type="button" data-tool="connect" aria-pressed="false" title="Connect (C): click a card, then another"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>Connect</button></span>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" id="map-more" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
       </div>
-      <div class="panel-body">
-        <ul class="tree" role="tree" aria-label="All project notes">
-          <li role="none"><a class="tree-row" role="treeitem" aria-level="1" aria-selected="false" href="notes.html"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">All notes</span><span class="trail"><span class="badge-count">6</span></span></a></li>
-        </ul>
-        <div class="panel-section">
-          <div class="section-label">Maps<span class="count">2</span></div>
-          <ul class="tree" role="tree" aria-label="Maps">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg><span class="label">bonded-joints-early-failure</span></li>
-            <li class="tree-row" role="treeitem" aria-level="1"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg><span class="label">test-programme-b3</span></li>
-          </ul>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Notes<span class="count">6</span></div>
-          <ul class="tree" role="tree" aria-label="Notes">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-selected="true" title="Free note"><svg class="i origin" aria-label="Free note" role="img"><use href="#i-file-text"/></svg><span class="label">spectrum-loading-hypotheses</span><span class="trail" title="Used in 3 places"><svg class="i i-sm" aria-hidden="true"><use href="#i-link"/></svg><span class="badge-count">3</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" title="Free note"><svg class="i origin" aria-label="Free note" role="img"><use href="#i-file-text"/></svg><span class="label">rainflow-counting-vs-blocks</span><span class="trail" title="Used in 2 places"><svg class="i i-sm" aria-hidden="true"><use href="#i-link"/></svg><span class="badge-count">2</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" title="Free note"><svg class="i origin" aria-label="Free note" role="img"><use href="#i-file-text"/></svg><span class="label">interface-failure-modes</span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" title="On a source: Okonkwo 2019, p. 3"><svg class="i origin" aria-label="On a source" role="img"><use href="#i-book-open"/></svg><span class="label">okonkwo-2019-p3-load-ratio</span><span class="trail" title="Used in 1 places"><svg class="i i-sm" aria-hidden="true"><use href="#i-link"/></svg><span class="badge-count">1</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" title="On claim C-004"><svg class="i origin" aria-label="On a claim" role="img"><use href="#i-target"/></svg><span class="label">c-004-execution-check</span><span class="trail" title="Used in 1 places"><svg class="i i-sm" aria-hidden="true"><use href="#i-link"/></svg><span class="badge-count">1</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" title="On a notebook cell: fatigue-sn-fit, cell 2"><svg class="i origin" aria-label="On a notebook cell" role="img"><use href="#i-notebook"/></svg><span class="label">b2-residuals</span></li>
-          </ul>
-        </div>
-      </div>
-      <div class="tree-legend" aria-label="Where a note lives">
-        <span title="Free note"><svg class="i i-sm" aria-hidden="true"><use href="#i-file-text"/></svg>Free</span>
-        <span title="Note on a source or PDF passage"><svg class="i i-sm" aria-hidden="true"><use href="#i-book-open"/></svg>Source</span>
-        <span title="Note on a claim"><svg class="i i-sm" aria-hidden="true"><use href="#i-target"/></svg>Claim</span>
-        <span title="Note on a notebook cell"><svg class="i i-sm" aria-hidden="true"><use href="#i-notebook"/></svg>Cell</span>
-      </div>
-    </aside>
 
-    <main class="main" aria-label="Maps and notes">
-      <div class="split map-split">
-
-        <!-- Left: the canvas -->
-        <section class="pane" aria-label="Map: bonded-joints-early-failure.canvas">
-          <div class="tabbar">
-            <div class="tablist-flat" role="tablist" aria-label="Open maps">
-            <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg>bonded-joints-early-failure.canvas <span class="tab-close" role="img" aria-label="Close bonded-joints-early-failure.canvas"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
-            </div>
-            <div class="tabbar-end">
-              <div class="seg" id="cv-tools" role="group" aria-label="Canvas tools">
-                <button type="button" data-tool="select" aria-pressed="true" aria-label="Select" title="Select (V)"><svg class="i" aria-hidden="true"><use href="#i-pointer"/></svg></button>
-                <button type="button" data-tool="note" aria-pressed="false" aria-label="Add text note" title="Add text note (N): click the canvas"><svg class="i" aria-hidden="true"><use href="#i-type"/></svg></button>
-                <button type="button" data-tool="reference" aria-pressed="false" aria-label="Add reference from the library" title="Add reference from the library: click the canvas"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg></button>
-                <button type="button" data-tool="claim" aria-pressed="false" aria-label="Add claim from the ledger" title="Add claim from the ledger: click the canvas"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg></button>
-                <button type="button" data-tool="group" aria-pressed="false" aria-label="Add group" title="Add group: click the canvas"><svg class="i" aria-hidden="true"><use href="#i-frame"/></svg></button>
-                <button type="button" data-tool="connect" aria-pressed="false" aria-label="Connect two nodes" title="Connect (C): click a node, then another"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg></button>
-              </div>
-              <button class="btn btn-ghost btn-sm" type="button" title="Open the agent"><svg class="i" style="color:var(--agent)" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="tab-count" title="1 proposal waiting">1</span></button>
-            </div>
-          </div>
-
-          <div class="cv" id="cv" role="application" aria-label="Mind map, bonded-joints-early-failure. Drag the background to pan, scroll to zoom, drag a card to move it. Right-click for actions." tabindex="0" data-tool="select">
+          <div class="cv" id="cv" role="application" aria-label="Map: why bonded joints fail early. Drag the background to pan, scroll to zoom, drag a card to move it. Right-click for actions." tabindex="0" data-tool="select">
             <div class="cv-world" id="cv-world">
 
               <!-- Group frame: edges into a group attach to this frame -->
@@ -208,19 +166,19 @@
                 <g id="edge-paths"></g>
               </svg>
 
-              <article class="nd" data-id="n-order" data-kind="note" tabindex="0" style="--x:16;--y:84;--w:150" aria-label="Text note: Block order matters">
-                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Note</div>
+              <article class="nd" data-id="n-order" data-kind="note" tabindex="0" style="--x:16;--y:84;--w:150" aria-label="Text: Block order matters">
+                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Text</div>
                 <h3>Block order matters</h3>
                 <p>Low–high sequences degrade interface stiffness faster than high–low.</p>
               </article>
-              <article class="nd" data-id="n-miner" data-kind="note" tabindex="0" style="--x:174;--y:84;--w:150" aria-label="Text note: Damage sums are non-conservative">
-                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Note</div>
-                <h3>Damage sums are non-conservative</h3>
+              <article class="nd is-sourced" data-id="n-miner" data-kind="note" data-note="spectrum" tabindex="0" style="--x:174;--y:84;--w:150" aria-label="Your note: Spectrum loading hypotheses">
+                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Your note</div>
+                <h3>Spectrum loading hypotheses</h3>
                 <p>Miner’s rule ignores load-sequence interaction in the bond line.</p>
               </article>
 
-              <article class="nd is-proposed" data-id="n-agent" data-kind="proposal" tabindex="0" style="--x:396;--y:0;--w:250" aria-label="Node proposed by the agent: Rainflow counting discards block order">
-                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent proposes a node</div>
+              <article class="nd is-proposed" data-id="n-agent" data-kind="proposal" tabindex="0" style="--x:396;--y:0;--w:250" aria-label="Suggested by the agent: Rainflow counting discards block order">
+                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Suggested</div>
                 <h3>Rainflow counting discards block order</h3>
                 <p>Haverkamp 2018, §4: cycle-block tests keep the sequence.</p>
                 <div class="nd-actions">
@@ -234,26 +192,26 @@
                 <h3>Why do bonded joints fail early under spectrum loading?</h3>
               </article>
 
-              <article class="nd" data-id="n-early" data-kind="note" tabindex="0" style="--x:0;--y:332;--w:180" aria-label="Text note: Early failures">
-                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Note</div>
-                <p>Early failures cluster in batch B2, interface mode.</p>
+              <article class="nd is-sourced" data-id="n-early" data-kind="note" data-note="rainflow" tabindex="0" style="--x:0;--y:332;--w:180" aria-label="Your note: Rainflow counting or cycle blocks">
+                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Your note</div>
+                <h3>Rainflow counting or cycle blocks</h3>
               </article>
 
-              <article class="nd is-sourced" data-id="ref" data-kind="reference" tabindex="0" style="--x:588;--y:332;--w:216" aria-label="Reference node: Okonkwo 2019">
+              <article class="nd is-sourced" data-id="ref" data-kind="reference" tabindex="0" style="--x:588;--y:332;--w:216" aria-label="Reference: Okonkwo 2019">
                 <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Reference</div>
                 <h3 class="nd-ref-title">Okonkwo 2019</h3>
                 <p class="meta">Compos. Struct. · cited by 143</p>
                 <a class="nd-link" href="library.html"><svg class="i i-sm" aria-hidden="true"><use href="#i-external"/></svg>Open in Library</a>
               </article>
 
-              <article class="nd nd-claim is-sourced" data-id="claim" data-kind="claim" tabindex="0" style="--x:410;--y:512;--w:236" aria-label="Claim node C-004">
+              <article class="nd nd-claim is-sourced" data-id="claim" data-kind="claim" tabindex="0" style="--x:410;--y:512;--w:236" aria-label="Claim C-004">
                 <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</div>
-                <button class="claim-chip" type="button" aria-label="Claim C-004. Locator: supported. Semantic support: supported. Execution: inconclusive. Method: not run." title="C-004 · Locator: supported. Semantic support: supported. Execution: inconclusive. Method: not run.">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button>
+                <button class="claim-chip" type="button" tabindex="-1" aria-label="Claim C-004. 3 of 4 checks done, 1 inconclusive." title="C-004 · 3 of 4 checks done, 1 inconclusive">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button>
                 <p>Mean life to failure over 48 coupons, with the baseline layup for comparison.</p>
               </article>
 
-              <article class="nd nd-fig is-sourced" data-id="fig" data-kind="figure" tabindex="0" style="--x:410;--y:700;--w:190" aria-label="Figure node: S–N plot">
-                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>Figure</div>
+              <article class="nd nd-fig is-sourced" data-id="fig" data-kind="figure" tabindex="0" style="--x:410;--y:700;--w:190" aria-label="Image: S–N plot">
+                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>Image</div>
                 <svg class="nd-thumb" viewBox="0 0 176 84" role="img" aria-label="Thumbnail of the S–N plot">
                   <rect class="thumb-bg" x="0" y="0" width="176" height="84" rx="4"/>
                 <polygon class="band" points="16.2,7.7 145.4,54.4 145.4,71.9 16.2,25.1"/>
@@ -308,15 +266,15 @@
                 <p class="meta">Fig. 3 · S–N, 46 coupons</p>
               </article>
 
-              <article class="nd anchored is-sourced" data-id="anch" data-kind="anchored" tabindex="0" style="--x:0;--y:700;--w:272" aria-label="Note anchored to a passage in a PDF">
-                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>Note on a passage</div>
+              <article class="nd anchored is-sourced" data-id="anch" data-kind="anchored" data-note="okonkwo" tabindex="0" style="--x:0;--y:700;--w:272" aria-label="Note anchored to a passage in a PDF">
+                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>Note on a source</div>
                 <blockquote class="anchored-quote">“Stiffness loss accelerated once the load ratio drifted between blocks.”</blockquote>
-                <div class="anchored-source" title="Highlight in the PDF of Okonkwo 2019"><svg class="i i-sm" aria-hidden="true"><use href="#i-book-open"/></svg><code>Okonkwo 2019 · p. 3 · §3.2 ¶2</code></div>
-                <a class="anchored-open" href="reader.html"><svg class="i i-sm" aria-hidden="true"><use href="#i-external"/></svg>Open in reader</a>
+                <div class="anchored-source" title="Highlight in the PDF of Okonkwo 2019"><svg class="i i-sm" aria-hidden="true"><use href="#i-book-open"/></svg><span>Okonkwo 2019 · p. 3</span></div>
+                <a class="anchored-open" href="reader.html#note=okonkwo"><svg class="i i-sm" aria-hidden="true"><use href="#i-external"/></svg>Open in reader</a>
               </article>
 
-              <article class="nd" data-id="n-r" data-kind="note" tabindex="0" style="--x:16;--y:512;--w:196" aria-label="Text note: Is R constant?">
-                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Note</div>
+              <article class="nd" data-id="n-r" data-kind="note" tabindex="0" style="--x:16;--y:512;--w:196" aria-label="Text: Is R constant?">
+                <div class="nd-head"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Text</div>
                 <p>Is R constant across the whole spectrum? Check the test log.</p>
               </article>
 
@@ -344,81 +302,30 @@
               <button class="btn btn-ghost btn-icon btn-sm" type="button" data-act="fit" aria-label="Fit to content" title="Fit to content (0)"><svg class="i" aria-hidden="true"><use href="#i-maximize"/></svg></button>
             </div>
 
-            <div class="cv-minimap" id="cv-minimap" role="group" aria-label="Minimap">
-              <button class="btn btn-ghost btn-icon btn-sm mm-toggle" type="button" data-act="minimap" aria-label="Hide minimap" aria-expanded="true" title="Hide minimap"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg></button>
-              <svg id="cv-minimap-svg" role="img" aria-label="Minimap of the canvas"></svg>
+            <div class="cv-minimap is-collapsed" id="cv-minimap" role="group" aria-label="Small map">
+              <button class="btn btn-ghost btn-icon btn-sm mm-toggle" type="button" data-act="minimap" aria-label="Show the small map" aria-expanded="false" title="Show the small map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg></button>
+              <svg id="cv-minimap-svg" role="img" aria-label="Small map of the whole canvas"></svg>
             </div>
           </div>
-        </section>
-
-        <!-- Right: the note in reading mode -->
-        <section class="pane" aria-label="Note: spectrum-loading-hypotheses.md">
-          <div class="tabbar">
-            <div class="tablist-flat" role="tablist" aria-label="Open notes">
-            <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>spectrum-loading-hypotheses.md <span class="tab-close" role="img" aria-label="Close spectrum-loading-hypotheses.md"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
-            </div>
-            <div class="tabbar-end">
-              <div class="seg" role="group" aria-label="Note mode">
-                <button type="button" aria-pressed="true">Reading</button>
-                <button type="button" aria-pressed="false">Editing</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="pane-body note-scroll">
-            <article class="note">
-              <p class="note-meta">Note · updated 2 days ago · <span class="tag">fatigue</span> <span class="tag">spectrum-loading</span></p>
-              <h1>Spectrum loading hypotheses</h1>
-
-              <p>Okonkwo’s stiffness-degradation model fits constant-amplitude data well, but our joints fail earlier under block spectra than a linear damage sum predicts. Two explanations are worth testing before the next batch. The counting argument itself is in <a class="wikilink-text" href="#" title="[[Rainflow counting vs cycle blocks]]">Rainflow counting vs cycle blocks</a>.</p>
-
-              <h2>Working hypotheses</h2>
-              <ol>
-                <li><strong>Block order.</strong> Low–high sequences degrade the interface faster than high–low ones.</li>
-                <li><strong>Non-conservative sums.</strong> Miner’s rule underestimates damage once the load ratio drifts, as discussed in <a class="wikilink-text is-missing" href="#" title="[[Test plan B3]] does not exist yet. Click to create it.">Test plan B3</a>.</li>
-              </ol>
-
-              <p>The 48-coupon batch agrees with the first hypothesis <span class="nw">(<button class="claim-chip" type="button" aria-label="Claim C-004. Locator: supported. Semantic support: supported. Execution: inconclusive. Method: not run." title="C-004 · Locator: supported. Semantic support: supported. Execution: inconclusive. Method: not run.">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button>).</span> The execution check has not passed yet, so I treat it as a lead and not as a result.</p>
-
-              <h2>Open question</h2>
-              <p>Is <var>R</var> constant across the whole spectrum? If not, the S–N curve at <var>R</var> = 0.1 is the wrong reference.</p>
-            </article>
-          </div>
-
-          <footer class="note-foot">
-            <button class="note-foot-head" type="button" aria-expanded="true"><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>Backlinks <span class="tnum">(3)</span></button>
-            <ul class="backlinks">
-              <li><svg class="i" aria-hidden="true"><use href="#i-network"/></svg><a href="#" class="trunc">bonded-joints-early-failure</a><span class="kind">map</span></li>
-              <li><svg class="i" aria-hidden="true"><use href="#i-target"/></svg><a href="#" class="trunc">C-004 · Mean life to failure</a><span class="kind">claim</span></li>
-              <li><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><a href="#" class="trunc">Literature scan · 14 Oct</a><span class="kind">agent conversation</span></li>
-            </ul>
-          </footer>
-        </section>
-      </div>
     </main>
 
+    <aside class="dock np-dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-details" aria-controls="panel-details"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Details</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden></div>
+      <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details"><div class="dock-scroll" id="details" tabindex="0" role="region" aria-label="Details"></div></div>
+    </aside>
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Maps and notes in this project"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg>2 maps · 6 notes</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Links between notes, 1 unresolved"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>11 links · 1 unresolved</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
-    </div>
-    <div>
-      <button class="sb-item" type="button" title="Canvas zoom">JSON Canvas · <span id="sb-zoom">100%</span></button>
-      <button class="sb-item" type="button">Markdown</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div>
+    </div><div>
+    </div></footer>
 </div>
 
-<script src="menu.js"></script>
+<script src="map-page.js"></script>
 <script src="map-canvas.js"></script>
+<script>MapPage.route();</script>
 </body>
 </html>

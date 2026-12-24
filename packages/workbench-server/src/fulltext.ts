@@ -76,6 +76,30 @@ export function profilesFor(options: {
   return { profiles: loaded.profiles };
 }
 
+/** The rules as Settings lists them: how many are included, and the person's own files, good or not. */
+export function rulesFor(options: { projectDir: string; credentialsPath: string }) {
+  const folders = profileFolders({
+    appData: dirname(options.credentialsPath),
+    projectDir: options.projectDir,
+  });
+  const { profiles, problems } = loadPublisherProfiles(folders);
+  const scopeOf = (path: string) =>
+    folders.project !== undefined && path.startsWith(folders.project)
+      ? ("project" as const)
+      : ("everywhere" as const);
+  const own = [
+    ...profiles.flatMap(({ origin, path, name }) =>
+      origin === "shipped" || path === undefined ? [] : [{ path, name }],
+    ),
+    ...problems.map(({ path, reason }) => ({ path, problem: reason })),
+  ];
+  return {
+    included: profiles.filter(({ origin }) => origin === "shipped").length,
+    folder: folders.user as string,
+    own: own.map((file) => ({ ...file, scope: scopeOf(file.path) })),
+  };
+}
+
 export function createFullTextService(options: {
   projectDir: string;
   env: Readonly<Record<string, string | undefined>>;
@@ -230,6 +254,7 @@ export function createFullTextService(options: {
         publish(id, {
           state: "failed",
           error: "This build cannot reach the network, so nothing was looked up.",
+          offline: true,
         });
       else publish(id, { state: entry.controller.signal.aborted ? "cancelled" : "done" });
     } catch (error) {
@@ -238,6 +263,7 @@ export function createFullTextService(options: {
   }
 
   return {
+    rules: () => rulesFor(options),
     preview(params: Methods["library.fullTexts.preview"]["params"]) {
       return domain(() => {
         let missing = 0;

@@ -1,0 +1,69 @@
+/* Systematic reviews (reviews.html). Loaded after mockup.css and library.css. Tokens only. */
+.rv-head { align-items: center; padding-right: var(--s-3); }
+.rv-head .grow { flex: 1; }
+.rv-part { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.rv-part[hidden] { display: none; }
+.rv-part > .toolbar .select { max-width: 240px; }
+.rv-scroll { overflow: auto; padding: var(--s-4); border-top: 1px solid var(--border); }
+.reviews .rv-steps { border-bottom: 0; }
+.reviews .rv-part > .toolbar { border-top: 1px solid var(--border); }
+#rv-keys { display: inline-flex; align-items: center; gap: 6px; }
+#rv-keys kbd + kbd { margin-left: var(--s-2); }
+.rv-verdict { display: inline-flex; align-items: center; gap: 6px; }
+.rv-verdict .i { width: 14px; height: 14px; flex: none; }
+.rv-verdict.is-include { color: var(--primary); }
+.rv-verdict.is-unclear, .rv-verdict.is-conflict { color: var(--inconclusive); }
+.rv-verdict.is-suggested { color: var(--agent); }
+/* The decision: three buttons, then the reason an exclusion needs. */
+.rv-decide { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
+.rv-decide .btn { flex: 1; justify-content: center; }
+.rv-form { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-3); padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.rv-form[hidden] { display: none; }
+.rv-form .select, .rv-form .input, .rv-form .textarea { width: 100%; }
+.rv-form .card-actions { margin-top: 0; }
+.rv-quote { margin: var(--s-2) 0; padding-left: var(--s-3); border-left: 2px solid var(--border-strong); font-family: var(--font-serif); line-height: 1.5; }
+.rv-side { padding: var(--s-2) 0; }
+.rv-side + .rv-side { border-top: 1px solid var(--border); }
+.rv-side b { font-weight: 600; }
+.rv-side p { margin-top: 2px; }
+.abstract mark { padding: 1px 0; background: var(--primary-soft); color: inherit; }
+/* Extraction: the state of a value is an icon and a word in the dock; in the table an icon with its name. */
+.rv-cells .rv-cell { cursor: default; }
+.rv-cells .rv-cell:hover { background: var(--sunken); }
+.rv-cells .rv-cell[aria-selected="true"] { background: var(--primary-soft); }
+.rv-cell .i { margin-right: 6px; vertical-align: -2px; }
+.rv-cell .i { width: 13px; height: 13px; color: var(--ink-muted); }
+.rv-cell.is-proposed .i { color: var(--agent); }
+.rv-cell.is-confirmed .i, .rv-cell.is-changed .i { color: var(--primary); }
+.rv-cell.is-invalid .i { color: var(--refuted); }
+.rv-cell.is-none { color: var(--ink-muted); }
+.rv-cell.is-dim { opacity: .35; }
+/* Flow: one column of steps, what leaves on the right. Every number opens its records. */
+.rv-flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--s-6); max-width: 680px; }
+.rv-step { position: relative; margin-bottom: var(--s-5); padding: var(--s-2) var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); }
+.rv-step:not(.is-last)::after { content: ""; position: absolute; left: 24px; top: 100%; height: var(--s-5); border-left: 1px solid var(--border-strong); }
+.rv-out { position: relative; align-self: start; margin-bottom: var(--s-5); padding: var(--s-2) var(--s-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-control); }
+.rv-out::before { content: ""; position: absolute; right: 100%; top: 18px; width: var(--s-6); border-top: 1px dashed var(--border-strong); }
+.rv-num { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: left; }
+.rv-num:hover { color: var(--primary); text-decoration: underline; }
+.rv-num[aria-pressed="true"] { color: var(--primary); }
+.rv-out ul { margin-top: 2px; }
+.rv-out li { font-size: var(--text-sm); }
+.rv-out li .rv-num { font-weight: 400; color: var(--ink-muted); }
+/* Protocol: read as text, changed as a form. */
+.rv-protocol { display: flex; flex-direction: column; gap: var(--s-4); max-width: 680px; }
+.rv-protocol h2 { font-size: var(--text-md); font-weight: 600; }
+.rv-protocol section > p, .rv-protocol section > ul { margin-top: var(--s-1); line-height: 1.5; }
+.rv-list li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--s-1); padding: 3px 0; }
+.rv-list li > span:first-child { color: var(--ink-muted); }
+.rv-list.is-fields li { grid-template-columns: 150px minmax(0, 1fr); }
+.rv-protocol .textarea, .rv-protocol .input { width: 100%; margin-top: var(--s-1); }
+.rv-protocol .select { margin-top: var(--s-1); }
+.rv-add { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-1); }
+.rv-add .input { margin: 0; }
+.rv-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.rv-scores { margin-top: var(--s-2); }
+.rv-scores .table { min-width: 0; }
+.toolbar.rv-steps[hidden], .rv-head [hidden], #lib-reviews[hidden] { display: none; }
+#rv-body .ref-actions { flex-wrap: wrap; }
+.rv-head:has(+ .rv-steps[hidden]) { padding-bottom: var(--s-3); }

@@ -1,4 +1,8 @@
+import { msg } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
 import type { IconName } from "../../ui/Icon";
+import type { Tone } from "../../ui/StatusLabel";
 import type { InboxRow } from "./types";
 
 /*
@@ -6,23 +10,58 @@ import type { InboxRow } from "./types";
  * reference editor say about a document. Pure, so the words and the rules are tested without a browser.
  */
 
-export interface InboxCounts {
-  readonly waiting: number;
-  readonly identified: number;
-  readonly unidentified: number;
+/** What a waiting document needs before it goes into a library. */
+export type Readiness = "ready" | "confirm" | "incomplete";
+export type InboxCounts = Readonly<Record<Readiness | "waiting", number>>;
+
+/**
+ * Ready: a source knows the work, or the person typed what it is. To confirm: a library already has the work. Incomplete:
+ * what was read is all that is known, and the person may type the rest.
+ */
+export function readiness(row: InboxRow): Readiness {
+  // Taken out of a library: it goes back as the reference it was, whatever another library holds.
+  if (row.excludedFrom !== undefined) return "ready";
+  if (row.heldBy !== undefined) return "confirm";
+  return row.outcome === "identified" || typedByHand(row) ? "ready" : "incomplete";
 }
 
-/** What the counts add up: the documents waiting for a library, the identified ones and the rest. */
+/** The person typed something, and the work can be cited: it has its title, its authors and its year. */
+const typedByHand = ({ typed, fields }: InboxRow): boolean =>
+  typed.length > 0 &&
+  (fields.title ?? "") !== "" &&
+  (fields.year ?? "") !== "" &&
+  (fields.authors ?? []).length > 0;
+
+/** How many documents wait for a library, in all and of each kind. */
 export function inboxCounts(documents: readonly InboxRow[]): InboxCounts {
   const waiting = documents.filter((document) => document.state === "waiting");
-  const identified = waiting.filter((document) => document.outcome === "identified").length;
-  return { waiting: waiting.length, identified, unidentified: waiting.length - identified };
+  const of = (kind: Readiness) => waiting.filter((row) => readiness(row) === kind).length;
+  return {
+    waiting: waiting.length,
+    ready: of("ready"),
+    confirm: of("confirm"),
+    incomplete: of("incomplete"),
+  };
 }
+
+/** The documents that can go into one library together: ready, and never taken out of a library before. */
+export const readyAtOnce = (documents: readonly InboxRow[]): readonly InboxRow[] =>
+  documents.filter(
+    (row) =>
+      row.state === "waiting" && readiness(row) === "ready" && row.excludedFrom === undefined,
+  );
 
 /** A time as the mockup writes it: `2026-10-25 10:12`, in UTC, so every reader sees the same line. */
 export function whenOf(iso: string): string {
   return iso.slice(0, 16).replace("T", " ");
 }
+
+/** The same for a time that may not be one: such a text is kept as it is. */
+export const when = (ts: string): string => (Number.isNaN(Date.parse(ts)) ? ts : whenOf(ts));
+
+/** The workbench itself acts as `app:workbench`; any other actor is named as it is recorded. */
+export const whoIs = (actor: string): string =>
+  actor === "app:workbench" ? i18n._(msg`you`) : actor;
 
 /** The last part of a path: the file's own name. */
 export function fileName(path: string): string {
@@ -33,8 +72,10 @@ export function fileName(path: string): string {
 export function authorsText(authors: readonly string[] | undefined): string {
   if (authors === undefined || authors.length === 0) return "";
   if (authors.length === 1) return authors[0] ?? "";
-  if (authors.length === 2) return `${authors[0]} and ${authors[1]}`;
-  return `${authors[0]} et al.`;
+  const [first = "", second = ""] = authors;
+  return authors.length === 2
+    ? i18n._(msg`${{ first }} and ${{ second }}`)
+    : i18n._(msg`${{ first }} et al.`);
 }
 
 /** The title a row shows: what was read, or the file's name when no title could be read. */
@@ -47,27 +88,16 @@ export function documentTitle(row: InboxRow): string {
 export function documentMeta(row: InboxRow): string {
   const { title, authors, year, container } = row.fields;
   if (title === undefined || title.trim() === "")
-    return "No title or DOI could be read from the file.";
+    return i18n._(msg`No title or DOI could be read from the file.`);
   const noAuthor = authors === undefined || authors.length === 0;
   const noYear = year === undefined || year === "";
   const noVenue = container === undefined || container === "";
-  if (noAuthor && noYear && noVenue) return "Title only: no author, year or venue read";
+  if (noAuthor && noYear && noVenue) return i18n._(msg`Title only: no author, year or venue read`);
   return [
-    noAuthor ? "author not read" : authorsText(authors),
-    noYear ? "year not read" : year,
-    noVenue ? "venue not read" : container,
+    noAuthor ? i18n._(msg`author not read`) : authorsText(authors),
+    noYear ? i18n._(msg`year not read`) : year,
+    noVenue ? i18n._(msg`venue not read`) : container,
   ].join(" · ");
-}
-
-/** Where it came from: the file (or the .bib file and its entry) and when it was imported. */
-export function sourceCell(row: InboxRow): { title: string; meta: string } {
-  const when = whenOf(row.importedAt);
-  if (row.format === "bibtex")
-    return {
-      title: fileName(row.source),
-      meta: `Entry ${row.entryKey ?? "without a key"} · imported ${when}`,
-    };
-  return { title: row.source, meta: `Imported ${when}` };
 }
 
 /** Where the dock says a document is from: the file, and for a .bib entry its key. */
@@ -77,80 +107,72 @@ export function fromOf(row: InboxRow): string {
     : row.source;
 }
 
-/** The outcome in the mockup's words. `detail` is said in words, with the identifier as code. */
-export interface OutcomeView {
-  readonly label: string;
-  readonly icon: IconName;
-  readonly on: boolean;
-  readonly detail: { readonly lead: string; readonly code?: string; readonly tail?: string };
+/** The state of a waiting document, in a word and why. `library` names a library by its id. */
+export function stateOf(
+  row: InboxRow,
+  library: (id: string) => string,
+): { readonly label: string; readonly icon: IconName; readonly tone: Tone; readonly why: string } {
+  const kind = readiness(row);
+  if (kind === "confirm" && row.heldBy !== undefined) {
+    const name = library(row.heldBy.qualifiedRef.split(":")[0] ?? "");
+    const scheme = row.heldBy.scheme.toUpperCase();
+    return {
+      label: i18n._(msg`Already in a library?`),
+      icon: "alert",
+      tone: "warn",
+      why: i18n._(msg`Same ${{ scheme }} in ${{ name }}`),
+    };
+  }
+  if (kind === "incomplete")
+    return {
+      label: i18n._(msg`Incomplete`),
+      icon: "minus-circle",
+      tone: "off",
+      why:
+        row.outcome === "nothing"
+          ? i18n._(msg`Nothing could be read`)
+          : (row.fields.doi ?? "") !== ""
+            ? i18n._(msg`DOI not found in the sources`)
+            : i18n._(msg`Not found in the sources`),
+    };
+  return {
+    label: i18n._(msg`Ready`),
+    icon: "check-circle",
+    tone: "on",
+    why: readyBecause(row, library),
+  };
 }
 
-const SCHEME_WORDS: Record<string, string> = { doi: "DOI", isbn: "ISBN", issn: "ISSN", url: "URL" };
-
-/** A URL as the list shows it: without its scheme. */
-const shortUrl = (value: string): string => value.replace(/^https?:\/\//, "");
-
-export function outcomeOf(row: InboxRow): OutcomeView {
-  const scheme = row.identifiedBy?.scheme ?? "";
-  const value =
-    row.identifiedBy === undefined
-      ? undefined
-      : scheme === "url"
-        ? shortUrl(row.identifiedBy.value)
-        : row.identifiedBy.value;
-  switch (row.outcome) {
-    case "identified":
-      return {
-        label: "Identified",
-        icon: "check-circle",
-        on: true,
-        detail:
-          value === undefined
-            ? { lead: "Found by the record lookup" }
-            : { lead: `Found by ${SCHEME_WORDS[scheme] ?? scheme}`, code: value },
-      };
-    case "from_header":
-      return {
-        label: "From PDF header",
-        icon: "file-text",
-        on: true,
-        detail:
-          value === undefined
-            ? { lead: "No DOI in the text" }
-            : { lead: "DOI", code: value, tail: "in the text, not resolved" },
-      };
-    case "from_bib":
-      return {
-        label: "From the .bib entry",
-        icon: "file-text",
-        on: true,
-        detail: { lead: "Nothing matched by DOI, ISSN, ISBN, URL or title" },
-      };
-    default:
-      return {
-        label: "Nothing could be read",
-        icon: "file",
-        on: false,
-        detail: { lead: "The source keeps the file and its name." },
-      };
+function readyBecause(row: InboxRow, library: (id: string) => string): string {
+  if (row.excludedFrom !== undefined) {
+    const name = library(row.excludedFrom.libraryId);
+    return i18n._(msg`Excluded from ${{ name }} before`);
   }
+  if (row.outcome !== "identified") return i18n._(msg`Typed by you`);
+  const by = row.identifiedBy?.scheme;
+  if (by === "url") return i18n._(msg`Found by its page`);
+  if (by === undefined) return i18n._(msg`Found in the sources`);
+  const scheme = by.toUpperCase();
+  return i18n._(msg`Found by ${{ scheme }}`);
 }
 
 /** The entry types a person can choose, as the editor draws them; the stored value is the bibliography's own type. */
-export const TYPE_OPTIONS: readonly { readonly label: string; readonly value: string }[] = [
-  { label: "Journal article", value: "article" },
-  { label: "Book", value: "book" },
-  { label: "Book chapter", value: "incollection" },
-  { label: "Preprint", value: "preprint" },
-  { label: "Conference paper", value: "inproceedings" },
-  { label: "Report", value: "techreport" },
-  { label: "Unknown", value: "unknown" },
+export const typeOptions = (): readonly { readonly label: string; readonly value: string }[] => [
+  { label: i18n._(msg`Journal article`), value: "article" },
+  { label: i18n._(msg`Book`), value: "book" },
+  { label: i18n._(msg`Book chapter`), value: "incollection" },
+  { label: i18n._(msg`Preprint`), value: "preprint" },
+  { label: i18n._(msg`Conference paper`), value: "inproceedings" },
+  { label: i18n._(msg`Report`), value: "techreport" },
+  { label: i18n._(msg`Unknown`), value: "unknown" },
 ];
 
 /** A stored entry type as its label. A missing type reads as Unknown; a stored type the list does not draw is shown as stored. */
 export function kindOf(entryType: string | undefined): string {
-  if (entryType === undefined || entryType === "") return "Unknown";
-  return TYPE_OPTIONS.find((option) => option.value === entryType)?.label ?? entryType;
+  // `document` is what the import of a folder writes for a file whose kind nobody knows.
+  const value =
+    entryType === undefined || entryType === "" || entryType === "document" ? "unknown" : entryType;
+  return typeOptions().find((option) => option.value === value)?.label ?? value;
 }
 
 /** The editor's fields, under the names the editor draws. `venue` is stored as `container`, `type` as `entryType`. */
@@ -240,15 +262,15 @@ export function provenanceOf(
 ): { state: "typed" | "read" | "none"; label: string } {
   const serverField = field === "venue" ? "container" : field === "type" ? "entryType" : field;
   if (current !== initial || row.typed.includes(serverField))
-    return { state: "typed", label: "Typed by you" };
+    return { state: "typed", label: i18n._(msg`Typed by you`) };
   const hasValue = initial !== "" && !(field === "type" && initial === "unknown");
-  if (!hasValue) return { state: "none", label: "Not read" };
+  if (!hasValue) return { state: "none", label: i18n._(msg`Not read`) };
   const label =
     row.outcome === "identified"
-      ? "From the record found"
+      ? i18n._(msg`From the record found`)
       : row.format === "bibtex"
-        ? "From the .bib entry"
-        : "From the file";
+        ? i18n._(msg`From the .bib entry`)
+        : i18n._(msg`From the file`);
   return { state: "read", label };
 }
 

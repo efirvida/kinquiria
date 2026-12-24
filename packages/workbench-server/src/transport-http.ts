@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { readFile, realpath } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, resolve, sep } from "node:path";
-import type { WorkbenchServer } from "./server.js";
+import type { WorkbenchServer } from "./dispatch.js";
 import { createFileStreamer } from "./stream.js";
 
 export interface HttpOptions {

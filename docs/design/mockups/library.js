@@ -1,0 +1,398 @@
+/* The Library page (library.html): the table with its filters, columns and order, the reference in the dock, its "…" and
+   right-click rows, and the dialogs of the page. Mockup only: sample data, and the actions change only this page.
+   States by hash:
+     #empty                       a library with nothing in it          #none        no reference is selected
+     #filters                     the Filters panel open                #ref-menu, #remove-menu   the reference's "…" open
+     #retraction                  a reference reported as retracted, with the suggestion in Review
+     #not-enriched                a reference no database has answered for (also #failed, #offline: why not)
+     #no-fulltext, #two-files     no PDF; a PDF and the publisher's XML
+     #complete, #complete-running, #complete-waiting, #complete-done, #complete-cancelled, #complete-offline
+                                  Complete this library. The older names #get-full-texts… and #enrich-library… open the same.
+     #add-reference, #add-found, #add-known, #add-nothing         Add a reference, and the three answers
+     #history, #merge, #split     the history of a reference, and joining or separating records
+     #edit…                       reference-editor.js      #excluded…, #delete…   remove-dialogs.js */
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const { icon, esc, menu, contextMenu, dialog, agentTab } = LibraryUI;
+  const showTab = SharedUI.dockTabs();
+  SharedUI.rovingTabs(document.querySelector('.library-views'));
+
+  /* ---------- sample references ---------- */
+  const REFS = {
+    castellanos: { full: 'Rafael Castellanos, Ines Brandt', cited: 5, doi: '10.5555/cmame.2024.310', abstract: 'A surrogate model replaces the finite element solution while a damage law is fitted to full-field displacements. The fit needs forty times fewer solutions than direct optimisation, with the same error on two benchmark joints.', keywords: ['damage law', 'surrogate model'] },
+    duarte: { full: 'Sofia Duarte, Kenji Nakamura', cited: 12, doi: '10.5555/efm.2023.118', abstract: 'Life distributions of scarf repairs are estimated from as few as six coupons per stress level. A hierarchical model shares information between levels and gives wider, better calibrated intervals than separate fits.', keywords: ['fatigue', 'scarf repair'], used: '1 claim' },
+    lindqvist: { full: 'Lindqvist, A.', cited: null, lacks: true, keywords: [] },
+    whitfield: { full: 'Lena Whitfield, Tomas Haverkamp', cited: 87, doi: '10.1016/j.ijfatigue.2021.106123', abstract: 'A cohesive-zone law is calibrated for mixed-mode fatigue delamination from three coupon geometries. One set of parameters predicts crack growth within a factor of two in every mode ratio that was tested.', keywords: ['cohesive zone', 'delamination', 'fatigue'], used: '4 claims, 1 manuscript' },
+    nakamura: { full: 'Kenji Nakamura, Elena Moreau', cited: 58, doi: '10.5555/fead.2020.055', abstract: 'Explicit fatigue simulations with cohesive elements depend on the element length unless the length of the process zone is resolved by at least five elements. A correction for coarser meshes is proposed.', keywords: ['cohesive zone', 'mesh'] },
+    okonkwo: {},
+    haverkamp: { full: 'Tomas Haverkamp, Sofia Duarte', cited: 96, doi: '10.5555/ffe.2018.204', abstract: 'Rainflow counting and cycle blocks are compared on 64 variable-amplitude joint tests. Cycle blocks predict shorter lives in every spectrum with rare overloads.', keywords: ['fatigue', 'spectrum loading'], used: '2 claims, 1 manuscript', retraction: 'reported' },
+    moreau: { full: 'Elena Moreau', cited: 211, doi: '10.5555/jast.2017.009', abstract: 'Eleven test standards for bonded joints are compared by how they treat humidity and temperature. Only two prescribe ageing before fatigue loading.', keywords: ['environmental ageing', 'test standard'], merged: true }
+  };
+  const KIND = { article: 'Journal article', book: 'Book', preprint: 'Preprint' };
+
+  /* ---------- the table ---------- */
+  const table = document.querySelector('.table-scroll table');
+  const rows = [...table.tBodies[0].rows];
+  const search = document.querySelector('.toolbar input[type="search"]');
+  const count = document.querySelector('.toolbar .tnum');
+  const items = [...document.querySelectorAll('.sidepanel [role="treeitem"][data-scope]')];
+  const params = new URLSearchParams(location.search);
+  let scope = params.get('library') || 'all', workKind = params.get('workKind') || '';
+  if (!items.some(item => item.dataset.scope === scope && (item.dataset.workKind || '') === workKind)) { scope = 'all'; workKind = ''; }
+  let selected = rows.find(row => row.getAttribute('aria-selected') === 'true');
+  const readOnly = row => row.dataset.library === 'group-shared';
+  const cell = (row, name) => name === 'title' ? row.querySelector('.cell-title').title : row.querySelector('[data-col="' + name + '"]').textContent.trim();
+
+  const F = { from: $('f-from'), to: $('f-to'), text: $('f-text'), keyword: $('f-keyword'), theme: $('f-theme'), claims: $('f-claims'), retracted: $('f-retracted'), lacks: $('f-lacks') };
+  const active = () => [F.from.value || F.to.value, F.text.value, F.keyword.value, F.theme.value, F.claims.checked, F.retracted.checked, F.lacks.checked].filter(Boolean).length;
+  const clearFilters = () => { [F.from, F.to, F.text, F.keyword, F.theme].forEach(field => { field.value = ''; }); [F.claims, F.retracted, F.lacks].forEach(field => { field.checked = false; }); apply(); };
+
+  function apply() {
+    const current = items.find(item => item.dataset.scope === scope && (item.dataset.workKind || '') === workKind);
+    const query = search.value.trim().toLowerCase();
+    let visible = 0;
+    rows.forEach(row => {
+      const year = Number(cell(row, 'year')), d = row.dataset;
+      const show = (scope === 'all' || d.library === scope) && (!workKind || row.querySelector('[data-work-kind]').dataset.workKind === workKind) &&
+        row.textContent.toLowerCase().includes(query) && (!F.from.value || year >= Number(F.from.value)) && (!F.to.value || year <= Number(F.to.value)) &&
+        (!F.text.value || d.text === F.text.value) && (!F.keyword.value || d.keywords.includes(F.keyword.value)) && (!F.theme.value || d.theme === F.theme.value) &&
+        (!F.claims.checked || d.claims !== '0') && (!F.retracted.checked || !!d.retraction) && (!F.lacks.checked || !!d.lacks);
+      row.hidden = !show;
+      if (show) visible += 1;
+    });
+    items.forEach(item => {
+      const here = item === current;
+      if (item.dataset.workKind) item.hidden = item.dataset.scope !== scope;
+      item.setAttribute('aria-selected', String(here));
+      item.tabIndex = here ? 0 : -1;
+      if (item.dataset.scope !== 'all' && !item.dataset.workKind) {
+        const open = item.dataset.scope === scope;
+        item.setAttribute('aria-expanded', String(open));
+        item.querySelector('.twisty use').setAttribute('href', open ? '#i-chevron-down' : '#i-chevron-right');
+      }
+    });
+    const parent = items.find(item => item.dataset.scope === scope && !item.dataset.workKind);
+    table.setAttribute('aria-label', 'References in ' + parent.querySelector('.label').textContent.trim());
+    search.placeholder = scope === 'all' ? 'Search your references' : 'Search this library';
+    search.setAttribute('aria-label', search.placeholder);
+    count.textContent = visible + ' of ' + Number(current.dataset.total).toLocaleString('en-US');
+    $('lib-filter-label').textContent = active() ? 'Filters · ' + active() : 'Filters';
+    $('lib-none').hidden = visible > 0;
+  }
+  items.forEach(item => {
+    const pick = () => { scope = item.dataset.scope; workKind = item.dataset.workKind || ''; apply(); };
+    item.addEventListener('click', pick);
+    item.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(); return; }
+      const seen = items.filter(entry => !entry.hidden), i = seen.indexOf(item);
+      const next = { ArrowDown: Math.min(seen.length - 1, i + 1), ArrowUp: Math.max(0, i - 1), Home: 0, End: seen.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      items.forEach(entry => { entry.tabIndex = entry === seen[next] ? 0 : -1; });
+      seen[next].focus();
+    });
+  });
+  search.addEventListener('input', apply);
+
+  /* Filters: one panel, applied as they are set. */
+  const panel = $('lib-filter-panel'), filterButton = $('lib-filter');
+  const filterPopover = SharedUI.popover({ button: filterButton, panel, onChange: open => { if (open) { const at = filterButton.getBoundingClientRect(); panel.style.left = at.left + 'px'; panel.style.top = at.bottom + 4 + 'px'; F.from.focus(); } } });
+  panel.addEventListener('input', apply);
+  panel.addEventListener('submit', event => event.preventDefault());
+  $('f-clear').onclick = clearFilters;
+  $('lib-none-clear').onclick = () => { search.value = ''; clearFilters(); search.focus(); };
+
+  /* Columns and order: rows of "…". A click on a column title orders by it, too. */
+  const COLUMNS = [['author', 'Author'], ['year', 'Year'], ['venue', 'Venue'], ['text', 'Text'], ['library', 'Library'], ['cited', 'Cited by'], ['claims', 'Claims'], ['files', 'Files']];
+  const isOn = name => !table.tHead.querySelector('[data-col="' + name + '"]').hidden;
+  const setColumn = (name, on) => {
+    table.querySelectorAll('[data-col="' + name + '"]').forEach(part => { part.hidden = !on; });
+    table.style.minWidth = 260 + [...table.querySelectorAll('col[data-col]')].filter(col => !col.hidden).reduce((sum, col) => sum + parseInt(col.style.width, 10), 0) + 'px';
+  };
+  let order = { by: 'year', down: true };
+  function sort(by, down = by === order.by ? !order.down : ['year', 'cited', 'added'].includes(by)) {
+    order = { by, down };
+    const value = row => ['year', 'cited'].includes(by) ? Number(cell(row, by)) : cell(row, by).toLowerCase();
+    rows.sort((a, b) => (value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0) * (down ? -1 : 1)).forEach(row => table.tBodies[0].append(row));
+    [...table.tHead.rows[0].cells].forEach(th => { if ((th.dataset.col || 'title') === by) th.setAttribute('aria-sort', down ? 'descending' : 'ascending'); else th.removeAttribute('aria-sort'); });
+  }
+  table.tHead.addEventListener('click', event => { const th = event.target.closest('th'); if (th) sort(th.dataset.col || 'title'); });
+  menu($('lib-more'), 'More', () => [
+    { label: scope === 'all' ? 'Complete your libraries…' : 'Complete this library…', icon: 'download', act: () => complete('ready') },
+    { sep: true },
+    { label: 'Order by', icon: 'sort', sub: [['title', 'Title'], ['author', 'Author'], ['year', 'Year'], ['cited', 'Cited by'], ['added', 'Date added']].map(([by, label]) => ({ label: label + (by === order.by ? (order.down ? ' ↓' : ' ↑') : ''), act: () => sort(by) })) },
+    { label: 'Columns', icon: 'columns', sub: COLUMNS.map(([name, label]) => ({ label, checked: isOn(name), act: on => setColumn(name, on) })) }
+  ]);
+
+  /* ---------- the reference in the dock ---------- */
+  const reviewTab = $('tab-review');
+  function select(row) {
+    selected = row;
+    rows.forEach(other => { other.setAttribute('aria-selected', String(other === row)); other.tabIndex = other === row ? 0 : -1; });
+    $('ref-none').hidden = !!row; $('ref-body').hidden = !row;
+    $('ref-notice').innerHTML = '';
+    reviewTab.hidden = !row || row.dataset.retraction !== 'reported';
+    if (reviewTab.hidden && reviewTab.getAttribute('aria-selected') === 'true') showTab('panel-reference');
+    if (!row) return;
+    const id = row.dataset.ref, ref = REFS[id];
+    $('ref-kind').lastChild.textContent = KIND[row.querySelector('[data-work-kind]').dataset.workKind];
+    $('ref-added').textContent = 'Added ' + cell(row, 'added');
+    $('ref-full').hidden = id !== 'okonkwo';
+    const other = $('ref-other');
+    other.hidden = id === 'okonkwo';
+    if (!other.hidden) other.innerHTML = panelOf(row, ref);
+  }
+  const fold = (label, meta, body) => '<details class="ref-fold"><summary>' + icon('chevron-right', 'i-sm twisty') + '<span class="label">' + label + '</span><span class="meta">' + meta + '</span></summary>' + body + '</details>';
+  function panelOf(row, ref) {
+    const hasText = row.dataset.text === 'full';
+    const why = { '#failed': 'Crossref did not answer: too many requests. Try again in a minute.', '#offline': 'The network is off, so nothing was asked.' }[location.hash];
+    const state = row.dataset.lacks
+      ? '<div class="lb-state"><p>' + icon('minus-circle') + '<span><b>Not enriched.</b> ' + (why || 'Only what the file says is known: no source had answered yet.') + '</span></p><button class="btn btn-sm" type="button" data-act="enrich">' + icon('refresh') + 'Try again</button></div>'
+      : row.dataset.retraction === 'reported' ? '<div class="lb-state is-warn"><p>' + icon('alert') + '<span><b>Crossref reports a retraction.</b> You have not decided yet.</span></p><button class="btn btn-sm" type="button" data-act="review">See what rests on it</button></div>'
+      : row.dataset.retraction === 'yes' ? '<div class="lb-state is-bad"><p>' + icon('x-circle') + '<span><b>Retracted.</b> Accepted by you today. 2 claims need their checks again.</span></p></div>' : '';
+    return '<section class="ref-sec"><h2 class="ref-title">' + esc(cell(row, 'title')) + '</h2><p class="lb-authors">' + esc(ref.full) + '</p>' +
+      '<p class="ref-line">' + esc(row.querySelector('[data-col="venue"]').title) + ' · ' + cell(row, 'year') + ' · ' + (ref.cited === null ? 'citations unknown' : 'cited by ' + ref.cited) + '</p>' + state +
+      '<div class="ref-actions">' + (hasText ? '<a class="btn btn-primary" href="reader.html">' + icon('book-open') + 'Open PDF</a>' : '<button class="btn btn-primary" type="button" data-act="fulltext" title="Open copies, and what your network can already read">' + icon('download') + 'Get full text</button>') +
+      '<button class="btn" type="button" data-act="ask">' + icon('sparkle', 'ico-agent') + 'Ask the agent</button></div></section>' +
+      '<section class="ref-sec"><h3 class="ref-label">Abstract</h3>' + (ref.abstract ? '<p class="abstract">' + esc(ref.abstract) + '</p>' : '<p class="muted">Not known yet.</p>') + '</section>' +
+      fold('Notes', id0(row) ? '1' : '0', (id0(row) ? '<ul class="note-list"><li class="note-row">' + icon('pencil') + '<span class="loc">p. 6 · Table 2</span><span class="text">Overload cases only</span></li></ul>' : '<p class="muted">No notes on this work.</p>') + '<button class="btn btn-sm" type="button">' + icon('plus') + 'New note</button>') +
+      fold('Keywords', String(ref.keywords.length), ref.keywords.length ? '<ul class="keywords">' + ref.keywords.map(word => '<li><span class="chip">' + esc(word) + '</span></li>').join('') + '</ul>' : '<p class="muted">None known.</p>') +
+      fold('Used in', ref.used || 'nothing yet', ref.used ? '<p class="ref-line">' + ref.used + '. <a href="ledger.html">Open the claims</a></p>' : '<p class="muted">No claim, map or manuscript uses it.</p>') +
+      fold('Details', 'identifiers, file, checks', '<dl class="ref-dl"><dt>Library</dt><dd>' + (readOnly(row) ? 'Lab shared <span class="muted">· read-only</span>' : 'thesis') + '</dd><dt>DOI</dt><dd>' + (ref.doi ? '<span class="id">' + ref.doi + '</span>' : 'None known') + '</dd>' +
+        '<dt>Retraction</dt><dd>' + (ref.lacks ? 'Not checked' : ref.retraction ? 'Reported by Crossref' : 'None reported') + (ref.lacks ? '' : ' <span class="muted">· Crossref, 2026-12-20</span>') + '</dd><dt>Enriched</dt><dd>' + (ref.lacks ? 'No' : '2026-10-24 <span class="muted">· Crossref, OpenAlex</span>') + '</dd>' +
+        (ref.merged ? '<dt>Records</dt><dd>2 joined <span class="muted">· by you, 2026-05-08</span></dd>' : '') + '<dt>File</dt><dd>' + (hasText ? 'PDF attached' : 'No PDF attached') + '</dd></dl>' + (hasText || readOnly(row) ? '' : '<div class="ref-block-actions"><button class="btn btn-sm" type="button">' + icon('upload') + 'Attach a file…</button></div>'));
+  }
+  const id0 = row => row.dataset.ref === 'haverkamp';
+  const notice = (html, kind) => { $('ref-notice').innerHTML = '<div class="rm-notice' + (kind ? ' is-' + kind : '') + '" role="status">' + icon(kind === 'error' ? 'x-circle' : 'check-circle') + '<div class="rm-notice-text"><p>' + html + '</p></div></div>'; };
+  $('ref-other').addEventListener('click', event => {
+    const act = event.target.closest('[data-act]')?.dataset.act;
+    if (act === 'ask') agentTab('About ' + cell(selected, 'title'));
+    if (act === 'review') showTab('panel-review');
+    if (act === 'enrich') enrich();
+    if (act === 'fulltext') notice('Looking for a full text. It shows in <b>For you</b> while it runs.');
+  });
+  $('ref-ask').onclick = () => agentTab('About ' + cell(selected, 'title'));
+  function enrich() {
+    const ref = REFS[selected.dataset.ref];
+    if (ref.lacks) {
+      Object.assign(ref, { lacks: false, cited: 34, full: 'Erik Lindqvist, Sofia Duarte', doi: '10.5555/em.2022.077', abstract: 'Digital image correlation gives the displacement field around the crack tip of single-lap joints during fatigue. The field locates the tip within 0.2 mm, without a clip gauge.', keywords: ['adhesive joints', 'digital image correlation'] });
+      delete selected.dataset.lacks;
+      select(selected);
+      notice('Crossref filled the DOI, the authors, the abstract and 2 keywords.');
+    } else notice('The sources had nothing new for this reference.');
+  }
+
+  /* The rows of "…" and of a right-click: what works on this reference, and nothing else. */
+  const refRows = () => {
+    const ref = REFS[selected.dataset.ref];
+    const cite = { label: 'Copy citation', icon: 'quote', sub: [{ label: 'As text (APA)', key: '⌘C' }, { label: 'As BibTeX' }, { label: 'Key for the manuscript' }].map(row => ({ ...row, act: () => notice('Copied.') })) };
+    const history = { label: 'History…', icon: 'history', act: () => historyDialog() };
+    if (readOnly(selected)) return [cite, history, { note: 'Lab shared is read-only: its references cannot be edited or removed here.' }];
+    return [cite,
+      { label: 'Edit metadata…', icon: 'pencil', key: 'E', act: edit },
+      { label: 'Complete this reference', icon: 'download', act: enrich },
+      history,
+      ref.merged ? { label: 'Split into 2 records…', icon: 'split', act: splitDialog } : { label: 'Merge with another…', icon: 'merge', act: mergeDialog },
+      { sep: true },
+      { label: 'Exclude from library', icon: 'inbox', act: () => exclude() },
+      { label: 'Delete…', icon: 'trash', key: 'Del', act: remove }];
+  };
+  const edit = () => { ReferenceEditor.mount().open($('ref-more')); };
+  menu($('ref-more'), 'This reference', refRows);
+  ReferenceEditor.bind($('ref-edit'));
+  if (location.hash === '#edit-readonly') { $('ref-more').disabled = true; $('ref-details').open = true; }
+
+  rows.forEach(row => {
+    row.addEventListener('click', () => select(row));
+    row.addEventListener('dblclick', () => { location.href = 'reader.html'; });
+    row.addEventListener('contextmenu', event => { select(row); contextMenu(event, 'This reference', refRows, row); });
+  });
+  table.tBodies[0].addEventListener('keydown', event => {
+    const seen = rows.filter(row => !row.hidden), i = seen.indexOf(selected);
+    const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: seen.length - 1 }[event.key];
+    if (seen[next]) { event.preventDefault(); select(seen[next]); seen[next].focus(); }
+    else if (event.key === 'Enter') location.href = 'reader.html';
+    else if (event.key.toLowerCase() === 'e' && !readOnly(selected)) { event.preventDefault(); edit(); }
+    else if (event.key === 'Delete' && !readOnly(selected)) remove();
+  });
+
+  /* ---------- exclude and delete (ADR-0058, remove-dialogs.js) ---------- */
+  const exclude = dependants => RemoveDialogs.exclude($('ref-notice'), { library: 'thesis', dependants });
+  const remove = () => RemoveDialogs.confirm({
+    kind: 'delete', title: cell(selected, 'title'), library: 'thesis', from: $('ref-more'),
+    onConfirm: () => {
+      if (location.hash === '#delete-refused') return { ok: false, message: 'Not deleted. Claims C-004 and C-011 rest on this reference. Settle them first, or exclude it instead.' };
+      notice('Deleted. Your notes stay in the project.');
+      return { ok: true };
+    }
+  });
+
+  /* ---------- history, merge, split ---------- */
+  function historyDialog() {
+    const ref = REFS[selected.dataset.ref];
+    const list = [
+      ['DOI', 'none', '10.1016/j.compstruct.2019.04.071', 'You', '2026-10-31 11:04'],
+      ['Year', '2018', '2019', 'You', '2026-10-31 11:02'],
+      ['Venue', 'Comp. Struct.', 'Composite Structures', 'Crossref', '2026-10-24 09:14'],
+      ref.merged && ['Records', '1', '2 joined', 'You', '2026-05-08 16:20']
+    ].filter(Boolean);
+    dialog('ref-history', {
+      title: 'History of this reference', icon: 'history', wide: true, note: esc(cell(selected, 'title')),
+      body: '<table class="table is-wrap lb-history" aria-label="Changes, newest first"><colgroup><col style="width:74px"><col><col><col style="width:128px"><col style="width:92px"></colgroup><thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Who</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead><tbody>' +
+        list.map(([field, from, to, who, when]) => '<tr><th scope="row">' + field + '</th><td class="muted">' + from + '</td><td>' + to + '</td><td>' + who + '<span class="cell-meta">' + when + '</span></td><td>' + (readOnly(selected) || field === 'Records' || from === 'none' ? '' : '<button class="btn btn-sm btn-ghost" type="button" aria-label="Use again: ' + from + ' as ' + field + '">Use again</button>') + '</td></tr>').join('') +
+        '</tbody></table><p class="meta">Added from papers/fatigue.bib on ' + cell(selected, 'added') + '. Every value it ever had is kept.</p>'
+    }).openFrom($('ref-more'));
+  }
+  function mergeDialog() {
+    const d = dialog('ref-merge', {
+      title: 'Merge with another reference', icon: 'merge', wide: true, note: 'For one work that is in thesis twice. Notes, files and claims of both stay, and you can split them again.',
+      body: '<label class="field-label" for="merge-find">The other reference</label><div class="field">' + icon('search') + '<input class="input" id="merge-find" type="search" value="stiffness degradation glass"></div>' +
+        '<ul class="choices lb-pick"><li><label class="choice"><input type="radio" name="merge" checked><span><b>Stiffness degradation model for glass fibre joints</b><span class="meta">Okonkwo · 2018 · Conference paper · same first author</span></span></label></li></ul>' +
+        '<h3 class="ref-label">They differ in 3 fields. Keep:</h3><table class="table is-wrap lb-differ" aria-label="Fields that differ"><tbody>' +
+        [['Title', 'A stiffness-degradation model for glass-fibre adhesive joints…', 'Stiffness degradation model for glass fibre joints'], ['Year', '2019', '2018'], ['Kind', 'Journal article', 'Conference paper']].map(([field, a, b], i) =>
+          '<tr><th scope="row">' + field + '</th><td><label><input type="radio" name="keep' + i + '" checked> ' + a + '</label></td><td><label><input type="radio" name="keep' + i + '"> ' + b + '</label></td></tr>').join('') +
+        '</tbody></table><p class="lb-warn">' + icon('alert') + 'C-011 cites the other record. Its check of the passage has to be done again.</p>',
+      actions: [{ label: 'Cancel' }, { label: 'Merge', primary: true, act: () => notice('Merged. <a href="#split">Split them again</a>') }]
+    });
+    d.openFrom($('ref-more'));
+  }
+  function splitDialog() {
+    dialog('ref-split', {
+      title: 'Split into 2 records?', icon: 'split', note: 'You joined them on 2026-05-08. Each record goes back to what it was.',
+      body: '<ul class="dialog-list lb-records"><li><span><b>Environmental ageing and bond-line fatigue: a review of test standards</b><span class="meta">2017 · J. Adhes. Sci. Technol. · keeps the 2 notes made since</span></span></li><li><span><b>Test standards for bonded joints after ageing</b><span class="meta">2015 · Report · 1 PDF</span></span></li></ul>',
+      actions: [{ label: 'Cancel' }, { label: 'Split', primary: true, act: () => notice('Split. Both records are in thesis.') }]
+    }).openFrom($('ref-more'));
+  }
+
+  /* ---------- the retraction suggestion (ADR-0020) ---------- */
+  const card = $('retraction'), haverkamp = rows.find(row => row.dataset.ref === 'haverkamp');
+  function decide(accepted) {
+    haverkamp.querySelector('.lb-mark')?.remove();
+    if (accepted) haverkamp.querySelector('.cell-lead').insertAdjacentHTML('beforeend', '<span class="chip chip-refuted lb-mark" title="Retracted: accepted by you today">' + icon('x-circle') + 'Retracted</span>');
+    if (accepted) haverkamp.dataset.retraction = 'yes'; else delete haverkamp.dataset.retraction;
+    select(haverkamp); showTab('panel-reference');
+    if (!accepted) notice('Not marked. Your reason is kept in its history.');
+  }
+  card.addEventListener('click', event => {
+    const button = event.target.closest('[data-act]');
+    if (!button) return;
+    if (button.dataset.act === 'accept') return decide(true);
+    const reason = $('retraction-reason');
+    if (reason.hidden) { reason.hidden = false; button.textContent = 'Reject'; button.disabled = true; $('retraction-why').focus(); } else decide(false);
+  });
+  $('retraction-why').addEventListener('input', event => { card.querySelector('[data-act="reject"]').disabled = !event.target.value.trim(); });
+
+  /* ---------- Complete this library: one action, one list of progress ---------- */
+  const WORK = [
+    { id: 'details', label: 'Missing details', ready: '12 references lack an author, a venue or an abstract', run: ['8 of 12', 66], now: '7 completed, 1 not in any source', done: '11 completed, 1 not in any source' },
+    { id: 'dois', label: 'DOIs', ready: '6 references have none', run: ['6 of 6', 100], done: '3 found. 2 match only by title: <a href="imports-inbox.html#match">confirm them</a>. 1 not found' },
+    { id: 'texts', label: 'Full texts', ready: '31 references have no PDF; 2 cannot be looked up', run: ['12 of 29', 41], now: '5 stored, 4 have no open copy, 2 to open yourself, 1 failed', done: '14 stored, 9 have no open copy, 5 to open yourself, 1 failed' },
+    { id: 'counts', label: 'Citation counts', ready: 'Read on 2026-10-24', run: ['Waiting', 0], done: '204 of 214 read from OpenAlex today' },
+    { id: 'retractions', label: 'Retractions', ready: '10 references were never checked', run: ['Waiting', 0], done: '204 checked with Crossref, 1 reported; 10 have no DOI and stay <b>not checked</b>' }
+  ];
+  const yourself = many => '<details class="ref-fold lb-yourself" open><summary>' + icon('chevron-right', 'i-sm twisty') + '<span class="label">Open these yourself</span><span class="meta">' + many + '</span></summary><p class="meta">Their sites ask for a sign-in or a robot check. Open the page, then attach the file it gives you.</p><ul class="dialog-list">' +
+    [['Modeling and control of a 15 MW reference turbine', 'Robot check'], ['Multi-objective laminate stacking optimisation', 'Sign-in'], ['Peel stresses in thick bond lines', 'Sign-in'], ['Moisture uptake of epoxy pastes', 'Robot check'], ['Crack arrest in bonded stiffeners', 'Sign-in']].slice(0, many).map(([title, why]) =>
+      '<li><span class="fta-ref"><span class="fta-t">' + title + '</span><span class="meta">' + why + '</span></span><button class="btn btn-ghost btn-sm" type="button">' + icon('external') + 'Open</button><button class="btn btn-ghost btn-sm" type="button">' + icon('upload') + 'Attach…</button></li>').join('') + '</ul></details>';
+  function complete(state) {
+    const all = scope === 'all', running = state === 'running' || state === 'waiting', done = state === 'done' || state === 'cancelled';
+    const line = work => {
+      const [words, pct] = state === 'cancelled' && work.run[1] === 0 ? ['Not started', 0] : work.run;
+      if (state === 'ready') return '<label class="lb-step"><input type="checkbox" checked><span class="lb-step-text"><b>' + work.label + '</b><span class="meta">' + work.ready + '</span></span></label>';
+      if (state === 'done') return '<div class="lb-step">' + icon('check-circle') + '<span class="lb-step-text"><b>' + work.label + '</b><span class="meta">' + work.done + '</span></span></div>';
+      if (state === 'offline') return '<div class="lb-step">' + icon('minus-circle') + '<span class="lb-step-text"><b>' + work.label + '</b><span class="meta">Nothing was asked</span></span></div>';
+      return '<div class="lb-step">' + icon(pct === 100 ? 'check-circle' : 'clock') + '<span class="lb-step-text"><b>' + work.label + '</b><span class="meta">' + (pct === 100 ? work.done : work.now || words) + '</span></span>' +
+        (pct && pct < 100 ? '<span class="progress" role="progressbar" aria-label="' + work.label + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></span><span class="meta tnum lb-of">' + words + '</span>' : '') + '</div>';
+    };
+    const lead = {
+      ready: 'New references are completed by themselves when they arrive. This asks again for what is still missing. It never goes around a paywall or a robot check.',
+      running: 'You can close this. It goes on, and <b>For you</b> shows how far it is.', waiting: 'You can close this. It goes on, and <b>For you</b> shows how far it is.',
+      done: 'Finished today at 11:20.', cancelled: 'Stopped. What was found stays; running it again skips it.', offline: ''
+    }[state];
+    const d = dialog('fta', {
+      title: all ? 'Complete your libraries' : 'Complete this library', icon: 'download', wide: true, note: lead,
+      body: (state === 'waiting' ? '<div class="notice is-warn" role="status">' + icon('lock') + '<div><p><b>Waiting for you.</b> onlinelibrary.wiley.com asks if you are a robot. Answer in the window that opened; its 6 references then go on by themselves.</p><button class="btn btn-sm" type="button">Skip this site</button></div></div>' : '') +
+        (state === 'offline' ? '<div class="notice is-error" role="alert">' + icon('alert') + '<p>The network is off for this project, so nothing was looked up. <a href="settings-sources.html">Library and sources</a></p></div>' : '') +
+        '<div class="lb-steps" role="group" aria-label="What is missing">' + WORK.map(line).join('') + '</div>' +
+        (running ? yourself(2) : done ? yourself(state === 'done' ? 5 : 2) : '') + (all && state === 'ready' ? '<p class="meta">Lab shared is read-only and is left out.</p>' : ''),
+      actions: state === 'ready' ? [{ label: 'Cancel' }, { label: 'Start', primary: true, id: 'fta-start', act: () => { setTimeout(() => complete('running')); } }] : running ? [{ label: 'Stop', id: 'fta-cancel', act: () => { setTimeout(() => complete('cancelled')); } }] : [{ label: 'Close' }]
+    });
+    d.classList.add('fta');
+    d.openFrom($('lib-more'));
+  }
+
+  /* ---------- Add a reference ---------- */
+  function addReference(state = 'ask') {
+    const work = '<p class="lb-found-t"><b>Cohesive-zone calibration under spectrum loading in joints</b></p><p class="meta">Ruiz et al. · 2020 · Int. J. Fatigue · 10.5555/ijf.2020.014</p>';
+    const answer = {
+      ask: '',
+      found: '<div class="lb-found" role="status">' + work + '<div class="lb-field"><label for="add-to">Add to</label><select class="select" id="add-to"><option>thesis</option><option>Review 2024</option></select></div></div>',
+      known: '<div class="lb-found" role="status">' + work + '<p class="lb-warn">' + icon('info') + 'It is already in thesis. Nothing to add.</p></div>',
+      nothing: '<div class="lb-found" role="status"><p>' + icon('alert') + ' No source knows this. Check it, or <button class="btn btn-sm btn-ghost" type="button" data-type>type the reference yourself</button></p></div>'
+    }[state];
+    const d = dialog('add-ref', {
+      title: 'Add a reference', icon: 'plus',
+      body: '<label class="field-label" for="add-find">DOI, ISBN, arXiv number, link or title</label><div class="lb-find"><input class="input" id="add-find" autocomplete="off"' + (state === 'ask' ? '' : ' value="' + (state === 'nothing' ? '10.5555/unknown' : '10.5555/ijf.2020.014') + '"') + '><button class="btn" type="button" id="add-go">Find</button></div>' + answer,
+      actions: state === 'found' ? [{ label: 'Cancel' }, { label: 'Add', primary: true }] : [{ label: state === 'known' ? 'Close' : 'Cancel' }, ...(state === 'ask' ? [{ label: 'Type it yourself…', act: () => { setTimeout(edit); } }] : [])]
+    });
+    d.querySelector('#add-go').onclick = () => addReference({ '10.5555/unknown': 'nothing', '10.1016/j.compstruct.2019.04.071': 'known' }[d.querySelector('#add-find').value.trim()] || 'found');
+    d.querySelector('#add-find').onkeydown = event => { if (event.key === 'Enter') d.querySelector('#add-go').click(); };
+    const type = d.querySelector('[data-type]');
+    if (type) type.onclick = () => { d.close(); edit(); };
+    d.openFrom($('lib-add'));
+  }
+  const importBib = () => { location.href = 'imports-inbox.html#imported'; };
+  const addMenu = [...document.querySelectorAll('#lib-add-menu .menu-item')];
+  const addRow = text => addMenu.find(item => item.textContent.includes(text));
+  addRow('Add a reference')?.addEventListener('click', event => { event.preventDefault(); $('lib-add').click(); addReference(); });
+  addRow('.bib')?.addEventListener('click', event => { event.preventDefault(); importBib(); });
+  $('empty-add').onclick = () => addReference(); $('empty-bib').onclick = importBib;
+
+  /* ---------- states ---------- */
+  const byRef = name => rows.find(row => row.dataset.ref === name);
+  function show() {
+    const hash = location.hash.slice(1);
+    const empty = hash === 'empty';
+    document.querySelector('.table-scroll').hidden = empty; document.querySelector('.toolbar').hidden = empty; $('lib-empty').hidden = !empty;
+    if (empty || hash === 'none') return select(null);
+    const start = { retraction: 'haverkamp', 'not-enriched': 'lindqvist', failed: 'lindqvist', offline: 'lindqvist', 'no-fulltext': 'lindqvist', split: 'moreau' }[hash];
+    select(start ? byRef(start) : selected || byRef('okonkwo'));
+    if (hash === 'retraction') showTab('panel-review');
+    if (hash === 'filters') filterPopover.set(true);
+    if (hash === 'ref-menu' || hash === 'remove-menu') $('ref-more').click();
+    if (hash === 'two-files') { $('ref-details').open = true; if (!$('ft-xml')) $('ft-chips').insertAdjacentHTML('beforeend', '<span class="chip" id="ft-xml">' + icon('paperclip') + 'XML attached</span>'); }
+    if (/^(complete|get-full-texts|enrich-library)/.test(hash)) complete({ running: 'running', waiting: 'waiting', done: 'done', cancelled: 'cancelled', failed: 'offline', offline: 'offline' }[hash.split('-').pop()] || (hash === 'complete' ? 'ready' : 'running'));
+    if (hash.startsWith('add-')) addReference({ 'add-found': 'found', 'add-known': 'known', 'add-nothing': 'nothing' }[hash]);
+    if (hash === 'history') historyDialog();
+    if (hash === 'merge') mergeDialog();
+    if (hash === 'split') splitDialog();
+    if (hash === 'excluded' || hash === 'exclude-refused') exclude();
+    if (hash === 'excluded-dependants') exclude(RemoveDialogs.SAMPLE_DEPENDANTS);
+    if (hash === 'delete' || hash === 'delete-refused') { remove(); if (hash === 'delete-refused') $('rm-confirm').click(); }
+  }
+  /* The keywords of the shown reference: chosen one by one, then added to the project together. */
+  const kwList = $('kw-list'), kwAdd = $('kw-add');
+  const chosen = () => [...kwList.querySelectorAll('button.chip[aria-pressed="true"]')];
+  kwList.addEventListener('click', event => {
+    const chip = event.target.closest('button.chip');
+    if (!chip) return;
+    chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'));
+    kwAdd.disabled = !chosen().length;
+    kwAdd.textContent = chosen().length ? 'Add ' + chosen().length + ' to project keywords' : 'Add to project keywords';
+  });
+  kwAdd.addEventListener('click', () => {
+    chosen().forEach(chip => { chip.closest('li').innerHTML = '<span class="chip chip-selected" title="In the project’s keywords">' + icon('check') + esc(chip.textContent.trim()) + '</span>'; });
+    kwAdd.disabled = true; kwAdd.textContent = 'Add to project keywords';
+  });
+  const more = document.querySelector('.abstract-more');
+  more.addEventListener('click', () => {
+    const open = more.getAttribute('aria-expanded') === 'true';
+    $('abstract-text').classList.toggle('is-clamped', open);
+    more.setAttribute('aria-expanded', String(!open));
+    more.firstChild.nodeValue = open ? 'Show more' : 'Show less';
+  });
+
+  apply();
+  show();
+  window.addEventListener('hashchange', show);
+})();

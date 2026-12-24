@@ -1,4 +1,5 @@
 import type { AppInfo, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   lazy,
   Suspense,
@@ -10,27 +11,44 @@ import {
   useSyncExternalStore,
 } from "react";
 import { AppearanceSync } from "./appearance/sync";
-import { BridgeProvider, type Request, useEvent, useRequest } from "./bridge/bridge";
+import { BridgeProvider, type Request, useBridge, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
-import { go, goFile, mainManuscript, resetProjectNavigation, useRoute } from "./route";
+import {
+  discoverPlace,
+  go,
+  goFile,
+  mainManuscript,
+  mapHref,
+  resetProjectNavigation,
+  useHash,
+  useRoute,
+} from "./route";
+import { Bell, ForYouList } from "./shell/ForYou";
+import { useTellAgent } from "./shell/looking";
+import { Palette, usePaletteKey } from "./shell/Palette";
+import { Toasts } from "./shell/Toasts";
+import { useForYou } from "./shell/useForYou";
+import { useTimes } from "./shell/useTimes";
 import { ActivityBar } from "./ui/ActivityBar";
 import { PanelToggles } from "./ui/PanelToggles";
 import { usePanels } from "./ui/panels";
 import { Splitter, usePanelShortcuts } from "./ui/Splitter";
-import { StatusBar, type StatusItem, type ViewStatus } from "./ui/StatusBar";
+import { StatusBar } from "./ui/StatusBar";
 import { TitleBar } from "./ui/TitleBar";
 import { unsavedGuard } from "./unsaved";
 import { AgentShell } from "./views/agent/AgentShell";
+import { useAnalysis } from "./views/analysis/useAnalysis";
 import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
-import { FilesShell } from "./views/files/FilesShell";
+import { FilesShell, type Leaving } from "./views/files/FilesShell";
 import { useCloseAsk } from "./views/files/useCloseAsk";
 import { useFilesSession } from "./views/files/useFilesSession";
 import { LedgerShell } from "./views/ledger/LedgerShell";
 import { LibraryShell } from "./views/library/LibraryShell";
 import { useMapSession } from "./views/map/useMapSession";
-import { useNotes } from "./views/map/useNotes";
-import { useNotebookSession } from "./views/notebook/useNotebookSession";
+import { NotesShell } from "./views/notes/NotesShell";
+import { useNotes } from "./views/notes/useNotes";
 import { forgetOpenPdfs } from "./views/reader/openPdfs";
+import { readerHref } from "./views/reader/target";
 import { SettingsShell } from "./views/settings/SettingsShell";
 import { createStartup, type Project } from "./views/startup/controller";
 import { Start } from "./views/startup/Start";
@@ -42,9 +60,9 @@ const MapShell = lazy(() =>
   import("./views/map/MapShell").then((module) => ({ default: module.MapShell })),
 );
 
-// The notebook view brings CodeMirror and its stylesheet; same treatment.
-const NotebookShell = lazy(() =>
-  import("./views/notebook/NotebookShell").then((module) => ({ default: module.NotebookShell })),
+// Analysis brings its editor and what draws the outputs; same treatment.
+const AnalysisShell = lazy(() =>
+  import("./views/analysis/AnalysisShell").then((module) => ({ default: module.AnalysisShell })),
 );
 
 /**
@@ -73,11 +91,16 @@ function connection(info: Request<AppInfo>): string {
 
 function Workbench({
   project,
+  home,
   onSwitch,
 }: {
   project?: Project | undefined;
+  /** The person's home folder, so that a path under it is shown short. */
+  home?: string | undefined;
   onSwitch?: (() => void) | undefined;
 }) {
+  const bridge = useBridge();
+  const { t } = useLingui();
   const info = useRequest("app.info", {});
   const files = useRequest("files.tree", project ? {} : null);
   const projectPath = project?.path;
@@ -99,8 +122,8 @@ function Workbench({
             ? "agent"
             : route === "manuscript"
               ? "manuscript"
-              : route === "map"
-                ? "map"
+              : route === "map" || route === "notes"
+                ? route
                 : route === "notebook"
                   ? "notebook"
                   : route === "environments"
@@ -108,36 +131,86 @@ function Workbench({
                     : route === "ledger"
                       ? "ledger"
                       : "library";
+  useTellAgent(view);
   // The open files outlive the Files view: leaving it for another activity keeps them.
   const filesSession = useFilesSession();
   // So does the open map: leaving Maps keeps it, and the guards see its unsaved edits.
   const seen = useRef({ map: false, notebook: false });
-  seen.current.map ||= view === "map";
+  seen.current.map ||= view === "map" || view === "notes";
   seen.current.notebook ||= view === "notebook";
-  const mapSession = useMapSession(seen.current.map);
+  const mapSession = useMapSession(seen.current.map, view === "map");
   const noteSession = useNotes(seen.current.map);
-  const notebookSession = useNotebookSession(seen.current.notebook);
-  const [libraries, setLibraries] = useState<StatusItem[]>([]);
-  const [ledgerStatus, setLedgerStatus] = useState<readonly StatusItem[]>([]);
-  const [sessions, setSessions] = useState<string>();
-  const [notebookStatus, setNotebookStatus] = useState<ViewStatus>({ items: [], end: [] });
-  const [mapStatus, setMapStatus] = useState<ViewStatus>({ items: [], end: [] });
+  const analysis = useAnalysis(seen.current.notebook, filesSession.documents);
+  // A note or a card of a map asks for the notebook it was made in.
+  const { open: openNotebook } = analysis;
+  useEffect(() => {
+    const open = (event: Event) => {
+      openNotebook((event as CustomEvent<string>).detail);
+      go("notebook");
+    };
+    window.addEventListener("kinquiria-notebook", open);
+    return () => window.removeEventListener("kinquiria-notebook", open);
+  }, [openNotebook]);
+  // A file of Files opened in its place of work (ADR-0060 §4a).
+  const leaveFiles = ({ place, path }: Leaving) => {
+    if (place === "reader" && path !== undefined) window.location.hash = readerHref({ path });
+    else if (place === "notes") {
+      if (path !== undefined) window.location.hash = mapHref(path);
+      else go("notes");
+    } else {
+      if (path !== undefined) analysis.open(path);
+      // A new notebook is made by the server, which names it; when it cannot be, Analysis opens and says what it has.
+      else
+        void bridge.request("notebook.create", {}).then(
+          (made) => analysis.open(made.path),
+          () => undefined,
+        );
+      go("notebook");
+    }
+  };
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
-  const tasks = useRequest("tasks.list", {});
-  useEvent("task.updated", tasks.reload);
-  const running = tasks.data?.tasks.filter((task) => task.state === "running").length ?? 0;
+  const forYou = useTimes(useForYou());
+  // What opened the list or the search box gets the focus back.
+  const opener = useRef<HTMLElement>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const toggleList = (from: HTMLElement) => {
+    opener.current = from;
+    setListOpen((open) => !open);
+  };
+  usePaletteKey(() => {
+    if (!searching) opener.current = document.activeElement as HTMLElement | null;
+    setSearching(!searching);
+  });
   const panels = usePanels();
   usePanelShortcuts();
+  // A new search has the page to itself; building one has the vocabulary beside it (discover-search.html#start).
+  const discovering = discoverPlace(useHash())?.page;
   const noDock =
+    discovering === "question" ||
+    discovering === "works" ||
     view === "start" ||
     view === "settings" ||
     view === "agent" ||
-    view === "environments" ||
-    view === "map";
-  const extra = view === "agent" ? sessions : undefined;
+    // The form that makes the first environment has the place to itself (notebook-first-use.html).
+    (view === "notebook" && analysis.proposing);
   return (
     <div className="app">
-      <TitleBar projectName={info.data?.projectName ?? project?.name} onSwitch={onSwitch} />
+      <TitleBar
+        projectName={info.data?.projectName ?? project?.name}
+        onSwitch={onSwitch}
+        onSearch={(from) => {
+          opener.current = from;
+          setSearching(true);
+        }}
+        bell={
+          // An empty project has no list yet (start.html): the bell comes with the first thing in it.
+          view === "start" &&
+          forYou.waiting + forYou.running + forYou.earlier.length === 0 ? null : (
+            <Bell waiting={forYou.waiting} open={listOpen} onToggle={toggleList} />
+          )
+        }
+      />
       <div
         className={`workbench${noDock ? " no-dock" : ""}${panels.side.hidden ? " side-hidden" : ""}${panels.dock.hidden ? " dock-hidden" : ""}`}
       >
@@ -145,87 +218,112 @@ function Workbench({
         <PanelToggles hasDock={!noDock} />
         <Splitter panel="side" />
         {!noDock && <Splitter panel="dock" />}
-        {view === "start" && project && <Start project={project} />}
+        {view === "start" && project && <Start project={project} home={home} />}
         {view === "settings" && (
           <SettingsShell route={route} projectName={info.data?.projectName} />
         )}
-        {view === "agent" && <AgentShell onStatus={setSessions} />}
-        {view === "files" && (
-          <FilesShell projectName={info.data?.projectName} session={filesSession} />
-        )}
+        {view === "agent" && <AgentShell />}
+        {view === "files" && <FilesShell session={filesSession} onLeave={leaveFiles} />}
         {view === "manuscript" && <ManuscriptRedirect />}
         {view === "map" && (
           <Suspense
             fallback={
-              <main className="main" aria-label="Map">
-                <p className="empty">Loading…</p>
+              <main className="main" aria-label={t`Map`}>
+                <p className="empty">
+                  <Trans>Loading…</Trans>
+                </p>
               </main>
             }
           >
-            <MapShell session={mapSession} notes={noteSession} onStatus={setMapStatus} />
+            <MapShell session={mapSession} notes={noteSession} />
           </Suspense>
+        )}
+        {view === "notes" && (
+          <NotesShell
+            session={noteSession}
+            maps={mapSession.maps}
+            projectName={info.data?.projectName ?? project?.name ?? ""}
+          />
         )}
         {view === "notebook" && (
           <Suspense
             fallback={
-              <main className="main" aria-label="Notebook">
-                <p className="empty">Loading…</p>
+              <main className="main an-main" aria-label={t`Analysis`}>
+                <p className="empty">
+                  <Trans>Loading…</Trans>
+                </p>
               </main>
             }
           >
-            <NotebookShell session={notebookSession} onStatus={setNotebookStatus} />
+            <AnalysisShell session={analysis} />
           </Suspense>
         )}
-        {view === "environments" && <EnvironmentsShell onStatus={setNotebookStatus} />}
-        {view === "ledger" && <LedgerShell onStatus={setLedgerStatus} />}
-        {view === "library" && <LibraryShell onStatus={setLibraries} />}
+        {view === "environments" && <EnvironmentsShell />}
+        {view === "ledger" && <LedgerShell />}
+        {view === "library" && <LibraryShell />}
+        <Toasts list={forYou} />
       </div>
       <StatusBar
-        running={running}
-        environmentFirst={view === "settings" || view === "start"}
         connection={{ state, text: connection(info) }}
-        items={
-          view === "library"
-            ? libraries
-            : view === "ledger"
-              ? ledgerStatus
-              : view === "map"
-                ? mapStatus.items
-                : view === "notebook" || view === "environments"
-                  ? notebookStatus.items
-                  : extra === undefined
-                    ? []
-                    : [
-                        {
-                          icon: view === "agent" ? "sparkle" : "library",
-                          text: extra,
-                          title: extra,
-                        },
-                      ]
-        }
-        afterEnvironment={view === "notebook" ? notebookStatus.afterEnvironment : undefined}
-        endItems={
-          view === "notebook" ? notebookStatus.end : view === "map" ? mapStatus.end : undefined
-        }
-        environmentItem={
-          view === "notebook" || view === "environments" ? notebookStatus.environment : undefined
-        }
-        sandboxItem={
-          view === "notebook" || view === "environments" ? notebookStatus.sandbox : undefined
-        }
+        running={forYou.running}
+        listOpen={listOpen}
+        onList={toggleList}
       />
+      {listOpen && (
+        <ForYouList
+          list={forYou}
+          onClose={(focus) => {
+            setListOpen(false);
+            if (focus) opener.current?.focus();
+          }}
+        />
+      )}
+      {searching && (
+        <Palette
+          onClose={() => {
+            setSearching(false);
+            opener.current?.focus();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Settings opened from Welcome: the same page, for all projects, and nothing else of the workbench until one is open. */
+function SettingsAlone() {
+  const { t } = useLingui();
+  const route = useRoute();
+  usePanelShortcuts();
+  const panels = usePanels();
+  return (
+    <div className="app">
+      <TitleBar
+        onSwitch={() => {
+          window.location.hash = "#/welcome";
+        }}
+      />
+      <div className={`workbench no-dock${panels.side.hidden ? " side-hidden" : ""}`}>
+        <ActivityBar route={route} closed />
+        <PanelToggles hasDock={false} />
+        <Splitter panel="side" />
+        <SettingsShell route={route} closed />
+      </div>
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: a footer of the app is the page's contentinfo landmark, which takes a name. */}
+      <footer className="statusbar" aria-label={t`Status bar`} />
     </div>
   );
 }
 
 function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
+  const route = useRoute();
   const controller = useMemo(() => createStartup(projectCache(bridge).bridge), [bridge]);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   useEffect(() => {
     void controller.start();
     return () => controller.dispose();
   }, [controller]);
-  // Leaving with unsaved text asks first (files-close-unsaved.html): switching project, and closing the window.
+  // Leaving with unsaved text asks first (files.html #close): switching project, and closing the window.
   const leave = useCloseAsk();
   const beginLeave = leave.begin;
   const askLeave = useCallback(
@@ -281,8 +379,11 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
         <Workbench
           key={state.generation}
           project={state.session.active}
+          home={state.session.home}
           onSwitch={() => askLeave(() => controller.show("selector"))}
         />
+      ) : route.startsWith("settings") ? (
+        <SettingsAlone />
       ) : (
         <Welcome state={state} controller={controller} />
       )}

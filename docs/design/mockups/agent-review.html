@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Independent review — Kinquiria</title>
+<script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<script src="menu.js"></script>
+<script src="agent-ui.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="agent.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
+    </symbol>
+
+    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 8l-4.5 4L8 16M16 8l4.5 4L16 16M13.5 5l-3 14"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.5 1.5 0 0 0 1.3 2.2h11.4A1.5 1.5 0 0 0 19 19l-5.5-9.5v-6M8 15h8"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
+    <div class="titlebar-end">
+      <div class="theme-select"></div>
+    </div>
+  </header>
+
+  <div class="workbench no-dock">
+
+    <nav class="activitybar" aria-label="Activities" data-current="agent"></nav>
+    <script src="activitybar.js"></script>
+
+    <aside class="sidepanel" aria-label="Agent side panel" data-current="review"></aside>
+    <script src="agent-sidepanel.js"></script>
+
+    <main class="agent-main" aria-label="Independent review">
+      <section class="session" id="view-claim" aria-label="Two readings of C-011">
+        <header class="s-head"><div class="col rv-col"><div class="s-row"><a class="btn btn-ghost btn-icon btn-sm" href="agent.html#review" aria-label="Back to the session" title="Back to the session"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></a><div class="s-title-wrap"><h1 class="s-title">Two readings of C-011</h1><p class="s-sub">Is C-011 well supported?</p></div></div></div></header>
+        <div class="convo" tabindex="0" role="region" aria-label="Comparison"><div class="col rv-col">
+          <p class="claim-statement">Rainflow counting predicts block-spectrum life of bonded joints within a factor of 2.</p>
+          <p>They <b>disagree on one question of three</b>. Neither reading saw the other, nor the agent's reasons.</p>
+          <div class="msg-actions"><a class="btn btn-sm" href="reviewer-panel.html#new">Take it to a panel…</a></div>
+          <div class="tbl is-free"><table class="table is-wrap rv-table" aria-label="The two readings side by side"><colgroup><col class="rv-q"><col><col></colgroup><thead><tr><th scope="col">Question</th><th scope="col">First reading</th><th scope="col">Second reading</th></tr></thead><tbody><tr><th scope="row">Is the passage there?<span class="st st-sm is-on">Agree</span></th><td><p class="rv-out"><span class="dot s-supported"></span>Yes</p><p class="meta">Found on page 5, as cited.</p></td><td><p class="rv-out"><span class="dot s-supported"></span>Yes</p><p class="meta">Found on page 5, as cited.</p></td></tr><tr><th scope="row">Does it support the claim?<span class="st st-sm ag-lost">Disagree</span></th><td><p class="rv-out"><span class="dot s-supported"></span>Yes</p><blockquote class=quote>“predicted lives fall within a factor of 1.9 of the tests”</blockquote><p class="meta">The figure covers all 18 specimens of the block spectrum.</p></td><td><p class="rv-out"><span class="dot s-refuted"></span>No</p><blockquote class=quote>“except for the two highest load blocks, which were excluded”</blockquote><p class="meta">With the excluded blocks the factor is 3.4. The claim does not say they were left out.</p></td></tr><tr><th scope="row">Is the method sound?<span class="st st-sm is-on">Agree</span></th><td><p class="rv-out"><span class="dot s-inconclusive"></span>Cannot tell</p><p class="meta">The counting threshold is not reported.</p></td><td><p class="rv-out"><span class="dot s-inconclusive"></span>Cannot tell</p><p class="meta">Three specimens per block is too few to say.</p></td></tr><tr><th scope="row">Was the result repeated?</th><td><p class="rv-out"><span class="dot s-notrun"></span>Not checked</p><p class="meta"></p></td><td><p class="rv-out"><span class="dot s-notrun"></span>Not checked</p><p class="meta"></p></td></tr></tbody></table></div>
+          <p class="callout is-tight"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Where they agree they can still both be wrong: both read the same three sources. You decide.</span></p>
+          <div class="ag-flow" data-flow="review"><section class="proposal" aria-labelledby="checks-title" data-card="checks" hidden>
+              <div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">6 checks to record</span><span class="when"></span></div>
+              <h2 class="note-title" id="checks-title">Record what both readings found on C-011?</h2><p class="note-body">Each answer is kept as its own check, also the two that disagree.</p>
+              
+              <div class="card-actions"><button class="btn btn-primary" type="button" data-said="Recorded 6 checks on <a class='cite' href='ledger.html'>C-011</a>">Accept</button><button class="btn" type="button" data-said="Rejected. Nothing was recorded.">Reject</button></div>
+            </section></div>
+          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span><span class="meta">models, what each reading saw</span></summary><dl class="ab-dl"><dt>First reading</dt><dd>Opus 5.5, Tuesday 16:22, 4 min</dd><dt>Second reading</dt><dd>Fable 5.1, Tuesday 16:22, 5 min</dd><dt>Both saw</dt><dd>The claim (version 4), its scope, and Haverkamp 2018, Duarte 2023 and Moreau 2017</dd></dl></details>
+        </div></div>
+      </section>
+      <section class="session" id="view-calc" aria-label="How the calculation was checked" hidden>
+        <header class="s-head"><div class="col rv-col"><div class="s-row"><a class="btn btn-ghost btn-icon btn-sm" href="agent.html#analysis" aria-label="Back to the session" title="Back to the session"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></a><div class="s-title-wrap"><h1 class="s-title">How this calculation was checked</h1><p class="s-sub">Basquin S–N fit, <code>analysis/sn_fit.py</code></p></div></div></div></header>
+        <div class="convo" tabindex="0" role="region" aria-label="Checks of the calculation"><div class="col rv-col">
+          <p>Each question has its own answer. One good answer does not make the result right.</p>
+          <div class="tbl is-free"><table class="table is-wrap rv-table is-code" aria-label="Checks of the calculation"><colgroup><col class="rv-q"><col></colgroup><tbody><tr><th scope="row">What ran?</th><td><p class="rv-out"><span class="dot s-supported"></span>The fit, without errors</p><p class="meta">In the environment fatigue-fe, today 11:09, 0.4 s</p></td></tr><tr><th scope="row">Was the result repeated?</th><td><p class="rv-out"><span class="dot s-notrun"></span>Not checked</p><p class="meta">Nobody has run it a second time.</p></td></tr><tr><th scope="row">Does it give a known case?</th><td><p class="rv-out"><span class="dot s-supported"></span>Yes, within 1 %</p><p class="meta">Table 3 of Okonkwo 2019, 6 stress levels</p></td></tr><tr><th scope="row">Do the units agree?</th><td><p class="rv-out"><span class="dot s-supported"></span>Yes</p><p class="meta">Megapascals in, cycles out</p></td></tr><tr><th scope="row">Did someone else read it?</th><td><p class="rv-out"><span class="dot s-supported"></span>One second look, nothing open</p><p class="meta">Today 11:08. It is one opinion.</p></td></tr></tbody></table></div>
+          <div class="msg-actions"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Run it again and compare</button><a class="btn btn-sm" href="reviewer-panel.html#new">Have it reviewed…</a></div>
+          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span><span class="meta">versions and fingerprints</span></summary><dl class="ab-dl"><dt>File</dt><dd><code>analysis/sn_fit.py</code></dd><dt>Version that ran</dt><dd><code>c91f3e52</code></dd><dt>Environment</dt><dd>fatigue-fe, <code>3f9c1a7e</code></dd><dt>Review</dt><dd><code>9c2e41f0</code>, for the version that ran</dd></dl></details>
+        </div></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar"><div>
+    </div><div>
+    </div></footer>
+</div>
+
+<script>
+/* Mockup only: a page opened from a session. The comparison of an independent review; #calculation shows how a calculation was checked. */
+(function () {
+  AgentUI.flow(document.querySelector('[data-flow="review"]'))('checks');
+  function fromHash() {
+    var code = location.hash === '#calculation';
+    document.getElementById('view-claim').hidden = code;
+    document.getElementById('view-calc').hidden = !code;
+    AgentPanel.select(code ? 'analysis' : 'review');
+  }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>

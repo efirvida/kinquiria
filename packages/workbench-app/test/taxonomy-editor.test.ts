@@ -3,14 +3,12 @@ import { test } from "node:test";
 import type { ThemeView } from "../src/renderer/views/library/taxonomy.ts";
 import {
   type AssignmentRow,
-  byState,
   type EditorDraft,
-  moveChoices,
   parentChoices,
   pickerItems,
-  rowView,
   saveParams,
   validateDraft,
+  whyHere,
 } from "../src/renderer/views/library/taxonomy-editor.ts";
 
 const theme = (id: string, label: string, extra: Record<string, unknown> = {}): ThemeView =>
@@ -81,7 +79,10 @@ test("validation: name, definition, reserved parent, cycles, sibling twin", () =
   assert.equal(validateDraft(draft(), themes, undefined), undefined);
   assert.match(validateDraft(draft({ label: "  " }), themes, undefined) ?? "", /needs a name/);
   assert.match(validateDraft(draft({ definition: " " }), themes, undefined) ?? "", /definition/);
-  assert.match(validateDraft(draft({ parentId: "none" }), themes, undefined) ?? "", /reserved/);
+  assert.match(
+    validateDraft(draft({ parentId: "none" }), themes, undefined) ?? "",
+    /must be one of the themes/,
+  );
   assert.match(validateDraft(draft({ parentId: "a.b.c" }), themes, "a") ?? "", /under itself/);
   assert.match(validateDraft(draft({ parentId: "a" }), themes, "a") ?? "", /under itself/);
   assert.match(
@@ -122,36 +123,16 @@ const source = (extra: Partial<AssignmentRow>): AssignmentRow => ({
   ...extra,
 });
 
-test("row state maps to tag, line and Confirm title; a confirmed row has no Confirm", () => {
-  const proposed = rowView(source({}));
-  assert.deepEqual([proposed.tag, proposed.icon, proposed.label], ["tag", "sparkle", "Proposed"]);
-  assert.equal(proposed.meta, "proposed by rule");
-  const confirmed = rowView(
-    source({ state: "confirmed", by: "human:E. Firvida", year: 2019, firstAuthor: "Okonkwo" }),
+test("the line under a reference says why it is in the theme", () => {
+  const cited = { firstAuthor: "A. Okonkwo", year: 2019 };
+  assert.equal(
+    whyHere(source({ ...cited, matches: "S–N curve" })),
+    "Okonkwo 2019 · has “S–N curve”",
   );
-  assert.deepEqual(
-    [confirmed.tag, confirmed.icon, confirmed.label],
-    ["tag tag-solid", "user", "Confirmed"],
-  );
-  assert.equal(confirmed.meta, "Okonkwo 2019 · confirmed by E. Firvida");
-  assert.equal(confirmed.confirmTitle, undefined);
-});
-
-test("move choices: other themes, then the reserved routes", () => {
-  assert.deepEqual(
-    moveChoices(themes, "a.b").map((c) => c.value),
-    ["a", "a.b.c", "z", "none", "other", "unclear"],
-  );
-});
-
-test("source rows: proposed first, then confirmed, stable within a state", () => {
-  const rows = [
-    source({ sourceRef: "1", state: "confirmed" }),
-    source({ sourceRef: "2", state: "proposed" }),
-    source({ sourceRef: "4", state: "proposed" }),
-  ];
-  assert.deepEqual(
-    byState(rows).map((r) => r.sourceRef),
-    ["2", "4", "1"],
+  assert.equal(whyHere(source(cited)), "Okonkwo 2019 · had one of its keywords");
+  assert.equal(whyHere(source({ origin: "agent" })), "suggested by the agent");
+  assert.equal(
+    whyHere(source({ ...cited, state: "confirmed", origin: "person", by: "human:E. Firvida" })),
+    "Okonkwo 2019 · confirmed by E. Firvida",
   );
 });

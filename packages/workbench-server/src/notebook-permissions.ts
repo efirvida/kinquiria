@@ -37,7 +37,7 @@ export interface ForgetInput {
   readonly notebook?: string;
 }
 
-const KINDS: readonly string[] = ["run", "edit", "restart"];
+const KINDS: readonly string[] = ["run", "edit", "run-script", "edit-script", "restart"];
 const SCOPES: readonly string[] = ["notebook", "project", "everywhere"];
 
 function load(path: string): PermissionRow[] {

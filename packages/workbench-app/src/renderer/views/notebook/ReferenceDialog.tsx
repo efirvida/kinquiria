@@ -1,23 +1,11 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
-import { type KeptArtifact, shortHash } from "./keeping";
-
-/** What the Source field says of a kept artifact: its file, its run, its environment and its hash. */
-export const sourceOf = (artifact: KeptArtifact): string =>
-  [
-    artifact.file,
-    artifact.executionCount === undefined ? undefined : `Run ${artifact.executionCount}`,
-    artifact.environment === undefined
-      ? undefined
-      : [artifact.environment, artifact.lockDigest].filter(Boolean).join(" "),
-    shortHash(artifact.hash),
-  ]
-    .filter((part) => part !== undefined)
-    .join(" · ");
+import { Modal } from "../../ui/Modal";
 
 /**
- * Making a reference from a kept output (notebook-note-artifact.html, ADR-0063): a note with no words, anchored
+ * Making a reference from a kept output (ADR-0063): a note with no words, anchored
  * on the artifact, its run and its environment, that a manuscript can cite. It lives in the project's Notes.
  * Making it is not a claim: nothing is added to the ledger.
  */
@@ -25,23 +13,28 @@ export function ReferenceDialog({
   notebook,
   cellIndex,
   what,
-  artifact,
-  project,
+  output,
+  keep,
   onCancel,
   onMade,
 }: {
   notebook: string;
   cellIndex: number;
   what: "figure" | "table";
-  artifact: KeptArtifact;
-  project: string | undefined;
+  output: number;
+  /** Keeps the output, or finds it kept already: the name of the kept file. */
+  keep(output: number): Promise<string | undefined>;
   onCancel(): void;
   onMade(made: { title: string; path: string }): void;
 }) {
+  const { t } = useLingui();
   const bridge = useBridge();
   const id = useId();
   const name = notebook.replace(/^.*\//, "").replace(/\.ipynb$/i, "");
-  const [title, setTitle] = useState(`${name}, cell ${cellIndex + 1} ${what}`);
+  const number = cellIndex + 1;
+  const [title, setTitle] = useState(() =>
+    what === "figure" ? t`${name}, figure of cell ${number}` : t`${name}, table of cell ${number}`,
+  );
   const [failure, setFailure] = useState<string>();
   const [working, setWorking] = useState(false);
 
@@ -49,12 +42,14 @@ export function ReferenceDialog({
     setWorking(true);
     setFailure(undefined);
     try {
+      const artifact = await keep(output);
+      if (artifact === undefined) throw new Error(t`The output could not be kept.`);
       const made = await bridge.request("references.create", {
         from: "notebook",
         title: title.trim(),
         text: "",
         tags: [],
-        anchor: { notebook, cellIndex, output: artifact.output, artifact: artifact.name },
+        anchor: { notebook, cellIndex, output, artifact },
       });
       onMade({ title: title.trim(), path: made.path });
     } catch (error) {
@@ -64,43 +59,34 @@ export function ReferenceDialog({
   };
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the mockup draws the dialog as a section with role="group"
-    <section className="dialog is-inline" role="group" aria-labelledby={`${id}-title`}>
-      <div className="dialog-head">
-        <Icon name="book-open" size="lg" />
-        <div>
-          <h3 className="dialog-title" id={`${id}-title`}>
-            Make a reference from this {what}
-          </h3>
-          <p className="dialog-note">
-            The kept artifact becomes a reference in Notes
-            {project === undefined ? "" : ` · ${project}`}, with the file as its source. Edit it
-            freely.
-          </p>
-        </div>
-      </div>
+    <Modal
+      title={
+        what === "figure"
+          ? t`Make a reference from this figure`
+          : t`Make a reference from this table`
+      }
+      className="an-dialog"
+      onCancel={onCancel}
+    >
+      <p className="dialog-note">
+        <Trans>
+          The kept file becomes a reference in Notes, which a manuscript can cite. It records the
+          run and its environment.
+        </Trans>
+      </p>
       <div className="dialog-field">
         <label className="field-label" htmlFor={`${id}-name`}>
-          Title
+          <Trans>Title</Trans>
         </label>
         <input
           className="input"
           id={`${id}-name`}
+          data-autofocus
           value={title}
           disabled={working}
           onChange={(event) => setTitle(event.target.value)}
         />
       </div>
-      <div className="dialog-field">
-        <label className="field-label" htmlFor={`${id}-source`}>
-          Source
-        </label>
-        <input className="input" id={`${id}-source`} value={sourceOf(artifact)} readOnly />
-      </div>
-      <p className="dialog-note">
-        The reference records the artifact, its run and its environment. Making it is not a claim:
-        nothing is added to the ledger.
-      </p>
       {failure !== undefined && (
         <p className="notice is-error" role="alert">
           <Icon name="alert" />
@@ -109,7 +95,7 @@ export function ReferenceDialog({
       )}
       <div className="dialog-actions">
         <button className="btn" type="button" disabled={working} onClick={onCancel}>
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
         <button
           className="btn btn-primary"
@@ -117,10 +103,9 @@ export function ReferenceDialog({
           disabled={working || title.trim() === ""}
           onClick={() => void create()}
         >
-          <Icon name="check" />
-          Create reference
+          <Trans>Create reference</Trans>
         </button>
       </div>
-    </section>
+    </Modal>
   );
 }

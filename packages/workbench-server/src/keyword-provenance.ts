@@ -115,7 +115,11 @@ export function createKeywordProvenanceService(options: {
     manual: docs.manual.size,
   });
 
-  function rows(scope: LibraryScope, membership?: ServerMembership): Provenance[] {
+  function rows(
+    scope: LibraryScope,
+    membership: ServerMembership | undefined,
+    inferredRefs: boolean,
+  ): Provenance[] {
     return [...scan(scope).entries]
       .sort(([a], [b]) => byText(a, b))
       .map(([normalForm, entry]) => ({
@@ -126,6 +130,9 @@ export function createKeywordProvenanceService(options: {
           : { inProject: membership.keyword(scope.id, normalForm) }),
         documentCount: distinct(entry.docs).size,
         ...counts(entry.docs),
+        ...(inferredRefs && entry.docs.inferred.size > 0
+          ? { inferredRefs: [...entry.docs.inferred].sort(byText) }
+          : {}),
         forms: [...entry.forms]
           .sort(([a], [b]) => byText(a, b))
           .map(([label, docs]) => ({ label, ...counts(docs) })),
@@ -200,7 +207,7 @@ export function createKeywordProvenanceService(options: {
         try {
           return {
             keywords: scopes
-              .flatMap((scope) => rows(scope, membership))
+              .flatMap((scope) => rows(scope, membership, params.inferredRefs === true))
               .sort((a, b) => byText(a.normalForm, b.normalForm)),
           };
         } finally {
@@ -208,7 +215,7 @@ export function createKeywordProvenanceService(options: {
         }
       }),
 
-    /** The references of one or several normal forms: declared first, else manual, each once. */
+    /** The references of one or several normal forms: declared first, else manual, else inferred when asked, each once. */
     documents: (params: Methods["keywords.documents"]["params"]) =>
       domain(() => {
         // One library, or (absent) every library of the path, as `keywords.provenance` does.
@@ -216,7 +223,7 @@ export function createKeywordProvenanceService(options: {
           params.libraryId === undefined
             ? options.scopes.all()
             : [options.scopes.read(params.libraryId)];
-        const found = new Map<string, "declared" | "manual">();
+        const found = new Map<string, "declared" | "manual" | "inferred">();
         const titles = new Map<string, string>();
         for (const scope of scopes) {
           const scanned = scan(scope);
@@ -224,7 +231,11 @@ export function createKeywordProvenanceService(options: {
           for (const form of new Set(params.normalForms)) {
             const entry = scanned.entries.get(form);
             if (entry === undefined) continue;
-            for (const ref of entry.docs.manual) if (!found.has(ref)) found.set(ref, "manual");
+            if (params.inferred === true)
+              for (const ref of entry.docs.inferred)
+                if (!found.has(ref)) found.set(ref, "inferred");
+            for (const ref of entry.docs.manual)
+              if (found.get(ref) !== "declared") found.set(ref, "manual");
             for (const ref of entry.docs.extracted) found.set(ref, "declared");
           }
         }

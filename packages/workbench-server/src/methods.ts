@@ -24,9 +24,9 @@ import { KEYWORD_INFERENCE_METHODS } from "./keyword-inference-methods.js";
 import { KEYWORD_PROVENANCE_METHODS } from "./keyword-provenance-methods.js";
 import { KEYWORD_SELECTION_METHODS } from "./keyword-selection-methods.js";
 import { KEYWORD_VARIANTS_METHODS } from "./keyword-variants-methods.js";
-import { LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
+import { claimStates, LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
 import { LIBRARY_COPY_METHODS } from "./library-copy-methods.js";
-import { PROJECT_METHODS, projectSession } from "./methods/project.js";
+import { PROJECT_METHODS, projectSession, startupReadiness } from "./methods/project.js";
 import {
   bindPreparedReadSchemas,
   preparationProgress,
@@ -34,6 +34,7 @@ import {
 } from "./methods/project-preparation.js";
 import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
 import { READER_METHODS } from "./reader-methods.js";
+import { REVIEW_EVENTS, REVIEW_METHODS } from "./review-methods.js";
 import {
   anything,
   array,
@@ -91,7 +92,10 @@ const artifactChoiceFields = {
 const artifactChoiceOptional = {
   notebook: nonEmpty(),
   cell: nonEmpty(),
+  cellNumber: int(),
   run: int(),
+  /** When it was kept, as an ISO date. */
+  keptAt: nonEmpty(),
   reason: nonEmpty(),
 } as const;
 const artifactChoice = object(artifactChoiceFields, artifactChoiceOptional);
@@ -177,6 +181,8 @@ const inboxDocument = object(
     /** The entry's key in its .bib file; a PDF has none. */
     entryKey: nonEmpty(),
     identifiedBy: object({ scheme: nonEmpty(), value: nonEmpty() }),
+    /** A reference of the project's libraries that already has the DOI or ISBN of this waiting document. */
+    heldBy: object({ scheme: oneOf(["doi", "isbn"]), qualifiedRef: nonEmpty() }),
     /** Set when the document is a library reference a person excluded: promoting it into that library restores it. */
     excludedFrom: object(
       {
@@ -231,7 +237,15 @@ const sourceRow = object(
   {
     /** The latest citation count a provider stated; absent when none did. */
     citedBy: int(),
+    /** The day the reference entered its library. */
+    added: str(),
+    /** A database or a file says the work is retracted (ADR-0020). */
+    retracted: bool(),
+    /** How many claims rest on the reference; present when it was asked for (`includeClaims`) and there are some. */
+    claims: int(),
     firstAuthor: str(),
+    /** How many authors the reference states. */
+    authorCount: int(),
     year: int(),
     venue: str(),
     importedFrom: str(),
@@ -326,6 +340,10 @@ const sourceDetail = object({
       /** The kind of work (`unknown` when none is recorded) and the day the source entered the library. */
       workKind: nonEmpty(),
       added: str(),
+      /** The file or the source it came from when it entered the library. */
+      importedFrom: str(),
+      /** What the sources state about a retraction; absent when none stated anything. */
+      retraction: object({ reported: bool(), by: array(nonEmpty()), asOf: str() }),
       volume: str(),
       pages: str(),
       publisher: str(),
@@ -380,11 +398,14 @@ const folderImportTask = object(
     result: object({
       counts,
       nonPdf: int(),
+      /** The first of them, by path inside the folder. */
+      leftOut: array(nonEmpty()),
       cancelled: bool(),
       files: array(
         object(
           { path: str(), status: importStatus, reason: str() },
-          { sourceId: str(), pendingId: str() },
+          /** `documentId`: the document to review the file waits as. */
+          { sourceId: str(), pendingId: str(), documentId: nonEmpty() },
         ),
       ),
     }),
@@ -441,6 +462,8 @@ const fullTextsTask = object(
       object({ qualifiedRef: nonEmpty(), title: str(), url: nonEmpty(), reason: str() }),
     ),
     error: str(),
+    /** It failed because the network is off for this project. */
+    offline: lit(true),
   },
 );
 /** Asking the databases for what a library's references lack (ADR-0010 decision 2), one reference after another. */
@@ -460,6 +483,8 @@ const enrichmentTask = object(
       current: array(str()),
     }),
     error: str(),
+    /** It failed because the network is off for this project. */
+    offline: lit(true),
   },
 );
 /** Vectors for a library's search index (settings.index.embed): the model download and the embedding run. */
@@ -478,6 +503,8 @@ const embeddingTask = object(
     progress: object({ done: int(), total: int() }),
     phase: oneOf(EMBEDDING_PHASES),
     error: str(),
+    /** The model's host could not be reached at all; absent for any other failure. */
+    offline: bool(),
   },
 );
 const artifactView = object(
@@ -502,12 +529,28 @@ const environmentSummary = object(
     pythonVersion: nonEmpty(),
     lockDigest: nonEmpty(),
     createdAt: nonEmpty(),
+    // When its exact versions last changed (the time of pixi.lock).
+    changedAt: nonEmpty(),
     sizeBytes: num(),
   },
 );
 const environmentsResult = object(
   {
-    pixi: object({ found: bool() }, { path: nonEmpty(), version: nonEmpty(), reason: nonEmpty() }),
+    // `managed` is true for the pixi the application keeps; `release` is what a download would fetch (absent when the release
+    // has no build for this computer).
+    pixi: object(
+      { found: bool() },
+      {
+        path: nonEmpty(),
+        version: nonEmpty(),
+        reason: nonEmpty(),
+        managed: bool(),
+        release: object(
+          { version: nonEmpty(), host: nonEmpty(), bytes: int() },
+          { programBytes: int() },
+        ),
+      },
+    ),
     platform: nonEmpty(),
     environments: array(environmentSummary),
   },
@@ -530,12 +573,14 @@ const managedToolTask = object(
     kind: lit("managed_tool"),
     owner: lit("app"),
     state: oneOf(TASK_STATES),
-    tool: oneOf(["tectonic", "ltex-plus"]),
+    tool: oneOf(["tectonic", "ltex-plus", "pixi"]),
   },
   {
     progress: object({ done: int(), total: int() }),
     error: str(),
     offline: bool(),
+    /** What arrived was not the file expected, and it was deleted. */
+    mismatch: bool(),
     host: nonEmpty(),
   },
 );
@@ -547,33 +592,15 @@ const task = tagged("kind", {
   managed_tool: managedToolTask,
 });
 
-const pair: Schema<readonly [string, number]> = {
+/** A stretch of a text: its start and its end, as offsets. */
+const span: Schema<readonly [number, number]> = {
   check: (value, path, problems) => {
     if (!Array.isArray(value) || value.length !== 2)
-      return void problems.push(`${path}: expected a [value, count] pair`);
-    str().check(value[0], `${path}[0]`, problems);
+      return void problems.push(`${path}: expected a [start, end] pair`);
+    int().check(value[0], `${path}[0]`, problems);
     int().check(value[1], `${path}[1]`, problems);
   },
 };
-
-const columnSummary = tagged("type", {
-  number: object({
-    type: lit("number"),
-    count: int(),
-    missing: int(),
-    min: num(),
-    max: num(),
-    mean: num(),
-    median: num(),
-  }),
-  text: object({
-    type: lit("text"),
-    count: int(),
-    missing: int(),
-    distinct: int(),
-    top: array(pair),
-  }),
-});
 
 const fileEntry = object(
   { path: nonEmpty(), name: nonEmpty(), kind: oneOf(["file", "dir"]) },
@@ -582,12 +609,6 @@ const fileEntry = object(
 
 const fileContent = tagged("kind", {
   text: object({ kind: lit("text"), text: str(), truncated: bool() }),
-  csv: object({
-    kind: lit("csv"),
-    columns: array(str()),
-    rows: array(array(str())),
-    totalRows: int(),
-  }),
   image: object({ kind: lit("image"), mediaType: str(), dataUrl: str(), bytes: int() }),
   pdf: object({ kind: lit("pdf"), bytes: int(), byteHash: nonEmpty() }),
   binary: object({ kind: lit("binary"), bytes: int() }, { mediaType: str() }),
@@ -605,6 +626,8 @@ const documentBase = {
   candidates: array(formatId),
   bytes: int(),
   revision: nonEmpty(),
+  /** When the file was last written, as an ISO date. */
+  modified: nonEmpty(),
 };
 const documentContent: Schema<{ text: string } | { json: unknown }> = {
   check: (value, path, problems) => {
@@ -646,7 +669,6 @@ const documentRead = variants("format", {
         delimiter: oneOf([",", "\t"]),
         columns: array(str()),
         totalRows: int(),
-        summary: array(columnSummary),
       }),
     },
     documentOptional,
@@ -695,6 +717,103 @@ const notebookOutput: Schema<NbOutput> = {
 const started = object({ runId: nonEmpty() });
 const unavailable = object({ status: lit("kernel_unavailable"), reason: nonEmpty() });
 /** A run that started, or the reason none can: told apart by `runId`. */
+/** One thing that ran in a console (ADR-0073): a script's file or some of its lines, or code typed there. */
+const consoleEntry = object(
+  {
+    id: nonEmpty(),
+    console: nonEmpty(),
+    kind: oneOf(["file", "lines", "typed"]),
+    at: nonEmpty(),
+    status: oneOf(["running", "ok", "error", "cancelled"]),
+    outputs: array(notebookOutput),
+  },
+  {
+    path: nonEmpty(),
+    // The lines that ran, counted from 1; an error's line in a cell counts from `from`.
+    from: int(),
+    to: int(),
+    // What was typed.
+    source: str(),
+    by: lit("agent"),
+    seconds: num(),
+    // While it runs: what `console.cancel` stops, and the `input()` it waits on.
+    runId: nonEmpty(),
+    question: object({ prompt: str(), password: bool() }),
+    // The console was emptied: only its plots are kept, for Results.
+    hidden: lit(true),
+  },
+);
+const kernelInfo = object(
+  { available: bool() },
+  {
+    language: nonEmpty(),
+    reason: nonEmpty(),
+    python: nonEmpty(),
+    environment: nonEmpty(),
+    lockfile: nonEmpty(),
+    sandboxed: bool(),
+    needsEnvironment: bool(),
+    // Its process: whether there is one, since when, and that the last one stopped by itself after this long
+    // without use; `ended` says that one ran and there is none now (ADR-0053 decision 1). Absent when the kernel cannot say.
+    running: bool(),
+    startedAt: str(),
+    stoppedAfterSeconds: num(),
+    ended: bool(),
+    idleSeconds: num(),
+  },
+);
+const completions = object(
+  {
+    completions: array(object({ name: nonEmpty(), kind: str(), detail: str() })),
+    from: int(),
+  },
+  { busy: bool() },
+);
+const nameHelp = object({ found: bool() }, { text: str(), busy: bool() });
+const kernelVariables = object(
+  {
+    running: bool(),
+    variables: array(object({ name: nonEmpty(), type: str(), summary: str(), size: int() })),
+  },
+  { busy: bool() },
+);
+const kernelVariable = object(
+  { found: bool() },
+  {
+    name: nonEmpty(),
+    type: str(),
+    summary: str(),
+    size: int(),
+    text: str(),
+    table: object({
+      columns: array(str()),
+      rows: array(array(str())),
+      shape: array(int()),
+    }),
+  },
+);
+const scriptState = object({
+  // The arguments as they are typed, and the folder it runs in (empty: the project's own).
+  arguments: str(),
+  folder: str(),
+  // The console it runs in, and every console there is.
+  console: nonEmpty(),
+  consoles: array(nonEmpty()),
+});
+const inConsole = { console: nonEmpty() };
+const plotInConsole = { ...inConsole, id: nonEmpty(), output: int() };
+const consoleRunStart: Schema<
+  | { readonly runId: string; readonly console: string; readonly id: string }
+  | { readonly status: "kernel_unavailable"; readonly reason: string }
+> = {
+  check: (value, path, problems) => {
+    const branch =
+      isRecord(value) && value.runId !== undefined
+        ? object({ runId: nonEmpty(), ...inConsole, id: nonEmpty() })
+        : unavailable;
+    branch.check(value, path, problems);
+  },
+};
 const runStart: Schema<
   { readonly runId: string } | { readonly status: "kernel_unavailable"; readonly reason: string }
 > = {
@@ -728,10 +847,15 @@ const notebookRunParams: Schema<{ readonly path: string } & CellAddress> = {
   },
 };
 const mapEmbed = tagged("kind", {
-  note: object({ kind: lit("note"), title: str(), excerpt: str() }, { anchor: str() }),
-  image: object({ kind: lit("image") }),
+  // `quote`: the passage the note is anchored on, as its reference holds it (ADR-0063).
+  note: object(
+    { kind: lit("note"), title: str(), excerpt: str() },
+    { anchor: str(), quote: str() },
+  ),
+  // `madeIn`: the notebook whose output the file is, when it was kept from one (ADR-0062 decision 7).
+  image: object({ kind: lit("image") }, { madeIn: nonEmpty() }),
   missing: object({ kind: lit("missing") }),
-  file: object({ kind: lit("file"), mediaType: nonEmpty() }),
+  file: object({ kind: lit("file"), mediaType: nonEmpty() }, { madeIn: nonEmpty() }),
 });
 const mapLink = object(
   { target: nonEmpty(), kind: oneOf(["ref", "claim", "other"]), resolved: bool() },
@@ -904,6 +1028,8 @@ const discoverRun = object(
   {
     question: str(),
     model: str(),
+    /** The agent session that made the run: its later runs belong to the same search. */
+    sessionId: nonEmpty(),
     /** The DOI checks of the search that made this run; a run an agent recorded has none. */
     doiChecks,
   },
@@ -931,6 +1057,9 @@ const expansionOptional = {
   seedsDropped: int(),
   frontierDropped: int(),
   doiChecks,
+  libraryId,
+  yearFrom: int(),
+  yearTo: int(),
 };
 const expansionSummary = object(expansionFields, expansionOptional);
 const hiddenWorks = array(
@@ -1030,7 +1159,7 @@ const groundedScopeItem = tagged("kind", {
   library: object({
     kind: lit("library"),
     id: nonEmpty(),
-    /** "Library ‘thesis’": the mockup's wording. */
+    /** The name of the library: "thesis". */
     label: str(),
     /** Sources in the library (its "N sources"). */
     sources: int(),
@@ -1060,9 +1189,12 @@ const groundedSummary = object({
   /** Distinct sources the session has cited so far ("grounded · N sources cited" in the session list). */
   cited: int(),
 });
+const sessionModel = object({ provider: nonEmpty(), id: nonEmpty(), family: nonEmpty() });
+const sessionThinking = oneOf(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
 const sessionSummary = object(
   {
     id: nonEmpty(),
+    /** `code`: a session kept from before ADR-0077. It is read and written in like any other; none is created. */
     kind: oneOf(["research", "code", "literature"]),
     title: str(),
     state: sessionState,
@@ -1074,6 +1206,9 @@ const sessionSummary = object(
     run: object({ queries: int(), found: int(), screened: int() }, { runIds: array(str()) }),
     /** Present exactly when the session is grounded. */
     grounded: groundedSummary,
+    /** The model the person chose for this session, and how long it thinks; absent: as Settings says. */
+    model: sessionModel,
+    thinking: sessionThinking,
   },
 );
 const runState = oneOf(["running", "done", "error"]);
@@ -1147,12 +1282,16 @@ const agentItem = tagged("kind", {
      * your libraries"), `summary` the whole line of the mockup ("Searched your libraries for “q” · 5 passages"),
      * `detail` the sentence under it, `ms` how long it took. No tool identifier, query syntax or handle in any.
      */
-    { detail: str(), ms: int(), ts: str() },
+    { detail: str(), ms: int(), ts: str(), /** Passages a search found. */ found: int() },
   ),
-  /** `ts` is when the work began; `durationMs` is set when it ends (the task row's "1:52"). */
+  /**
+   * Work handed over, named by what it does. `ts` is when it began; `durationMs` is set when it ends (the task row's
+   * "1:52"). `detail` says what it did and, when it failed, why ("Read data/coupons.csv. It was stopped."); it grows
+   * while the work goes on, and is absent when there is nothing to say.
+   */
   work: object(
     { kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState },
-    { ts: str(), durationMs: int() },
+    { ts: str(), durationMs: int(), detail: str() },
   ),
   /**
    * Grounded sessions only: the end of a turn that answered (one per turn, upserted by id `g<turn>`, after the
@@ -1180,7 +1319,8 @@ const agentItem = tagged("kind", {
 /** A confirmation about a notebook cell that offers "Don't ask again" (ADR-0052): the code, or the change. */
 const rememberOffer = object(
   { kind: oneOf(["run", "edit"]), notebook: nonEmpty(), cell: nonEmpty(), after: str() },
-  { before: str() },
+  // `script`: `notebook` is a script's path (ADR-0073); how many lines it has, and which this is about.
+  { before: str(), script: object({ lines: int() }, { from: int(), to: int() }) },
 );
 const dialogRequest = tagged("kind", {
   confirm: object(
@@ -1212,19 +1352,15 @@ const sessionRef = { sessionId: nonEmpty() };
  * Changes affect new runs. Unsupported backing features return `not_available`, never success.
  */
 export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+/** What the agent does, one setting each (ADR-0078). `reviewing` and `judging` take several models. */
 export const WORK_KINDS = [
   "conversation",
-  "literature_search",
-  "extraction",
+  "searching",
+  "reading",
+  "analysis",
   "writing",
-  "verification",
-  "method_review",
-  "review_comparison",
-  "code_exploration",
-  "code_writing",
-  "code_verification",
-  "code_review",
-  "independent_code_review",
+  "reviewing",
+  "judging",
 ] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 /** Endpoints the person runs or names; every other provider comes from the model library (Pi) catalog. */
@@ -1247,7 +1383,7 @@ export const NOTIFICATION_KINDS = [
   "background_started",
 ] as const;
 /** ADR-0065 decision 4: the scheme ids. The four built in, then the seven classics a person may install. */
-export const BUILT_IN_SCHEMES = ["light", "dark", "hc-dark", "hc-light"] as const;
+export const BUILT_IN_SCHEMES = ["light", "dark", "black", "hc-dark", "hc-light"] as const;
 export const CLASSIC_SCHEMES = [
   "dark-plus",
   "monokai",
@@ -1264,7 +1400,14 @@ export const APPEARANCE_KEYS = [
   "appearance.editorFontSize",
   "appearance.editorScheme",
   "appearance.installedSchemes",
+  // The language of the interface (ADR-0076) and the names under the side bar's icons (ADR-0075).
+  "appearance.language",
+  "appearance.sideNames",
+  /** Pages of a PDF in the dark theme: in the theme's colours, or in the document's own (ADR-0071 decision 9). */
+  "appearance.pdfPages",
 ] as const;
+/** The languages of the interface; `system` follows the computer. */
+export const INTERFACE_LANGUAGES = ["system", "en", "es"] as const;
 export const INTERFACE_SCALES = [85, 100, 115, 130, 150] as const;
 export const SETTING_KEYS = [
   ...APPEARANCE_KEYS,
@@ -1277,11 +1420,15 @@ export const SETTING_KEYS = [
   "tools.texEngine",
   // The engine that compiles the manuscripts of a project (M0 of Phase M); saved in the project, read by `manuscript.build`.
   "manuscript.engine",
+  // The manuscript builds by itself after a pause in writing, and how long the pause is, in seconds (ADR-0071 decisions 1, 2).
+  "manuscript.autoBuild",
+  "manuscript.quietSeconds",
   // The language of the project's manuscripts for grammar and spelling (a LanguageTool code); saved in the project (M8b).
   "manuscript.language",
   "sources.contactEmail",
   "notifications.quietHours",
   "notifications.onlyMine",
+  "notifications.longTask",
   "notifications.longTaskMinutes",
   // The notebook kernel's limits, in seconds (ADR-0053); ranges are enforced in settings.ts.
   "notebook.idleSeconds",
@@ -1309,16 +1456,16 @@ const settingsResult = object({ scope, values: record(marked(settingValue)) });
 const routingResult = object({
   scope,
   ceiling: marked(thinking),
-  codeCollapsed: lit(true),
   rows: array(
     object(
       {
         kind: oneOf(WORK_KINDS),
         label: str(),
-        group: oneOf(["Research", "Code"]),
         model: marked(nullable(model)),
-        thinking: marked(thinking),
-        secondModel: marked(nullable(model)),
+        /** Null: the same as the agent. */
+        thinking: marked(nullable(thinking)),
+        /** The models of `reviewing` and `judging`, in order; empty for the others and when none is chosen. */
+        models: marked(array(model)),
       },
       { warning: str() },
     ),
@@ -1384,6 +1531,7 @@ const searchIndex = object(
     fullText: int(),
     abstractOnly: int(),
     notIndexed: int(),
+    outOfDate: int(),
     chunks: int(),
     backend: oneOf(["lexical", "hybrid"]),
     languages: array(object({ language: nonEmpty(), sources: int() })),
@@ -1442,6 +1590,9 @@ const projectKeyword = object({
 });
 const projectKeywordList = object({ keywords: array(projectKeyword) });
 
+/** A place in a text, 1-based. */
+const textPlace = object({ line: int(), column: int() });
+
 export const METHODS = {
   ...SERVER_PROJECT_METHODS,
   ...BIBLIOMETRIC_METHODS,
@@ -1462,6 +1613,7 @@ export const METHODS = {
   ...ANNOTATION_METHODS,
   ...NOTES_TAG_METHODS,
   ...LEDGER_METHODS,
+  ...REVIEW_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
     params: object({
@@ -1503,7 +1655,7 @@ export const METHODS = {
   "routing.set": {
     params: object(
       { scope, kind: oneOf(WORK_KINDS) },
-      { model: nullable(model), secondModel: nullable(model), thinking, reset: bool() },
+      { model: nullable(model), models: array(model), thinking: nullable(thinking), reset: bool() },
     ),
     result: routingResult,
   },
@@ -1560,7 +1712,11 @@ export const METHODS = {
     params: object({ consent: lit(true) }),
     result: object({ taskId: nonEmpty() }),
   },
+  /** Deletes the model from the application's folder; the vectors made with it stay. Refused while it downloads or is used. */
+  "settings.index.model.remove": { params: empty, result: empty },
 
+  /** What this computer has to work with; answered with no project open too. */
+  "startup.readiness": { params: empty, result: startupReadiness },
   "app.info": { params: empty, result: appInfo },
   "app.ping": { params: empty, result: object({ pong: lit(true) }) },
   "library.libraries": {
@@ -1580,10 +1736,74 @@ export const METHODS = {
         offset: int(),
         limit: int(),
         includeKeywords: bool(),
+        includeClaims: bool(),
         workKind: nonEmpty(),
+        yearFrom: int(),
+        yearTo: int(),
+        searchable,
+        /** References that carry one of these keywords, whatever the case and the accents. */
+        keywords: array(nonEmpty()),
+        /** References assigned to a theme of a library's taxonomy. */
+        theme: object({ libraryId, themeId: nonEmpty() }),
+        usedInClaim: bool(),
+        retracted: bool(),
+        notEnriched: bool(),
+        /** Without it, the rows keep the order of the path and of each library. A row without the value is last. */
+        sort: object({
+          by: oneOf([
+            "title",
+            "author",
+            "year",
+            "venue",
+            "text",
+            "library",
+            "citedBy",
+            "claims",
+            "files",
+            "added",
+          ]),
+          order: oneOf(["asc", "desc"]),
+        }),
       },
     ),
     result: object({ total: int(), rows: array(sourceRow) }),
+  },
+  /**
+   * What finds a reference to add: a DOI, an arXiv number, an ISBN, a link that holds one of them, or a title.
+   * `known`: a library of the project's path has it already. `nothing_found`: no source knows it. A source that
+   * cannot be asked is an error, never an empty answer (ADR-0005). Nothing is written.
+   */
+  "library.reference.find": {
+    params: object({ text: nonEmpty() }),
+    result: object(
+      { status: oneOf(["found", "known", "nothing_found"]), fields: inboxFields },
+      {
+        provider: oneOf(["crossref", "openalex"]),
+        known: object({ qualifiedRef: nonEmpty(), libraryName: str(), title: str() }),
+      },
+    ),
+  },
+  /**
+   * Add one reference to a library with these fields, through the admission every document takes. A DOI or an ISBN
+   * another record holds is refused (`duplicate`); a read-only library refuses (`read_only_library`).
+   */
+  "library.reference.add": {
+    params: object({ libraryId, fields: inboxFields }),
+    result: object({ libraryId, sourceId: nonEmpty(), qualifiedRef: nonEmpty() }),
+  },
+  /** Where the project uses a reference: claims that rest on it, maps that name it, manuscripts that cite it. */
+  "library.source.uses": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({
+      claims: array(object({ id: nonEmpty(), text: str(), states: claimStates })),
+      maps: array(nonEmpty()),
+      manuscripts: array(nonEmpty()),
+    }),
+  },
+  /** A reference as a citation: its text (APA), its BibTeX entry, and the key a manuscript cites it by. */
+  "library.source.citation": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({ key: nonEmpty(), text: nonEmpty(), bibtex: nonEmpty() }),
   },
   "library.source": {
     params: object({ qualifiedRef: nonEmpty() }),
@@ -1669,6 +1889,19 @@ export const METHODS = {
     params: object({ root: nonEmpty() }),
     result: object({ id: nonEmpty(), name: str() }),
   },
+  /** What a folder a person chose holds: a library that can be added, or PDFs without one. Nothing is written. */
+  "library.inspect": {
+    params: object({ root: nonEmpty() }),
+    result: object(
+      { library: bool(), pdfs: bool() },
+      { id: nonEmpty(), name: str(), sourceCount: int() },
+    ),
+  },
+  /** How much of the project rests on a library: the claims and the manuscripts that cite its references. */
+  "library.uses": {
+    params: object({ libraryId }),
+    result: object({ claims: int(), manuscripts: int() }),
+  },
   "library.unregister": {
     params: object({ id: nonEmpty() }),
     result: object({ id: nonEmpty() }),
@@ -1694,7 +1927,8 @@ export const METHODS = {
   },
   "import.folder.preview": {
     params: object({ folder: nonEmpty(), libraryId }),
-    result: object({ pdfs: int(), nonPdf: int(), alreadyKnown: int() }),
+    /** `online`: whether the DOIs the files say can be looked up. */
+    result: object({ pdfs: int(), nonPdf: int(), alreadyKnown: int(), online: bool() }),
   },
   "import.folder.start": {
     params: object({ folder: nonEmpty(), libraryId, lookupOnline: bool() }),
@@ -1711,6 +1945,21 @@ export const METHODS = {
       { accepted: bool(), textStatus: str(), problems: array(str()) },
       { mediaType: str() },
     ),
+  },
+  // The rules that say where a publisher keeps the full text of an open article (ADR-0070): how many come with the
+  // application, and the person's own files with what is wrong in each. `folder` is where a person puts their own.
+  "library.fullTexts.rules": {
+    params: empty,
+    result: object({
+      included: int(),
+      folder: nonEmpty(),
+      own: array(
+        object(
+          { path: nonEmpty(), scope: oneOf(["project", "everywhere"]) },
+          { name: nonEmpty(), problem: nonEmpty() },
+        ),
+      ),
+    }),
   },
   "library.fullTexts.preview": {
     params: object({}, { libraryId }),
@@ -1956,7 +2205,7 @@ export const METHODS = {
         depth: int(),
         budget: int(),
       },
-      { searchId: nonEmpty() },
+      { ...years, searchId: nonEmpty() },
     ),
     result: expansionResult,
   },
@@ -1964,7 +2213,11 @@ export const METHODS = {
     params: empty,
     result: object({
       expansions: array(
-        object({ ...expansionFields, candidates: int(), accepted: int() }, expansionOptional),
+        object(
+          /** `undecided`: candidates with no judgment, the agent's or the person's. */
+          { ...expansionFields, candidates: int(), accepted: int(), undecided: int() },
+          expansionOptional,
+        ),
       ),
     }),
   },
@@ -1974,7 +2227,11 @@ export const METHODS = {
     result: object({ accepted: lit(true), action: importedAction }, { sourceId: str() }),
   },
   "discover.saved.list": { params: empty, result: object({ saved: array(savedSearch) }) },
-  "discover.saved.save": { params: object(savedFields, years), result: object({ id: nonEmpty() }) },
+  "discover.saved.save": {
+    /** `runId`: the results on screen, which the saved search opens with. */
+    params: object(savedFields, { ...years, runId: nonEmpty() }),
+    result: object({ id: nonEmpty() }),
+  },
   "discover.saved.remove": { params: object({ id: nonEmpty() }), result: empty },
   "discover.saved.run": {
     params: object(
@@ -1998,6 +2255,8 @@ export const METHODS = {
         ...years,
         providers: array(providerId),
         concepts: bool(),
+        /** Works to ask of each provider in each query, 1 to 500. */
+        limit: int(),
         /** Most works to screen; 0 or absent screens every work of the run. */
         screenLimit: int(),
         /** What a work must be about / must not be about, in the person's words; at most 1000 characters each. */
@@ -2019,7 +2278,17 @@ export const METHODS = {
   },
   "files.tree": {
     params: object({}, { dir: str(), includeHidden: bool() }),
-    result: object({ entries: array(fileEntry), vcs: oneOf(["git", "none"]) }),
+    /** `changed`: what changed in the whole project since the last snapshot, a new folder counting as one. */
+    result: object({ entries: array(fileEntry), vcs: oneOf(["git", "none"]), changed: int() }),
+  },
+  /** Files whose path contains the words, for the search box: names only, folders the tree hides left out. */
+  "files.find": {
+    params: object({ query: nonEmpty() }, { limit: int() }),
+    /** `truncated`: more files match, or the project has more files than the search looks at. */
+    result: object({
+      files: array(object({ path: nonEmpty(), name: nonEmpty() })),
+      truncated: bool(),
+    }),
   },
   "files.read": {
     params: object({ path: nonEmpty() }, { maxBytes: int() }),
@@ -2028,8 +2297,49 @@ export const METHODS = {
   // ADR-0060: the generic document service. `files.read` keeps its `kind`-tagged result until the renderer moves to
   // `files.read2` (R2); both are answered by the same server.
   "files.read2": {
-    params: object({ path: nonEmpty() }, { maxBytes: int() }),
+    // `as: "text"` reads a table, a notebook, a map or an SVG as the text it is (Open as, Text).
+    params: object({ path: nonEmpty() }, { maxBytes: int(), as: lit("text") }),
     result: documentRead,
+  },
+  /**
+   * The rows of a table by range (ADR-0072 decision 9): the way to read one that is too large to be offered whole. `from`
+   * counts data rows from 0; `revision` says which file the rows are of, so a page of a changed file is not mixed in.
+   */
+  "files.rows": {
+    params: object({ path: nonEmpty(), from: int(), count: int() }),
+    result: object({
+      columns: array(str()),
+      rows: array(array(str())),
+      totalRows: int(),
+      delimiter: oneOf([",", "\t", ";"]),
+      revision: nonEmpty(),
+    }),
+  },
+  /**
+   * The lines of the project's text files that hold the words (Search in files). Folders the tree hides, files over 2 MB and
+   * files that are not text are left out; `truncated` says that there are more matches, or more files, than were looked at.
+   */
+  "files.search": {
+    params: object(
+      { query: nonEmpty() },
+      { matchCase: bool(), wholeWord: bool(), regex: bool(), limit: int() },
+    ),
+    result: object({
+      files: array(
+        object({
+          path: nonEmpty(),
+          /** A long line is cut around its first match; `ranges` are the matches in `text`, as offsets. */
+          hits: array(object({ line: int(), text: str(), ranges: array(span) })),
+        }),
+      ),
+      matches: int(),
+      truncated: bool(),
+    }),
+  },
+  /** A copy of a file beside it, under a name that is free (`name-copy.ext`). */
+  "files.copy": {
+    params: object({ path: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision: nonEmpty() }),
   },
   "files.write": {
     params: object(
@@ -2088,6 +2398,12 @@ export const METHODS = {
       { reason: str(), confirmed: bool() },
     ),
     result: object({ status: proposalStatus }),
+  },
+  // A person takes back a decision of theirs: an accepted change leaves the file (refused when the file moved on since),
+  // a rejected one is offered again. The decision is kept; the change is proposed again under `proposalId`, a new id.
+  "manuscript.undoDecision": {
+    params: object({ proposalId: nonEmpty() }, { confirmed: bool() }),
+    result: object({ proposalId: nonEmpty(), reverted: bool() }),
   },
   "manuscript.build": {
     // M2 of Phase M: before the tool runs, the build writes the generated `refs.bib` beside the manuscript from the keys it
@@ -2188,6 +2504,34 @@ export const METHODS = {
   "manuscript.definitions": {
     params: object({ path: nonEmpty() }),
     result: object({ uses: array(nonEmpty()), inputs: bool(), own: bool() }),
+  },
+  // The manuscript a file belongs to: `root` is the main manuscript of the project when `path` is a part it brings in (a file
+  // with no document of its own), else `path` itself. `files` are the .tex files of that manuscript in reading order, and
+  // `labels` every `\\label` in them with what it names. Read from the disk, by the scan of the build.
+  "manuscript.structure": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      root: nonEmpty(),
+      files: array(nonEmpty()),
+      // The sections in reading order: those of a file that is brought in are where it is brought in. `number` as LaTeX gives it.
+      outline: array(
+        object(
+          { level: int(), title: str(), file: nonEmpty(), line: int() },
+          { number: nonEmpty() },
+        ),
+      ),
+      // Where a source, a reference or a value of the project is written: `argument` is what is between the braces of the macro.
+      // A citation is `cite`, whatever its command, once for each key.
+      uses: array(object({ macro: nonEmpty(), argument: str(), file: nonEmpty(), line: int() })),
+      labels: array(
+        object({
+          name: nonEmpty(),
+          kind: oneOf(["equation", "figure", "table", "section"]),
+          file: nonEmpty(),
+          line: int(),
+        }),
+      ),
+    }),
   },
   // What LaTeX is on this computer's PATH and which way a build would take (M0 of Phase M). Read-only; looked at once for the
   // life of the server, `refresh` looks again. A version is the first line the tool prints for `--version`, absent when it
@@ -2299,6 +2643,13 @@ export const METHODS = {
     params: object({}, { path: nonEmpty(), name: nonEmpty() }),
     result: object({ path: nonEmpty(), revision }),
   },
+  // The map's file under another name in the same folder; a map already called so is refused.
+  "map.rename": {
+    params: object({ path: nonEmpty(), name: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision }),
+  },
+  // The notes, references and claims a map shows stay: it only names them.
+  "map.delete": { params: object({ path: nonEmpty() }), result: empty },
   "notebook.list": {
     params: empty,
     // `truncated`: more notebooks exist than were listed (the scan is bounded).
@@ -2307,7 +2658,8 @@ export const METHODS = {
         notebooks: array(
           object(
             { path: nonEmpty(), cells: int(), revision },
-            { language: nonEmpty(), problem: str() },
+            // `agentCells`: how many code cells the agent wrote and nobody has run, when there are any.
+            { language: nonEmpty(), problem: str(), agentCells: int() },
           ),
         ),
       },
@@ -2319,18 +2671,7 @@ export const METHODS = {
     result: object({
       notebook,
       revision,
-      kernel: object(
-        { available: bool() },
-        {
-          language: nonEmpty(),
-          reason: nonEmpty(),
-          python: nonEmpty(),
-          environment: nonEmpty(),
-          lockfile: nonEmpty(),
-          sandboxed: bool(),
-          needsEnvironment: bool(),
-        },
-      ),
+      kernel: kernelInfo,
     }),
   },
   "notebook.save": {
@@ -2351,6 +2692,18 @@ export const METHODS = {
   "environments.status": { params: empty, result: environmentsResult },
   // Looks for pixi again, for a person who has just installed it.
   "environments.check": { params: empty, result: environmentsResult },
+  // Fetches the pixi the application keeps (ADR-0061, amendment of 2026-12-23). `consent` must be the literal `true`: the person
+  // confirmed. The work is the `managed_tool` task; a failed or cancelled run leaves nothing on disk.
+  "environments.pixi.download": {
+    params: object({ consent: lit(true) }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "environments.pixi.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  // Deletes the application's own pixi; the environments stay. Refused while it downloads or while an environment is being made.
+  "environments.pixi.remove": { params: empty, result: environmentsResult },
   // Creates an environment from the packages asked for, plus the kernel's; answers when it is done.
   "environments.create": {
     params: object({ name: nonEmpty(), packages: array(nonEmpty()) }, { makeDefault: bool() }),
@@ -2372,6 +2725,13 @@ export const METHODS = {
     params: object({ name: nonEmpty(), packages: array(nonEmpty()) }),
     result: environmentsResult,
   },
+  // Stops the installation that is going on; false when there is none. What was asked for then ends as a refusal.
+  "environments.cancel": { params: empty, result: object({ cancelled: bool() }) },
+  // What was asked for, as pixi.toml says it.
+  "environments.manifest": {
+    params: object({ name: nonEmpty() }),
+    result: object({ text: str() }),
+  },
   "environments.packages": {
     params: object({ name: nonEmpty() }),
     result: object({
@@ -2383,43 +2743,22 @@ export const METHODS = {
   // What can follow the cursor in a cell, from the names the kernel holds (no model, no network).
   "notebook.complete": {
     params: object({ path: nonEmpty(), source: str(), cursor: int() }),
-    result: object(
-      {
-        completions: array(object({ name: nonEmpty(), kind: str(), detail: str() })),
-        from: int(),
-      },
-      { busy: bool() },
-    ),
+    result: completions,
+  },
+  // What the name at the cursor is (Jupyter's Shift+Tab): signature and documentation, as the kernel writes them.
+  "notebook.help": {
+    params: object({ path: nonEmpty(), source: str(), cursor: int() }),
+    result: nameHelp,
   },
   // The names the kernel holds now; a kernel that never ran has none.
   "notebook.variables": {
     params: object({ path: nonEmpty() }),
-    result: object(
-      {
-        running: bool(),
-        variables: array(object({ name: nonEmpty(), type: str(), summary: str(), size: int() })),
-      },
-      { busy: bool() },
-    ),
+    result: kernelVariables,
   },
   // One variable looked at: a table of its first rows, or its text.
   "notebook.variable": {
     params: object({ path: nonEmpty(), name: nonEmpty() }),
-    result: object(
-      { found: bool() },
-      {
-        name: nonEmpty(),
-        type: str(),
-        summary: str(),
-        size: int(),
-        text: str(),
-        table: object({
-          columns: array(str()),
-          rows: array(array(str())),
-          shape: array(int()),
-        }),
-      },
-    ),
+    result: kernelVariable,
   },
   // An output of a cell kept as a file in `artifacts/`, with its hash and where it came from (not a claim).
   "notebook.keepOutput": {
@@ -2474,6 +2813,8 @@ export const METHODS = {
           ),
         },
       ),
+      // A note about a plot of a script's run: the plot is kept with it.
+      console: object({ ...plotInConsole, title: nonEmpty(), text: str(), tags: array(str()) }),
       // An annotation of a PDF (ADR-0056): a `source-passage` note anchored on the page, with its view.
       pdf: object(
         { kind: annotationKind, anchor: annotationAnchor },
@@ -2495,6 +2836,91 @@ export const METHODS = {
     params: object({ path: nonEmpty() }),
     result: object({ restarted: bool() }),
   },
+  // Cancels the notebook's runs and stops its kernel, so its memory is free; false when it had none.
+  "notebook.shutdown": {
+    params: object({ path: nonEmpty() }),
+    result: object({ stopped: bool() }),
+  },
+  // The project's scripts (ADR-0073): its `.py` files, in any folder.
+  "scripts.list": {
+    params: empty,
+    result: object({ scripts: array(object({ path: nonEmpty() })) }, { truncated: lit(true) }),
+  },
+  // A new empty script in the folder new notebooks go in, named `Untitled.py` or the first free `Untitled-N.py`.
+  "scripts.create": { params: empty, result: object({ path: nonEmpty(), revision }) },
+  // A notebook with the script's code beside it, one cell for each `# %%`; the script stays.
+  "scripts.asNotebook": {
+    params: object({ path: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision }),
+  },
+  "scripts.read": { params: object({ path: nonEmpty() }), result: scriptState },
+  // What is kept for the script, and the console it runs in from now on. `rejected` when the folder is not in the
+  // project or the arguments have a quote that is not closed.
+  "scripts.configure": {
+    params: object({ path: nonEmpty() }, { arguments: str(), folder: str(), console: nonEmpty() }),
+    result: scriptState,
+  },
+  // Runs the file as it is on disk, or some of its lines (`columns` when it is a part of one line, both counted from
+  // 1), in the script's console. `clean` starts the kernel again first.
+  "scripts.run": {
+    params: object(
+      { path: nonEmpty() },
+      {
+        lines: object({ from: int(), to: int() }, { columns: object({ from: int(), to: int() }) }),
+        clean: bool(),
+      },
+    ),
+    result: consoleRunStart,
+  },
+  // The runs of a script that are in the project's record, the newest first. `clean`: the whole file, in a kernel
+  // nothing had run in before.
+  "scripts.runs": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      runs: array(
+        object(
+          {
+            run: int(),
+            at: nonEmpty(),
+            clean: bool(),
+            status: oneOf(["ok", "error", "cancelled"]),
+            seconds: num(),
+          },
+          { from: int(), to: int(), by: lit("agent") },
+        ),
+      ),
+    }),
+  },
+  // A console: what ran in it and what it printed, and its kernel. It is kept while the project is open.
+  "console.create": { params: empty, result: object(inConsole) },
+  "console.read": {
+    params: object(inConsole),
+    result: object({ entries: array(consoleEntry), kernel: kernelInfo }),
+  },
+  "console.run": { params: object({ ...inConsole, source: str() }), result: consoleRunStart },
+  "console.clear": { params: object(inConsole), result: empty },
+  "console.cancel": { params: object({ runId: nonEmpty() }), result: empty },
+  "console.input": { params: object({ runId: nonEmpty(), value: str() }), result: empty },
+  "console.restart": { params: object(inConsole), result: object({ restarted: bool() }) },
+  "console.shutdown": { params: object(inConsole), result: object({ stopped: bool() }) },
+  "console.complete": {
+    params: object({ ...inConsole, source: str(), cursor: int() }),
+    result: completions,
+  },
+  "console.help": {
+    params: object({ ...inConsole, source: str(), cursor: int() }),
+    result: nameHelp,
+  },
+  "console.variables": { params: object(inConsole), result: kernelVariables },
+  "console.variable": {
+    params: object({ ...inConsole, name: nonEmpty() }),
+    result: kernelVariable,
+  },
+  // A plot kept as a file in `artifacts/`, with its hash and the run it came from.
+  "console.keepOutput": {
+    params: object(plotInConsole),
+    result: object({ artifact: object({ name: nonEmpty(), file: nonEmpty() }) }),
+  },
   // What the person chose to stop being asked about (ADR-0052); granted only by an answer to a confirmation.
   "notebook.permissions.list": {
     params: empty,
@@ -2502,7 +2928,7 @@ export const METHODS = {
       permissions: array(
         object(
           {
-            kind: oneOf(["run", "edit", "restart"]),
+            kind: oneOf(["run", "edit", "run-script", "edit-script", "restart"]),
             scope: oneOf(["notebook", "project", "everywhere"]),
             grantedAt: nonEmpty(),
           },
@@ -2514,7 +2940,7 @@ export const METHODS = {
   "notebook.permissions.forget": {
     params: object(
       {
-        kind: oneOf(["run", "edit", "restart"]),
+        kind: oneOf(["run", "edit", "run-script", "edit-script", "restart"]),
         scope: oneOf(["notebook", "project", "everywhere"]),
       },
       { notebook: nonEmpty() },
@@ -2529,16 +2955,55 @@ export const METHODS = {
   },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
+  /**
+   * What the person has in front, for the card the agent gets with each message (ADR-0014 decision 1): identifiers and
+   * places, never content. The last call stands; the server adds the revision of the file when a message is sent.
+   */
+  "agent.looking": {
+    params: object(
+      { view: nonEmpty() },
+      {
+        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace }),
+        ids: array(nonEmpty()),
+      },
+    ),
+    result: empty,
+  },
   "agent.sessions": { params: empty, result: object({ sessions: array(sessionSummary) }) },
   /**
-   * `grounded` (research sessions only; a code session refuses it) makes the session a grounded one: it answers
+   * There is one kind to create: a session writes code when the work needs it (ADR-0077 decision 6).
+   * `grounded` makes the session a grounded one: it answers
    * from the scope, retrieves before answering and cites passages (ADR-0029). `{}` is the default scope: every
    * library of the project's path, and the project's notes. Naming `libraries` ticks exactly those (ids of the
    * path; an unknown id is `not_found`, an empty scope `invalid_params`). Without `grounded` nothing changes.
    */
   "agent.session.create": {
-    params: object({ kind: oneOf(["research", "code"]) }, { grounded: groundedScopeParams }),
+    params: object(
+      { kind: oneOf(["research"]) },
+      { grounded: groundedScopeParams, model: sessionModel, thinking: sessionThinking },
+    ),
     result: object(sessionRef),
+  },
+  "agent.session.rename": {
+    params: object({ ...sessionRef, title: nonEmpty() }),
+    result: empty,
+  },
+  /** Stops the session if it works, and takes away its conversation. What it changed in the project stays. */
+  "agent.session.delete": { params: object(sessionRef), result: empty },
+  /** The model and the thinking of the next messages of this session; refused while the agent works. */
+  "agent.session.setModel": {
+    params: object({ ...sessionRef, model: sessionModel, thinking: sessionThinking }),
+    result: empty,
+  },
+  /** What "About this session" folds: the passages its searches returned, and the models that worked in it. */
+  "agent.session.about": {
+    params: object(sessionRef),
+    result: object({
+      read: array(object({ label: str(), cited: bool() })),
+      models: array(
+        object({ work: oneOf(WORK_KINDS), model: nonEmpty() }, { thinking: sessionThinking }),
+      ),
+    }),
   },
   /**
    * Change what a grounded session answers from; it applies to the next search. `libraries` is the ids to tick
@@ -2549,7 +3014,24 @@ export const METHODS = {
     params: object({ ...sessionRef, libraries: array(nonEmpty()), notes: bool() }),
     result: object({ grounded: groundedSummary }),
   },
-  "agent.prompt": { params: object({ ...sessionRef, text: nonEmpty() }), result: empty },
+  /** `mentions`: what the person named with "@" in the text, for the agent to know which one it is. */
+  "agent.prompt": {
+    params: object(
+      { ...sessionRef, text: nonEmpty() },
+      {
+        /** What the question is about, for the agent only: the conversation shows and is named by `text`. */
+        about: nonEmpty(),
+        mentions: array(
+          object({
+            name: nonEmpty(),
+            kind: oneOf(["reference", "note", "claim", "file"]),
+            ref: nonEmpty(),
+          }),
+        ),
+      },
+    ),
+    result: empty,
+  },
   "agent.abort": { params: object(sessionRef), result: empty },
   "agent.dialog.answer": {
     params: object({ ...sessionRef, dialogId: nonEmpty(), answer: dialogAnswer }),
@@ -2605,7 +3087,17 @@ export const EVENTS = {
   "notebook.changed": object({ path: nonEmpty(), revision }),
   /** An environment began, advanced or finished being created or changed, or the default changed: read `environments.status`. */
   "environments.changed": object({}),
+  // A notebook's kernel started, restarted or stopped: `notebook.read` says how it is now.
+  "notebook.kernel": object({ path: nonEmpty() }),
+  // A console: a run was added to it or what is known of it changed, one output of a run (as `notebook.output`),
+  // `clear_output` in it, the console was emptied (read it again), or its kernel started, restarted or stopped.
+  "console.entry": object({ entry: consoleEntry }),
+  "console.output": object({ ...inConsole, id: nonEmpty(), output: notebookOutput }),
+  "console.output.clear": object({ ...inConsole, id: nonEmpty(), wait: bool() }),
+  "console.cleared": object(inConsole),
+  "console.kernel": object(inConsole),
   ...LEDGER_EVENTS,
+  ...REVIEW_EVENTS,
   // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
   // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`
   // is an `update_display_data`: it replaces the earlier output of that cell with the same `display_id`. The outputs
@@ -2646,6 +3138,8 @@ export const EVENTS = {
   "agent.item": object({ ...sessionRef, item: agentItem }),
   "agent.dialog": object({ ...sessionRef, dialogId: nonEmpty(), request: dialogRequest }),
   "agent.state": object({ ...sessionRef, state: sessionState }, { message: str() }),
+  /** The list of sessions changed: one was renamed, deleted, or has another model. */
+  "agent.sessions.changed": object({}),
   /** The scope or the counts of a grounded session changed: the header's data, whole. */
   "agent.scope": object({ ...sessionRef, grounded: groundedSummary }),
 } as const satisfies Record<string, Schema<unknown>>;

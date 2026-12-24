@@ -166,7 +166,7 @@ test("a scripted run streams ordered items and the transcript matches them", () 
         label: (items[3] as { label: string }).label,
         state: (items[3] as { state: string }).state,
       },
-      { label: "Literature search", state: "done" },
+      { label: "Searching", state: "done" },
     );
     assert.equal(
       (items[4] as { text: string }).text,
@@ -182,7 +182,7 @@ test("a scripted run streams ordered items and the transcript matches them", () 
 
 test("a wrong dialog answer ends in the error state with the script's message", () =>
   withRig(scriptAgent(demo), async (rig) => {
-    const { sessionId } = await rig.call("agent.session.create", { kind: "code" });
+    const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
     await rig.call("agent.prompt", { sessionId, text: demoPrompt });
     await rig.until(() => rig.events.some((e) => e.event === "agent.dialog"));
     await rig.call("agent.dialog.answer", { sessionId, dialogId: dialogId(rig), answer: false });
@@ -305,7 +305,16 @@ test("words that merely contain a hidden name stay readable", () =>
   ));
 
 test("no payload names a worker, a posture or the harness", () => {
-  const agents = ["scout", "worker", "verifier", "critic", "judge", "writer", "planner"];
+  const agents = ["scout", "reader", "analyst", "reviewer", "critic", "judge", "writer", "planner"];
+  const works = [
+    "searching",
+    "reading",
+    "analysis",
+    "reviewing",
+    "reviewing",
+    "judging",
+    "writing",
+  ];
   const script: AgentScript = {
     version: 1,
     steps: [
@@ -317,18 +326,31 @@ test("no payload names a worker, a posture or the harness", () => {
           event: {
             type: "tool_start" as const,
             id: `w${index}`,
-            name: "subagent",
-            input: { agent },
+            name: "delegate",
+            input: { posture: agent },
           },
         },
-        { action: "event" as const, event: { type: "subagent_start" as const, id: `w${index}` } },
+        {
+          action: "event" as const,
+          event: {
+            type: "subagent_start" as const,
+            id: `w${index}`,
+            ...(works[index] === undefined ? {} : { work: works[index] }),
+          },
+        },
         {
           action: "event" as const,
           event: { type: "handoff" as const, id: `w${index}`, target: `gentle-pi/${agent}` },
         },
         {
           action: "event" as const,
-          event: { type: "subagent_end" as const, id: `w${index}`, isError: index % 2 === 1 },
+          event: {
+            type: "subagent_end" as const,
+            id: `w${index}`,
+            ...(index % 2 === 1
+              ? { isError: true, reason: `the ${agent} posture failed` }
+              : { isError: false }),
+          },
         },
       ]),
       {
@@ -365,11 +387,13 @@ test("no payload names a worker, a posture or the harness", () => {
     assert.equal(work.length, agents.length);
     const labels = new Set(work.map((item) => (item as { label: string }).label));
     assert.deepEqual([...labels].sort(), [
+      "Analysis",
       "Background work",
-      "Independent review",
-      "Literature search",
+      "Judging",
+      "Reading",
+      "Reviewing",
+      "Searching",
       "Writing",
-      "Writing and testing code",
     ]);
     const everything = JSON.stringify([
       rig.events,
@@ -381,6 +405,84 @@ test("no payload names a worker, a posture or the harness", () => {
   });
 });
 
+test("a session is renamed, given another model, and deleted with its file", async () => {
+  const choices: unknown[] = [];
+  let disposed = 0;
+  await withRig(
+    {
+      async createDriver(onDialog, _session, _work, _grounded, choice) {
+        choices.push(choice?.model?.id);
+        const driver = await ScriptedDriver.create(demo, onDialog);
+        const dispose = driver.dispose.bind(driver);
+        driver.dispose = async () => {
+          disposed++;
+          await dispose();
+        };
+        return driver;
+      },
+      routed: (work, choice) => ({ work, model: choice?.model?.id ?? "from-settings" }),
+    },
+    async (rig) => {
+      const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+      await rig.call("agent.session.rename", { sessionId, title: "  Mesh refinement " });
+      assert.equal((await rig.call("agent.sessions", {})).sessions[0]?.title, "Mesh refinement");
+      const model = { provider: "local", id: "small", family: "small" };
+      await rig.call("agent.session.setModel", { sessionId, model, thinking: "low" });
+      assert.equal(disposed, 1, "the run with the earlier model is closed");
+      const [chosen] = (await rig.call("agent.sessions", {})).sessions;
+      assert.deepEqual([chosen?.model, chosen?.thinking], [model, "low"]);
+      await rig.call("agent.prompt", { sessionId, text: demoPrompt });
+      await rig.until(() => rig.events.some((e) => e.event === "agent.dialog"));
+      assert.deepEqual(choices, [undefined, "small"]);
+      assert.deepEqual((await rig.call("agent.session.about", { sessionId })).models, [
+        { work: "conversation", model: "from-settings" },
+        { work: "conversation", model: "small" },
+        { work: "searching", model: "small" },
+      ]);
+      assert.equal(
+        errorOf(await rig.raw("agent.session.setModel", { sessionId, model, thinking: "low" }))
+          .code,
+        "rejected",
+      );
+      await rig.call("agent.session.delete", { sessionId });
+      assert.deepEqual((await rig.call("agent.sessions", {})).sessions, []);
+      assert.ok(rig.events.some((e) => e.event === "agent.sessions.changed"));
+      assert.equal(errorOf(await rig.raw("agent.transcript", { sessionId })).code, "not_found");
+    },
+  );
+});
+
+test("what is named with @ is told to the agent and not shown", () => {
+  const sent: string[] = [];
+  return withRig(
+    {
+      async createDriver() {
+        const driver = await ScriptedDriver.create(
+          { version: 1, steps: [] },
+          async () => undefined,
+        );
+        driver.prompt = async (text) => void sent.push(text);
+        return driver;
+      },
+    },
+    async (rig) => {
+      const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+      const text = "What does @Okonkwo 2019 say?";
+      await rig.call("agent.prompt", {
+        sessionId,
+        text,
+        about: "About the file paper/results.tex.",
+        mentions: [{ name: "Okonkwo 2019", kind: "reference", ref: "thesis:S-0001" }],
+      });
+      await rig.until(() => sent.length === 1);
+      assert.match(sent[0] ?? "", /^About the file paper\/results\.tex\./);
+      assert.match(sent[0] ?? "", /@Okonkwo 2019: reference thesis:S-0001/);
+      const [item] = (await rig.call("agent.transcript", { sessionId })).items;
+      assert.equal(item?.kind === "user_text" ? item.text : "", text);
+    },
+  );
+});
+
 test("closing the server disposes the driver", async () => {
   let disposed = 0;
   const driver = await ScriptedDriver.create({ version: 1, steps: [] }, async () => undefined);
@@ -390,7 +492,7 @@ test("closing the server disposes the driver", async () => {
     await dispose();
   };
   await withRig({ createDriver: () => driver }, async (rig) => {
-    await rig.call("agent.session.create", { kind: "code" });
+    await rig.call("agent.session.create", { kind: "research" });
   });
   assert.equal(disposed, 1);
 });

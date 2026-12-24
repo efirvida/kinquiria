@@ -11,14 +11,15 @@ import {
   listInferredProposals,
   MAX_INFERENCE_BATCH,
   readInferenceSources,
+  reopenInferredKeyword,
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { domainAsync, MethodError } from "./errors.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
-/** Reading sources to record structured proposals is "Extraction" in Settings › Models (ADR-0013 decision 21). */
-export const INFERENCE_WORK = "extraction" as const;
+/** Reading sources to record structured proposals is "Reading" in Settings (ADR-0078). */
+export const INFERENCE_WORK = "reading" as const;
 const ABSTRACT_CHARS = 1500;
 const MAX_GROUP_KEYWORDS = 200;
 
@@ -162,6 +163,25 @@ export function createKeywordInferenceService(options: {
         const out = await decideInferredKeyword(scope.root, {
           normalForm,
           decision: params.decision,
+          by: person,
+          ts: options.now().toISOString(),
+        });
+        options.changed();
+        return out;
+      }),
+
+    inferReopen: (params: Methods["keywords.infer.reopen"]["params"]) =>
+      domainAsync(async () => {
+        const scope = options.scopes.write(params.libraryId);
+        const normalForm = normalizeKeyword(params.normalForm);
+        if (
+          listInferredProposals(scope.root).every(
+            (p) => p.form !== normalForm || p.state === "pending",
+          )
+        )
+          throw new MethodError("not_found", `No decided proposal for “${params.normalForm}”.`);
+        const out = await reopenInferredKeyword(scope.root, {
+          normalForm,
           by: person,
           ts: options.now().toISOString(),
         });

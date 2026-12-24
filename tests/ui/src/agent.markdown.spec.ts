@@ -64,8 +64,8 @@ test.describe("the agent's messages are rendered as Markdown", () => {
 
   test("the Discover dock renders it the same way", async ({ page, app }) => {
     await openApp(page, app, "#/discover");
-    await page.getByRole("textbox", { name: "Your research question", exact: true }).fill("q");
-    await page.getByRole("button", { name: "Search with the agent", exact: true }).click();
+    await page.getByRole("textbox", { name: "Your question", exact: true }).fill("q");
+    await page.locator("#go").click();
     const dock = page.getByRole("complementary", { name: "Dock", exact: true });
     await dock.getByRole("tab", { name: "Agent", exact: true }).click();
     await expect(dock.locator(".msg-agent .md").getByRole("heading", { name: "Result" })).toBeVisible();

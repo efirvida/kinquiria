@@ -1,5 +1,12 @@
 import type { ExistingKeyword } from "./keyword-provenance-methods.js";
 
+/** A map that has a note on its canvas, a note that links to it, or a claim (`path` is its id) it is evidence of. */
+export interface NoteUse {
+  readonly kind: "map" | "note" | "claim";
+  readonly path: string;
+  readonly title: string;
+}
+
 /** The params did not fit the method's schema, or a value in them was out of range. */
 export class InvalidParams extends Error {}
 
@@ -8,7 +15,9 @@ export type ErrorData =
   /** The file's current revision, for `conflict`. */
   | { readonly revision: string }
   /** What a new keyword collides with, for `duplicate_keyword`. */
-  | { readonly existing: ExistingKeyword };
+  | { readonly existing: ExistingKeyword }
+  /** What still uses a note, for a refused deletion. */
+  | { readonly uses: readonly NoteUse[] };
 
 /**
  * A refusal the person can act on. `code` is part of the protocol; `message` is shown; `data` is

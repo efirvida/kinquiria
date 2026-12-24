@@ -429,7 +429,14 @@ test("snapshots select the latest valid citation assertion per source/provider, 
   assert.deepEqual(result.dateRange, { from: "2025-06-01", to: "2026-01-01" });
   assert.deepEqual(result.rows, [
     { sourceId: "S-0002", title: "S-0002", count: 9, asOf: "2025-06-01", descriptorId: "D-0004" },
-    { sourceId: "S-0001", title: "S-0001", count: 0, asOf: "2026-01-01", descriptorId: "D-0002" },
+    {
+      sourceId: "S-0001",
+      title: "S-0001",
+      year: 2019,
+      count: 0,
+      asOf: "2026-01-01",
+      descriptorId: "D-0002",
+    },
   ]);
   assert.deepEqual(
     result.distribution.map((r: { count: number }) => r.count),

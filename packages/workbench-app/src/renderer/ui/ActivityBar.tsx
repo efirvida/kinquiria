@@ -1,19 +1,25 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
+import { useSyncExternalStore } from "react";
+import { getAppearance, subscribeAppearance } from "../appearance/appearance";
 import { HREF, type Route } from "../route";
 import { Icon, type IconName } from "./Icon";
 import { togglePanel, usePanels } from "./panels";
 
 interface Entry {
-  label: string;
+  label: MessageDescriptor;
   icon: IconName;
   route: Route;
   active?: readonly Route[];
 }
 
+// Six places and Settings (ADR-0075 decision 3). Environments opens from Analysis and from Settings.
 const ENTRIES: readonly Entry[] = [
-  { label: "Agent", icon: "sparkle", route: "agent" },
-  { label: "Files", icon: "folder", route: "files" },
+  { label: msg`Agent`, icon: "sparkle", route: "agent" },
+  { label: msg`Files`, icon: "folder", route: "files" },
   {
-    label: "Library",
+    label: msg`Library`,
     icon: "library",
     route: "library",
     active: [
@@ -25,41 +31,66 @@ const ENTRIES: readonly Entry[] = [
       "keywords",
       "review-queue",
       "taxonomy",
+      "theme",
       "vocabulary-map",
       "imports",
       "reader",
     ],
   },
-  { label: "Maps and notes", icon: "network", route: "map" },
-  { label: "Notebooks", icon: "notebook", route: "notebook" },
-  { label: "Ledger", icon: "list-checks", route: "ledger" },
-  { label: "Environments", icon: "box", route: "environments" },
+  { label: msg`Notes`, icon: "network", route: "notes", active: ["notes", "map"] },
+  {
+    label: msg`Analysis`,
+    icon: "bar-chart",
+    route: "notebook",
+    active: ["notebook", "environments"],
+  },
+  { label: msg`Claims`, icon: "list-checks", route: "ledger" },
 ];
 const SETTINGS: Entry = {
-  label: "Settings",
+  label: msg`Settings`,
   icon: "sliders",
   route: "settings",
   active: [
     "settings",
     "settings-models",
-    "settings-providers",
     "settings-sources",
-    "settings-tools",
+    "settings-notebooks",
     "settings-latex",
     "settings-appearance",
     "settings-notifications",
+    "settings-permissions",
+    "settings-about",
   ],
 };
 
-function Item({ entry, route }: { entry: Entry; route: Route }) {
+function Item({ entry, route, closed }: { entry: Entry; route: Route; closed?: boolean }) {
+  const { i18n, t } = useLingui();
   const panels = usePanels();
   const current = (entry.active ?? [entry.route]).includes(route);
+  const label = i18n._(entry.label);
+  if (closed)
+    return (
+      // biome-ignore lint/a11y/useValidAnchor: a place that cannot open now keeps its role and says why.
+      <a
+        className="act"
+        role="link"
+        tabIndex={0}
+        aria-disabled="true"
+        aria-label={label}
+        title={t`${label}: open a project first`}
+      >
+        <Icon name={entry.icon} size="lg" />
+        <span className="act-name" aria-hidden="true">
+          {label}
+        </span>
+      </a>
+    );
   return (
     <a
       className="act"
       href={HREF[entry.route]}
-      aria-label={entry.label}
-      title={entry.label}
+      aria-label={label}
+      title={label}
       aria-current={current ? "page" : undefined}
       onClick={(event) => {
         // As in VS Code: the open activity hides the side panel and shows it again; another one shows it.
@@ -70,15 +101,22 @@ function Item({ entry, route }: { entry: Entry; route: Route }) {
       }}
     >
       <Icon name={entry.icon} size="lg" />
+      <span className="act-name" aria-hidden="true">
+        {label}
+      </span>
     </a>
   );
 }
 
-export function ActivityBar({ route }: { route: Route }) {
+/** `closed`: no project is open, so only Settings can be shown (it was opened from Welcome). */
+export function ActivityBar({ route, closed = false }: { route: Route; closed?: boolean }) {
+  const { t } = useLingui();
+  // Icons only, unless the person asks for the names in Settings > Appearance (ADR-0075 decision 4).
+  const names = useSyncExternalStore(subscribeAppearance, () => getAppearance().sideNames);
   return (
-    <nav className="activitybar" aria-label="Activities">
+    <nav className={`activitybar${names ? " has-labels" : ""}`} aria-label={t`Activities`}>
       {ENTRIES.map((entry) => (
-        <Item key={entry.label} entry={entry} route={route} />
+        <Item key={entry.route} entry={entry} route={route} closed={closed} />
       ))}
       <span className="spacer" />
       <Item entry={SETTINGS} route={route} />

@@ -123,7 +123,7 @@ const PROVIDERS: readonly { name: string; coverage: string; make: () => Connecto
   },
   {
     name: "Crossref",
-    coverage: "Registered DOIs. Only an AND of plain terms and phrases.",
+    coverage: "Registered DOIs. Plain terms and phrases, without NOT or fields.",
     make: () => crossref(),
   },
   {

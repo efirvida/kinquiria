@@ -18,12 +18,12 @@ function host() {
 }
 
 test("blind postures never get memory; the others list it and load the extension that provides it (ADR-0024 decision 4)", () => {
-  for (const blind of ["verifier", "critic", "judge"]) {
+  for (const blind of ["reviewer", "judge"]) {
     for (const name of MEMORY) assert.ok(!toolsOf(blind).includes(name), `${blind} lists ${name}`);
     assert.ok(!front(blind, "extensions").includes("../extensions/memory.js"), `${blind} loads memory`);
   }
-  // The scout's charter is read-only (ADR-0012): it reads memory and never saves.
-  const expected = { scout: ["memory_search", "memory_get"], worker: MEMORY, writer: MEMORY };
+  // The scout's charter is read-only (ADR-0012), and the reader reads papers of strangers (ADR-0078): neither saves.
+  const expected = { scout: ["memory_search", "memory_get"], reader: ["memory_search", "memory_get"], analyst: MEMORY, writer: MEMORY };
   for (const [posture, names] of Object.entries(expected)) {
     assert.deepEqual(toolsOf(posture).filter((n) => n.startsWith("memory_")), names, posture);
     assert.ok(front(posture, "extensions").includes("../extensions/memory.js"), `${posture} does not load memory`);

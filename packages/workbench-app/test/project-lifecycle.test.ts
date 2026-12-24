@@ -10,7 +10,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath } from "@kinquiria/workbench-server";
@@ -125,6 +125,7 @@ test("first launch has no cwd project; explicit flags/env and isolated history l
     recent: [],
     last: null,
     error: null,
+    home: homedir(),
   });
   assert.deepEqual(f.started, []);
   assert.equal(explicitProject([], {}), undefined);
@@ -437,15 +438,15 @@ test("an old-layout project says what migrating it would do, and writes nothing"
     migration.moves.map((m) => [m.label, m.from, m.to, m.files]),
     [
       ["Notes", "notes", ".kinquiria/notes", 1],
-      ["Settings, searches and indexes", ".workbench", ".kinquiria", 1],
-      ["Project descriptor", "project.yaml", ".kinquiria/project.yaml", 1],
+      ["Settings and searches", ".workbench", ".kinquiria", 1],
+      ["Description of the project", "project.yaml", ".kinquiria/project.yaml", 1],
     ],
   );
   assert.deepEqual(
     migration.rewrites.map((r) => [r.label, r.files, r.changes]),
     [
-      ["Folder paths in the project descriptor", 1, 1],
-      ["Figure links in notes", 1, 1],
+      ["Folders in the description", 1, 1],
+      ["Figures in notes", 1, 1],
     ],
   );
   assert.deepEqual(migration.untouched, ["analysis"]);
@@ -600,4 +601,74 @@ test("the history file keeps to the data folder, not the configuration one, whic
     projectHistoryPath({ KINQUIRIA_HOME: "/data/app" }, "/x", home),
     join("/data/app", "projects.json"),
   );
+});
+
+test("the list of recent projects says when each was last open and what it held as it was left", async (t) => {
+  const f = await fixture(t);
+  f.respond(async (method, path) => {
+    switch (method) {
+      case "project.prepare":
+        return { projectPath: path, stages: [], records: [] };
+      case "app.info":
+        return { protocol: 1, projectName: path.split("/").at(-1), serverPid: 1 };
+      case "library.libraries": {
+        const library = { id: "a", root: "/a", name: "A", status: "ok", policy: "readwrite" };
+        return {
+          path: [
+            { ...library, sourceCount: 40, problems: [] },
+            { ...library, id: "b", sourceCount: 1, problems: [] },
+          ].map(({ policy: _policy, ...entry }) => entry),
+          registered: [],
+          defaultUnnamed: false,
+        };
+      }
+      case "manuscript.list":
+        return { files: [{ path: "a.tex", bytes: 1, revision: "sha256:0" }] };
+      case "notebook.list":
+        return { notebooks: [] };
+      default:
+        return {};
+    }
+  });
+  type Recent = { path: string; openedAt?: string; holds?: object };
+  const recents = async () => (await f.ok<{ recent: Recent[] }>("project.session")).recent;
+  await f.ok("project.open", { path: f.folder("A") });
+  const [open] = await recents();
+  assert.ok(Math.abs(Date.now() - Date.parse(open?.openedAt ?? "")) < 60_000);
+  assert.equal(open?.holds, undefined, "it is counted when the project is left");
+  await f.ok("project.open", { path: f.folder("B") });
+  const [, left] = await recents();
+  assert.deepEqual(left?.holds, { references: 41, manuscripts: 1, notebooks: 0 });
+  // The project that is open when the application ends is counted too, and the file is read back.
+  await f.service.close();
+  const again = createProjectLifecycle({
+    history: f.history,
+    registry: f.registry,
+    start: async () => {
+      throw new Error("nothing is opened");
+    },
+  });
+  const session = await again.handle({ id: "1", method: "project.session", params: {} });
+  const kept = (session as { result: { recent: Recent[]; error: string | null } }).result;
+  assert.equal(kept.error, null);
+  assert.ok(kept.recent.every((project) => project.holds !== undefined));
+  await again.close();
+});
+
+test("a list of recent projects written before this, with names and paths only, is still read", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "gs-old-history-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const history = join(root, "projects.json");
+  const old = { path: join(root, "Old"), name: "Old" };
+  writeFileSync(history, JSON.stringify({ version: 1, recent: [old], last: old }));
+  const service = createProjectLifecycle({
+    history,
+    registry: join(root, "libraries.json"),
+    start: async () => {
+      throw new Error("nothing is opened");
+    },
+  });
+  const answer = await service.handle({ id: "1", method: "project.session", params: {} });
+  assert.deepEqual((answer as { result: { recent: unknown[] } }).result.recent, [old]);
+  await service.close();
 });

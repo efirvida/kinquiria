@@ -19,6 +19,14 @@ const PATHS = {
       <path d="M8 12.3l2.8 2.8L16 9.5" />
     </>
   ),
+  share: (
+    <>
+      <circle cx="6" cy="12" r="2.3" />
+      <circle cx="17.5" cy="6" r="2.3" />
+      <circle cx="17.5" cy="18" r="2.3" />
+      <path d="M8.1 10.9l7.3-3.8M8.1 13.1l7.3 3.8" />
+    </>
+  ),
   "link-off": (
     <>
       <path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16" />
@@ -97,6 +105,12 @@ const PATHS = {
     <>
       <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
       <path d="M14 3v5h5M9 13h6M9 17h6M9 9h2" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M4 10h16M8 3v4M16 3v4" />
     </>
   ),
   file: (
@@ -220,6 +234,11 @@ const PATHS = {
       <path d="M12 19V5M6 11l6-6 6 6" />
     </>
   ),
+  stop: (
+    <>
+      <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" />
+    </>
+  ),
   square: (
     <>
       <rect x="6.5" y="6.5" width="11" height="11" rx="2" />
@@ -278,6 +297,11 @@ const PATHS = {
   quote: (
     <>
       <path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4" />
+    </>
+  ),
+  "text-quote": (
+    <>
+      <path d="M17 6H3M21 12H8M21 18H8M3 12v6" />
     </>
   ),
   type: (

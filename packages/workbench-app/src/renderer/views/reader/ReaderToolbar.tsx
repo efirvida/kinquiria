@@ -1,23 +1,26 @@
 import type { AnnotationColor } from "@kinquiria/library/annotations";
-import { type KeyboardEvent, useEffect, useState } from "react";
-import { Icon } from "../../ui/Icon";
-import { unavailable } from "../../ui/Unavailable";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { Icon, type IconName } from "../../ui/Icon";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { ColourControl } from "./HighlightColours";
 import type { Tool } from "./types";
 
 export const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3] as const;
 
-/** The reader's tools (reader.html): page, zoom, annotation tool, Extract table, find. */
+/** The reader's tools (reader.html): the page, the zoom, the tool in the hand, find, and the rest behind "…". */
 export function ReaderToolbar({
   page,
   pages,
   zoom,
   tool,
   color,
-  find,
+  scan,
+  findOpen,
+  findButton,
+  zoomRows,
+  moreRows,
   onPage,
-  onZoom,
-  onFit,
   onTool,
   onColor,
   onFind,
@@ -28,21 +31,18 @@ export function ReaderToolbar({
   tool: Tool;
   /** The colour new highlights get. */
   color: AnnotationColor;
-  find: {
-    open: boolean;
-    query: string;
-    status: string;
-    onQuery(query: string): void;
-    onStep(direction: 1 | -1): void;
-    onClose(): void;
-  };
+  /** The PDF is a picture of its pages: it has no text to select or to search. */
+  scan: boolean;
+  findOpen: boolean;
+  findButton: RefObject<HTMLButtonElement | null>;
+  zoomRows(): readonly MenuRow[];
+  moreRows(): readonly MenuRow[];
   onPage(page: number): void;
-  onZoom(zoom: number): void;
-  onFit(): void;
   onTool(tool: Tool): void;
   onColor(color: AnnotationColor): void;
   onFind(): void;
 }) {
+  const { t } = useLingui();
   const [typed, setTyped] = useState(String(page));
   useEffect(() => setTyped(String(page)), [page]);
   const commit = () => {
@@ -50,38 +50,30 @@ export function ReaderToolbar({
     if (Number.isFinite(value)) onPage(Math.min(pages, Math.max(1, value)));
     else setTyped(String(page));
   };
-  const step = (direction: 1 | -1) => {
-    const index = ZOOMS.findIndex((candidate) => candidate >= zoom - 0.001);
-    const next =
-      direction > 0
-        ? ZOOMS.find((candidate) => candidate > zoom + 0.001)
-        : ZOOMS[Math.max(0, (index < 0 ? ZOOMS.length : index) - 1)];
-    if (next !== undefined) onZoom(next);
-  };
   const percent = Math.round(zoom * 100);
-  const onFindKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      find.onStep(event.shiftKey ? -1 : 1);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      find.onClose();
-    }
-  };
+  const marks = t`Drag over text, or click a figure, a table or an equation`;
+  const noText = t`This PDF is a scan: it has no text to select`;
+  const tools: readonly { id: Tool; label: string; icon: IconName; title: string }[] = [
+    { id: "hand", label: t`Hand`, icon: "hand", title: t`Move the page` },
+    {
+      id: "select",
+      label: t`Select`,
+      icon: "text-cursor",
+      title: scan ? noText : t`Select text`,
+    },
+    {
+      id: "highlight",
+      label: t`Highlight`,
+      icon: "highlighter",
+      title: scan ? noText : marks,
+    },
+    { id: "note", label: t`Note`, icon: "sticky-note", title: marks },
+    { id: "area", label: t`Area`, icon: "square-dashed", title: t`Drag a box over the page` },
+  ];
   return (
-    <div className="rd-toolbar" role="toolbar" aria-label="Reader tools">
-      <button
-        className="btn btn-ghost btn-icon btn-sm"
-        type="button"
-        aria-label="Previous page"
-        title="Previous page"
-        disabled={page <= 1}
-        onClick={() => onPage(page - 1)}
-      >
-        <Icon name="chevron-left" />
-      </button>
+    <div className="rd-toolbar" role="toolbar" aria-label={t`Reader tools`}>
       <label className="sr-only" htmlFor="page-no">
-        Page number
+        <Trans>Page number</Trans>
       </label>
       <input
         className="input rd-page-no"
@@ -95,128 +87,148 @@ export function ReaderToolbar({
           if (event.key === "Enter") commit();
         }}
       />
-      <span className="meta tnum">of {pages}</span>
-      <button
-        className="btn btn-ghost btn-icon btn-sm"
-        type="button"
-        aria-label="Next page"
-        title="Next page"
-        disabled={page >= pages}
-        onClick={() => onPage(page + 1)}
-      >
-        <Icon name="chevron-right" />
-      </button>
-      <span className="rd-sep" aria-hidden="true" />
-      <button
-        className="btn btn-ghost btn-icon btn-sm"
-        type="button"
-        aria-label="Zoom out"
-        title="Zoom out"
-        onClick={() => step(-1)}
-      >
-        <Icon name="zoom-out" />
-      </button>
-      <button
+      <span className="meta tnum">{t`of ${pages}`}</span>
+      <MenuButton
+        align="start"
+        id="rd-zoom"
         className="btn btn-ghost btn-sm rd-zoom"
-        type="button"
-        aria-label={`Zoom level, ${percent} percent`}
-        title="Zoom level"
-        onClick={() => onZoom(1)}
+        label={t`Zoom`}
+        name={t`Zoom, ${percent} percent`}
+        title={t`Zoom`}
+        rows={zoomRows}
       >
-        {percent} %
-      </button>
-      <button
-        className="btn btn-ghost btn-icon btn-sm"
-        type="button"
-        aria-label="Zoom in"
-        title="Zoom in"
-        onClick={() => step(1)}
-      >
-        <Icon name="zoom-in" />
-      </button>
-      <button
-        className="btn btn-ghost btn-icon btn-sm"
-        type="button"
-        aria-label="Fit page"
-        title="Fit page"
-        onClick={onFit}
-      >
-        <Icon name="maximize" />
-      </button>
-      <span className="rd-sep" aria-hidden="true" />
-      {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it */}
-      <div className="seg" role="group" aria-label="Annotation tool">
-        <button type="button" aria-pressed={tool === "hand"} onClick={() => onTool("hand")}>
-          <Icon name="hand" />
-          Hand
-        </button>
-        <button
-          type="button"
-          aria-pressed={tool === "select"}
-          title="Select text to copy it or to ask about it"
-          onClick={() => onTool("select")}
-        >
-          <Icon name="text-cursor" />
-          Select
-        </button>
-        <button
-          type="button"
-          aria-pressed={tool === "highlight"}
-          onClick={() => onTool(tool === "highlight" ? "hand" : "highlight")}
-        >
-          <Icon name="highlighter" />
-          Highlight
-        </button>
-        <button
-          type="button"
-          aria-pressed={tool === "note"}
-          onClick={() => onTool(tool === "note" ? "hand" : "note")}
-        >
-          <Icon name="sticky-note" />
-          Note
-        </button>
-        <button
-          type="button"
-          aria-pressed={tool === "area"}
-          title="Mark a figure, a table or an equation: drag a box over it"
-          onClick={() => onTool(tool === "area" ? "hand" : "area")}
-        >
-          <Icon name="square-dashed" />
-          Area
-        </button>
-      </div>
-      <ColourControl color={color} onColor={onColor} />
+        <span>{percent} %</span>
+        <Icon name="chevron-down" size="sm" />
+      </MenuButton>
       <span className="grow" />
-      {find.open && (
-        <>
-          <input
-            className="input rd-find"
-            type="search"
-            aria-label="Search this PDF"
-            placeholder="Search this PDF"
-            value={find.query}
-            // biome-ignore lint/a11y/noAutofocus: the field opens because the person asked to find
-            autoFocus
-            onChange={(event) => find.onQuery(event.target.value)}
-            onKeyDown={onFindKey}
-          />
-          <span className="meta tnum" role="status">
-            {find.status}
-          </span>
-        </>
+      {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it */}
+      <div className="seg" role="group" aria-label={t`Tool`} id="rd-tools">
+        {tools
+          .filter(({ id }) => id !== "area" || tool === "area")
+          .map(({ id, label, icon, title }) => {
+            const off = scan && (id === "select" || id === "highlight");
+            return (
+              <button
+                key={id}
+                type="button"
+                title={title}
+                aria-pressed={tool === id}
+                aria-disabled={off || undefined}
+                // Pressing the marking tool in use puts it down (ADR-0056 decision 13).
+                onClick={() => !off && onTool(tool === id && id !== "select" ? "hand" : id)}
+              >
+                <Icon name={icon} />
+                {label}
+              </button>
+            );
+          })}
+      </div>
+      {(tool === "highlight" || tool === "note") && (
+        <ColourControl color={color} onColor={onColor} />
       )}
-      <button className="btn btn-sm" type="button" {...unavailable("Extract table")}>
-        <Icon name="table" />
-        Extract table
-      </button>
+      <span className="grow" />
       <button
+        ref={findButton}
         className="btn btn-ghost btn-icon btn-sm"
         type="button"
-        aria-label="Find in document"
-        title="Find in document"
+        id="rd-find"
+        aria-label={t`Find in this document`}
+        title={t`Find (Ctrl+F)`}
+        aria-expanded={findOpen}
+        aria-controls="find-bar"
+        aria-disabled={scan || undefined}
+        disabled={scan}
         onClick={onFind}
       >
         <Icon name="search" />
+      </button>
+      <MenuButton
+        align="start"
+        id="rd-more"
+        className="btn btn-ghost btn-icon btn-sm"
+        label={t`More`}
+        name={t`More`}
+        title={t`More`}
+        rows={moreRows}
+      >
+        <Icon name="more" />
+      </MenuButton>
+    </div>
+  );
+}
+
+/** The find bar under the toolbar (reader.html #find). */
+export function FindBar({
+  query,
+  status,
+  asked,
+  onQuery,
+  onStep,
+  onClose,
+}: {
+  query: string;
+  status: string;
+  /** A new object puts the caret in the box again (Ctrl+F while it is open). */
+  asked: object;
+  onQuery(query: string): void;
+  onStep(direction: 1 | -1): void;
+  onClose(): void;
+}) {
+  const { t } = useLingui();
+  const input = useRef<HTMLInputElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `asked` is the request to put the caret here
+  useEffect(() => input.current?.select(), [asked]);
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    onStep(event.shiftKey ? -1 : 1);
+  };
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=search
+    <div className="rd-find" id="find-bar" role="search" aria-label={t`Find in this document`}>
+      <div className="field">
+        <Icon name="search" />
+        <input
+          ref={input}
+          className="input"
+          id="find-text"
+          type="search"
+          aria-label={t`Find in this document`}
+          placeholder={t`Find in this document`}
+          value={query}
+          onChange={(event) => onQuery(event.target.value)}
+          onKeyDown={onKeyDown}
+        />
+      </div>
+      <span className="meta tnum" id="find-count" role="status">
+        {status}
+      </span>
+      <button
+        className="btn btn-ghost btn-icon btn-sm"
+        type="button"
+        aria-label={t`Previous match`}
+        title={t`Previous (Shift+Enter)`}
+        onClick={() => onStep(-1)}
+      >
+        <Icon name="chevron-left" />
+      </button>
+      <button
+        className="btn btn-ghost btn-icon btn-sm"
+        type="button"
+        aria-label={t`Next match`}
+        title={t`Next (Enter)`}
+        onClick={() => onStep(1)}
+      >
+        <Icon name="chevron-right" />
+      </button>
+      <button
+        className="btn btn-ghost btn-icon btn-sm"
+        type="button"
+        aria-label={t`Close find`}
+        title={t`Close (Esc)`}
+        onClick={onClose}
+      >
+        <Icon name="x" />
       </button>
     </div>
   );

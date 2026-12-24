@@ -1,3 +1,4 @@
+import { isLanguage, type Language } from "../i18n/language";
 import { setTheme, storedTheme, THEME_MODES, type ThemeMode } from "../theme";
 import { chosenScheme, schemeProperties } from "./schemes";
 
@@ -11,6 +12,9 @@ export type Scale = (typeof SCALES)[number];
 export const FONT_MIN = 10;
 export const FONT_MAX = 32;
 
+export type PdfPages = "theme" | "original";
+const isPdfPages = (value: unknown): value is PdfPages => value === "theme" || value === "original";
+
 export interface AppearanceState {
   theme: ThemeMode;
   scale: Scale;
@@ -19,6 +23,12 @@ export interface AppearanceState {
   scheme: string;
   /** The classic schemes the person installed. */
   installed: string[];
+  /** The language of the interface (ADR-0076). */
+  language: Language;
+  /** Names under the side bar's icons (ADR-0075). */
+  sideNames: boolean;
+  /** What a PDF page is drawn with in a dark theme: the theme's colours, or the document's own (ADR-0071 decision 12). */
+  pdfPages: PdfPages;
 }
 export const DEFAULTS: AppearanceState = {
   theme: "system",
@@ -26,6 +36,9 @@ export const DEFAULTS: AppearanceState = {
   size: 14,
   scheme: "default",
   installed: [],
+  language: "system",
+  sideNames: false,
+  pdfPages: "theme",
 };
 /** The settings keys of the four values and the installed list (`settings.set`, user scope). */
 export const KEYS = {
@@ -34,6 +47,9 @@ export const KEYS = {
   size: "appearance.editorFontSize",
   scheme: "appearance.editorScheme",
   installed: "appearance.installedSchemes",
+  language: "appearance.language",
+  sideNames: "appearance.sideNames",
+  pdfPages: "appearance.pdfPages",
 } as const;
 const MIRROR = {
   theme: "gs-theme",
@@ -41,6 +57,9 @@ const MIRROR = {
   size: "gs-editor-font-size",
   scheme: "gs-editor-scheme",
   installed: "gs-installed-schemes",
+  language: "gs-language",
+  sideNames: "gs-rail-names",
+  pdfPages: "gs-pdf-pages",
 } as const;
 
 export const isScale = (value: unknown): value is Scale => SCALES.includes(value as Scale);
@@ -67,24 +86,34 @@ function mirrorAll(value: AppearanceState): void {
   mirror(MIRROR.size, String(value.size));
   mirror(MIRROR.scheme, value.scheme);
   mirror(MIRROR.installed, value.installed.join(","));
+  mirror(MIRROR.language, value.language);
+  mirror(MIRROR.sideNames, value.sideNames ? "on" : "off");
+  mirror(MIRROR.pdfPages, value.pdfPages);
 }
 
 export function readMirror(): AppearanceState {
   const scale = Number(mirrored(MIRROR.scale));
   const size = Number(mirrored(MIRROR.size));
+  const language = mirrored(MIRROR.language);
+  const pdfPages = mirrored(MIRROR.pdfPages);
   return {
     theme: storedTheme(),
     scale: isScale(scale) ? scale : DEFAULTS.scale,
     size: Number.isInteger(size) && size >= FONT_MIN && size <= FONT_MAX ? size : DEFAULTS.size,
     scheme: mirrored(MIRROR.scheme) || DEFAULTS.scheme,
     installed: (mirrored(MIRROR.installed) ?? "").split(",").filter(Boolean),
+    language: isLanguage(language) ? language : DEFAULTS.language,
+    sideNames: mirrored(MIRROR.sideNames) === "on",
+    pdfPages: isPdfPages(pdfPages) ? pdfPages : DEFAULTS.pdfPages,
   };
 }
 
 let state: AppearanceState = readMirror();
 const listeners = new Set<() => void>();
-type Persist = (key: string, value: string | number) => void;
+type Persist = (key: string, value: string | number | boolean) => void;
 let persist: Persist | undefined;
+/** What the person changed since the server was last asked: an answer that was on its way does not undo it. */
+const changedSince = new Set<string>();
 
 export const getAppearance = (): AppearanceState => state;
 export function subscribeAppearance(listener: () => void): () => void {
@@ -94,6 +123,7 @@ export function subscribeAppearance(listener: () => void): () => void {
 /** Whoever holds the bridge registers how a change reaches the server's settings. */
 export function setPersister(next: Persist | undefined): void {
   persist = next;
+  changedSince.clear();
 }
 
 /** The mode on screen: the page's own `data-theme` when it has one, else the theme chosen, else the operating system's. */
@@ -134,7 +164,16 @@ export function applySize(size: number): void {
   root.setProperty("--code-line", `${size * 1.5}px`);
 }
 
-const OWN = ["--syn-cmd", "--syn-math", "--syn-brace", "--syn-comment", "--code-bg", "--code-fg"];
+const OWN = [
+  "--syn-cmd",
+  "--syn-math",
+  "--syn-brace",
+  "--syn-comment",
+  "--code-bg",
+  "--code-fg",
+  "--ansi-red",
+  "--ansi-white",
+];
 /**
  * The scheme's colours for code outside Monaco. A scheme made for the other mode would put dark ink on a dark panel
  * (the agent's code blocks sit on the theme's own surface), so those properties follow the scheme only when it is made
@@ -158,6 +197,7 @@ export function paint(current: AppearanceState = state): void {
   setTheme(current.theme);
   applyScale(current.scale);
   applySize(current.size);
+  document.documentElement.dataset.pages = current.pdfPages;
   applySchemeProperties(current);
 }
 
@@ -188,18 +228,25 @@ export function changeAppearance(patch: Partial<AppearanceState>): void {
   for (const key of Object.keys(patch) as (keyof AppearanceState)[]) {
     if (JSON.stringify(before[key]) === JSON.stringify(next[key])) continue;
     const value = next[key];
-    persist?.(KEYS[key], Array.isArray(value) ? value.join(",") : (value as string | number));
+    changedSince.add(KEYS[key]);
+    persist?.(
+      KEYS[key],
+      Array.isArray(value) ? value.join(",") : (value as string | number | boolean),
+    );
   }
 }
 
 /** The server's values arrived: they are the truth, so differences are applied and mirrored and nothing is sent back. */
 export function reconcileAppearance(values: Record<string, { value: unknown } | undefined>): void {
-  const get = (key: string) => values[key]?.value;
+  const get = (key: string) => (changedSince.has(key) ? undefined : values[key]?.value);
   const theme = get(KEYS.theme);
   const scale = get(KEYS.scale);
   const size = get(KEYS.size);
   const scheme = get(KEYS.scheme);
   const installed = get(KEYS.installed);
+  const language = get(KEYS.language);
+  const sideNames = get(KEYS.sideNames);
+  const pdfPages = get(KEYS.pdfPages);
   // `?theme=` overrides the stored choice for this load only (theme.ts), so the server's does not replace it. A server
   // that still holds the default (`system`) while this browser holds a choice (made before the setting existed) keeps the
   // choice and learns it.
@@ -217,6 +264,9 @@ export function reconcileAppearance(values: Record<string, { value: unknown } | 
     scheme: typeof scheme === "string" ? scheme : state.scheme,
     installed:
       typeof installed === "string" ? installed.split(",").filter(Boolean) : state.installed,
+    language: isLanguage(language) ? language : state.language,
+    sideNames: typeof sideNames === "boolean" ? sideNames : state.sideNames,
+    pdfPages: isPdfPages(pdfPages) ? pdfPages : state.pdfPages,
   };
   if (JSON.stringify(next) === JSON.stringify(state)) return;
   state = next;

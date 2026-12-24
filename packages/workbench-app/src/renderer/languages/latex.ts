@@ -31,6 +31,16 @@ export const latex: languages.IMonarchLanguage & { conf: languages.LanguageConfi
     root: [
       [/%.*$/, "comment"],
       [
+        /(\\begin)(\s*)(\{)((?:equation|align|gather|multline|eqnarray|displaymath|math)\*?)(\})/,
+        [
+          "keyword.control",
+          "",
+          "delimiter.bracket",
+          "type.env",
+          { token: "delimiter.bracket", next: "@environmentMath.$4" },
+        ],
+      ],
+      [
         /(\\(?:begin|end))(\s*)(\{)([^{}]*)(\})/,
         ["keyword.control", "", "delimiter.bracket", "type.env", "delimiter.bracket"],
       ],
@@ -54,6 +64,35 @@ export const latex: languages.IMonarchLanguage & { conf: languages.LanguageConfi
       [/\\[a-zA-Z@]+/, "keyword.math"],
       [/[^$\\%]+/, "string.math"],
       [/./, "string.math"],
+    ],
+    environmentMath: [
+      [
+        /(\\end)(\s*)(\{)([^{}]*)(\})/,
+        [
+          "keyword.control",
+          "",
+          "delimiter.bracket",
+          "type.env",
+          { token: "delimiter.bracket", next: "@pop" },
+        ],
+      ],
+      [/%.*$/, "comment"],
+      [/\\(?:label|tag|intertext|text)(?=\s*\{)/, { token: "keyword", next: "@argument" }],
+      [/\\[a-zA-Z@]+/, "keyword.math"],
+      [/[^\\%]+/, "string.math"],
+      [/./, "string.math"],
+    ],
+    argument: [
+      [
+        /[{}]/,
+        {
+          cases: {
+            "}": { token: "delimiter.bracket", next: "@pop" },
+            "@default": "delimiter.bracket",
+          },
+        },
+      ],
+      [/[^{}]+/, ""],
     ],
     displayMath: [
       [/\$\$/, { token: "string.math", next: "@pop" }],

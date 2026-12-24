@@ -1,12 +1,14 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import { Icon } from "../../ui/Icon";
+import { MenuButton } from "../../ui/Menu";
 import type { FindOptions } from "./sheet";
 
 export interface FindState extends FindOptions {
   readonly replacement: string;
 }
 
-/** Find and replace in the table (the `#find` state of files-csv-sheet.html). The count is of the cells shown. */
+/** Find and replace in the table (files.html #find). The count is of the cells shown. */
 export function FindBar({
   state,
   onChange,
@@ -25,6 +27,7 @@ export function FindBar({
   count: number;
   /** The match the table is on, 0-based; -1 when there is none. */
   current: number;
+  /** Why the pattern cannot be read. */
   error: string | undefined;
   canReplace: boolean;
   /** Bumped when the bar is asked for again (Ctrl+F, Ctrl+H) so its field takes the focus. */
@@ -34,35 +37,39 @@ export function FindBar({
   onReplaceAll(): void;
   onClose(): void;
 }) {
+  const { t } = useLingui();
   const find = useRef<HTMLInputElement>(null);
   const replace = useRef<HTMLInputElement>(null);
   useEffect(() => {
     (focus.field === "replace" ? replace : find).current?.focus();
   }, [focus]);
-  const toggle = (key: "matchCase" | "wholeCell" | "regex") => ({
-    "aria-pressed": state[key],
-    onClick: () => onChange({ ...state, [key]: !state[key] }),
+  const option = (key: "matchCase" | "wholeCell" | "regex", label: string) => ({
+    label,
+    checked: state[key],
+    run: () => onChange({ ...state, [key]: !state[key] }),
   });
+  const at = current + 1;
   const status =
-    error !== undefined
-      ? error
-      : state.query === ""
-        ? ""
-        : count === 0
-          ? "No matches"
-          : `${current + 1} of ${count}`;
+    state.query === ""
+      ? ""
+      : count > 0
+        ? t`${at} of ${count}`
+        : state.regex
+          ? t`No match`
+          : t`Not found`;
+  const still = !canReplace || count === 0;
+  const reason = canReplace ? undefined : t`This table is read only.`;
   return (
     // biome-ignore lint/a11y/useSemanticElements: the mockup draws the find bar as a div with role="search"
     <div
       className="find-bar"
       role="search"
-      aria-label="Find and replace in table"
+      aria-label={t`Find and replace in the table`}
       onKeyDown={(pressed) => {
-        if (pressed.key === "Escape") {
-          pressed.preventDefault();
-          pressed.stopPropagation();
-          onClose();
-        }
+        if (pressed.key !== "Escape") return;
+        pressed.preventDefault();
+        pressed.stopPropagation();
+        onClose();
       }}
     >
       <div className="field">
@@ -70,15 +77,14 @@ export function FindBar({
           ref={find}
           className="input"
           type="text"
-          aria-label="Find in cells"
-          placeholder="Find"
+          aria-label={t`Find in cells`}
+          placeholder={t`Find`}
           value={state.query}
           onChange={(changed) => onChange({ ...state, query: changed.target.value })}
           onKeyDown={(pressed) => {
-            if (pressed.key === "Enter") {
-              pressed.preventDefault();
-              onStep(pressed.shiftKey ? -1 : 1);
-            }
+            if (pressed.key !== "Enter") return;
+            pressed.preventDefault();
+            onStep(pressed.shiftKey ? -1 : 1);
           }}
         />
       </div>
@@ -87,59 +93,48 @@ export function FindBar({
           ref={replace}
           className="input"
           type="text"
-          aria-label="Replace with"
-          placeholder="Replace with"
+          aria-label={t`Replace with`}
+          placeholder={t`Replace with`}
           value={state.replacement}
           onChange={(changed) => onChange({ ...state, replacement: changed.target.value })}
           onKeyDown={(pressed) => {
-            if (pressed.key === "Enter" && canReplace) {
-              pressed.preventDefault();
-              onReplace();
-            }
+            if (pressed.key !== "Enter" || still) return;
+            pressed.preventDefault();
+            onReplace();
           }}
         />
       </div>
-      <button
+      <MenuButton
+        align="start"
         className="btn btn-sm btn-ghost"
-        type="button"
-        title="Match case"
-        {...toggle("matchCase")}
+        title={t`How to look for it`}
+        label={t`How to look for it`}
+        rows={() => [
+          option("matchCase", t`Same capitals`),
+          option("wholeCell", t`The whole cell`),
+          option("regex", t`Regular expression`),
+        ]}
       >
-        Aa
-      </button>
-      <button
-        className="btn btn-sm btn-ghost"
-        type="button"
-        title="Whole cell"
-        {...toggle("wholeCell")}
-      >
-        Whole cell
-      </button>
-      <button
-        className="btn btn-sm btn-ghost"
-        type="button"
-        title="Regular expression"
-        {...toggle("regex")}
-      >
-        .*
-      </button>
-      <span className="find-count tnum" role="status" title={error}>
+        <Trans>Options</Trans>
+        <Icon name="chevron-down" size="sm" />
+      </MenuButton>
+      <span className="find-count" role="status" title={error}>
         {status}
       </span>
       <button
-        className="btn btn-sm btn-icon"
+        className="btn btn-ghost btn-icon btn-sm"
         type="button"
-        aria-label="Previous match"
-        title="Previous match (Shift+Enter)"
+        aria-label={t`Previous`}
+        title={t`Previous (Shift+Enter)`}
         onClick={() => onStep(-1)}
       >
         <Icon name="arrow-up" />
       </button>
       <button
-        className="btn btn-sm btn-icon"
+        className="btn btn-ghost btn-icon btn-sm"
         type="button"
-        aria-label="Next match"
-        title="Next match (Enter)"
+        aria-label={t`Next`}
+        title={t`Next (Enter)`}
         onClick={() => onStep(1)}
       >
         <Icon name="arrow-down" />
@@ -147,31 +142,27 @@ export function FindBar({
       <button
         className="btn btn-sm"
         type="button"
-        aria-disabled={canReplace && count > 0 ? undefined : true}
-        title={canReplace ? undefined : "The table is only read: this file is above the edit limit"}
-        onClick={() => {
-          if (canReplace && count > 0) onReplace();
-        }}
+        aria-disabled={still || undefined}
+        title={reason}
+        onClick={still ? undefined : onReplace}
       >
-        Replace
+        <Trans>Replace</Trans>
       </button>
       <button
         className="btn btn-sm"
         type="button"
-        aria-disabled={canReplace && count > 0 ? undefined : true}
-        title={canReplace ? undefined : "The table is only read: this file is above the edit limit"}
-        onClick={() => {
-          if (canReplace && count > 0) onReplaceAll();
-        }}
+        aria-disabled={still || undefined}
+        title={reason}
+        onClick={still ? undefined : onReplaceAll}
       >
-        Replace all
+        <Trans>Replace all</Trans>
       </button>
       <span className="grow" />
       <button
-        className="btn btn-sm btn-icon btn-ghost"
+        className="btn btn-ghost btn-icon btn-sm"
         type="button"
-        aria-label="Close find"
-        title="Close (Esc)"
+        aria-label={t`Close find`}
+        title={t`Close (Esc)`}
         onClick={onClose}
       >
         <Icon name="x" />

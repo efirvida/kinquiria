@@ -20,6 +20,7 @@ import {
   tagsProblem,
 } from "@kinquiria/library";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import type { NotedPassage } from "./ledger-service.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin } from "./notebook-notes.js";
 
@@ -36,6 +37,8 @@ export interface AnnotationsServiceOptions {
   readonly projectDir: string;
   readonly now: () => Date;
   readonly changed: () => void;
+  /** Refuses to delete a note something uses (`notes.delete` says the same); absent, nothing is asked. */
+  readonly assertUnused?: (path: string) => Promise<void>;
 }
 
 const posix = (path: string) => path.split(sep).join("/");
@@ -187,29 +190,53 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     if (params.color !== undefined && !isAnnotationColor(params.color))
       throw new InvalidParams("params.color: one of yellow, green, blue, pink, orange");
     const tags = checkedTags(params.tags);
+    const anchor = params.anchor === undefined ? record.anchor : readAnchor(params.anchor);
+    if (anchor === undefined) throw new InvalidParams("params.anchor: not a PDF anchor");
     const { tags: oldTags, ...rest } = record;
     const kept = tags ?? oldTags;
     const next: AnnotationRecord = {
       ...rest,
       kind,
       text,
+      anchor,
       ...(params.color === undefined ? {} : { color: params.color }),
       ...(kept === undefined || kept.length === 0 ? {} : { tags: kept }),
       updated: options.now().toISOString(),
     };
     await writeAtomic(workspacePath(options.projectDir, path), formatAnnotation(next));
     options.changed();
-    return { annotation: wire(next, path, record.anchor.asset) };
+    return { annotation: wire(next, path, anchor.asset) };
   }
 
   async function remove(params: Methods["annotations.delete"]["params"]) {
     const { path } = await find(params.id);
+    await options.assertUnused?.(path);
     await unlink(workspacePath(options.projectDir, path));
     options.changed();
     return {};
   }
 
+  /** The passages of library references that the project's notes and highlights are on; not a note on a whole source. */
+  async function passages(): Promise<NotedPassage[]> {
+    return (await scan()).flatMap(({ record: { id, ref, anchor, text }, path }) => {
+      const quote = anchor.selectors.find((one) => one.type === "TextQuoteSelector")?.exact.trim();
+      if (ref === undefined || (anchor.rects.length === 0 && !quote)) return [];
+      return [
+        {
+          note: id,
+          path,
+          ref,
+          asset: anchor.asset,
+          page: anchor.page,
+          ...(quote ? { quote } : {}),
+          ...(text === "" ? {} : { text }),
+        },
+      ];
+    });
+  }
+
   return {
+    passages,
     list: (params: Methods["annotations.list"]["params"]) => domainAsync(() => list(params)),
     create: (params: PdfParams) => domainAsync(() => create(params)),
     update: (params: Methods["annotations.update"]["params"]) => domainAsync(() => update(params)),

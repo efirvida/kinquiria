@@ -4,103 +4,81 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Files side panel":
   - heading "Files" [level=2]
-  - button "New file"
-  - button "New folder"
-  - button "Refresh"
-  - text: Blade fatigue study
+  - button "New"
+  - button "More for files"
   - tree "Project files":
-    - treeitem "data/" [expanded] [level=1]
-    - treeitem "coupons.csv modified" [level=2]:
+    - treeitem "data has changed files" [level=1]:
       - text: ""
-      - img "modified"
-    - treeitem "spectrum-blocks.csv new" [level=2]:
+      - img "has changed files"
+    - treeitem "docs" [level=1]
+    - treeitem "figures has changed files" [level=1]:
       - text: ""
-      - img "new"
-    - treeitem "batch-notes.txt" [level=2]
-    - treeitem "figures/" [expanded] [level=1]
-    - treeitem "setup.png" [level=2]
-    - treeitem "sn-curve.svg new" [level=2]:
+      - img "has changed files"
+    - treeitem "notebooks has changed files" [level=1]:
       - text: ""
-      - img "new"
-    - treeitem /fractograph-b2-\d+\.png/ [level=2]
-    - treeitem "sections/" [expanded] [level=1]
-    - treeitem "abstract.tex" [level=2]
-    - treeitem "methods.tex" [level=2]
-    - treeitem "results.tex modified" [level=2]:
+      - img "has changed files"
+    - treeitem "sections has changed files" [level=1]:
       - text: ""
-      - img "modified"
-    - treeitem "notebooks/" [expanded] [level=1]
-    - treeitem "fatigue-sn-fit.ipynb modified" [level=2]:
-      - text: ""
-      - img "modified"
-    - treeitem "coupon-cleaning.ipynb" [level=2]
+      - img "has changed files"
     - treeitem "main.tex" [level=1] [selected]
-    - treeitem "refs.bib generated" [level=1]
-    - treeitem ".gentle/" [level=1]
-  - text: Outline
-  - list "Outline of main.tex":
-    - listitem: Abstract
-    - listitem: 1 Introduction
-    - listitem: 2 Methods methods.tex
-    - listitem: 3 Results results.tex
-  - text: Modified 3 New 2
+  - region "Outline":
+    - text: /Outline \d+,\d+ words/
+    - list "Outline":
+      - listitem:
+        - button "1 Introduction"
+      - listitem:
+        - button "2 Methods"
+      - listitem:
+        - button "3 Results"
 - main "File viewer":
+  - heading "main.tex" [level=1]
   - tablist "Open files":
     - tab "main.tex Close main.tex" [selected]:
       - text: ""
       - img "Close main.tex"
-    - tab "sections/results.tex Unsaved changes"
-    - tab "refs.bib"
-  - heading "main.tex" [level=1]
-  - paragraph: Main manuscript ·UTF-8 ·LF
-  - group "Mode":
-    - button "Code" [pressed]
-    - button "Visual" [disabled]
-  - button "Build"
-  - button "Copy path"
-  - button "Save Ctrl+S" [disabled]
+    - tab "results.tex Unsaved changes":
+      - text: ""
+      - img "Unsaved changes"
+  - button "PDF up to date"
+  - button "More for this manuscript"
   - region "LaTeX source":
-    - text: main.tex
-    - button "Comment on the selection"
-    - button "Note on the selection"
-    - group "Editing mode":
-      - button "Editing"
-      - button "Suggesting" [pressed]
+    - toolbar "Insert from the project":
+      - button "Citation"
+      - button "Passage"
+      - button "Label"
+      - button "Value"
+      - button "Figure"
+      - button "Table"
     - textbox "main.tex source":
-      - button /2 comments on line \d+, by Priya Nair and Tomás Herrera/
-      - button "Make review comment"
-      - button /1 comment on line \d+, by Ines Karlsson/
+      - img /2 comments on line \d+, by Priya Nair and Tomás Herrera/
+      - img /1 comment on line \d+, by Ines Karlsson/
       - deletion: markedly
       - insertion: substantially
-      - 'button /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: inconclusive\. Method: not run\./'
-      - insertion: /Failure initiated at the adhesive interface in \d+ of \d+ coupons\./
-      - button /1 comment on line \d+, by Tomás Herrera, added on the PDF/
+      - button /Claim C-\d+\. 3 of 4 checks done\./
+      - group /The agent suggests a sentence after line \d+/:
+        - paragraph: The agent suggests
+        - paragraph: /Failure initiated at the adhesive interface in \d+ of \d+ coupons\./
   - region "PDF preview":
-    - text: /main\.pdf page 1 of 9 Synced to line \d+/
     - article:
       - heading "Fatigue life of bonded composite joints under variable-amplitude loading" [level=1]
       - paragraph: M. Alvarez, J. Okafor, L. Brandt
@@ -118,46 +96,44 @@
         - text: and N
         - subscript: i
         - text: is the life at that range (Figure 1).
-      - 'figure /Figure 1: Test setup for the \d+ coupons\./':
-        - 'img "Placeholder: schematic of a coupon between two grips"'
+      - 'figure "Figure 1: Cycles to failure by batch."':
+        - img "Box plot of cycles to failure for three batches"
         - text: ""
       - text: "1"
 - complementary "Dock":
   - tablist "Dock panels":
-    - tab "Build"
-    - tab "Proposals" [selected]
-    - tab "Comments"
     - tab "Agent"
-  - tabpanel "Proposals":
-    - heading "Proposals" [level=2]
-    - text: 2 open
-    - article "Tracked change by Tomás Herrera":
-      - text: /Tomás Herrera replaced text 1 h ago · line \d+/
+    - tab "Details"
+    - tab "Review 6" [selected]
+  - tabpanel "Review 6":
+    - article "The agent suggests a sentence":
+      - text: /The agent suggests line \d+/
+      - insertion: /Failure initiated at the adhesive interface in \d+ of \d+ coupons\./
+      - paragraph: /Rests on claim C-\d+\. 3 of 4 checks done, the method is not settled\./
+      - button "Accept"
+      - button "Reject"
+    - article "Tomás Herrera suggests a change":
+      - text: /Tomás Herrera suggests line \d+/
       - deletion: markedly
       - insertion: substantially
-      - button "Accept"
-      - button "Reject"
-    - article "Agent proposal":
-      - text: /Agent proposes insert sentence \d+ min ago main\.tex · abstract · after line \d+ \(not in the file until accepted\) …longer than the baseline layup\. \+/
-      - insertion: /Failure initiated at the adhesive interface in \d+ of \d+ coupons\./
-      - text: Evidence
-      - 'button /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: supported\. Method: inconclusive\./'
-      - text: base a1b2c3d4 succeeded
-      - button "Accept"
-      - button "Reject"
-      - button "Discuss"
+    - article "Comment by Priya Nair":
+      - text: /Priya Nair line \d+/
+      - blockquote: constant-amplitude tests
+      - paragraph: Can we cite the spectrum standard here? Reviewers will ask which one.
+      - paragraph: Tomás Herrera Fair. I will add the reference to the library.
+    - article "Comment by Ines Karlsson":
+      - text: /Ines Karlsson line \d+/
+      - blockquote: /\d+ coupons/
+      - paragraph: /Table 2 lists \d+ valid specimens\. Is this count before or after exclusions\?/
+    - article "Comment by Tomás Herrera, its place was lost":
+      - text: Tomás Herrera Lost its place 3 days ago
+      - blockquote: the baseline layup shows a wide scatter band
+      - paragraph: Show the scatter as a range, not just the mean.
+      - paragraph: The text was changed outside the application and these words are no longer in it.
+    - group: 1 blocked suggestion
+    - button "Show all"
+    - text: /\d+ resolved/
 - contentinfo "Status bar":
-  - button "5 changed"
-  - button "build ✓ 2.1 s"
-  - button "1 agent proposal pending"
-  - button "3 grammar"
-  - button "kernel idle"
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
+  - button "3 in spelling and grammar"
   - button "2 running"
-  - button /Ln \d+, Col \d+/
-  - button "UTF-8"
-  - button "LaTeX"
-  - button "LF"
-  - button "Sandboxed"
+  - button /Ln \d+, Col \d+ · LaTeX/

@@ -1,104 +1,52 @@
 /*
- * Files view: what the mockup's own stylesheet (docs/design/mockups/files.css, imported by app.css)
- * does not need to say for real data. Tokens only; no colours of its own.
+ * Files view: what the mockups' own stylesheets (docs/design/mockups/files-shell.css, files-viewers.css, imported by app.css)
+ * do not need to say for real data. Tokens only; no colours of its own.
  */
-@import url("../../../../../docs/design/mockups/files-new.css");
-@import url("../../../../../docs/design/mockups/files-close-unsaved.css");
 
-
-/* The rows fill the width, whatever the file has. */
-.grid-wrap .table { width: 100%; }
+/* The open file is a tab panel between .main and the viewer: it takes the place the mockup gives to .main. */
+.tab-fill > .grid-wrap, .tab-fill > .ed-scroll { margin: 0; border-top: 0; flex: 1; min-height: 0; }
+.tab-fill > .grid-wrap { scroll-padding: 40px 0 0 56px; }
+.tab-fill .notice { flex: none; }
+/* workbench.css gives every notice the page's colour after the mockup sheets. */
+.notice.is-slim:not(.is-warn) { background: var(--sunken); }
 
 /* The text editor (Monaco) fills the mockup's .ed-scroll and scrolls itself; the page around it does not scroll. */
 .ed-scroll { overflow: hidden; }
 .ed-scroll > .ed-monaco { position: absolute; inset: 0; }
-
-/* The conflict card and the read-only reason sit in the viewer's column as files-text.css draws them: a card with the page's margins. */
-.tab-fill > .notice.conflict,
-.map-split .pane > .notice.conflict,
-.tab-fill > .notice.is-readonly { margin: var(--s-3) var(--s-3) 0; border-radius: var(--radius-card); }
-.tab-fill > .notice.is-readonly { border-color: var(--border-strong); background: var(--sunken); }
-.tab-fill > .notice.is-readonly > .i { color: var(--ink-muted); }
-
-/* files-text.css `.notice + .ed-scroll`: the editor sits 12px under what is above it and has a rule on top, whether or not a notice is shown. */
-.tab-fill > .ed-scroll { margin-top: var(--s-3); border-top: 1px solid var(--border); }
 /* The current line is drawn between two rules (files-text.css `.code-line.is-cur .lc`), not boxed. */
-.ed-monaco .monaco-editor .view-overlays .current-line { border-width: 1px 0; }
+.ed-monaco .monaco-editor .ed-line { background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 1px 0 var(--border), inset 0 -1px 0 var(--border); }
+/* The bold of the bundled font is its 600, which is taller than its 400: it does not move the line it is in. */
+.ed-monaco .monaco-editor .mtkb { font-weight: 600; line-height: 0; }
+.ed-monaco .monaco-editor .active-line-number { font-weight: 500; }
 
-/* The head never wraps or stacks: the title and the facts under it are one line each and give way (an ellipsis) before the
-   find box, Copy path, Save and Open in notebook do; the find box shrinks first. */
-.viewer-head { position: relative; }
-.viewer-head > .grow { min-width: 0; }
-.viewer-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.viewer-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
-.viewer-meta span { flex: none; }
-.viewer-head .find { flex: 0 1 140px; width: auto; min-width: 88px; }
-/* The Table / Text switch and Save sit at the right end of the tab bar, in the empty part of it, so the head keeps the room
-   files.html gives its title, its facts, the find box, Copy path and Open in notebook, at any width the head fits in. */
-.viewer-head > .seg { position: absolute; top: -33px; right: calc(var(--s-3) + 148px); }
-.viewer-head > .btn:has(> kbd) { position: absolute; top: -35px; right: var(--s-3); width: 140px; justify-content: center; }
+/* The conflict card has the page's margins, in Files as in Notes. */
+.tab-fill > #notices > .notice.conflict,
+.map-split .pane > .notice.conflict { margin: var(--s-3) var(--s-3) 0; border-radius: var(--radius-card); }
 
-/* A CSV or TSV as a table (ADR-0060, "CSV table: Jspreadsheet CE"): find and replace, and the grid, which is Jspreadsheet CE
-   dressed in the tokens (it takes its colours from the variables below, so light and dark and the Appearance sizes follow). */
-.find-bar {
-  display: flex; align-items: center; gap: var(--s-2); flex: none; padding: var(--s-2) var(--s-3);
-  border-bottom: 1px solid var(--border); background: var(--paper);
-}
-.find-bar { flex-wrap: wrap; row-gap: var(--s-1); }
-.find-bar > * { flex: none; }
-.find-bar .field { flex: 1 1 120px; min-width: 100px; max-width: 200px; }
-.find-bar .input { height: 24px; padding-left: var(--s-2); font-size: var(--text-sm); }
-.find-bar .btn[aria-disabled="true"] { opacity: 0.55; cursor: default; }
-.find-bar .btn[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
-.find-count { min-width: 56px; font-size: var(--text-sm); color: var(--ink-muted); }
-.tab-fill > .notice.conflict + .find-bar { margin-top: var(--s-3); border-top: 1px solid var(--border); }
-.agent-ref.is-none { color: var(--ink-faint); }
+/* Rows are drawn as they come into view, so every row has the same height whatever its cells hold. */
+.data-table tbody tr { height: 30px; }
+.data-table tbody td, .data-table tbody th { overflow: hidden; }
+.data-table textarea.cell-input { height: 30px; resize: none; padding-top: 5px; }
 
-.grid-wrap.is-sheet { position: relative; display: flex; flex-direction: column; overflow: hidden; }
-.sheet-host { position: relative; flex: 1; min-height: 0; background: var(--surface); }
-.sheet-host .jss_spreadsheet, .sheet-host .jtabs-content, .sheet-host .jss_container { height: 100%; width: 100%; }
-.sheet-host .jss_content { height: 100% !important; max-height: none !important; width: 100% !important; max-width: none !important; }
-.sheet-host {
-  --border_color: var(--border);
-  --header_background: var(--paper);
-  --header_color: var(--ink-muted);
-  --header_background_highlighted: var(--primary-soft);
-  --header_color_highlighted: var(--primary);
-  --content_background: var(--surface);
-  --content_color: var(--ink);
-  --selection: var(--primary-soft);
-  --border_color_highlighted: var(--primary);
-  font-family: var(--font-sans, inherit); font-size: var(--text-md); color: var(--ink);
-}
-.sheet-host .jss_worksheet, .sheet-host .jss_worksheet td { font-family: inherit; font-size: var(--text-md); }
-.sheet-host .jss_worksheet { font-variant-numeric: tabular-nums; }
-.sheet-host .jss_worksheet > thead > tr > td { font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
-.sheet-host .jss_worksheet > tbody > tr > td:first-child { font-size: var(--text-sm); color: var(--ink-faint); }
-.sheet-host .jss_worksheet > tbody > tr > td { color: var(--ink); }
-.sheet-host .jss_worksheet td.readonly { color: var(--ink); }
-.sheet-host .jss_selectall { background: var(--paper); }
-.sheet-host .jss_worksheet td.highlight-selected, .sheet-host .jss_worksheet td.highlight-selected.highlight { background-color: var(--sunken); }
-.sheet-host .jss_corner { background-color: var(--primary); }
-/* The grid's filter row is not drawn (owner, 2026-12-09: the table shows only the data); the column's Filter… dialog is (the grid opens it inside that row's cell, so the cell stays, with no height), and opens under the head. */
-.sheet-host .jss_worksheet > thead > tr:has(> td.jss_column_filter) > td { height: 0; padding: 0; border: 0; line-height: 0; }
-.sheet-host td.jss_column_filter { position: relative; }
-.sheet-host td.jss_column_filter > * { position: absolute; left: 0; top: 0; line-height: normal; }
-.sheet-host input, .sheet-host textarea { font: inherit; color: var(--ink); background: var(--surface); }
-.sheet-host .jss_worksheet .editor { background: var(--surface); color: var(--ink); }
-/* No icon font is loaded (CSP, offline): whatever the library draws as a ligature is hidden, its shapes are drawn with SVG. */
-.sheet-host .material-icons, .jcontextmenu > div::before { display: none; }
-.jcontextmenu .header { display: none; }
-.head-input { position: absolute; z-index: 5; min-height: 0; border: 2px solid var(--primary); font-weight: 600; font-size: var(--text-sm); }
-.jcontextmenu { z-index: 60; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-float); color: var(--ink); font-family: inherit; font-size: var(--text-md); }
-.jcontextmenu > div { color: var(--ink); }
-.jcontextmenu > div:hover { background: var(--sunken); }
-.jcontextmenu > div a { color: var(--ink); }
-.jcontextmenu > div span { color: var(--ink-muted); }
-.jcontextmenu hr, .jcontextmenu > hr { border-color: var(--border); }
+/* A picture, at the size of the page or at its own (files-media.html, "Real size"). */
+.pic.is-real { max-width: none; max-height: none; margin: auto; }
+.media-stage:has(> .pic.is-real) { display: block; }
 
-/* Save with nothing to save, and the unsaved mark beside the title (owner, 2026-11-25) */
-.viewer-head .btn-primary[aria-disabled="true"] { opacity: 0.55; cursor: default; box-shadow: none; }
-.viewer-title .mod-dot.is-head { display: inline-block; margin-left: var(--s-2); vertical-align: middle; }
+/* notebook.css gives the outputs of Analysis a margin of their own. */
+.nb-read .out { margin: 0; }
+/* In a range the outline is on the cell it began in, not on the one the keys move. */
+.grid-wrap tbody:has(td.is-selected) td:focus:not(.is-selected) { outline: none; }
+/* What a cell of a notebook wrote in Markdown reads as text, not as its marks. */
+.nb-read .nb-text h2 { font-size: var(--text-lg); font-weight: 600; }
 
-/* The close question's title sits against its note as files-close-unsaved.html has it: the app's shared `.modal .dialog-title` margin (workbench.css) would add 2px. */
+/* A card of a map keeps its size and is scaled with the map. */
+.map-card { transform-origin: 0 0; overflow: hidden; }
+
+/* The question's title sits against its note: the app's shared `.modal .dialog-title` margin (workbench.css) would add 2px. */
 .modal.close-ask .dialog-title { margin-bottom: 0; }
+/* The chart of a table: what the mockup writes in the element itself. */
+.ch > .fx-empty { margin: auto; }
+.ch-tip { white-space: pre-line; }
+.ch-side > .meta { margin-top: var(--s-2); }
+/* The bar stays on one line in the languages with longer words. */
+.find-bar .field { flex-basis: 100px; }

@@ -89,3 +89,25 @@ button.tree-row { width: 100%; border: 0; background: transparent; font: inherit
 .typed-dl dd { margin: 0; }
 .decision:empty { display: none; }
 .decision { margin-top: var(--s-2); }
+
+/* One stage at a time (2026-12-23). */
+.imp-head h1 { font-size: var(--text-lg); }
+.lb-stage { display: flex; flex-direction: column; gap: var(--s-3); max-width: 620px; }
+.lb-stage.is-wide { max-width: none; }
+.lb-stage[hidden] { display: none; }
+.lb-stage .progress { flex: none; height: 6px; }
+.lb-folder { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.lb-count { line-height: 1.5; }
+.lb-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-1); }
+.lb-result { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2); }
+.lb-flat.toolbar { padding: 0; border: 0; }
+.lb-flat .tnum { color: var(--ink-muted); }
+.lb-gap { margin-top: var(--s-3); }
+.lb-wrap { overflow-wrap: anywhere; }
+.proposal .cands > li { padding: var(--s-2) 0; }
+.proposal .cands > li + li { border-top: 1px solid var(--border); }
+.proposal .cands b { font-weight: 500; line-height: 1.4; }
+.proposal .cands .btn { margin-top: var(--s-2); }
+.current-file .trunc { color: var(--ink); }
+.lb-acts > [hidden] { display: none; }
+.imp [hidden] { display: none !important; }

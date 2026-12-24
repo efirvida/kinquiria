@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Variable-amplitude loading · Taxonomy · Kinquiria</title>
+<script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="vocabulary.css">
+<link rel="stylesheet" href="notifications.css">
+<style>.thv .twisty-btn { display: inline-flex; flex: none; padding: 0; border: 0; background: none; color: inherit; }</style>
+<script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
+    </symbol>
+
+    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
+    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    <symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4.5h6M10 4.5v5L7 13h10l-3-3.5v-5M12 13v6.5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
+    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-orcid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" style="fill:currentColor;stroke:none"/><path d="M8.6 10.8v5.6M12 10.8h1.8a2.8 2.8 0 0 1 0 5.6H12z" style="stroke:var(--surface)"/><circle cx="8.6" cy="8" r=".4" style="fill:var(--surface);stroke:var(--surface)"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5"/></symbol>
+    <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M6 20v-5M12 20V6M18 20v-9"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 4.5a1 1 0 0 1 1-1h6.6a1 1 0 0 1 .7.3l8.4 8.4a1 1 0 0 1 0 1.4l-6.6 6.6a1 1 0 0 1-1.4 0L3.8 11.8a1 1 0 0 1-.3-.7z"/><circle cx="8" cy="8" r="1.3"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.2-7a1.5 1.5 0 0 1 1.4-1h8.8a1.5 1.5 0 0 1 1.4 1L20 13v4.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 13h4.5l1 2.5h5l1-2.5H20"/></symbol>
+    <symbol id="i-list-tree" viewBox="0 0 24 24"><path d="M4 5h4M4 5v10a2 2 0 0 0 2 2h2M4 10h4M11 5h9M11 10h9M11 17h9"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2 5.6-5.6 2 2-5.6z"/></symbol>
+    <symbol id="i-scatter" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2"/><circle cx="17.5" cy="6" r="1.5"/><circle cx="14" cy="16" r="3"/><circle cx="5.5" cy="18" r="1.3"/><path d="M7.8 7.6l4.4 6.4M15.6 7.3l-1 5.6M6.7 17.5l4.3-.9"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-frame" viewBox="0 0 24 24"><path d="M3.5 8.5V6A2.5 2.5 0 0 1 6 3.5h2.5M15.5 3.5H18A2.5 2.5 0 0 1 20.5 6v2.5M20.5 15.5V18a2.5 2.5 0 0 1-2.5 2.5h-2.5M8.5 20.5H6A2.5 2.5 0 0 1 3.5 18v-2.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-help-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1.1.9-1.1 1.7M12 16.8v.1"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 21v-8M12 13L6.5 7M12 13l5.5-6M6.5 7H10M6.5 7v3.5M17.5 7H14M17.5 7v3.5"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4.5v4h4M12 8v4.5l3 1.8"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3c3 0 4.5 2 5.5 5s2.5 5 5.500 5H20M4 17h3c1.200 0 2.200-.4 3-1.100M14 8c.8-.6 1.800-1 3-1h3M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="M10.500 12.500L19 4M16 7l2.500 2.500M13.500 9.500l2 2"/></symbol>
+    <symbol id="i-circle-dashed" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500" style="stroke-dasharray:3 3"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4.500h11l3.500 3.500v10.500a1.500 1.500 0 0 1-1.500 1.500H6A1.500 1.500 0 0 1 4.500 18.500V5a.5.5 0 0 1 .5-.5z"/><path d="M8 4.500V9h7V4.500M8 20v-6h8v6"/></symbol>
+    <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M6 4l12 6.5-5.2 1.6L11 18z"/></symbol>
+    <symbol id="i-plus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+    <symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 5H6.500l5.500 7-5.500 7H18"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
+    <div class="titlebar-end">
+      <div class="theme-select"></div>
+    </div>
+  </header>
+
+  <div class="workbench">
+
+    <nav class="activitybar" aria-label="Activities" data-current="library"></nav>
+    <script src="activitybar.js"></script>
+
+    <aside class="sidepanel" aria-label="Library side panel" data-current="taxonomy"></aside>
+    <script src="library-sidepanel.js"></script>
+
+    <main class="main" aria-label="Theme">
+      <div class="tp-head">
+        <a class="btn btn-ghost btn-icon btn-sm" href="taxonomy.html" aria-label="Back to Taxonomy" title="Back to Taxonomy"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+        <h1 class="trunc" id="tp-title">Variable-amplitude loading</h1><span class="meta trunc">in Loading and spectra</span>
+        <span class="grow"></span>
+        <button class="btn btn-sm btn-primary" type="button" id="tp-look" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Look for open problems…</button>
+        <div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="tp-more" aria-haspopup="menu" aria-expanded="false" aria-controls="tp-more-menu" aria-label="More about this theme" title="More about this theme"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+          <div class="menu" id="tp-more-menu" role="menu" aria-label="More about this theme" hidden>
+            <button class="menu-item" type="button" role="menuitem" id="tp-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New problem…</button>
+            <button class="menu-item" type="button" role="menuitem" id="tp-add"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Add references…</button>
+            <button class="menu-item" type="button" role="menuitem" id="tp-edit"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit theme…</button>
+            <div class="menu-sep" role="separator"></div>
+            <a class="menu-item" role="menuitem" id="tp-search" href="discover-search.html#build=Variable-amplitude%20loading"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Search literature with it…</a>
+            <a class="menu-item" role="menuitem" href="vocabulary-map.html#theme"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg>Show on the map</a>
+          </div></div>
+      </div>
+      <div class="tabbar" role="tablist" aria-label="Parts of the theme" id="tp-tabs">
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tpt-problems" aria-controls="tp-problems">Open problems<span class="meta tnum" id="tpn-problems">6</span></button><button class="tab" role="tab" aria-selected="false" type="button" id="tpt-references" aria-controls="tp-references">References<span class="meta tnum" id="tpn-references">19</span></button><button class="tab" role="tab" aria-selected="false" type="button" id="tpt-coverage" aria-controls="tp-coverage">Coverage<span class="meta tnum" id="tpn-coverage"></span></button>
+      </div>
+      <div class="tp-panel" role="tabpanel" id="tp-problems" aria-labelledby="tpt-problems">
+        <div class="table-scroll">
+          <table class="table pb-table" aria-label="Open problems and what later work did">
+            <colgroup><col><col style="width:46%"></colgroup>
+            <thead><tr><th scope="col">Problem</th><th scope="col"><span class="sr-only">Later work, </span><span class="tl-years" id="tl-years"></span></th></tr></thead>
+            <tbody id="pb-rows"></tbody>
+          </table>
+          <div class="vt-empty" id="pb-empty" hidden><p>Look for the questions its references leave open, and for later work on them.</p><p>You choose how far to look. Nothing is recorded until you accept it.</p></div>
+        </div>
+        <div class="tl-legend" id="tl-legend" aria-label="Marks"></div>
+        <p class="foot-denom" id="pb-denom" role="status"></p>
+      </div>
+      <div class="tp-panel" role="tabpanel" id="tp-references" aria-labelledby="tpt-references" hidden><div class="tp-scroll" id="tp-refs"></div><p class="foot-denom" id="rf-denom" role="status"></p></div>
+      <div class="tp-panel" role="tabpanel" id="tp-coverage" aria-labelledby="tpt-coverage" hidden><div class="tp-scroll" id="tp-cov"></div><p class="foot-denom"><span>About this library, not about the field.</span></p></div>
+    </main>
+
+    <aside class="dock keyword-dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-details" aria-controls="panel-details"><svg class="i" aria-hidden="true"><use href="#i-help-circle"/></svg>Details</button>
+        <button class="tab" role="tab" aria-selected="false" type="button" id="tab-review" aria-controls="panel-review"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>Review</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden></div>
+      <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details"><div id="pb-view"></div></div>
+      <div class="dock-body" role="tabpanel" id="panel-review" aria-labelledby="tab-review" hidden></div>
+    </aside>
+
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
+</div>
+
+<script src="vocabulary-ui.js"></script>
+<script src="keyword-picker.js"></script>
+<script src="theme-editor.js"></script>
+<script src="vocabulary-fixture.js"></script>
+<script src="reference-modal.js"></script>
+<script src="theme-parts.js"></script>
+<script>
+/* Mockup only: one theme and the problems its references leave open (ADR-0017); nothing is saved.
+   A problem never says it is solved: it says what is recorded here, and where it was searched.
+   States: #suggestions (suggested links drawn too, Review open), #look, #new, #merge, #split, #references, #coverage, #empty. */
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const {icon, esc, plural, menu, fold, say, dialog} = VocabularyUI, theme = ThemeParts.themes.find(t => t.name === 'Variable-amplitude loading');
+  $('#panel-agent').innerHTML = VocabularyUI.agentPanel({ about: 'the open problems of Variable-amplitude loading', you: 'Which of these problems has the most later work?', agent: 'Whether load order changes the life: five later works, two of them report a solution and one disputes it. I also suggest two more links; they wait in Review.' });
+  /* What a later work does to a problem: mark, label. */
+  const REL = { poses: ['circle', 'Leaves it open'], again: ['circle', 'Says it is still open'], works: ['tri', 'Works on it'], solves: ['square', 'Reports a solution'], disputes: ['cross', 'Disputes a solution'], opens: ['arrow', 'Opens another problem'] };
+  const FROM = 2017, TO = 2025;
+  const W = (rel, cite, quote, extra = {}) => ({ rel, cite, year: Number(cite.slice(-4)), quote, state: 'confirmed', read: 'full text', ...extra });
+  const S = (rel, cite, quote, why, read = 'full text') => W(rel, cite, quote, { state: 'suggested', why, read });
+  let problems = [
+    { title: 'Does the order of the loads change the life of a bonded joint?', works: [
+      W('poses', 'Moreau 2017', 'The influence of block order on bond-line life remains to be established.'),
+      W('again', 'Haverkamp 2018', 'Whether sequence matters for thick bond lines is still an open question.'),
+      W('works', 'Okonkwo 2019', 'High-low and low-high blocks were compared on twelve specimens.'),
+      W('solves', 'Nakamura 2020', 'High-low blocks shortened the life by a factor of 2.1 in every series.'),
+      W('disputes', 'Whitfield 2021', 'We found no sequence effect once the peel stress was controlled.'),
+      W('solves', 'Duarte 2023', 'The effect appears only above a bond-line thickness of 3 mm.'),
+      S('works', 'Castellanos 2024', 'Sequence effects are reviewed for eleven data sets.', 'The review compares data on load order but reports no result of its own.', 'abstract'),
+      S('opens', 'Duarte 2023', 'Why the threshold lies near 3 mm is not explained by the present model.', 'It answers the question for thick bond lines and leaves a new one about the threshold.') ] },
+    { title: 'No damage sum fits both block and random loading', works: [
+      W('poses', 'Okonkwo 2019', 'A single damage sum could not describe both histories.'), W('again', 'Ibrahim 2022', 'Damage sums between 0.3 and 1.7 were needed.'), W('works', 'Duarte 2023', 'We fit a nonlinear rule to the block tests only.'),
+      S('solves', 'Castellanos 2024', 'A stiffness-based rule described block and random tests within a factor of two.', 'It reports one rule for both kinds of loading. The review tests it on published data only.', 'abstract') ] },
+    { title: 'Rainflow counting loses the order of the cycles', works: [
+      W('poses', 'Haverkamp 2018', 'Order information is discarded by the counting itself.'), W('solves', 'Duarte 2023', 'Counting inside a moving window keeps the order within 200 cycles.'),
+      S('works', 'Ibrahim 2022', 'The surrogate takes the unreduced history as input.', 'It avoids counting, so the problem does not arise in its method.') ] },
+    { title: 'Do small cycles below the threshold cause damage?', works: [
+      W('poses', 'Moreau 2017', 'Cycles below the threshold were removed without justification.'), W('works', 'Lindqvist 2022', 'Crack growth was seen at 60 % of the threshold.'),
+      S('again', 'Castellanos 2024', 'The role of small cycles is unresolved in the data we reviewed.', 'It names the same question and gives no answer.', 'abstract') ] },
+    { title: 'How does an overload affect a thick bond line?', works: [W('poses', 'Nakamura 2020', 'Overloads were outside the scope of this study.'), W('works', 'Whitfield 2021', 'One overload of 1.5 delayed the growth in four of six specimens.')] },
+    { title: 'Few residual-strength tests exist after spectrum loading', works: [W('poses', 'Castellanos 2024', 'Only two data sets report the residual strength after a spectrum.')] },
+  ];
+  let current = problems[0], showSuggested = location.hash === '#suggestions', card = null, part = 'problems', showDock;
+  const suggested = p => p.works.filter(w => w.state === 'suggested'), confirmed = p => p.works.filter(w => w.state === 'confirmed'), all = () => problems.flatMap(p => suggested(p).map(w => ({ p, w })));
+  function state(p) {
+    const n = rel => confirmed(p).filter(w => w.rel === rel).length, solves = n('solves');
+    return solves ? plural(solves, 'solution') + ' reported' + (n('disputes') ? ', ' + n('disputes') + ' disputed' : '') : 'No solution recorded in this library';
+  }
+  const mark = (rel, x, y, cls, tip = '') => { const c = ' class="mk t-' + rel + cls + '"', t = tip ? '<title>' + esc(tip) + '</title>' : ''; return { circle: '<circle' + c + ' cx="' + x + '" cy="' + y + '" r="4.500">' + t + '</circle>', tri: '<path' + c + ' d="M' + x + ' ' + (y - 5.5) + 'l5.500 10h-11z">' + t + '</path>', square: '<rect' + c + ' x="' + (x - 4.5) + '" y="' + (y - 4.5) + '" width="9" height="9" rx="1">' + t + '</rect>',
+    cross: '<path' + c + ' d="M' + (x - 4) + ' ' + (y - 4) + 'l8 8M' + (x + 4) + ' ' + (y - 4) + 'l-8 8">' + t + '</path>', arrow: '<path' + c + ' d="M' + (x - 5) + ' ' + y + 'h9M' + x + ' ' + (y - 4.5) + 'l4.500 4.500-4.500 4.500">' + t + '</path>' }[REL[rel][0]]; };
+  const one = (rel, cls = '') => '<svg class="tl" viewBox="0 0 14 14" aria-hidden="true">' + mark(rel, 7, 7, cls) + '</svg>';
+  const at = year => 14 + (year - FROM) * 34;
+  function line(p) {
+    const seen = {}, works = p.works.filter(w => showSuggested || w.state === 'confirmed');
+    return '<svg class="tl" viewBox="0 0 300 26" preserveAspectRatio="xMinYMid meet" role="img" aria-label="' + esc(works.map(w => w.year + ' ' + REL[w.rel][1].toLowerCase()).join(', ')) + '"><path class="axis" d="M' + at(works[0].year) + ' 13H' + at(TO) + '"/>'
+      + works.map(w => { const k = seen[w.year] = (seen[w.year] || 0) + 1; return mark(w.rel, at(w.year) + (k - 1) * 13, 13, w.state === 'suggested' ? ' is-suggested' : '', w.cite + ': ' + REL[w.rel][1] + (w.state === 'suggested' ? ' (suggested)' : '')); }).join('') + '</svg>';
+  }
+  function rows() {
+    const none = !problems.length;
+    $('.pb-table').hidden = none; $('#pb-empty').hidden = !none; $('#tl-legend').hidden = none; $('#tpn-problems').textContent = problems.length;
+    $('#tl-years').innerHTML = '<svg class="tl" viewBox="0 0 300 14" preserveAspectRatio="xMinYMid meet" style="height:14px" aria-hidden="true">' + [2017, 2019, 2021, 2023, 2025].map(y => '<text x="' + at(y) + '" y="11" text-anchor="middle" font-size="11" fill="currentColor">' + y + '</text>').join('') + '</svg>';
+    $('#pb-rows').innerHTML = problems.map((p, i) => '<tr data-i="' + i + '" tabindex="' + (p === current ? 0 : -1) + '" aria-selected="' + (p === current) + '"><td><span class="cell-title pb-title">' + esc(p.title) + '</span><span class="pb-state">' + state(p) + (suggested(p).length ? ' · ' + suggested(p).length + ' suggested' : '') + '</span></td><td>' + line(p) + '</td></tr>').join('');
+    $('#tl-legend').innerHTML = Object.entries(REL).map(([rel, r]) => '<span>' + one(rel) + r[1] + '</span>').join('') + (showSuggested ? '<span>' + one('works', ' is-suggested') + 'Suggested, not checked by you</span>' : '');
+    $('#pb-denom').innerHTML = none ? '<span>Nobody has looked in its <b>19</b> references yet</span>' : '<span><b>' + problems.length + '</b> problems in <b>19</b> references, 12 with full text · later work searched in OpenAlex and Crossref up to 2026-12-01</span>'
+      + (all().length ? '<label class="kt-switch"><button class="switch" type="button" role="switch" aria-checked="' + showSuggested + '" id="pb-suggested"></button>Show suggested links · ' + all().length + '</label>' : '');
+    if ($('#pb-suggested')) $('#pb-suggested').onclick = () => { showSuggested = !showSuggested; draw(); $('#pb-suggested').focus(); };
+  }
+  function details() {
+    const p = part === 'problems' && current, host = $('#pb-view');
+    if (!p) { host.innerHTML = '<div class="vt-empty"><p>Select an open problem to see who left it open and what later work did.</p></div>'; return; }
+    const item = (id, name, label) => '<button class="menu-item" type="button" role="menuitem" id="' + id + '">' + icon(name) + label + '</button>';
+    host.innerHTML = '<div class="dock-scroll ref-scroll"><section class="ref-sec" aria-labelledby="pb-title"><div class="ref-kind"><span class="chip">' + icon('help-circle') + 'Open problem</span><div class="menu-anchor kt-more-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="pb-more" aria-haspopup="menu" aria-expanded="false" aria-controls="pb-more-menu" aria-label="More about this problem" title="More">' + icon('more') + '</button><div class="menu" id="pb-more-menu" role="menu" aria-label="More about this problem" hidden>'
+      + item('pb-merge', 'merge', 'Merge with another problem…') + (confirmed(p).length > 1 ? item('pb-split', 'split', 'Split in two…') : '') + '<a class="menu-item" role="menuitem" href="discover-search.html#start">' + icon('search') + 'Search literature with it…</a></div></div></div>'
+      + '<h2 class="ref-title" id="pb-title">' + esc(p.title) + '</h2><p class="kt-line"><span>Open since ' + p.works[0].year + '</span><span>' + state(p) + '</span></p><div class="ref-actions"><button class="btn" type="button" id="pb-look" aria-haspopup="dialog">' + icon('sparkle', 'i ico-agent') + 'Look for later work…</button></div></section>'
+      + fold('What each work says', p.works.filter(w => showSuggested || w.state === 'confirmed').length, p.works.filter(w => showSuggested || w.state === 'confirmed').map(w => '<article class="work' + (w.state === 'suggested' ? ' is-suggested' : '') + '">' + one(w.rel, w.state === 'suggested' ? ' is-suggested' : '') + '<div><div class="work-head"><b>' + REL[w.rel][1] + '</b><span class="kt-cite">' + w.cite + '</span></div><blockquote class="rq-quote">' + esc(w.quote) + '</blockquote></div></article>').join(''), { open: true })
+      + fold('Where it was searched', '2 places', '<p class="ref-line">In this library: 19 references, 12 with full text and 7 with the abstract only. Outside it: OpenAlex and Crossref, up to 2026-12-01.</p>') + '</div>';
+    menu('pb-more');
+    $('#pb-look').onclick = event => look(event.currentTarget, 'later'); $('#pb-merge').onclick = () => merge($('#pb-more')); if ($('#pb-split')) $('#pb-split').onclick = () => split($('#pb-more'));
+  }
+  function review() {
+    const list = all(), host = $('#panel-review'); $('#tab-review').style.display = list.length ? '' : 'none';
+    if (!list.length) { host.innerHTML = '<div class="vt-empty"><p>Nothing to review.</p></div>'; if (showDock && $('#tab-review').getAttribute('aria-selected') === 'true') showDock('panel-details'); return; }
+    if (!card || !list.some(x => x.w === card.w)) card = list.find(x => x.p === current) || list[0];
+    const { p, w } = card, mine = suggested(p).length;
+    host.innerHTML = '<div class="dock-scroll ref-scroll"><section class="proposal rq-card" aria-labelledby="rv-title"><div class="proposal-head">' + icon('sparkle', 'i ico-agent') + '<span class="label">The agent suggests a link</span><div class="menu-anchor kt-more-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="rv-more" aria-haspopup="menu" aria-expanded="false" aria-controls="rv-more-menu" aria-label="Decide several" title="Decide several">' + icon('more') + '</button><div class="menu" id="rv-more-menu" role="menu" aria-label="Decide several" hidden>'
+      + (mine > 1 ? '<button class="menu-item" type="button" role="menuitem" data-many="accept">' + icon('check') + 'Accept the ' + mine + ' of this problem</button><button class="menu-item" type="button" role="menuitem" data-many="reject">' + icon('x') + 'Reject the ' + mine + ' of this problem</button><div class="menu-sep" role="separator"></div>' : '') + '<button class="menu-item" type="button" role="menuitem" data-many="accept" data-all>' + icon('check') + 'Accept all ' + list.length + '</button><button class="menu-item" type="button" role="menuitem" data-many="reject" data-all>' + icon('x') + 'Reject all ' + list.length + '</button></div></div></div>'
+      + '<h2 class="ref-title" id="rv-title">' + w.cite + ' ' + REL[w.rel][1].charAt(0).toLowerCase() + REL[w.rel][1].slice(1) + '</h2><p class="ref-line">' + esc(p.title) + '</p><blockquote class="rq-quote">' + esc(w.quote) + '<cite>' + w.cite + ', ' + w.read + '</cite></blockquote>'
+      + (w.read === 'abstract' ? '<p class="rq-note is-warn">' + icon('alert') + '<span>The agent read only the abstract.</span></p>' : '')
+      + '<div class="rv-as"><label for="rv-rel">Accept as</label><select class="select" id="rv-rel">' + Object.entries(REL).map(([rel, r]) => '<option value="' + rel + '"' + (rel === w.rel ? ' selected' : '') + '>' + r[1] + '</option>').join('') + '</select></div>'
+      + '<div class="ref-actions"><button class="btn btn-primary" type="button" id="rv-accept">' + icon('check') + 'Accept</button><button class="btn" type="button" id="rv-reject">' + icon('x') + 'Reject</button></div></section>'
+      + fold('Why the agent thinks so', '', '<p class="ref-line">' + esc(w.why) + '</p>') + fold('How often it agrees with you', '41 of 50', '<p class="ref-line">On 50 links you marked yourself (Fatigue set, 2026-11-20), Sonnet 5.5 chose the same as you 41 times. It has not been measured on abstracts only.</p>')
+      + (list.length > 1 ? '<h3 class="field-label">Next</h3>' + list.filter(x => x.w !== w).map(x => '<button class="rv-next" type="button" data-k="' + list.indexOf(x) + '"><span class="trunc">' + esc(x.p.title) + '</span><span class="meta">' + x.w.cite + '</span></button>').join('') : '') + '</div>';
+    menu('rv-more');
+    const pick = x => { card = x; if (x) current = x.p; draw(); };
+    const decide = (some, yes) => {
+      const was = some.map(x => ({ x, rel: x.w.rel, at: x.p.works.indexOf(x.w), works: x.p.works.slice() }));
+      if (some.length === 1 && yes) some[0].w.rel = $('#rv-rel').value;
+      some.forEach(x => { if (yes) x.w.state = 'confirmed'; else x.p.works = x.p.works.filter(k => k !== x.w); });
+      card = null; draw(); const next = $('#rv-accept'); if (next && all().length) next.focus();
+      say((yes ? 'Accepted ' : 'Rejected ') + (some.length === 1 ? some[0].w.cite : plural(some.length, 'link')) + '.', () => { was.reverse().forEach(({ x, rel, works }) => { x.w.state = 'suggested'; x.w.rel = rel; if (!yes) x.p.works = works; }); draw(); });
+    };
+    $('#rv-accept').onclick = () => decide([card], true); $('#rv-reject').onclick = () => decide([card], false);
+    host.querySelectorAll('[data-many]').forEach(b => b.onclick = () => decide(b.hasAttribute('data-all') ? all() : all().filter(x => x.p === p), b.dataset.many === 'accept'));
+    host.querySelectorAll('.rv-next').forEach(b => b.onclick = () => { pick(list[b.dataset.k]); $('#rv-accept').focus(); });
+  }
+  function draw() { rows(); details(); review(); }
+
+  const field = (id, label, control, help = '') => '<div class="dialog-field"><label class="field-label" for="' + id + '">' + label + '</label>' + control + (help ? '<p class="field-help" id="' + id + '-help">' + help + '</p>' : '') + '</div>', options = list => list.map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join('');
+  const lookDialog = dialog({ title: 'Look for open problems', ok: 'Start', note: 'What the agent finds waits in Review, each with the sentence it comes from.',
+    body: field('lk-what', 'Look for', '<select class="select" id="lk-what">' + options([['open', 'Problems its references leave open'], ['later', 'Later work on the problems already here'], ['both', 'Both']]) + '</select>')
+      + field('lk-where', 'Where', '<select class="select" id="lk-where">' + options([['library', 'Only this library'], ['1', 'Also works that cite these references'], ['2', 'Also works that cite those works']]) + '</select>')
+      + field('lk-max', 'Read at most', '<input class="input" id="lk-max" type="number" min="1" max="500" value="19" aria-describedby="lk-max-help">', ''),
+    onOpen: (root, what = 'open') => { $('#lk-what').value = what; $('#lk-where').value = what === 'later' ? '1' : 'library'; estimate(); },
+    onOk: () => say('The agent is reading up to ' + $('#lk-max').value + ' works. It stops there, and what it finds waits in Review.') });
+  $('#lk-max').insertAdjacentHTML('afterend', '<p class="field-help" id="lk-max-help"></p>');
+  function estimate() { const n = { library: 19, 1: 60, 2: 200 }[$('#lk-where').value]; $('#lk-max').value = n; $('#lk-max-help').textContent = n === 19 ? 'Works. 12 have the full text; 7 only the abstract.' : 'Works. It stops at this number, even if there are more.'; }
+  $('#lk-where').onchange = estimate;
+  const look = (from, what) => lookDialog(from, what);
+  const newDialog = dialog({ title: 'New problem', ok: 'Add problem', body: field('np-title', 'Problem', '<input class="input" id="np-title" required autocomplete="off">') + field('np-ref', 'Reference that leaves it open', '<select class="select" id="np-ref">' + ThemeParts.refs(theme).slice(0, 8).map(r => '<option>' + r.cite + '</option>').join('') + '</select>') + field('np-quote', 'Its words', '<textarea class="textarea" id="np-quote" rows="3" required></textarea>', 'Copy the sentence from the reference.'),
+    onOpen: root => { root.querySelector('form').reset(); }, onOk: () => { const p = { title: $('#np-title').value, works: [W('poses', $('#np-ref').value, $('#np-quote').value)] }; problems = [...problems, p]; current = p; draw(); say('Problem added.', () => { problems = problems.filter(x => x !== p); current = problems[0]; draw(); }); } });
+  const merge = dialog({ title: 'Merge with another problem', ok: 'Merge', note: ' ', body: field('mg-to', 'Problem', '<select class="select" id="mg-to"></select>') ,
+    onOpen: root => { root.querySelector('.dialog-note').textContent = 'The works of “' + current.title + '” move to the one you choose.'; $('#mg-to').innerHTML = problems.map((p, i) => p === current ? '' : '<option value="' + i + '">' + esc(p.title) + '</option>').join(''); },
+    onOk: () => { const from = current, to = problems[$('#mg-to').value], old = problems.slice(), works = to.works; to.works = [...works, ...from.works].sort((a, b) => a.year - b.year); problems = problems.filter(p => p !== from); current = to; card = null; draw(); say('Merged into “' + esc(to.title) + '”.', () => { problems = old; to.works = works; current = from; draw(); }); } });
+  const split = dialog({ title: 'Split in two', ok: 'Split', note: 'The works you mark go to the new problem.', body: field('sp-title', 'New problem', '<input class="input" id="sp-title" required autocomplete="off">') + '<ul class="dialog-list" id="sp-works"></ul>',
+    onOpen: root => { $('#sp-title').value = ''; $('#sp-works').innerHTML = confirmed(current).map((w, i) => '<li><label class="rf-pick"><input type="checkbox" value="' + i + '"' + (i ? '' : ' disabled') + '> ' + w.cite + '</label><span class="year">' + REL[w.rel][1] + '</span></li>').join('');
+      const ok = root.querySelector('[type="submit"]'), check = () => { ok.disabled = !root.querySelector('input:checked'); }; $('#sp-works').onchange = check; check(); },
+    onOk: root => { const from = current, works = from.works, old = problems.slice(), pick = [...root.querySelectorAll('input:checked')].map(i => confirmed(from)[i.value]), made = { title: $('#sp-title').value, works: pick }; from.works = works.filter(w => !pick.includes(w)); problems = [...problems]; problems.splice(problems.indexOf(from) + 1, 0, made); current = made; draw(); say('Split in two.', () => { from.works = works; problems = old; current = from; draw(); }); } });
+
+  /* References of the theme: the same list as in Taxonomy. */
+  function references() {
+    const host = $('#tp-refs');
+    host.innerHTML = '<h2 class="cov-h">To confirm</h2><div id="rf-due"></div>' + fold('Confirmed', '<span id="rf-n"></span>', '<div id="rf-ok"></div>');
+    const count = () => { $('#rf-n').textContent = theme.confirmed; $('#tpn-references').textContent = theme.confirmed + theme.proposed; $('#rf-denom').innerHTML = '<span><b>' + theme.confirmed + '</b> confirmed · <b>' + theme.proposed + '</b> to confirm · 12 with full text</span>'; };
+    const lists = [['#rf-due', 'proposed'], ['#rf-ok', 'confirmed']].map(([id, st]) => ThemeParts.references($(id), theme, { state: st, onChange: () => { lists.forEach(l => l.paint()); count(); } }));
+    count();
+  }
+  const YEARS = [2, 3, 2, 2, 3, 3, 2, 2, 0];
+  $('#tp-cov').innerHTML = '<h2 class="cov-h">References by year</h2><ul class="cov-chart" aria-label="References by year">' + YEARS.map((n, i) => '<li class="' + (n ? '' : 'is-none') + '"><span class="n">' + n + '</span><span class="b" style="height:' + (n ? n * 22 : 2) + 'px"></span><span>' + (FROM + i) + '</span></li>').join('') + '</ul>'
+    + '<h2 class="cov-h">What is missing</h2><ul class="cov-list" id="cov-list">' + [
+      ['calendar', 'No reference from 2025', 'The newest one is from 2024.', '<a class="btn btn-sm" href="discover-search.html#start">Search literature…</a>'],
+      ['file', '7 of 19 have no full text', 'The agent reads only their abstract.', '<button class="btn btn-sm" type="button" id="cov-text">Get full texts</button>'],
+      ['link', '11 works are cited here but are not in the library', 'Each one is cited by three or more of these references.', '<a class="btn btn-sm" href="discover-search.html">See them</a>'],
+      ['tag', 'Only 3 references about load sequence effects', 'Two of the open problems are about it.', '<a class="btn btn-sm" href="discover-search.html#start">Search literature…</a>'],
+    ].map(([ic, a, b, act]) => '<li>' + icon(ic) + '<div class="txt"><b>' + a + '</b><span class="meta">' + b + '</span></div>' + act + '</li>').join('') + '</ul>';
+  $('#cov-text').onclick = () => say('Looking for 7 full texts in open access. The ones it finds are added to the references.');
+
+  $('#pb-rows').addEventListener('click', event => { const tr = event.target.closest('tr'); if (!tr) return; current = problems[tr.dataset.i]; card = null; draw(); if (showDock && $('#tab-agent').getAttribute('aria-selected') === 'true') showDock('panel-details'); $('#pb-rows tr[aria-selected="true"]').focus(); });
+  $('#pb-rows').addEventListener('keydown', event => { const tr = event.target.closest('tr'), next = { ArrowDown: tr.nextElementSibling, ArrowUp: tr.previousElementSibling }[event.key]; if (next) { event.preventDefault(); next.click(); } });
+  menu('tp-more');
+  $('#tp-look').onclick = event => look(event.currentTarget, 'open'); $('#tp-new').onclick = () => newDialog($('#tp-more')); $('#tp-add').onclick = () => ThemeParts.add(theme, $('#tp-more'), references); $('#tp-edit').onclick = () => ThemeParts.edit(theme, () => { $('#tp-title').textContent = theme.name; });
+  const tabs = $$('#tp-tabs [role="tab"]'); SharedUI.tabs(tabs); SharedUI.rovingTabs($('#tp-tabs'));
+  tabs.forEach(t => t.addEventListener('click', () => { part = t.id.slice(4); details(); }));
+  if (location.hash === '#empty') { problems = []; current = null; }
+  showDock = SharedUI.dockTabs();
+  references(); draw();
+  ({ '#suggestions': () => showDock('panel-review'), '#look': () => look($('#tp-look'), 'open'), '#new': () => newDialog($('#tp-more')), '#merge': () => merge($('#pb-more')), '#split': () => split($('#pb-more')), '#references': () => tabs[1].click(), '#coverage': () => tabs[2].click() }[location.hash] || (() => {}))();
+})();
+</script>
+</body>
+</html>

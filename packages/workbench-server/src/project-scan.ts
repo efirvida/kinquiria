@@ -1,6 +1,6 @@
 /**
  * Finding the person's own work by file type (ADR-0067 decision 5). Notebooks, manuscripts and maps are
- * found anywhere in the project, in whatever folders the person keeps them: `*.ipynb`, `*.tex`, `*.canvas`.
+ * found anywhere in the project, in whatever folders the person keeps them: `*.ipynb`, `*.py`, `*.tex`, `*.canvas`.
  * No folder name means anything here. This is the one walk of the project tree the listers share.
  *
  * What is skipped: hidden folders (the application's `.kinquiria/`, `.git`, ...), `node_modules`, Python caches
@@ -21,6 +21,7 @@ import { readViewerSettings } from "./viewers.js";
 
 export const SCAN_KINDS = {
   notebook: [".ipynb"],
+  script: [".py"],
   manuscript: [".tex"],
   map: [".canvas"],
 } as const satisfies Record<string, readonly string[]>;
@@ -63,6 +64,8 @@ export const skippedName = (name: string): boolean =>
   name.startsWith(".") ||
   name === "node_modules" ||
   name === "__pycache__" ||
+  // The packages of an environment kept in the project are not its scripts.
+  name === "site-packages" ||
   name === "kq-generated";
 
 /** Whether any part of a project-relative path is skipped. */
@@ -86,8 +89,18 @@ export function createProjectScanner(options: ProjectScannerOptions) {
 
   async function walk(): Promise<ProjectScan> {
     const root = realpathSync(options.projectDir);
-    const files: Record<ScanKind, string[]> = { notebook: [], manuscript: [], map: [] };
-    const truncated: Record<ScanKind, boolean> = { notebook: false, manuscript: false, map: false };
+    const files: Record<ScanKind, string[]> = {
+      notebook: [],
+      script: [],
+      manuscript: [],
+      map: [],
+    };
+    const truncated: Record<ScanKind, boolean> = {
+      notebook: false,
+      script: false,
+      manuscript: false,
+      map: false,
+    };
     let entries = 0;
     let cut = false;
     let level: { dir: string; rel: string }[] = [{ dir: root, rel: "" }];

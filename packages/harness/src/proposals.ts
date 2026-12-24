@@ -5,7 +5,8 @@
  * it changes no file and needs no person. `decideProposal` is a person's act: accept applies the
  * change only while every recorded revision still matches, otherwise it records the proposal as
  * stale with what changed and applies nothing. Proposals and decisions are create-only files, so
- * history is never rewritten. A decision never edits its proposal.
+ * history is never rewritten. A decision never edits its proposal. Undoing a decision is one more
+ * act of the person: `undoDecision` puts the text back and offers the same change as a new proposal.
  */
 
 import { createHash, randomUUID } from "node:crypto";
@@ -261,4 +262,60 @@ export async function decideProposal(
       ...(request.reason ? { reason: request.reason } : {}),
     }),
   };
+}
+
+/**
+ * A person takes back their decision. An accepted change is taken out of the file, only while the file is exactly as the
+ * decision left it; a rejected one touches nothing. Either way the same change is proposed again as a new record: the old
+ * proposal and its decision stay as they were. A change that made a file, and one decided by the system (stale), have no way
+ * back here.
+ */
+export async function undoDecision(
+  request: Location & { readonly proposalId: string },
+  context: { readonly ui: ConfirmUi; readonly now?: () => Date },
+): Promise<{ proposal: ProposalRecord; reverted: boolean }> {
+  if (!context.ui.hasUI) throw new Error("undoing a decision needs a person");
+  const view = listProposals(request).proposals.find((v) => v.proposal.id === request.proposalId);
+  if (!view) throw new Error(`no proposal ${request.proposalId}`);
+  const { proposal, decision } = view;
+  if (decision?.decidedBy !== "person")
+    throw new Error(`proposal ${request.proposalId} has no decision of a person to undo`);
+  const { change, target } = proposal;
+  if (change.type !== "replace") throw new Error("a file that was created is not undone here");
+  const file = checkTarget(request, target.path);
+  const reverted = decision.decision === "accepted";
+  const others = proposal.reads.filter((read) => !reverted || read.path !== target.path);
+  if (
+    changedReads(request, others).length > 0 ||
+    (reverted && revisionOf(file) !== decision.resultRevision)
+  )
+    throw new Error("the text changed after the decision, so it cannot be undone");
+  if (reverted) {
+    const after = readFileSync(file, "utf8");
+    // The change was made at the one place its context was, and the file has not moved since.
+    const back = [...occurrences(after, change.prefix + change.replacement + change.suffix)]
+      .map((at) => at + change.prefix.length)
+      .map((at) => after.slice(0, at) + change.quote + after.slice(at + change.replacement.length))
+      .find((before) => apply(before, change) === after);
+    if (back === undefined) throw new Error("the accepted text was not found in the file");
+    if (!(await context.ui.confirm("Undo the accepted change?", target.path)))
+      throw new Error("not confirmed");
+    writeAtomic(file, back);
+  }
+  const again = await proposeChange(
+    {
+      workspace: request.workspace,
+      proposalsRoot: request.proposalsRoot,
+      target: target.path,
+      change,
+      alsoRead: proposal.reads.map((read) => read.path),
+      ...(proposal.rationale === undefined ? {} : { rationale: proposal.rationale }),
+    },
+    { author: proposal.author.id, ...(context.now === undefined ? {} : { now: context.now }) },
+  );
+  return { proposal: again.proposal, reverted };
+}
+
+function* occurrences(content: string, needle: string): Generator<number> {
+  for (let at = content.indexOf(needle); at >= 0; at = content.indexOf(needle, at + 1)) yield at;
 }

@@ -4,187 +4,144 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
-- complementary "Maps and notes side panel":
-  - heading "Maps and notes" [level=2]
-  - button "New map or note"
+- complementary "Notes side panel":
+  - heading "Notes" [level=2]
+  - button "New note or map"
   - tree "All project notes":
     - treeitem "All notes 6" [level=1] [selected]
-  - text: Maps 2
+  - text: Maps
   - tree "Maps":
-    - treeitem "bonded-joints-early-failure" [level=1]
-    - treeitem "test-programme-b3" [level=1]
-  - text: Notes 6
-  - tree "Notes":
-    - treeitem "Free note spectrum-loading-hypotheses 3" [level=1]:
-      - img "Free note"
-      - text: ""
-    - treeitem "Free note rainflow-counting-vs-blocks 2" [level=1]:
-      - img "Free note"
-      - text: ""
-    - treeitem "Free note interface-failure-modes" [level=1]:
-      - img "Free note"
-      - text: ""
-    - treeitem /On a source okonkwo-\d+-p3-load-ratio 1/ [level=1]:
-      - img "On a source"
-      - text: ""
-    - treeitem /On a claim c-\d+-execution-check 1/ [level=1]:
-      - img "On a claim"
-      - text: ""
-    - treeitem "On a notebook cell b2-residuals" [level=1]:
-      - img "On a notebook cell"
-      - text: ""
-  - text: Free Source Claim Cell
+    - treeitem "Why bonded joints fail early" [level=1]
+    - treeitem "Test programme B3" [level=1]
+  - group: Notes 6
 - main "Notes":
   - heading "Notes" [level=1]
-  - text: 6 notes
-  - group "Notes view":
-    - button "Table" [pressed]
-    - button "Graph"
-  - button "New note"
-  - toolbar "Note filters":
-    - searchbox "Search title and text"
-    - button "Tags"
-    - text: Where it lives
-    - combobox "Where it lives":
-      - option "Where it lives" [selected]
-      - option "Free"
-      - option "Source"
-      - option "Claim"
-      - option "Cell"
-    - text: Written by
-    - combobox "Written by":
-      - option "Written by" [selected]
-      - option "Person"
-      - option "Agent"
-    - text: Anchored to
-    - combobox "Anchored to":
-      - option "Anchored to" [selected]
-      - option /Okonkwo \d+ · p\. 3/
-      - option "Mean life to failure"
-      - option "fatigue-sn-fit · cell 2"
-    - text: Updated
-    - combobox "Updated":
-      - option "Updated" [selected]
-      - option "Today"
-      - option "This week"
-      - option "This month"
-    - text: 6 of 6 notes
-  - region "Notes table":
-    - table "All notes in Blade fatigue study":
+  - toolbar "Notes":
+    - searchbox "Search your notes"
+    - button "Filters"
+    - status: 6 notes
+    - group "Notes view":
+      - button "List" [pressed]
+      - button "Graph"
+    - button "New note"
+    - button "More"
+  - region "Notes list":
+    - grid "Notes":
       - rowgroup:
-        - row "Where it lives Title Tags Links In maps Written by Updated":
-          - columnheader "Where it lives":
-            - button "Where it lives"
+        - row "Title Tags Used in Updated":
           - columnheader "Title":
             - button "Title"
-          - columnheader "Tags":
-            - button "Tags"
-          - columnheader "Links":
-            - button "Links"
-          - columnheader "In maps":
-            - button "In maps"
-          - columnheader "Written by":
-            - button "Written by"
+          - columnheader "Tags"
+          - columnheader "Used in":
+            - button "Used in"
           - columnheader "Updated":
             - button "Updated"
       - rowgroup:
-        - 'row /Free spectrum-loading-hypotheses fatigue spectrum loading #block-order interface failure 3 in · 2 out 3 Person \d+ Oct · \d+:\d+/':
-          - cell "Free"
-          - cell "spectrum-loading-hypotheses":
-            - link "spectrum-loading-hypotheses":
-              - /url: map.html
-          - 'cell "fatigue spectrum loading #block-order interface failure"'
-          - cell "3 in · 2 out"
-          - cell "3"
-          - cell "Person"
-          - cell /\d+ Oct · \d+:\d+/:
-            - time: /\d+ Oct · \d+:\d+/
-        - 'row /Free rainflow-counting-vs-blocks fatigue spectrum loading #block-order 2 in · 1 out 2 Person \d+ Oct · \d+:\d+/':
-          - cell "Free"
-          - cell "rainflow-counting-vs-blocks":
-            - link "rainflow-counting-vs-blocks":
-              - /url: map.html
-          - 'cell "fatigue spectrum loading #block-order"'
-          - cell "2 in · 1 out"
-          - cell "2"
-          - cell "Person"
-          - cell /\d+ Oct · \d+:\d+/:
-            - time: /\d+ Oct · \d+:\d+/
-        - row /Free interface-failure-modes interface failure bond-line damage 0 in · 0 out 0 Person \d+ Oct · \d+:\d+/:
-          - cell "Free"
-          - cell "interface-failure-modes":
-            - link "interface-failure-modes":
-              - /url: map.html
-          - cell "interface failure bond-line damage"
-          - cell "0 in · 0 out"
-          - cell "0"
-          - cell "Person"
-          - cell /\d+ Oct · \d+:\d+/:
-            - time: /\d+ Oct · \d+:\d+/
-        - 'row /Source okonkwo-\d+-p3-load-ratio Okonkwo \d+ · p\. 3 · From an agent answer · session ‘What do my sources say about the Basquin exponent\?’ fatigue S–N curve #check-later 1 in · 2 out 1 Agent \d+ Oct · \d+:\d+/':
-          - cell "Source"
-          - cell /okonkwo-\d+-p3-load-ratio Okonkwo \d+ · p\. 3 · From an agent answer · session ‘What do my sources say about the Basquin exponent\?’/:
-            - link /okonkwo-\d+-p3-load-ratio/:
-              - /url: map.html
+        - row /Note Spectrum loading hypotheses interface failure fatigue \+2 4 \d+ Oct · \d+:\d+/ [selected]:
+          - gridcell "Note Spectrum loading hypotheses":
+            - img "Note"
             - text: ""
-          - 'cell "fatigue S–N curve #check-later"'
-          - cell "1 in · 2 out"
-          - cell "1"
-          - cell "Agent"
-          - cell /\d+ Oct · \d+:\d+/:
-            - time: /\d+ Oct · \d+:\d+/
-        - 'row /Claim c-\d+-execution-check Mean life to failure fatigue #check-later 0 in · 0 out 1 Person \d+ Oct · \d+:\d+/':
-          - cell "Claim"
-          - cell /c-\d+-execution-check Mean life to failure/:
-            - link /c-\d+-execution-check/:
-              - /url: map.html
+          - gridcell "interface failure fatigue +2"
+          - gridcell "4"
+          - gridcell /\d+ Oct · \d+:\d+/
+        - row /Note Rainflow counting or cycle blocks fatigue spectrum loading \+1 2 \d+ Oct · \d+:\d+/:
+          - gridcell "Note Rainflow counting or cycle blocks":
+            - img "Note"
             - text: ""
-          - 'cell "fatigue #check-later"'
-          - cell "0 in · 0 out"
-          - cell "1"
-          - cell "Person"
-          - cell /\d+ Oct · \d+:\d+/:
-            - time: /\d+ Oct · \d+:\d+/
-        - row /Cell b2-residuals fatigue-sn-fit · cell 2 S–N curve 1 in · 1 out 0 Person \d+ Oct · \d+:\d+/:
-          - cell "Cell"
-          - cell "b2-residuals fatigue-sn-fit · cell 2":
-            - link "b2-residuals":
-              - /url: map.html
+          - gridcell "fatigue spectrum loading +1"
+          - gridcell "2"
+          - gridcell /\d+ Oct · \d+:\d+/
+        - row /Note Interface failure modes interface failure bond-line damage 0 \d+ Oct · \d+:\d+/:
+          - gridcell "Note Interface failure modes":
+            - img "Note"
             - text: ""
-          - cell "S–N curve"
-          - cell "1 in · 1 out"
-          - cell "0"
-          - cell "Person"
-          - cell /\d+ Oct · \d+:\d+/:
-            - time: /\d+ Oct · \d+:\d+/
-    - text: 6 notes · 2 with no links · 1 written by the agent
+          - gridcell "interface failure bond-line damage"
+          - gridcell "0"
+          - gridcell /\d+ Oct · \d+:\d+/
+        - row /Note on a source Load ratio drifts between blocks Okonkwo \d+ · p\. 3 · by the agent fatigue S–N curve \+1 1 \d+ Oct · \d+:\d+/:
+          - gridcell /Note on a source Load ratio drifts between blocks Okonkwo \d+ · p\. 3 · by the agent/:
+            - img "Note on a source"
+            - text: ""
+          - gridcell "fatigue S–N curve +1"
+          - gridcell "1"
+          - gridcell /\d+ Oct · \d+:\d+/
+        - row /Note on a claim Reproduce the ratio of C-\d+ C-\d+ · Mean life to failure fatigue check-later 0 \d+ Oct · \d+:\d+/:
+          - gridcell /Note on a claim Reproduce the ratio of C-\d+ C-\d+ · Mean life to failure/:
+            - img "Note on a claim"
+            - text: ""
+          - gridcell "fatigue check-later"
+          - gridcell "0"
+          - gridcell /\d+ Oct · \d+:\d+/
+        - row /Note on a notebook cell Residuals of batch B2 fatigue-sn-fit · cell 2 S–N curve 1 \d+ Oct · \d+:\d+/:
+          - gridcell "Note on a notebook cell Residuals of batch B2 fatigue-sn-fit · cell 2":
+            - img "Note on a notebook cell"
+            - text: ""
+          - gridcell "S–N curve"
+          - gridcell "1"
+          - gridcell /\d+ Oct · \d+:\d+/
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - region "Details":
+      - region "Spectrum loading hypotheses":
+        - text: Note
+        - button "Note actions"
+        - heading "Spectrum loading hypotheses" [level=2]
+        - paragraph: /Written by you · \d+ Oct · \d+:\d+/
+        - paragraph:
+          - text: Okonkwo’s stiffness-degradation model fits constant-amplitude data well, but our joints fail earlier under block spectra than a linear damage sum predicts. Two explanations are worth testing before the next batch. The counting argument itself is in
+          - link "Rainflow counting or cycle blocks":
+            - /url: notes.html#note=rainflow
+          - text: .
+        - heading "Working hypotheses" [level=2]
+        - list:
+          - listitem:
+            - strong: Block order.
+            - text: Low–high sequences degrade the interface faster than high–low ones.
+          - listitem:
+            - strong: Non-conservative sums.
+            - text: Miner’s rule underestimates damage once the load ratio drifts, as discussed in
+            - link "Test plan B3":
+              - /url: notes.html#new
+            - text: .
+        - paragraph:
+          - text: /The \d+-coupon batch agrees with the first hypothesis \(/
+          - button /Claim C-\d+\. 3 of 4 checks done, 1 inconclusive\./
+          - text: ). Its numbers have not been reproduced yet, so I treat it as a lead and not as a result.
+        - heading "Open question" [level=2]
+        - paragraph: Is R constant across the whole spectrum? If not, the S–N curve at R = 0.1 is the wrong reference.
+        - link "Open note":
+          - /url: notes.html#note=spectrum
+        - button "Ask the agent"
+      - region "Tags":
+        - heading "Tags" [level=3]
+        - button "Edit"
+        - text: fatigue spectrum loading block-order
+        - region "Suggested tag":
+          - text: ""
+          - paragraph: interface failure
+          - button "Accept"
+          - button "Reject"
+      - group: Used in 4
 - contentinfo "Status bar":
-  - button "2 maps · 6 notes"
-  - button /\d+ links · 1 unresolved/
-  - button "kernel idle"
-  - button "Environment base"
   - button "2 running"
-  - button "Table"
-  - button "Sandboxed"

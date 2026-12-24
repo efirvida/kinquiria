@@ -3,38 +3,59 @@ import { array, bool, int, nonEmpty, nullable, object, oneOf, str } from "../sch
 import { preparationSnapshot } from "./project-preparation.js";
 
 const project = object({ path: nonEmpty(), name: str() });
+/** A project of the list of recent ones: when it was last open and what it held then. An entry of before has neither. */
+const recentProject = object(
+  { path: nonEmpty(), name: str() },
+  {
+    openedAt: nonEmpty(),
+    holds: object({ references: int(), manuscripts: int(), notebooks: int() }),
+  },
+);
 export const projectSession = object(
   {
     active: nullable(project),
-    recent: array(project),
+    recent: array(recentProject),
     last: nullable(project),
     /** Restoration/history failures are visible even when no project could be opened. */
     error: nullable(str()),
   },
-  { prepared: preparationSnapshot },
+  {
+    prepared: preparationSnapshot,
+    /** The person's home folder, so that a path under it is shown short. */
+    home: nonEmpty(),
+  },
+);
+
+/** What a download of something the application can keep would fetch; absent when there is no build for this computer. */
+const release = object(
+  { version: nonEmpty(), host: nonEmpty(), bytes: int() },
+  { programBytes: int() },
 );
 
 /**
- * What this computer has for the first run, read without a project (the Welcome checklist): what was found, never
- * fetched. Looking runs the programs found with `--version` and reads folders and files; it opens no connection.
+ * What this computer has to work with (Welcome's "Getting ready"), with or without a project open: what was found, never
+ * fetched. Looking runs the programs found with `--version` and reads folders and files; it opens no connection. `managed`
+ * is true for a copy the application keeps, and absent for one of the person's own.
  */
 export const startupReadiness = object({
-  /** The providers that are connected, by name, and where each one's key is kept. */
+  /** The providers that are connected, by name, and how. */
   provider: object({
     connected: array(
-      object({ name: nonEmpty(), keptIn: oneOf(["file", "environment", "none"] as const) }),
+      object({ name: nonEmpty(), how: oneOf(["account", "key", "address"] as const) }),
     ),
   }),
-  pixi: object({ found: bool() }, { path: nonEmpty(), version: nonEmpty() }),
-  /** The isolation commands and kernels run in (bubblewrap on Linux). */
+  /** The isolation the agent's commands run in (bubblewrap on Linux). */
   sandbox: object({ available: bool() }),
+  pixi: object({ found: bool() }, { version: nonEmpty(), managed: bool(), release }),
   /** The way a build would take: LaTeX on the PATH, else the Tectonic the app manages. */
   tex: object(
     { found: bool() },
-    { tool: nonEmpty(), version: nonEmpty(), managed: bool(), distribution: nonEmpty() },
+    { tool: nonEmpty(), version: nonEmpty(), managed: bool(), distribution: nonEmpty(), release },
   ),
+  /** Grammar and spelling (LTeX+), which only the application's own copy gives. */
+  grammar: object({ installed: bool() }, { version: nonEmpty(), release }),
   /** The search model (embedding): installed means its files are on this computer. */
-  model: object({ name: nonEmpty(), installed: bool() }),
+  model: object({ name: nonEmpty(), installed: bool(), host: nonEmpty(), bytes: int() }),
 });
 
 /**
@@ -62,7 +83,6 @@ export const projectMigration = object({
 /** Desktop host methods. HTTP remains bound to its explicitly started project. */
 export const PROJECT_METHODS = {
   "project.session": { params: object({}), result: projectSession },
-  "startup.readiness": { params: object({}), result: startupReadiness },
   "project.open": { params: object({ path: nonEmpty() }), result: projectSession },
   "project.create": {
     params: object({ parent: nonEmpty(), name: nonEmpty() }),

@@ -101,22 +101,23 @@
     <div class="cm-rules">
       <h2>Rules</h2>
       <ul>
-        <li><b>Native menus.</b> The app opens them with Electron’s <code>Menu.popup</code>, so they look, scroll and read like the platform’s own.</li>
-        <li><b>Shortcuts are right-aligned</b> and are the same as in the main menu.</li>
-        <li><b>Items that do not apply are hidden, not greyed,</b> unless greying explains something: “Promote draft… — needs a person”.</li>
-        <li><b>The agent’s items</b> carry the sparkle icon and always sit under one <em>Ask the agent</em> submenu, never mixed with the person’s own actions.</li>
-        <li><b>Destructive actions</b> come last, after a separator, and say what they do: “Remove from library…”, “Delete note…”. Changes to the record open the confirmation dialog, never act directly.</li>
-        <li><b>Multi-selection</b> shows only the actions that apply to every selected item, with the count in the first one: “Open 3 references”.</li>
-        <li><b>At most two levels</b> of submenu.</li>
+        <li><b>One menu component, ours,</b> with the look and the theme of the application. The same rows are in the … button of the place.</li>
+        <li><b>At most 8 rows,</b> and one level of submenus. What is used every day is in the first level.</li>
+        <li><b>Only what works and applies here.</b> A row that does not apply is not there.</li>
+        <li><b>Shortcuts are on the right,</b> and they work without the menu.</li>
+        <li><b>The agent’s rows</b> have the sparkle and are always together under <em>Ask the agent</em>.</li>
+        <li><b>What removes something</b> comes last and says what it removes. It asks first when it cannot be undone.</li>
+        <li><b>Several things selected:</b> only what works for all of them, with the number in the first row: “Open 3 references”.</li>
+        <li><b>Keys:</b> arrows move, Right opens a submenu, Left closes it, Enter runs, Esc closes and gives the focus back.</li>
         <li>
-          <b>Same order everywhere:</b>
+          <b>The same order everywhere:</b>
           <div class="cm-order">
             <span class="step">primary action</span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
             <span class="step">clipboard</span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
-            <span class="step">links to claims, sources, notes</span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            <span class="step">insert and link</span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
             <span class="step">review and notes</span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
             <span class="step is-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent</span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
-            <span class="step">destructive</span>
+            <span class="step">remove</span>
           </div>
         </li>
       </ul>
@@ -127,8 +128,8 @@
 
   <article class="cm-card">
     <header>
-      <h2>LaTeX editor — on a selection</h2>
-      <p>Right-click inside selected text. Selection items come after the always-present ones.</p>
+      <h2>Text of the manuscript</h2>
+      <p>Right-click selected text. Bold, emphasis, formulas, tidy and paste without format are in Format.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-snippet"><div class="code">
@@ -136,47 +137,39 @@
         <div class="code-line"><span class="ln">14</span><span class="lc">Strength rose by <span class="cm-sel">12 % after heat treatment</span> in the</span></div>
         <div class="code-line"><span class="ln">15</span><span class="lc">treated group<span class="tk-cmd">~\cite</span><span class="tk-br">{</span>lee2021fatigue<span class="tk-br">}</span>.</span></div>
       </div><svg class="i cm-cursor" style="--x:214px;--y:38px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
-      <div class="cm-at" style="--cx:120px">
-  <div class="menu cm-menu has-icons" role="menu" aria-label="Editor, selection">
+      <div class="cm-at" style="--cx:120px;margin-bottom:var(--s-8)">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Text">
     <div class="menu-item" role="menuitem">Cut<span class="hint">Ctrl+X</span></div>
     <div class="menu-item" role="menuitem">Copy<span class="hint">Ctrl+C</span></div>
     <div class="menu-item" role="menuitem">Paste<span class="hint">Ctrl+V</span></div>
-    <div class="menu-item" role="menuitem">Paste as plain text<span class="hint">Ctrl+Shift+V</span></div>
-    <div class="menu-item" role="menuitem">Select all<span class="hint">Ctrl+A</span></div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Toggle comment<span class="hint">Ctrl+/</span></div>
-    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Insert<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
     <div class="cm-host">
-      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Format<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
-      <div class="menu cm-submenu" role="menu" aria-label="Format">
-        <div class="menu-item" role="menuitem">Bold <code>\textbf{…}</code><span class="hint">Ctrl+B</span></div>
-        <div class="menu-item" role="menuitem">Emphasis <code>\emph{…}</code><span class="hint">Ctrl+I</span></div>
-        <div class="menu-item" role="menuitem">Monospace <code>\texttt{…}</code></div>
-        <hr class="menu-sep" role="separator">
-        <div class="menu-item" role="menuitem">Inline math <code>$…$</code></div>
-        <div class="menu-item" role="menuitem">Display math <code>\[ … \]</code></div>
+      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Insert<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+      <div class="menu cm-submenu" role="menu" aria-label="Insert">
+        <div class="menu-item" role="menuitem">Citation…<span class="hint">Ctrl+Alt+C</span></div>
+        <div class="menu-item" role="menuitem">Passage from a source…</div>
+        <div class="menu-item" role="menuitem">Reference to a label…</div>
+        <div class="menu-item" role="menuitem">Value…</div>
+        <div class="menu-item" role="menuitem">Figure…</div>
+        <div class="menu-item" role="menuitem">Table…</div>
+        <div class="menu-item" role="menuitem">Note, cell or link…</div>
+        <div class="menu-item" role="menuitem">Link to a claim…</div>
       </div>
     </div>
+    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Format<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Link to claim…</div>
-    <div class="menu-item" role="menuitem">Find evidence in library</div>
-    <div class="menu-item" role="menuitem">Show in PDF<span class="hint">Ctrl+Alt+J</span></div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Comment<span class="hint">Ctrl+Alt+M</span></div>
-    <div class="menu-item" role="menuitem">Note</div>
-    <div class="menu-item" role="menuitem">Suggest edit</div>
-    <hr class="menu-sep" role="separator">
+    <div class="menu-item" role="menuitem">Comment…<span class="hint">Ctrl+Alt+M</span></div>
+    <div class="menu-item" role="menuitem">Show in the PDF<span class="hint">Ctrl+Alt+J</span></div>
     <div class="menu-item has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
   </div>
-  <p class="cm-caption">Ask the agent ▸ Rewrite more clearly, Check against sources, Explain, Other…</p>
       </div>
     </div>
   </article>
 
   <article class="cm-card">
     <header>
-      <h2>LaTeX editor — on a grammar finding</h2>
-      <p>Right-click a word underlined by LTeX+. The suggestions come first, then the dictionary and the rule.</p>
+      <h2>Text — on a finding of the spelling check</h2>
+      <p>The corrections come first, then what to do with the rule.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-snippet"><div class="code">
@@ -184,22 +177,24 @@
         <div class="code-line"><span class="ln">23</span><span class="lc">earlier work<span class="tk-cmd">~\cite</span><span class="tk-br">{</span>ortiz2019<span class="tk-br">}</span>.</span></div>
       </div><svg class="i cm-cursor" style="--x:206px;--y:12px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:200px">
-  <div class="menu cm-menu" role="menu" aria-label="Editor, grammar finding">
-    <p class="menu-note">Subject–verb agreement</p>
-    <div class="menu-item is-lead" role="menuitem">were</div>
-    <div class="menu-item is-lead" role="menuitem">have been</div>
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Spelling and grammar">
+    <div class="menu-item" role="menuitem">were</div>
+    <div class="menu-item" role="menuitem">have been</div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Add to dictionary</div>
-    <div class="menu-item" role="menuitem">Ignore this rule</div>
+    <div class="menu-item" role="menuitem">Ignore it here</div>
+    <div class="menu-item" role="menuitem">Ignore this rule in the project</div>
+    <div class="menu-item" role="menuitem">Add to the dictionary</div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Cut<span class="hint">Ctrl+X</span></div>
-    <div class="menu-item" role="menuitem">Copy<span class="hint">Ctrl+C</span></div>
-    <div class="menu-item" role="menuitem">Paste<span class="hint">Ctrl+V</span></div>
-    <div class="menu-item" role="menuitem">Paste as plain text<span class="hint">Ctrl+Shift+V</span></div>
-    <div class="menu-item" role="menuitem">Select all<span class="hint">Ctrl+A</span></div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Toggle comment<span class="hint">Ctrl+/</span></div>
-    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Insert<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <div class="menu-item" role="menuitem">Comment…<span class="hint">Ctrl+Alt+M</span></div>
+    <div class="cm-host is-up">
+      <div class="menu-item has-ico is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+      <div class="menu cm-submenu" role="menu" aria-label="Ask the agent">
+        <div class="menu-item" role="menuitem">Make it clearer</div>
+        <div class="menu-item" role="menuitem">Put it in English</div>
+        <div class="menu-item" role="menuitem">Explain it</div>
+        <div class="menu-item" role="menuitem">Something else…</div>
+      </div>
+    </div>
   </div>
   
       </div>
@@ -208,36 +203,24 @@
 
   <article class="cm-card">
     <header>
-      <h2>LaTeX editor — on a <code>\gsval</code> value</h2>
-      <p>Right-click a value that comes from the ledger. Insert is open here to show what can be inserted from the record.</p>
+      <h2>Text — on a <code>\kqvalue</code> value</h2>
+      <p>A value that comes from an accepted claim.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-snippet"><div class="code">
-        <div class="code-line"><span class="ln">31</span><span class="lc">Mean life to failure was <span class="tk-cmd">\gsval</span><span class="tk-br">{</span>C-004/mean<span class="tk-br">}</span><span class="tk-cmd">\,</span>cycles.</span></div>
+        <div class="code-line"><span class="ln">31</span><span class="lc">Mean life to failure was <span class="tk-cmd">\kqvalue</span><span class="tk-br">{</span>C-004/mean<span class="tk-br">}</span><span class="tk-cmd">\,</span>cycles.</span></div>
       </div><svg class="i cm-cursor" style="--x:262px;--y:12px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:90px">
-  <div class="menu cm-menu" role="menu" aria-label="Editor, ledger value">
-    <div class="menu-item" role="menuitem">Show claim</div>
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Value">
+    <div class="menu-item" role="menuitem">Show claim C-004</div>
     <div class="menu-item" role="menuitem">Where this value comes from</div>
-    <div class="menu-item" role="menuitem">Refresh from the ledger</div>
+    <div class="menu-item" role="menuitem">Take the newest value</div>
+    <div class="menu-item" role="menuitem">Choose another value…</div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Cut<span class="hint">Ctrl+X</span></div>
     <div class="menu-item" role="menuitem">Copy<span class="hint">Ctrl+C</span></div>
-    <div class="menu-item" role="menuitem">Paste<span class="hint">Ctrl+V</span></div>
-    <div class="menu-item" role="menuitem">Paste as plain text<span class="hint">Ctrl+Shift+V</span></div>
-    <div class="menu-item" role="menuitem">Select all<span class="hint">Ctrl+A</span></div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Toggle comment<span class="hint">Ctrl+/</span></div>
-    <div class="cm-host is-up">
-      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Insert<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
-      <div class="menu cm-submenu" role="menu" aria-label="Insert">
-        <div class="menu-item" role="menuitem">Citation from the library…<span class="hint">Ctrl+Alt+C</span></div>
-        <div class="menu-item" role="menuitem">Reference to a label…</div>
-        <div class="menu-item" role="menuitem">Value from the ledger…</div>
-        <div class="menu-item" role="menuitem">Figure from an artifact…</div>
-        <div class="menu-item" role="menuitem">Table from a run…</div>
-      </div>
-    </div>
+    <div class="menu-item" role="menuitem">Comment…<span class="hint">Ctrl+Alt+M</span></div>
+    <div class="menu-item" role="menuitem">Show in the PDF<span class="hint">Ctrl+Alt+J</span></div>
+    <div class="menu-item has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
   </div>
   
       </div>
@@ -246,8 +229,86 @@
 
   <article class="cm-card">
     <header>
-      <h2>File tree</h2>
-      <p>Right-click a file. Data files also offer the notebook and the data viewer.</p>
+      <h2>Text — on a citation</h2>
+      <p>A key inside <code>\cite</code>.</p>
+    </header>
+    <div class="cm-stage">
+      <div class="cm-snippet"><div class="code"><div class="code-line"><span class="ln">20</span><span class="lc">over load blocks~<span class="tk-cmd">\cite</span><span class="tk-br">{</span>okonkwo2019<span class="tk-br">}</span>.</span></div></div><svg style="--x:230px;--y:16px" class="i cm-cursor" aria-hidden="true"><use href="#i-cursor"/></svg></div>
+      <div class="cm-at" style="--cx:120px">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Citation">
+    <div class="menu-item" role="menuitem">Show the reference</div>
+    <div class="menu-item" role="menuitem">Open its PDF</div>
+    <div class="menu-item" role="menuitem">Claims that rest on it</div>
+    <div class="menu-item" role="menuitem">Add another citation…</div>
+    <hr class="menu-sep" role="separator">
+    <div class="menu-item" role="menuitem">Copy<span class="hint">Ctrl+C</span></div>
+    <div class="menu-item" role="menuitem">Comment…<span class="hint">Ctrl+Alt+M</span></div>
+    <div class="menu-item has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+  </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="cm-card">
+    <header>
+      <h2>Text — on a label or a reference to it</h2>
+      <p><code>\label</code>, <code>\ref</code>, <code>\eqref</code> and a command you defined.</p>
+    </header>
+    <div class="cm-stage">
+      <div class="cm-snippet"><div class="code"><div class="code-line"><span class="ln">24</span><span class="lc">at that range (Figure~<span class="tk-cmd">\ref</span><span class="tk-br">{</span>fig:life<span class="tk-br">}</span>.</span></div></div><svg style="--x:250px;--y:16px" class="i cm-cursor" aria-hidden="true"><use href="#i-cursor"/></svg></div>
+      <div class="cm-at" style="--cx:120px">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Label">
+    <div class="menu-item" role="menuitem">Go to where it is defined<span class="hint">F12</span></div>
+    <div class="menu-item" role="menuitem">Look at it here<span class="hint">Alt+F12</span></div>
+    <div class="menu-item" role="menuitem">Find where it is used<span class="hint">Shift+F12</span></div>
+    <div class="menu-item" role="menuitem">Rename the label…<span class="hint">F2</span></div>
+    <hr class="menu-sep" role="separator">
+    <div class="menu-item" role="menuitem">Copy<span class="hint">Ctrl+C</span></div>
+    <div class="menu-item" role="menuitem">Comment…<span class="hint">Ctrl+Alt+M</span></div>
+    <div class="menu-item" role="menuitem">Show in the PDF<span class="hint">Ctrl+Alt+J</span></div>
+    <div class="menu-item has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+  </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="cm-card">
+    <header>
+      <h2>Table — on a cell</h2>
+      <p>A cell of a CSV. A row, a column and the corner have their own menu, made in the same way.</p>
+    </header>
+    <div class="cm-stage">
+      <div class="cm-snippet is-pad"><table class="table"><thead><tr><th>batch</th><th>cycles</th></tr></thead><tbody><tr><td>B2</td><td><span class="cm-sel">9320</span></td></tr></tbody></table></div>
+      <div class="cm-at" style="--cx:120px">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Cell">
+    <div class="menu-item" role="menuitem">Edit cell<span class="hint">F2</span></div>
+    <hr class="menu-sep" role="separator">
+    <div class="menu-item" role="menuitem">Cut<span class="hint">Ctrl+X</span></div>
+    <div class="menu-item" role="menuitem">Copy<span class="hint">Ctrl+C</span></div>
+    <div class="menu-item" role="menuitem">Paste<span class="hint">Ctrl+V</span></div>
+    <div class="menu-item" role="menuitem">Clear<span class="hint">Delete</span></div>
+    <hr class="menu-sep" role="separator">
+    <div class="cm-host is-up">
+      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Insert<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+      <div class="menu cm-submenu" role="menu" aria-label="Insert">
+        <div class="menu-item" role="menuitem">Row above</div>
+        <div class="menu-item" role="menuitem">Row below</div>
+        <div class="menu-item" role="menuitem">Column to the left</div>
+        <div class="menu-item" role="menuitem">Column to the right</div>
+      </div>
+    </div>
+    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Delete<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <hr class="menu-sep" role="separator">
+    <div class="menu-item has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+  </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="cm-card">
+    <header>
+      <h2>File in the tree</h2>
+      <p>Right-click a file or a folder. New file and New folder are the + at the top.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-snippet"><div class="tree" role="tree" aria-label="Files">
@@ -256,30 +317,24 @@
         <div class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">batch-notes.txt</span></div>
       </div><svg class="i cm-cursor" style="--x:112px;--y:40px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:90px">
-  <div class="menu cm-menu has-icons" role="menu" aria-label="File tree, data file">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="File">
     <div class="menu-item" role="menuitem">Open<span class="hint">Enter</span></div>
-    <div class="menu-item" role="menuitem">Open to the side<span class="hint">Ctrl+Enter</span></div>
-    <div class="menu-item" role="menuitem">Reveal in file manager</div>
-    <div class="menu-item" role="menuitem">Copy path<span class="hint">Ctrl+Alt+C</span></div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">New file…</div>
-    <div class="menu-item" role="menuitem">New folder…</div>
+    <div class="cm-host">
+      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Open in<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+      <div class="menu cm-submenu" role="menu" aria-label="Open in">
+        <div class="menu-item" role="menuitem">A notebook</div>
+        <div class="menu-item" role="menuitem">A new script</div>
+        <div class="menu-item" role="menuitem">The application of your system</div>
+      </div>
+    </div>
+    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Open as<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
     <hr class="menu-sep" role="separator">
     <div class="menu-item" role="menuitem">Rename…<span class="hint">F2</span></div>
     <div class="menu-item" role="menuitem">Duplicate</div>
+    <div class="menu-item" role="menuitem">Copy path<span class="hint">Ctrl+Alt+C</span></div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Add to notebook</div>
-    <div class="menu-item" role="menuitem">Open in data viewer</div>
-    <hr class="menu-sep" role="separator">
-    <div class="cm-host">
-      <div class="menu-item is-active has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
-      <div class="menu cm-submenu" role="menu" aria-label="Ask the agent">
-        <div class="menu-item" role="menuitem">Summarise</div>
-        <div class="menu-item" role="menuitem">Profile data</div>
-      </div>
-    </div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Delete…<span class="hint">Del</span></div>
+    <div class="menu-item has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <div class="menu-item is-danger" role="menuitem">Delete…<span class="hint">Del</span></div>
   </div>
   
       </div>
@@ -288,8 +343,8 @@
 
   <article class="cm-card">
     <header>
-      <h2>Library reference</h2>
-      <p>Right-click a row in the library. Copy citation is open.</p>
+      <h2>Reference in the library</h2>
+      <p>Right-click a row of the library. Show holds: claims that rest on it, what it cites, what cites it.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-snippet"><table class="table" aria-label="References">
@@ -301,39 +356,32 @@
         </tbody>
       </table><svg class="i cm-cursor" style="--x:150px;--y:62px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:90px">
-  <div class="menu cm-menu has-icons" role="menu" aria-label="Library reference">
-    <div class="menu-item" role="menuitem">Open details<span class="hint">Enter</span></div>
-    <div class="menu-item" role="menuitem">Open PDF<span class="hint">Ctrl+Enter</span></div>
-    <div class="menu-item" role="menuitem">Open DOI</div>
-    <hr class="menu-sep" role="separator">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Reference">
+    <div class="menu-item" role="menuitem">Open its PDF<span class="hint">Ctrl+Enter</span></div>
     <div class="cm-host">
       <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Copy citation<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
       <div class="menu cm-submenu" role="menu" aria-label="Copy citation">
+        <div class="menu-item" role="menuitem">Formatted, APA 7</div>
         <div class="menu-item" role="menuitem">BibTeX</div>
-        <div class="menu-item" role="menuitem">Formatted (APA 7)</div>
-        <div class="menu-item" role="menuitem">Citation key <code>lee2021fatigue</code></div>
+        <div class="menu-item" role="menuitem">Its key<span class="hint">lee2021fatigue</span></div>
+        <div class="menu-item" role="menuitem">Its DOI</div>
       </div>
     </div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Add to collection<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Add to<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
     <div class="menu-item" role="menuitem">New note on it</div>
-    <div class="menu-item" role="menuitem">Find citing</div>
-    <div class="menu-item" role="menuitem">Find cited</div>
-    <div class="menu-item" role="menuitem">Claims using it</div>
+    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Show<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
     <hr class="menu-sep" role="separator">
     <div class="menu-item has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Remove from library…<span class="hint">Del</span></div>
+    <div class="menu-item is-danger" role="menuitem">Remove from the library…<span class="hint">Del</span></div>
   </div>
-  <p class="cm-caption">Ask the agent ▸ Summarise, Check relevance, Find related</p>
       </div>
     </div>
   </article>
 
   <article class="cm-card">
     <header>
-      <h2>Multi-selection — “Open 3 references”</h2>
-      <p>Right-click inside a selection of several rows. Only actions that apply to every item remain, with the count in the first one.</p>
+      <h2>Several rows selected</h2>
+      <p>Only what works for all of them, with the number in the first row.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-snippet"><table class="table" aria-label="References">
@@ -345,13 +393,12 @@
         </tbody>
       </table><svg class="i cm-cursor" style="--x:150px;--y:90px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:90px">
-  <div class="menu cm-menu has-icons" role="menu" aria-label="Three references">
-    <div class="menu-item is-lead" role="menuitem">Open 3 references<span class="hint">Enter</span></div>
-    <hr class="menu-sep" role="separator">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="References">
+    <div class="menu-item" role="menuitem">Open 3 references<span class="hint">Enter</span></div>
     <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Copy citation<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
     <div class="cm-host">
-      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Add to collection<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
-      <div class="menu cm-submenu" role="menu" aria-label="Add to collection">
+      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Add to<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+      <div class="menu cm-submenu" role="menu" aria-label="Add to">
         <div class="menu-item" role="menuitem">Fatigue</div>
         <div class="menu-item" role="menuitem">Methods</div>
         <div class="menu-item" role="menuitem">To read</div>
@@ -359,10 +406,8 @@
     </div>
     <hr class="menu-sep" role="separator">
     <div class="menu-item has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Remove 3 references from library…<span class="hint">Del</span></div>
+    <div class="menu-item is-danger" role="menuitem">Remove 3 references from the library…<span class="hint">Del</span></div>
   </div>
-  <p class="cm-caption">Per-reference items (Open DOI, New note on it, Claims using it) are hidden.</p>
       </div>
     </div>
   </article>
@@ -370,7 +415,7 @@
   <article class="cm-card">
     <header>
       <h2>PDF reader — on a selection</h2>
-      <p>Right-click selected text in the PDF. “Extract table” is added when the selection is a table region.</p>
+      <p>“Extract the table” is added when the selection is a table.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-pdf">
@@ -378,19 +423,19 @@
         <div><span class="pdf-sel">markedly longer</span> than the baseline layup (Table 2).</div>
         <svg class="i cm-cursor" style="--x:150px;--y:34px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:90px">
-  <div class="menu cm-menu has-icons" role="menu" aria-label="PDF selection">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Passage">
     <div class="menu-item" role="menuitem">Copy<span class="hint">Ctrl+C</span></div>
-    <div class="menu-item" role="menuitem">Copy with locator<span class="hint">Ctrl+Shift+C</span></div>
+    <div class="menu-item" role="menuitem">Copy with its source<span class="hint">Ctrl+Shift+C</span></div>
     <hr class="menu-sep" role="separator">
     <div class="menu-item" role="menuitem">Highlight<span class="hint">H</span></div>
-    <div class="menu-item" role="menuitem">Add note<span class="hint">N</span></div>
+    <div class="menu-item" role="menuitem">Add a note<span class="hint">N</span></div>
     <div class="menu-item" role="menuitem">Use as evidence for…</div>
-    <hr class="menu-sep" role="separator">
-    <div class="cm-host is-up">
-      <div class="menu-item is-active has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <div class="cm-host">
+      <div class="menu-item has-ico is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
       <div class="menu cm-submenu" role="menu" aria-label="Ask the agent">
-        <div class="menu-item" role="menuitem">Explain</div>
-        <div class="menu-item" role="menuitem">Check against claim</div>
+        <div class="menu-item" role="menuitem">Explain it</div>
+        <div class="menu-item" role="menuitem">Check it against a claim</div>
+        <div class="menu-item" role="menuitem">Something else…</div>
       </div>
     </div>
   </div>
@@ -412,22 +457,20 @@
       <div class="cm-at" style="--cx:90px">
   <div class="menu cm-menu has-icons" role="menu" aria-label="Note">
     <div class="menu-item" role="menuitem">Open<span class="hint">Enter</span></div>
-    <div class="menu-item" role="menuitem">Open in map</div>
+    <div class="menu-item" role="menuitem">Open in the map</div>
+    <div class="menu-item" role="menuitem">Copy its link</div>
+    <div class="menu-item" role="menuitem">Show what links to it</div>
+    <div class="menu-item" role="menuitem">Make a claim from it…</div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Copy link <code>[[…]]</code></div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Show backlinks</div>
-    <div class="menu-item" role="menuitem">Turn into draft claim…</div>
-    <hr class="menu-sep" role="separator">
-    <div class="cm-host is-up">
-      <div class="menu-item is-active has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <div class="cm-host">
+      <div class="menu-item has-ico is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
       <div class="menu cm-submenu" role="menu" aria-label="Ask the agent">
-        <div class="menu-item" role="menuitem">Summarise</div>
-        <div class="menu-item" role="menuitem">Find related</div>
+        <div class="menu-item" role="menuitem">Summarise it</div>
+        <div class="menu-item" role="menuitem">Find related notes</div>
+        <div class="menu-item" role="menuitem">Something else…</div>
       </div>
     </div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Delete note…<span class="hint">Del</span></div>
+    <div class="menu-item is-danger" role="menuitem">Delete note…<span class="hint">Del</span></div>
   </div>
   
       </div>
@@ -436,8 +479,8 @@
 
   <article class="cm-card">
     <header>
-      <h2>Map — on a node</h2>
-      <p>Right-click a node. Change kind is open.</p>
+      <h2>Map — on a card</h2>
+      <p>Right-click a card. A line has its own menu: name, turn round, remove.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-snippet"><div class="cm-canvas">
@@ -446,50 +489,49 @@
         <span class="cm-node" style="--nx:220px;--ny:36px"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>Lee 2021</span>
       </div><svg class="i cm-cursor" style="--x:90px;--y:60px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:80px">
-  <div class="menu cm-menu has-icons" role="menu" aria-label="Map node">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Card">
     <div class="menu-item" role="menuitem">Open<span class="hint">Enter</span></div>
     <div class="menu-item" role="menuitem">Edit…<span class="hint">F2</span></div>
     <div class="cm-host">
-      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Change kind<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
-      <div class="menu cm-submenu" role="menu" aria-label="Change kind">
+      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Kind<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+      <div class="menu cm-submenu" role="menu" aria-label="Kind">
         <div class="menu-item" role="menuitem">Note</div>
         <div class="menu-item" role="menuitem">Reference</div>
         <div class="menu-item" role="menuitem">Claim</div>
         <div class="menu-item" role="menuitem">Question</div>
       </div>
     </div>
-    <hr class="menu-sep" role="separator">
     <div class="menu-item" role="menuitem">Group<span class="hint">Ctrl+G</span></div>
     <div class="menu-item" role="menuitem">Bring forward<span class="hint">Ctrl+]</span></div>
     <hr class="menu-sep" role="separator">
     <div class="menu-item has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <div class="menu-item is-danger" role="menuitem">Remove from the map<span class="hint">Del</span></div>
   </div>
-  <p class="cm-caption">Ask the agent ▸ Suggest connections. An edge offers Label…, Reverse and Delete.</p>
       </div>
     </div>
   </article>
 
   <article class="cm-card">
     <header>
-      <h2>Map — on the canvas background</h2>
-      <p>Right-click empty space. New items land where the click was.</p>
+      <h2>Map — on the empty space</h2>
+      <p>What you add lands where you clicked.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-snippet"><div class="cm-canvas">
         <span class="cm-node" style="--nx:24px;--ny:12px"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Crack initiation sites</span>
       </div><svg class="i cm-cursor" style="--x:122px;--y:66px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:110px">
-  <div class="menu cm-menu has-icons" role="menu" aria-label="Map canvas">
-    <div class="menu-item" role="menuitem">Add note here</div>
-    <div class="menu-item" role="menuitem">Add reference…</div>
-    <div class="menu-item" role="menuitem">Add claim…</div>
-    <hr class="menu-sep" role="separator">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Map">
+    <div class="menu-item" role="menuitem">Add a note here</div>
+    <div class="menu-item" role="menuitem">Add a reference…</div>
+    <div class="menu-item" role="menuitem">Add a claim…</div>
     <div class="menu-item" role="menuitem">Paste<span class="hint">Ctrl+V</span></div>
     <hr class="menu-sep" role="separator">
     <div class="cm-host is-up">
-      <div class="menu-item is-active has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+      <div class="menu-item has-ico is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
       <div class="menu cm-submenu" role="menu" aria-label="Ask the agent">
         <div class="menu-item" role="menuitem">Suggest connections</div>
+        <div class="menu-item" role="menuitem">Something else…</div>
       </div>
     </div>
   </div>
@@ -500,46 +542,41 @@
 
   <article class="cm-card">
     <header>
-      <h2>Claim chip or ledger row</h2>
-      <p>Right-click a claim chip. The record changes only through the confirmation dialog.</p>
+      <h2>Claim</h2>
+      <p>Right-click a claim in a list, or its chip in a text. Nothing in a claim changes without a question first.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-snippet"><div class="cm-ledger">
         <span class="claim-text">Mean life to failure rose after heat treatment</span>
         <span class="claim-chip">C-007 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></span>
       </div><svg class="i cm-cursor" style="--x:500px;--y:18px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
-      <div class="cm-at" style="--cx:330px">
-  <div class="menu cm-menu" role="menu" aria-label="Claim">
-    <div class="menu-item" role="menuitem">Open claim<span class="hint">Enter</span></div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Copy id</div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Show evidence</div>
+      <div class="cm-at" style="--cx:0px">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Claim">
+    <div class="menu-item" role="menuitem">Open the claim<span class="hint">Enter</span></div>
+    <div class="menu-item" role="menuitem">Show its evidence</div>
+    <div class="menu-item" role="menuitem">Copy its name</div>
     <div class="cm-host">
-      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Run checks<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
-      <div class="menu cm-submenu" role="menu" aria-label="Run checks">
-        <div class="menu-item" role="menuitem">Locator</div>
-        <div class="menu-item" role="menuitem">Semantic support</div>
-        <div class="menu-item" role="menuitem">Execution</div>
-        <div class="menu-item" role="menuitem">Method</div>
-        <hr class="menu-sep" role="separator">
-        <div class="menu-item" role="menuitem">All four dimensions</div>
+      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Check<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+      <div class="menu cm-submenu" role="menu" aria-label="Check">
+        <div class="menu-item" role="menuitem">The passage is in its source</div>
+        <div class="menu-item" role="menuitem">The passage supports it</div>
+        <div class="menu-item" role="menuitem">The result can be repeated</div>
+        <div class="menu-item" role="menuitem">The method</div>
+        <div class="menu-item" role="menuitem">All four</div>
       </div>
     </div>
-    <div class="menu-item" role="menuitem">Open review findings</div>
+    <div class="menu-item" role="menuitem">Accept as a claim…</div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem" aria-disabled="true">Promote draft…</div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Discard draft…</div>
+    <div class="menu-item has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <div class="menu-item is-danger" role="menuitem">Discard the draft…</div>
   </div>
-  <p class="cm-tip"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Promote draft… — needs a person</p>
       </div>
     </div>
   </article>
 
   <article class="cm-card">
     <header>
-      <h2>Notebook cell and output</h2>
+      <h2>Notebook cell and its output</h2>
       <p>Right-click a cell or its output.</p>
     </header>
     <div class="cm-stage">
@@ -551,23 +588,21 @@ df.groupby(<span class="s">"batch"</span>).life.mean()</div>
 1    198400.0
 2    231400.0</div><svg class="i cm-cursor" style="--x:170px;--y:44px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:90px">
-  <div class="menu cm-menu has-icons" role="menu" aria-label="Notebook cell">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Cell">
     <div class="menu-item" role="menuitem">Run<span class="hint">Shift+Enter</span></div>
-    <div class="menu-item" role="menuitem">Run above</div>
-    <div class="menu-item" role="menuitem">Run below</div>
+    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Run more<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Copy as<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <div class="menu-item" role="menuitem">Clear the output</div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Clear output</div>
-    <div class="menu-item" role="menuitem">Keep output as artifact</div>
-    <div class="menu-item" role="menuitem">Link output to claim…</div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Copy as image</div>
-    <div class="menu-item" role="menuitem">Copy as data</div>
+    <div class="menu-item" role="menuitem">Keep the output…</div>
+    <div class="menu-item" role="menuitem">Link the output to a claim…</div>
     <hr class="menu-sep" role="separator">
     <div class="cm-host is-up">
-      <div class="menu-item is-active has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+      <div class="menu-item has-ico is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
       <div class="menu cm-submenu" role="menu" aria-label="Ask the agent">
-        <div class="menu-item" role="menuitem">Explain</div>
-        <div class="menu-item" role="menuitem">Fix error</div>
+        <div class="menu-item" role="menuitem">Explain it</div>
+        <div class="menu-item" role="menuitem">Fix the error</div>
+        <div class="menu-item" role="menuitem">Something else…</div>
       </div>
     </div>
   </div>
@@ -578,8 +613,8 @@ df.groupby(<span class="s">"batch"</span>).life.mean()</div>
 
   <article class="cm-card">
     <header>
-      <h2>Agent message and tool call</h2>
-      <p>Right-click a message or a tool call in the dock. The agent’s own message has no Ask the agent group.</p>
+      <h2>Message of the agent</h2>
+      <p>Right-click a message or what the agent did. There is no Ask the agent on its own message.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-snippet"><div class="msg msg-agent">
@@ -587,14 +622,13 @@ df.groupby(<span class="s">"batch"</span>).life.mean()</div>
         <div class="msg-body"><p>Three of the five sources report a longer life after heat treatment.</p></div>
       </div><svg class="i cm-cursor" style="--x:180px;--y:52px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:120px">
-  <div class="menu cm-menu" role="menu" aria-label="Agent message">
-    <div class="menu-item" role="menuitem">Copy text<span class="hint">Ctrl+C</span></div>
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Message">
+    <div class="menu-item" role="menuitem">Copy<span class="hint">Ctrl+C</span></div>
     <div class="menu-item" role="menuitem">Copy as Markdown</div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Open result</div>
+    <div class="menu-item" role="menuitem">Open the result</div>
     <div class="menu-item" role="menuitem">Show what it read</div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Retry from here</div>
+    <div class="menu-item" role="menuitem">Try again from here</div>
     <hr class="menu-sep" role="separator">
     <div class="menu-item" role="menuitem">Report a problem…</div>
   </div>
@@ -605,8 +639,8 @@ df.groupby(<span class="s">"batch"</span>).life.mean()</div>
 
   <article class="cm-card">
     <header>
-      <h2>Review card</h2>
-      <p>Right-click a comment in the review panel. Re-anchor… appears only when the anchor is orphaned.</p>
+      <h2>Comment in Review</h2>
+      <p>“Choose its place…” is there only when the comment lost its place.</p>
     </header>
     <div class="cm-stage">
       <div class="cm-snippet"><div class="cm-review">
@@ -615,14 +649,14 @@ df.groupby(<span class="s">"batch"</span>).life.mean()</div>
         <p>Say which layup this refers to.</p>
       </div><svg class="i cm-cursor" style="--x:210px;--y:62px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:150px">
-  <div class="menu cm-menu" role="menu" aria-label="Review card">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Comment">
     <div class="menu-item" role="menuitem">Reply<span class="hint">R</span></div>
     <div class="menu-item" role="menuitem">Resolve<span class="hint">Ctrl+Enter</span></div>
-    <div class="menu-item" role="menuitem">Go to anchor</div>
+    <div class="menu-item" role="menuitem">Go to its place</div>
+    <div class="menu-item" role="menuitem">Choose its place…</div>
+    <div class="menu-item" role="menuitem">Copy the text</div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Copy link</div>
-    <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Delete comment…<span class="hint">Del</span></div>
+    <div class="menu-item is-danger" role="menuitem">Delete comment…<span class="hint">Del</span></div>
   </div>
   <p class="cm-caption">Delete appears only on your own comments.</p>
       </div>
@@ -631,7 +665,7 @@ df.groupby(<span class="s">"batch"</span>).life.mean()</div>
 
   <article class="cm-card">
     <header>
-      <h2>Editor tab</h2>
+      <h2>Tab of an open file</h2>
       <p>Right-click a tab.</p>
     </header>
     <div class="cm-stage">
@@ -641,16 +675,23 @@ df.groupby(<span class="s">"batch"</span>).life.mean()</div>
         <div class="tab" role="tab" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>coupons.csv</div>
       </div><svg class="i cm-cursor" style="--x:170px;--y:14px" aria-hidden="true"><use href="#i-cursor"/></svg></div>
       <div class="cm-at" style="--cx:150px">
-  <div class="menu cm-menu" role="menu" aria-label="Editor tab">
+  <div class="menu cm-menu has-icons" role="menu" aria-label="Tab">
     <div class="menu-item" role="menuitem">Close<span class="hint">Ctrl+W</span></div>
-    <div class="menu-item" role="menuitem">Close others</div>
+    <div class="menu-item" role="menuitem">Close the others</div>
     <div class="menu-item" role="menuitem">Close to the right</div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Split right<span class="hint">Ctrl+\</span></div>
-    <div class="menu-item" role="menuitem">Split down</div>
+    <div class="cm-host">
+      <div class="menu-item is-active" role="menuitem" aria-haspopup="menu" aria-expanded="true">Split<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+      <div class="menu cm-submenu" role="menu" aria-label="Split">
+        <div class="menu-item" role="menuitem">To the right<span class="hint">Ctrl+\</span></div>
+        <div class="menu-item" role="menuitem">Down</div>
+      </div>
+    </div>
+    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Open in<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Open as<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Reveal in file tree</div>
-    <div class="menu-item" role="menuitem">Copy path</div>
+    <div class="menu-item" role="menuitem">Show in the tree</div>
+    <div class="menu-item" role="menuitem">Copy path<span class="hint">Ctrl+Alt+C</span></div>
   </div>
   
       </div>
@@ -666,11 +707,11 @@ df.groupby(<span class="s">"batch"</span>).life.mean()</div>
       <div class="cm-at" style="--cx:0px">
   <div class="menu cm-menu has-icons" role="menu" aria-label="Legend">
     <div class="menu-item" role="menuitem">An item<span class="hint">Shortcut</span></div>
-    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Submenu, at most two levels deep<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
+    <div class="menu-item" role="menuitem" aria-haspopup="menu" aria-expanded="false">Opens a submenu, one level<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
     <div class="menu-item has-ico" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>The agent’s items, always together<svg class="i sub-arrow" aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
-    <div class="menu-item" role="menuitem" aria-disabled="true">Greyed, with the reason as a tooltip</div>
+    <div class="menu-item" role="menuitem" aria-disabled="true">A row with a check is on or off</div>
     <hr class="menu-sep" role="separator">
-    <div class="menu-item" role="menuitem">Destructive, last, says what it does…</div>
+    <div class="menu-item" role="menuitem">Removes something: last, and says what</div>
   </div>
         <p class="cm-caption">The pointer marks where the click happened. A card shows the menu open beside the object, with one submenu open at most.</p>
       </div>
@@ -678,7 +719,7 @@ df.groupby(<span class="s">"batch"</span>).life.mean()</div>
   </article>
   </section>
 
-  <p class="cm-foot"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>In the app these are native Electron menus (<code>Menu.popup</code>); these mockups imitate them.</span></p>
+  <p class="cm-foot"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>In the application these are the same component as in these pages: menu.js gives them their place and their keys.</span></p>
 
 </main>
 </body>

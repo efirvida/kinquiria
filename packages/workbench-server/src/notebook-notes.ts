@@ -119,15 +119,30 @@ export function keepable(output: NbOutput): Kept | undefined {
   return undefined;
 }
 
-export interface Provenance {
-  readonly notebook: string;
-  readonly cellIndex: number;
-  readonly cellId?: string;
+interface MadeIn {
   readonly output: number;
-  readonly executionCount?: number;
   readonly environment?: string;
   readonly lockDigest?: string;
 }
+/** Where a kept output came from: a cell of a notebook, or a run of a script (ADR-0073). */
+export interface CellProvenance extends MadeIn {
+  readonly notebook: string;
+  readonly cellIndex: number;
+  readonly cellId?: string;
+  readonly executionCount?: number;
+}
+export interface ScriptProvenance extends MadeIn {
+  /** The script; absent for code typed in the console. */
+  readonly script?: string;
+  /** The run, by its number in the project's record. */
+  readonly run?: number;
+}
+export type Provenance = CellProvenance | ScriptProvenance;
+
+/** The kept outputs that came from a notebook's cells. */
+export const fromCell = (
+  record: ArtifactRecord,
+): record is ArtifactRecord & { readonly source: CellProvenance } => "notebook" in record.source;
 
 export interface ArtifactRecord {
   readonly schemaVersion: 1;
@@ -181,11 +196,12 @@ export function intact(projectDir: string, record: ArtifactRecord): boolean {
 
 /** The stem a kept output gets: the person's name, or the notebook, cell and output it came from. */
 export function stemFor(name: string | undefined, source: Provenance): string {
-  const notebookName = source.notebook.replace(/^.*\//, "").replace(/\.ipynb$/i, "");
-  return slug(
-    name ?? "",
-    slug(`${notebookName}-cell-${source.cellIndex + 1}-output-${source.output + 1}`, "output"),
-  );
+  const of = (path: string) => path.replace(/^.*\//, "").replace(/\.\w+$/, "");
+  const made =
+    "notebook" in source
+      ? `${of(source.notebook)}-cell-${source.cellIndex + 1}-output-${source.output + 1}`
+      : `${of(source.script ?? "console")}-plot`;
+  return slug(name ?? "", slug(made, "output"));
 }
 
 /** The file an output would be kept as now (the first of its name that is free), for the person to see before they keep it. */
@@ -262,7 +278,15 @@ export async function keepArtifact(
   throw new MethodError("rejected", "too many artifacts of that name");
 }
 
-/** What a note is made of: the person's words, and the notebook's cell or output it is anchored on. */
+/** The figure of a script's run a note is about, kept as a file. */
+export interface ScriptNoteAnchor {
+  readonly script?: string;
+  readonly run?: number;
+  readonly output: NbOutput;
+  readonly artifact: ArtifactRecord;
+}
+
+/** What a note is made of: the person's words, and the notebook's cell or output, or the script's plot, it is anchored on. */
 export interface NoteInput {
   readonly title: string;
   readonly text: string;
@@ -275,6 +299,9 @@ export interface NoteInput {
     readonly outputIndex?: number;
     readonly artifact?: ArtifactRecord;
   };
+  readonly script?: ScriptNoteAnchor;
+  /** A file or a web page the note is about, when it is made from no workplace. */
+  readonly about?: Pick<Extract<Reference, { type: "file" | "link" }>, "type" | "anchor">;
   readonly now: Date;
   /** `R-` and eight hex digits; made when absent. */
   readonly id?: string;
@@ -317,6 +344,18 @@ function referenceOf(input: NoteInput, id: string): Reference {
     ...(input.tags.length === 0 ? {} : { tags: [...input.tags] }),
   };
   const anchor = input.anchor;
+  if (input.script !== undefined)
+    return {
+      ...base,
+      type: "figure",
+      anchor: {
+        artifact: layoutRelative("keptOutputs", input.script.artifact.file),
+        hash: input.script.artifact.hash,
+        ...(input.script.script === undefined ? {} : { script: input.script.script }),
+        ...(input.script.run === undefined ? {} : { run: input.script.run }),
+      },
+    };
+  if (input.about !== undefined) return { ...base, ...input.about } as Reference;
   // No anchor: a free note, which points at nothing but its own words.
   if (anchor === undefined) return { ...base, type: "note", anchor: {} };
   // A cell without an id (nbformat < 4.5) is addressed by its position, 1-based as the legacy `cell:` line was.
@@ -354,21 +393,23 @@ function referenceOf(input: NoteInput, id: string): Reference {
   };
 }
 
+/** A kept figure, as the note shows it. */
+const embedded = (title: string, artifact: ArtifactRecord): string =>
+  `![${title}](${posix.relative(layoutRelative("notes"), layoutRelative("keptOutputs", artifact.file))})`;
+
 /** The words below the front matter: the title, the person's words, and the code or the output. */
 function bodyOf(input: NoteInput): string {
   const lines = [`# ${input.title}`, ""];
   if (input.text.trim() !== "") lines.push(input.text.trim(), "");
   const anchor = input.anchor;
+  if (input.script !== undefined) lines.push(embedded(input.title, input.script.artifact), "");
   if (anchor !== undefined) {
     if (anchor.output === undefined) {
       lines.push("```python", sourceText(anchor.cell).replace(/\n+$/, ""), "```", "");
     } else {
       const kept = keepable(anchor.output);
       if (anchor.artifact !== undefined && anchor.artifact.kind === "figure")
-        lines.push(
-          `![${input.title}](${posix.relative(layoutRelative("notes"), layoutRelative("keptOutputs", anchor.artifact.file))})`,
-          "",
-        );
+        lines.push(embedded(input.title, anchor.artifact), "");
       else if (kept?.kind === "table")
         lines.push("```csv", kept.bytes.toString("utf8").replace(/\n+$/, ""), "```", "");
       else if (kept?.kind === "text")

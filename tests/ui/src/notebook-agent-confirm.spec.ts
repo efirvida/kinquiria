@@ -66,13 +66,10 @@ const scriptFor = (
     ],
   }) as AgentScript;
 
-const convo = (page: Page) => page.getByRole("log", { name: "Conversation" });
+const convo = (page: Page) => page.getByRole("region", { name: "Conversation", exact: true });
 
 async function ask(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Choose the kind of session" }).click();
-  await page.getByRole("menuitem", { name: "Code session" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /session$/i })).toBeVisible();
-  const composer = page.getByRole("textbox", { name: "Message the agent" });
+  const composer = page.getByRole("textbox", { name: "Ask the agent" });
   await composer.fill("Run the bootstrap");
   await composer.press("Enter");
 }
@@ -112,12 +109,12 @@ async function checks(page: Page, info: TestInfo, name: string): Promise<void> {
 // The times the transcript draws are local; a fixed zone makes the committed accessible trees the same everywhere.
 test.use({ timezoneId: "UTC" });
 
-const radios = (card: Locator) => card.getByRole("radiogroup").getByRole("radio");
+const scope = (card: Locator) => card.getByRole("combobox", { name: "Where the answer is remembered" });
 
 test.describe("the run confirmation", () => {
   test.use({ agent: scriptFor(OFFER_RUN, { approved: true, remember: { scope: "notebook" } }, "Ran it.") });
 
-  test("shows the cell's code, enables the scopes only when the box is ticked, and answers with the scope", async ({
+  test("shows the cell's code, offers the scopes only when the box is ticked, and answers with the scope", async ({
     page,
     app,
   }, info) => {
@@ -126,33 +123,29 @@ test.describe("the run confirmation", () => {
     await openApp(page, app, "#/agent");
     await ask(page);
 
-    const card = convo(page).getByRole("group", { name: /Run the agent’s cell in/ });
+    const card = convo(page).getByRole("group", { name: /^Run cell 4 of/ });
     await expect(card).toBeVisible();
     await expect(card.getByRole("heading", { level: 3 })).toHaveText(
-      "Run the agent’s cell in analysis/fatigue-sn-fit.ipynb?",
+      "Run cell 4 of fatigue-sn-fit?",
     );
-    await expect(card.getByText("Needs your confirmation.", { exact: false })).toBeVisible();
-    const code = card.getByRole("group", {
-      name: "The code this confirmation asks to run: cell 4, five lines",
-    });
+    await expect(card.getByText("with your own permissions.")).toBeVisible();
+    const code = card.getByRole("group", { name: "The code that would run" });
     await expect(code).toContainText("slopes = [np.polyfit(x[i], y[i], 1)[0] for i in idx]");
     await expect(code.locator(".ctx")).toHaveCount(5);
 
-    // Nothing is remembered unless the box is ticked: the scopes wait for it.
-    const box = card.getByRole("checkbox", { name: "Don’t ask again" });
+    // Nothing is remembered unless the box is ticked: where it holds is asked only then.
+    const box = card.getByRole("checkbox", { name: "Don’t ask again to run cells" });
     await expect(box).not.toBeChecked();
-    await expect(radios(card)).toHaveCount(3);
-    for (const radio of await radios(card).all()) await expect(radio).toBeDisabled();
-    await expect(convo(page).getByText("Edits and runs are remembered separately", { exact: false })).toBeVisible();
+    await expect(scope(card)).toHaveCount(0);
     await expect(card.getByRole("button", { name: "Deny" })).toBeEnabled();
-    await expect(card.getByRole("button", { name: "Allow run" })).toBeEnabled();
+    await expect(card.getByRole("button", { name: "Allow", exact: true })).toBeEnabled();
     await checks(page, info, "notebook-agent-confirm-run");
 
     await box.check();
-    for (const radio of await radios(card).all()) await expect(radio).toBeEnabled();
-    await expect(card.getByRole("radio", { name: "This notebook" })).toBeChecked();
+    await expect(scope(card)).toHaveValue("notebook");
+    await expect(scope(card).getByRole("option")).toHaveText(["in this notebook", "in this project", "everywhere"]);
 
-    await card.getByRole("button", { name: "Allow run" }).click();
+    await card.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(convo(page)).toContainText("Ran it.");
     await expect(card).toHaveCount(0);
     expect(posted).toEqual([{ approved: true, remember: { scope: "notebook" } }]);
@@ -167,9 +160,8 @@ test.describe("the run confirmation, allowed once", () => {
     const posted = answers(page);
     await openApp(page, app, "#/agent");
     await ask(page);
-    const card = convo(page).getByRole("group", { name: /Run the agent’s cell in/ });
-    // A scope chosen and then the box left unticked is still nothing remembered.
-    await card.getByRole("button", { name: "Allow run" }).click();
+    const card = convo(page).getByRole("group", { name: /^Run cell 4 of/ });
+    await card.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(convo(page)).toContainText("Ran it once.");
     expect(posted).toEqual([{ approved: true }]);
   });
@@ -182,9 +174,9 @@ test.describe("denying a run", () => {
     const posted = answers(page);
     await openApp(page, app, "#/agent");
     await ask(page);
-    const card = convo(page).getByRole("group", { name: /Run the agent’s cell in/ });
-    await card.getByRole("checkbox", { name: "Don’t ask again" }).check();
-    await card.getByRole("radio", { name: "Everywhere" }).check();
+    const card = convo(page).getByRole("group", { name: /^Run cell 4 of/ });
+    await card.getByRole("checkbox", { name: /^Don’t ask again/ }).check();
+    await scope(card).selectOption("everywhere");
     await card.getByRole("button", { name: "Deny" }).click();
     await expect(convo(page)).toContainText("Nothing ran.");
     expect(posted).toEqual([{ approved: false }]);
@@ -200,25 +192,23 @@ test.describe("the edit confirmation", () => {
     await openApp(page, app, "#/agent");
     await ask(page);
 
-    const card = convo(page).getByRole("group", { name: /Change cell 4 of/ });
+    const card = convo(page).getByRole("group", { name: /^Change cell 4 of/ });
     await expect(card).toBeVisible();
     await expect(card.getByRole("heading", { level: 3 })).toHaveText(
-      "Change cell 4 of analysis/fatigue-sn-fit.ipynb?",
+      "Change cell 4 of fatigue-sn-fit?",
     );
-    const diff = card.getByRole("group", {
-      name: "The change this confirmation asks for: two lines replaced in cell 4",
-    });
+    const diff = card.getByRole("group", { name: "The change" });
+    await expect(card).toContainText("2 lines change. The cell does not run.");
     await expect(diff.locator("del")).toHaveText(["1000", "1000"]);
     await expect(diff.locator("ins")).toHaveText(["2000", "2000"]);
-    await expect(diff.locator(".gutter")).toHaveText(["-", "+", "-", "+"]);
-    await expect(card.getByRole("button", { name: "Allow edit" })).toBeVisible();
-    await expect(card.getByRole("radiogroup", { name: "Where editing cells is remembered" })).toBeVisible();
-    for (const radio of await radios(card).all()) await expect(radio).toBeDisabled();
+    await expect(diff.locator(".gutter")).toHaveText(["−", "+", "−", "+"]);
+    await expect(card.getByRole("button", { name: "Allow", exact: true })).toBeVisible();
+    await expect(scope(card)).toHaveCount(0);
     await checks(page, info, "notebook-agent-confirm-edit");
 
-    await card.getByRole("checkbox", { name: "Don’t ask again" }).check();
-    await card.getByRole("radio", { name: "This project" }).check();
-    await card.getByRole("button", { name: "Allow edit" }).click();
+    await card.getByRole("checkbox", { name: /^Don’t ask again/ }).check();
+    await scope(card).selectOption("project");
+    await card.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(convo(page)).toContainText("Edited it.");
     expect(posted).toEqual([{ approved: true, remember: { scope: "project" } }]);
     expect(seen.errors, "console and uncaught errors").toEqual([]);
@@ -240,15 +230,13 @@ test.describe("the confirmation to add a cell", () => {
     const posted = answers(page);
     await openApp(page, app, "#/agent");
     await ask(page);
-    const card = convo(page).getByRole("group", { name: /Change cell 5 of/ });
+    const card = convo(page).getByRole("group", { name: /^Change cell 5 of/ });
     await expect(card).toBeVisible();
-    const diff = card.getByRole("group", {
-      name: "The change this confirmation asks for: no lines removed, two lines added in cell 5",
-    });
+    const diff = card.getByRole("group", { name: "The change" });
     await expect(diff.locator(".gutter")).toHaveText(["+", "+"]);
     await expect(diff.locator("del")).toHaveCount(0);
     await expect(diff).toContainText("fit = np.polyfit(logN, logS, 1)");
-    await card.getByRole("button", { name: "Allow edit" }).click();
+    await card.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(convo(page)).toContainText("Added it.");
     expect(posted).toEqual([{ approved: true }]);
   });
@@ -271,10 +259,10 @@ test.describe("every other confirmation", () => {
     await openApp(page, app, "#/agent");
     await ask(page);
     const card = convo(page).getByRole("group", { name: "Go on" });
-    await expect(card.getByRole("button", { name: "Confirm" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "Allow", exact: true })).toBeVisible();
     await expect(card.getByRole("checkbox")).toHaveCount(0);
     await expect(card.getByRole("radio")).toHaveCount(0);
-    await card.getByRole("button", { name: "Confirm" }).click();
+    await card.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(card).toHaveCount(0);
   });
 });

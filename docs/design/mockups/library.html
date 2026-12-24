@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -102,7 +103,7 @@
       <span class="lockup"><span class="b">Kinquiria</span></span>
       <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
     </div>
-    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
     <div class="titlebar-end">
       <div class="theme-select"></div>
     </div>
@@ -110,129 +111,180 @@
 
   <div class="workbench">
 
-    <nav class="activitybar" aria-label="Activities">
-      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
-      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
-      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
-      <a class="act" href="library.html" aria-label="Library" title="Library" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
-      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
-      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
-      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
-      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="library"></nav>
+    <script src="activitybar.js"></script>
 
     <aside class="sidepanel" aria-label="Library side panel" data-current="references"></aside>
     <script src="library-sidepanel.js"></script>
 
     <main class="main literature-main" aria-label="Library">
-            <nav class="tabbar library-views" role="tablist" aria-label="Library views">
+      <nav class="tabbar library-views" role="tablist" aria-label="Library views">
         <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="true" tabindex="0" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
         <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
-        <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
-        <a class="tab" role="tab" id="tab-import" href="folder-import.html" aria-label="Import" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import</a>
       </nav>
 
       <div class="toolbar" role="toolbar" aria-label="Library filters">
-        <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Filter all libraries in the path" aria-label="Filter all libraries in the path"></div>
-        <button class="chip chip-selected" type="button"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>2015–2026 <svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-        <button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>Has attachments</button>
-        <button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Searchable: abstract only</button>
-        <button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Has claims</button>
+        <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your references" aria-label="Search your references"></div>
+        <div class="menu-anchor">
+          <button class="btn btn-sm" type="button" id="lib-filter" aria-haspopup="dialog" aria-expanded="false" aria-controls="lib-filter-panel"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span id="lib-filter-label">Filters · 1</span></button>
+        </div>
         <span class="grow"></span>
-        <span class="meta tnum" title="8 of 1,296 shown">8 of 1,296</span>
-        <button class="btn btn-sm btn-ghost btn-icon" type="button" aria-label="Sort: year" title="Sort: year"><svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button>
-        <button class="btn btn-sm btn-ghost btn-icon" type="button" id="fta-open" aria-haspopup="dialog" aria-label="Get full texts…" title="Get full texts: look for the full text of every reference that has none"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
+        <span class="meta tnum">8 of 1,296</span>
+        <button class="btn btn-sm btn-ghost btn-icon" type="button" id="lib-more" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
       </div>
+      <form class="menu lb-filters" id="lib-filter-panel" role="dialog" aria-label="Filters" hidden>
+        <div class="lb-field"><span id="f-year">Year</span><span class="lb-range"><input class="input" id="f-from" inputmode="numeric" value="2015" aria-label="From year"><span aria-hidden="true">–</span><input class="input" id="f-to" inputmode="numeric" value="2026" aria-label="To year"></span></div>
+        <div class="lb-field"><label for="f-text">Text</label><select class="select" id="f-text"><option value="">Any</option><option value="full">Full text</option><option value="abs">Abstract only</option><option value="none">Not searchable yet</option></select></div>
+        <div class="lb-field"><label for="f-keyword">Keyword</label><select class="select" id="f-keyword"><option value="">Any</option><option value="fatigue">Chosen for this project</option><option value="adhesive joints">adhesive joints</option><option value="cohesive zone">cohesive zone</option><option value="damage law">damage law</option><option value="ageing">environmental ageing</option></select></div>
+        <div class="lb-field"><label for="f-theme">Theme</label><select class="select" id="f-theme"><option value="">Any</option><option value="fatigue">Fatigue models</option><option value="joints">Bonded joints</option><option value="fe">FE validation</option></select></div>
+        <label class="lb-check"><input type="checkbox" id="f-claims">Used in a claim</label>
+        <label class="lb-check"><input type="checkbox" id="f-retracted">Retracted, or reported as retracted</label>
+        <label class="lb-check"><input type="checkbox" id="f-lacks">Not enriched</label>
+        <button class="btn btn-sm btn-ghost" type="button" id="f-clear">Clear filters</button>
+      </form>
 
       <div class="table-scroll" role="region" aria-label="References" tabindex="0">
-        <table class="table" role="grid" aria-label="References in All libraries in the path">
-          <colgroup><col><col style="width:112px"><col style="width:96px"><col style="width:48px"><col style="width:92px"><col style="width:62px"><col style="width:44px"><col style="width:112px"><col style="width:52px"></colgroup>
+        <table class="table" role="grid" aria-label="References in All libraries">
+          <colgroup><col><col data-col="author" style="width:134px"><col data-col="year" style="width:56px"><col data-col="venue" style="width:150px"><col data-col="text" style="width:108px"><col data-col="library" style="width:96px" hidden><col data-col="cited" style="width:76px" hidden><col data-col="claims" style="width:66px" hidden><col data-col="files" style="width:56px" hidden><col data-col="added" style="width:96px" hidden></colgroup>
           <thead>
             <tr>
               <th scope="col">Title</th>
-              <th scope="col">Library</th>
-              <th scope="col">First author</th>
-              <th scope="col" class="r">Year</th>
-              <th scope="col">Venue</th>
-              <th scope="col" class="r">Cited by</th>
-              <th scope="col" class="r" aria-label="Attachments" title="Attachments"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg></th>
-              <th scope="col">Searchable</th>
-              <th scope="col" class="r">Claims</th>
+              <th scope="col" data-col="author">Author</th>
+              <th scope="col" data-col="year" class="r" aria-sort="descending">Year</th>
+              <th scope="col" data-col="venue">Venue</th>
+              <th scope="col" data-col="text">Text</th>
+              <th scope="col" data-col="library" hidden>Library</th>
+              <th scope="col" data-col="cited" class="r" hidden>Cited by</th>
+              <th scope="col" data-col="claims" class="r" hidden>Claims</th>
+              <th scope="col" data-col="files" class="r" hidden>Files</th>
+              <th scope="col" data-col="added" hidden>Added</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td class="cell-title" data-work-kind="article" title="Surrogate-assisted calibration of damage laws from full-field displacement data">Surrogate-assisted calibration of damage laws from full-field data</td>
-              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
-              <td>Castellanos et al.</td><td class="r">2024</td><td title="Computer Methods in Applied Mechanics and Engineering">Comput. Methods Appl. M.</td><td class="r">5</td>
-              <td></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td><td class="r faint">—</td>
+            <tr data-ref="castellanos" data-library="group-shared" data-text="abs" data-claims="0" data-keywords="damage law" data-theme="fe" aria-selected="false" tabindex="-1">
+              <td data-work-kind="article"><div class="cell-lead"><span class="cell-title" title="Surrogate-assisted calibration of damage laws from full-field data">Surrogate-assisted calibration of damage laws from full-field data</span></div></td>
+              <td data-col="author">Castellanos et al.</td>
+              <td data-col="year" class="r">2024</td>
+              <td data-col="venue" title="Computer Methods in Applied Mechanics and Engineering">Comput. Methods Appl. M.</td>
+              <td data-col="text"><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td>
+              <td data-col="library" hidden>Lab shared</td>
+              <td data-col="cited" class="r" hidden>5</td>
+              <td data-col="claims" class="r" hidden>—</td>
+              <td data-col="files" class="r" hidden>—</td>
+              <td data-col="added" hidden>2026-02-11</td>
             </tr>
-            <tr>
-              <td class="cell-title" data-work-kind="article" title="Probabilistic fatigue life of scarf repairs with sparse coupon data">Probabilistic fatigue life of scarf repairs with sparse coupon data</td>
-              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
-              <td>Duarte et al.</td><td class="r">2023</td><td title="Engineering Fracture Mechanics">Eng. Fract. Mech.</td><td class="r">12</td>
-              <td class="r"><span class="att" title="2 attachments: PDF, XML" role="img" aria-label="2 attachments: PDF, XML"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>2</span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">1</td>
+            <tr data-ref="duarte" data-library="group-shared" data-text="full" data-claims="1" data-keywords="fatigue" data-theme="fatigue" aria-selected="false" tabindex="-1">
+              <td data-work-kind="article"><div class="cell-lead"><span class="cell-title" title="Probabilistic fatigue life of scarf repairs with sparse coupon data">Probabilistic fatigue life of scarf repairs with sparse coupon data</span></div></td>
+              <td data-col="author">Duarte et al.</td>
+              <td data-col="year" class="r">2023</td>
+              <td data-col="venue" title="Engineering Fracture Mechanics">Eng. Fract. Mech.</td>
+              <td data-col="text"><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
+              <td data-col="library" hidden>Lab shared</td>
+              <td data-col="cited" class="r" hidden>12</td>
+              <td data-col="claims" class="r" hidden>1</td>
+              <td data-col="files" class="r" hidden>2</td>
+              <td data-col="added" hidden>2025-11-02</td>
             </tr>
-            <tr>
-              <td class="cell-title" data-work-kind="article" title="Digital image correlation of crack tip fields in single-lap joints">Digital image correlation of crack tip fields in single-lap joints</td>
-              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
-              <td>Lindqvist et al.</td><td class="r">2022</td><td title="Experimental Mechanics">Exp. Mech.</td><td class="r">34</td>
-              <td class="r"><span class="att" title="1 attachment: PDF" role="img" aria-label="1 attachment: PDF"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>1</span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">2</td>
+            <tr data-ref="lindqvist" data-library="thesis" data-text="abs" data-claims="0" data-keywords="adhesive joints" data-theme="joints" data-lacks="details" aria-selected="false" tabindex="-1">
+              <td data-work-kind="article"><div class="cell-lead"><span class="cell-title" title="Digital image correlation of crack tip fields in single-lap joints">Digital image correlation of crack tip fields in single-lap joints</span></div></td>
+              <td data-col="author">Lindqvist et al.</td>
+              <td data-col="year" class="r">2022</td>
+              <td data-col="venue" title="Experimental Mechanics">Exp. Mech.</td>
+              <td data-col="text"><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td>
+              <td data-col="library" hidden>thesis</td>
+              <td data-col="cited" class="r" hidden>34</td>
+              <td data-col="claims" class="r" hidden>—</td>
+              <td data-col="files" class="r" hidden>—</td>
+              <td data-col="added" hidden>2026-12-22</td>
             </tr>
-            <tr>
-              <td class="cell-title" data-work-kind="article" title="Cohesive-zone calibration for mixed-mode fatigue delamination in bonded composite joints">Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints</td>
-              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
-              <td>Whitfield et al.</td><td class="r">2021</td><td title="International Journal of Fatigue">Int. J. Fatigue</td><td class="r">87</td>
-              <td class="r"><span class="att" title="1 attachment: PDF" role="img" aria-label="1 attachment: PDF"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>1</span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">4</td>
+            <tr data-ref="whitfield" data-library="group-shared" data-text="full" data-claims="4" data-keywords="cohesive zone fatigue" data-theme="fatigue" aria-selected="false" tabindex="-1">
+              <td data-work-kind="article"><div class="cell-lead"><span class="cell-title" title="Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints">Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints</span></div></td>
+              <td data-col="author">Whitfield et al.</td>
+              <td data-col="year" class="r">2021</td>
+              <td data-col="venue" title="International Journal of Fatigue">Int. J. Fatigue</td>
+              <td data-col="text"><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
+              <td data-col="library" hidden>Lab shared</td>
+              <td data-col="cited" class="r" hidden>87</td>
+              <td data-col="claims" class="r" hidden>4</td>
+              <td data-col="files" class="r" hidden>1</td>
+              <td data-col="added" hidden>2025-06-20</td>
             </tr>
-            <tr>
-              <td class="cell-title" data-work-kind="book" title="Mesh sensitivity of cohesive elements in explicit finite element fatigue simulation">Mesh sensitivity of cohesive elements in explicit FE fatigue simulation</td>
-              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
-              <td>Nakamura et al.</td><td class="r">2020</td><td title="Finite Elements in Analysis and Design">Finite Elem. Anal. Des.</td><td class="r">58</td>
-              <td></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td><td class="r faint">—</td>
+            <tr data-ref="nakamura" data-library="group-shared" data-text="abs" data-claims="0" data-keywords="cohesive zone" data-theme="fe" aria-selected="false" tabindex="-1">
+              <td data-work-kind="book"><div class="cell-lead"><span class="cell-title" title="Mesh sensitivity of cohesive elements in explicit FE fatigue simulation">Mesh sensitivity of cohesive elements in explicit FE fatigue simulation</span></div></td>
+              <td data-col="author">Nakamura et al.</td>
+              <td data-col="year" class="r">2020</td>
+              <td data-col="venue" title="Finite Elements in Analysis and Design">Finite Elem. Anal. Des.</td>
+              <td data-col="text"><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td>
+              <td data-col="library" hidden>Lab shared</td>
+              <td data-col="cited" class="r" hidden>58</td>
+              <td data-col="claims" class="r" hidden>—</td>
+              <td data-col="files" class="r" hidden>—</td>
+              <td data-col="added" hidden>2025-06-20</td>
             </tr>
-            <tr aria-selected="true">
-              <td data-work-kind="article"><div class="cell-lead"><span class="cell-title" title="A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</span><span class="chip typed-chip chip-icon" role="img" aria-label="Typed by you" title="Typed by you: the DOI was not looked up."><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></span></div></td>
-              <td><span class="chip lib-chip" data-library="thesis" title="thesis">thesis</span></td>
-              <td>Okonkwo et al.</td><td class="r">2019</td><td title="Composite Structures">Compos. Struct.</td><td class="r">143</td>
-              <td class="r"><span class="att" title="1 attachment: PDF" role="img" aria-label="1 attachment: PDF"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>1</span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">3</td>
+            <tr data-ref="okonkwo" data-library="thesis" data-text="full" data-claims="2" data-keywords="fatigue adhesive joints" data-theme="joints" aria-selected="true" tabindex="0">
+              <td data-work-kind="article"><div class="cell-lead"><span class="cell-title" title="A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</span></div></td>
+              <td data-col="author">Okonkwo et al.</td>
+              <td data-col="year" class="r">2019</td>
+              <td data-col="venue" title="Composite Structures">Compos. Struct.</td>
+              <td data-col="text"><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
+              <td data-col="library" hidden>thesis</td>
+              <td data-col="cited" class="r" hidden>143</td>
+              <td data-col="claims" class="r" hidden>2</td>
+              <td data-col="files" class="r" hidden>1</td>
+              <td data-col="added" hidden>2025-03-14</td>
             </tr>
-            <tr>
-              <td class="cell-title" data-work-kind="preprint" title="Rainflow counting versus cycle-block approaches for variable-amplitude joint tests">Rainflow counting versus cycle-block approaches for variable-amplitude joint tests</td>
-              <td><span class="chip lib-chip" data-library="thesis" title="thesis">thesis</span></td>
-              <td>Haverkamp et al.</td><td class="r">2018</td><td title="Fatigue and Fracture of Engineering Materials and Structures">Fatigue Fract. Eng. M.</td><td class="r">96</td>
-              <td class="r"><span class="att" title="1 attachment: PDF" role="img" aria-label="1 attachment: PDF"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>1</span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">2</td>
+            <tr data-ref="haverkamp" data-library="thesis" data-text="full" data-claims="2" data-keywords="fatigue spectrum loading" data-theme="fatigue" data-retraction="reported" aria-selected="false" tabindex="-1">
+              <td data-work-kind="preprint"><div class="cell-lead"><span class="cell-title" title="Rainflow counting versus cycle-block approaches for variable-amplitude joint tests">Rainflow counting versus cycle-block approaches for variable-amplitude joint tests</span><span class="chip chip-inconclusive lb-mark" title="Crossref reports a retraction. You have not decided yet."><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Retraction reported</span></div></td>
+              <td data-col="author">Haverkamp et al.</td>
+              <td data-col="year" class="r">2018</td>
+              <td data-col="venue" title="Fatigue and Fracture of Engineering Materials and Structures">Fatigue Fract. Eng. M.</td>
+              <td data-col="text"><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
+              <td data-col="library" hidden>thesis</td>
+              <td data-col="cited" class="r" hidden>96</td>
+              <td data-col="claims" class="r" hidden>2</td>
+              <td data-col="files" class="r" hidden>1</td>
+              <td data-col="added" hidden>2025-03-14</td>
             </tr>
-            <tr>
-              <td class="cell-title" data-work-kind="book" title="Environmental ageing and bond-line fatigue: a review of test standards">Environmental ageing and bond-line fatigue: a review of test standards</td>
-              <td><span class="chip lib-chip" data-library="thesis" title="thesis">thesis</span></td>
-              <td>Moreau et al.</td><td class="r">2017</td><td title="Journal of Adhesion Science and Technology">J. Adhes. Sci. Technol.</td><td class="r">211</td>
-              <td></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td><td class="r faint">—</td>
+            <tr data-ref="moreau" data-library="thesis" data-text="abs" data-claims="0" data-keywords="ageing" data-theme="joints" aria-selected="false" tabindex="-1">
+              <td data-work-kind="book"><div class="cell-lead"><span class="cell-title" title="Environmental ageing and bond-line fatigue: a review of test standards">Environmental ageing and bond-line fatigue: a review of test standards</span></div></td>
+              <td data-col="author">Moreau et al.</td>
+              <td data-col="year" class="r">2017</td>
+              <td data-col="venue" title="Journal of Adhesion Science and Technology">J. Adhes. Sci. Technol.</td>
+              <td data-col="text"><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td>
+              <td data-col="library" hidden>thesis</td>
+              <td data-col="cited" class="r" hidden>211</td>
+              <td data-col="claims" class="r" hidden>—</td>
+              <td data-col="files" class="r" hidden>—</td>
+              <td data-col="added" hidden>2025-04-02</td>
             </tr>
           </tbody>
         </table>
+        <div class="lb-none" id="lib-none" hidden><p>No reference matches your search and filters.</p><button class="btn btn-sm" type="button" id="lib-none-clear">Clear them</button></div>
       </div>
-
+      <div class="lb-empty" id="lib-empty" hidden>
+        <h1>This library is empty</h1>
+        <p>Add the works you read and cite. What you import waits in Documents to review until you put it in a library.</p>
+        <div class="lb-empty-acts"><button class="btn btn-primary" type="button" id="empty-add"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a reference…</button><button class="btn" type="button" id="empty-bib"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Import a .bib file…</button><a class="btn" href="folder-import.html"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import a folder of PDFs…</a><a class="btn btn-ghost" href="discover-search.html#start"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg>Search literature</a></div>
+      </div>
     </main>
 
-    <aside class="dock" aria-label="Dock">
+    <aside class="dock lb-dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
-        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-reference" aria-controls="panel-reference"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Reference</button>
-        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review</button>
-        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-reference" aria-controls="panel-reference"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Details</button>
+        <button class="tab" role="tab" aria-selected="false" type="button" id="tab-review" aria-controls="panel-review" hidden><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg>Review<span class="tab-count">1</span></button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-reference" aria-labelledby="tab-reference">
-        <div class="dock-scroll ref-scroll">
-
+        <div class="dock-scroll ref-scroll" id="ref-none" hidden><p class="muted">Select a reference to see it here.</p></div>
+        <div class="dock-scroll ref-scroll" id="ref-body">
+          <div id="ref-notice"></div>
+          <div class="ref-kind">
+            <span class="chip" id="ref-kind"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Journal article</span></span>
+            <span class="meta" id="ref-added">Added 2025-03-14</span>
+            <button class="btn btn-ghost btn-icon btn-sm" type="button" id="ref-more" aria-label="More for this reference" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+          <div id="ref-full">
           <section class="ref-sec" aria-labelledby="ref-title">
-            <div class="ref-kind">
-              <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Journal article</span>
-              <span class="meta">Added 2025-03-14</span>
-              <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy citation" title="Copy citation"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg></button>
-            </div>
             <h2 class="ref-title" id="ref-title">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</h2>
 
             <div class="authors" role="list" aria-label="Authors">
@@ -243,21 +295,25 @@
               <span class="author" role="listitem" tabindex="0" aria-describedby="tip-a5">H. Aalto<svg class="i orcid" role="img" aria-label="ORCID known"><use href="#i-orcid"/></svg><span class="tip" role="tooltip" id="tip-a5"><b>Henrik Aalto</b> · Wind Energy Research Centre, Northern Coast University<span class="orcid-id">ORCID 0000-0002-9310-5578</span></span></span>
             </div>
 
-            <dl class="ref-dl">
-              <dt>Venue</dt><dd><span class="trunc">Composite Structures</span></dd>
-              <dt>Year</dt><dd class="tnum">2019 · Vol. 218 · pp. 14–27</dd>
-              <dt>DOI</dt><dd><span class="id" title="10.1016/j.compstruct.2019.04.071">10.1016/j.compstruct.2019.04.071</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy DOI" title="Copy DOI"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="chip typed-chip"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Typed by you</span></dd>
-              <dt>Other IDs</dt><dd><span class="muted">OpenAlex</span><span class="id">W2912345678</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy OpenAlex id" title="Copy OpenAlex id"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="muted">· arXiv</span><span class="faint">none</span></dd>
-              <dt>Cited by</dt>
-              <dd class="tnum"><span class="trunc"><b>143</b> · OpenAlex · 2026-10-24</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Refresh citation counts" title="Refresh citation counts" style="margin-left:auto"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button></dd>
-            </dl>
-            <p class="note-caption">Typed by you on 2026-10-31. Nothing was looked up.</p>
+            <p class="ref-line">Composite Structures · 2019 · cited by 143</p>
+            <div class="ref-actions"><a class="btn btn-primary" href="reader.html"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Open PDF</a><button class="btn" type="button" id="ref-ask" title="Starts with this reference as context"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent</button></div>
           </section>
 
           <section class="ref-sec" aria-labelledby="abs-label">
             <h3 class="ref-label" id="abs-label">Abstract</h3>
             <p class="abstract is-clamped" id="abstract-text">Glass-fibre adhesive joints in wind-turbine blades see variable-amplitude loading that constant-amplitude S–N data do not capture. We propose a stiffness-degradation model in which the joint compliance grows with a damage variable driven by the load-block spectrum, and calibrate it on 54 single-lap coupons tested under three spectrum shapes. Predicted residual stiffness agrees with measurement within 8 % up to 70 % of the fatigue life, and the model reduces the scatter of life predictions compared with linear damage accumulation. We discuss the limits of the calibration for thicker bond lines and for environmental conditioning.</p>
             <button class="btn btn-ghost btn-sm abstract-more" type="button" aria-expanded="false" aria-controls="abstract-text">Show more<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          </section>
+
+          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Notes</span><span class="meta">3</span></summary>
+            <ul class="note-list">
+              <li class="note-row"><svg class="i" role="img" aria-label="Your note"><use href="#i-pencil"/></svg><span class="loc">p. 3 · §3.2</span><span class="text">Stiffness loss is fitted per load block, not per cycle</span></li>
+              <li class="note-row"><svg class="i" role="img" aria-label="Your note"><use href="#i-pencil"/></svg><span class="loc">p. 7 · Fig. 5</span><span class="text">Glass/epoxy coupons only, R = 0.1 throughout</span></li>
+              <li class="note-row"><svg class="i ico-agent" role="img" aria-label="Written by the agent"><use href="#i-sparkle"/></svg><span class="loc">p. 9 · §5</span><span class="text">Does the block-loading assumption hold for our spectrum?</span></li>
+            </ul>
+            <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New note</button>
+          </details>
+          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Keywords</span><span class="meta">5</span></summary>
             <ul class="keywords kw-pick" id="kw-list" aria-label="Keywords">
               <li><span class="chip chip-selected" title="In the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>fatigue</span></li>
               <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>adhesive joints</button></li>
@@ -265,393 +321,108 @@
               <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>spectrum loading</button></li>
               <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>glass fibre</button></li>
             </ul>
-            <div class="kw-foot"><button class="btn btn-sm btn-primary" type="button" id="kw-add" disabled>Add to project keywords</button><span class="meta">Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.</span></div>
-          </section>
+            <div class="kw-foot"><button class="btn btn-sm btn-primary" type="button" id="kw-add" disabled>Add to project keywords</button></div>
 
-          <section class="ref-sec" aria-labelledby="ft-label">
-            <div class="ref-block">
-              <div class="ref-block-head">
-                <h3 class="name" id="ft-label">Full text</h3>
-                <span class="ft-chips" id="ft-chips"><span class="chip" id="ft-chip"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>PDF attached</span></span>
-              </div>
-              <div class="ref-block-meta" id="ft-meta">
-                <span class="hash" title="sha256 3f9a1c4e7b20d85a96c1f0e43b7a2d18c5e60f9b1d34a7e8c2b05f6d9e07d21a">sha256 3f9a1c4e…7d21</span>
-                <span>2.4 MB · 14 pages</span>
-              </div>
-              <div class="ref-block-actions" id="ft-actions">
-                <a class="btn btn-primary" href="reader.html" title="Opens in the reader inside the app"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Open PDF</a>
-                <span class="meta">Opens in the reader, in this window</span>
-                <span class="row-break"></span>
-                <button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open DOI in browser</button>
-                <button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Replace file…</button>
-              </div>
-            </div>
-          </section>
-
-          <section class="ref-sec" aria-labelledby="notes-label">
-            <div class="ref-label">
-              <h3 id="notes-label" style="font:inherit">Notes on this reference</h3><span class="count">3</span>
-              <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New note</button>
-            </div>
-            <ul class="note-list">
-              <li class="note-row"><svg class="i" role="img" aria-label="Your note"><use href="#i-pencil"/></svg><span class="loc">p. 3 · §3.2</span><span class="text">Stiffness loss is fitted per load block, not per cycle</span></li>
-              <li class="note-row"><svg class="i" role="img" aria-label="Your note"><use href="#i-pencil"/></svg><span class="loc">p. 7 · Fig. 5</span><span class="text">Glass/epoxy coupons only, R = 0.1 throughout</span></li>
-              <li class="note-row"><svg class="i ico-agent" role="img" aria-label="Written by the agent"><use href="#i-sparkle"/></svg><span class="loc">p. 9 · §5</span><span class="text">Does the block-loading assumption hold for our spectrum?</span></li>
-            </ul>
-            <p class="note-caption">Project notes: also shown in maps and search, and available to the agent.</p>
-          </section>
-
-          <section class="ref-sec" aria-labelledby="used-label">
-            <h3 class="ref-label" id="used-label">Used in</h3>
+          </details>
+          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Used in</span><span class="meta">2 claims, 1 map, 1 manuscript</span></summary>
             <dl class="ref-dl is-wide" style="margin-top:2px">
               <dt>Claims · 2</dt>
               <dd style="gap:6px">
-                <button class="claim-chip" type="button" aria-label="Claim C-004. Locator: supported. Semantic support: supported. Execution: inconclusive. Method: not run." title="C-004 · locator supported · semantic supported · execution inconclusive · method not run">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button>
-                <button class="claim-chip" type="button" aria-label="Claim C-011. Locator: supported. Semantic support: inconclusive. Execution: not run. Method: not run." title="C-011 · locator supported · semantic support inconclusive · execution not run · method not run">C-011 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span></span></button>
+                <button class="claim-chip" type="button" aria-label="Claim C-004, 3 of 4 checks done, 1 inconclusive" title="3 of 4 checks done, 1 inconclusive">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button>
+                <button class="claim-chip" type="button" aria-label="Claim C-011, 3 of 4 checks done, 2 inconclusive" title="3 of 4 checks done, 2 inconclusive">C-011 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span></span></button>
               </dd>
               <dt>Maps · 1</dt><dd><button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg>Fatigue models</button></dd>
               <dt>Manuscripts · 1</dt><dd><button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>main.tex</button></dd>
             </dl>
-          </section>
-        </div>
-
-        <div class="dock-foot">
-          <button class="btn btn-sm" type="button" id="ref-edit" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit metadata</button>
-          <span class="menu-anchor" id="ref-remove-anchor"></span>
-          <button class="btn btn-ghost btn-ask" type="button" title="Starts an agent task with this reference as context"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent about this</button>
+          </details>
+          <details class="ref-fold" id="ref-details"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span><span class="meta">identifiers, file, checks</span></summary>
+            <dl class="ref-dl">
+              <dt>Volume</dt><dd class="tnum">218 · pp. 14–27</dd>
+              <dt>DOI</dt><dd><span class="id" title="10.1016/j.compstruct.2019.04.071">10.1016/j.compstruct.2019.04.071</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy DOI" title="Copy DOI"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="chip typed-chip chip-icon" role="img" aria-label="Typed by you" title="Typed by you"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></span></dd>
+              <dt>OpenAlex</dt><dd><span class="id">W2912345678</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy OpenAlex id" title="Copy OpenAlex id"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button></dd>
+              <dt>Year</dt><dd>2019 <span class="muted">· OpenAlex says 2018</span></dd>
+              <dt>Cited by</dt><dd class="tnum">143 <span class="muted">· OpenAlex, 2026-10-24</span></dd>
+              <dt>Retraction</dt><dd>None reported <span class="muted">· Crossref, 2026-12-20</span></dd>
+              <dt>Enriched</dt><dd><span id="ref-enriched">2026-10-24 <span class="muted">· Crossref, OpenAlex</span></span></dd>
+              <dt>File</dt><dd><span class="ft-chips" id="ft-chips"><span class="chip" id="ft-chip" title="sha256 3f9a1c4e7b20d85a96c1f0e43b7a2d18c5e60f9b1d34a7e8c2b05f6d9e07d21a"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>PDF attached</span></span><span class="muted">14 pages</span></dd>
+            </dl>
+            <div class="ref-block-actions"><button class="btn btn-sm" type="button" id="ref-edit" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit metadata…</button><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Replace file…</button></div>
+          </details>
+          </div>
+          <div id="ref-other" hidden></div>
         </div>
       </div>
-
-      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
-        <div class="dock-head">
-          <h2>Literature scan</h2>
-          <span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Working</span>
-          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+      <div class="dock-body" role="tabpanel" id="panel-review" aria-labelledby="tab-review" hidden>
+        <div class="dock-scroll" role="region" aria-label="Suggestions" tabindex="0">
+          <article class="proposal lb-app-proposal" aria-label="Retraction suggestion" id="retraction">
+            <div class="proposal-head"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span class="label">Mark as retracted?</span><span class="when">2026-12-20</span></div>
+            <p class="lb-prop-text">Crossref says this work was retracted on 2026-12-12: <q>the raw data of two of the four test series could not be produced</q>. OpenAlex does not say.</p>
+            <h3 class="ref-label">What rests on it</h3>
+            <ul class="lb-rests">
+              <li><a href="ledger.html">C-004</a><span>Mean life under spectrum loading</span></li>
+              <li><a href="ledger.html">C-019</a><span>Cycle blocks overestimate damage</span></li>
+              <li><a href="files-manuscript.html">results.tex</a><span>2 passages, lines 41 and 77</span></li>
+              <li><a href="notes.html">Notes</a><span>1 note</span></li>
+            </ul>
+            <p class="meta">If you accept, both claims need their checks again. Nothing is deleted.</p>
+            <div class="lb-reason" id="retraction-reason" hidden><label class="field-label" for="retraction-why">Why not?</label><input class="input" id="retraction-why" placeholder="For example: the notice is about another version"></div>
+            <div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-act="accept"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" data-act="reject">Reject…</button><a class="btn btn-sm btn-ghost" href="#notice"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Read the notice</a></div>
+          </article>
         </div>
-
-        <div class="dock-scroll">
-          <!-- User -->
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
+        <div class="dock-head"><h2>Literature search</h2></div>
+        <div class="dock-scroll" role="region" aria-label="Agent session" tabindex="0">
           <div class="msg msg-user">
-            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:42</span></div>
-            <div class="msg-body"><p>Find recent work on cohesive-zone models for fatigue of bonded joints and add the strongest candidates to the thesis library.</p></div>
+            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:42</span></div>
+            <div class="msg-body"><p>Find recent work on cohesive-zone models for fatigue of bonded joints and suggest the strongest ones.</p></div>
           </div>
-
-          <!-- Agent, in progress -->
           <div class="msg msg-agent">
             <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:42</span></div>
-            <div class="msg-body"><p>I will search OpenAlex from 2019 onwards, then screen the results against your inclusion notes: bonded joints, fatigue, experimental data or a validated model.</p></div>
-
+            <div class="msg-body"><p>I read 48 titles and abstracts. Three match your notes, and none is in the library yet.</p></div>
             <details class="trace">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-search"/></svg><span class="trunc"><code>discovery_search</code> · OpenAlex · <span class="tnum">48 results</span></span><span class="end tnum">0.9 s</span></summary>
-              <div class="detail">Query: cohesive zone AND fatigue AND (adhesive OR bonded), from 2019. Sorted by relevance.</div>
+              <summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-search"/></svg><span class="trunc">Searched OpenAlex · <span class="tnum">48 found</span></span><span class="end tnum">0.9 s</span></summary>
+              <div class="detail">Cohesive zone, fatigue, and adhesive or bonded; from 2019.</div>
             </details>
-
             <details class="trace">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc"><code>library_retrieve</code> · <span class="tnum">9 hits</span> · <span class="tnum">3 sources</span></span><span class="end tnum">0.1 s</span></summary>
-              <div class="detail">Lexical search (SQLite FTS5) over the thesis library and the ledger: <code>cohesive zone AND fatigue</code>. 9 passages from 3 sources, ranked by relevance.</div>
+              <summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc">Read your library · <span class="tnum">9 passages</span></span><span class="end tnum">0.1 s</span></summary>
+              <div class="detail">From 3 references in thesis.</div>
             </details>
-            <p class="trace-note is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>degraded: 12 of 214 sources are abstract-only</p>
-
-            <details class="trace is-subagent">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-bot"/></svg><span class="trunc">Literature search · background · <span class="tnum">0:41</span></span><span class="end"><svg class="i i-sm" aria-hidden="true"><use href="#i-clock"/></svg>running</span></summary>
-              <div class="detail">Checking which of the 48 results cite items already in the library.</div>
-            </details>
-
-            <div class="msg-body"><p>48 results screened, 3 meet the criteria and none is in the library yet. I have prepared the import below and will start the full-text check once you confirm<span class="caret" aria-hidden="true"></span></p></div>
+            <p class="trace-note is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>12 of 214 references have only an abstract</p>
+            <article class="proposal" aria-label="Agent suggestion">
+              <div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Add 3 works to thesis</span></div>
+              <ul class="dialog-list">
+                <li><span class="trunc">Rate-dependent cohesive law for adhesive fatigue crack growth</span><span class="year">2024</span></li>
+                <li><span class="trunc">Mode-mixity effects on fatigue delamination in bonded laminates</span><span class="year">2022</span></li>
+                <li><span class="trunc">Cohesive-zone calibration under spectrum loading in joints</span><span class="year">2023</span></li>
+              </ul>
+              <div class="card-actions"><button class="btn btn-sm btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button">Reject</button></div>
+            </article>
           </div>
-
-          <!-- Confirmation: a person's decision, teal -->
-          <section class="dialog" role="group" aria-labelledby="confirm-title">
-            <div class="dialog-head">
-              <svg class="i i-lg" aria-hidden="true"><use href="#i-check-circle"/></svg>
-              <div>
-                <h3 class="dialog-title" id="confirm-title">Import 3 candidates into Library ‘thesis’?</h3>
-                <p class="dialog-note">Needs your confirmation. Imported records start as unverified and nothing is cited yet.</p>
-              </div>
-            </div>
-            <ul class="dialog-list">
-              <li><span class="trunc">Rate-dependent cohesive law for adhesive fatigue crack growth</span><span class="year">2024</span></li>
-              <li><span class="trunc">Mode-mixity effects on fatigue delamination in bonded laminates</span><span class="year">2022</span></li>
-              <li><span class="trunc">Cohesive-zone calibration under spectrum loading in joints</span><span class="year">2023</span></li>
-            </ul>
-            <div class="dialog-actions">
-              <button class="btn" type="button">Cancel</button>
-              <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Confirm</button>
-            </div>
-          </section>
         </div>
-
         <div class="composer">
+          <p class="lb-about meta" id="agent-about" hidden><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg><span class="trunc"></span></p>
           <div class="composer-box">
             <label class="sr-only" for="prompt">Message the agent</label>
             <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a file, claim or reference."></textarea>
             <div class="composer-bar">
-              <label class="sr-only" for="model">Model</label>
-              <select class="select" id="model"><option>Sonnet 5.5</option><option>Opus 5.5</option><option>Fable 5.1</option><option>Haiku 5.5</option></select>
-              <label class="sr-only" for="thinking">Thinking level</label>
-              <select class="select" id="thinking"><option>Thinking: off</option><option>Thinking: low</option><option selected>Thinking: medium</option><option>Thinking: high</option></select>
               <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
             </div>
           </div>
-          <p class="composer-hint">Enter to send · Shift+Enter for a new line</p>
         </div>
       </div>
     </aside>
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Library thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis · 214 records</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Records without a publication year are left out of the year chart"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>12 without year</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
-    </div>
-    <div>
-      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div>
+    </div><div>
+    </div></footer>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" integrity="sha384-pPi0zxBAoDu6+JXW/C68UZLvBUUtU+7zonhif43rqj7pxsGyqyqzcian2Rj37Rss" crossorigin="anonymous"></script>
-<script src="viz.js"></script>
-<div class="scrim" id="fta-scrim" hidden></div>
-<div class="dialog is-modal fta" id="fta" role="dialog" aria-modal="true" aria-labelledby="fta-title" hidden>
-  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-  <div class="dialog-head">
-    <svg class="i i-lg" aria-hidden="true"><use href="#i-download"/></svg>
-    <div>
-      <h2 class="dialog-title" id="fta-title">Get full texts for thesis</h2>
-      <p class="dialog-note">Looks for every reference without a full text: open-access copies, the publisher’s own page, and what your network can already open. It never goes around a paywall or a robot check.</p>
-    </div>
-  </div>
-  <p class="precount"><span><b>31</b> references have no full text</span><span><b>29</b> can be looked up by DOI or arXiv id</span><span><b>2</b> have no identifier and are skipped</span></p>
-  <div class="fta-run" id="fta-run">
-    <div class="prog-top"><b>Reference 12 of 29</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Running in the background</span><span class="meta">41 %</span></div>
-    <span class="progress" role="progressbar" aria-label="Getting full texts" aria-valuemin="0" aria-valuemax="29" aria-valuenow="12" aria-valuetext="Reference 12 of 29"><span style="width:41%"></span></span>
-    <p class="current-file"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Looking up</span><code>thesis:S-0017</code><span class="meta">and 3 more at the same time</span></p>
-    <dl class="counts" aria-label="Running counts">
-      <div><dt><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Stored</span></dt><dd>5</dd></div>
-      <div><dt><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>No open copy</span></dt><dd>4</dd></div>
-      <div><dt><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Open it yourself</span></dt><dd>2</dd></div>
-      <div><dt><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span></dt><dd>1</dd></div>
-    </dl>
-  </div>
-  <div class="fta-yours">
-    <h3 class="fta-sub" id="fta-yours-title">Open these yourself <span class="count">2</span></h3>
-    <p class="meta">Their sites asked for a robot check or a sign-in. Open the page in your browser; if it gives you the PDF, attach the file here.</p>
-    <ul class="dialog-list" aria-labelledby="fta-yours-title">
-      <li><span class="fta-ref"><code>thesis:S-0017</code><span class="fta-t">Modeling, Validation, and Control of the IEA-15 MW Reference Turbine</span></span><span class="meta">Robot check</span><span class="fta-acts"><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open in browser</button><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Attach a file…</button></span></li>
-      <li><span class="fta-ref"><code>thesis:S-0013</code><span class="fta-t">Multi-Objective Laminate Stacking Sequence Optimization</span></span><span class="meta">Sign-in page</span><span class="fta-acts"><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open in browser</button><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Attach a file…</button></span></li>
-    </ul>
-  </div>
-  <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Several references are looked up at once, never more than two at the same site. Closing this window keeps it running; the task lives in the server. <b>Cancel</b> stops after the references in progress; what was stored stays. Running it again skips what already has a full text.</span></p>
-  <div class="dialog-actions">
-    <button class="btn" type="button" id="fta-cancel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Cancel</button>
-  </div>
-</div>
-
-<script>
-/* Mockup only: switch dock tabs and expand the abstract. */
-(function () {
-  SharedUI.dockTabs();
-  /* Keywords: chips are chosen one by one, then added to the project's keywords together. */
-  var kwList = document.getElementById('kw-list'), kwAdd = document.getElementById('kw-add');
-  kwList.addEventListener('click', function (event) {
-    var chip = event.target.closest('button.chip');
-    if (!chip) return;
-    chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
-    var n = kwList.querySelectorAll('button.chip[aria-pressed="true"]').length;
-    kwAdd.disabled = n === 0;
-    kwAdd.textContent = n === 0 ? 'Add to project keywords' : 'Add ' + n + ' to project keywords';
-  });
-  kwAdd.addEventListener('click', function () {
-    kwList.querySelectorAll('button.chip[aria-pressed="true"]').forEach(function (chip) {
-      var li = chip.closest('li'), text = chip.textContent.trim();
-      li.innerHTML = '<span class="chip chip-selected" title="In the project\u2019s keywords"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>' + text + '</span>';
-    });
-    kwAdd.disabled = true; kwAdd.textContent = 'Add to project keywords';
-  });
-  var more = document.querySelector('.abstract-more');
-  if (more) more.addEventListener('click', function () {
-    var open = more.getAttribute('aria-expanded') === 'true';
-    document.getElementById(more.getAttribute('aria-controls')).classList.toggle('is-clamped', open);
-    more.setAttribute('aria-expanded', open ? 'false' : 'true');
-    more.firstChild.nodeValue = open ? 'Show more' : 'Show less';
-  });
-  /* Get full texts…: the dialog opens over the table. #get-full-texts opens it on load; #get-full-texts-done shows it finished. */
-  var fta = document.getElementById('fta');
-  var ftaScrim = document.getElementById('fta-scrim');
-  var ftaDialog = SharedUI.modal({ root: fta, layers: [fta, ftaScrim], initial: fta.querySelector('.dialog-close') });
-  document.getElementById('fta-open').addEventListener('click', function () { ftaDialog.open(); });
-  fta.querySelector('.dialog-close').addEventListener('click', ftaDialog.close);
-  document.getElementById('fta-cancel').addEventListener('click', ftaDialog.close);
-  if (location.hash.indexOf('#get-full-texts') === 0) ftaDialog.open();
-  /* #get-full-texts-waiting: a site asked for a check; the person passes it in the window the app opened. */
-  if (location.hash === '#get-full-texts-waiting') {
-    fta.querySelector('.counts').insertAdjacentHTML('beforebegin',
-      '<div class="notice is-warn fta-wait" role="status"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>' +
-      '<div><p><b>Waiting for you.</b> <code>onlinelibrary.wiley.com</code> asks you to confirm you are not a robot. Pass the check in the window that opened; its 6 references wait and then go on by themselves. References on other sites keep going. 1 more site waits for its turn.</p>' +
-      '<button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Skip this site</button></div></div>');
-  }
-  /* #get-full-texts-cancelled and #get-full-texts-failed: the pass stopped; a failure says why. */
-  if (location.hash === '#get-full-texts-cancelled' || location.hash === '#get-full-texts-failed') {
-    var failed = location.hash === '#get-full-texts-failed';
-    fta.querySelector('.prog-top').innerHTML = failed
-      ? '<b>0 of 29 done</b><span class="st st-sm is-error meta"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span><span class="meta">0 %</span>'
-      : '<b>12 of 29 done</b><span class="st st-sm is-off meta"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Cancelled</span><span class="meta">41 %</span>';
-    fta.querySelector('.current-file').hidden = true;
-    document.getElementById('fta-cancel').hidden = true;
-    if (failed) {
-      fta.querySelector('.progress').firstChild.style.width = '0%';
-      fta.querySelector('.counts').insertAdjacentHTML('beforebegin', '<p class="notice is-error" role="alert"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>This build cannot reach the network, so nothing was looked up.</p>');
-      fta.querySelectorAll('.counts dd').forEach(function (dd) { dd.textContent = '0'; });
-      fta.querySelector('.fta-yours').hidden = true;
-    }
-  }
-  if (location.hash === '#get-full-texts-done') {
-    var top = fta.querySelector('.prog-top');
-    top.innerHTML = '<b>29 of 29 done</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Finished</span><span class="meta">100 %</span>';
-    var bar = fta.querySelector('.progress');
-    bar.setAttribute('aria-valuenow', '29'); bar.setAttribute('aria-valuetext', 'Reference 29 of 29'); bar.firstChild.style.width = '100%';
-    fta.querySelector('.current-file').hidden = true;
-    var dds = fta.querySelectorAll('.counts dd'); dds[0].textContent = '14'; dds[1].textContent = '9'; dds[2].textContent = '5'; dds[3].textContent = '1';
-    fta.querySelector('.fta-yours .count').textContent = '5';
-    document.getElementById('fta-cancel').hidden = true;
-  }
-  /* #two-files shows a reference with a PDF and the publisher's XML: one chip per attached file. */
-  if (location.hash === '#two-files') {
-    document.getElementById('ft-chips').insertAdjacentHTML('beforeend', '<span class="chip"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>XML attached</span>');
-  }
-  /* #no-fulltext shows a reference with no PDF: the open-access lookup replaces Open PDF. */
-  if (location.hash === '#no-fulltext') {
-    var chip = document.getElementById('ft-chip');
-    chip.lastChild.nodeValue = 'No PDF attached';
-    chip.querySelector('svg').remove();
-    document.getElementById('ft-meta').hidden = true;
-    document.getElementById('ft-actions').innerHTML =
-      '<button class="btn btn-primary" type="button" title="Looks only in open-access locations: it never goes around a paywall"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Get open full text</button>' +
-      '<span class="meta">Open-access copies only</span>' +
-      '<span class="row-break"></span>' +
-      '<button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open DOI in browser</button>' +
-      '<button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Attach a file…</button>';
-  }
-})();
-</script>
-<script>
-/* ADR-0013: one project-path view or one selected path library; never open library tabs. */
-(function () {
-  var tree = document.querySelector('[role="tree"][aria-label="Libraries and collections"]');
-  if (!tree) return;
-  var items = Array.prototype.slice.call(tree.querySelectorAll('[role="treeitem"][data-scope]'));
-  var rows = Array.prototype.slice.call(document.querySelectorAll('.table-scroll tbody tr'));
-  var filter = document.querySelector('.toolbar input[type="search"]');
-  var count = document.querySelector('.toolbar .tnum');
-  var table = document.querySelector('.table-scroll table');
-  var params = new URLSearchParams(location.search);
-  var scope = params.get('library') || 'all';
-  var workKind = params.get('workKind') || '';
-  if (!items.some(function (item) { return item.dataset.scope === scope && (item.dataset.workKind || '') === workKind; })) { scope = 'all'; workKind = ''; }
-  function apply() {
-    var current = items.find(function (item) { return item.dataset.scope === scope && (item.dataset.workKind || '') === workKind; });
-    var query = filter.value.trim().toLowerCase();
-    var visible = 0;
-    rows.forEach(function (row) {
-      var library = row.querySelector('.lib-chip').dataset.library;
-      var type = row.querySelector('[data-work-kind]').dataset.workKind;
-      var show = (scope === 'all' || library === scope) && (!workKind || type === workKind) && row.innerText.toLowerCase().includes(query);
-      row.hidden = !show;
-      if (show) visible += 1;
-    });
-    items.forEach(function (item) {
-      var selected = item.dataset.scope === scope && (item.dataset.workKind || '') === workKind;
-      if (item.dataset.workKind) item.hidden = item.dataset.scope !== scope;
-      item.setAttribute('aria-selected', String(selected));
-      item.tabIndex = selected ? 0 : -1;
-      if (item.dataset.scope !== 'all' && !item.dataset.workKind) {
-        var expanded = item.dataset.scope === scope;
-        item.setAttribute('aria-expanded', String(expanded));
-        item.querySelector('.twisty use').setAttribute('href', expanded ? '#i-chevron-down' : '#i-chevron-right');
-      }
-    });
-    var parent = items.find(function (item) { return item.dataset.scope === scope && !item.dataset.workKind; });
-    var label = scope === 'all' ? 'All libraries in the path' : parent.querySelector('.label').textContent.trim();
-    var total = Number(current.dataset.total);
-    table.setAttribute('aria-label', 'References in ' + label);
-    filter.setAttribute('aria-label', scope === 'all' ? 'Filter all libraries in the path' : 'Filter this library');
-    filter.placeholder = filter.getAttribute('aria-label');
-    count.textContent = visible + ' of ' + total.toLocaleString();
-    count.title = visible + ' of ' + total.toLocaleString() + ' shown';
-  }
-  items.forEach(function (item) {
-    item.addEventListener('click', function () { scope = item.dataset.scope; workKind = item.dataset.workKind || ''; apply(); });
-    item.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault(); scope = item.dataset.scope; workKind = item.dataset.workKind || ''; apply(); return;
-      }
-      var visibleItems = items.filter(function (entry) { return !entry.hidden; });
-      var index = visibleItems.indexOf(item), next = null;
-      if (event.key === 'ArrowDown') next = Math.min(visibleItems.length - 1, index + 1);
-      else if (event.key === 'ArrowUp') next = Math.max(0, index - 1);
-      else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = visibleItems.length - 1;
-      if (next !== null) {
-        event.preventDefault();
-        items.forEach(function (entry) { entry.tabIndex = entry === visibleItems[next] ? 0 : -1; });
-        visibleItems[next].focus();
-      }
-    });
-  });
-  filter.addEventListener('input', apply);
-  apply();
-})();
-</script>
-<script>
-/* Literature mockup navigation: functional views, never open library instances. */
-(function () {
-  'use strict';
-  var nav = document.querySelector('.library-views');
-  if (!nav) return;
-  var links = SharedUI.rovingTabs(nav);
-  if (!document.getElementById('panel-libraries')) return;
-  function syncManager() {
-    links.forEach(function (link) {
-      var on = link.id === 'tab-libraries';
-      link.setAttribute('aria-selected', String(on));
-      link.tabIndex = on ? 0 : -1;
-      if (on) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    });
-  }
-  window.addEventListener('hashchange', syncManager);
-  syncManager();
-})();
-
-</script>
+<script src="menu.js"></script>
+<script src="library-ui.js"></script>
 <script src="reference-editor.js"></script>
-<script>ReferenceEditor.bind(document.getElementById('ref-edit'));</script>
 <script src="remove-dialogs.js"></script>
-<script>
-/* The Remove… menu of the dock (remove-dialogs.js). The sample reference is in the library "Thesis". */
-(function () {
-  var foot = document.querySelector('#panel-reference .dock-foot');
-  var title = function () { return document.getElementById('ref-title').textContent; };
-  RemoveDialogs.mountMenu(document.getElementById('ref-remove-anchor'), {
-    id: 'ref-remove', noteId: 'edit-readonly-1', library: 'Thesis', title: title,
-    onExclude: function () { RemoveDialogs.exclude(foot, { library: 'Thesis', dependants: location.hash === '#excluded-dependants' ? RemoveDialogs.SAMPLE_DEPENDANTS : null }); }
-  });
-  function fromHash() {
-    var hash = location.hash;
-    if (hash === '#excluded' || hash === '#excluded-dependants' || hash === '#exclude-refused') document.querySelector('#ref-remove-menu [data-act="exclude"]').click();
-    if (hash === '#delete' || hash === '#delete-refused') {
-      document.querySelector('#ref-remove-menu [data-act="delete"]').click();
-      if (hash === '#delete-refused') document.getElementById('rm-confirm').click();
-    }
-  }
-  fromHash();
-})();
-</script>
+<script src="library.js"></script>
 </body>
 </html>

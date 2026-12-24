@@ -34,7 +34,7 @@ const DOC = [
   String.raw`Bonded glass-fibre joints see variable-amplitude loading in service, yet design rules rely on constant-amplitude tests. % TODO: cite the spectrum standard`,
   /* The document is exactly main.tex on disk (ADR-0013 decisions 4 and 7). Tomás's inserted `substantially` is in it, as in
      Overleaf. His deleted `markedly` is not: it is a widget. The agent's sentence is not in it until a person accepts it. */
-  String.raw`Across 48 coupons the mean life to failure rose to \gsval{C-004/mean}\,cycles, substantially longer than the baseline layup.`,
+  String.raw`Across 48 coupons the mean life to failure rose to \kqvalue{C-004/mean}\,cycles, substantially longer than the baseline layup.`,
   String.raw`These results shows that the layup is robust.`,
   String.raw`\end{abstract}`,
   ``,
@@ -54,7 +54,7 @@ const DOC = [
   String.raw`\input{sections/methods}`,
 ].join("\n");
 
-/* What \gsval{...} resolves to. The real value comes from the Ledger through the generated gs-values.tex. */
+/* What \kqvalue{...} resolves to. The real value comes from the claims, written by the build into kq-generated/. */
 const LEDGER = { "C-004/mean": "231 400" };
 
 /* Review items. Anchors are marks on text ranges; the gutter marker of a thread is derived from where its anchor is now. */
@@ -348,7 +348,7 @@ function agentPending(state) {
   return n;
 }
 
-/* ---------- Structure: \gsval pills, math, keys, environment names (re-read from the text on every edit) ---------- */
+/* ---------- Structure: \kqvalue pills, math, keys, environment names (re-read from the text on every edit) ---------- */
 
 class ValuePillWidget extends WidgetType {
   constructor(key) { super(); this.key = key; }
@@ -357,8 +357,8 @@ class ValuePillWidget extends WidgetType {
     const value = LEDGER[this.key];
     const pill = el("span", {
       class: `val-pill${value ? "" : " is-missing"}`, "data-key": this.key,
-      title: `\\gsval{${this.key}} = ${value ?? "not in the ledger"} · generated into gs-values.tex from the Ledger`,
-      "aria-label": `\\gsval{${this.key}} equals ${value ?? "unknown"}`,
+      title: `\\kqvalue{${this.key}} = ${value ?? "not in the ledger"} · from claim C-004`,
+      "aria-label": `\\kqvalue{${this.key}} equals ${value ?? "unknown"}`,
     }, icon("list-checks"), el("span", { class: "key" }, this.key), el("b", {}, value ?? "—"));
     return pill;
   }
@@ -366,7 +366,7 @@ class ValuePillWidget extends WidgetType {
 }
 
 const KEY_COMMANDS = /\\(begin|end|cite[a-z]*|ref|eqref|label)\*?(?:\[[^\]\n]*\])?\{([^}\n]*)\}/g;
-const GSVAL = /\\gsval\{([^}\n]*)\}/g;
+const KQVALUE = /\\kqvalue\{([^}\n]*)\}/g;
 const INLINE_MATH = /\$[^$\n]+\$/g;
 const MATH_ENV = /\\begin\{(equation|align)\*?\}(?:\\label\{[^}\n]*\})?([\s\S]*?)\\end\{\1\*?\}/g;
 
@@ -374,7 +374,7 @@ function buildStructure(state) {
   const text = state.doc.toString();
   const marks = [];
   const pills = [];
-  for (const m of text.matchAll(GSVAL)) {
+  for (const m of text.matchAll(KQVALUE)) {
     pills.push(Decoration.replace({ widget: new ValuePillWidget(m[1]) }).range(m.index, m.index + m[0].length));
   }
   for (const m of text.matchAll(KEY_COMMANDS)) {
@@ -400,7 +400,7 @@ const structure = StateField.define({
 });
 
 /* What is under a document position, for the context menu. */
-const TOKEN = /\\(cite[a-z]*|ref|eqref|label|gsval)\*?(?:\[[^\]\n]*\])?\{([^}\n]*)\}/g;
+const TOKEN = /\\(cite[a-z]*|ref|eqref|label|kqvalue)\*?(?:\[[^\]\n]*\])?\{([^}\n]*)\}/g;
 function tokenAt(state, pos) {
   const line = state.doc.lineAt(pos);
   for (const m of line.text.matchAll(TOKEN)) {
@@ -408,7 +408,7 @@ function tokenAt(state, pos) {
     const to = from + m[0].length;
     if (pos >= from && pos <= to) {
       const cmd = m[1];
-      const kind = cmd.startsWith("cite") ? "cite" : cmd === "gsval" ? "gsval" : cmd === "label" ? "label" : "ref";
+      const kind = cmd.startsWith("cite") ? "cite" : cmd === "kqvalue" ? "kqvalue" : cmd === "label" ? "label" : "ref";
       return { kind, cmd, key: m[2], from, to };
     }
   }
@@ -1164,7 +1164,7 @@ function buildMenuModel(view, hit) {
       { label: "Rename label…", run: say(`Would rename ${key} across the project`) },
     ]);
   }
-  if (hit.token?.kind === "gsval") {
+  if (hit.token?.kind === "kqvalue") {
     const claim = hit.token.key.split("/")[0];
     groups.push([
       { label: `Show claim ${claim}`, run: say(`Would show claim ${claim} in the Claim panel`) },
@@ -1225,7 +1225,7 @@ function buildMenuModel(view, hit) {
     label: "Insert", children: [
       { label: "Citation from library…", run: say("Would open the library picker and insert \\cite{…}") },
       { label: "Reference to label…", run: say("Would list the labels of the project") },
-      { label: "Value from ledger…", run: say("Would insert a \\gsval{…} from the ledger") },
+      { label: "Value from ledger…", run: say("Would insert a \\kqvalue{…} from the ledger") },
       { label: "Figure from artifact…", run: say("Would insert a figure from a run artifact") },
       { label: "Table from run…", run: say("Would insert a table from a run") },
     ],
@@ -1376,7 +1376,7 @@ function openMenu(view, x, y, hit, { keyboard = false } = {}) {
   if (keyboard) focusRow(enabledRows(root)[0]); else root.focus({ preventScroll: true });
 }
 
-/* What is under the pointer or caret: the grammar finding, the \cite / \ref / \label / \gsval token, the selection. */
+/* What is under the pointer or caret: the grammar finding, the \cite / \ref / \label / \kqvalue token, the selection. */
 function contextAt(view, pos, target) {
   const pill = target?.closest?.(".val-pill");
   let token = tokenAt(view.state, pos);

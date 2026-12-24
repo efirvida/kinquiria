@@ -2,7 +2,7 @@
  * Kinquiria mockups — the vocabulary map (vocabulary-map.html).
  *
  * Mockup only. A derived view of the vocabulary drawn by GraphView (ADR-0013 decision 15, Cytoscape): a force graph
- * of concepts, sized by source count, linked by co-occurrence and, with Theme links on, hung from theme hubs. Every colour is read from the page's CSS
+ * of concepts, sized by the references that have them, linked by the references they share and, with Theme links on, hung from theme hubs. Every colour is read from the page's CSS
  * variables at runtime and re-read when the theme changes, so nothing is hard-coded here.
  * The data below is invented for the mockup; the app derives it from the library and the vocabulary. Theme links are
  * derived from VocabularyFixture.themes on every draw and never stored (ADR-0040: only a theme's own Includes count, never inherited).
@@ -15,12 +15,12 @@
   if (!window.cytoscape || !window.GraphView) { host.textContent = 'The graph library did not load.'; return; }
 
   var root = document.documentElement;
-  var TOTAL_CONCEPTS = 112;
+  var TOTAL_CONCEPTS = 318;
   var TOTAL_SOURCES = 214;
   var NO_KEYWORDS = 12;
 
   /* Colour: the TOP-LEVEL themes of the taxonomy (VocabularyFixture.themes, parent null), in the taxonomy's order; the legend,
-     the node colours and the Theme buttons all read this one list (ADR-0054). Series colour n = (index % 8) + 1, as in the app. */
+     the node colours and the Themes of Filters all read this one list (ADR-0054). Series colour n = (index % 8) + 1, as in the app. */
   var THEMES = VocabularyFixture.themes.filter(function (t) { return !t.parent; }).map(function (t) { return { name: t.name, symbol: 'circle' }; });
 
   /* name, sources, theme */
@@ -133,28 +133,19 @@
   var byName = {};
   CONCEPTS.forEach(function (c) { byName[c.name] = c; });
 
+  var UI = VocabularyUI, icon = UI.icon, plural = UI.plural, fold = UI.fold;
+  /* The number of references is the one of the shared sample vocabulary, when the sample has the keyword. */
+  CONCEPTS.forEach(function (c) {
+    var row = VocabularyFixture.entry(c.name), most = Math.max.apply(null, [0].concat(LINKS.filter(function (l) { return l.a === c.name || l.b === c.name; }).map(function (l) { return l.w; })));
+    if (row && row.count >= most) { c.row = row; c.sources = row.count; }
+  });
+
   var els = {
-    min: document.getElementById('minco'),
-    minVal: document.getElementById('minco-val'),
-    inferred: document.getElementById('inf'),
-    denom: document.getElementById('km-denom'),
-    shown: document.getElementById('sb-shown'),
-    pct: document.getElementById('km-zoom-pct'),
-    title: document.getElementById('kd-title'),
-    sources: document.getElementById('kd-sources'),
-    kgTerm: document.getElementById('kd-kg-dt'),
-    kgDef: document.getElementById('kd-kg-dd'),
-    co: document.getElementById('kd-co'),
-    coList: document.getElementById('co-list'),
-    coCount: document.getElementById('co-count'),
-    coNote: document.getElementById('co-note'),
-    sat: document.getElementById('sat-sec'),
-    themes: document.getElementById('thm'),
-    links: document.getElementById('km-links'),
-    tab: document.getElementById('tab-concept'),
-    nodePanel: document.getElementById('panel-concept'),
-    themePanel: document.getElementById('panel-theme'),
-    edgePanel: document.getElementById('panel-connection')
+    min: document.getElementById('minco'), minVal: document.getElementById('minco-val'),
+    inferred: document.getElementById('inf'), themes: document.getElementById('thm'),
+    denom: document.getElementById('km-denom'), pct: document.getElementById('km-zoom-pct'),
+    links: document.getElementById('km-links'), tab: document.getElementById('tab-details'),
+    nodePanel: document.getElementById('kd-single'), otherPanel: document.getElementById('km-item'), none: document.getElementById('km-none')
   };
 
   /* The project's keywords (selected or cited, ADR-0038). The map opens on them when there are any. */
@@ -246,7 +237,7 @@
       groups: THEMES.map(function (t) { return t.name; }),
       nodes: d.nodes.map(function (c) {
         return { id: c.name, label: c.name, value: c.sources, group: c.theme, pos: seed(c.name),
-          tip: '<b>' + esc(c.name) + '</b><br/>' + c.sources + ' of ' + TOTAL_SOURCES + ' sources · ' + (c.theme < 0 ? 'no theme' : esc(THEMES[c.theme].name.toLowerCase())) };
+          tip: '<b>' + esc(c.name) + '</b><br/>' + c.sources + ' of ' + TOTAL_SOURCES + ' references · ' + (c.theme < 0 ? 'no theme' : esc(THEMES[c.theme].name)) };
       }).concat(d.hubs.map(function (h) {
         return { id: h.id, label: h.name, value: 1.5, group: 0, pos: hubSeed(h, d.hubs),
           tip: '<b>' + esc(h.name) + '</b><br/>Theme · ' + plural(h.includes.length, 'keyword', 'keywords') + ' in view' };
@@ -264,10 +255,10 @@
   function caption() {
     var data = visible();
     return { title: 'Vocabulary map · thesis library',
-      lines: [data.nodes.length + ' keywords shown of ' + TOTAL_CONCEPTS + ' · ' + TOTAL_SOURCES + ' sources · ' + NO_KEYWORDS + ' without keywords',
-        data.cooccur + ' links of at least ' + state.min + ' sources in common · ' + (state.inferred ? 'declared and inferred keywords' : 'declared keywords only'),
-        'Size: sources per keyword. Line width: sources in common. Colour: top-level theme; grey: no theme.']
-        .concat(state.themes && data.hubs.length ? [plural(data.hubs.length, 'theme', 'themes') + ' drawn as squares: dotted lines to the keywords a theme includes, dash-dot lines to its parent theme. Derived from the taxonomy, not from the authors’ keywords.'] : []) };
+      lines: [data.nodes.length + ' of ' + TOTAL_CONCEPTS + ' keywords · ' + TOTAL_SOURCES + ' references · ' + NO_KEYWORDS + ' without keywords',
+        data.cooccur + ' links, at least ' + state.min + ' shared references · ' + (state.inferred ? 'keywords of the authors and suggested ones' : 'keywords of the authors only'),
+        'Size: references with the keyword. Line width: shared references. Colour: top-level theme; grey: no theme.']
+        .concat(state.themes && data.hubs.length ? [plural(data.hubs.length, 'theme', 'themes') + ' drawn as squares: dotted lines to its keywords, dash-dot lines to the theme above.'] : []) };
   }
 
   /* ---------- Rendering and the rest of the page ---------- */
@@ -283,46 +274,29 @@
     updateText();
     paintLinks([].concat(d.hubs, d.parents, d.incl, d.links));
     paintEdges();
+    countFilters();
   }
 
   function updateText() {
     var data = visible();
-    els.denom.innerHTML = '<b>' + data.nodes.length + '</b> keywords shown of <b>' + TOTAL_CONCEPTS + '</b> · <b>' + TOTAL_SOURCES + '</b> sources · <b>' + NO_KEYWORDS + '</b> without keywords · <b>' + data.cooccur + '</b> links' + (state.themes ? ' · <b>' + data.hubs.length + '</b> themes' : '');
-    els.shown.textContent = data.nodes.length + ' shown · min. ' + state.min + ' sources';
+    els.denom.innerHTML = '<span><b>' + data.nodes.length + '</b> of ' + (state.scope === 'project' ? inProject + ' keywords in this project' : TOTAL_CONCEPTS + ' keywords') + ' · <b>' + TOTAL_SOURCES + '</b> references, ' + NO_KEYWORDS + ' without keywords · <b>' + data.cooccur + '</b> links, at least ' + plural(state.min, 'shared reference') + '</span>';
     els.minVal.textContent = state.min;
-    host.parentNode.setAttribute('aria-label', 'Vocabulary map: ' + data.nodes.length + ' keywords, ' + data.cooccur + ' links of at least ' + state.min + ' sources in common' + (state.themes ? ' and ' + plural(data.hubs.length, 'theme', 'themes') + ' drawn as squares' : '') + '. Scroll to zoom, drag to pan, click a keyword, a theme or a connection to select it.');
+    host.parentNode.setAttribute('aria-label', 'Vocabulary map: ' + data.nodes.length + ' keywords, ' + data.cooccur + ' links of at least ' + state.min + ' shared references' + (state.themes ? ' and ' + plural(data.hubs.length, 'theme') + ' drawn as squares' : '') + '. Scroll to zoom, drag to move, click a keyword, a theme or a line to select it.');
     document.querySelectorAll('.lg-theme').forEach(function (lg) { lg.hidden = !state.themes; });
-    /* The colour legend counts every keyword that carries each colour; keywords no theme includes are the rest of the vocabulary. */
-    var counts = {}, themed = 0;
-    CONCEPTS.forEach(function (c) { if (c.theme >= 0) { counts[c.theme] = (counts[c.theme] || 0) + 1; themed++; } });
-    counts[-1] = TOTAL_CONCEPTS - themed;
-    document.querySelectorAll('.lg-n').forEach(function (n) {
-      var i = n.getAttribute('data-n'), btn = n.closest('button');
-      n.textContent = counts[i] || 0;
-      btn.title = (i === '-1' ? 'Keywords that no theme includes' : THEMES[i].name) + ': ' + plural(counts[i] || 0, 'keyword', 'keywords');
-    });
-    document.getElementById('lg-note').hidden = THEMES.length <= 8;
+    document.getElementById('lg-inferred').hidden = !state.inferred;
   }
 
+  /* A keyword: the same Details as in Keywords (keyword-dock.js), with what it appears together with first. */
+  var keywordDock = KeywordDock.mount(els.nodePanel, { page: 'map', onChange: function () { if (state.selected) updateDock(); }, extra: function (row) {
+    var near = neighbours(row.concept || row.name), all = Object.keys(near).sort(function (a, b) { return near[b] - near[a] || (a < b ? -1 : 1); }), top = all.slice(0, 5);
+    return fold('Appears together with', all.length > 5 ? '5 of ' + all.length : all.length, all.length ? '<ul class="co-list">' + top.map(function (n) {
+      return '<li><button class="wikilink-text" type="button" data-select="' + esc(n) + '">' + esc(n) + '</button><span class="bar" aria-hidden="true"><span style="width:' + Math.round(near[n] / near[top[0]] * 100) + '%"></span></span><span class="n">' + near[n] + '</span></li>';
+    }).join('') + '</ul><p class="ref-line">Shared references, at least ' + state.min + '. ' + (state.inferred ? 'Suggested keywords count too.' : 'Suggested keywords do not count.') + '</p>' : '<p class="ref-line">No keyword shares ' + state.min + ' references with it.</p>', { open: true });
+  } });
   function updateDock() {
     var c = byName[state.selected];
     if (!c) return;
-    var near = neighbours(c.name);
-    var list = Object.keys(near).map(function (n) { return { name: n, w: near[n] }; }).sort(function (a, b) { return b.w - a.w || (a.name < b.name ? -1 : 1); });
-    var top = list.slice(0, 5);
-    els.title.textContent = c.name;
-    els.title.title = c.name;
-    els.sources.textContent = c.sources + ' of ' + TOTAL_SOURCES;
-    var full = c.name === SATELLITES;
-    els.kgTerm.hidden = !full;
-    els.kgDef.hidden = !full;
-    els.sat.hidden = !full;
-    els.co.textContent = list.length + (list.length === 1 ? ' keyword' : ' keywords') + ', at least ' + state.min + ' sources';
-    els.coCount.textContent = 'top ' + top.length + ' of ' + list.length;
-    els.coList.innerHTML = top.map(function (n) {
-      return '<li><a class="wikilink-text" href="#" data-concept="' + esc(n.name) + '">' + esc(n.name) + '</a><span class="bar" aria-hidden="true"><span style="width:' + Math.round(n.w / top[0].w * 100) + '%"></span></span><span class="n">' + n.w + '</span></li>';
-    }).join('');
-    els.coNote.textContent = 'Sources in common. ' + (state.inferred ? 'Declared and inferred keywords.' : 'Declared keywords only, because inferred keywords are off.');
+    keywordDock.show(c.row ? Object.assign({}, c.row, { concept: c.name }) : { kind: 'keyword', name: c.name, concept: c.name, members: [{ form: c.name }], printed: [c.name], extracted: c.sources, inferred: 0, manual: 0, count: c.sources });
   }
 
   function select(name) {
@@ -333,27 +307,25 @@
   /* ---------- Themes and connections: hubs and lines are selectable, hoverable and reachable from the keyboard ---------- */
 
   var reference = ReferenceModal.mount();
-  var docs = KeywordDock.documentList({ list: document.getElementById('kc-docs'), more: document.getElementById('kc-docs-more'), reference: reference, cite: true });
   var DASH = { includes: [0.1, 5], parent: [9, 4, 2, 4] };
   var fixture = VocabularyFixture;
 
-  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function cssVar(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
   function isHub(id) { return !!id && id.indexOf(HUB) === 0; }
 
   /* One sentence per kind of line: the tooltip, the keyboard name and the panel's heading say the same thing. */
   function sentence(it) {
-    if (it.kind === 'includes') return it.kw + ' is an include of theme ' + it.theme;
-    if (it.kind === 'parent') return it.child + ' is a child of theme ' + it.parent;
+    if (it.kind === 'includes') return it.kw + ' is a keyword of the theme ' + it.theme;
+    if (it.kind === 'parent') return it.child + ' is under the theme ' + it.parent;
     return it.a + ' and ' + it.b;
   }
   function itemTip(it) {
     if (it.kind !== 'co') return esc(sentence(it));
-    return esc(it.a) + ' and ' + esc(it.b) + '<br/><b>' + plural(it.co, 'article', 'articles') + '</b> in common' + (it.inferred ? ' · inferred' : '');
+    return esc(it.a) + ' and ' + esc(it.b) + '<br/><b>' + plural(it.co, 'shared reference') + '</b>' + (it.inferred ? ' · suggested keywords' : '');
   }
   function itemName(it) {
     if (it.kind === 'hub') return 'Theme: ' + it.name + ', ' + plural(it.includes.length, 'keyword', 'keywords') + ' in view';
-    return 'Connection: ' + sentence(it) + (it.kind === 'co' ? ', ' + plural(it.co, 'shared article', 'shared articles') : '');
+    return 'Connection: ' + sentence(it) + (it.kind === 'co' ? ', ' + plural(it.co, 'shared reference') : '');
   }
   function endsOf(it) {
     if (it.kind === 'hub') return [it.id];
@@ -419,21 +391,18 @@
 
   /* A keyword or a theme hub was selected: the dock shows it and no line stays selected. */
   function onNode(name) {
-    if (!name) { state.selected = null; return; }
+    if (!name) { state.selected = null; if (!state.pick) showPanel('none'); return; }
     state.selected = name;
     if (state.pick) { state.pick = null; paintEdges(); markLinks(); }
     else paintEdges();
-    if (isHub(name)) { showPanel('theme'); updateTheme(state.items['h:' + name.slice(HUB.length)]); }
+    if (isHub(name)) { showPanel('item'); updateTheme(state.items['h:' + name.slice(HUB.length)]); }
     else { showPanel('keyword'); updateDock(); }
   }
 
-  var PANELS = { keyword: ['panel-concept', 'tag', 'Keyword'], connection: ['panel-connection', 'link', 'Connection'], theme: ['panel-theme', 'list-tree', 'Theme'] };
   function showPanel(mode) {
     els.nodePanel.hidden = mode !== 'keyword';
-    els.edgePanel.hidden = mode !== 'connection';
-    els.themePanel.hidden = mode !== 'theme';
-    els.tab.setAttribute('aria-controls', PANELS[mode][0]);
-    els.tab.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-' + PANELS[mode][1] + '"/></svg>' + PANELS[mode][2];
+    els.otherPanel.hidden = mode !== 'item';
+    els.none.hidden = mode !== 'none';
   }
 
   function selectItem(key) {
@@ -445,7 +414,7 @@
     state.pick = key;
     gv.select(null);
     paintEdges();
-    showPanel('connection');
+    showPanel('item');
     updateConnection(it);
     markLinks();
   }
@@ -455,19 +424,12 @@
     if (!state.pick) return;
     state.pick = null;
     paintEdges();
-    showPanel(isHub(state.before) ? 'theme' : 'keyword');
+    showPanel(isHub(state.before) ? 'item' : state.before ? 'keyword' : 'none');
+    if (isHub(state.before) && quiet) updateTheme(state.items['h:' + state.before.slice(HUB.length)]);
     markLinks();
     if (!quiet && state.before) gv.select(state.before);
     else if (state.before) { state.selected = state.before; if (!isHub(state.before)) updateDock(); }
   }
-
-  function chipLabel(button, name, icon, select) {
-    button.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-' + icon + '"/></svg><span class="trunc">' + esc(name) + '</span>';
-    button.title = 'Select ' + name + ' on the map';
-    button.onclick = function () { gv.select(select); };
-  }
-  function themeLink(name) { return '<a class="wikilink-text" href="taxonomy.html" title="Open ' + esc(name) + ' in Taxonomy">' + esc(name) + '</a>'; }
-  function icon(n) { return '<svg class="i" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
 
   /* Who changed a theme, from its change log; with a keyword, only the lines about that keyword. */
   function historyRows(themeName, keyword) {
@@ -477,64 +439,48 @@
     }).map(function (h) { return [h[0], themeName + ': ' + h[1]]; });
   }
 
+  /* The head of Details for a line or a theme: what it is, its title, one line of facts. */
+  function head(name, label, title, facts, after) {
+    return '<section class="ref-sec" aria-labelledby="km-title"><div class="ref-kind"><span class="chip">' + icon(name) + label + '</span></div><h2 class="ref-title" id="km-title">' + title + '</h2><p class="kt-line">' + facts + '</p>' + (after || '') + '</section>';
+  }
+  function ends(list) {
+    return '<ul class="kt-list">' + list.map(function (e) {
+      return '<li><button class="th-kw-open" type="button"' + (e.id ? ' data-select="' + esc(e.id) + '"' : ' disabled title="Not on the map with these filters"') + '>' + icon(e.theme ? 'list-tree' : 'tag') + '<span>' + esc(e.name) + '</span></button></li>';
+    }).join('') + '</ul>';
+  }
+  function hist(rows) { return '<ul class="hist">' + rows.map(function (h) { return '<li><time>' + h[0] + '</time><span>' + esc(h[1]) + '</span></li>'; }).join('') + '</ul>'; }
+
+  /* Why two things are linked. */
   function updateConnection(it) {
-    var a = document.getElementById('kc-a'), b = document.getElementById('kc-b'), mid = document.getElementById('kc-mid');
-    var why = [], rows = [];
+    var html, rows = [];
     if (it.kind === 'co') {
-      chipLabel(a, it.a, 'tag', it.a); chipLabel(b, it.b, 'tag', it.b);
-      mid.textContent = '—'; mid.setAttribute('aria-hidden', 'true');
-      why.push('<li>' + icon('scatter') + '<span>Co-occur in <b class="tnum">' + plural(it.co, 'article', 'articles') + '</b></span><span class="kind">' + (it.inferred ? 'inferred keywords' : 'declared keywords') + '</span></li>');
+      html = head('link', 'Connection', esc(it.a) + ' and ' + esc(it.b), '<span>' + plural(it.co, 'reference') + ' have both</span><span>' + (it.inferred ? 'with keywords the agent suggested' : 'with keywords their authors printed') + '</span>')
+        + fold('References', it.co, '<ul class="kt-docs" id="kc-docs"></ul><button class="btn btn-ghost btn-sm abstract-more" type="button" id="kc-docs-more" aria-expanded="false" aria-controls="kc-docs" hidden><span>Show all</span>' + icon('chevron-down', 'i i-sm') + '</button>', { open: true })
+        + fold('Keywords', 2, ends([{ id: it.a, name: it.a }, { id: it.b, name: it.b }]));
+    } else if (it.kind === 'includes') {
+      rows = historyRows(it.theme, it.kw);
+      html = head('link', 'Connection', esc(it.kw) + ' in ' + esc(it.theme), 'The theme includes this keyword.') + fold('Keyword and theme', 2, ends([{ id: it.kw, name: it.kw }, { id: HUB + it.theme, name: it.theme, theme: true }]), { open: true }) + (rows.length ? fold('History', rows.length, hist(rows)) : '');
     } else {
-      mid.removeAttribute('aria-hidden');
-      if (it.kind === 'includes') {
-        chipLabel(a, it.kw, 'tag', it.kw); chipLabel(b, it.theme, 'list-tree', HUB + it.theme);
-        mid.textContent = 'is an include of theme';
-        why.push('<li>' + icon('list-tree') + '<span>Include of theme: ' + themeLink(it.theme) + '</span><span class="kind">its own Includes</span></li>');
-        rows = historyRows(it.theme, it.kw);
-      } else {
-        chipLabel(a, it.child, 'list-tree', HUB + it.child); chipLabel(b, it.parent, 'list-tree', HUB + it.parent);
-        mid.textContent = 'is a child of theme';
-        why.push('<li>' + icon('corner-down') + '<span>Parent theme: ' + themeLink(it.parent) + '</span><span class="kind">one level up</span></li>');
-        rows = historyRows(it.child);
-      }
+      rows = historyRows(it.child);
+      html = head('link', 'Connection', esc(it.child) + ' under ' + esc(it.parent), 'One theme is part of the other.') + fold('Themes', 2, ends([{ id: HUB + it.child, name: it.child, theme: true }, { id: HUB + it.parent, name: it.parent, theme: true }]), { open: true }) + (rows.length ? fold('History', rows.length, hist(rows)) : '');
     }
-    document.getElementById('kc-why').innerHTML = why.join('');
-    document.getElementById('kc-docs-sec').hidden = it.kind !== 'co';
-    if (it.kind === 'co') {
-      document.getElementById('kc-docs-count').textContent = it.co;
-      docs.show(fixture.documentsFor(it.key, it.co), it.key);
-    }
-    document.getElementById('kc-hist-l').firstChild.nodeValue = it.kind === 'includes' ? 'Added to the theme ' : 'Theme history ';
-    document.getElementById('kc-hist-sec').hidden = !rows.length;
-    document.getElementById('kc-hist-count').textContent = rows.length;
-    document.getElementById('kc-hist').innerHTML = rows.map(function (h, i) { return '<li><time>' + h[0] + '</time><span' + (i ? '' : ' class="is-now"') + '>' + esc(h[1]) + '</span></li>'; }).join('');
+    els.otherPanel.innerHTML = '<div class="dock-scroll ref-scroll">' + html + '</div>';
+    if (it.kind === 'co') KeywordDock.documentList({ list: document.getElementById('kc-docs'), more: document.getElementById('kc-docs-more'), reference: reference, cite: true }).show(fixture.documentsFor(it.key, it.co), it.key);
   }
 
-  /* The Theme panel: where it sits in the taxonomy, what it includes (its own Includes) and its child themes. */
+  /* A theme: where it is, what it includes and the themes below it. */
   function updateTheme(h) {
     if (!h) return;
     var theme = fixture.themes.filter(function (t) { return t.name === h.name; })[0];
     var kids = fixture.themes.filter(function (t) { return t.parent === h.name; });
-    document.getElementById('kth-title').textContent = h.name;
-    document.getElementById('kth-title').title = h.name;
-    document.getElementById('kth-path').textContent = fixture.themePath(h.name).join(' › ');
-    document.getElementById('kth-def').textContent = theme.definition;
-    document.getElementById('kth-inc-count').textContent = h.includes.length + ' of ' + theme.includes.length + ' in view';
-    document.getElementById('kth-includes').innerHTML = theme.includes.map(function (form) {
-      var key = fixture.nodeKey(form), c = CONCEPTS.filter(function (x) { return fixture.nodeKey(x.name) === key; })[0];
-      var name = c ? c.name : (fixture.entry(form) || { name: form }).name, on = c && h.includes.indexOf(c.name) >= 0;
-      return '<li><button class="chip" type="button" data-select="' + esc(c ? c.name : '') + '"' + (on ? '' : ' disabled aria-disabled="true" title="Not on the map with the current filters"') + '>' + icon('tag') + '<span class="trunc">' + esc(name) + '</span></button></li>';
-    }).join('');
-    document.getElementById('kth-kids-count').textContent = kids.length;
-    document.getElementById('kth-kids').innerHTML = kids.length ? kids.map(function (k) {
-      var on = !!state.items['h:' + k.name];
-      return '<li><button class="chip" type="button" data-select="' + esc(on ? HUB + k.name : '') + '"' + (on ? '' : ' disabled aria-disabled="true" title="Not on the map with the current filters"') + '>' + icon('list-tree') + '<span class="trunc">' + esc(k.name) + '</span></button></li>';
-    }).join('') : '<li><span class="meta">No child themes.</span></li>';
+    els.otherPanel.innerHTML = '<div class="dock-scroll ref-scroll">' + head('list-tree', 'Theme', esc(h.name), h.parent ? 'in ' + esc(h.parent) : 'Top level', '<p class="ref-line">' + esc(theme.definition) + '</p><div class="ref-actions"><a class="btn btn-primary" href="taxonomy-theme.html">' + icon('list-tree') + 'Open theme</a></div>')
+      + fold('Keywords', h.includes.length + ' of ' + theme.includes.length + ' on the map', ends(theme.includes.map(function (form) {
+        var key = fixture.nodeKey(form), c = CONCEPTS.filter(function (x) { return fixture.nodeKey(x.name) === key; })[0];
+        return { name: c ? c.name : (fixture.entry(form) || { name: form }).name, id: c && h.includes.indexOf(c.name) >= 0 ? c.name : '' };
+      })), { open: true })
+      + (kids.length ? fold('Themes below', kids.length, ends(kids.map(function (k) { return { name: k.name, theme: true, id: state.items['h:' + k.name] ? HUB + k.name : '' }; }))) : '') + '</div>';
   }
-  els.themePanel.addEventListener('click', function (ev) {
-    var b = ev.target.closest('button[data-select]');
-    if (b && b.dataset.select) gv.select(b.dataset.select);
-  });
+  document.querySelector('.dock').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-select]'); if (b) gv.select(b.dataset.select); });
 
   /* Keyboard: themes and connections are one roving group, like the tabs. Arrow keys move, Enter or Space selects,
      Escape clears. The line, or the hub, is drawn heavier on the map while its button has focus. */
@@ -592,7 +538,7 @@
   SharedUI.escape(function () {
     if (state.pick) clearEdge();
     else if (workbench.classList.contains('is-chart-max')) setMax(false);
-  }, '[role="menu"]:not([hidden]), .nc:not([hidden]), .ref-scrim:not([hidden])');
+  }, '[role="menu"]:not([hidden]), #km-filter-panel:not([hidden]), .scrim:not([hidden]), .nc:not([hidden]), .ref-scrim:not([hidden])');
 
   var inProject = CONCEPTS.filter(function (c) { return PROJECT[c.name]; }).length;
   var scopeControl = KeywordScope.mount(document.getElementById('km-scope'), {
@@ -614,34 +560,25 @@
     els.themes.setAttribute('aria-checked', state.themes ? 'true' : 'false');
     render();
   });
-  els.coList.addEventListener('click', function (ev) {
-    var a = ev.target.closest('a[data-concept]');
-    if (a) { ev.preventDefault(); select(a.getAttribute('data-concept')); }
-  });
   document.getElementById('km-zoom-in').addEventListener('click', function () { gv.zoomBy(1.25); });
   document.getElementById('km-zoom-out').addEventListener('click', function () { gv.zoomBy(0.8); });
   document.getElementById('km-fit').addEventListener('click', function () { gv.fit(); });
-  /* The Theme buttons of the legend: one per top-level theme, before the 'No theme' one. */
-  (function () {
-    var none = document.querySelector('.lg-btn[data-theme-i="-1"]');
-    THEMES.forEach(function (t, i) {
-      var b = document.createElement('button');
-      b.className = 'lg lg-btn'; b.type = 'button'; b.setAttribute('aria-pressed', 'true'); b.setAttribute('data-theme-i', i);
-      b.innerHTML = '<svg viewBox="0 0 14 14" aria-hidden="true"><circle class="sw sw-' + (i % 8 + 1) + '" cx="7" cy="7" r="5"/></svg><span class="lg-name"></span><span class="lg-n tnum" data-n="' + i + '"></span>';
-      b.querySelector('.lg-name').textContent = t.name;
-      none.parentNode.insertBefore(b, none);
-    });
-  })();
-
-  document.querySelectorAll('.lg-btn[data-theme-i]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var i = +b.getAttribute('data-theme-i');
-      var off = !state.hidden[i];
-      state.hidden[i] = off;
-      b.setAttribute('aria-pressed', off ? 'false' : 'true');
-      render();
-    });
+  /* One row per top-level theme, then the keywords without one: in the legend (colour) and in Filters (show or hide). */
+  THEMES.concat({ name: 'No theme' }).forEach(function (t, n) {
+    var i = n < THEMES.length ? n : -1, sw = '<svg viewBox="0 0 14 14" aria-hidden="true"><circle class="sw sw-' + (i < 0 ? 'none' : i % 8 + 1) + '" cx="7" cy="7" r="5"/></svg>';
+    document.getElementById('lg-themes').insertAdjacentHTML('beforeend', '<span class="lg">' + sw + esc(t.name) + '</span>');
+    document.getElementById('km-themes').insertAdjacentHTML('beforeend', '<label class="km-check"><input type="checkbox" checked data-theme-i="' + i + '">' + sw + '<span>' + esc(t.name) + '</span></label>');
   });
+  document.getElementById('lg-note').hidden = THEMES.length <= 8;
+  document.getElementById('km-themes').addEventListener('change', function (ev) { state.hidden[ev.target.dataset.themeI] = !ev.target.checked; render(); });
+
+  /* The number of filters that differ from the start shows on the button. */
+  var filterButton = document.getElementById('km-filter');
+  SharedUI.popover({ button: filterButton, panel: document.getElementById('km-filter-panel'), inside: '.menu-anchor:has(#km-filter)' });
+  function countFilters() {
+    var n = (state.min !== 3) + state.inferred + !state.themes + Object.keys(state.hidden).filter(function (k) { return state.hidden[k]; }).length;
+    filterButton.classList.toggle('has-filters', n > 0); filterButton.querySelector('span').textContent = n ? 'Filters · ' + n : 'Filters';
+  }
 
   /* ---------- Export: an SVG written by GraphView, with the caption and denominators ---------- */
 
@@ -658,5 +595,9 @@
   });
 
   render();
+  showPanel('keyword');
   updateDock();
+  if (location.hash === '#theme') selectItem('h:Variable-amplitude loading');
+  if (location.hash === '#connection') selectItem(pairKey('cohesive zone model', 'FEM'));
+  if (location.hash === '#filters') filterButton.click();
 })();

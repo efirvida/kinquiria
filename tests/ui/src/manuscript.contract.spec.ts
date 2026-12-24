@@ -9,7 +9,7 @@ import {
 } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { openApp, test, watch } from "./library-app.ts";
-import { HOST_ONLY } from "./host-only.ts";
+import { HOST_ONLY, OF_THE_FRAME } from "./host-only.ts";
 
 interface Exchange {
   method: string;
@@ -82,23 +82,19 @@ test("every request and event of a walk through the manuscript viewer honours th
   await page.keyboard.type(" again");
   writeFileSync(path, `${readFileSync(path, "utf8")}% theirs\n`);
   await page.keyboard.press("Control+s");
-  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
-  await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
+  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the application" });
+  await card.getByRole("button", { name: "Keep mine" }).click();
   await expect(card).toHaveCount(0);
 
-  // Reject the stale proposal and accept the other, then build.
+  // Reject one suggestion, then build: there is no LaTeX on the server's PATH.
   const dock = page.getByRole("complementary", { name: "Dock" });
-  const cards = dock.getByRole("article", { name: "Agent proposal" });
+  const cards = dock.getByRole("article");
   await expect(cards).toHaveCount(2);
-  await cards.first().getByRole("button", { name: "Reject" }).click();
-  await page
-    .getByRole("alertdialog")
-    .getByRole("button", { name: "Reject proposal" })
-    .click();
-  await expect(cards).toHaveCount(1);
-  await dock.getByRole("tab", { name: "Build" }).click();
-  // No LaTeX is on the server's PATH, so the dock offers the Settings link instead of Build PDF; the head's Build asks the server.
-  await page.getByRole("button", { name: "Build", exact: true }).click();
+  await cards.last().click();
+  await cards.last().getByRole("button", { name: "Reject" }).click();
+  await expect(dock.getByText("Rejected. The text did not change.")).toBeVisible();
+  await page.keyboard.press("Control+Alt+b");
+  await expect.poll(() => log.exchanges.some((one) => one.method === "manuscript.build")).toBe(true);
   await expect(
     page.getByRole("region", { name: "PDF preview" }).getByRole("heading", { name: "No PDF yet" }),
   ).toBeVisible();
@@ -106,7 +102,7 @@ test("every request and event of a walk through the manuscript viewer honours th
 
   const methods = new Set(log.exchanges.map((exchange) => exchange.method));
   // The viewer reads and saves through the document service (`files.read2`, `files.write`), and `manuscript.list` names the
-  // main manuscript for the redirect; proposals, decisions and builds stay the manuscript's.
+  // main manuscript for the redirect; suggestions, decisions and builds stay the manuscript's.
   for (const expected of [
     "manuscript.list",
     "files.read2",
@@ -119,7 +115,7 @@ test("every request and event of a walk through the manuscript viewer honours th
     expect(methods, `the walk used ${expected}`).toContain(expected);
 
   for (const { method, params, response } of log.exchanges) {
-    expect(method, "inside the allowed families").toMatch(ALLOWED);
+    if (!OF_THE_FRAME.has(method)) expect(method, "inside the allowed families").toMatch(ALLOWED);
     expect(validateParams(method, params), `params of ${method}`).toEqual([]);
     expect(isResponse(response), `envelope of ${method}`).toBe(true);
     const body = response as { ok: boolean; result?: unknown; error?: { code: string; data?: unknown } };
@@ -150,7 +146,7 @@ test("every request and event of a walk through the manuscript viewer honours th
   for (const event of events) expect(validateEvent(event), event.event).toEqual([]);
 
   // ADR-0013 decision 20: no agent, driver or model, in any request.
-  expect([...methods].filter((m) => /agent|driver|model|pi\./i.test(m))).toEqual([]);
+  expect([...methods].filter((m) => !OF_THE_FRAME.has(m) && /agent|driver|model|pi\./i.test(m))).toEqual([]);
   expect(seen.errors, "console and uncaught errors").toEqual([]);
   expect(seen.forbidden, "requests outside the static server").toEqual([]);
   expect(seen.failed, "failed requests").toEqual([]);

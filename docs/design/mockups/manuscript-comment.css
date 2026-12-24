@@ -1,5 +1,5 @@
 /*
- * Manuscript: review comments. Loaded after mockup.css by manuscript.html and manuscript-comment.html.
+ * Manuscript: review comments. Loaded after mockup.css.
  * Applies tokens only and defines no colours of its own.
  * Only the two manuscript pages use .gm (gutter marker), .sel, .selbar, .kinds and .mention-menu, so they stay here.
  */
@@ -54,7 +54,7 @@
 }
 .selbar-sep { width: 1px; height: 16px; margin: 0 2px; background: var(--border-strong); }
 
-/* manuscript.html no longer shows a floating toolbar: a right-click opens the context menu (manuscript-editor.css) */
+/* The editor shows no floating toolbar: a right-click opens the context menu (manuscript-editor.css) */
 .selbar a.btn { text-decoration: none; }
 .selbar [hidden] { display: none; }
 /* Selection uses the app's selection role, not the browser default */

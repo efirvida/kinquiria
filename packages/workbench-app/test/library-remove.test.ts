@@ -38,26 +38,24 @@ test("an exclusion lists what rests on the reference, one line per kind", () => 
   assert.equal(excludedNotice(dependants).heading, "These rest on it and stay as they are:");
 });
 
-test("deleting names the reference, the library, what goes and what stays", () => {
-  const copy = confirmCopy({ act: "delete", title: "A stiffness model", libraryName: "Thesis" });
+test("deleting says what goes and what stays", () => {
+  const copy = confirmCopy({ act: "delete" });
   assert.equal(copy.heading, "Delete this reference?");
-  assert.equal(copy.name, "A stiffness model");
-  assert.equal(copy.tail, " from Thesis?");
   assert.match(copy.goes, /PDF copy is removed/);
   assert.match(copy.stays, /notes and annotations stay in the project/);
   assert.equal(copy.confirm, "Delete");
 });
 
 test("discarding says the PDF copy goes for a PDF, and the .bib file is untouched for an entry", () => {
-  const pdf = confirmCopy({ act: "discard", title: "Scan 42", hasPdf: true });
+  const pdf = confirmCopy({ act: "discard", hasPdf: true });
   assert.match(pdf.goes, /PDF copy kept for it is removed/);
-  const entry = confirmCopy({ act: "discard", title: "Sato 2015", hasPdf: false });
+  const entry = confirmCopy({ act: "discard", hasPdf: false });
   assert.match(entry.goes, /\.bib file is not changed/);
   assert.equal(entry.confirm, "Discard");
 });
 
 test("discarding an excluded document says it is deleted from the library too", () => {
-  const copy = confirmCopy({ act: "discard", title: "Tanaka", excludedFrom: "Thesis" });
+  const copy = confirmCopy({ act: "discard", excludedFrom: "Thesis" });
   assert.match(copy.goes, /excluded from Thesis, so it is deleted from there too/);
 });
 

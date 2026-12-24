@@ -33,8 +33,9 @@ export const tarGz = (entries: readonly [string, Buffer][]): Buffer =>
     Buffer.concat([...entries.map(([name, body]) => tarEntry(name, body)), Buffer.alloc(1024)]),
   );
 
+/** It ends with `exit`: the release pads it with random bytes, which the shell would otherwise run as commands. */
 export const PROGRAM = Buffer.from(
-  '#!/bin/sh\ncase "$1" in --version) echo "Tectonic 0.99.0 (a stand-in)";; esac\n',
+  '#!/bin/sh\ncase "$1" in --version) echo "Tectonic 0.99.0 (a stand-in)";; esac\nexit 0\n',
 );
 export const good = () => tarGz([["tectonic", PROGRAM]]);
 export const sha = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");

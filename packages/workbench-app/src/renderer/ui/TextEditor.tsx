@@ -1,6 +1,13 @@
 import * as monaco from "monaco-editor/editor/editor.api";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
-import { type RefObject, useEffect, useRef } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { LanguageDef, LanguageSyntax } from "../languages";
 // The editing features of the editor, each one its own module: what Files needs of a text editor and nothing of the
 // language services (JSON, CSS, HTML, TypeScript), which would add workers this app does not load.
@@ -25,12 +32,15 @@ import "monaco-editor/editor/contrib/linesOperations/browser/linesOperations";
 import "monaco-editor/editor/contrib/multicursor/browser/multicursor";
 import "monaco-editor/editor/contrib/readOnlyMessage/browser/contribution";
 import "monaco-editor/editor/contrib/snippet/browser/snippetController2";
+import "monaco-editor/editor/contrib/multicursor/browser/multicursor";
 import "monaco-editor/editor/contrib/suggest/browser/suggestController";
 import "monaco-editor/editor/contrib/wordOperations/browser/wordOperations";
+import "monaco-editor/editor/standalone/browser/quickAccess/standaloneCommandsQuickAccess";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess";
 import "monaco-editor/features/find/register";
 import { activeScheme, getAppearance } from "../appearance/appearance";
 import { monacoTheme } from "../appearance/schemes";
+import { BesideNumber, BlockBetweenLines } from "./editor-places";
 
 /**
  * The editor's workers are bundled by Vite and served from this origin (the CSP allows `worker-src 'self'`). Only the
@@ -80,6 +90,16 @@ const fontOptions = () => ({
   lineHeight: getAppearance().size * 1.5,
 });
 
+export interface Place {
+  readonly line: number;
+  readonly column: number;
+}
+/** Where the caret is and, when something is selected, its two ends. */
+export interface Caret extends Place {
+  readonly from?: Place;
+  readonly to?: Place;
+}
+
 export interface TextEditorProps {
   /** The path: one model per path, so undo history and the view are not shared between tabs. */
   path: string;
@@ -93,8 +113,9 @@ export interface TextEditorProps {
   label: string;
   onChange(text: string): void;
   onSave(): void;
-  /** 1-based; `undefined` when the editor is gone. */
-  onCursor(position: { line: number; column: number } | undefined): void;
+  /** 1-based, with the two ends of what is selected; `undefined` when the editor is gone. */
+  /** `pressed`: the pointer put it there. */
+  onCursor(position: Caret | undefined, pressed?: boolean): void;
   /** For a viewer that has to move the caret or draw something at it (the manuscript's outline and citation list). */
   handle?: RefObject<TextEditorHandle | null>;
   /** A key pressed in the editor; answering `true` takes it, and the editor does not act on it. */
@@ -105,8 +126,12 @@ export interface TextEditorProps {
   numbers?: boolean;
   /** Spaces of one indent level. */
   tabSize?: number;
-  /** What can follow the caret, asked of the kernel; without it the editor completes nothing. */
+  /** One indent level is a tab character, not spaces. */
+  tabs?: boolean;
+  /** What can follow the caret, asked of the kernel, as the person types and with Tab; without it the editor completes nothing. */
   complete?(source: string, cursor: number): Promise<EditorCompletions | undefined>;
+  /** Lines drawn apart by these classes (the blocks of a script), from the first to the last, 1-based. */
+  lines?: readonly EditorLines[];
   /** The editor exists and `handle` is set. */
   onReady?(): void;
   /**
@@ -124,6 +149,41 @@ export interface TextEditorProps {
    * typed: for a tooltip the owner draws (the grammar finding's).
    */
   onHover?(offset: number | undefined): void;
+  /** A left press on the text that selected nothing, as an offset: for a mark that opens what it stands for. */
+  onPress?(offset: number): void;
+  /** Words drawn in a way of their own. */
+  marks?: readonly EditorMark[];
+  /** What is drawn between two lines without being a line of the text. */
+  blocks?: readonly EditorPlace[];
+  /** What is drawn before the number of a line. */
+  beside?: readonly EditorPlace[];
+  /** The margin has room for what is drawn beside the numbers (manuscript-comment.css). */
+  marksMargin?: boolean;
+}
+
+/** A range of the text drawn in a way of its own; offsets into the text the editor shows. */
+export interface EditorMark {
+  readonly from: number;
+  readonly to: number;
+  readonly className: string;
+  /** Written after the range, though it is not in the text. */
+  readonly after?: { readonly text: string; readonly className: string };
+  /** While the caret is in this range the text is shown as it is written, without this mark. */
+  readonly unless?: { readonly from: number; readonly to: number };
+}
+
+/** Something drawn at a 1-based line: after it (a block) or before its number. */
+export interface EditorPlace {
+  readonly id: string;
+  readonly line: number;
+  readonly node: ReactNode;
+}
+
+/** Whole lines with a class of the stylesheet. */
+export interface EditorLines {
+  readonly from: number;
+  readonly to: number;
+  readonly className: string;
 }
 
 /** A finding drawn in the text (a squiggle and a hover): offsets into the text the editor shows. */
@@ -165,29 +225,69 @@ const KINDS: Record<string, monaco.languages.CompletionItemKind> = {
   text: monaco.languages.CompletionItemKind.Text,
 };
 
+/** The editor's actions by what a menu calls them. */
+const ACTIONS = {
+  cut: "editor.action.clipboardCutAction",
+  copy: "editor.action.clipboardCopyAction",
+  selectAll: "editor.action.selectAll",
+  toggleComment: "editor.action.commentLine",
+  findReplace: "editor.action.startFindReplaceAction",
+  find: "actions.find",
+  changeAll: "editor.action.changeAll",
+  goToLine: "editor.action.gotoLine",
+  commands: "editor.action.quickCommand",
+} as const;
+
 /** What a viewer may do to the editor without seeing Monaco. */
 export interface TextEditorHandle {
   focus(): void;
-  /** Puts the caret at the start of a 1-based line and scrolls it into view. */
-  goToLine(line: number): void;
+  /** Puts the caret on a 1-based line, at its start or at a 1-based column, and scrolls it into view. */
+  goToLine(line: number, column?: number): void;
   /** The caret: its line text before it, and where its line ends on screen (pixels from the editor's top left). */
-  caret(): { line: number; column: number; before: string; left: number; top: number } | undefined;
+  /** `before` and `after` are what the line holds on each side of the caret. */
+  caret():
+    | {
+        line: number;
+        column: number;
+        before: string;
+        after: string;
+        left: number;
+        top: number;
+      }
+    | undefined;
   /** Replaces what the caret's line holds from `fromColumn` (1-based) up to the caret. */
   replaceBeforeCaret(fromColumn: number, text: string): void;
   /**
    * Writes `text` at the caret (over the selection) as ONE undoable edit, together with `also`, edits elsewhere whose offsets are
-   * in the text as it was before. A `block` starts and ends on its own lines and keeps the indentation of the line it is written on.
+   * in the text as it was before. `over` takes the place of that many characters before the caret. A `block` starts and ends on its own lines and keeps the indentation of the line it is written on.
    */
   insert(
     text: string,
-    options?: { block?: boolean; also?: readonly { offset: number; text: string }[] },
+    options?: {
+      block?: boolean;
+      over?: number;
+      also?: readonly { offset: number; text: string }[];
+    },
   ): void;
   /** The caret as an offset in the text. */
   offset(): number | undefined;
+  /** The selection, 1-based; its two ends are the caret when nothing is selected. */
+  selection():
+    | {
+        from: { line: number; column: number };
+        to: { line: number; column: number };
+      }
+    | undefined;
   /** Selects a 1-based line (the caret at its start), scrolls to it and focuses; false when there is no such line. */
   selectLine(line: number): boolean;
-  /** What the editor's own actions do, for a menu that is not Monaco's: the clipboard, select all, comment the line. */
-  run(command: "cut" | "copy" | "paste" | "selectAll" | "toggleComment"): void;
+  /** What the editor's own actions do, for a menu that is not Monaco's. */
+  run(command: "paste" | keyof typeof ACTIONS): void;
+  /** The selected text; "" when nothing is selected. */
+  selected(): string;
+  /** Writes `text` at the start of every selected line, as ONE undoable edit. */
+  prefixLines(text: string): void;
+  /** Ends every line with this from now on, as ONE undoable edit. */
+  setEol(eol: "LF" | "CRLF"): void;
   /**
    * Puts `before` and `after` around the selection as ONE undoable edit, the selected text staying selected; with nothing selected
    * the caret goes between them.
@@ -197,6 +297,8 @@ export interface TextEditorHandle {
   replaceRange(from: number, to: number, text: string): void;
   /** Where the character at `offset` is on the screen (client pixels), or `undefined` when it is scrolled out of view. */
   rectOf(offset: number): { left: number; top: number; bottom: number } | undefined;
+  /** What the pointer is told of what is under it, as the `title` of an element does. */
+  setTitle(title: string | undefined): void;
 }
 
 /** The one command of the quick fixes that are not a text edit: Monaco calls it with the function to run. */
@@ -210,6 +312,49 @@ function ensureFixCommand(): void {
 const MARKERS = "grammar";
 
 /**
+ * Puts a text that changed outside in the editor as one edit of what differs: Ctrl+Z takes it back (a change of the agent's,
+ * the other version of a conflict), and the caret and the scroll stay where they were.
+ */
+function replaceText(
+  editor: monaco.editor.IStandaloneCodeEditor,
+  model: monaco.editor.ITextModel,
+  text: string,
+): void {
+  const now = model.getValue();
+  if (now === text) return;
+  const eol = /\r\n/.test(text) ? "\r\n" : "\n";
+  // The line endings are the model's own, not part of an edit: a text that ends its lines another way starts again.
+  if (model.getEOL() !== eol) {
+    model.setValue(text);
+    return;
+  }
+  const shortest = Math.min(now.length, text.length);
+  let start = 0;
+  while (start < shortest && now[start] === text[start]) start++;
+  let end = 0;
+  while (end < shortest - start && now[now.length - 1 - end] === text[text.length - 1 - end]) end++;
+  const from = model.getPositionAt(start);
+  const to = model.getPositionAt(now.length - end);
+  editor.pushUndoStop();
+  model.pushEditOperations(
+    [],
+    [
+      {
+        range: {
+          startLineNumber: from.lineNumber,
+          startColumn: from.column,
+          endLineNumber: to.lineNumber,
+          endColumn: to.column,
+        },
+        text: text.slice(start, text.length - end),
+      },
+    ],
+    () => null,
+  );
+  editor.pushUndoStop();
+}
+
+/**
  * The only place Monaco is used (ADR-0060 §6). A viewer asks for an editor with text and a language and gets edits back;
  * Monaco's types do not leave this file. It is a lazy chunk of its own (vite.config.ts) because viewers are lazy.
  */
@@ -220,6 +365,55 @@ export function TextEditor(props: TextEditorProps) {
   const latest = useRef(props);
   latest.current = props;
   const agreed = useRef(props.value);
+  // The editor exists: what is drawn at its lines has a place.
+  const [made, setMade] = useState<monaco.editor.IStandaloneCodeEditor>();
+
+  const drawn = useRef<monaco.editor.IEditorDecorationsCollection | undefined>(undefined);
+  /** Draws the marks the owner gave, but for those the caret is in. */
+  const showMarks = useRef(() => {});
+  showMarks.current = () => {
+    const model = editor.current?.getModel();
+    const position = editor.current?.getPosition();
+    if (!model || !position) return;
+    const length = model.getValueLength();
+    const caret = editor.current?.hasTextFocus() ? model.getOffsetAt(position) : -1;
+    drawn.current?.set(
+      (latest.current.marks ?? [])
+        .filter(
+          ({ unless, to }) =>
+            to <= length && !(unless && caret >= unless.from && caret <= unless.to),
+        )
+        .map(({ from, to, className, after }) => ({
+          range: monaco.Range.fromPositions(model.getPositionAt(from), model.getPositionAt(to)),
+          options: {
+            inlineClassName: className,
+            inlineClassNameAffectsLetterSpacing: true,
+            stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
+            ...(after === undefined
+              ? {}
+              : { after: { content: after.text, inlineClassName: after.className } }),
+          },
+        })),
+    );
+  };
+
+  const lit = useRef<monaco.editor.IEditorDecorationsCollection | undefined>(undefined);
+  /** Draws the line of the caret as one block between two rules, over all the rows it takes when it wraps. */
+  const showLine = useRef(() => {});
+  showLine.current = () => {
+    const line = editor.current?.getPosition()?.lineNumber;
+    const { cell, readOnly } = latest.current;
+    lit.current?.set(
+      line === undefined || cell || readOnly
+        ? []
+        : [
+            {
+              range: new monaco.Range(line, 1, line, 1),
+              options: { isWholeLine: true, blockClassName: "ed-line" },
+            },
+          ],
+    );
+  };
 
   /** Draws the findings the owner gave as markers on the editor's model (and none when there are none). */
   const showMarkers = useRef(() => {});
@@ -243,6 +437,27 @@ export function TextEditor(props: TextEditorProps) {
           endColumn: end.column,
         };
       }),
+    );
+  };
+
+  /** Draws the lines the owner set apart, in the place of those drawn before. */
+  const apart = useRef<monaco.editor.IEditorDecorationsCollection | undefined>(undefined);
+  const showLines = useRef(() => {});
+  showLines.current = () => {
+    apart.current?.set(
+      (latest.current.lines ?? []).map((mark) => ({
+        range: {
+          startLineNumber: mark.from,
+          startColumn: 1,
+          endLineNumber: mark.to,
+          endColumn: 1,
+        },
+        options: {
+          isWholeLine: true,
+          className: mark.className,
+          marginClassName: mark.className,
+        },
+      })),
     );
   };
 
@@ -275,6 +490,7 @@ export function TextEditor(props: TextEditorProps) {
       if (model.getValue() !== value) model.setValue(value);
       agreed.current = value;
       const cell = latest.current.cell === true;
+      const completes = cell || latest.current.complete !== undefined;
       if (cell)
         node.style.height = `${Math.max(1, model.getLineCount()) * fontOptions().lineHeight + 20}px`;
       const made = monaco.editor.create(node, {
@@ -288,25 +504,30 @@ export function TextEditor(props: TextEditorProps) {
         lineNumbers: latest.current.numbers === false ? "off" : "on",
         // The empty last line of a file that ends in a newline is a line like the others (the dimmed number fails the contrast rule).
         renderFinalNewline: "on",
-        lineNumbersMinChars: cell ? 3 : 6,
-        lineDecorationsWidth: cell ? 12 : 24,
+        lineNumbersMinChars: cell ? 3 : latest.current.marksMargin ? 8 : 6,
+        lineDecorationsWidth: cell ? 4 : latest.current.marksMargin ? 2 : 8,
+        // A macro, a path and a value are not cut in two at the end of a row: only words are.
+        ...(cell
+          ? {}
+          : { wordWrapBreakBeforeCharacters: "\\", wordWrapBreakAfterCharacters: " \t]" }),
         glyphMargin: false,
         folding: true,
         foldingStrategy: "auto",
-        showFoldingControls: "always",
+        showFoldingControls: "mouseover",
         minimap: { enabled: false },
         scrollBeyondLastLine: false,
         overviewRulerLanes: 0,
         hideCursorInOverviewRuler: true,
         overviewRulerBorder: false,
-        renderLineHighlight: readOnly ? "none" : "line",
+        renderLineHighlight: cell && !readOnly ? "line" : "none",
         // ADR-0065 decision 4: pairs are coloured with the scheme's six colours (one colour repeated in a scheme that has one).
-        bracketPairColorization: { enabled: true },
+        // Not in Markdown: its grammar reads the first "]" of a [[link]] as the end of it, and the second would be drawn as an error.
+        bracketPairColorization: { enabled: language.id !== "markdown" },
         guides: { indentation: false, highlightActiveIndentation: false, bracketPairs: false },
         renderWhitespace: "none",
         wordWrap: latest.current.wrap || cell ? "on" : "off",
         tabSize: latest.current.tabSize ?? 2,
-        insertSpaces: true,
+        insertSpaces: latest.current.tabs !== true,
         detectIndentation: false,
         padding: cell ? { top: 10, bottom: 10 } : { top: 8, bottom: 8 },
         scrollbar: cell
@@ -318,14 +539,14 @@ export function TextEditor(props: TextEditorProps) {
             }
           : { alwaysConsumeMouseWheel: false },
         contextmenu: latest.current.onContextMenu === undefined,
-        // A cell asks the kernel as the person types a name or a dot; the editor's own words are never offered.
-        quickSuggestions: cell ? { other: true, comments: false, strings: false } : false,
-        suggestOnTriggerCharacters: cell,
+        // Code asks the kernel as the person types a name or a dot; the editor's own words are never offered.
+        quickSuggestions: completes ? { other: true, comments: false, strings: false } : false,
+        suggestOnTriggerCharacters: completes,
         wordBasedSuggestions: "off",
         acceptSuggestionOnCommitCharacter: false,
         snippetSuggestions: "none",
         suggest: { showIcons: false, showStatusBar: false, preview: false },
-        fixedOverflowWidgets: cell || latest.current.diagnostics !== undefined,
+        fixedOverflowWidgets: completes || latest.current.diagnostics !== undefined,
         occurrencesHighlight: "off",
         selectionHighlight: false,
         links: false,
@@ -335,6 +556,14 @@ export function TextEditor(props: TextEditorProps) {
         accessibilitySupport: "auto",
       });
       editor.current = made;
+      drawn.current = made.createDecorationsCollection();
+      showMarks.current();
+      apart.current = made.createDecorationsCollection();
+      showLines.current();
+      lit.current = made.createDecorationsCollection();
+      let pressed = false;
+      showLine.current();
+      setMade(made);
       if (latest.current.diagnostics !== undefined) {
         ensureFixCommand();
         disposables.push(
@@ -403,6 +632,26 @@ export function TextEditor(props: TextEditorProps) {
           )?.manualTriggerAtCurrentPosition("No quick fixes here", "quick fix action"),
         );
       showMarkers.current();
+      showMarks.current();
+      disposables.push(
+        made.onDidChangeCursorPosition(() => {
+          showMarks.current();
+          showLine.current();
+        }),
+        made.onDidFocusEditorText(() => showMarks.current()),
+        made.onDidBlurEditorText(() => showMarks.current()),
+        // Where the caret is after the press, not where the pointer is: a mark the caret enters is drawn as it is written, and the
+        // text under the pointer moves.
+        made.onMouseDown(({ event, target }) => {
+          pressed = event.leftButton && target.type === monaco.editor.MouseTargetType.CONTENT_TEXT;
+        }),
+        made.onMouseUp(() => {
+          const at = made.getSelection();
+          if (pressed && at?.isEmpty())
+            latest.current.onPress?.(model.getOffsetAt(at.getPosition()));
+          pressed = false;
+        }),
+      );
       if (cell)
         disposables.push(
           made.onDidContentSizeChange(({ contentHeight }) => {
@@ -419,9 +668,17 @@ export function TextEditor(props: TextEditorProps) {
           latest.current.onChange(text);
         }),
         // files-text.html draws no caret position, and no current line, for a text it only shows.
-        made.onDidChangeCursorPosition(({ position }) => {
-          if (!latest.current.readOnly)
-            latest.current.onCursor({ line: position.lineNumber, column: position.column });
+        made.onDidChangeCursorSelection(({ selection, source }) => {
+          if (latest.current.readOnly) return;
+          const caret = { line: selection.positionLineNumber, column: selection.positionColumn };
+          const ends = {
+            from: { line: selection.startLineNumber, column: selection.startColumn },
+            to: { line: selection.endLineNumber, column: selection.endColumn },
+          };
+          latest.current.onCursor(
+            selection.isEmpty() ? caret : { ...caret, ...ends },
+            source === "mouse",
+          );
         }),
       );
       // A cell does not take Ctrl+S: it is the notebook's, and reaches it.
@@ -434,7 +691,7 @@ export function TextEditor(props: TextEditorProps) {
             const selection = made.getSelection();
             const target = event.target.position;
             // As the editor's own menu does: a click outside the selection puts the caret where it was made.
-            if (target && !selection?.containsPosition(target)) made.setPosition(target);
+            if (target && !selection?.containsPosition(target)) made.setPosition(target, "mouse");
             const at = target ?? made.getPosition();
             if (!at) return;
             made.focus();
@@ -499,7 +756,7 @@ export function TextEditor(props: TextEditorProps) {
         }
         return latest.current.complete?.(source, cursor) ?? Promise.resolve(undefined);
       };
-      if (cell && latest.current.complete) {
+      if (latest.current.complete) {
         disposables.push(
           monaco.languages.registerCompletionItemProvider(language.id, {
             triggerCharacters: ["."],
@@ -570,9 +827,9 @@ export function TextEditor(props: TextEditorProps) {
       if (handle)
         handle.current = {
           focus: () => made.focus(),
-          goToLine(line) {
+          goToLine(line, column = 1) {
             const at = Math.max(1, Math.min(line, model.getLineCount()));
-            made.setPosition({ lineNumber: at, column: 1 });
+            made.setPosition({ lineNumber: at, column });
             made.revealLineNearTop(at);
             made.focus();
           },
@@ -589,6 +846,7 @@ export function TextEditor(props: TextEditorProps) {
                 endLineNumber: position.lineNumber,
                 endColumn: position.column,
               }),
+              after: model.getLineContent(position.lineNumber).slice(position.column - 1),
               left: shown.left,
               top: shown.top + shown.height,
             };
@@ -620,13 +878,52 @@ export function TextEditor(props: TextEditorProps) {
                 .catch(() => undefined);
               return;
             }
-            const action = {
-              cut: "editor.action.clipboardCutAction",
-              copy: "editor.action.clipboardCopyAction",
-              selectAll: "editor.action.selectAll",
-              toggleComment: "editor.action.commentLine",
-            }[command];
-            void made.getAction(action)?.run();
+            void made.getAction(ACTIONS[command])?.run();
+          },
+          selection() {
+            const selection = made.getSelection();
+            if (!selection) return undefined;
+            return {
+              from: { line: selection.startLineNumber, column: selection.startColumn },
+              to: { line: selection.endLineNumber, column: selection.endColumn },
+            };
+          },
+          selected() {
+            const selection = made.getSelection();
+            return selection ? model.getValueInRange(selection) : "";
+          },
+          prefixLines(text) {
+            const selection = made.getSelection();
+            if (!selection) return;
+            made.pushUndoStop();
+            made.executeEdits(
+              "format",
+              Array.from(
+                { length: selection.endLineNumber - selection.startLineNumber + 1 },
+                (_, at) => {
+                  const line = selection.startLineNumber + at;
+                  return {
+                    range: {
+                      startLineNumber: line,
+                      startColumn: 1,
+                      endLineNumber: line,
+                      endColumn: 1,
+                    },
+                    text,
+                    forceMoveMarkers: true,
+                  };
+                },
+              ),
+            );
+            made.pushUndoStop();
+            made.focus();
+          },
+          setEol(eol) {
+            model.pushEOL(
+              eol === "CRLF"
+                ? monaco.editor.EndOfLineSequence.CRLF
+                : monaco.editor.EndOfLineSequence.LF,
+            );
           },
           wrap(before, after) {
             const selection = made.getSelection();
@@ -661,6 +958,10 @@ export function TextEditor(props: TextEditorProps) {
               top: box.top + shown.top,
               bottom: box.top + shown.top + shown.height,
             };
+          },
+          setTitle(title) {
+            if (title === undefined) node.removeAttribute("title");
+            else node.title = title;
           },
           replaceRange(from, to, text) {
             const start = model.getPositionAt(from);
@@ -700,8 +1001,12 @@ export function TextEditor(props: TextEditorProps) {
           },
           insert(text, options) {
             const model = made.getModel();
-            const selection = made.getSelection();
-            if (!model || !selection) return;
+            const selected = made.getSelection();
+            if (!model || !selected) return;
+            const selection = selected.setStartPosition(
+              selected.startLineNumber,
+              Math.max(1, selected.startColumn - (options?.over ?? 0)),
+            );
             const first = model.getLineContent(selection.startLineNumber);
             const last = model.getLineContent(selection.endLineNumber);
             const before = first.slice(0, selection.startColumn - 1);
@@ -749,6 +1054,10 @@ export function TextEditor(props: TextEditorProps) {
       window.removeEventListener("gs-appearance", restyled);
       for (const disposable of disposables) disposable.dispose();
       editor.current = undefined;
+      drawn.current = undefined;
+      apart.current = undefined;
+      lit.current = undefined;
+      setMade(undefined);
       if (latest.current.handle) latest.current.handle.current = null;
       monaco.editor.getModel(monaco.Uri.from({ scheme: "project", path: `/${path}` }))?.dispose();
       latest.current.onCursor(undefined);
@@ -756,19 +1065,28 @@ export function TextEditor(props: TextEditorProps) {
   }, []);
 
   // A text that changed under the editor (a reload, a change from outside) replaces the model's; typing never reaches here.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const made = editor.current;
     const model = made?.getModel();
     if (!made || !model || props.value === agreed.current) return;
     agreed.current = props.value;
-    if (model.getValue() !== props.value) model.setValue(props.value);
+    replaceText(made, model, props.value);
   }, [props.value]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the marks are what is being watched
+  useEffect(() => {
+    showMarks.current();
+  }, [props.marks]);
 
   // The findings changed (a new check answered): the markers are drawn again.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the markers array is what is being watched.
   useEffect(() => {
     showMarkers.current();
   }, [props.diagnostics?.markers]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the marks are what is being watched.
+  useEffect(() => {
+    showLines.current();
+  }, [props.lines]);
 
   useEffect(() => {
     editor.current?.updateOptions({ lineNumbers: props.numbers === false ? "off" : "on" });
@@ -778,9 +1096,44 @@ export function TextEditor(props: TextEditorProps) {
     editor.current?.updateOptions({
       readOnly: props.readOnly,
       ariaLabel: props.label,
-      renderLineHighlight: props.readOnly ? "none" : "line",
+      renderLineHighlight: props.cell && !props.readOnly ? "line" : "none",
     });
-  }, [props.readOnly, props.label]);
+    showLine.current();
+  }, [props.readOnly, props.label, props.cell]);
 
-  return <div className={props.cell ? "ed-monaco is-cell" : "ed-monaco"} ref={host} />;
+  // The way the text is shown can change while it is open: wrapping, the indentation and the language.
+  const wrapped = props.wrap || props.cell;
+  useEffect(() => {
+    editor.current?.updateOptions({ wordWrap: wrapped ? "on" : "off" });
+  }, [wrapped]);
+  useEffect(() => {
+    editor.current
+      ?.getModel()
+      ?.updateOptions({ tabSize: props.tabSize ?? 2, insertSpaces: props.tabs !== true });
+  }, [props.tabSize, props.tabs]);
+  useEffect(() => {
+    void register(props.language).then(() => {
+      const model = editor.current?.getModel();
+      if (model && model.getLanguageId() !== props.language.id)
+        monaco.editor.setModelLanguage(model, props.language.id);
+    });
+  }, [props.language]);
+
+  return (
+    <>
+      <div className={props.cell ? "ed-monaco is-cell" : "ed-monaco"} ref={host} />
+      {made &&
+        props.blocks?.map(({ id, line, node }) => (
+          <BlockBetweenLines key={id} editor={made} after={line}>
+            {node}
+          </BlockBetweenLines>
+        ))}
+      {made &&
+        props.beside?.map(({ id, line, node }) => (
+          <BesideNumber key={id} editor={made} line={line}>
+            {node}
+          </BesideNumber>
+        ))}
+    </>
+  );
 }

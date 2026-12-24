@@ -1,9 +1,9 @@
-import { DEFINITIONS_INPUT, hasDocument, scanLatex } from "@kinquiria/formats";
+import { hasDocument, scanLatex } from "@kinquiria/formats";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useEvent } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
-import { unavailableBecause } from "../../ui/Unavailable";
 import type { HostApi } from "../types";
 
 type Definitions = Methods["manuscript.definitions"]["result"];
@@ -38,87 +38,66 @@ export function useDefinitions(
 }
 
 /**
- * The `kq` macros the buffer uses when its definitions are not input by it nor by a file it inputs, else `undefined`. The
+ * The buffer uses a `kq` macro whose definitions are not input by it nor by a file it inputs. The
  * grammar is the build's (`scanLatex`); the files it inputs are the server's scan of the saved file.
  */
-export function useMissingDefinitions(
-  text: string,
-  saved: Definitions | undefined,
-): string[] | undefined {
+export function useMissingDefinitions(text: string, saved: Definitions | undefined): boolean {
   return useMemo(() => {
-    const uses = [...new Set(scanLatex(text).macros.map((use) => `\\${use.macro}`))];
-    if (uses.length === 0) return undefined;
-    const own = scanLatex(text).inputs.some(
+    const { macros, inputs } = scanLatex(text);
+    if (macros.length === 0) return false;
+    const own = inputs.some(
       (input) =>
         input.name.replace(/^\.\//, "").replace(/\.tex$/, "") === "kq-generated/references",
     );
-    if (own || (saved?.inputs === true && !saved.own)) return undefined;
-    return uses;
+    return !own && !(saved?.inputs === true && !saved.own);
   }, [text, saved]);
 }
 
-const Code = ({ children }: { children: string }) => <code>{children}</code>;
-
-/** "The editor added the line" (files-manuscript-references.html #first-use). */
-export function FirstUseNotice({ line }: { line: number }) {
+/** The line was added to the preamble (files-manuscript.html #first-use). */
+export function FirstUseNotice({ line, onClose }: { line: number; onClose(): void }) {
   return (
-    <div className="notice" role="status">
+    <div className="notice is-slim" role="status">
       <Icon name="info" />
       <p>
-        Added <Code>{DEFINITIONS_INPUT}</Code> to the preamble, line {line}. It defines the
-        reference macros, and the build writes that file.
+        <Trans>Line {line} was added to the preamble. Figures, tables and values need it.</Trans>
       </p>
+      <button className="btn btn-ghost btn-sm" type="button" onClick={onClose}>
+        <Trans>OK</Trans>
+      </button>
     </div>
   );
 }
 
-/** "The definitions are not input" (#line-missing): the build's scan found a `kq` macro and no line that inputs them. */
+/** The build's scan found something of the project and no line that defines it (#line-missing). */
 export function MissingNotice({
-  file,
-  uses,
   text,
   onAdd,
 }: {
-  file: string;
-  uses: readonly string[];
   text: string;
+  /** Adds the line; a part of a manuscript has no preamble to add it to. */
   onAdd(): void;
 }) {
-  const possible = hasDocument(text);
+  const { t } = useLingui();
   return (
-    <div className="notice is-warn" role="status">
+    <div className="notice is-slim is-warn" role="status">
       <Icon name="alert" />
-      <div className="conflict-body">
-        <p className="conflict-title">The reference definitions are not input</p>
-        <p>
-          {file} uses{" "}
-          {uses.map((use, at) => (
-            <span key={use}>
-              {at > 0 && ", "}
-              <Code>{use}</Code>
-            </span>
-          ))}{" "}
-          but does not input <Code>kq-generated/references</Code>. Until it does, LaTeX stops with
-          “Undefined control sequence”.
-        </p>
-        <div className="card-actions">
-          <button
-            className="btn btn-sm"
-            type="button"
-            {...(possible
-              ? { onClick: onAdd }
-              : {
-                  "aria-disabled": true,
-                  title: unavailableBecause(
-                    `${file} has no \\begin{document}, so it has no preamble: add the line to the file that has.`,
-                  ),
-                })}
-          >
-            <Icon name="plus" />
-            Add the line to the preamble
-          </button>
-        </div>
-      </div>
+      <p>
+        <Trans>
+          The line that defines figures, tables and values is missing. Without it the build stops.
+        </Trans>
+      </p>
+      <button
+        className="btn btn-sm"
+        type="button"
+        {...(hasDocument(text)
+          ? { onClick: onAdd }
+          : {
+              "aria-disabled": true,
+              title: t`This file is a part and has no preamble. The line goes into the main file.`,
+            })}
+      >
+        <Trans>Add the line</Trans>
+      </button>
     </div>
   );
 }

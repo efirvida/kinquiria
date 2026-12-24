@@ -66,9 +66,9 @@ test("ledger.claim reads the evidence with its locator and validity, every check
         line.target.title !== undefined,
       ]),
       [
-        ["supports", "6", "S-0001", true],
-        ["refutes", "7", "S-0001", true],
-        ["refutes", "8", "S-0001", true],
+        ["supports", "6", "S-0003", true],
+        ["refutes", "7", "S-0004", true],
+        ["refutes", "8", "S-0002", true],
       ],
     );
     assert.equal(claim.evidence[0]?.validity.outcome, "pass");
@@ -92,7 +92,7 @@ test("ledger.claim reads the evidence with its locator and validity, every check
     );
     const draft = await call("ledger.claim", { id: "C-019" });
     assert.equal(draft.status, "draft");
-    assert.equal(draft.evidence.length, 1);
+    assert.equal(draft.evidence.length, 2);
     assert.equal(draft.evidence[0]?.validity.outcome, "pass");
     assert.deepEqual(draft.findingList, []);
     assert.ok(draft.stagedAt);
@@ -153,4 +153,120 @@ test("the first ledger of a library that had none is announced", () =>
       await new Promise((resolve) => setTimeout(resolve, 50));
     assert.ok(events.some((event) => event.event === "ledger.changed"));
     assert.equal((await call("ledger.claims", {})).claims.length, 24);
+  }));
+
+test("a person writes a claim, accepts a draft with its passage found, and a new version loses its checks", () =>
+  withHarness(async ({ call, raw, fixture }) => {
+    await seedLedger(fixture.thesisRoot);
+    const { id } = await call("ledger.claim.save", { text: " A new sentence ", scope: "Coupons" });
+    assert.equal(id, "C-038");
+    const mine = await call("ledger.claim", { id });
+    assert.deepEqual([mine.status, mine.text, mine.scope], ["draft", "A new sentence", "Coupons"]);
+    assert.deepEqual(mine.evidence, []);
+    assert.equal(mine.drafter, undefined);
+    // With no passage nobody accepts it; a check waits for the acceptance; an empty sentence is no claim.
+    assert.match(errorOf(await raw("ledger.claim.accept", { id })).message, /passage/);
+    const check = { id, dimension: "semantic-support", outcome: "pass", reason: "" } as const;
+    assert.equal(errorOf(await raw("ledger.claim.check", check)).code, "rejected");
+    assert.equal(errorOf(await raw("ledger.claim.save", { text: " " })).code, "rejected");
+    await call("ledger.claim.save", { id, text: "Another sentence" });
+    const changed = await call("ledger.claim", { id });
+    assert.deepEqual([changed.text, changed.scope], ["Another sentence", undefined]);
+    await call("ledger.claim.discard", { id });
+    assert.equal(errorOf(await raw("ledger.claim", { id })).code, "not_found");
+
+    await call("ledger.claim.accept", { id: "C-019" });
+    const accepted = await call("ledger.claim", { id: "C-019" });
+    assert.equal(accepted.status, "promoted");
+    assert.equal(accepted.states["locator-validity"], "pass");
+    assert.deepEqual(
+      accepted.versions.map((version) => [version.revision, version.byYou]),
+      [[1, true]],
+    );
+    assert.equal(errorOf(await raw("ledger.claim.discard", { id: "C-019" })).code, "rejected");
+
+    await call("ledger.claim.check", {
+      id: "C-007",
+      dimension: "methodological-assessment",
+      outcome: "fail",
+      reason: "One side only.",
+      limitation: "Not the scarf joints.",
+    });
+    const failed = await call("ledger.claim", { id: "C-007" });
+    assert.equal(failed.states["methodological-assessment"], "fail");
+    const line = failed.checks.find((one) => one.reason === "One side only.");
+    assert.deepEqual(
+      [line?.byYou, line?.reason, line?.limitations, line?.revision],
+      [true, "One side only.", ["Not the scarf joints."], 5],
+    );
+    await call("ledger.claim.save", { id: "C-007", text: "Another reading" });
+    const next = await call("ledger.claim", { id: "C-007" });
+    assert.equal(next.revision, 6);
+    assert.equal(next.states["methodological-assessment"], "not_run");
+    assert.equal(next.states["locator-validity"], "pass");
+    assert.equal(next.findingList[0]?.status, "addressed");
+  }));
+
+test("a source is marked as retracted, and its claims say so", () =>
+  withHarness(async ({ call, raw, fixture }) => {
+    await seedLedger(fixture.thesisRoot);
+    const before = await call("ledger.records", {});
+    assert.deepEqual(
+      before.sources.map(({ name }) => name),
+      ["Okonkwo et al. 2019", "Haverkamp et al. 2018", "Duarte et al. 2023", "Moreau et al. 2017"],
+    );
+    // A draft rests on its source as an accepted claim does.
+    assert.deepEqual(before.sources[3]?.claims, ["C-011", "C-019"]);
+    assert.deepEqual(
+      before.runs.map(({ name, claims }) => [name, claims]),
+      [["fatigue-sn-fit", ["C-007"]]],
+    );
+    assert.deepEqual(
+      before.results.map(({ name, madeBy }) => [name, madeBy]),
+      [["Life ratio against thickness", "fatigue-sn-fit"]],
+    );
+    const ref = before.sources[1]?.ref as string;
+    await call("ledger.source.retract", { ref, reason: "The journal withdrew it." });
+    const source = (await call("ledger.records", {})).sources[1];
+    assert.deepEqual(source?.retracted, { reason: "The journal withdrew it.", byYou: true });
+    const { claims } = await call("ledger.claims", {});
+    assert.equal(claims.find((claim) => claim.id === "C-011")?.retracted, true);
+    assert.equal(claims.find((claim) => claim.id === "C-015")?.retracted, false);
+    const claim = await call("ledger.claim", { id: "C-011" });
+    assert.equal(claim.evidence[0]?.target.retracted, true);
+    assert.equal(claim.evidence[0]?.target.ref, ref);
+    assert.equal(
+      errorOf(await raw("ledger.source.retract", { ref: "thesis:nobody", reason: "x" })).code,
+      "not_found",
+    );
+  }));
+
+test("a claim changed outside the application is listed as recorded, and settled either way", () =>
+  withHarness(async ({ call, fixture }) => {
+    await seedLedger(fixture.thesisRoot);
+    const { readFileSync, writeFileSync } = await import("node:fs");
+    const file = join(fixture.thesisRoot, "claims", "C-012.json");
+    const recorded = readFileSync(file, "utf8");
+    const tampered = recorded.replace("no significant", "a small");
+    writeFileSync(file, tampered);
+    const { claims, damaged } = await call("ledger.claims", {});
+    assert.match(claims.find((claim) => claim.id === "C-012")?.text ?? "", /no significant/);
+    assert.equal(damaged.length, 1);
+    assert.match(damaged[0]?.current ?? "", /a small/);
+    await call("ledger.claim.settle", { id: "C-012", keep: false });
+    assert.equal(readFileSync(file, "utf8"), recorded);
+    writeFileSync(file, tampered);
+    await call("ledger.claim.settle", { id: "C-012", keep: true });
+    const after = await call("ledger.claims", {});
+    assert.deepEqual(after.damaged, []);
+    const kept = after.claims.find((claim) => claim.id === "C-012");
+    assert.match(kept?.text ?? "", /a small/);
+    assert.equal(kept?.revision, 3);
+    assert.equal(kept?.states["semantic-support"], "not_run");
+  }));
+
+test("looking for a passage again says how many had no PDF to look in", () =>
+  withHarness(async ({ call, fixture }) => {
+    await seedLedger(fixture.thesisRoot);
+    assert.deepEqual(await call("ledger.claim.look", { id: "C-011" }), { looked: 0, missing: 3 });
   }));

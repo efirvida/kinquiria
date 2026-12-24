@@ -24,11 +24,11 @@ test("a new project is an empty folder with only .kinquiria; recent opens it; an
     await captureWindow(app, join(shots, `welcome-${theme}.png`));
 
     // Create: the folder holds `.kinquiria/project.yaml` and nothing else.
-    await welcome.getByRole("link", { name: "New project…", exact: true }).click();
-    await page.getByRole("textbox", { name: "Project name", exact: true }).fill("Fresh");
+    await welcome.getByRole("button", { name: "New project…", exact: true }).click();
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Fresh");
     await chooseNativeFolder(app, join(dir, "projects"));
-    await page.getByRole("button", { name: "Choose folder…", exact: true }).click();
-    await expect(page.getByRole("textbox", { name: "Parent folder" })).toHaveValue(join(dir, "projects"));
+    await page.getByRole("button", { name: "Change…", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Folder" })).toHaveAttribute("title", join(dir, "projects"));
     await captureWindow(app, join(shots, `new-${theme}.png`));
     await page.getByRole("button", { name: "Create project", exact: true }).click();
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
@@ -58,7 +58,7 @@ test("a new project is an empty folder with only .kinquiria; recent opens it; an
     await page.getByTitle("Switch project", { exact: true }).click();
     await chooseNativeFolder(app, old);
     await page.getByRole("dialog").getByRole("button", { name: "Open project…", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Migrate this project" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Update this project" })).toBeVisible();
     await captureWindow(app, join(shots, `old-layout-${theme}.png`));
     expect((await readdir(old)).sort()).toEqual(before);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();

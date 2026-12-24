@@ -190,3 +190,31 @@ export async function lookupDoiFields(doi: string, network: HttpClient): Promise
     ? { status: "unreachable", reason: failures.join("; "), ...asked() }
     : { status: "nothing_found", ...asked() };
 }
+
+/** A list of works one provider answers with, read through the same adapter as a DOI's record. */
+export async function lookupProviderList(
+  provider: LookupProvider,
+  url: URL,
+  network: HttpClient,
+): Promise<
+  | { readonly status: "found"; readonly works: readonly LookupFields[] }
+  | { readonly status: "no_grant" }
+  | { readonly status: "unreachable"; readonly reason: string }
+> {
+  const failed = (detail: string) =>
+    NO_NETWORK.test(detail)
+      ? ({ status: "no_grant" } as const)
+      : ({ status: "unreachable", reason: `${providerName(provider)}: ${detail}` } as const);
+  try {
+    const response = await network.get(url.toString(), { headers: { accept: "application/json" } });
+    if (response.status === 404) return { status: "found", works: [] };
+    if (response.status < 200 || response.status >= 300) return failed(`HTTP ${response.status}`);
+    const { entries } = ingestProviderJson(response.body, { provider });
+    return {
+      status: "found",
+      works: entries.map((entry) => knownFields(entry.fields as Record<string, unknown>)),
+    };
+  } catch (error) {
+    return failed((error as Error).message);
+  }
+}

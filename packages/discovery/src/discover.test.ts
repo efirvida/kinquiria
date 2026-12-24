@@ -70,18 +70,56 @@ describe("connector translation", () => {
     assert.equal(url.searchParams.get("per-page"), "25");
   });
 
-  it("crossref cannot express OR, NOT or fields, so it refuses the whole query instead of approximating", () => {
-    for (const text of ["a OR b", "a NOT b", "title:a"]) {
+  it("crossref cannot express NOT or fields, so it refuses the whole query instead of approximating", () => {
+    for (const text of ["a NOT b", "title:a", "(a OR b) NOT c", "a OR title:b"]) {
       const t = crossref().translate(parseQuery(text), {});
       assert.equal(t.status, "unsupported_query", text);
     }
     const t = crossref().translate(parseQuery('mesh "finite element"'), { limit: 5 });
     assert.equal(t.status, "ok");
   });
+
+  it("crossref answers OR as several simple searches, each for its share of the records", () => {
+    const asked = (text: string) => {
+      const t = crossref().translate(parseQuery(text), { limit: 100, yearFrom: 2015 });
+      return t.status !== "ok"
+        ? t.status
+        : t.requests.map((request) => {
+            const { searchParams } = new URL(request);
+            assert.equal(searchParams.get("filter"), "from-pub-date:2015");
+            return `${searchParams.get("query.bibliographic")} ×${searchParams.get("rows")}`;
+          });
+    };
+    assert.deepEqual(asked("a OR b"), ["a ×50", "b ×50"]);
+    assert.deepEqual(asked('("cohesive zone" OR czm) AND fatigue AND (joint OR bond)'), [
+      '"cohesive zone" fatigue joint ×25',
+      '"cohesive zone" fatigue bond ×25',
+      "czm fatigue joint ×25",
+      "czm fatigue bond ×25",
+    ]);
+    // More than a run asks of one provider: refused, never cut.
+    assert.equal(asked("(a OR b OR c OR d) AND (e OR f)"), "unsupported_query");
+  });
 });
 
 describe("runDiscovery", () => {
   const query = parseQuery("mesh");
+
+  it("asks crossref every part of an OR, keeps them all and states no total", async () => {
+    const http = recordedHttp({ "api.crossref.org": ok(CROSSREF_PAGE) });
+    const run = await runDiscovery({
+      query: parseQuery("mesh OR grid"),
+      connectors: [crossref()],
+      http,
+      now: NOW,
+      options: { limit: 2 },
+    });
+    const [coverage] = run.coverage;
+    assert.equal(coverage?.status, "ok");
+    assert.equal(coverage?.requests.length, 2);
+    assert.equal(run.payloads.length, 2);
+    assert.equal(coverage?.total, undefined);
+  });
 
   it("collects payloads and records query, translation, date and per-provider coverage", async () => {
     const http = recordedHttp({
@@ -147,7 +185,7 @@ describe("runDiscovery", () => {
       },
     };
     const run = await runDiscovery({
-      query: parseQuery("a OR b"),
+      query: parseQuery("a NOT b"),
       connectors: [crossref()],
       http,
       now: NOW,

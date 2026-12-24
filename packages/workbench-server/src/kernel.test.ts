@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +15,8 @@ import {
   pythonKernelAvailability,
 } from "./kernel.js";
 import type { RunHooks } from "./notebook.js";
+
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 
 let dir: string;
 const availability: KernelAvailability = pythonKernelAvailability();
@@ -148,6 +150,16 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
     assert.equal(byName.name?.summary, "'coupons'");
     assert.equal(byName.items?.summary, "3 items");
     assert.ok((byName.x?.size ?? 0) > 0);
+  });
+
+  it("says what a function is, from the kernel's own inspection, without its colours", async () => {
+    const kernel = make({ cwd: dir });
+    await collect(kernel, 'def grow(size, by=2):\n    """Makes it bigger."""\n');
+    const answer = await kernel.help?.("grow(", 5);
+    assert.equal(answer?.found, true);
+    assert.match(answer?.text ?? "", /grow\(size, by=2\)/);
+    assert.match(answer?.text ?? "", /Makes it bigger/);
+    assert.equal((answer?.text ?? "").includes("\u001b"), false);
   });
 
   it("completes from the names the kernel holds, and says where the replaced text begins", async () => {
@@ -400,6 +412,64 @@ describe("python kernel: results, limits and lifecycle", {
     assert.equal(failure.ename, "KernelError");
     assert.match(failure.evalue, /died.*SIGSEGV/s);
     assert.equal(text(await collect(kernel, "print('lost' in globals())"), "stdout"), "False\n");
+  });
+});
+
+/** A worker of the protocol only, with no ipykernel: it says it is ready, ends every cell and restarts. */
+const bareWorker = (): string => {
+  const path = join(dir, "bare-worker.py");
+  writeFileSync(
+    path,
+    [
+      "import json, sys",
+      "say = lambda body: print(json.dumps(body), flush=True)",
+      "say({'ready': True})",
+      "for line in sys.stdin:",
+      "    asked = json.loads(line)",
+      "    op, told = asked.get('op'), {'id': asked.get('id')}",
+      "    if op == 'restart': say({**told, 'restarted': True})",
+      "    elif op == 'help': say({**told, 'text': 'len(obj, /)' if asked['code'].startswith('len') else ''})",
+      "    else: say({**told, 'done': True, 'execution_count': 1, 'usage': {}})",
+      "",
+    ].join("\n"),
+  );
+  return path;
+};
+
+describe("python kernel: what is known of its process", () => {
+  it("says since when it runs, that it stopped by itself and after how long, and starts again", async () => {
+    const heard: unknown[] = [];
+    const kernel: DisposableKernel = make({
+      cwd: dir,
+      idleSeconds: 0.3,
+      workerPath: bareWorker(),
+      onProcess: () => heard.push(kernel.process?.()),
+    });
+    assert.deepEqual(kernel.process?.(), { running: false });
+    await collect(kernel, "x = 1");
+    const live = kernel.process?.();
+    assert.equal(live?.running, true);
+    assert.match(live?.startedAt ?? "", /^\d{4}-/);
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    const stopped = { running: false, ended: true, stopped: { why: "idle", afterSeconds: 0.3 } };
+    assert.deepEqual(kernel.process?.(), stopped);
+    assert.deepEqual(heard, [live, stopped], "told once for the start and once for the stop");
+    await collect(kernel, "x = 1");
+    assert.equal(kernel.process?.().stopped, undefined);
+  });
+
+  it("is stopped by the person: no process, no reason to announce, and false when there was none", async () => {
+    const kernel = make({ cwd: dir, workerPath: bareWorker() });
+    assert.equal(kernel.shutdown?.(), false);
+    await collect(kernel, "x = 1");
+    assert.equal(kernel.shutdown?.(), true);
+    assert.deepEqual(kernel.process?.(), { running: false, ended: true });
+  });
+
+  it("answers what the name at the cursor is, and that it knows nothing of another", async () => {
+    const kernel = make({ cwd: dir, workerPath: bareWorker() });
+    assert.deepEqual(await kernel.help?.("len(", 4), { found: true, text: "len(obj, /)" });
+    assert.deepEqual(await kernel.help?.("nope", 4), { found: false });
   });
 });
 
@@ -903,6 +973,87 @@ describe("python kernel: the files a run read and wrote (ADR-0043)", {
     await collect(kernel, "for n in range(130):\n    open(f'f{n}.txt', 'w').write('x')");
     assert.equal(filesOf(kernel)?.entries.length, 100);
     assert.equal(filesOf(kernel)?.dropped, 30);
+  });
+});
+
+/** The helper the worker installs in the kernel, driven with a stand-in for IPython: what a script's run asks of it. */
+describe("a script in the kernel (ADR-0073): what the helper does", () => {
+  const python = (lines: readonly string[]): string => {
+    const run = spawnSync("python3", ["-I", "-B", "-c", lines.join("\n")], { encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout;
+  };
+  const helper = (root: string): string[] => [
+    "import importlib.util, os, runpy, signal, sys, types",
+    `spec = importlib.util.spec_from_file_location("worker", ${JSON.stringify(kernelWorkerPath())})`,
+    "worker = importlib.util.module_from_spec(spec); spec.loader.exec_module(worker)",
+    "class Shell:",
+    "    user_ns = {'__name__': '__main__'}",
+    "    def safe_execfile(self, name, space): exec(compile(open(name).read(), name, 'exec'), space)",
+    "shell = Shell()",
+    "sys.modules['IPython'] = types.SimpleNamespace(get_ipython=lambda: shell)",
+    `exec(worker.install_code(${JSON.stringify(root)}))`,
+    "kinquiria = sys.modules['_kinquiria_inspect']",
+  ];
+
+  it("a file runs with its arguments, in its folder, beside its own modules, and leaves its names", () => {
+    const root = realpathSync(mkdtempSync(join(dir, "script-")));
+    mkdirSync(join(root, "analysis"));
+    mkdirSync(join(root, "data"));
+    writeFileSync(join(root, "analysis", "helper.py"), "VALUE = 7\n");
+    writeFileSync(
+      join(root, "analysis", "fit.py"),
+      "import os, sys\nimport helper\nprint(sys.argv[1:], os.path.basename(os.getcwd()), helper.VALUE, __name__, os.path.basename(__file__))\nslope = 2\n",
+    );
+    const printed = python([
+      ...helper(root),
+      "kinquiria.script_begin('analysis/fit.py', ['--batch', 'B1'], 'data')",
+      "kinquiria.script_run('analysis/fit.py')",
+      "print(shell.user_ns['slope'])",
+    ]);
+    assert.equal(printed, "['--batch', 'B1'] data 7 __main__ fit.py\n2\n");
+  });
+
+  it("the next script takes the place of the last: its folder on the path, the project's folder to run in", () => {
+    const root = realpathSync(mkdtempSync(join(dir, "script-")));
+    for (const folder of ["a", "b"]) mkdirSync(join(root, folder));
+    const printed = python([
+      ...helper(root),
+      "kinquiria.script_begin('a/one.py', [], 'a')",
+      "kinquiria.script_begin('b/two.py', [], '')",
+      `print(sys.path[0] == ${JSON.stringify(join(root, "b"))}, ${JSON.stringify(join(root, "a"))} in sys.path, os.getcwd() == ${JSON.stringify(root)}, len(sys.argv))`,
+    ]);
+    assert.equal(printed, "True False True 1\n");
+  });
+});
+
+describe("a script in a real ipykernel (ADR-0073)", {
+  skip: availability.ok ? false : availability.reason,
+}, () => {
+  const script = (path: string, whole: boolean, args: string[] = [], folder = ""): RunHooks => ({
+    script: { path, whole, args, folder },
+  });
+  const signal = () => new AbortController().signal;
+
+  it("runs the file in the console's own namespace, and its error names the file and the line", async () => {
+    const root = realpathSync(mkdtempSync(join(dir, "script-live-")));
+    writeFileSync(join(root, "fit.py"), "import sys\nslope = 2\nprint(sys.argv[1:])\n1 / 0\n");
+    const kernel = make({ cwd: root });
+    const outputs = await collect(kernel, "", signal(), script("fit.py", true, ["--plot"]));
+    assert.equal(text(outputs, "stdout"), "['--plot']\n");
+    const failure = outputs.find((output) => output.output_type === "error");
+    assert.ok(failure?.output_type === "error");
+    assert.equal(failure.ename, "ZeroDivisionError");
+    assert.match(failure.traceback.join("\n").replaceAll(ANSI, ""), /fit\.py:4/);
+    assert.equal(text(await collect(kernel, "print(slope)"), "stdout"), "2\n");
+  });
+
+  it("a folder that is not there refuses the run and says so", async () => {
+    const root = realpathSync(mkdtempSync(join(dir, "script-live-")));
+    const kernel = make({ cwd: root });
+    const [failure] = await collect(kernel, "x = 1", signal(), script("fit.py", false, [], "gone"));
+    assert.ok(failure?.output_type === "error");
+    assert.match(failure.evalue, /the script could not start/);
   });
 });
 

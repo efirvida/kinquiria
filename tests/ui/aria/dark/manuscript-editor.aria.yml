@@ -2,8 +2,8 @@
   - link "Welcome screen" [disabled]
   - text: Kinquiria
   - link "project" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 1 waiting"'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -12,109 +12,74 @@
     - /url: "#/files"
   - link "Library":
     - /url: "#/library"
-  - link "Maps and notes":
-    - /url: "#/map"
-  - link "Notebooks":
+  - link "Notes":
+    - /url: "#/notes"
+  - link "Analysis":
     - /url: "#/notebook"
-  - link "Ledger":
+  - link "Claims":
     - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Files side panel":
   - heading "Files" [level=2]
-  - button "New file"
-  - button "New folder"
-  - button "Refresh"
-  - text: project
+  - button "New"
+  - button "More for files"
   - tree "Project files":
-    - treeitem "analysis/" [level=1]
-    - treeitem "data/" [level=1]
-    - treeitem "libs/" [level=1]
-    - treeitem "manuscript/" [level=1]
-    - treeitem "maps/" [level=1]
-    - treeitem "papers/" [level=1]
-  - text: Outline
-  - list "Outline of main.tex":
-    - listitem:
-      - button "Introduction"
-    - listitem:
-      - button "Methods"
-    - listitem:
-      - button "Results"
+    - treeitem "analysis" [level=1]
+    - treeitem "data" [level=1]
+    - treeitem "libs" [level=1]
+    - treeitem "manuscript" [level=1]
+    - treeitem "maps" [level=1]
+    - treeitem "papers" [level=1]
+  - region "Outline":
+    - text: ""
+    - list "Outline":
+      - listitem:
+        - button "1 Introduction"
+      - listitem:
+        - button "2 Methods"
+      - listitem:
+        - button "3 Results"
 - main "File viewer":
+  - heading "manuscript/main.tex" [level=1]
   - tablist "Open files":
     - tab "main.tex Close main.tex" [selected]:
       - text: ""
       - img "Close main.tex"
+  - button "Not built yet"
+  - button "More for this manuscript"
   - tabpanel "main.tex Close main.tex":
-    - heading "manuscript/main.tex" [level=1]
-    - paragraph: UTF-8 ·LF
-    - group "Mode":
-      - button "Code" [pressed]
-      - button "Visual" [disabled]
-    - button "Build"
-    - button "Copy path"
-    - button "Save Ctrl+S" [disabled]
     - region "LaTeX source":
-      - text: main.tex
-      - button "Comment on the selection" [disabled]
-      - button "Note on the selection" [disabled]
-      - group "Editing mode":
-        - button "Editing" [pressed]
-        - button "Suggesting" [disabled]
       - code:
         - textbox "main.tex source"
     - region "PDF preview":
-      - text: main.pdf Synced to line 1
-      - paragraph: No PDF yet. Build asks the server to compile main.tex.
+      - heading "No PDF yet" [level=2]
+      - paragraph: It is made the first time the manuscript is built.
 - complementary "Dock":
   - tablist "Dock panels":
-    - tab "Build"
-    - tab "Proposals" [selected]
-    - tab "Comments"
     - tab "Agent"
-  - button "Hide dock"
-  - tabpanel "Proposals":
-    - heading "Proposals" [level=2]
-    - text: 2 open
-    - article "Agent proposal":
-      - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …/
-      - deletion: Joints fail
-      - insertion: Bonded joints fail
-      - text: by cumulative…
+    - tab "Details"
+    - tab "Review 2" [selected]
+  - tabpanel "Review 2":
+    - article "The agent suggests a change":
+      - text: The agent suggests line 8
+      - deletion: Joints
+      - insertion: Bonded joints
       - paragraph: Say which joints.
-      - text: "Evidence Claims and runs: not yet available"
       - button "Accept"
       - button "Reject"
-      - button "Discuss" [disabled]
-    - article "Agent proposal":
-      - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …The mean life/
+    - article "A suggestion of the agent for an older text":
+      - text: /The agent suggests line \d+/
       - deletion: was long
       - insertion: rose markedly
-      - text: .…
-      - paragraph: The result sentence says nothing measurable.
-      - text: "Evidence Claims and runs: not yet available"
-      - status: "Stale: the file changed since it was proposed"
-      - button "Accept" [disabled]
-      - button "Reject"
-      - button "Discuss" [disabled]
+      - paragraph: "Out of date: the file changed after this suggestion, so it cannot be accepted as it is."
+  - button "Hide dock"
 - contentinfo "Status bar":
-  - status "Connected · protocol 1 · project"
-  - button "no build yet"
-  - button "2 agent proposals pending"
-  - 'link "grammar: not installed"':
+  - status: Connected · protocol 1 · project
+  - link "No spelling check":
     - /url: "#/settings/latex"
-  - button "No kernel" [disabled]
-  - button "No environment" [disabled]
-  - button "0 running" [disabled]
-  - button "Ln 1, Col 1"
-  - button "UTF-8"
-  - button "LaTeX"
-  - button "LF"
-  - 'button "Sandbox: not reported" [disabled]'
+  - button "Ln 1, Col 1 · LaTeX"
 - alert
 - alert

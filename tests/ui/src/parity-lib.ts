@@ -26,8 +26,8 @@ export function normalize(text: string, projectName: string): string {
       text = text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "gu"), name === projectName || name === "Blade fatigue study" ? "<project>" : "<product>");
     }
   }
-  // A library's name is data, like the project's: the mockups call theirs "thesis".
-  return text.replace(/(?<![\p{L}\p{N}])thesis(?![\p{L}\p{N}])/giu, "<library>").replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+  // A library's name is data, like the project's: the mockups call theirs "thesis"; the empty one of the parity project is "New work".
+  return text.replace(/(?<![\p{L}\p{N}])(?:[Tt]hesis|New work)(?![\p{L}\p{N}])/gu, "<library>").replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
 }
 
 /** A trailing count or version badge (`318`, `v3`) is live data, not the structural identity of a row. */
@@ -56,20 +56,27 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         // demo records: their controls must remain in the inventory.
         const configuration = el.closest('main[aria-label="Settings"], .settings, .settings-main');
         const dataRow = row && !configuration && !row.querySelector("th[scope=col], [role=columnheader]") && !row.closest("thead");
-        const record = el.closest("[role=treeitem], [role=option], [role=listitem], li, .sess, .msg, .react-flow__node, .map-node, .nd, .nd-group");
-        // The name row of the Files tree (files-new.html) is a control being typed in, not a file record, though the mockup draws it as an li.
-        const inRecords = record && !configuration && !el.closest(".tree-new") && !record.closest("nav, [role=navigation], [role=menu], .settings-nav");
+        const record = el.closest("[role=treeitem], [role=option], [role=listitem], li, .sess, .msg, .react-flow__node, .map-node, .nd, .nd-group, .react-flow__edge");
+        const inRecords = record && !configuration && !record.closest("nav, [role=navigation], [role=menu], .settings-nav");
         // The claims, maps and manuscripts a reference is used in are records, like table rows.
         const used = el.closest('[aria-labelledby="used-label"] dd, .claim-chip');
+        // What a card of a map can be made of: the notes, references, claims and files of the project.
+        const choice = el.closest(".np-pick .np-choice");
         // The nodes of a network figure are records, like table rows: how many there are depends on the works.
-        const graphNode = el.closest('svg [role=button][aria-label^="Inspect "]');
+        const graphNode = el.closest("#net-chart svg [role=button], .country-labels .chip, #km-links button");
+        // "Show all N" is there only when a ranking has more rows than it shows: how many it has is data.
+        const longList = el.matches(".rank-disclosure");
         // The selected reference's title is data: it names the dock's heading and the sections under it.
-        const datum = el.matches(".ref-title") || el.matches('[aria-labelledby="ref-title"]');
+        // So is the file an answer of Search in files is in, as the answers under it are.
+        const hitFile = el.matches(".fx-hit-file") || (el.matches("ul") && el.closest(".fx-search") !== null);
+        // The keywords or references a picker offers, and the ones picked, are records (keyword-picker.js).
+        const picked = el.closest(".kt-pick, .kt-picked .tag");
+        const datum = el.matches(".ref-title") || el.matches('[aria-labelledby="ref-title"], [aria-labelledby="km-title"]');
         const control = el.matches('button, a, input, select, textarea, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]');
         metadata[id] = {
           order: Number(id),
           title: el.getAttribute("title") ?? "",
-          excluded: Boolean(dataRow || inRecords || used || graphNode),
+          excluded: Boolean(hitFile || dataRow || inRecords || used || choice || graphNode || longList || picked),
           datum,
           icons: (control ? [...el.querySelectorAll("svg")].filter((svg) => svg.getClientRects().length && getComputedStyle(svg).visibility !== "hidden") : []).map((svg) => {
             const use = svg.querySelector("use");
@@ -116,9 +123,11 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
           const shown = dom.metadata[ids.get(parent.backendDOMNodeId ?? -1) ?? ""]?.datum ? "<reference title>" : normalize(String(parent.name?.value ?? ""), projectName);
           path.unshift(`${r} ${JSON.stringify(shown)}`);
         }
+        // An open menu lies over the page, wherever its element is: the application draws every menu at the end of the document.
+        if (r === "menu") break;
         parent = byId.get(parent.parentId ?? "");
       }
-      const region = path.join(" > ") || "page";
+      const region = role === "menu" ? "over the page" : path.join(" > ") || "page";
       const order = orders.get(region) ?? 0;
       orders.set(region, order + 1);
       const states = Object.fromEntries((node.properties ?? []).filter((p) => ["disabled", "pressed", "expanded", "selected", "checked", "level"].includes(p.name)).map((p) => [p.name, p.value.value]));

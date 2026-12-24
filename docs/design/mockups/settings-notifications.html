@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=1440">
 <title>Notifications — Settings</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
-<link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="notifications.css">
+<link rel="stylesheet" href="settings.css">
 <script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -23,29 +25,23 @@
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
     <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
-    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
     <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
-    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
-    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></symbol>
-    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
-    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
-    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
-    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
     <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
-    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
     <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
-    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
     <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.4-1-1.6-1-2.8 0-1 .8-1.6 1.8-1.6H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11.5" r="1"/><circle cx="10.5" cy="7.8" r="1"/><circle cx="15" cy="8" r="1"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
     <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.1 8-7.5 9.5-4.4-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
-    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
@@ -58,213 +54,111 @@
       <span class="lockup"><span class="b">Kinquiria</span></span>
       <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
     </div>
-    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
-    <div class="titlebar-end">
-      <div class="theme-select"></div>
-    </div>
+    <button class="palette-trigger" type="button" title="Search and commands"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
+    <div class="titlebar-end"><div class="theme-select"></div></div>
   </header>
 
   <div class="workbench no-dock">
 
-    <nav class="activitybar" aria-label="Activities">
-      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
-      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
-      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
-      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
-      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
-      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
-      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
-      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="settings"></nav>
+    <script src="activitybar.js"></script>
 
     <aside class="sidepanel" aria-label="Settings sections" data-current="notifications"></aside>
-    <script src="settings-sidepanel.js"></script>
+    <script src="settings-nav.js"></script>
 
     <main class="main" aria-label="Settings">
-      <div class="tabbar" role="tablist" aria-label="Open views">
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Settings<span class="tab-close" aria-hidden="true"><svg class="i i-sm"><use href="#i-x"/></svg></span></button>
-      </div>
-
-      <div class="scope-bar">
-        <div class="seg" role="group" aria-label="Scope of these settings">
-          <button type="button" aria-pressed="false">Defaults for all projects</button>
-          <button type="button" aria-pressed="true">This project (overrides)</button>
-        </div>
-        <p class="meta">Showing <strong>Blade fatigue study</strong>. A row that differs from the defaults is tagged <span class="tag tag-over">overridden</span>.</p>
-      </div>
-
+      <div class="scope-bar" data-scope="both"></div>
+      <script src="settings-nav.js"></script>
       <div class="set-scroll">
-        <div class="set-col set-wide">
+        <div class="set-col set-page">
 
           <header class="set-head">
             <h1>Notifications</h1>
-            <p class="muted">What the app tells you when long work changes state, and where. Opening a notification goes to the result.</p>
-            <p class="lock-note"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>The agent cannot change these settings.</p>
+            <p class="muted">What the application tells you, and how loudly. <em>For you</em> always lists what waits for your decision.</p>
           </header>
 
-          <!-- Kinds x channels -->
-          <section class="set-section" aria-labelledby="ch-title">
-            <div class="sec-head">
-              <div class="grow">
-                <h2 class="sec-title" id="ch-title">Events and channels</h2>
-                <p class="meta">OS notifications appear only while this window is not focused. <span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Permission granted</span></p>
-              </div>
-              <div class="test-row">
-                <label class="sr-only" for="test-kind">Event to test</label>
-                <select class="select" id="test-kind"><option>Needs you</option><option>Agent task finished</option><option>App task finished</option><option>Task failed</option></select>
-                <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Send a test notification</button>
-              </div>
+          <section class="set-section" id="kinds" aria-labelledby="kinds-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="kinds-title">When…</h2></div></div>
+            <div class="card rows">
+              <div class="set-row"><div><p class="row-title"><label for="nk-needs">The agent is waiting, or you have something to decide</label></p></div><div class="ctl"><select class="select" id="nk-needs" data-default="Message on the desktop too"><option>Only in For you</option><option>Message in the window</option><option selected>Message on the desktop too</option><option>With a sound too</option></select></div></div>
+              <div class="set-row"><div><p class="row-title"><label for="nk-agent">The agent finished</label></p></div><div class="ctl"><select class="select" id="nk-agent" data-default="Message in the window"><option>Only in For you</option><option selected>Message in the window</option><option>Message on the desktop too</option><option>With a sound too</option></select></div></div>
+              <div class="set-row"><div><p class="row-title"><label for="nk-app">A build, a download or a run finished</label></p></div><div class="ctl"><select class="select" id="nk-app" data-default="Message in the window"><option>Only in For you</option><option selected>Message in the window</option><option>Message on the desktop too</option><option>With a sound too</option></select></div></div>
+              <div class="set-row"><div><p class="row-title"><label for="nk-fail">Something failed</label></p></div><div class="ctl"><select class="select" id="nk-fail" data-default="Message on the desktop too"><option>Only in For you</option><option>Message in the window</option><option selected>Message on the desktop too</option><option>With a sound too</option></select></div></div>
+              <div class="set-row"><div><p class="row-title"><label for="nk-start">The agent started work on its own</label></p></div><div class="ctl"><select class="select" id="nk-start" data-default="Only in For you"><option selected>Only in For you</option><option>Message in the window</option><option>Message on the desktop too</option><option>With a sound too</option></select></div></div>
             </div>
-            <div class="tbl">
-              <table class="table is-two-line channels" aria-label="Channels for each kind of notification">
-                <colgroup><col style="width:450px"><col style="width:160px"><col style="width:110px"><col style="width:150px"><col></colgroup>
-                <thead>
-                  <tr><th scope="col">Event</th><th scope="col">In app</th><th scope="col">Toast</th><th scope="col">OS notification</th><th scope="col">Sound</th></tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><div class="cell-kind"><svg class="i kind-ico" aria-hidden="true"><use href="#i-bell"/></svg><div><span class="cell-lead"><span class="cell-title">Needs you</span></span><span class="cell-meta" title="A confirmation, a proposal or a key. Stays until handled.">A confirmation, a proposal or a key. Stays until handled.</span></div></div></td>
-                    <td class="ch"><div class="ch-cell"><span class="always"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Always on</span><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Needs you, in app" disabled></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Needs you, toast"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Needs you, OS notification"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Needs you, sound"></button></div></td>
-                  </tr>
-                  <tr>
-                    <td><div class="cell-kind"><svg class="i kind-ico is-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><div><span class="cell-lead"><span class="cell-title">Agent task finished</span></span><span class="cell-meta" title="A delegated sweep, an independent review, a literature search.">A delegated sweep, an independent review, a literature search.</span></div></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Agent task finished, in app"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Agent task finished, toast"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Agent task finished, OS notification"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Agent task finished, sound"></button></div></td>
-                  </tr>
-                  <tr>
-                    <td><div class="cell-kind"><svg class="i kind-ico" aria-hidden="true"><use href="#i-check-circle"/></svg><div><span class="cell-lead"><span class="cell-title">App task finished</span></span><span class="cell-meta" title="A build, an install, an acquisition or a notebook run.">A build, an install, an acquisition or a notebook run.</span></div></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="App task finished, in app"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="App task finished, toast"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="App task finished, OS notification"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="App task finished, sound"></button></div></td>
-                  </tr>
-                  <tr>
-                    <td><div class="cell-kind"><svg class="i kind-ico is-failed" aria-hidden="true"><use href="#i-alert"/></svg><div><span class="cell-lead"><span class="cell-title">Task failed</span></span><span class="cell-meta" title="Says why and links to the log; the toast stays.">Says why and links to the log; the toast stays.</span></div></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Task failed, in app"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Task failed, toast"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Task failed, OS notification"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Task failed, sound"></button></div></td>
-                  </tr>
-                  <tr>
-                    <td><div class="cell-kind"><svg class="i kind-ico is-agent" aria-hidden="true"><use href="#i-bot"/></svg><div><span class="cell-lead"><span class="cell-title">Background task started</span></span><span class="cell-meta" title="The agent handed work off and carries on while it runs.">The agent handed work off and carries on while it runs.</span></div></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Background task started, in app"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Background task started, toast"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Background task started, OS notification"></button></div></td>
-                    <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Background task started, sound"></button></div></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="meta note">Needs you cannot be turned off in the app, only outside it: switch off its OS notification or its sound.</p>
+            <p class="meta note">A message on the desktop appears only while you are in another window.</p>
           </section>
-
-          <div class="set-grid">
-            <!-- Quiet hours -->
-            <section class="set-section" aria-labelledby="qh-title">
-              <div class="sec-head">
-                <div class="grow">
-                  <h2 class="sec-title" id="qh-title">Quiet hours</h2>
-                  <p class="meta">Toasts, OS notifications and sounds are held. The center keeps everything.</p>
-                </div>
+          <section class="set-section" id="quiet" aria-labelledby="quiet-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="quiet-title">Quiet hours</h2></div></div>
+            <div class="card rows">
+              <div class="set-row"><div><p class="row-title" id="qh-t">Hold messages and sounds</p><p class="meta">They wait in <em>For you</em>.</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="qh" aria-checked="true" aria-labelledby="qh-t" data-default="on"></button></div></div>
+              <div class="set-row"><div><p class="row-title"><label for="qh-from">From</label></p></div><div class="ctl"><input class="input" id="qh-from" type="time" value="22:00"><label class="muted" for="qh-to">to</label><input class="input" id="qh-to" type="time" value="07:00"></div></div>
+            </div>
+          </section>
+          <details class="adv is-folded" id="adv">
+            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">Each channel, days, long tasks, test</span></summary>
+            <details class="adv-row is-folded" id="channels">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Each channel</span><span class="meta hint"></span></summary>
+              <div class="adv-body">
+<p class="meta">For a combination the list above does not have.</p><div class="tbl"><table class="table is-wrap" aria-label="Channels for each kind"><colgroup><col><col style="width:90px"><col style="width:110px"><col style="width:110px"><col style="width:80px"></colgroup><thead><tr><th scope="col">When…</th><th scope="col">For you</th><th scope="col">In the window</th><th scope="col">On the desktop</th><th scope="col">Sound</th></tr></thead><tbody><tr><td>The agent is waiting, or you have something to decide</td><td><button class="switch" type="button" role="switch" data-k="needs" data-c="0" aria-label="The agent is waiting, or you have something to decide: in for you" aria-checked="true" disabled title="This cannot be turned off"></button></td><td><button class="switch" type="button" role="switch" data-k="needs" data-c="1" aria-label="The agent is waiting, or you have something to decide: message in the window" aria-checked="true"></button></td><td><button class="switch" type="button" role="switch" data-k="needs" data-c="2" aria-label="The agent is waiting, or you have something to decide: message on the desktop" aria-checked="true"></button></td><td><button class="switch" type="button" role="switch" data-k="needs" data-c="3" aria-label="The agent is waiting, or you have something to decide: sound" aria-checked="false"></button></td></tr><tr><td>The agent finished</td><td><button class="switch" type="button" role="switch" data-k="agent" data-c="0" aria-label="The agent finished: in for you" aria-checked="true"></button></td><td><button class="switch" type="button" role="switch" data-k="agent" data-c="1" aria-label="The agent finished: message in the window" aria-checked="true"></button></td><td><button class="switch" type="button" role="switch" data-k="agent" data-c="2" aria-label="The agent finished: message on the desktop" aria-checked="false"></button></td><td><button class="switch" type="button" role="switch" data-k="agent" data-c="3" aria-label="The agent finished: sound" aria-checked="false"></button></td></tr><tr><td>A build, a download or a run finished</td><td><button class="switch" type="button" role="switch" data-k="app" data-c="0" aria-label="A build, a download or a run finished: in for you" aria-checked="true"></button></td><td><button class="switch" type="button" role="switch" data-k="app" data-c="1" aria-label="A build, a download or a run finished: message in the window" aria-checked="true"></button></td><td><button class="switch" type="button" role="switch" data-k="app" data-c="2" aria-label="A build, a download or a run finished: message on the desktop" aria-checked="false"></button></td><td><button class="switch" type="button" role="switch" data-k="app" data-c="3" aria-label="A build, a download or a run finished: sound" aria-checked="false"></button></td></tr><tr><td>Something failed</td><td><button class="switch" type="button" role="switch" data-k="fail" data-c="0" aria-label="Something failed: in for you" aria-checked="true"></button></td><td><button class="switch" type="button" role="switch" data-k="fail" data-c="1" aria-label="Something failed: message in the window" aria-checked="true"></button></td><td><button class="switch" type="button" role="switch" data-k="fail" data-c="2" aria-label="Something failed: message on the desktop" aria-checked="true"></button></td><td><button class="switch" type="button" role="switch" data-k="fail" data-c="3" aria-label="Something failed: sound" aria-checked="false"></button></td></tr><tr><td>The agent started work on its own</td><td><button class="switch" type="button" role="switch" data-k="start" data-c="0" aria-label="The agent started work on its own: in for you" aria-checked="true"></button></td><td><button class="switch" type="button" role="switch" data-k="start" data-c="1" aria-label="The agent started work on its own: message in the window" aria-checked="false"></button></td><td><button class="switch" type="button" role="switch" data-k="start" data-c="2" aria-label="The agent started work on its own: message on the desktop" aria-checked="false"></button></td><td><button class="switch" type="button" role="switch" data-k="start" data-c="3" aria-label="The agent started work on its own: sound" aria-checked="false"></button></td></tr></tbody></table></div>
               </div>
-              <div class="card rows">
-                <div class="set-row">
-                  <div><p class="row-title" id="qh-on">Hold notifications in quiet hours</p></div>
-                  <div class="ctl"><button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="qh-on"></button></div>
-                </div>
-                <div class="set-row">
-                  <div><p class="row-title" id="qh-from">From – to</p></div>
-                  <div class="ctl times">
-                    <label class="sr-only" for="qh-start">Quiet hours start</label><input class="input" id="qh-start" type="time" value="22:00">
-                    <span class="muted" aria-hidden="true">to</span>
-                    <label class="sr-only" for="qh-end">Quiet hours end</label><input class="input" id="qh-end" type="time" value="07:00">
-                  </div>
-                </div>
-                <div class="set-row">
-                  <div><p class="row-title">Days</p></div>
-                  <div class="ctl">
-                    <div class="seg days" role="group" aria-label="Days with quiet hours">
-                      <button type="button" aria-pressed="true">Mon</button><button type="button" aria-pressed="true">Tue</button><button type="button" aria-pressed="true">Wed</button><button type="button" aria-pressed="true">Thu</button><button type="button" aria-pressed="true">Fri</button><button type="button" aria-pressed="false">Sat</button><button type="button" aria-pressed="false">Sun</button>
-                    </div>
-                  </div>
-                </div>
+            </details>
+            <details class="adv-row is-folded" id="days">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Days with quiet hours</span><span class="meta hint">Monday to Friday</span></summary>
+              <div class="adv-body">
+<div class="seg days" id="days" role="group" aria-label="Days with quiet hours"><button type="button" aria-pressed="true">Mon</button><button type="button" aria-pressed="true">Tue</button><button type="button" aria-pressed="true">Wed</button><button type="button" aria-pressed="true">Thu</button><button type="button" aria-pressed="true">Fri</button><button type="button" aria-pressed="false">Sat</button><button type="button" aria-pressed="false">Sun</button></div>
               </div>
-            </section>
-
-            <!-- Which tasks -->
-            <section class="set-section" aria-labelledby="wt-title">
-              <div class="sec-head">
-                <div class="grow">
-                  <h2 class="sec-title" id="wt-title">Which tasks</h2>
-                  <p class="meta">Every task stays in the Tasks list. These decide which ones interrupt you.</p>
-                </div>
+            </details>
+            <details class="adv-row is-folded" id="long-tasks">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Which work</span><span class="meta hint"></span></summary>
+              <div class="adv-body">
+            <div class="card rows">
+              <div class="set-row"><div><p class="row-title" id="mine-t">Only what I started</p><p class="meta">Work of others and of remote computers is listed, not announced.</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="mine" aria-checked="false" aria-labelledby="mine-t" data-default="off"></button></div></div>
+              <div class="set-row"><div><p class="row-title" id="long-t">Tell me when the agent takes long</p><p class="meta">It is not stopped.</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="long" aria-checked="true" aria-labelledby="long-t" data-default="on"></button></div></div>
+              <div class="set-row"><div><p class="row-title"><label for="long-min">Longer than</label></p></div><div class="ctl"><input class="input input-num" id="long-min" type="text" inputmode="numeric" value="5" data-default="10" data-unit="min"><span class="meta">min</span></div></div>
+            </div>
               </div>
-              <div class="card rows">
-                <div class="set-row">
-                  <div><p class="row-title" id="mine">Only notify about tasks I started</p><p class="meta row-sub">Tasks from collaborators or remote jobs are listed, not announced.</p></div>
-                  <div class="ctl"><button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="mine"></button></div>
-                </div>
-                <div class="set-row">
-                  <div>
-                    <p class="row-title" id="long">Notify when a delegated task takes longer than</p>
-                    <p class="meta row-sub"><span class="tag tag-over">overridden</span> Default 10 min. It never cancels. <button class="btn btn-ghost btn-sm" type="button">Reset</button></p>
-                  </div>
-                  <div class="ctl times">
-                    <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="long"></button>
-                    <label class="sr-only" for="long-min">Minutes</label><input class="input num-in" id="long-min" type="text" inputmode="numeric" value="5">
-                    <span class="muted">min</span>
-                  </div>
-                </div>
+            </details>
+            <details class="adv-row is-folded" id="test">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Try it</span><span class="meta hint"></span></summary>
+              <div class="adv-body">
+<p class="meta">Your system allows messages on the desktop.</p><div class="adv-foot"><select class="select" id="test-kind" aria-label="Kind to try"><option selected>The agent is waiting, or you have something to decide</option><option>The agent finished</option><option>A build, a download or a run finished</option><option>Something failed</option><option>The agent started work on its own</option></select><button class="btn btn-sm" type="button" data-say="Sent. If you did not see it, look at your system’s settings."><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Send a test</button></div>
               </div>
-            </section>
-          </div>
-
+            </details>
+          </details>
         </div>
       </div>
     </main>
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>no kernel running</button>
-    </div>
-    <div>
-      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
 </div>
 
+<script src="setup-items.js"></script>
 <script>
-(function () {
-  Array.prototype.forEach.call(document.querySelectorAll('.switch:not([disabled])'), function (sw) {
-    sw.addEventListener('click', function () {
-      sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
-    });
+/* The list and the table are the same setting: choosing in one draws the other. */
+(() => {
+  const cells = (k) => [...document.querySelectorAll(`.switch[data-k="${k}"]`)];
+  const on = (b) => b.getAttribute('aria-checked') === 'true';
+  document.querySelectorAll('[id^="nk-"]').forEach((s) => {
+    const k = s.id.slice(3), all = [...s.options].map((o) => o.value);
+    const push = () => { const n = all.indexOf(s.value); if (n >= 0) cells(k).forEach((b, i) => b.setAttribute('aria-checked', String(i <= n))); };
+    const pull = () => {
+      const v = cells(k).map(on), n = v.lastIndexOf(true), plain = n >= 0 && v.slice(0, n + 1).every(Boolean);
+      let own = s.querySelector('[data-own]');
+      if (!plain && !own) { own = new Option('Your own combination'); own.dataset.own = ''; s.add(own); }
+      if (plain && own) own.remove();
+      s.value = plain ? all[n] : 'Your own combination';
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    s.addEventListener('change', push);
+    document.addEventListener('scope', () => setTimeout(push, 0));
+    cells(k).forEach((b) => b.addEventListener('switched', pull));
   });
-  var scope = document.querySelectorAll('.scope-bar .seg button');
-  Array.prototype.forEach.call(scope, function (b) {
-    b.addEventListener('click', function () {
-      Array.prototype.forEach.call(scope, function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-    });
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('.level-seg'), function (g) {
-    var bs = g.querySelectorAll('button');
-    Array.prototype.forEach.call(bs, function (b) {
-      b.addEventListener('click', function () {
-        Array.prototype.forEach.call(bs, function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-      });
-    });
-  });
+  const hint = document.querySelector('#days').closest('details').querySelector('.hint');
+  document.getElementById('days').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); hint.textContent = [...document.querySelectorAll('#days [aria-pressed="true"]')].map((x) => x.textContent).join(', ') || 'none'; });
 })();
 </script>
+<script src="settings.js"></script>
 </body>
 </html>

@@ -4,26 +4,22 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Library side panel":
@@ -31,215 +27,116 @@
   - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
-    - treeitem /All libraries in the path \d+,\d+/ [level=1]
+    - treeitem /All libraries \d+,\d+/ [level=1]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
-  - text: Vocabulary
-  - navigation "Vocabulary":
-    - link /Keywords \d+/:
-      - /url: keywords.html
-    - link /Review queue \d+/:
-      - /url: keyword-review.html
-    - link "Taxonomy 9":
-      - /url: taxonomy.html
+  - group:
+    - text: /Vocabulary \d+/
+    - navigation "Vocabulary":
+      - link /Keywords \d+/:
+        - /url: keywords.html
+      - link /Review queue \d+/:
+        - /url: keyword-review.html
+      - link "Taxonomy 9":
+        - /url: taxonomy.html
+      - link "Vocabulary map":
+        - /url: vocabulary-map.html
+  - group: /Imports \d+/
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
-      - /url: discover.html
-  - text: Saved searches
-  - list "Saved searches":
-    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
-    - listitem: /scarf repair, review articles \d+/
-    - listitem: rainflow counting joints 9
-    - listitem: /adhesive ageing standards \d+/
+      - /url: discover-search.html#start
+  - group: Saved searches 3 new
 - main "Review queue":
-  - tablist "Open views":
-    - tab "Review queue · thesis Close Review queue · thesis" [selected]:
-      - text: ""
-      - img "Close Review queue · thesis"
-  - group "Queue summary": /\d+ pending 3 unstable 2 cannot tell 1 blocked by rule Only a person accepts, rejects or splits\./
+  - heading "Review queue" [level=1]
   - toolbar "Queue filters":
-    - button /All \d+/ [pressed]
-    - button /Same concept \d+/
-    - button "Inferred keywords 2"
-    - button "Vocabulary imports 2"
-    - button "Unstable 3"
-    - button "Cannot tell 2"
-  - heading "Same concept (pairs)" [level=2]
-  - text: /\d+ Showing 7 of \d+/
-  - article "spectrum loading same concept as variable amplitude loading":
-    - heading "spectrum loading same concept as variable amplitude loading" [level=3]: spectrum loading ≡ variable amplitude loading
-    - paragraph: /agent · Sonnet 5\.5 \d+ and \d+ sources, 4 in both ·read with abstracts/
-    - paragraph: "Agent: both labels describe a load history whose amplitude varies; 4 sources use them interchangeably in the abstract."
-    - group "Decide (a person only)":
-      - button "Accept…"
-      - button "Reject"
-      - button "Split"
-  - article "Wöhler curve same concept as S–N curve":
-    - heading "Wöhler curve same concept as S–N curve" [level=3]: Wöhler curve ≡ S–N curve
-    - paragraph: /controlled vocabulary · OpenAlex 6 and \d+ sources, 3 in both ·listed as aliases of one topic · no model involved/
-    - group "Decide (a person only)":
-      - button "Accept…"
-      - button "Reject"
-      - button "Split"
-  - article "glass fibre same concept as glass fiber":
-    - heading "glass fibre same concept as glass fiber" [level=3]: glass fibre ≡ glass fiber
-    - paragraph: /TF-IDF candidate similarity \d+\.\d+ ·\d+ and 4 sources, none in both ·spelling variant/
-    - group "Decide (a person only)":
-      - button "Accept…"
-      - button "Reject"
-      - button "Split"
-  - article "rainflow counting same concept as rainflow cycle counting":
-    - heading "rainflow counting same concept as rainflow cycle counting" [level=3]: rainflow counting ≡ rainflow cycle counting
-    - paragraph: "/decision model · selection \\d+ and 3 sources, 2 in both ·packet: with abstract/"
-    - paragraph:
-      - text: Outcome
-      - code: same_concept
-      - text: ·stable across 2 orders
-    - group "Decide (a person only)":
-      - button "Accept…"
-      - button "Reject"
-      - button "Split"
-  - article "debonding same concept as delamination":
-    - heading "debonding same concept as delamination" [level=3]: debonding ≡ delamination
-    - paragraph: "/decision model · selection 5 and \\d+ sources, 1 in both ·packet: titles only/"
-    - paragraph:
-      - text: "Unstable: flipped when the label order was swapped ("
-      - code: same_concept
-      - text: →
-      - code: different
-      - text: "). Treat as inconclusive: a person decides."
-    - group "Decide (a person only)":
-      - button "Accept…"
-      - button "Reject"
-      - button "Split"
-  - article "bond line same concept as adhesive layer":
-    - heading "bond line same concept as adhesive layer" [level=3]: bond line ≡ adhesive layer
-    - paragraph: "decision model · selection 7 and 3 sources, none in both ·packet: titles only"
-    - paragraph: "Model could not tell: needs a person. “Cannot tell” is a valid outcome, not an error. Nothing is proposed."
-    - group "Decide (a person only)":
-      - button "Accept…"
-      - button "Reject"
-      - button "Split"
-  - article "FEM same concept as finite elements":
-    - heading "FEM same concept as finite elements" [level=3]: FEM ≡ finite elements
-    - paragraph: /TF-IDF candidate similarity \d+\.\d+ ·\d+ and 6 sources, 5 in both/
-    - paragraph:
-      - text: "Blocked by rule: label ‘FEM’ is already bound to concept"
-      - link "finite element method":
-        - /url: "#"
-      - text: . A label belongs to at most one concept.
-    - group "Decide (a person only)":
-      - button "Accept" [disabled]
-      - button "Reject"
-      - button "Split" [disabled]
-  - button "Show 3 more"
-  - text: 2 unstable · 1 cannot tell, all from the decision model
-  - heading "Inferred keywords" [level=2]
-  - text: "2 Phrase checked against the source text: addressed · not_stated · other"
-  - article /Add stiffness degradation to Okonkwo \d+/:
-    - heading /Add stiffness degradation to Okonkwo \d+/ [level=3]
-    - paragraph: "/TF-IDF candidate score \\d+\\.\\d+ in the abstract ·checked against: abstract/"
-    - paragraph: addressed We propose a stiffness-degradation model in which the joint compliance grows…
-    - group "Decide (a person only)":
-      - button "Accept"
-      - button "Reject"
-  - article /Add load sequence effects to Haverkamp \d+/:
-    - heading /Add load sequence effects to Haverkamp \d+/ [level=3]
-    - paragraph: "agent · Sonnet 5.5 checked against: abstract"
-    - paragraph: not_stated The abstract never states this phrase. It is the agent’s inference, so it stays inferred if accepted.
-    - group "Decide (a person only)":
-      - button "Accept"
-      - button "Reject"
-  - heading "Vocabulary imports" [level=2]
-  - text: 2 Stay pending until a person approves
-  - article "MSC2020 74R20 Anelastic fracture and damage":
-    - heading "MSC2020 74R20 Anelastic fracture and damage" [level=3]
-    - paragraph: controlled vocabulary · MSC2020 matches 5 sources ·proposed as a new concept
-    - paragraph: Importing the code adds a pending concept; sources keep their own keywords.
-    - group "Decide (a person only)":
-      - button "Accept"
-      - button "Reject"
-  - article "OpenAlex topic Fatigue and fracture mechanics":
-    - heading "OpenAlex topic Fatigue and fracture mechanics" [level=3]
-    - paragraph:
-      - text: /controlled vocabulary · OpenAlex matches \d+ sources ·proposed as a label of/
-      - link "fatigue life prediction":
-        - /url: "#"
-    - paragraph: Imported as pending. Accepting adds one label to an existing concept; nothing else changes.
-    - group "Decide (a person only)":
-      - button "Accept…"
-      - button "Reject"
-  - text: /Showing \d+ of \d+ pending · decisions are recorded with who and when · rejected proposals stay in history/
+    - button "Filters"
+    - status: /\d+ to review/
+    - button "More"
+  - group:
+    - heading "Words that mean the same" [level=2]
+    - text: "9"
+    - article "spectrum loading and variable amplitude loading":
+      - heading "spectrum loading and variable amplitude loading" [level=3]
+      - paragraph: /the agent \d+ and \d+ references, 4 have both/
+    - article "Wöhler curve and S–N curve":
+      - heading "Wöhler curve and S–N curve" [level=3]
+      - paragraph: /from OpenAlex 6 and \d+ references, 3 have both/
+    - article "glass fibre and glass fiber":
+      - heading "glass fibre and glass fiber" [level=3]
+      - paragraph: /from their spelling \d+ and 4 references, none has both/
+    - article "rainflow counting and rainflow cycle counting":
+      - heading "rainflow counting and rainflow cycle counting" [level=3]
+      - paragraph: /the agent \d+ and 3 references, 2 have both/
+    - article "debonding and delamination":
+      - heading "debonding and delamination" [level=3]
+      - paragraph: /the agent 5 and \d+ references, 1 has both not sure/
+    - article "bond line and adhesive layer":
+      - heading "bond line and adhesive layer" [level=3]
+      - paragraph: the agent 7 and 3 references, none has both could not tell
+    - article "FEM and finite elements":
+      - heading "FEM and finite elements" [level=3]
+      - paragraph: /from their spelling \d+ and 6 references, 5 have both cannot be accepted/
+    - article "lap shear strength and single-lap shear strength":
+      - heading "lap shear strength and single-lap shear strength" [level=3]
+      - paragraph: the agent 8 and 5 references, 2 have both not sure
+    - article "hygrothermal ageing and environmental ageing":
+      - heading "hygrothermal ageing and environmental ageing" [level=3]
+      - paragraph: /the agent 7 and \d+ references, 3 have both not sure/
+  - group:
+    - heading "New keywords" [level=2]
+    - text: "2"
+    - article "stiffness degradation":
+      - heading "stiffness degradation" [level=3]
+      - paragraph: /from its abstract for Okonkwo \d+/
+    - article "load sequence effects":
+      - heading "load sequence effects" [level=3]
+      - paragraph: /the agent for Haverkamp \d+/
+  - group:
+    - heading "New themes" [level=2]
+    - text: "2"
+    - article "Finite element modelling":
+      - heading "Finite element modelling" [level=3]
+      - paragraph: the agent at the top level
+    - article "Fixed-foundation fatigue":
+      - heading "Fixed-foundation fatigue" [level=3]
+      - paragraph: the agent under Offshore wind turbines
+  - group:
+    - heading "From an imported vocabulary" [level=2]
+    - text: "2"
+    - article "Anelastic fracture and damage":
+      - heading "Anelastic fracture and damage" [level=3]
+      - paragraph: from MSC2020 as a new preferred term
+    - article "Fatigue and fracture mechanics":
+      - heading "Fatigue and fracture mechanics" [level=3]
+      - paragraph: from OpenAlex as a variant of fatigue life prediction
+  - group:
+    - heading "People" [level=2]
+    - text: "1"
+    - article "C. Okonkwo and Chidi Okonkwo":
+      - heading "C. Okonkwo and Chidi Okonkwo" [level=3]
+      - paragraph: from similar names 5 and 2 references
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
-    - tab "Proposal" [selected]
-    - tab "Review"
-    - tab "Claim"
-  - tabpanel "Proposal":
-    - heading "Proposal" [level=2]
-    - text: Model selection
-    - button "More actions"
-    - region "Same concept?":
-      - heading "Same concept?" [level=3]
-      - paragraph: debonding ≡ delamination
-      - paragraph: Unstable. The outcome changed when the order of the two labels was swapped. Treat it as inconclusive.
-    - region "Probes 2 orders · titles only":
-      - heading "Probes 2 orders · titles only" [level=3]
-      - table:
-        - rowgroup:
-          - row "Order Shown first Outcome":
-            - columnheader "Order"
-            - columnheader "Shown first"
-            - columnheader "Outcome"
-        - rowgroup:
-          - row "1 debonding same_concept":
-            - cell "1"
-            - cell "debonding"
-            - cell "same_concept":
-              - code: same_concept
-          - row "2 delamination different":
-            - cell "2"
-            - cell "delamination"
-            - cell "different":
-              - code: different
-      - paragraph:
-        - text: "Possible outcomes:"
-        - code: same_concept
-        - text: ·
-        - code: related_not_same
-        - text: ·
-        - code: different
-        - text: ·
-        - code: cannot_tell
-        - text: . The decision model has not been validated yet; every selection is a proposal.
-    - region "Evidence 1 source uses both":
-      - heading "Evidence 1 source uses both" [level=3]
-      - list:
-        - listitem: /Mode-mixity effects on fatigue delamination in bonded laminates \d+/
-        - listitem: /Interface debonding in glass-fibre adhesive joints under block loading \d+/
-        - listitem: /Delamination growth in scarf repairs of composite laminates \d+/
-      - paragraph: The packet held titles only. With the abstracts the model may decide differently.
-    - region "Rules":
-      - heading "Rules" [level=3]
-      - list:
-        - listitem: ‘debonding’ is not bound to any concept.
-        - listitem:
-          - text: ‘delamination’ is bound to
-          - link "delamination":
-            - /url: "#"
-          - text: only; accepting binds ‘debonding’ to it as well.
-    - button "Accept…"
-    - button "Reject"
-    - button "Split"
-    - button "Ask the agent"
+    - tab "Review" [selected]
+  - tabpanel "Review":
+    - region "spectrum loading and variable amplitude loading mean the same":
+      - text: The agent suggests
+      - button "More about this suggestion"
+      - heading "spectrum loading and variable amplitude loading mean the same" [level=2]
+      - paragraph: /\d+ and \d+ references, 4 have both/
+      - paragraph: Both describe loads whose amplitude varies. 4 references use them for the same thing.
+      - group "Word to keep in the list":
+        - text: ""
+        - radio "spectrum loading"
+        - text: spectrum loading
+        - radio "variable amplitude loading" [checked]
+        - text: variable amplitude loading
+      - button "Accept"
+      - button "Reject"
+    - group: What accepting does
+    - group: References 4 with both
+    - group: How the agent checked asked twice
 - contentinfo "Status bar":
-  - button /\d+ pending · 3 unstable · 2 cannot tell/
-  - button /\d+ groups · \d+ concepts/
-  - button "kernel idle"
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
   - button "2 running"
-  - button "Sandboxed"

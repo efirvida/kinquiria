@@ -2,6 +2,7 @@ import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/proto
 
 export type Session = Methods["project.session"]["result"];
 export type Project = NonNullable<Session["active"]>;
+export type Recent = Session["recent"][number];
 export type Migration = Methods["project.migration"]["result"];
 type Stage = Methods["project.prepare"]["result"]["stages"][number];
 export interface StartupState {
@@ -14,6 +15,8 @@ export interface StartupState {
   migration: Migration | undefined;
   stages: Stage[];
   error: string | undefined;
+  /** The code of the refusal behind `error`. */
+  code?: string | undefined;
   generation: number;
 }
 const message = (e: unknown) =>
@@ -82,7 +85,7 @@ export function createStartup(bridge: WorkbenchBridge) {
   async function run() {
     if (!operation) return;
     const version = ++epoch;
-    update({ view: running, migration: undefined, stages: [], error: undefined });
+    update({ view: running, migration: undefined, stages: [], error: undefined, code: undefined });
     try {
       const session = await operation();
       if (version !== epoch) return;
@@ -103,7 +106,10 @@ export function createStartup(bridge: WorkbenchBridge) {
         } catch (failure) {
           e = failure;
         }
-      if (version === epoch) update({ error: message(e) });
+      const code = (e as { code?: string }).code;
+      // The folder is taken: the form comes back with what was written in it.
+      if (version === epoch)
+        update({ error: message(e), code, ...(code === "project_exists" ? { view: "new" } : {}) });
     }
   }
   return {

@@ -16,9 +16,9 @@ const MAX_PROPOSALS = 10;
 
 /**
  * The kind of work this task is routed as in Settings › Models (ADR-0013 decision 21): reading sources
- * to record structured proposals is "Extraction". The owner chooses its model there; nothing is pinned here.
+ * to record structured proposals is "Reading". The owner chooses its model there; nothing is pinned here.
  */
-export const VARIANTS_WORK = "extraction" as const;
+export const VARIANTS_WORK = "reading" as const;
 
 type Sources = (
   params: Methods["library.sources"]["params"],

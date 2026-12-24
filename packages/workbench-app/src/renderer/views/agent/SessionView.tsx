@@ -1,46 +1,40 @@
-import { useState } from "react";
-import { messageOf, useBridge } from "../../bridge/bridge";
-import { go } from "../../route";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useId, useState } from "react";
+import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { HREF } from "../../route";
+import { chooseSession } from "../../shell/useForYou";
+import { Ask } from "../../ui/Ask";
 import { Icon } from "../../ui/Icon";
-import { Unavailable, unavailable, unavailableBecause } from "../../ui/Unavailable";
+import { MenuButton } from "../../ui/Menu";
+import { AboutSession } from "./AboutSession";
 import { Composer } from "./Composer";
-import { Conversation } from "./Conversation";
-import { counted, startedAt } from "./citations";
-import { GroundedScope } from "./GroundedScope";
-import { SessionPopover } from "./SessionPopover";
-import { SessionState } from "./SessionState";
-import { type Answer, isBusy, KIND_WORDS, kindIcon, type Session } from "./types";
+import { Conversation, type Said } from "./Conversation";
+import { scopeWords } from "./citation-words";
+import { answeredWords } from "./DialogRemember";
+import { setUpReview } from "./review/review-model";
+import { useSubjects } from "./review/useSubjects";
+import { type Answer, isBusy, type OpenDialog, type Session } from "./types";
 import { useConversation } from "./useConversation";
+import { useModels } from "./useModels";
 import { clock } from "./when";
 
-/** The environment of the session: the lockfile and its digest are not reported to the app yet. */
-function EnvironmentBadge() {
-  return (
-    <span
-      className="run-badge"
-      title={unavailableBecause("the session does not report its environment")}
-    >
-      <Icon name="lock" />
-      <span className="env">Environment</span>
-      <span className="state">
-        <Icon name="clock" />
-        not yet available
-      </span>
-    </span>
-  );
-}
-
-/** One session: its header, the trace with any open dialog, and the composer. */
+/** One session: its header, the conversation with what the agent asks, and the message box. */
 export function SessionView({ session }: { session: Session }) {
+  const { t } = useLingui();
   const bridge = useBridge();
-  const conversation = useConversation(session.id);
+  const sessionId = session.id;
+  const conversation = useConversation(sessionId);
   const [problem, setProblem] = useState<string>();
+  const [said, setSaid] = useState<readonly Said[]>([]);
+  const [asking, setAsking] = useState<"rename" | "delete" | "again">();
+  const models = useModels(session);
   const busy = isBusy(session.state);
-  const grounded = session.grounded;
+  const { grounded, run } = session;
+  const subject = useSubjects()[0]?.subject;
 
-  const attempt = async (run: () => Promise<unknown>): Promise<boolean> => {
+  const attempt = async (work: () => Promise<unknown>): Promise<boolean> => {
     try {
-      await run();
+      await work();
       setProblem(undefined);
       return true;
     } catch (failure) {
@@ -48,249 +42,155 @@ export function SessionView({ session }: { session: Session }) {
       return false;
     }
   };
+  const send = (
+    text: string,
+    mentions: Parameters<Parameters<typeof Composer>[0]["onSend"]>[1],
+  ) => {
+    setSaid([]);
+    return attempt(() =>
+      bridge.request("agent.prompt", { sessionId, text, mentions: [...mentions] }),
+    );
+  };
+  const answer = (dialog: OpenDialog, given: Answer) =>
+    void attempt(async () => {
+      const { dialogId, request } = dialog;
+      await bridge.request("agent.dialog.answer", { sessionId, dialogId, answer: given });
+      setSaid((before) => [...before, { key: dialogId, ...saidOf(request, given) }]);
+      conversation.reload();
+    });
+  const saidOf = (request: OpenDialog["request"], given: Answer): Omit<Said, "key"> => {
+    const { title } = request;
+    if (request.kind === "confirm") {
+      const allowed =
+        typeof given === "object" && given !== null ? given.approved === true : given === true;
+      if (request.remember !== undefined)
+        return { allowed, words: answeredWords(request.remember, allowed) };
+      return { allowed, words: allowed ? t`Allowed: ${title}` : t`Not allowed: ${title}` };
+    }
+    const words = String(given);
+    return given === null
+      ? { allowed: false, words: t`You left it to the agent: ${title}` }
+      : { allowed: true, words: t`Answered: ${words}` };
+  };
 
   const shown =
     problem ??
     (session.state === "error"
-      ? (session.message ?? "The agent stopped unexpectedly.")
+      ? (session.message ?? t`The agent stopped unexpectedly.`)
       : undefined) ??
     conversation.error;
+  const scope = grounded === undefined ? "" : scopeWords(grounded);
+  const name =
+    grounded !== undefined
+      ? t`Grounded research session`
+      : session.kind === "literature"
+        ? t`Literature search`
+        : t`Research session`;
 
   return (
     <section
       className="session"
-      aria-label={
-        grounded === undefined ? KIND_WORDS[session.kind].one : "Grounded research session"
-      }
+      aria-label={name}
+      onKeyDown={(event) => {
+        if (event.key !== "F2" || event.defaultPrevented) return;
+        event.preventDefault();
+        setAsking("rename");
+      }}
     >
       <header className="s-head">
         <div className="col">
           <div className="s-row">
             <div className="s-title-wrap">
-              <h1 className="s-title">{session.title}</h1>
-              <span className="kind-badge">
-                <Icon name={kindIcon(session.kind)} />
-                {KIND_WORDS[session.kind].one}
-              </span>
+              <h1 className="s-title" title={session.title}>
+                {session.title}
+              </h1>
+              <p className="s-sub">
+                {grounded === undefined ? name : <Trans>Answers only from {scope}</Trans>}
+              </p>
             </div>
-            {session.kind === "literature" && (
-              <button
-                className="btn btn-ghost btn-icon btn-sm"
-                type="button"
-                aria-label="Open in Discover"
-                title="Open in Discover"
-                onClick={() => go("discover")}
-              >
-                <Icon name="external" />
-              </button>
-            )}
-            {grounded !== undefined && (
-              <GroundedScope sessionId={session.id} grounded={grounded} onProblem={setProblem} />
-            )}
-            {session.kind === "research" && grounded === undefined && (
-              <SessionPopover
-                label="What the agent can do"
-                chip={
-                  <>
-                    <Icon name="lock" />
-                    Writes need you
-                  </>
-                }
-              >
-                <h2>The agent plans, then hands off</h2>
-                <p className="pop-sub">
-                  It plans the work and hands each kind of task off, in the background when it is
-                  long.
-                </p>
-                <ul className="pop-tools">
-                  <li>
-                    <b>Literature search</b>
-                    <span>Read-only exploration</span>
-                  </li>
-                  <li>
-                    <b>Extraction</b>
-                    <span>Bounded extraction or computation</span>
-                  </li>
-                  <li>
-                    <b>Writing</b>
-                    <span>Synthesis, no new claims</span>
-                  </li>
-                  <li>
-                    <b>Verification</b>
-                    <span>Evidence checks</span>
-                  </li>
-                  <li>
-                    <b>Method review</b>
-                    <span>Method review</span>
-                  </li>
-                </ul>
-                <div className="pop-note">
-                  <Icon name="lock" />
-                  <span>
-                    Every change to a manuscript, map, note or the record is a proposal or a
-                    confirmation that only a person gives.
-                  </span>
-                </div>
-              </SessionPopover>
-            )}
-            {session.kind === "code" && (
-              <SessionPopover
-                label="Grounding tools"
-                chip={
-                  <>
-                    <Icon name="book-open" />
-                    Grounding · Project knowledge: <span className="on">not reported</span>
-                  </>
-                }
-              >
-                <h2>Project knowledge: not reported</h2>
-                <Unavailable title="The grounding tools">
-                  The server does not report which tools ground a code session in the project.
-                </Unavailable>
-                <div className="pop-note">
-                  <Icon name="lock" />
-                  <span>
-                    Read-only. A code session cannot change the ledger, library or notes; findings
-                    become proposals.
-                  </span>
-                </div>
-              </SessionPopover>
-            )}
-            {session.kind !== "literature" && (
-              <button
-                className="btn btn-ghost btn-icon btn-sm"
-                type="button"
-                aria-label="Session options"
-                {...unavailable("Session options")}
-              >
-                <Icon name="more" />
-              </button>
-            )}
-          </div>
-          <div className="s-row s-meta">
-            {session.kind === "literature" && (
-              <>
-                <span className="item">
-                  <Icon name="compass" />
-                  Started from Discover
-                </span>
-                <span className="dotsep" aria-hidden="true" />
-                <span className="item">
-                  <Icon name="clock" />
-                  Started {clock(session.createdAt)}
-                </span>
-                <span className="dotsep" aria-hidden="true" />
-              </>
-            )}
-            {grounded !== undefined && (
-              <>
-                <span className="item">
-                  <Icon name="library" />
-                  {`${counted(grounded.sources, "source", "sources")}, ${counted(grounded.notes, "note", "notes")}`}
-                </span>
-                <span className="dotsep" aria-hidden="true" />
-                <span className="item">
-                  <Icon name="clock" />
-                  Started {startedAt(session.createdAt)}
-                </span>
-              </>
-            )}
-            {session.kind === "research" && grounded === undefined && (
-              <>
-                <span
-                  className="item"
-                  title={unavailableBecause("the session does not record its library")}
-                >
-                  <Icon name="library" />
-                  Library: not yet available
-                </span>
-                <span className="dotsep" aria-hidden="true" />
-                <span className="item">
-                  <Icon name="clock" />
-                  Started {clock(session.createdAt)}
-                </span>
-                <span className="dotsep" aria-hidden="true" />
-                <EnvironmentBadge />
-                <span className="dotsep" aria-hidden="true" />
-              </>
-            )}
-            {session.kind === "code" && (
-              <>
-                <span
-                  className="item"
-                  title={unavailableBecause("a code session is not bound to a repository")}
-                >
-                  <Icon name="folder" />
-                  Repository: not yet available
-                </span>
-                <span className="item" title={unavailableBecause("no repository, so no branch")}>
-                  <Icon name="git-branch" />
-                  Branch: not yet available
-                </span>
-                <span className="dotsep" aria-hidden="true" />
-                <EnvironmentBadge />
-                <span className="dotsep" aria-hidden="true" />
-              </>
-            )}
-            {grounded === undefined && <SessionState state={session.state} />}
+            <AboutSession
+              session={session}
+              onScope={(libraries, notes) =>
+                void attempt(() =>
+                  bridge.request("agent.session.setScope", { sessionId, libraries, notes }),
+                )
+              }
+            />
+            <MenuButton
+              label={t`Session options`}
+              rows={[
+                {
+                  label: t`Rename…`,
+                  icon: "pencil",
+                  hint: "F2",
+                  run: () => setAsking("rename"),
+                },
+                {
+                  label: t`Ask for an independent review`,
+                  icon: "list-checks",
+                  ...(subject === undefined
+                    ? { reason: t`The project has no claim and no manuscript yet.` }
+                    : { run: () => void attempt(() => setUpReview(bridge, subject)) }),
+                },
+                "-",
+                {
+                  label: t`Delete…`,
+                  icon: "trash",
+                  run: () => setAsking("delete"),
+                },
+              ]}
+            />
           </div>
         </div>
       </header>
-      {grounded !== undefined ? (
-        <div className="s-mode">
-          <div className="col">
-            <Icon name="info" />
-            <p>
-              <b>Grounded.</b> The agent answers from the sources you selected and cites the passage
-              behind each statement. What it cannot find there, it says; it does not fill the gap
-              from memory.
-            </p>
-          </div>
-        </div>
-      ) : session.kind !== "literature" ? (
-        <div className="s-mode">
-          <div className="col">
-            <Icon name="info" />
-            <p>
-              {session.kind === "research"
-                ? "The agent plans first and asks before it imports, edits or runs anything."
-                : "The agent writes and tests the code, grounded in the project's sources and notes."}
-            </p>
-          </div>
-        </div>
-      ) : (
-        <div className="s-mode">
-          <div className="col">
-            <Icon name="info" />
-            <p>
-              This search was started from Discover. Its results and relevance proposals are listed
-              there; nothing is imported until you choose.
-            </p>
-          </div>
-        </div>
-      )}
       <Conversation
         items={conversation.items}
         dialogs={conversation.dialogs}
-        busy={false}
-        {...(grounded === undefined
-          ? {}
-          : {
-              grounded: {
-                sessionId: session.id,
-                notes: grounded.items.find((item) => item.kind === "notes")?.label ?? "Notes",
-              },
-            })}
-        onAnswer={(dialogId, answer: Answer) =>
-          void attempt(async () => {
-            await bridge.request("agent.dialog.answer", {
-              sessionId: session.id,
-              dialogId,
-              answer,
-            });
-            conversation.reload();
-          })
+        said={said}
+        working={session.state === "working"}
+        grounded={
+          grounded === undefined
+            ? undefined
+            : {
+                sessionId,
+                onLook: () =>
+                  void send(t`Look in my sources and answer my last question from them.`, []),
+              }
         }
+        after={
+          run !== undefined && (
+            // biome-ignore lint/a11y/useSemanticElements: the mockup draws the actions as a div with role="group"
+            <div className="msg-actions" role="group" aria-label={t`Answer actions`}>
+              <a className="btn btn-sm" href={HREF.discover}>
+                <Icon name="compass" />
+                <Trans>Decide in Discover</Trans>
+              </a>
+              <button
+                className="btn btn-ghost btn-sm"
+                type="button"
+                onClick={() => setAsking("again")}
+              >
+                <Icon name="refresh" />
+                <Trans>Search again</Trans>
+              </button>
+            </div>
+          )
+        }
+        asking={
+          asking === "again" ? (
+            <SearchAgain
+              session={session}
+              question={conversation.items.find((item) => item.kind === "user_text")?.text ?? ""}
+              onDeny={() => {
+                setAsking(undefined);
+                setSaid([{ key: "again", allowed: false, words: t`Not repeated.` }]);
+              }}
+              onProblem={setProblem}
+            />
+          ) : undefined
+        }
+        onAnswer={answer}
+        onCancel={() => void attempt(() => bridge.request("agent.abort", { sessionId }))}
       />
       {shown !== undefined && (
         <div className="col">
@@ -301,15 +201,156 @@ export function SessionView({ session }: { session: Session }) {
         </div>
       )}
       <Composer
-        disabled={false}
-        kind={session.kind}
+        place="page"
+        naming
         grounded={grounded !== undefined}
         working={busy}
-        onSend={(text) =>
-          attempt(() => bridge.request("agent.prompt", { sessionId: session.id, text }))
-        }
-        onStop={() => void attempt(() => bridge.request("agent.abort", { sessionId: session.id }))}
+        // A programming conversation of before is kept to be read (ADR-0077 decision 6).
+        {...(session.kind === "code"
+          ? { disabled: true, placeholder: t`This conversation can be read, and not continued.` }
+          : {})}
+        model={{
+          models,
+          onChoose: (choice) =>
+            void attempt(() => bridge.request("agent.session.setModel", { sessionId, ...choice })),
+        }}
+        onSend={send}
       />
+      {asking === "rename" && (
+        <Rename
+          session={session}
+          onClose={() => setAsking(undefined)}
+          onRename={(title) =>
+            attempt(() => bridge.request("agent.session.rename", { sessionId, title }))
+          }
+        />
+      )}
+      {asking === "delete" && (
+        <Ask
+          title={t`Delete this session?`}
+          note={t`The conversation is deleted. What it changed in the project stays.`}
+          actions={[
+            { label: t`Cancel`, focus: true, run: () => setAsking(undefined) },
+            {
+              label: t`Delete`,
+              look: "danger",
+              run: () => {
+                setAsking(undefined);
+                void attempt(() => bridge.request("agent.session.delete", { sessionId }));
+              },
+            },
+          ]}
+          onCancel={() => setAsking(undefined)}
+        />
+      )}
+    </section>
+  );
+}
+
+function Rename({
+  session,
+  onClose,
+  onRename,
+}: {
+  session: Session;
+  onClose(): void;
+  onRename(title: string): Promise<boolean>;
+}) {
+  const { t } = useLingui();
+  const id = useId();
+  const [title, setTitle] = useState(session.title);
+  const save = async () => {
+    if (title.trim() !== "" && (await onRename(title.trim()))) onClose();
+  };
+  return (
+    <Ask
+      title={t`Rename the session`}
+      wide
+      actions={[
+        { label: t`Cancel`, run: onClose },
+        { label: t`Rename`, look: "primary", run: () => void save() },
+      ]}
+      onCancel={onClose}
+    >
+      <div className="dialog-field">
+        <label className="field-label" htmlFor={id}>
+          <Trans>Name</Trans>
+        </label>
+        <input
+          className="input"
+          id={id}
+          data-autofocus=""
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") void save();
+          }}
+        />
+      </div>
+    </Ask>
+  );
+}
+
+/** Before the same search runs twice: when it ran, and what it found. */
+function SearchAgain({
+  session,
+  question,
+  onDeny,
+  onProblem,
+}: {
+  session: Session;
+  question: string;
+  onDeny(): void;
+  onProblem(message: string): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const id = useId();
+  const [busy, setBusy] = useState(false);
+  const asked = useRequest("discover.session", { sessionId: session.id });
+  const at = clock(session.createdAt);
+  const found = session.run?.found ?? 0;
+  const again = async () => {
+    setBusy(true);
+    try {
+      const { screened: _screened, ...options } = asked.data ?? { screened: 0 };
+      const created = await bridge.request("discover.ask", { question, ...options });
+      chooseSession(created.sessionId);
+    } catch (failure) {
+      onProblem(messageOf(failure));
+      setBusy(false);
+    }
+  };
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: the mockup draws the card as a section with role="group"
+    <section className="dialog is-inline" role="group" aria-labelledby={id}>
+      <div className="dialog-head">
+        <Icon name="lock" />
+        <div>
+          <h2 className="dialog-title" id={id}>
+            {t`Run the same search again?`}
+          </h2>
+          <p className="dialog-note">
+            <Trans>
+              It ran at {at} and found {found} works. The same search again will probably find the
+              same, and it uses the model once more.
+            </Trans>
+          </p>
+        </div>
+      </div>
+      <div className="dialog-actions">
+        <button className="btn" type="button" onClick={onDeny}>
+          <Trans>Deny</Trans>
+        </button>
+        <button
+          className="btn btn-primary"
+          type="button"
+          disabled={busy || asked.data === undefined}
+          onClick={() => void again()}
+        >
+          <Trans>Allow</Trans>
+        </button>
+      </div>
     </section>
   );
 }

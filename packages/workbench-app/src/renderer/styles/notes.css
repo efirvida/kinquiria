@@ -1,0 +1,14 @@
+/*
+ * Notes, one note, the map and what a note is made of, where the app's other sheets would change what their mockups draw
+ * (docs/design/mockups/notes.html, map.html, note-parts.js). Tokens only.
+ */
+
+/* workbench.css gives every .modal 440px after the mockup sheets; a dialog about a note keeps note-parts.css's 480. */
+.np-dialog.modal { width: min(480px, calc(100vw - 32px)); }
+
+/* A long source name takes the lines; where it is in the source stays on one. */
+.np-dock .rd-ev-top .meta { flex: none; }
+
+/* The text editor fills the page of the note and scrolls itself. */
+.note-editor { position: relative; }
+.note-editor > .ed-monaco { position: absolute; inset: 0; }

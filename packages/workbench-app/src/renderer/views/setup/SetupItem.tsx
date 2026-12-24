@@ -1,0 +1,233 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Icon } from "../../ui/Icon";
+import { Modal } from "../../ui/Modal";
+import {
+  percentOf,
+  type Readiness,
+  type SetupId,
+  type SetupWords,
+  setupState,
+  setupText,
+  setupWords,
+} from "./setup-items";
+import type { Setup } from "./useSetup";
+
+/** The question before a download (ADR-0061 and ADR-0066, amendments of 2026-12-23): nothing is fetched before the answer. */
+function DownloadQuestion({
+  words,
+  onNo,
+  onYes,
+}: {
+  words: SetupWords;
+  onNo(): void;
+  onYes(): void;
+}) {
+  const { name, what, after, facts } = words;
+  return (
+    <Modal
+      title=""
+      className="is-modal set-dialog"
+      labelledBy="ask-title"
+      describedBy="ask-what"
+      onCancel={onNo}
+    >
+      <h2 className="dialog-title" id="ask-title">
+        <Trans>Download {name}?</Trans>
+      </h2>
+      <p className="dlg-text" id="ask-what">
+        {what}
+      </p>
+      {facts && (
+        <dl className="ask-facts">
+          <div>
+            <dt>
+              <Trans>From</Trans>
+            </dt>
+            <dd>{facts.from}</dd>
+          </div>
+          <div>
+            <dt>
+              <Trans>Download</Trans>
+            </dt>
+            <dd>
+              <Trans>about {facts.size}</Trans>
+            </dd>
+          </div>
+          {facts.disk !== undefined && (
+            <div>
+              <dt>
+                <Trans>On disk</Trans>
+              </dt>
+              <dd>
+                <Trans>about {facts.disk}</Trans>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+      <p className="meta">
+        <Trans>
+          It is kept in the application’s own folder, needs no administrator rights, and is checked
+          before it is used. You can remove it in Settings.
+        </Trans>{" "}
+        {after}
+      </p>
+      <div className="dialog-actions">
+        <button className="btn" type="button" onClick={onNo}>
+          <Trans>Not now</Trans>
+        </button>
+        <button className="btn btn-primary" type="button" data-autofocus="" onClick={onYes}>
+          <Icon name="download" />
+          <Trans>Download</Trans>
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+/** One thing the application can download, in any state: the row of Welcome and of Settings (setup-items.js of the mockups). */
+export function SetupItem({
+  id,
+  on,
+  setup,
+  title,
+  ready,
+  install,
+  className,
+}: {
+  id: SetupId;
+  on: Readiness;
+  setup: Setup;
+  /** What the page calls it; default the item's own title. */
+  title?: string;
+  /** What the page knows of a copy that is here, instead of where it is kept. */
+  ready?: ReactNode;
+  /** In a list of tools: what it is for, in a few words, and "Install…" for its button. */
+  install?: string;
+  className?: string;
+}) {
+  const { t } = useLingui();
+  const [asking, setAsking] = useState(false);
+  const row = useRef<HTMLLIElement>(null);
+  /** The button that was pressed goes away with its state: the focus stays on the row. */
+  const pressed = useRef(false);
+  const task = setup.task(id);
+  const state = setupState(id, on, task);
+  const words = setupWords(id, on);
+  const { name } = words;
+  const label = title ?? words.title;
+  const percent = percentOf(task);
+  const refused = setup.refused[id];
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the new state is the reason to move the focus.
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    row.current?.querySelector<HTMLElement>("button")?.focus();
+  }, [state]);
+  const act = (what: "download" | "cancel" | "remove") => {
+    pressed.current = true;
+    setup[what](id);
+  };
+  const bad = {
+    failed: { icon: "alert", text: t`Not downloaded` },
+    mismatch: { icon: "alert", text: t`Not installed` },
+    offline: { icon: "link-off", text: t`No network` },
+  } as const;
+  const head = state in bad ? bad[state as keyof typeof bad] : undefined;
+  return (
+    <li className={className} data-setup={id} data-state={state} ref={row}>
+      <div className="grow">
+        <p className="row-title">{label}</p>
+        {head && (
+          <p className={`st st-sm ${state === "offline" ? "is-off" : "is-error"}`} role="alert">
+            <Icon name={head.icon} />
+            {head.text}
+          </p>
+        )}
+        <p className="meta">
+          {(state === "ready" && ready) ||
+            (state === "missing" && install) ||
+            setupText(state, words, task)}
+        </p>
+        {refused !== undefined && (
+          <p className="warn-line" role="alert">
+            <Icon name="alert" />
+            <span>{refused}</span>
+          </p>
+        )}
+        {state === "downloading" && (
+          <div className="tool-prog">
+            <span
+              className="progress"
+              role="progressbar"
+              aria-label={t`Download of ${name}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+            >
+              <span style={{ width: `${percent}%` }} />
+            </span>
+            <span className="tnum">{percent} %</span>
+          </div>
+        )}
+      </div>
+      <div className="acts">
+        {state === "missing" ? (
+          <button
+            className="btn btn-sm"
+            type="button"
+            aria-label={install === undefined ? t`Download ${name}…` : t`Install ${label}`}
+            aria-disabled={words.facts === undefined || undefined}
+            title={
+              words.facts === undefined ? t`There is no download for this computer` : undefined
+            }
+            onClick={() => words.facts !== undefined && setAsking(true)}
+          >
+            <Icon name="download" />
+            {install === undefined ? <Trans>Download…</Trans> : <Trans>Install…</Trans>}
+          </button>
+        ) : state === "downloading" ? (
+          <button
+            className="btn btn-sm"
+            type="button"
+            aria-label={t`Cancel the download of ${name}`}
+            onClick={() => act("cancel")}
+          >
+            <Trans>Cancel</Trans>
+          </button>
+        ) : head ? (
+          <button className="btn btn-sm" type="button" onClick={() => act("download")}>
+            <Icon name="refresh" />
+            <Trans>Try again</Trans>
+          </button>
+        ) : (
+          <span className="st is-on">
+            <Icon name="check-circle" />
+            <Trans>Ready</Trans>
+          </span>
+        )}
+        {state === "ready" && (
+          <button
+            className="btn btn-ghost btn-sm"
+            type="button"
+            aria-label={t`Remove ${name}`}
+            onClick={() => act("remove")}
+          >
+            <Trans>Remove</Trans>
+          </button>
+        )}
+      </div>
+      {asking && (
+        <DownloadQuestion
+          words={words}
+          onNo={() => setAsking(false)}
+          onYes={() => {
+            setAsking(false);
+            act("download");
+          }}
+        />
+      )}
+    </li>
+  );
+}

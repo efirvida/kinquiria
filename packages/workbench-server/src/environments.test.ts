@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -113,6 +121,23 @@ describe("the environments", () => {
     assert.equal(status.default, undefined);
   });
 
+  it("say that pixi is gone when the program they had found is not there any more", async () => {
+    const root = mkdtempSync(join(dir, "gone-"));
+    const program = join(root, "pixi");
+    writeFileSync(program, "");
+    const environments = createEnvironments({
+      dataDir: join(root, "data"),
+      projectDir: root,
+      home: join(root, "home"),
+      env: { KINQUIRIA_PIXI: program },
+      platform: "linux",
+      exec: fakePixi().exec,
+    });
+    assert.equal((await environments.status()).pixi.found, true);
+    rmSync(program);
+    assert.equal((await environments.status()).pixi.found, false);
+  });
+
   it("are created from the packages asked for plus the kernel, and the first becomes the default", async () => {
     const fake = fakePixi();
     const root = mkdtempSync(join(dir, "create-"));
@@ -153,6 +178,30 @@ describe("the environments", () => {
       true,
     );
     assert.deepEqual(validateResult("environments.status", status as never), []);
+  });
+
+  it("answer at once without the sizes, and say when they are counted", async () => {
+    const root = mkdtempSync(join(dir, "size-"));
+    writeFileSync(join(root, "pixi"), "");
+    const prefix = join(root, "data", "environments", "big", ".pixi", "envs", "default");
+    mkdirSync(join(prefix, "bin"), { recursive: true });
+    writeFileSync(join(prefix, "bin", "python"), "x".repeat(1000));
+    writeFileSync(join(prefix, "library"), "x".repeat(500));
+    let told = () => {};
+    const counted = new Promise<void>((resolve) => {
+      told = resolve;
+    });
+    const environments = createEnvironments({
+      dataDir: join(root, "data"),
+      home: join(root, "home"),
+      env: { KINQUIRIA_PIXI: join(root, "pixi") },
+      platform: "linux",
+      exec: fakePixi().exec,
+      changed: () => told(),
+    });
+    assert.equal((await environments.status()).environments[0]?.sizeBytes, undefined);
+    await counted;
+    assert.equal((await environments.status()).environments[0]?.sizeBytes, 1500);
   });
 
   it("leave nothing behind when pixi fails, and say what pixi said", async () => {
@@ -361,6 +410,37 @@ describe("the summaries of a search", () => {
   });
 });
 
+describe("stopping an installation, and what was asked for", () => {
+  it("undoes a creation that is cancelled and tells whoever asked; with none there is nothing to stop", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { exec } = fakePixi({ gate });
+    const home = join(dir, "cancel");
+    const service = createEnvironments({
+      dataDir: join(home, "data"),
+      projectDir: join(home, "project"),
+      home,
+      env: { KINQUIRIA_PIXI: process.execPath },
+      exec,
+    });
+    assert.equal(service.cancel(), false);
+    const creating = service.create({ name: "stats", packages: [], makeDefault: true });
+    while ((await service.status()).creating?.phase !== "installing")
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(service.cancel(), true);
+    release();
+    await assert.rejects(creating, /cancelled/);
+    assert.equal(existsSync(service.directoryOf("stats")), false);
+    assert.equal((await service.status()).creating, undefined);
+    await assert.rejects(service.manifest("stats"), MethodError);
+    await service.create({ name: "stats", packages: [], makeDefault: true });
+    assert.match(await service.manifest("stats"), /\[workspace\]/);
+    assert.match(service.list()[0]?.changedAt ?? "", /^\d{4}-/);
+  });
+});
+
 describe("adding a package", () => {
   it("runs pixi add in the environment, reports the lines, and keeps what was asked", async () => {
     const fake = fakePixi();
@@ -466,6 +546,20 @@ describe("adding a package", () => {
   });
 });
 
+/** A program that says it is ready and ends every cell, where the environment's Python would be. */
+const writeInterpreter = (path: string): void => {
+  writeFileSync(
+    path,
+    `#!${process.execPath}
+const say = (body) => console.log(JSON.stringify(body));
+say({ ready: true });
+require("node:readline").createInterface({ input: process.stdin })
+  .on("line", (line) => say({ id: JSON.parse(line).id, done: true, usage: {} }));
+`,
+  );
+  chmodSync(path, 0o755);
+};
+
 describe("a notebook's kernel", () => {
   it("says no environment exists, and runs nothing, until there is one; then names the environment", async () => {
     const fake = fakePixi();
@@ -512,6 +606,31 @@ describe("a notebook's kernel", () => {
       assert.equal(after.kernel.python, "3.12.4");
       assert.match(String(after.kernel.lockfile), /^[0-9a-f]{8}$/);
       assert.equal(after.kernel.needsEnvironment, undefined);
+      assert.equal(after.kernel.running, false, "nothing ran yet, so there is no process");
+      assert.equal(after.kernel.idleSeconds, 1800);
+
+      // An interpreter that answers the worker's protocol and nothing else: a process, with no ipykernel.
+      const status = (await call("environments.status", {})) as {
+        environments: { python: string }[];
+      };
+      writeInterpreter(String(status.environments[0]?.python));
+      const kernel = async () =>
+        ((await call("notebook.read", { path: fixture.notebook })) as typeof after).kernel;
+      const heard = () => events.filter((e) => e.event === "notebook.kernel").length;
+      await call("notebook.run", { path: fixture.notebook, cellId: "load" });
+      while (heard() === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+      assert.equal((await kernel()).running, true);
+      assert.match(String((await kernel()).startedAt), /^\d{4}-/);
+      // Another default does not move a kernel that is running: it says where it was started.
+      await call("environments.create", { name: "other", packages: [], makeDefault: true });
+      assert.equal((await kernel()).environment, "fatigue-fe");
+      assert.deepEqual(await call("notebook.shutdown", { path: fixture.notebook }), {
+        stopped: true,
+      });
+      assert.equal(heard(), 2);
+      assert.equal((await kernel()).running, false);
+      assert.equal((await kernel()).environment, "other");
+      for (const event of events) assert.deepEqual(validateEvent(event as never), [], event.event);
     } finally {
       await server.close();
     }

@@ -240,7 +240,11 @@ describe("adding a cell through the port", () => {
     const file = JSON.parse(readFileSync(join(dir, PATH), "utf8")) as {
       cells: { id?: string; metadata: unknown }[];
     };
-    assert.deepEqual(file.cells[1]?.metadata, { kinquiria: { origin: "agent" } });
+    const mark = (
+      file.cells[1]?.metadata as { kinquiria: { origin: string; at: string } } | undefined
+    )?.kinquiria;
+    assert.equal(mark?.origin, "agent");
+    assert.ok(!Number.isNaN(Date.parse(mark?.at ?? "")));
     assert.equal(file.cells[1]?.id, added.cellId);
   });
 

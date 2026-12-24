@@ -2,8 +2,8 @@
   - link "Welcome screen" [disabled]
   - text: Kinquiria
   - link "project" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 1 waiting"'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -12,14 +12,12 @@
     - /url: "#/files"
   - link "Library":
     - /url: "#/library"
-  - link "Maps and notes":
-    - /url: "#/map"
-  - link "Notebooks":
+  - link "Notes":
+    - /url: "#/notes"
+  - link "Analysis":
     - /url: "#/notebook"
-  - link "Ledger":
+  - link "Claims":
     - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -29,122 +27,48 @@
   - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
-    - treeitem /All libraries in the path \d+/ [level=1] [selected]
+    - treeitem /All libraries \d+/ [level=1] [selected]
     - treeitem /Thesis \d+/ [level=1]
     - treeitem "Lab shared 6" [level=1]
-  - text: Vocabulary
-  - navigation "Vocabulary":
-    - link "Keywords 2":
-      - /url: "#/library/keywords"
-    - link "Review queue 0":
-      - /url: "#/library/review-queue"
-    - link "Taxonomy 0":
-      - /url: "#/library/taxonomy"
-    - link "Vocabulary map":
-      - /url: "#/library/vocabulary-map"
-  - text: Imports
-  - navigation "Imports":
-    - link "Documents to review 0":
-      - /url: "#/library/imports"
+  - group: Vocabulary
+  - group: Imports
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
       - /url: "#/discover"
-  - text: Saved searches
-  - list "Saved searches"
+  - group: Saved searches 0
 - main "Libraries":
   - tablist "Library views":
     - tab "References"
     - tab "Bibliometrics"
     - tab "Libraries" [selected]
-    - tab "Import"
   - tabpanel "Libraries":
-    - region "Registered libraries":
-      - heading "Registered libraries" [level=1]
-      - button "New library…"
-      - button "Add an existing folder…"
-      - table "Registered libraries":
-        - rowgroup:
-          - row "Name Id Location on disk Sources State In this path Actions":
-            - columnheader "Name"
-            - columnheader "Id"
-            - columnheader "Location on disk"
-            - columnheader "Sources"
-            - columnheader "State"
-            - columnheader "In this path"
-            - columnheader "Actions"
-        - rowgroup:
-          - row /Thesis thesis <project-dir>\/project\/libs\/thesis \d+ Ready 1 · first Rename Thesis… Show Thesis in the file manager Remove Thesis from the list/:
-            - cell "Thesis"
-            - cell "thesis"
-            - cell "<project-dir>/project/libs/thesis"
-            - cell /\d+/
-            - cell "Ready"
-            - cell "1 · first"
-            - cell "Rename Thesis… Show Thesis in the file manager Remove Thesis from the list":
-              - button "Rename Thesis…"
-              - button "Show Thesis in the file manager" [disabled]
-              - button "Remove Thesis from the list"
-          - row "Lab shared lab-shared <project-dir>/project/libs/lab-shared 6 Ready 2 · read-only Rename Lab shared… Show Lab shared in the file manager Remove Lab shared from the list":
-            - cell "Lab shared"
-            - cell "lab-shared"
-            - cell "<project-dir>/project/libs/lab-shared"
-            - cell "6"
-            - cell "Ready"
-            - cell "2 · read-only"
-            - cell "Rename Lab shared… Show Lab shared in the file manager Remove Lab shared from the list":
-              - button "Rename Lab shared…"
-              - button "Show Lab shared in the file manager" [disabled]
-              - button "Remove Lab shared from the list"
-      - paragraph: "Rename… asks you to confirm, because it changes existing metadata. Remove from the list deletes no file. This table shows this project only: the registry does not record which other projects use a library."
-    - region "This project reads, in order":
-      - heading "This project reads, in order" [level=2]
-      - text: Sharing is recorded, not enforced
-      - list "This project reads, in order":
-        - listitem:
-          - text: /Thesis \d+ sources · read and write Read-only/
-          - switch "Read-only Thesis"
-          - text: Off Share
-          - combobox "Share Thesis":
-            - option "never" [selected]
-            - option "group"
-            - option "user"
-            - option "public"
-          - button "Move Thesis up" [disabled]
-          - button "Move Thesis down"
-          - button "Remove Thesis from this project"
-        - listitem:
-          - text: Lab shared 6 sources · read only Read-only
-          - switch "Read-only Lab shared" [checked]
-          - text: On Share
-          - combobox "Share Lab shared":
-            - option "never" [selected]
-            - option "group"
-            - option "user"
-            - option "public"
-          - button "Move Lab shared up"
-          - button "Move Lab shared down" [disabled]
-          - button "Remove Lab shared from this project"
-      - button "Add a library to the path" [disabled]
-      - text: Every registered library is in this path.
-      - paragraph: When the same work is in two libraries, the higher one is listed first; nothing is merged.
-      - paragraph:
-        - text: Saving writes this project’s
-        - code: libraries.json
-        - text: . It is your edit, so it asks for no confirmation.
-      - button "Save path" [disabled]
+    - region "Libraries of this project":
+      - heading "Libraries of this project" [level=1]
+      - button "Add library"
+      - paragraph: Read in this order. When a work is in two libraries, the higher one is used; nothing is merged.
+      - listbox "Libraries, in order":
+        - option /1 Thesis <project-dir>\/project\/libs\/thesis \d+ references/ [selected]
+        - option "2 Lab shared <project-dir>/project/libs/lab-shared 6 references Read-only"
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
-    - tab "Reference" [selected]
-  - tabpanel "Reference":
-    - region "Selected reference":
-      - paragraph: Select a reference to see it here.
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - region "Selected library":
+      - text: Library
+      - button "More for this library"
+      - heading "Thesis" [level=2]
+      - paragraph: /\d+ references/
+      - link "Open its references":
+        - /url: "#/library"
+      - region "Settings of this library":
+        - text: Read-only in this project
+        - switch "Read-only in this project"
+        - term: Folder
+        - definition: <project-dir>/project/libs/thesis
+        - term: Shared with
+        - definition: Only me
   - button "Hide dock"
 - contentinfo "Status bar":
-  - status "Connected · protocol 1 · project"
-  - button "2 libraries in this path"
-  - button "No kernel" [disabled]
-  - button "No environment" [disabled]
-  - button "0 running" [disabled]
-  - 'button "Sandbox: not reported" [disabled]'
+  - status: Connected · protocol 1 · project

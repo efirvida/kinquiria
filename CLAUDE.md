@@ -10,8 +10,10 @@ builds or changes UI is not done until it matches its mockup.
 - Before writing UI code, open the mockup of that screen (HTML, its CSS and its scripts) and list every
   region, control, label, state, key binding and menu it has. Build every one of them, with the mockup's
   markup, class names, copy and icons.
-- **Nothing is omitted.** If the server has no method behind an element yet, draw it anyway in an honest
-  unavailable state (`ui/Unavailable.tsx`: present, `aria-disabled`, the reason in words). Never leave it out.
+- **Nothing dead on screen** (ADR-0075, owner 2026-12-23). An element whose function is not built is not drawn
+  in the app; `tests/ui/parity-allowlist.json` names it with the unit that will build it, so it is not forgotten.
+  An element that is built and cannot work now (no network, no model, read-only) is drawn unavailable, with the
+  reason in words (`ui/Unavailable.tsx`).
 - **Nothing is invented.** No extra region, control, copy or behaviour that the mockup does not have. If
   the app needs something the mockup lacks, stop and ask the owner for a mockup page; do not improvise.
 - **No deliberate differences.** "Differs on purpose", "simplified", "accessible alternative", "dialog

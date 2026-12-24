@@ -1,7 +1,9 @@
-import { useId, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useId, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { anchorPassage, type NoteDraft } from "./answer-notes";
+import { splitLabel } from "./citation-words";
 
 /** A note made, for the line that says so. */
 export interface MadeNote {
@@ -9,29 +11,34 @@ export interface MadeNote {
   path: string;
   /** The same text of the same answer already had this note (ADR-0029 decision 8). */
   existing: boolean;
+  /** It rests on a cited passage. */
+  cited: boolean;
 }
 
 /**
- * Making a note from text of a grounded answer (agent.html, "Make a note from the selected text"): the title, the
- * words (the selection, its citations as plain text), tags from the vocabulary, and where the note lives. Making a
- * note is a person's act, so it is a dialog the person fills, never a proposal. The note records that the agent
- * wrote the text and in which session (ADR-0063 origin); it is not a claim and adds nothing to the ledger.
+ * Making a note from a grounded answer (agent.html, "Make a note"): the title, the words (their citations as plain
+ * text), tags, and the passage it is about. Making a note is a person's act, so it is a form the person fills, never a
+ * proposal. The note records that the agent wrote the text and in which session (ADR-0063 origin); it is not a claim.
  */
 export function NoteFromAnswer({
   sessionId,
   draft,
-  notes,
   onCancel,
   onMade,
 }: {
   sessionId: string;
   draft: NoteDraft;
-  /** "Notes · Blade fatigue study": the project's notes space, as the scope names it. */
-  notes: string;
   onCancel(): void;
   onMade(made: MadeNote): void;
 }) {
+  const { t } = useLingui();
   const bridge = useBridge();
+  const name = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    name.current?.focus();
+    // The whole box, not only the field that has the focus.
+    name.current?.closest(".ag-note")?.scrollIntoView({ block: "nearest" });
+  }, []);
   const id = useId();
   const passage = anchorPassage(draft);
   const [title, setTitle] = useState(draft.title);
@@ -51,6 +58,9 @@ export function NoteFromAnswer({
   const offered = [...(suggestions.data?.keywords ?? []), ...(suggestions.data?.used ?? [])]
     .map((item) => item.label)
     .filter((label, at, all) => all.indexOf(label) === at && !tags.includes(label));
+
+  const place = passage === undefined ? undefined : splitLabel(passage.label);
+  const about = place === undefined ? "" : `${place.title}, ${place.where}`;
 
   const addTag = (raw: string) => {
     const label = raw.trim();
@@ -79,7 +89,12 @@ export function NoteFromAnswer({
         ...(type === "source-passage" && passage !== undefined ? { citation: passage.n } : {}),
         ...(type === "answer" && draft.quote !== undefined ? { quote: draft.quote } : {}),
       });
-      onMade({ title: made.title, path: made.path, existing: made.existing });
+      onMade({
+        title: made.title,
+        path: made.path,
+        existing: made.existing,
+        cited: draft.citations.length > 0,
+      });
     } catch (error) {
       setFailure(messageOf(error));
       setWorking(false);
@@ -88,26 +103,18 @@ export function NoteFromAnswer({
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: the mockup draws the dialog as a section with role="group"
-    <section className="dialog is-inline" role="group" aria-labelledby={`${id}-title`}>
-      <div className="dialog-head">
-        <Icon name="pencil" size="lg" />
-        <div>
-          <h3 className="dialog-title" id={`${id}-title`}>
-            Make a note from the selected text
-          </h3>
-          <p className="dialog-note">
-            The selection becomes the text of a new note in {notes}. Edit it freely; the citation
-            stays a link to its passage.
-          </p>
-        </div>
-      </div>
+    <section className="dialog is-inline ag-note" role="group" aria-labelledby={`${id}-title`}>
+      <h2 className="dialog-title" id={`${id}-title`}>
+        <Trans>Make a note</Trans>
+      </h2>
       <div className="dialog-field">
         <label className="field-label" htmlFor={`${id}-name`}>
-          Title
+          <Trans>Title</Trans>
         </label>
         <input
           className="input"
           id={`${id}-name`}
+          ref={name}
           value={title}
           disabled={working}
           onChange={(event) => setTitle(event.target.value)}
@@ -115,12 +122,12 @@ export function NoteFromAnswer({
       </div>
       <div className="dialog-field">
         <label className="field-label" htmlFor={`${id}-text`}>
-          Note
+          <Trans>Note</Trans>
         </label>
         <textarea
           className="textarea"
           id={`${id}-text`}
-          rows={3}
+          rows={2}
           value={text}
           disabled={working}
           onChange={(event) => setText(event.target.value)}
@@ -128,21 +135,16 @@ export function NoteFromAnswer({
       </div>
       <div className="dialog-field">
         <label className="field-label" htmlFor={`${id}-tag`}>
-          Tags
+          <Trans>Tags</Trans>
         </label>
         <div className="tag-edit">
           {tags.map((tag) => (
-            <span
-              className={vocabulary.has(tag) ? "tag tag-solid" : "tag"}
-              key={tag}
-              {...(vocabulary.has(tag) ? { title: `Vocabulary: '${tag}'` } : {})}
-            >
-              <Icon name="tag" />
+            <span className={vocabulary.has(tag) ? "tag tag-solid" : "tag"} key={tag}>
               {tag}
               <button
                 className="tag-x"
                 type="button"
-                aria-label={`Remove tag ${tag}`}
+                aria-label={t`Remove tag ${tag}`}
                 disabled={working}
                 onClick={() => setTags(tags.filter((other) => other !== tag))}
               >
@@ -153,7 +155,7 @@ export function NoteFromAnswer({
           <input
             className="tag-input"
             id={`${id}-tag`}
-            placeholder="Add a tag"
+            placeholder={t`Add a tag`}
             list={`${id}-tags`}
             autoComplete="off"
             value={typing}
@@ -172,13 +174,10 @@ export function NoteFromAnswer({
             ))}
           </datalist>
         </div>
-        <p className="field-help">
-          Tags come from your vocabulary. A dashed tag is suggested; creating the note confirms it.
-        </p>
       </div>
       <div className="dialog-field">
         <label className="field-label" htmlFor={`${id}-where`}>
-          Where it lives
+          <Trans>About</Trans>
         </label>
         <select
           className="select"
@@ -187,15 +186,19 @@ export function NoteFromAnswer({
           disabled={working}
           onChange={(event) => setWhere(event.target.value as "passage" | "free")}
         >
-          {passage !== undefined && (
-            <option value="passage">{`On a source passage · ${passage.label}`}</option>
-          )}
-          <option value="free">Free note</option>
+          {passage !== undefined && <option value="passage">{about}</option>}
+          <option value="free">{t`Nothing in particular`}</option>
         </select>
       </div>
       <p className="dialog-note">
-        The note records that the agent wrote the text and in which session. Making it is not a
-        claim: nothing is added to the ledger.
+        {draft.citations.length > 0 ? (
+          <Trans>
+            The note keeps that the agent wrote the text, and that the passage was found but its
+            support was not checked.
+          </Trans>
+        ) : (
+          <Trans>The note keeps that the agent wrote the text.</Trans>
+        )}
       </p>
       {failure !== undefined && (
         <p className="notice is-error" role="alert">
@@ -205,7 +208,7 @@ export function NoteFromAnswer({
       )}
       <div className="dialog-actions">
         <button className="btn" type="button" disabled={working} onClick={onCancel}>
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
         <button
           className="btn btn-primary"
@@ -213,8 +216,7 @@ export function NoteFromAnswer({
           disabled={working || title.trim() === ""}
           onClick={() => void create()}
         >
-          <Icon name="check" />
-          Create note
+          <Trans>Create note</Trans>
         </button>
       </div>
     </section>

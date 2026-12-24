@@ -10,12 +10,8 @@ export {
 export {
   type ColumnKind,
   type ColumnProfile,
-  type ColumnSummary,
   describeColumns,
-  type NumberSummary,
   parseCsv,
-  summarizeColumns,
-  type TextSummary,
 } from "./csv.js";
 export {
   applyCellEdits,
@@ -62,6 +58,7 @@ export {
   GRAMMAR_ENVIRONMENTS,
   type GrammarCommandAction,
 } from "./latex-grammar.js";
+export { type LabelKind, type LabelUse, type NameUse, scanLabels } from "./latex-labels.js";
 export {
   type CiteUse,
   DEFINITIONS_INPUT,
@@ -84,3 +81,4 @@ export {
   writeMacro,
 } from "./latex-macros.js";
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
+export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";

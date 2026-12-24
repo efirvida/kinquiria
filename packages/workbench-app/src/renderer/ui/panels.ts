@@ -65,8 +65,14 @@ let sheet: CSSStyleSheet | undefined;
 function paint() {
   if (typeof CSSStyleSheet === "undefined") return;
   sheet ??= new CSSStyleSheet();
-  const rule = (panel: PanelId) =>
-    `${VARIABLE[panel]}: ${state[panel].hidden ? (panel === "dock" ? STRIP : 0) : panel === "dock" && !dockChosen && viewDock !== undefined ? viewDock : state[panel].width}px;`;
+  const width = (panel: PanelId): string => {
+    if (state[panel].hidden) return panel === "dock" ? `${STRIP}px` : "0px";
+    if (panel === "side") return `${state.side.width}px`;
+    const dock = !dockChosen && viewDock !== undefined ? viewDock : state.dock.width;
+    // In a narrow window, or with a large interface, the dock gives way before the page does.
+    return `max(300px, min(${dock}px, 100vw - 640px))`;
+  };
+  const rule = (panel: PanelId) => `${VARIABLE[panel]}: ${width(panel)};`;
   sheet.replaceSync(`:root { ${rule("side")} ${rule("dock")} }`);
   if (!document.adoptedStyleSheets.includes(sheet))
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];

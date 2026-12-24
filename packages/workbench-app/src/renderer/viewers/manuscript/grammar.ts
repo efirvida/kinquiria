@@ -1,5 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
-import { HREF } from "../../route";
+import { msg } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
 import type { EditorDiagnostics, EditorFix, EditorMarker } from "../../ui/TextEditor";
 import type { StatusItem } from "../types";
 
@@ -55,8 +57,8 @@ export const markerOf = (finding: Finding): EditorMarker => ({
   source: `LTeX+ · ${finding.rule}`,
 });
 
-/** At most as many replacements as the menu of context-menus.html draws and the checker offers. */
-export const MAX_SUGGESTIONS = 5;
+/** At most as many replacements as the menu has room for: it holds eight rows, and five are not replacements. */
+export const MAX_SUGGESTIONS = 3;
 
 /** The words LTeX+ suggests for a finding, as the menu and the quick fixes offer them. */
 export const suggestionsOf = (finding: Finding): string[] =>
@@ -81,13 +83,19 @@ export function fixesFor(findings: readonly Finding[], text: string, act: FixAct
   for (const finding of findings) {
     for (const word of suggestionsOf(finding))
       fixes.push({
-        title: `Replace with “${word}”`,
+        title: i18n._(msg`Replace with “${{ word }}”`),
         replace: { from: finding.from, to: finding.to, text: word },
       });
     const word = wordOf(finding, text);
     if (word !== undefined && finding.kind === "spelling")
-      fixes.push({ title: `Add “${word}” to the dictionary`, run: () => act.addWord(word) });
-    fixes.push({ title: "Ignore this rule", run: () => act.ignoreRule(finding.rule) });
+      fixes.push({
+        title: i18n._(msg`Add “${{ word }}” to the dictionary`),
+        run: () => act.addWord(word),
+      });
+    fixes.push({
+      title: i18n._(msg`Ignore this rule in the project`),
+      run: () => act.ignoreRule(finding.rule),
+    });
   }
   return fixes;
 }
@@ -110,42 +118,71 @@ export function diagnosticsOf(
   };
 }
 
-/** Which grammar item the status bar draws (files-manuscript-grammar.html, as files-manuscript.html draws the first). */
+/** What the Writing tab lists of a text: its findings, each with its line and the words it is about. */
+export function writingOf(view: GrammarView): {
+  readonly key: string;
+  readonly line: number;
+  readonly words: string;
+  readonly fix?: string;
+  readonly message: string;
+}[] {
+  if (view.kind !== "found") return [];
+  return view.findings.map((finding) => {
+    const fix = finding.replacements[0];
+    return {
+      key: `${finding.from}:${finding.to}:${finding.rule}`,
+      line: view.text.slice(0, finding.from).split("\n").length,
+      words: view.text.slice(finding.from, finding.to),
+      ...(fix === undefined ? {} : { fix }),
+      message: finding.message,
+    };
+  });
+}
+
+/** Why the checker does not answer, as a sentence: that its program ended is said in the words of the page. */
+function spoken(reason: string): string {
+  if (/language server ended/.test(reason)) return i18n._(msg`The checker ended.`);
+  const said = reason.charAt(0).toUpperCase() + reason.slice(1);
+  return /[.!?]$/.test(said) ? said : `${said}.`;
+}
+
+/** What the status bar says of the spelling and the grammar; nothing when there is nothing wrong. */
 export function grammarStatus(
   view: GrammarView,
-): StatusItem & { readonly href?: string; readonly iconClass?: string } {
+  act: { open(): void; again(): void; readonly settings: string },
+): StatusItem | undefined {
   switch (view.kind) {
     case "found": {
-      const n = view.findings.length;
-      return {
-        icon: "alert",
-        text: `${n} grammar`,
-        title:
-          n === 0
-            ? "Grammar and spelling findings (LTeX+): none"
-            : "Grammar and spelling findings (LTeX+)",
-      };
+      const count = view.findings.length;
+      return count === 0
+        ? undefined
+        : {
+            icon: "alert",
+            text: i18n._(msg`${{ count }} in spelling and grammar`),
+            title: i18n._(msg`Spelling and grammar`),
+            run: act.open,
+          };
     }
     case "checking":
-      return {
-        icon: "refresh",
-        iconClass: "spin",
-        text: "grammar: checking",
-        title:
-          "Grammar and spelling (LTeX+): checking the text. The first check starts LTeX+ and takes about ten seconds.",
-      };
+      return { icon: "refresh", text: i18n._(msg`Checking the spelling…`), title: "", plain: true };
     case "not_installed":
       return {
         icon: "alert",
-        text: "grammar: not installed",
-        title: "LTeX+ is not installed. Set it up in Settings, Editor and LaTeX.",
-        href: HREF["settings-latex"],
+        text: i18n._(msg`No spelling check`),
+        title: i18n._(msg`The checker is not installed. Set it up in Settings, Writing.`),
+        href: act.settings,
       };
-    case "unavailable":
+    case "unavailable": {
+      const times = /(\d+) times in a row/.exec(view.reason)?.[1];
       return {
         icon: "alert",
-        text: "grammar: stopped",
-        title: `LTeX+ stopped and is not checking this manuscript: ${view.reason}`,
+        text: i18n._(msg`Spelling check stopped`),
+        title:
+          times === undefined
+            ? `${spoken(view.reason)} ${i18n._(msg`Press to start it again.`)}`
+            : i18n._(msg`The checker ended ${{ times }} times in a row. Press to start it again.`),
+        run: act.again,
       };
+    }
   }
 }

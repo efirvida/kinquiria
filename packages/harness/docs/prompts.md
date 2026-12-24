@@ -6,9 +6,9 @@ short orchestration policy only when the package is loaded.
 
 | Prompt | Arguments | Flow |
 | --- | --- | --- |
-| `/lit-review` | `<question> [library-dir]` | Orchestrator plans, then delegates domain exploration/extraction to scout/worker under the literature-review skill. Wait for authorization before network search. |
+| `/lit-review` | `<question> [library-dir]` | Orchestrator plans, then delegates domain exploration/extraction to scout/reader under the literature-review skill. Wait for authorization before network search. |
 | `/draft` | `<research-dir> <template-path> <output-dir>` | Writer drafts from ledger with writing tools; blind fidelity `review_panel`; judge compares; then the person. |
-| `/audit-claim` | `<claim-id> <revision> <research-dir>` | Blind verifier panel on one pinned revision; judge maps differences; each review becomes a separate CheckRecord via confirmed `ledger_record_checks`. |
+| `/audit-claim` | `<claim-id> <revision> <research-dir>` | Blind panel of reviewers on one pinned revision; judge maps differences; each review becomes a separate CheckRecord via confirmed `ledger_record_checks`. |
 
 The brief contract is ARCHITECTURE.md §9.3: research identity, full questions,
 allowed surfaces, output contract, integrity policy, and pinned input paths and

@@ -1,0 +1,315 @@
+/**
+ * Small parts every vocabulary page shares (docs/design/mockups/vocabulary-ui.js): who gave a keyword to its references,
+ * the line that says what happened with its Undo, the dialog with one decision, and *Suggest missing keywords*.
+ */
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { messageOf, useBridge } from "../../bridge/bridge";
+import { HREF, useRoute } from "../../route";
+import { Icon, type IconName } from "../../ui/Icon";
+import { Modal } from "../../ui/Modal";
+import type { KeywordMember } from "./keyword-group-list";
+
+/** Who gave a keyword, a term or a variant to its references: the authors, the agent or the person. */
+export function Origin({
+  row,
+}: {
+  row: Pick<KeywordMember, "extracted" | "inferred" | "manual" | "written">;
+}) {
+  const { t } = useLingui();
+  const { extracted, inferred, manual, written } = row;
+  return (
+    <span className="kt-prov">
+      {extracted + inferred + manual === 0 && written && (
+        <span>{t`by you, no references yet`}</span>
+      )}
+      {extracted > 0 && (
+        <span title={t`Printed by the authors in their keywords`}>
+          <Trans>{extracted} by authors</Trans>
+        </span>
+      )}
+      {inferred > 0 && (
+        <span
+          className="is-inferred"
+          title={t`Suggested by the agent and accepted by you. The authors did not print it.`}
+        >
+          <Icon name="sparkle" />
+          <Trans>{inferred} by the agent</Trans>
+        </span>
+      )}
+      {manual > 0 && (
+        <span title={t`Added by you`}>
+          <Icon name="user" />
+          <Trans>{manual} by you</Trans>
+        </span>
+      )}
+    </span>
+  );
+}
+
+interface Said {
+  readonly text: ReactNode;
+  readonly undo?: (() => Promise<unknown>) | undefined;
+  readonly wrong?: boolean | undefined;
+}
+interface Speech {
+  readonly said: Said | undefined;
+  /** One line at the foot of the page; `undo` adds an Undo button. */
+  say(text: ReactNode, undo?: () => Promise<unknown>): void;
+  /** What went wrong, in the same place. */
+  fail(failure: unknown): void;
+  hide(): void;
+}
+const SpeechContext = createContext<Speech>({
+  said: undefined,
+  say: () => undefined,
+  fail: () => undefined,
+  hide: () => undefined,
+});
+export const useSay = (): Speech => useContext(SpeechContext);
+
+export function SpeechProvider({ children }: { children: ReactNode }) {
+  const route = useRoute();
+  const [said, setSaid] = useState<Said>();
+  // What was said belongs to the page it was said on.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another page starts silent
+  useEffect(() => setSaid(undefined), [route]);
+  const say = useCallback(
+    (text: ReactNode, undo?: () => Promise<unknown>) => setSaid({ text, undo }),
+    [],
+  );
+  const fail = useCallback(
+    (failure: unknown) => setSaid({ text: messageOf(failure), wrong: true }),
+    [],
+  );
+  const hide = useCallback(() => setSaid(undefined), []);
+  const value = useMemo(() => ({ said, say, fail, hide }), [said, say, fail, hide]);
+  return <SpeechContext.Provider value={value}>{children}</SpeechContext.Provider>;
+}
+
+/** The line itself, at the foot of the main area. */
+export function SayLine() {
+  const { t } = useLingui();
+  const { said, hide, fail } = useSay();
+  if (said === undefined) return null;
+  const { undo } = said;
+  return (
+    <div className="vt-say" id="vt-say" role={said.wrong ? "alert" : "status"}>
+      <Icon name={said.wrong ? "alert" : "check-circle"} />
+      <span className="grow">{said.text}</span>
+      {undo !== undefined && (
+        <button
+          className="btn btn-ghost btn-sm"
+          type="button"
+          onClick={() => {
+            hide();
+            undo().catch(fail);
+          }}
+        >
+          <Trans>Undo</Trans>
+        </button>
+      )}
+      <button
+        className="btn btn-ghost btn-icon btn-sm"
+        type="button"
+        aria-label={t`Hide this message`}
+        title={t`Hide`}
+        onClick={hide}
+      >
+        <Icon name="x" />
+      </button>
+    </div>
+  );
+}
+
+/** Where a suggestion waits, as every message of the agent's work says it. */
+export function QueueLink() {
+  return (
+    <a href={HREF["review-queue"]}>
+      <Trans>review queue</Trans>
+    </a>
+  );
+}
+
+/** A dialog with Cancel and one decision; it stays open, with the reason, when the decision is refused. */
+export function VocabularyDialog({
+  title,
+  note,
+  ok,
+  danger = false,
+  disabled = false,
+  onOk,
+  onClose,
+  children,
+}: {
+  title: string;
+  note?: ReactNode;
+  ok: string;
+  danger?: boolean;
+  /** The decision cannot be made yet. */
+  disabled?: boolean;
+  onOk(): Promise<unknown>;
+  onClose(): void;
+  children?: ReactNode;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string>();
+  return createPortal(
+    <Modal title={title} className="kt-editor vt-dialog" onCancel={() => !busy && onClose()}>
+      {note !== undefined && <p className="dialog-note">{note}</p>}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (busy || disabled) return;
+          setBusy(true);
+          setFailure(undefined);
+          onOk().then(onClose, (reason: unknown) => {
+            setFailure(messageOf(reason));
+            setBusy(false);
+          });
+        }}
+      >
+        {children}
+        <p className="notice is-error" role="alert" hidden={failure === undefined}>
+          {failure}
+        </p>
+        <div className="dialog-actions">
+          <button
+            className="btn"
+            type="button"
+            data-autofocus={danger ? "" : undefined}
+            disabled={busy}
+            onClick={onClose}
+          >
+            <Trans>Cancel</Trans>
+          </button>
+          <button
+            className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
+            type="submit"
+            disabled={busy || disabled}
+          >
+            {ok}
+          </button>
+        </div>
+      </form>
+    </Modal>,
+    document.body,
+  );
+}
+
+/** One radio of a dialog that asks which: a title and what it means. */
+export function Choice({
+  name,
+  title,
+  text,
+  checked,
+  onChoose,
+}: {
+  name: string;
+  title: string;
+  text: string;
+  checked: boolean;
+  onChoose(): void;
+}) {
+  return (
+    <label className="choice">
+      <input
+        type="radio"
+        name={name}
+        checked={checked}
+        onChange={onChoose}
+        data-autofocus={checked ? "" : undefined}
+      />
+      <span>
+        <b>{title}</b>
+        <span className="meta">{text}</span>
+      </span>
+    </label>
+  );
+}
+
+/** The agent reads references that have no keywords and suggests some; what it finds waits in the review queue. */
+export function SuggestKeywords({
+  libraryId,
+  without,
+  onClose,
+}: {
+  libraryId: string | null;
+  /** How many references print no keyword. */
+  without: number;
+  onClose(): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const { say } = useSay();
+  return (
+    <VocabularyDialog
+      title={t`Suggest missing keywords`}
+      ok={t`Start`}
+      note={t`The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them.`}
+      disabled={without === 0}
+      onClose={onClose}
+      onOk={async () => {
+        const { batch, remaining } = await bridge.request(
+          "keywords.infer.ask",
+          libraryId === null ? {} : { libraryId },
+        );
+        say(
+          <>
+            <Trans>
+              The agent is reading {plural(batch, { one: "# reference", other: "# references" })}.
+              Its suggestions will wait in the <QueueLink />.
+            </Trans>{" "}
+            {remaining > 0 &&
+              t`${plural(remaining, { one: "# more is left for another time.", other: "# more are left for another time." })}`}
+          </>,
+        );
+      }}
+    >
+      <div className="choices" role="radiogroup" aria-label={t`Which references`}>
+        <Choice
+          name="which"
+          title={t`${plural(without, { one: "# reference without keywords", other: "# references without keywords" })}`}
+          text={t`It reads their title and abstract, 25 references at a time.`}
+          checked
+          onChoose={() => undefined}
+        />
+      </div>
+    </VocabularyDialog>
+  );
+}
+
+/** What a page shows when its list is empty: why, and the one thing to do about it. */
+export function EmptyList({
+  children,
+  action,
+}: {
+  children: ReactNode;
+  action?:
+    | { readonly label: string; readonly icon?: IconName; readonly run: () => void }
+    | undefined;
+}) {
+  return (
+    <div className="vt-empty">
+      <p>{children}</p>
+      {action !== undefined && (
+        <button className="btn" type="button" onClick={action.run}>
+          {action.icon !== undefined && (
+            <Icon name={action.icon} className={action.icon === "sparkle" ? "ico-agent" : ""} />
+          )}
+          {action.label}
+        </button>
+      )}
+    </div>
+  );
+}

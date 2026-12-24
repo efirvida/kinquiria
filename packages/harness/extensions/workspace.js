@@ -26,7 +26,8 @@ function tool(name, label, description, properties, required, run) {
 
 /**
  * The agent pulls workspace knowledge on demand (ADR-0014). The context card is added to a turn
- * only when the workbench writes the UI state to the file named by GS_UI_STATE.
+ * only when the workbench says what the person has in front: in its own process through a function, or in
+ * the file named by GS_UI_STATE.
  */
 export default function workspace(pi) {
   pi.registerTool(tool("workspace_search", "Search the workspace",
@@ -42,8 +43,7 @@ export default function workspace(pi) {
     { id: string, kinds }, ["id"], (p) => workspaceNeighbors(p)));
   pi.on("before_agent_start", (event) => {
     const file = process.env.GS_UI_STATE;
-    if (!file) return undefined;
-    const state = JSON.parse(readFileSync(file, "utf8"));
+    const state = globalThis[Symbol.for("kinquiria.looking")]?.() ?? (file ? JSON.parse(readFileSync(file, "utf8")) : undefined);
     if (typeof state?.workspace !== "string") return undefined;
     const card = buildContextCard(state, buildWorkspaceIndex({ workspace: state.workspace, ...(state.proposalsRoot ? { proposalsRoot: state.proposalsRoot } : {}) }));
     return { systemPrompt: `${event.systemPrompt}\nWhat the person is looking at (ids and counts only; read items with workspace_read):\n${card.text}` };

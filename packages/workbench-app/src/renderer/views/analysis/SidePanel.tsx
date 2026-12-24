@@ -1,0 +1,127 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { MouseEvent } from "react";
+import { HREF } from "../../route";
+import { Icon } from "../../ui/Icon";
+import { MenuButton } from "../../ui/Menu";
+import { baseName, type NotebookFile, notebookName } from "../notebook/types";
+import { newMenu } from "./placeMenus";
+
+/**
+ * The side panel of Analysis (analysis.html): what the project has to run, one list for each kind of document (ADR-0073 decision 1).
+ */
+export function SidePanel({
+  scripts,
+  notebooks,
+  active,
+  error,
+  waiting,
+  onSelect,
+  onCreate,
+}: {
+  scripts: readonly { readonly path: string }[] | undefined;
+  notebooks: readonly NotebookFile[] | undefined;
+  active: string | undefined;
+  error: string | undefined;
+  /** Whether the agent wrote a cell of this notebook that has not run. */
+  waiting(notebook: NotebookFile): boolean;
+  onSelect(path: string): void;
+  /** Makes a new script or a new notebook, and opens it. */
+  onCreate: { script(): void; notebook(): void };
+}) {
+  const { t } = useLingui();
+  const row = (path: string, title = path) => ({
+    className: "tree-row",
+    href: HREF.notebook,
+    "aria-current": path === active ? ("page" as const) : undefined,
+    title,
+    onClick: (event: MouseEvent) => {
+      event.preventDefault();
+      onSelect(path);
+    },
+  });
+  return (
+    <aside className="sidepanel" aria-label={t`Analysis side panel`}>
+      <div className="panel-head">
+        <h2 className="panel-title">
+          <Trans>Analysis</Trans>
+        </h2>
+        <MenuButton
+          look="analysis"
+          className="btn btn-ghost btn-icon btn-sm"
+          label={t`New`}
+          name={t`New`}
+          title={t`New`}
+          rows={() => newMenu(onCreate)}
+        >
+          <Icon name="plus" />
+        </MenuButton>
+      </div>
+      <div className="panel-body">
+        {error !== undefined && (
+          <p className="notice is-error" role="alert">
+            <Icon name="alert" />
+            {error}
+          </p>
+        )}
+        <div className="panel-section">
+          <div className="section-label">
+            <Trans>Scripts</Trans>
+          </div>
+          {scripts !== undefined && scripts.length === 0 && (
+            <p className="empty">
+              <Trans>This project has no scripts yet.</Trans>
+            </p>
+          )}
+          <ul className="tree" aria-label={t`Scripts`}>
+            {(scripts ?? []).map(({ path }) => (
+              <li key={path}>
+                <a {...row(path)}>
+                  <Icon name="file-code" />
+                  <span className="label">{baseName(path)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="panel-section">
+          <div className="section-label">
+            <Trans>Notebooks</Trans>
+          </div>
+          {notebooks !== undefined && notebooks.length === 0 && (
+            <p className="empty">
+              <Trans>This project has no notebooks yet.</Trans>
+            </p>
+          )}
+          <ul className="tree" aria-label={t`Notebooks`}>
+            {(notebooks ?? []).map((notebook) => (
+              <li key={notebook.path}>
+                <a {...row(notebook.path, notebook.problem ?? notebook.path)}>
+                  <Icon name="notebook" />
+                  <span className="label">{notebookName(notebook.path)}</span>
+                  {notebook.problem !== undefined ? (
+                    <span className="trail">
+                      <span className="badge-count">
+                        <Trans>unreadable</Trans>
+                      </span>
+                    </span>
+                  ) : (
+                    waiting(notebook) && (
+                      <span className="trail">
+                        <span
+                          className="ico-box"
+                          title={t`The agent wrote a cell that has not run`}
+                        >
+                          <Icon name="sparkle" size="sm" className="ico-agent" />
+                        </span>
+                      </span>
+                    )
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </aside>
+  );
+}

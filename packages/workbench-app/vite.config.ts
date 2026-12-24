@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { lingui } from "@lingui/vite-plugin";
 import { defineConfig, type Plugin } from "vite";
 
 /**
@@ -46,7 +47,13 @@ function pdfjsData(): Plugin {
 export default defineConfig({
   root: "src/renderer",
   base: "./",
-  plugins: [pdfjsData()],
+  define: {
+    __APP_VERSION__: JSON.stringify(
+      JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version,
+    ),
+  },
+  // The sentences of the interface: the macros become catalog lookups and the .po files become modules (ADR-0076).
+  plugins: [pdfjsData(), lingui({ macroTransform: true })],
   build: {
     outDir: "../../dist/renderer",
     emptyOutDir: true,
@@ -74,12 +81,19 @@ export default defineConfig({
               name: "markdown",
               test: /node_modules[\\/](?:react-markdown|remark-[^/\\]+|rehype-[^/\\]+|micromark[^/\\]*|mdast-[^/\\]+|hast-[^/\\]+|unist-[^/\\]+|unified)[\\/]/,
             },
+            // Formulas are drawn by several places; the first of them to be named here would take the whole library in.
+            { name: "math", test: /node_modules[\\/]katex[\\/]/ },
             // The world map's outlines are 119 kB of path data: they stay out of the library workspace chunk.
             { name: "country-map", test: /views[\\/]library[\\/]country-map-data/ },
             // The vocabulary screens (keywords, review queue, taxonomy, the map) are their own chunk, apart from the references.
             {
               name: "vocabulary",
               test: /src[\\/]renderer[\\/]views[\\/]library[\\/](?:[Vv]ocabulary|[Tt]axonomy|[Kk]eyword|[Rr]eview|[Tt]heme|[Gg]rouping)/,
+            },
+            // Bibliometrics, with its charts and their export, is another.
+            {
+              name: "bibliometrics",
+              test: /src[\\/]renderer[\\/]views[\\/]library[\\/](?:[Bb]ibliometrics|ChartBlock|chart-export|Ranking)/,
             },
             { name: "library", test: /src[\\/]renderer[\\/]views[\\/]library[\\/]/ },
           ],
@@ -89,9 +103,6 @@ export default defineConfig({
       onwarn(warning, defaultHandler) {
         if (warning.code === "MODULE_LEVEL_DIRECTIVE" && warning.id?.includes("node_modules"))
           return;
-        // Jspreadsheet CE evaluates formulas with `eval`. The table turns formulas off (`parseFormulas: false`), and the
-        // page's CSP has no `unsafe-eval`, so that path cannot run; the warning is about code that is never reached.
-        if (warning.code === "EVAL" && warning.id?.includes("jspreadsheet-ce")) return;
         defaultHandler(warning);
       },
     },

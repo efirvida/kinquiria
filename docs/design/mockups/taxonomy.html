@@ -14,13 +14,7 @@
 <link rel="stylesheet" href="notifications.css">
 <style>.thv .twisty-btn { display: inline-flex; flex: none; padding: 0; border: 0; background: none; color: inherit; }</style>
 <script src="notify.js" defer></script>
-<script src="keyword-picker.js"></script>
-<script src="project-cell.js"></script>
-<script src="term-editor.js"></script>
-<script src="theme-editor.js"></script>
-<script src="vocabulary-fixture.js"></script>
-<script src="reference-modal.js"></script>
-<script src="keyword-dock.js"></script>
+<script src="palette.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -125,7 +119,7 @@
       <span class="lockup"><span class="b">Kinquiria</span></span>
       <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
     </div>
-    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
     <div class="titlebar-end">
       <div class="theme-select"></div>
     </div>
@@ -133,531 +127,207 @@
 
   <div class="workbench">
 
-    <nav class="activitybar" aria-label="Activities">
-      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
-      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
-      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
-      <a class="act" href="library.html" aria-label="Library" title="Library" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
-      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
-      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
-      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
-      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="library"></nav>
+    <script src="activitybar.js"></script>
 
     <aside class="sidepanel" aria-label="Library side panel" data-current="taxonomy"></aside>
     <script src="library-sidepanel.js"></script>
 
     <main class="main" aria-label="Taxonomy">
-      <div class="tabbar" role="tablist" aria-label="Open views">
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg>Taxonomy · thesis <span class="tab-close" role="img" aria-label="Close Taxonomy · thesis"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
-      </div>
-
-      <div class="tx-head">
-        <h2>Fatigue of bonded joints</h2>
+      <h1 class="sr-only">Taxonomy</h1>
+      <div class="toolbar vt-toolbar" role="toolbar" aria-label="Themes">
+        <div id="kt-scope"></div>
+        <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Filter themes" aria-label="Filter themes"></div>
+        <div class="menu-anchor"><button class="btn btn-sm" type="button" id="tx-filter" aria-haspopup="menu" aria-expanded="false" aria-controls="tx-filter-menu"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span>Filters</span></button>
+          <div class="menu vt-menu-start" id="tx-filter-menu" role="menu" aria-label="Filters" hidden>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="due"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>With references to confirm</button>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="problems"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>With open problems</button>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="project"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>In this project</button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="confirmed"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Count confirmed only</button>
+            <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="false" data-filter="keywords"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Show keywords</button>
+          </div></div>
         <span class="grow"></span>
-        <button class="btn btn-ghost btn-sm" type="button" id="tx-log-open" aria-expanded="false" aria-controls="tx-log" title="Every change to this taxonomy, newest first"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg>History</button>
+        <button class="btn btn-sm btn-primary" type="button" id="th-new" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New theme</button>
+        <div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="tx-more" aria-haspopup="menu" aria-expanded="false" aria-controls="tx-more-menu" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+          <div class="menu" id="tx-more-menu" role="menu" aria-label="More" hidden>
+            <button class="menu-item" type="button" role="menuitem" id="th-ask"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Suggest themes…</button>
+            <button class="menu-item" type="button" role="menuitem" id="tx-import"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Import a vocabulary…</button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitem" id="tx-fold"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>Fold all</button>
+            <button class="menu-item" type="button" role="menuitem" id="tx-unfold"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg>Unfold all</button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitem" id="tx-log-open"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg>History…</button>
+            <button class="menu-item" type="button" role="menuitem" id="tx-help"><svg class="i" aria-hidden="true"><use href="#i-help-circle"/></svg>What is a theme?</button>
+          </div></div>
       </div>
-      <section class="tx-log" id="tx-log" aria-labelledby="tx-log-title" hidden>
-        <div class="tx-log-head"><h3 class="ref-label" id="tx-log-title">History of the taxonomy</h3><span class="meta">4 changes · newest first</span><button class="btn btn-ghost btn-icon btn-sm" type="button" id="tx-log-close" aria-label="Close the history" title="Close the history"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-        <ul class="tx-log-list">
-          <li class="is-added"><span class="tx-log-mark" aria-label="Added">+</span><span><b>Cohesive zone models</b> added under <em>Fatigue models</em> · includes cohesive zone model, traction–separation law · E. Firvida · 2026-10-20</span></li>
-          <li class="is-changed"><span class="tx-log-mark" aria-label="Changed">~</span><span><b>Variable-amplitude loading</b> · excludes <ins>thermal cycling</ins> · E. Firvida · 2026-10-20</span></li>
-          <li class="is-changed"><span class="tx-log-mark" aria-label="Changed">~</span><span><b>Damage accumulation</b> · includes <ins>damage mechanics</ins>, no longer <del>stiffness degradation</del> · E. Firvida · 2026-09-18</span></li>
-          <li class="is-added"><span class="tx-log-mark" aria-label="Added">+</span><span><b>Variable-amplitude loading</b> added under <em>Loading and spectra</em> · E. Firvida · 2026-08-12</span></li>
-        </ul>
-      </section>
-
-      <p class="tx-intro"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span><b>A theme is a subject you sort the library's sources into.</b> A source joins a theme when one of its keywords is in the theme's Includes and none is in its Excludes; the rule only proposes, and you confirm or move each source. <b>none</b>, <b>other</b> and <b>unclear</b> are reserved routes that always exist.</span></p>
-      <div class="toolbar tx-toolbar" role="toolbar" aria-label="Themes">
-        <button class="btn btn-sm btn-primary" type="button" id="th-new" title="New theme"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New theme</button>
-        <label class="kt-switch"><button class="switch" type="button" role="switch" aria-checked="false" id="tx-show-keywords"></button>Show keywords</label>
-        <button class="btn btn-sm btn-ghost btn-ask" type="button" id="th-ask" title="Starts an agent task. Its answer arrives as proposed themes in the review queue."><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent to propose themes</button>
-        <span class="grow"></span>
-        <span class="meta" id="mode-label">Count</span>
-        <div class="seg" role="group" aria-labelledby="mode-label" data-mode-switch>
-          <button type="button" aria-pressed="true" data-value="all">All</button>
-          <button type="button" aria-pressed="false" data-value="confirmed">Confirmed only</button>
-        </div>
-      </div>
-      <p class="mode-line" id="th-ask-note" role="status" hidden></p>
-      <p class="mode-line"><span class="mode-text" id="mode-text"><b>Mode: all.</b> Person-confirmed and model-proposed assignments are both shown, in separate columns.</span></p>
-      <p class="mode-line" id="column-help"><span class="mode-text"><b>Confirmed</b> = sources a person placed in the theme: confirmed from a proposal, moved here, or added by hand. <b>Proposed</b> = sources the rule or the agent suggests, waiting for a person.</span></p>
+      <p class="vt-locked" id="tx-locked" hidden></p>
       <div class="table-scroll">
-        <table class="table thv hide-keywords" aria-label="Themes and their sources" data-mode="all">
-          <colgroup><col><col style="width:110px"><col style="width:100px"><col style="width:112px"></colgroup>
+        <table class="table thv" aria-label="Themes and their references">
+          <colgroup><col><col style="width:100px"><col style="width:104px"><col style="width:124px"><col style="width:112px"></colgroup>
           <thead>
             <tr>
               <th scope="col">Theme</th>
-              <th scope="col" class="r h-confirmed" title="Sources a person placed in the theme"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Confirmed</th>
-              <th scope="col" class="r h-proposed col-soft" title="Sources the rule or the agent suggests, waiting for a person"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Proposed</th>
+              <th scope="col" class="r" title="References you confirmed">References</th>
+              <th scope="col" class="r" title="References that match the theme and wait for you">To confirm</th>
+              <th scope="col" class="r" title="Questions its references leave open">Open problems</th>
               <th scope="col">Project</th>
             </tr>
           </thead>
-          <tbody>
-            <tr class="is-group"><td colspan="4">Themes · 9</td></tr>
-              <tr id="th-row-1" data-selected="true" aria-selected="false" data-level="0" data-theme-label="Fatigue models"><td><span class="cell-lead" style="--lvl:0"><button class="twisty-btn" type="button" aria-expanded="true" aria-controls="th-row-2 th-row-3 th-row-4" aria-label="Fold Fatigue models"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><span class="cell-title">Fatigue models</span></span></td><td class="r n-confirmed">4</td><td class="r n-proposed col-soft">3</td><td class="pc-cell"></td></tr>
-              <tr id="th-row-2" data-selected="true" aria-selected="false" data-level="1" data-theme-label="S–N and stress-life"><td><span class="cell-lead" style="--lvl:1"><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg><span class="cell-title">S–N and stress-life</span></span></td><td class="r n-confirmed">12</td><td class="r n-proposed col-soft">7</td><td class="pc-cell"></td></tr>
-              <tr id="th-row-3" data-selected="false" aria-selected="false" data-level="1" data-theme-label="Damage accumulation"><td><span class="cell-lead" style="--lvl:1"><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg><span class="cell-title">Damage accumulation</span></span></td><td class="r n-confirmed">9</td><td class="r n-proposed col-soft">6</td><td class="pc-cell"></td></tr>
-              <tr id="th-row-4" data-selected="true" aria-selected="false" data-level="1" data-theme-label="Cohesive zone models"><td><span class="cell-lead" style="--lvl:1"><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg><span class="cell-title">Cohesive zone models</span></span></td><td class="r n-confirmed">15</td><td class="r n-proposed col-soft">9</td><td class="pc-cell"></td></tr>
-              <tr id="th-row-5" data-selected="false" aria-selected="false" data-level="0" data-theme-label="Loading and spectra"><td><span class="cell-lead" style="--lvl:0"><button class="twisty-btn" type="button" aria-expanded="true" aria-controls="th-row-6" aria-label="Fold Loading and spectra"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><span class="cell-title">Loading and spectra</span></span></td><td class="r n-confirmed">3</td><td class="r n-proposed col-soft">2</td><td class="pc-cell"></td></tr>
-              <tr id="th-row-6" data-selected="true" aria-selected="true" data-level="1" data-theme-label="Variable-amplitude loading"><td><span class="cell-lead" style="--lvl:1"><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg><span class="cell-title">Variable-amplitude loading</span></span></td><td class="r n-confirmed">11</td><td class="r n-proposed col-soft">8</td><td class="pc-cell"></td></tr>
-              <tr id="th-row-7" data-selected="false" aria-selected="false" data-level="0" data-theme-label="Environment and ageing"><td><span class="cell-lead" style="--lvl:0"><span class="twisty-gap"></span><span class="cell-title">Environment and ageing</span></span></td><td class="r n-confirmed">7</td><td class="r n-proposed col-soft">4</td><td class="pc-cell"></td></tr>
-              <tr id="th-row-8" data-selected="false" aria-selected="false" data-level="0" data-theme-label="Validation and test methods"><td><span class="cell-lead" style="--lvl:0"><span class="twisty-gap"></span><span class="cell-title">Validation and test methods</span></span></td><td class="r n-confirmed">9</td><td class="r n-proposed col-soft">5</td><td class="pc-cell"></td></tr>
-              <tr id="th-row-9" data-selected="false" aria-selected="false" data-level="0" data-theme-label="Fracture toughness" data-theme="empty"><td><span class="cell-lead" style="--lvl:0"><span class="twisty-gap"></span><span class="cell-title">Fracture toughness</span><span class="tag" title="No source matches this theme yet">empty</span></span></td><td class="r n-confirmed">0</td><td class="r n-proposed col-soft">0</td><td class="pc-cell"></td></tr>
-            <tr class="is-group"><td colspan="4">Reserved routes</td></tr>
-              <tr class="is-reserved"><td><span class="cell-lead"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span class="cell-title" title="Reserved route: it cannot be edited or removed">none</span></span></td><td class="r n-confirmed">2</td><td class="r n-proposed col-soft">3</td><td></td></tr>
-              <tr class="is-reserved"><td><span class="cell-lead"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span class="cell-title" title="Reserved route: it cannot be edited or removed">other</span></span></td><td class="r n-confirmed">5</td><td class="r n-proposed col-soft">4</td><td></td></tr>
-              <tr class="is-reserved"><td><span class="cell-lead"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span class="cell-title" title="Reserved route: it cannot be edited or removed">unclear</span></span></td><td class="r n-confirmed">2</td><td class="r n-proposed col-soft">2</td><td></td></tr>
-            <tr class="is-group"><td colspan="4">Not in any route</td></tr>
-            <tr><td><span class="cell-title">Not classified</span></td><td colspan="2" class="r">63 sources</td><td></td></tr>
-            <tr><td><span class="cell-title">Not run</span> <span class="faint">(not_run)</span></td><td colspan="2" class="r">32 sources</td><td></td></tr>
-          </tbody>
+          <tbody id="tx-rows"></tbody>
         </table>
+        <div class="vt-empty" id="tx-empty" hidden></div>
       </div>
-      <div class="tx-notes">
-        <p><b>214 sources · 61 confirmed in at least one theme · 9 under two themes</b></p>
-        <p>Also 9 confirmed to a reserved route · 38 proposed, not yet confirmed · 63 not classified · 32 not run.</p>
-        <p>A source can sit under more than one theme, so theme rows add up to more than the sources: 70 confirmed assignments for 61 sources. 2 vocabulary imports (MSC2020, OpenAlex) wait for approval in the <a href="keyword-review.html">review queue</a>.</p>
-      </div>
+      <p class="foot-denom" id="tx-denom" role="status"></p>
     </main>
 
-    <aside class="dock" aria-label="Dock">
+    <aside class="dock keyword-dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
-        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-theme" aria-controls="panel-theme"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg>Theme</button>
-        <button class="tab" role="tab" aria-selected="false" type="button" id="tab-keyword" aria-controls="panel-keyword"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Keyword</button>
-        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review</button>
-        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-theme" aria-controls="panel-theme"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg>Details</button>
       </div>
-      <div class="dock-body" role="tabpanel" id="panel-theme" aria-labelledby="tab-theme">
-        <div id="th-view">
-        <div class="dock-head">
-          <h2 id="th-view-title">Variable-amplitude loading</h2>
-          <div class="kt-menu-anchor">
-            <button class="btn btn-ghost btn-icon btn-sm" type="button" id="th-more" aria-haspopup="menu" aria-expanded="false" aria-controls="th-menu" aria-label="More actions" title="More actions"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
-            <div class="menu" id="th-menu" role="menu" aria-label="Theme actions" hidden>
-              <button class="menu-item" type="button" role="menuitem" data-act="up"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg>Move up</button>
-              <button class="menu-item" type="button" role="menuitem" data-act="down"><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg>Move down</button>
-              <hr class="menu-sep">
-              <button class="menu-item" type="button" role="menuitem" data-act="delete"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Delete theme…</button>
-              <p class="menu-note">Each change is added to the theme’s history.</p>
-            </div>
-          </div>
-        </div>
-        <div class="dock-scroll ref-scroll">
-          <section class="ref-sec" aria-labelledby="th-def-l">
-            <p class="th-path"><span>Loading and spectra</span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg><span>Variable-amplitude loading</span><span class="tag mono" style="margin-left:auto">loading.variable-amplitude</span></p>
-            <h3 class="ref-label" id="th-def-l" style="margin-top:8px">Definition</h3>
-            <p class="th-def">Fatigue under load histories whose amplitude, mean or order changes during the test or in service: block, spectrum and random loading, including the effect of load sequence on damage.</p>
-          </section>
-
-          <section class="ref-sec" aria-labelledby="th-inc">
-            <h3 class="ref-label" id="th-inc">Includes <span class="count">4</span></h3>
-            <ul class="th-kw" id="th-inc-list" aria-labelledby="th-inc"></ul>
-            <h3 class="ref-label" id="th-exc" style="margin-top:8px">Excludes <span class="count">2</span></h3>
-            <ul class="th-kw" id="th-exc-list" aria-labelledby="th-exc"></ul>
-            <p class="th-how"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>A source joins this theme when one of its keywords is in Includes and none is in Excludes. The counts are sources with that keyword.</span></p>
-          </section>
-
-          <section class="ref-sec th-empty" id="th-empty" aria-labelledby="th-empty-l" hidden>
-            <h3 class="ref-label" id="th-empty-l">No sources yet</h3>
-            <p class="th-def">No source has a keyword from Includes, so the rule proposes nothing here.</p>
-            <ul class="th-steps">
-              <li>Add keywords or preferred terms to <b>Includes</b> with Edit.</li>
-              <li>If the keyword you need is missing, write it in <a href="keywords.html">Keywords</a>, or group its variants into a preferred term there.</li>
-              <li>The next run proposes the matching sources here for you to confirm.</li>
-            </ul>
-          </section>
-          <section class="ref-sec" aria-labelledby="th-assign" id="th-assign-sec">
-            <h3 class="ref-label" id="th-assign">Articles in this theme <span class="count" id="th-assign-count">19</span></h3>
-            <p class="tnum" id="th-assign-split"><b>11</b> confirmed · <span class="muted">8 proposed</span></p>
-            <ul class="as-list" id="th-articles" aria-label="Articles in this theme"></ul>
-            <button class="btn btn-ghost btn-sm abstract-more" type="button" id="th-articles-more" aria-expanded="false" aria-controls="th-articles"><span>Show all 19</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-          </section>
-
-          <section class="ref-sec" aria-labelledby="th-hist">
-            <h3 class="ref-label" id="th-hist">History <span class="count" id="th-hist-count">7</span></h3>
-            <ul class="hist" id="th-hist-list" aria-labelledby="th-hist"></ul>
-            <button class="btn btn-ghost btn-sm abstract-more" type="button" id="th-hist-more" aria-expanded="false" aria-controls="th-hist-list"><span>Show all 7</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-          </section>
-        </div>
-
-        <div class="dock-foot">
-          <button class="btn btn-primary" type="button" id="th-edit-open" title="Edit this theme. The change is added to its history."><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button>
-          <button class="btn" type="button" id="th-add-open" aria-haspopup="dialog" title="Add a source of the library to this theme by hand. It becomes confirmed."><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add article…</button>
-          <span class="grow"></span>
-          <button class="btn btn-ghost btn-ask" type="button" title="Starts an agent task. Suggestions arrive as proposals, never as an edit."><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent</button>
-        </div>
-        </div>
-      </div>
-      <div class="dock-body" role="tabpanel" id="panel-keyword" aria-labelledby="tab-keyword" hidden>
-        <div id="kd-single"></div>
-      </div>
-      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
-        <div class="dock-head">
-          <h2>Vocabulary</h2>
-          <span class="chip">Idle</span>
-          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
-        </div>
-        <div class="dock-scroll">
-          <div class="msg msg-user">
-            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:31</span></div>
-            <div class="msg-body"><p>Which sources under “Variable-amplitude loading” are only proposed?</p></div>
-          </div>
-          <div class="msg msg-agent">
-            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:31</span></div>
-            <div class="msg-body"><p>Eight of the 19 assignments in this theme are proposed by the rule and wait for a person. I have not changed them. I can prepare a run on those eight and send the results back as proposals.</p></div>
-          </div>
-        </div>
-        <div class="composer">
-          <div class="composer-box">
-            <label class="sr-only" for="prompt">Message the agent</label>
-            <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a keyword, concept or reference."></textarea>
-            <div class="composer-bar">
-              <label class="sr-only" for="model">Model</label>
-              <select class="select" id="model"><option>Sonnet 5.5</option><option>Opus 5.5</option><option>Fable 5.1</option><option>Haiku 5.5</option></select>
-              <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
-            </div>
-          </div>
-          <p class="composer-hint">Enter to send · Shift+Enter for a new line</p>
-        </div>
-      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden></div>
+      <div class="dock-body" role="tabpanel" id="panel-theme" aria-labelledby="tab-theme"><div id="th-view"></div><div id="kd-back" hidden><button class="btn btn-ghost btn-sm" type="button" id="kd-back-button"></button></div><div id="kd-single" hidden></div></div>
     </aside>
 
   </div>
 
-  <div class="scrim th-add-scrim" hidden>
-    <div class="dialog modal th-add" role="dialog" aria-modal="true" aria-labelledby="th-add-title">
-      <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-      <h2 class="dialog-title" id="th-add-title">Add articles to Variable-amplitude loading</h2>
-      <p class="dialog-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Sources you add become confirmed in this theme. The addition is added to the theme’s history.</p>
-      <div class="th-picker" id="th-add-picker"></div>
-      <div class="dialog-actions"><button class="btn" type="button" id="th-add-cancel">Cancel</button><button class="btn btn-primary" type="button" id="th-add-ok" disabled>Add</button></div>
-    </div>
-  </div>
-
-  <div class="scrim th-delete-scrim" hidden>
-    <div class="dialog modal th-delete" role="dialog" aria-modal="true" aria-labelledby="th-delete-title">
-      <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-      <h2 class="dialog-title" id="th-delete-title">Delete Variable-amplitude loading?</h2>
-      <p class="dialog-note">The theme is removed. The deletion is added to the taxonomy’s history.</p>
-      <ul class="dialog-list">
-        <li><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>11 confirmed assignments become <b>Not classified</b></li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>8 proposed assignments are withdrawn</li>
-      </ul>
-      <div class="dialog-actions"><button class="btn" type="button" id="th-delete-cancel">Cancel</button><button class="btn btn-primary" type="button" id="th-delete-ok">Delete</button></div>
-    </div>
-  </div>
-
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Fatigue of bonded joints, last changed 2026-10-20"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg>Taxonomy · 9 themes</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
-    </div>
-    <div>
-      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
 </div>
 
+<script src="vocabulary-ui.js"></script>
+<script src="keyword-scope.js"></script>
+<script src="project-cell.js"></script>
+<script src="keyword-picker.js"></script>
+<script src="term-editor.js"></script>
+<script src="theme-editor.js"></script>
+<script src="vocabulary-fixture.js"></script>
+<script src="reference-modal.js"></script>
+<script src="keyword-dock.js"></script>
+<script src="theme-parts.js"></script>
 <script>
-/* Mockup only: switch dock tabs, the segmented controls and the taxonomy mode. */
-(function () {
-  var showDock = SharedUI.dockTabs();
-  /* Mockup only: Edit and New theme open the theme editor, a three-column modal; Move to… opens the theme picker of a source; Add article opens the picker of the library's sources. */
-  var fixture = VocabularyFixture;
-  var vocabulary = fixture.entries().map(function (row) { return { form: row.name, count: row.count, term: row.kind === 'term' }; });
-  var picks = { in: ['variable amplitude loading', 'spectrum loading', 'rainflow counting', 'load sequence effects'], out: ['constant amplitude', 'thermal cycling'] };
-  /* Includes and Excludes pick keywords and preferred terms that exist (keyword-picker.js), never free text.
-     The editor is the shared theme-editor.js, the same dialog the review queue opens to accept a proposed theme. */
-  var themeNames = fixture.themes.map(function (theme) { return theme.name; });
-  function editor(title, theme) {
-    ThemeEditor.open({ title: title, name: theme.name, parent: theme.parent, definition: theme.definition, includes: theme.includes, excludes: theme.excludes,
-      themes: themeNames, vocabulary: vocabulary, onSave: function () {} });
+/* Mockup only: the taxonomy of the sample library; nothing is saved. A row selects a theme for Details; Enter or a double click opens its page.
+   States: #keywords (keywords in the tree), #keyword (a keyword of a theme in Details), #to-confirm, #no-references (an empty theme),
+   #new, #edit, #add, #move, #delete, #suggest, #history, #help, #read-only, #empty. */
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const {icon, esc, plural, menu, fold, say, dialog} = VocabularyUI, fixture = VocabularyFixture, {themes} = ThemeParts;
+  $('#panel-agent').innerHTML = VocabularyUI.agentPanel({ about: 'Variable-amplitude loading', you: 'Which references of this theme still need me?', agent: 'Eight of 19. They have one of its keywords, but nobody has confirmed them. I can explain why each one matches; I cannot confirm them for you.' });
+  const NOT_IN = [['None of the themes', 2, 3, 'References you looked at that fit no theme'], ['Another subject', 5, 4, 'References about something else'], ['Unclear', 2, 2, 'References that need a closer look']];
+  const NOTES = { 'Variable-amplitude loading': ['Spectrum loading hypotheses'], 'Damage accumulation': ['Spectrum loading hypotheses'] };
+  let selected = themes.find(t => t.name === 'Variable-amplitude loading'), keyword = null, bare = location.hash === '#empty';
+  const filters = new Set(), folded = new Set(['Not in a theme']), search = $('[aria-label="Filter themes"]');
+  const scope = KeywordScope.mount($('#kt-scope'), { library: 'thesis', total: 318, inProject: 0, project: false, onChange: () => { if (scope.readOnly()) folded.add('Not in a theme'); render(); } });
+  const kd = KeywordDock.mount($('#kd-single'), { page: 'taxonomy', readOnly: scope.readOnly, onChange: () => { kd.refresh(); rows(); } });
+  const children = t => themes.filter(x => x.parent === t.name), level = t => t.parent ? 1 + level(themes.find(x => x.name === t.parent) || {}) : 0;
+  const own = t => { const q = fixture.normalize(search.value); return (!q || fixture.normalize(t.name).includes(q) || t.includes.some(k => fixture.normalize(k).includes(q))) && (!filters.has('due') || t.proposed) && (!filters.has('problems') || t.problems) && (!filters.has('project') || t.project || t.cited); };
+  const shows = t => own(t) || children(t).some(shows);
+  const hidden = t => t.parent && (folded.has(t.parent) || hidden(themes.find(x => x.name === t.parent) || {}));
+  const twisty = (name, open) => '<button class="twisty-btn" type="button" aria-expanded="' + open + '" aria-label="' + (open ? 'Fold ' : 'Unfold ') + esc(name) + '">' + icon(open ? 'chevron-down' : 'chevron-right', 'i twisty') + '</button>';
+  const problems = t => t.problems === null ? '<span class="meta" title="Nobody has looked for open problems yet">not looked</span>' : t.problems;
+
+  function rows() {
+    const list = bare ? [] : themes.filter(shows), count = filters.has('confirmed');
+    $('.thv').hidden = !list.length; $('#tx-empty').hidden = !!list.length;
+    $('#tx-empty').innerHTML = bare ? '<p>A theme is a subject you sort your references into. Write the first one, or let the agent suggest some from your keywords.</p><button class="btn" type="button" id="tx-start">' + icon('sparkle', 'i ico-agent') + 'Suggest themes…</button>' : '<p>No theme matches.</p><button class="btn" type="button" id="tx-reset">Clear filters</button>';
+    if ($('#tx-reset')) $('#tx-reset').onclick = () => { search.value = ''; filters.clear(); paintFilters(); render(); };
+    if ($('#tx-start')) $('#tx-start').onclick = event => ThemeParts.ask(event.currentTarget);
+    const cell = t => ProjectCell.html({ name: t.name, selected: t.project, cited: t.cited });
+    const open = !folded.has('Not in a theme');
+    $('#tx-rows').innerHTML = list.filter(t => !hidden(t)).map(t => {
+      const lvl = level(t), kids = children(t).length, on = t === selected && !keyword;
+      return '<tr data-theme-label="' + esc(t.name) + '" data-level="' + lvl + '" tabindex="' + (t === selected ? 0 : -1) + '" aria-selected="' + on + '"><td><span class="cell-lead" style="--lvl:' + lvl + '">' + (kids ? twisty(t.name, !folded.has(t.name)) : '<span class="twisty-gap"></span>') + '<span class="cell-title" title="' + esc(t.name) + '">' + esc(t.name) + '</span></span></td>'
+        + '<td class="r tnum">' + t.confirmed + '</td><td class="r tnum">' + (count ? '' : t.proposed || '') + '</td><td class="r tnum">' + problems(t) + '</td><td>' + cell(t) + '</td></tr>'
+        + (filters.has('keywords') ? t.includes.map(name => { const row = fixture.entry(name); return '<tr class="th-kw-row" data-keyword="' + esc(row.name) + '" data-of="' + esc(t.name) + '" tabindex="-1" aria-selected="' + (keyword === row.name && t === selected) + '"><td><span class="cell-lead" style="--lvl:' + (lvl + 1) + '">' + icon(row.kind === 'term' ? 'layers' : 'tag') + '<span class="cell-title">' + esc(row.name) + '</span></span></td><td class="r tnum">' + row.count + '</td><td></td><td></td><td>' + ProjectCell.html({ name: row.name, selected: fixture.project.has(row.name), cited: fixture.cited[row.name] ? fixture.where(row.name) : '' }) + '</td></tr>'; }).join('') : '');
+    }).join('') + (filters.size && ![...filters].every(f => f === 'confirmed' || f === 'keywords') || search.value ? '' : '<tr class="tx-rest" data-level="0"><td><span class="cell-lead">' + twisty('Not in a theme', open) + '<span class="cell-title">Not in a theme</span></span></td><td class="r tnum">9</td><td class="r tnum">' + (count ? '' : 9) + '</td><td></td><td></td></tr>'
+      + (open ? NOT_IN.map(([name, a, b, tip]) => '<tr class="tx-rest-row"><td><span class="cell-lead" style="--lvl:1">' + icon('lock') + '<span class="cell-title" title="' + tip + '. Always there: it cannot be edited or deleted.">' + name + '</span></span></td><td class="r tnum">' + a + '</td><td class="r tnum">' + (count ? '' : b) + '</td><td></td><td></td></tr>').join('')
+        + [['Not sorted yet', 63, 'No keyword of a theme matches'], ['Not looked at', 32, 'Added after the last check']].map(([name, n, tip]) => '<tr class="tx-rest-row"><td colspan="3"><span class="cell-lead" style="--lvl:1"><span class="twisty-gap"></span><span class="cell-title">' + name + '</span><span class="cell-meta">' + n + ' references. ' + tip + '</span></span></td><td></td><td></td></tr>').join('') : ''));
+    $('#tx-denom').innerHTML = bare ? '<span><b>214</b> references, none in a theme</span>' : '<span title="A reference can be in several themes: 9 are in two"><b>214</b> references · <b>61</b> confirmed in a theme · ' + (count ? '' : '<b>49</b> to confirm · ') + '<b>9</b> in no theme · <b>63</b> not sorted · <b>32</b> not looked at</span>';
   }
-  var viewEmpty = false;
-  document.getElementById('th-edit-open').addEventListener('click', function () {
-    var name = document.getElementById('th-view-title').textContent;
-    editor('Edit ' + name, { name: name, parent: viewEmpty ? null : 'Loading and spectra', definition: document.querySelector('#th-view .th-def').textContent, includes: viewEmpty ? [] : picks.in, excludes: viewEmpty ? [] : picks.out });
-  });
-  document.getElementById('th-new').addEventListener('click', function () {
-    document.getElementById('panel-theme').hidden = false;
-    editor('New theme', { name: '', parent: null, definition: '', includes: [], excludes: [] });
-  });
-  /* Includes and Excludes of the theme: each keyword is a button that opens the keyword panel (keyword-dock.js) in this dock. */
-  function paintKeywords() {
-    [['th-inc-list', picks.in, 'plus-circle'], ['th-exc-list', picks.out, 'minus-circle']].forEach(function (list) {
-      document.getElementById(list[0]).innerHTML = list[1].map(function (form) {
-        var row = fixture.entry(form);
-        return '<li><button class="th-kw-open" type="button" data-name="' + row.name + '" aria-haspopup="true"><svg class="i" aria-hidden="true"><use href="#i-' + list[2] + '"/></svg><svg class="i" aria-hidden="true"><use href="#i-' + (row.kind === 'term' ? 'layers' : 'tag') + '"/></svg><span>' + row.name + '</span><span class="kt-count tnum">' + row.count + '</span></button></li>';
-      }).join('');
-      document.querySelector('#' + list[0]).previousElementSibling.querySelector('.count').textContent = list[1].length;
-    });
+
+  function details() {
+    const t = selected, host = $('#th-view'), locked = scope.readOnly();
+    $('#kd-single').hidden = $('#kd-back').hidden = !keyword; host.hidden = !!keyword;
+    if (keyword) { $('#kd-back-button').innerHTML = icon('arrow-left') + esc(t.name); kd.show(keyword); return; }
+    if (bare || !t || !themes.includes(t)) { host.innerHTML = '<div class="vt-empty"><p>Select a theme to see what it includes, its references and its open problems.</p></div>'; return; }
+    const opened = host.dataset.of === t.name ? [...host.querySelectorAll('details[open] > summary .label')].map(l => l.textContent) : null; host.dataset.of = t.name;
+    const url = 'taxonomy-theme.html', kws = (list, name) => list.length ? '<h4 class="field-label">' + name + '</h4><ul class="th-kw">' + list.map(k => { const row = fixture.entry(k); return '<li><button class="th-kw-open" type="button" data-name="' + esc(row.name) + '">' + icon(row.kind === 'term' ? 'layers' : 'tag') + '<span>' + esc(row.name) + '</span><span class="kt-count tnum">' + row.count + '</span></button></li>'; }).join('') + '</ul>' : '';
+    const item = (id, name, label, cls = 'i') => '<button class="menu-item" type="button" role="menuitem" id="' + id + '">' + icon(name, cls) + label + '</button>', link = (href, name, label) => '<a class="menu-item" role="menuitem" href="' + href + '">' + icon(name) + label + '</a>', sep = '<div class="menu-sep" role="separator"></div>';
+    const empty = !t.confirmed && !t.proposed, peers = themes.filter(x => x.parent === t.parent), at = peers.indexOf(t);
+    host.innerHTML = '<div class="dock-scroll ref-scroll"><section class="ref-sec" aria-labelledby="th-view-title"><div class="ref-kind"><span class="chip">' + icon('list-tree') + 'Theme</span>' + (t.parent ? '<span class="meta trunc">in ' + esc(t.parent) + '</span>' : '')
+      + '<div class="menu-anchor kt-more-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="th-more" aria-haspopup="menu" aria-expanded="false" aria-controls="th-menu" aria-label="More about this theme" title="More">' + icon('more') + '</button><div class="menu" id="th-menu" role="menu" aria-label="More about this theme" hidden>'
+      + (locked ? '' : item('th-add-open', 'plus', 'Add references…') + (at > 0 ? item('th-up', 'arrow-up', 'Move up') : '') + (at < peers.length - 1 ? item('th-down', 'arrow-down', 'Move down') : '') + sep)
+      + link('discover-search.html#build=' + encodeURIComponent(t.name), 'search', 'Search literature with it…') + link('vocabulary-map.html#theme', 'scatter', 'Show on the map') + item('th-copy', 'copy', 'Copy a link for notes') + item('th-log', 'history', 'History…') + (locked ? '' : sep + item('th-delete', 'trash', 'Delete theme…')) + '</div></div></div>'
+      + '<h2 class="ref-title" id="th-view-title">' + esc(t.name) + '</h2><p class="kt-line"><span>' + plural(t.confirmed, 'reference') + '</span>' + (t.proposed ? '<span>' + t.proposed + ' to confirm</span>' : '') + '<span>' + (t.problems === null ? 'open problems: not looked' : plural(t.problems, 'open problem')) + '</span>' + (t.project || t.cited ? '<span class="kt-line-in">' + icon(t.project ? 'pin' : 'link') + (t.project ? 'In this project' : 'In this project because it is cited in ' + t.cited) + '</span>' : '') + '</p>'
+      + '<p class="ref-line">' + esc(t.definition) + '</p>'
+      + '<div class="ref-actions"><a class="btn btn-primary" href="' + url + '">' + icon('list-tree') + 'Open theme</a><button class="btn" type="button" id="th-edit-open" aria-haspopup="dialog"' + (locked ? ' disabled title="' + locked + '"' : '') + '>' + icon('pencil') + 'Edit…</button></div></section>'
+      + (empty ? '<p class="rq-note">' + icon('info') + '<span>No reference has a keyword of this theme. Add keywords with Edit, or add references by hand.</span></p>'
+        : fold('To confirm', t.proposed, '<div id="th-due"></div>', { open: filters.has('due') || /^#(move|to-confirm)$/.test(location.hash) }) + fold('Confirmed', t.confirmed, '<div id="th-confirmed"></div>'))
+      + fold('Keywords', t.includes.length + (t.excludes.length ? ' and ' + t.excludes.length + ' excluded' : ''), kws(t.includes, 'Includes') + kws(t.excludes, 'Excludes') + (t.includes.length ? '' : '<p class="ref-line">None yet.</p>'), { open: empty })
+      + (NOTES[t.name] ? fold('Notes', NOTES[t.name].length, '<ul class="kt-list">' + NOTES[t.name].map(n => '<li><a class="wikilink-text" href="notes.html">' + n + '</a></li>').join('') + '</ul>') : '') + '</div>';
+    if (opened) host.querySelectorAll('details').forEach(d => { d.open = opened.includes(d.querySelector('.label').textContent); });
+    menu('th-more');
+    const changed = () => { render(); };
+    if (!empty) { ThemeParts.references($('#th-due'), t, { state: 'proposed', limit: 3, readOnly: !!locked, onChange: changed }); ThemeParts.references($('#th-confirmed'), t, { state: 'confirmed', readOnly: !!locked, onChange: changed }); }
+    host.querySelectorAll('.th-kw-open').forEach(b => b.onclick = () => { keyword = b.dataset.name; render(); $('#kd-back-button').focus(); });
+    const on = (id, act) => { if ($(id)) $(id).onclick = act; };
+    on('#th-edit-open', () => ThemeParts.edit(t, changed)); on('#th-add-open', () => ThemeParts.add(t, $('#th-more'), changed));
+    on('#th-delete', () => ThemeParts.remove(t, $('#th-more'), () => { if (!themes.includes(selected)) selected = themes[0]; render(); }));
+    on('#th-log', () => history($('#th-more'), { title: 'History of ' + t.name, log: t.log }));
+    on('#th-copy', () => say('Copied: <code>[[theme:' + esc(t.name) + ']]</code>'));
+    const shift = d => { const other = peers[at + d], mine = themes.filter(x => x === t || x.parent === t.name), rest = themes.filter(x => !mine.includes(x)); let to = rest.indexOf(other); if (d > 0) while (rest[to + 1] && rest[to + 1].parent === other.name) to++; rest.splice(d > 0 ? to + 1 : to, 0, ...mine); themes.splice(0, themes.length, ...rest); render(); };
+    on('#th-up', () => shift(-1)); on('#th-down', () => shift(1));
   }
-  paintKeywords();
-  /* A keyword of a theme (a row of the tree or an item of Includes/Excludes) opens the Keyword tab of the dock:
-     the same keyword panel as Keywords (keyword-dock.js). */
-  var keywordDock = KeywordDock.mount(document.getElementById('kd-single'), { onChange: function () { keywordDock.refresh(); paintKeywords(); paintKeywordRows(); } });
-  function showKeyword(name) {
-    keywordDock.show(name);
-    showDock('panel-keyword');
+  function render() {
+    const locked = scope.readOnly();
+    $('#tx-locked').hidden = !locked; $('#tx-locked').innerHTML = locked ? icon('lock') + '<span>' + locked + '. You can choose its themes for this project, but not change them.</span>' : '';
+    $('#th-new').disabled = !!locked; $('#th-new').title = locked;
+    rows(); details();
   }
-  document.querySelectorAll('.th-kw').forEach(function (list) { list.addEventListener('click', function (event) { var button = event.target.closest('.th-kw-open'); if (button) showKeyword(button.dataset.name); }); });
-  /* The tree lists each theme's keywords (its Includes) under it, with the same ↳ mark as subthemes. */
-  var themeKeywords = {
-    'Fatigue models': ['s-n curve', 'wohler curve'],
-    'S–N and stress-life': ['s-n curve', 'constant amplitude'],
-    'Damage accumulation': ['damage accumulation', 'stiffness degradation'],
-    'Cohesive zone models': ['cohesive zone model'],
-    'Loading and spectra': ['spectrum loading'],
-    'Variable-amplitude loading': picks.in,
-    'Environment and ageing': ['bond line thickness'],
-    'Validation and test methods': ['FEM', 'scarf repair'],
-    'Fracture toughness': [],
-  };
-  function keywordRow(name, level, theme) {
-    var row = fixture.entry(name);
-    return '<tr class="th-kw-row" data-keyword="' + row.name + '" data-of="' + theme + '" data-level="' + (level + 1) + '" aria-selected="false">'
-      + '<td><span class="cell-lead" style="--lvl:' + (level + 1) + '"><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-' + (row.kind === 'term' ? 'layers' : 'tag') + '"/></svg><span class="cell-title">' + row.name + '</span></span></td>'
-      + '<td colspan="2" class="r"><span class="meta tnum">' + row.count + ' sources</span></td>'
-      + '<td>' + ProjectCell.html({ name: row.name, selected: fixture.project.has(row.name), cited: fixture.cited[row.name] ? fixture.where(row.name) : '' }) + '</td></tr>';
+  $('#kd-back-button').onclick = () => { keyword = null; render(); };
+  $('#tx-rows').addEventListener('click', event => {
+    const tw = event.target.closest('.twisty-btn'), tr = event.target.closest('tr');
+    if (event.target.closest('button.pc')) return;
+    if (tw || tr.matches('.tx-rest')) { const name = tr.dataset.themeLabel || 'Not in a theme'; if (!folded.delete(name)) folded.add(name); rows(); const b = $$('.twisty-btn').find(x => x.getAttribute('aria-label').endsWith(name)); if (b) b.focus(); return; }
+    if (tr.dataset.keyword) { selected = themes.find(t => t.name === tr.dataset.of); keyword = tr.dataset.keyword; }
+    else if (tr.dataset.themeLabel) { selected = themes.find(t => t.name === tr.dataset.themeLabel); keyword = null; } else return;
+    render(); $('#tx-rows tr[aria-selected="true"]')?.focus();
+  });
+  $('#tx-rows').addEventListener('dblclick', event => { if (event.target.closest('tr[data-theme-label]') && !event.target.closest('button')) location.href = 'taxonomy-theme.html'; });
+  $('#tx-rows').addEventListener('keydown', event => {
+    const tr = event.target; if (!tr.matches('tr[tabindex]')) return;
+    const all = $$('#tx-rows tr[tabindex]'), next = { ArrowDown: all[all.indexOf(tr) + 1], ArrowUp: all[all.indexOf(tr) - 1] }[event.key], name = tr.dataset.themeLabel;
+    if (next) { event.preventDefault(); next.click(); }
+    else if (event.key === 'Enter' && name) location.href = 'taxonomy-theme.html';
+    else if ((event.key === 'ArrowRight' && folded.has(name)) || (event.key === 'ArrowLeft' && name && !folded.has(name) && children(themes.find(t => t.name === name)).length)) { event.preventDefault(); if (!folded.delete(name)) folded.add(name); rows(); $('#tx-rows tr[aria-selected="true"]')?.focus(); }
+  });
+  ProjectCell.bind($('#tx-rows'), name => { const t = themes.find(x => x.name === name); if (t) t.project = !t.project; else fixture.toggleProject([name]); render(); });
+
+  /* History of the whole taxonomy, and what a theme is: two short dialogs to read. */
+  const read = (title, body, onOpen) => { const open = dialog({ title, ok: 'Close', body, onOpen }); open.root.querySelector('[data-cancel]').remove(); return (from, data) => { open(from, data); open.root.querySelector('[type="submit"]').focus(); }; };
+  const history = read('History of the taxonomy', '<ul class="hist"></ul>', (root, { title, log } = { title: 'History of the taxonomy', log: ThemeParts.log }) => { root.querySelector('.dialog-title').textContent = title; root.querySelector('.hist').innerHTML = log.map(([when, what]) => '<li><time>' + when + '</time><span>' + what + '</span></li>').join(''); });
+  const help = read('What is a theme?', '<p class="ref-line">A theme is a subject you sort your references into.</p><p class="ref-line">A reference is suggested for a theme when it has one of the keywords the theme includes, and none it excludes. You confirm it, or move it to another theme. A reference can be in several themes.</p>');
+  function paintFilters() {
+    $$('[data-filter]').forEach(b => b.setAttribute('aria-checked', String(filters.has(b.dataset.filter))));
+    $('#tx-filter').classList.toggle('has-filters', filters.size > 0); $('#tx-filter span').textContent = filters.size ? 'Filters · ' + filters.size : 'Filters';
   }
-  function paintKeywordRows() {
-    var selected = document.querySelector('.thv tr.th-kw-row[aria-selected="true"]');
-    var keep = selected && selected.dataset.keyword + '|' + selected.dataset.of;
-    document.querySelectorAll('.thv tr.th-kw-row').forEach(function (tr) { tr.remove(); });
-    themeRows().forEach(function (row) {
-      var html = (themeKeywords[row.dataset.themeLabel] || []).map(function (name) { return keywordRow(name, Number(row.dataset.level), row.dataset.themeLabel); }).join('');
-      row.insertAdjacentHTML('afterend', html);
-    });
-    document.querySelectorAll('.thv tr.th-kw-row').forEach(function (tr) {
-      if (tr.dataset.keyword + '|' + tr.dataset.of === keep) tr.setAttribute('aria-selected', 'true');
-      var parent = themeRows().find(function (r) { return r.dataset.themeLabel === tr.dataset.of; });
-      for (var up = parent; up; ) { if (up.querySelector('.twisty-btn[aria-expanded="false"]') || up.hidden) { tr.hidden = true; break; } up = null; }
-    });
-  }
-  /* Show keywords: the same switch as Show variants in Keywords; off, the tree lists themes only. */
-  var keywordSwitch = document.getElementById('tx-show-keywords');
-  keywordSwitch.addEventListener('click', function () {
-    var on = keywordSwitch.getAttribute('aria-checked') !== 'true';
-    keywordSwitch.setAttribute('aria-checked', String(on));
-    document.querySelector('.thv').classList.toggle('hide-keywords', !on);
-  });
-  document.querySelector('.thv tbody').addEventListener('click', function (event) {
-    var tr = event.target.closest('tr.th-kw-row');
-    if (!tr || event.target.closest('.pc')) return;
-    document.querySelectorAll('.thv tbody tr[aria-selected]').forEach(function (other) { other.setAttribute('aria-selected', String(other === tr)); });
-    showKeyword(tr.dataset.keyword);
-  });
-  /* An empty theme says why it is empty and what to do. */
-  /* One table is the theme tree: a row selects its theme for the dock; the twisty folds its children; the pin adds it to the project. */
-  var themeRows = function () { return Array.prototype.slice.call(document.querySelectorAll('.thv tbody tr[data-theme-label]')); };
-  /* Project column (project-cell.js): selected themes say "In project"; the others offer Add. */
-  var citedThemes = { 'Damage accumulation': 'note spectrum-loading-hypotheses' };
-  function paintProject(row) {
-    row.querySelector('.pc-cell').innerHTML = ProjectCell.html({ name: row.dataset.themeLabel, selected: row.dataset.selected === 'true', cited: citedThemes[row.dataset.themeLabel] || '' });
-  }
-  themeRows().forEach(paintProject);
-  paintKeywordRows();
-  ProjectCell.bind(document.querySelector('.thv tbody'), function (name) {
-    var row = themeRows().find(function (r) { return r.dataset.themeLabel === name; });
-    if (!row) { fixture.toggleProject([name]); paintKeywordRows(); keywordDock.refresh(); return; }
-    row.dataset.selected = String(row.dataset.selected !== 'true'); paintProject(row);
-  });
-  themeRows().forEach(function (row) {
-    var twisty = row.querySelector('.twisty-btn');
-    if (twisty) twisty.addEventListener('click', function (event) {
-      event.stopPropagation();
-      var open = twisty.getAttribute('aria-expanded') !== 'true', level = Number(row.dataset.level), next = row.nextElementSibling;
-      twisty.setAttribute('aria-expanded', String(open));
-      twisty.setAttribute('aria-label', (open ? 'Fold ' : 'Unfold ') + row.dataset.themeLabel);
-      twisty.querySelector('use').setAttribute('href', open ? '#i-chevron-down' : '#i-chevron-right');
-      while (next && next.dataset.level && Number(next.dataset.level) > level) { next.hidden = !open; next = next.nextElementSibling; }
-    });
-    row.addEventListener('click', function () {
-      var label = row.dataset.themeLabel, empty = row.dataset.theme === 'empty';
-      showDock('panel-theme');
-      document.querySelectorAll('.thv tbody tr[aria-selected]').forEach(function (other) { other.setAttribute('aria-selected', String(other === row)); });
-      document.getElementById('th-view-title').textContent = label;
-      document.getElementById('th-delete-title').textContent = 'Delete ' + label + '?';
-      document.getElementById('th-empty').hidden = !empty;
-      document.getElementById('th-assign-sec').hidden = empty;
-      document.querySelectorAll('#th-view .th-kw, #th-view #th-inc, #th-view #th-exc, #th-view .th-how').forEach(function (el) { el.hidden = empty; });
-      document.querySelector('#th-view .th-def').textContent = empty ? 'Measured resistance of bonded joints and laminates to crack initiation and growth.' : 'Fatigue under load histories whose amplitude, mean or order changes during the test or in service: block, spectrum and random loading, including the effect of load sequence on damage.';
-      document.querySelector('#th-view .th-path').firstElementChild.textContent = empty ? 'Top level' : 'Loading and spectra';
-      document.querySelector('#th-view .th-path span:nth-of-type(2)').textContent = label;
-      document.querySelector('#th-view .th-path .tag').textContent = empty ? 'fracture-toughness' : 'loading.variable-amplitude';
-      document.querySelector('.th-delete .dialog-list').innerHTML = empty
-        ? '<li><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>No source is assigned here; nothing else changes</li>'
-        : '<li><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>11 confirmed assignments become <b>Not classified</b></li><li><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>8 proposed assignments are withdrawn</li>';
-      viewEmpty = empty;
-    });
-  });
-  /* History opens below the head: the change log of the whole taxonomy. */
-  var logOpen = document.getElementById('tx-log-open'), log = document.getElementById('tx-log');
-  function showLog(open) { log.hidden = !open; logOpen.setAttribute('aria-expanded', String(open)); }
-  logOpen.addEventListener('click', function () { showLog(log.hidden); });
-  document.getElementById('tx-log-close').addEventListener('click', function () { showLog(false); logOpen.focus(); });
-  /* Ask the agent to propose themes (taxonomy.themes.ask): the answer arrives in the review queue, never as an edit.
-     Mockup only: ?agent=none shows a library with no model connected; ?proposals=0 shows one with nothing waiting. */
-  var askButton = document.getElementById('th-ask'), askNote = document.getElementById('th-ask-note'), askLabel = askButton.lastChild;
-  var query = new URLSearchParams(location.search);
-  var waiting = query.get('proposals') === '0' ? 0 : fixture.themeProposals.filter(function (p) { return p.state === 'pending'; }).length;
-  function paintAsk() {
-    askNote.hidden = !waiting;
-    askNote.innerHTML = waiting ? '<span class="mode-text">' + waiting + (waiting === 1 ? ' proposal' : ' proposals') + ' waiting in the <a href="keyword-review.html">review queue</a></span>' : '';
-  }
-  if (query.get('agent') === 'none') {
-    askButton.setAttribute('aria-disabled', 'true');
-    askButton.title = 'The agent needs a model.';
-    askNote.hidden = false; askNote.textContent = 'Connect a model in Settings › Models.';
-  } else {
-    paintAsk();
-    askButton.addEventListener('click', function () {
-      if (askButton.getAttribute('aria-busy') === 'true') return;
-      askButton.setAttribute('aria-busy', 'true'); askButton.setAttribute('aria-disabled', 'true'); askLabel.nodeValue = 'Reading the library…';
-      askNote.hidden = false; askNote.textContent = 'The agent reads the keywords and a sample of the sources.';
-      setTimeout(function () {
-        askButton.removeAttribute('aria-busy'); askButton.removeAttribute('aria-disabled'); askLabel.nodeValue = 'Ask the agent to propose themes';
-        if (!waiting) waiting = fixture.themeProposals.filter(function (p) { return p.state === 'pending'; }).length;
-        paintAsk();
-      }, 1800);
-    });
-  }
-  /* More actions: move up or down and delete; each adds a line to the history. */
-  var more = document.getElementById('th-more'), menu = document.getElementById('th-menu'), del = document.querySelector('.th-delete-scrim');
-  var moreMenu = SharedUI.popover({ button: more, panel: menu, inside: '#th-view .kt-menu-anchor' });
-  var deleteDialog = SharedUI.modal({ root: del, initial: document.getElementById('th-delete-cancel') });
-  del.querySelector('.dialog-close').addEventListener('click', deleteDialog.close);
-  menu.addEventListener('click', function (event) {
-    var item = event.target.closest('[data-act]'); if (!item) return;
-    moreMenu.set(false);
-    var row = document.querySelector('.thv tbody tr[aria-selected="true"]');
-    if (item.dataset.act === 'delete') { deleteDialog.open(undefined, more); return; }
-    var sibling = item.dataset.act === 'up' ? row.previousElementSibling : row.nextElementSibling;
-    while (sibling && sibling.classList.contains('th-kw-row')) sibling = item.dataset.act === 'up' ? sibling.previousElementSibling : sibling.nextElementSibling;
-    if (sibling && sibling.dataset.level === row.dataset.level) { item.dataset.act === 'up' ? sibling.before(row) : sibling.after(row); paintKeywordRows(); }
-  });
-  document.getElementById('th-delete-cancel').addEventListener('click', deleteDialog.close);
-  document.getElementById('th-delete-ok').addEventListener('click', function () { deleteDialog.hide(); var row = document.querySelector('.thv tbody tr[aria-selected="true"]'); if (row) row.remove(); paintKeywordRows(); deleteDialog.restore(); });
-  /* Every article of the theme: proposed first, then confirmed. Five, then "Show all N" (the same
-     control as Keywords' documents). A title opens the reference in the shared reference modal. */
-  var articles = Array.from({ length: 19 }, function (_, i) {
-    return { n: i, state: i < 8 ? 'proposed' : 'confirmed', how: i < 8 ? 'proposed by rule' : 'confirmed by E. Firvida' };
-  });
-  var authors = ['Whitfield 2021', 'Nakamura 2020', 'Okonkwo 2019', 'Duarte 2023', 'Castellanos 2024', 'Lindqvist 2022', 'Haverkamp 2018', 'Moreau 2017'];
-  var stateTag = {
-    proposed: '<span class="tag" title="Proposed by a rule, not yet confirmed by a person"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Proposed</span>',
-    confirmed: '<span class="tag tag-solid" title="Confirmed by a person"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Confirmed</span>'
-  };
-  var moveTo = ['S–N and stress-life', 'Damage accumulation', 'Cohesive zone models', 'Environment and ageing', 'Validation and test methods', 'none', 'other', 'unclear']
-    .map(function (name) { return '<option>' + name + '</option>'; }).join('');
-  var showAllArticles = false, articleRef = ReferenceModal.mount({});
-  function paintArticles() {
-    var limit = showAllArticles ? articles.length : 5, confirmed = articles.filter(function (a) { return a.state === 'confirmed'; }).length;
-    document.getElementById('th-assign-count').textContent = articles.length;
-    document.getElementById('th-assign-split').innerHTML = '<b>' + confirmed + '</b> confirmed · <span class="muted">' + (articles.length - confirmed) + ' proposed</span>';
-    document.getElementById('th-articles').innerHTML = articles.slice(0, limit).map(function (article) {
-      var state = article.state, i = article.n, how = article.how;
-      return '<li class="as-row">'
-        + '<div class="as-main"><button class="as-title" type="button" aria-haspopup="dialog">' + fixture.titleAt(i) + '</button><span class="meta">' + authors[i % authors.length] + ' · ' + how + '</span></div>'
-        + stateTag[state]
-        + '<div class="as-actions">'
-        + (state === 'confirmed' ? '' : '<button class="btn btn-sm" type="button" title="Confirm this source in the theme. Only a person can confirm."><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Confirm</button>')
-        + '<button class="btn btn-sm btn-ghost" type="button" aria-expanded="false" aria-controls="as-override-' + i + '" title="A person moves this source to another theme or a reserved route. It becomes confirmed there."><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg>Move to…</button>'
-        + '</div>'
-        + '<div class="as-override" id="as-override-' + i + '" hidden><label class="sr-only" for="as-theme-' + i + '">Move to theme</label><select class="select" id="as-theme-' + i + '">' + moveTo + '</select><button class="btn btn-sm btn-primary" type="button">Move</button></div>'
-        + '</li>';
-    }).join('');
-    var more = document.getElementById('th-articles-more');
-    more.setAttribute('aria-expanded', String(showAllArticles));
-    more.querySelector('span').textContent = showAllArticles ? 'Show fewer' : 'Show all ' + articles.length;
-  }
-  paintArticles();
-  /* The change log of the selected theme, newest first: what changed, who, when. Five, then "Show all N". */
-  var themeLog = [
-    ['2026-10-20', 'Excludes thermal cycling alone', 'E. Firvida'],
-    ['2026-10-02', 'Definition shortened', 'E. Firvida'],
-    ['2026-09-18', 'Includes load-sequence effects', 'E. Firvida'],
-    ['2026-09-11', 'Includes block loading', 'E. Firvida'],
-    ['2026-09-04', 'Parent set to Loading and spectra', 'E. Firvida'],
-    ['2026-08-20', 'Excludes constant amplitude', 'E. Firvida'],
-    ['2026-08-12', 'Created, split from the loading parent', 'E. Firvida']
-  ];
-  var showAllLog = false;
-  function paintLog() {
-    var limit = showAllLog ? themeLog.length : 5;
-    document.getElementById('th-hist-list').innerHTML = themeLog.slice(0, limit).map(function (e, i) {
-      return '<li><time>' + e[0] + '</time><span' + (i === 0 ? ' class="is-now"' : '') + '>' + e[1] + ' · ' + e[2] + '</span></li>';
-    }).join('');
-    document.getElementById('th-hist-count').textContent = themeLog.length;
-    var logMore = document.getElementById('th-hist-more');
-    logMore.setAttribute('aria-expanded', String(showAllLog));
-    logMore.querySelector('span').textContent = showAllLog ? 'Show fewer' : 'Show all ' + themeLog.length;
-  }
-  paintLog();
-  /* Add article: the library's sources in a picker (keyword-picker.js); a source already confirmed here is disabled.
-     Adding confirms them in the theme and adds "Added N sources by hand" to its history. */
-  var librarySources = Array.from({ length: 30 }, function (_, n) { return { form: fixture.titleAt(n), count: authors[n % authors.length], n: n }; });
-  var addScrim = document.querySelector('.th-add-scrim'), addOk = document.getElementById('th-add-ok'), addPicker;
-  var addDialog = SharedUI.modal({ root: addScrim });
-  function confirmedHere(form) {
-    var source = librarySources.find(function (s) { return s.form === form; });
-    return articles.some(function (a) { return a.n === source.n && a.state === 'confirmed'; }) ? 'here' : undefined;
-  }
-  function mountAdd() {
-    addPicker = KeywordPicker.mount(document.getElementById('th-add-picker'), { label: 'Sources of the library', items: librarySources, chosen: [], takenBy: confirmedHere, takenText: function () { return 'Already confirmed here'; }, filterLabel: 'Filter sources', noMatch: 'No source matches.', empty: 'Pick the sources to add.',
-      onChange: function (chosen) { addOk.disabled = !chosen.length; addOk.textContent = chosen.length ? 'Add ' + chosen.length : 'Add'; } });
-    addOk.disabled = true; addOk.textContent = 'Add';
-  }
-  document.getElementById('th-add-open').addEventListener('click', function () {
-    document.getElementById('th-add-title').textContent = 'Add articles to ' + document.getElementById('th-view-title').textContent;
-    mountAdd(); addDialog.open(document.querySelector('#th-add-picker input[type="search"]'), this);
-  });
-  document.getElementById('th-add-cancel').addEventListener('click', addDialog.close);
-  addScrim.querySelector('.dialog-close').addEventListener('click', addDialog.close);
-  addOk.addEventListener('click', function () {
-    var chosen = addPicker.value();
-    chosen.forEach(function (form) {
-      var n = librarySources.find(function (s) { return s.form === form; }).n, mine = articles.find(function (a) { return a.n === n; });
-      if (mine) { mine.state = 'confirmed'; mine.how = 'added by E. Firvida'; } else articles.push({ n: n, state: 'confirmed', how: 'added by E. Firvida' });
-    });
-    articles.sort(function (a, b) { return (a.state === 'proposed' ? 0 : 1) - (b.state === 'proposed' ? 0 : 1); });
-    themeLog.unshift(['2026-10-31', 'Added ' + chosen.length + (chosen.length === 1 ? ' source' : ' sources') + ' by hand', 'E. Firvida']);
-    showAllArticles = true; paintArticles(); paintLog();
-    addDialog.close();
-  });
-  document.getElementById('th-hist-more').addEventListener('click', function () { showAllLog = !showAllLog; paintLog(); });
-  document.getElementById('th-articles-more').addEventListener('click', function () { showAllArticles = !showAllArticles; paintArticles(); });
-  document.getElementById('th-articles').addEventListener('click', function (event) {
-    var title = event.target.closest('.as-title');
-    if (title) { articleRef.open(title); return; }
-    var button = event.target.closest('.as-actions [aria-controls]');
-    if (!button) return;
-    var box = document.getElementById(button.getAttribute('aria-controls')), open = box.hidden;
-    box.hidden = !open; button.setAttribute('aria-expanded', String(open));
-  });
-  document.querySelectorAll('.seg').forEach(function (seg) {
-    seg.addEventListener('click', function (event) {
-      var button = event.target.closest('button');
-      if (!button || !seg.contains(button)) return;
-      seg.querySelectorAll('button').forEach(function (other) { other.setAttribute('aria-pressed', other === button ? 'true' : 'false'); });
-      var table = document.querySelector('[data-mode]');
-      if (seg.hasAttribute('data-mode-switch') && table) {
-        var mode = button.getAttribute('data-value');
-        table.setAttribute('data-mode', mode);
-        var text = document.getElementById('mode-text');
-        if (text) text.innerHTML = mode === 'confirmed'
-          ? '<b>Mode: confirmed only.</b> Only assignments a person confirmed are counted; model proposals are left out.'
-          : '<b>Mode: all.</b> Person-confirmed and model-proposed assignments are both shown, in separate columns.';
-      }
-    });
-  });
+  ['tx-filter', 'tx-more'].forEach(menu);
+  $$('[data-filter]').forEach(b => b.onclick = () => { const k = b.dataset.filter; if (!filters.delete(k)) filters.add(k); paintFilters(); render(); });
+  search.oninput = rows;
+  const made = t => { selected = t; keyword = null; bare = false; render(); };
+  $('#th-new').onclick = () => ThemeParts.edit(null, made);
+  $('#th-ask').onclick = () => ThemeParts.ask($('#tx-more')); $('#tx-import').onclick = () => VocabularyUI.importDialog($('#tx-more'));
+  $('#tx-fold').onclick = () => { themes.filter(t => children(t).length).forEach(t => folded.add(t.name)); folded.add('Not in a theme'); rows(); };
+  $('#tx-unfold').onclick = () => { folded.clear(); rows(); };
+  $('#tx-log-open').onclick = () => history($('#tx-more')); $('#tx-help').onclick = () => help($('#tx-more'));
+  SharedUI.dockTabs();
+  if (location.hash === '#keywords' || location.hash === '#keyword') { filters.add('keywords'); paintFilters(); }
+  if (location.hash === '#keyword') keyword = 'spectrum loading';
+  if (location.hash === '#no-references') selected = themes.find(t => t.name === 'Fracture toughness');
+  if (location.hash === '#to-confirm') { filters.add('due'); paintFilters(); }
+  render();
+  ({ '#new': () => $('#th-new').click(), '#edit': () => $('#th-edit-open').click(), '#add': () => $('#th-add-open').click(), '#move': () => $('[data-do="move"]').click(), '#delete': () => $('#th-delete').click(),
+    '#suggest': () => ThemeParts.ask($('#tx-more')), '#history': () => history($('#tx-more')), '#help': () => help($('#tx-more')), '#read-only': () => scope.set('shared') }[location.hash] || (() => {}))();
 })();
 </script>
 </body>

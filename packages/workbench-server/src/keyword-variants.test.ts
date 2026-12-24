@@ -86,8 +86,8 @@ test("asking starts a background task routed as extraction; the proposals it rec
         i++
       )
         await new Promise((resolve) => setTimeout(resolve, 10));
-      assert.deepEqual(seen.pins, ["extraction"]);
-      assert.equal(VARIANTS_WORK, "extraction");
+      assert.deepEqual(seen.pins, ["reading"]);
+      assert.equal(VARIANTS_WORK, "reading");
       const { proposals } = await h.call("vocabulary.proposals.list", { state: "pending" });
       assert.equal(proposals.length, 1);
       const [proposal] = proposals;
@@ -173,10 +173,10 @@ test("the instruction is bounded: it names the keyword, the libraries and the so
 test("a task follows its kind of work's route, and the conversation's when that has no model", () => {
   const rows = [
     { kind: "conversation", model: { value: "sonnet" } },
-    { kind: "extraction", model: { value: HAIKU } },
+    { kind: "reading", model: { value: HAIKU } },
     { kind: "writing", model: { value: null } },
   ];
-  assert.equal(routeOf(rows, "extraction")?.model.value, HAIKU);
+  assert.equal(routeOf(rows, "reading")?.model.value, HAIKU);
   assert.equal(routeOf(rows, "writing")?.model.value, "sonnet");
   assert.equal(routeOf(rows)?.model.value, "sonnet");
 });

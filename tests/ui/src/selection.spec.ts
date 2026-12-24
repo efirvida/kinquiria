@@ -29,7 +29,7 @@ const test = base.extend<{}, { mockups: string; app: string }>({
       const dir = await mkdtemp(join(tmpdir(), "wb-selection-"));
       const projectDir = join(dir, "selection-fixture");
       await mkdir(projectDir);
-      const server = createWorkbenchServer({ projectDir });
+      const server = createWorkbenchServer({ projectDir, registry: join(dir, "home", "libraries.json") });
       const http = await serveHttp(server, { staticDir: rendererDir, token });
       try {
         await use(http.origin);
@@ -51,7 +51,7 @@ async function audit(
     const CONTROLS =
       "button, [role=button], [role=tab], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=treeitem], [role=option], [role=switch], [role=checkbox], [role=radio], select, summary, .btn, .tab, .titlebar, .statusbar, .activitybar, .tabbar, nav, .sidepanel > h2, .toolbar";
     const READING =
-      "input[type=text], input[type=search], input:not([type]), textarea, [contenteditable]:not([contenteditable=false]), .cm-content, .pdf-page, .msg-body, .md, .abstract, .quote, .out-text, .codeblock, pre, .map-notes";
+      "input[type=text], input[type=search], input:not([type]), textarea, [contenteditable]:not([contenteditable=false]), .cm-content, .pdf-page:not(.is-hand), .msg-body, .md, .abstract, .quote, .out-text, .codeblock, pre, .map-notes";
     const name = (el: Element) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === "string" ? `.${el.className.split(" ").join(".")}` : ""}`;
     const visible = (el: Element) => {
       const r = (el as HTMLElement).getBoundingClientRect();
@@ -98,7 +98,7 @@ for (const file of mockupPages) {
   });
 }
 
-const routes = ["agent", "files", "manuscript", "library", "map", "notebook", "settings/models", "settings/providers", "settings/sources", "settings/tools", "settings/notifications"];
+const routes = ["agent", "files", "manuscript", "library", "map", "notebook", "settings/models", "settings/sources", "settings/notebooks", "settings/latex", "settings/appearance", "settings/notifications", "settings/permissions", "settings/about"];
 for (const route of routes) {
   test(`app #/${route}: no control or chrome is selectable; fields and reading text are`, async ({ page, app }) => {
     await page.goto(`${app}/index.html#token=${token}`);

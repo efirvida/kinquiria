@@ -1,0 +1,89 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Settings sections":
+  - heading "Settings" [level=2]
+  - text: Search settings
+  - searchbox "Search settings"
+  - navigation "Settings sections":
+    - link "Agent and models":
+      - /url: settings-models.html?theme=light
+    - link "Library and sources":
+      - /url: settings-sources.html?theme=light
+    - link "Notebooks and environments":
+      - /url: settings-notebooks.html?theme=light
+    - link "Writing":
+      - /url: settings-latex.html?theme=light
+    - link "Appearance":
+      - /url: settings-appearance.html?theme=light
+    - link "Notifications":
+      - /url: settings-notifications.html?theme=light
+    - link "Permissions":
+      - /url: settings.html?theme=light
+    - link "About":
+      - /url: settings-about.html?theme=light
+  - paragraph: Only you change these. The agent cannot.
+- main "Settings":
+  - group "Which projects these settings are for":
+    - button "This project" [pressed]
+    - button "All projects"
+  - status: What you change here is only for Blade fatigue study.
+  - heading "Notebooks and environments" [level=1]
+  - paragraph: Where your code runs, and for how long.
+  - region "Environments":
+    - heading "Environments" [level=2]
+    - list "Environments":
+      - listitem:
+        - paragraph: pixi
+        - paragraph: /pixi \d+\.\d+ · your own copy, never changed by the application/
+        - text: Ready
+      - listitem:
+        - paragraph: 3 environments in this project
+        - paragraph: "/fatigue-fe is the one new notebooks use: Python \\d+\\.\\d+, \\d+ packages\\./"
+        - link "Manage environments":
+          - /url: environments.html
+  - region "Time limits":
+    - heading "Time limits" [level=2]
+    - paragraph: Stop an idle kernel after
+    - paragraph: The notebook says so when it happens. Variables are lost; results stay. From 1 min to 6 h.
+    - paragraph:
+      - text: Changed for this project
+      - 'button /Go back to \d+ min: Stop an idle kernel after/'
+    - textbox "Stop an idle kernel after": /\d+/
+    - text: min
+    - paragraph: Stop a cell after
+    - paragraph: /What it had printed is kept\. From \d+ s to \d+ h\./
+    - textbox "Stop a cell after": /\d+/
+    - text: min
+    - paragraph: Stop a job after
+    - paragraph: /Each job can have its own limit when it starts\. Up to \d+ h\./
+    - textbox "Stop a job after": "4"
+    - text: h
+    - paragraph: Time a job has to finish
+    - paragraph: To save its results, once it is told to stop.
+    - textbox "Time a job has to finish": /\d+/
+    - text: ""
+  - group: Advanced Package sources and an internal mirror 1 changed for this project
+- contentinfo "Status bar":
+  - button "2 running"

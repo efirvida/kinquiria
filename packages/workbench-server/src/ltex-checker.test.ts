@@ -415,6 +415,8 @@ describe("crashes", () => {
       const again = await r.checker.check({ path: "main.tex", text: TEXT, revision: "r2" });
       assert.equal(again.state, "unavailable");
       assert.equal(r.starts(), 3, "no further start");
+      await r.checker.check({ path: "main.tex", text: TEXT, revision: "r3", restart: true });
+      assert.equal(r.starts(), 6, "asked by the person, it is tried again");
     } finally {
       await r.checker.close();
     }

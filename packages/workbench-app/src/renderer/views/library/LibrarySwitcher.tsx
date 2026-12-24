@@ -1,18 +1,13 @@
-import { Fragment, useCallback, useRef, useState } from "react";
-import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { HREF, useRoute } from "../../route";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Fragment, type ReactNode } from "react";
+import { useEvent, useRequest } from "../../bridge/bridge";
+import { go, goImport, HREF, useRoute } from "../../route";
+import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { unavailable } from "../../ui/Unavailable";
-import { useDismiss } from "../../ui/useDismiss";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { kindLabel } from "./bibliometrics";
-import { isReadOnly, isWritable, type Location, nameOf } from "./types";
-
-const STATE: Record<Location["status"], string> = {
-  ok: "Ready",
-  missing: "Missing",
-  id_mismatch: "Id mismatch",
-  unnamed: "Unnamed",
-};
+import { isReadOnly, type Location, nameOf } from "./types";
 
 /** The pages that draw the library tree's selection: those whose mockup has data-current="references". */
 const REFERENCE_ROUTES: ReadonlySet<string> = new Set([
@@ -48,12 +43,26 @@ function treeKeys(event: React.KeyboardEvent<HTMLElement>, activate: () => void)
   items[next]?.focus();
 }
 
+/** What waits for a person, as the teal chip of the side panel. */
+const Waiting = ({ title, children }: { title: string; children: ReactNode }) => (
+  <span className="chip chip-selected" title={title}>
+    {children}
+  </span>
+);
+
+/**
+ * The Library side panel (docs/design/mockups/library-sidepanel.js), one for every page of the Library: Libraries,
+ * Vocabulary, Imports, Discover, Saved searches, in the owner's order. Vocabulary, Imports and Saved searches are
+ * folded and say in their title what waits; the one that holds the page on screen is open.
+ */
 export function LibrarySwitcher({
   path,
   selected,
   workKind,
   onSelect,
   onSaved,
+  onAddReference,
+  onImportBib,
   keywordGroupCount,
   pendingProposals,
   waitingDocuments,
@@ -65,6 +74,8 @@ export function LibrarySwitcher({
   workKind?: string | undefined;
   onSelect(id: string | null, workKind?: string): void;
   onSaved?(id: string): void;
+  onAddReference(): void;
+  onImportBib(): void;
   keywordGroupCount?: number | undefined;
   /** Proposals waiting for a person in the project's vocabulary queue. */
   pendingProposals?: number | undefined;
@@ -73,43 +84,10 @@ export function LibrarySwitcher({
   /** Themes in the project's taxonomy (the number the Taxonomy row opens). */
   taxonomyCount?: number | undefined;
 }) {
+  const { t, i18n } = useLingui();
   const route = useRoute();
-  const [addOpen, setAddOpen] = useState(false);
-  const [addFailure, setAddFailure] = useState<string>();
-  const bridge = useBridge();
-  const addAnchor = useRef<HTMLDivElement>(null);
-  const closeAdd = useCallback(() => setAddOpen(false), []);
-  useDismiss(addOpen, addAnchor, closeAdd);
-  // The .bib file goes to the library the side panel has selected, or else the first one that accepts imports.
-  const destination =
-    path.find((location) => location.id === selected && isWritable(location)) ??
-    path.find(isWritable);
-  // The menu stays open, so the reason or the report is read in it.
-  const [addReport, setAddReport] = useState<string>();
-  const importBib = async (libraryId: string) => {
-    setAddFailure(undefined);
-    setAddReport(undefined);
-    // The file chooser exists only in the desktop app: the browser build says so in words.
-    if (window.workbench === undefined) {
-      setAddFailure("Importing a .bib file is not yet available here: it needs the desktop app");
-      return;
-    }
-    try {
-      const picked = await (
-        bridge as unknown as {
-          request(method: "dialog.chooseFile", params: object): Promise<string | null>;
-        }
-      ).request("dialog.chooseFile", {});
-      if (picked === null) return;
-      const done = await bridge.request("library.importFile", { path: picked, libraryId });
-      const name = picked.split(/[\\/]/).pop() ?? picked;
-      setAddReport(
-        `${name}: ${done.entries} ${done.entries === 1 ? "entry" : "entries"}, ${done.identified} identified, ${done.alreadyInInbox} already in Documents to review, ${done.nothingRead} nothing read.`,
-      );
-    } catch (failure) {
-      setAddFailure(messageOf(failure));
-    }
-  };
+  // The page of a theme is a page of the Taxonomy.
+  const here = route === "theme" ? "taxonomy" : route;
   const saved = useRequest("discover.saved.list", {});
   useEvent("discover.changed", saved.reload);
   const active = path.find((location) => location.id === selected);
@@ -123,88 +101,106 @@ export function LibrarySwitcher({
     kinds.data?.libraryId === selected
       ? kinds.data.byKind.rows.filter((row) => row.count > 0)
       : undefined;
-  const aggregateCount = path.every((location) => location.sourceCount !== undefined)
-    ? path.reduce((total, location) => total + (location.sourceCount ?? 0), 0)
+  const number = (value: number | undefined) => (value === undefined ? "—" : i18n.number(value));
+  // What the References table lists: a library that cannot be read adds nothing.
+  const read = path.filter((location) => location.status === "ok");
+  const aggregateCount = read.every((location) => location.sourceCount !== undefined)
+    ? read.reduce((total, location) => total + (location.sourceCount ?? 0), 0)
     : undefined;
   const showSelection = REFERENCE_ROUTES.has(route);
   const rovingKey = !showSelection || selected === null ? "all" : `${selected}/${workKind ?? ""}`;
+  const stateOf: Record<Location["status"], string> = {
+    ok: t`Ready`,
+    missing: t`Folder not found`,
+    id_mismatch: t`The folder holds another library`,
+    unnamed: t`Has no name yet`,
+  };
+  const add: readonly MenuRow[] = [
+    { label: t`Add a reference…`, icon: "plus", run: onAddReference },
+    { label: t`Import a .bib file…`, icon: "upload", run: onImportBib },
+    { label: t`Import a folder of PDFs…`, icon: "folder-open", run: () => goImport() },
+    "-",
+    { label: t`Manage libraries…`, icon: "library", run: () => go("manage") },
+  ];
+  const proposals =
+    pendingProposals === undefined || pendingProposals === 0 ? undefined : (
+      <Waiting
+        title={t`${plural(pendingProposals, { one: "# proposal waits for a person", other: "# proposals wait for a person" })}`}
+      >
+        {number(pendingProposals)}
+      </Waiting>
+    );
+  const documents =
+    waitingDocuments === undefined || waitingDocuments === 0 ? undefined : (
+      <Waiting
+        title={t`${plural(waitingDocuments, { one: "# document waits for a person to add it to a library", other: "# documents wait for a person to add them to a library" })}`}
+      >
+        {number(waitingDocuments)}
+      </Waiting>
+    );
+  const news = (saved.data?.saved ?? []).reduce((total, item) => total + (item.newCount ?? 0), 0);
+  const newResults = (n: number) => (
+    <Waiting
+      title={t`${plural(n, { one: "# new result since the last visit", other: "# new results since the last visit" })}`}
+    >
+      <Trans>{n} new</Trans>
+    </Waiting>
+  );
+  const vocabulary = [
+    {
+      label: t`Keywords`,
+      icon: "tag",
+      route: "keywords",
+      end: keywordGroupCount !== undefined && (
+        <span
+          className="badge-count"
+          title={t`${plural(keywordGroupCount, { one: "# keyword", other: "# keywords" })}`}
+        >
+          {number(keywordGroupCount)}
+        </span>
+      ),
+    },
+    { label: t`Review queue`, icon: "inbox", route: "review-queue", end: proposals },
+    {
+      label: t`Taxonomy`,
+      icon: "list-tree",
+      route: "taxonomy",
+      end: taxonomyCount !== undefined && (
+        <span
+          className="badge-count"
+          title={t`${plural(taxonomyCount, { one: "# theme", other: "# themes" })}`}
+        >
+          {number(taxonomyCount)}
+        </span>
+      ),
+    },
+    { label: t`Vocabulary map`, icon: "scatter", route: "vocabulary-map", end: undefined },
+  ] as const;
+  const section = { className: "panel-section is-folded", summaryClass: "section-label" };
   return (
     <>
       <div className="panel-head">
-        <h2 className="panel-title">Library</h2>
-        <div className="menu-anchor" ref={addAnchor}>
-          <button
-            className="btn btn-ghost btn-icon btn-sm"
-            type="button"
+        <h2 className="panel-title">
+          <Trans>Library</Trans>
+        </h2>
+        <div className="menu-anchor">
+          <MenuButton
             id="lib-add"
-            aria-haspopup="menu"
-            aria-expanded={addOpen}
-            aria-controls="lib-add-menu"
-            aria-label="Add to the library"
-            title="Add to the library"
-            onClick={() => setAddOpen((open) => !open)}
+            name={t`Add to the library`}
+            label={t`Add to the library`}
+            rows={add}
           >
             <Icon name="plus" />
-          </button>
-          <div
-            className="menu"
-            id="lib-add-menu"
-            role="menu"
-            aria-label="Add to the library"
-            hidden={!addOpen}
-          >
-            <button
-              className="menu-item"
-              type="button"
-              role="menuitem"
-              {...unavailable("Adding a reference has no server method")}
-            >
-              <Icon name="plus" />
-              Add a reference…
-            </button>
-            <button
-              className="menu-item"
-              type="button"
-              role="menuitem"
-              {...(destination === undefined
-                ? unavailable("No library in the path accepts imports.")
-                : {})}
-              onClick={() => {
-                if (destination !== undefined) void importBib(destination.id);
-              }}
-            >
-              <Icon name="upload" />
-              Import a .bib file…
-            </button>
-            <a
-              className="menu-item"
-              role="menuitem"
-              href={HREF.import}
-              onClick={() => setAddOpen(false)}
-            >
-              <Icon name="folder-open" />
-              Import a folder of PDFs…
-            </a>
-            {addFailure !== undefined && (
-              <p className="menu-note" role="alert">
-                {addFailure}
-              </p>
-            )}
-            {addReport !== undefined && (
-              <p className="menu-note" role="status">
-                {addReport}
-              </p>
-            )}
-          </div>
+          </MenuButton>
         </div>
       </div>
       <div className="panel-body">
         <div className="panel-section">
-          <div className="section-label" id="libs-label">
-            Libraries
+          <div className="section-label">
+            <Trans>Libraries</Trans>
           </div>
           {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws this list as role=tree (docs/design/mockups/library-sidepanel.js) */}
-          <ul className="tree" role="tree" aria-label="Libraries and collections">
+          <ul className="tree" role="tree" aria-label={t`Libraries and collections`}>
             <li
               className="tree-row"
               role="treeitem"
@@ -216,9 +212,11 @@ export function LibrarySwitcher({
             >
               <span className="twisty-gap" />
               <Icon name="library" />
-              <span className="label">All libraries in the path</span>
+              <span className="label">
+                <Trans>All libraries</Trans>
+              </span>
               <span className="trail">
-                <span className="badge-count">{aggregateCount ?? "—"}</span>
+                <span className="badge-count">{number(aggregateCount)}</span>
               </span>
             </li>
             {path.map((location) => {
@@ -236,9 +234,10 @@ export function LibrarySwitcher({
                     aria-selected={showSelection && open && workKind === undefined}
                     tabIndex={rovingKey === `${location.id}/` ? 0 : -1}
                     {...(location.status === "ok"
-                      ? {}
-                      : unavailable(`${nameOf(location)}: ${STATE[location.status]}`))}
-                    {...(isReadOnly(location) ? { title: "Read-only" } : {})}
+                      ? isReadOnly(location)
+                        ? { title: t`Read-only` }
+                        : {}
+                      : { "aria-disabled": true, title: stateOf[location.status] })}
                     onClick={activate}
                     onKeyDown={(event) => treeKeys(event, activate)}
                   >
@@ -247,7 +246,7 @@ export function LibrarySwitcher({
                     <span className="label">{nameOf(location)}</span>
                     <span className="trail">
                       {isReadOnly(location) && <Icon name="lock" />}
-                      <span className="badge-count">{location.sourceCount ?? "—"}</span>
+                      <span className="badge-count">{number(location.sourceCount)}</span>
                     </span>
                   </li>
                   {open && location.status === "ok" && kindRows === undefined && (
@@ -257,16 +256,15 @@ export function LibrarySwitcher({
                       aria-level={2}
                       tabIndex={-1}
                       aria-selected={false}
-                      {...(kinds.error === undefined
-                        ? unavailable("Document types")
-                        : { "aria-disabled": true, title: kinds.error })}
+                      aria-disabled="true"
+                      title={kinds.error}
                     >
                       <span className="twisty-gap" />
                       <Icon name="folder" />
                       <span className="label">
                         {kinds.error === undefined
-                          ? "Loading document types…"
-                          : "Document types unavailable"}
+                          ? t`Loading document types…`
+                          : t`Document types unavailable`}
                       </span>
                     </li>
                   )}
@@ -288,7 +286,7 @@ export function LibrarySwitcher({
                           <Icon name="folder" />
                           <span className="label">{kindLabel(row.key)}</span>
                           <span className="trail">
-                            <span className="badge-count">{row.count}</span>
+                            <span className="badge-count">{number(row.count)}</span>
                           </span>
                         </li>
                       );
@@ -298,102 +296,73 @@ export function LibrarySwitcher({
             })}
           </ul>
         </div>
-        <div className="panel-section">
-          <div className="section-label">Vocabulary</div>
-          <nav className="tree" aria-label="Vocabulary">
-            {(
-              [
-                { name: "Keywords", icon: "tag", route: "keywords" },
-                { name: "Review queue", icon: "inbox", route: "review-queue" },
-                { name: "Taxonomy", icon: "list-tree", route: "taxonomy" },
-                { name: "Vocabulary map", icon: "scatter", route: "vocabulary-map" },
-              ] as const
-            ).map((item) => (
+        <Fold
+          {...section}
+          label={t`Vocabulary`}
+          end={proposals}
+          opened={vocabulary.some((item) => item.route === here)}
+        >
+          <nav className="tree" aria-label={t`Vocabulary`}>
+            {vocabulary.map((item) => (
               <a
-                key={item.name}
+                key={item.route}
                 className="tree-row"
                 href={HREF[item.route]}
-                aria-current={route === item.route ? "page" : undefined}
+                aria-current={here === item.route ? "page" : undefined}
               >
                 <Icon name={item.icon} />
-                <span className="label">{item.name}</span>
-                {item.route === "review-queue" && pendingProposals !== undefined && (
-                  <span className="trail">
-                    <span
-                      className="chip chip-selected"
-                      title={`${pendingProposals} ${pendingProposals === 1 ? "proposal waits" : "proposals wait"} for a person`}
-                    >
-                      {pendingProposals}
-                    </span>
-                  </span>
-                )}
-                {item.route === "taxonomy" && taxonomyCount !== undefined && (
-                  <span className="trail">
-                    <span
-                      className="badge-count"
-                      title={`${taxonomyCount} ${taxonomyCount === 1 ? "theme" : "themes"}`}
-                    >
-                      {taxonomyCount}
-                    </span>
-                  </span>
-                )}
-                {item.route === "keywords" && keywordGroupCount !== undefined && (
-                  <span className="trail">
-                    <span
-                      className="badge-count"
-                      title={`${keywordGroupCount} ${keywordGroupCount === 1 ? "keyword" : "keywords"}`}
-                    >
-                      {keywordGroupCount}
-                    </span>
-                  </span>
+                <span className="label">{item.label}</span>
+                {item.end !== undefined && item.end !== false && (
+                  <span className="trail">{item.end}</span>
                 )}
               </a>
             ))}
           </nav>
-        </div>
-        <div className="panel-section">
-          <div className="section-label">Imports</div>
-          <nav className="tree" aria-label="Imports">
+        </Fold>
+        <Fold {...section} label={t`Imports`} end={documents} opened={route === "imports"}>
+          <nav className="tree" aria-label={t`Imports`}>
             <a
               className="tree-row"
               href={HREF.imports}
               aria-current={route === "imports" ? "page" : undefined}
             >
               <Icon name="file-text" />
-              <span className="label">Documents to review</span>
-              {waitingDocuments !== undefined && (
-                <span className="trail">
-                  <span
-                    className="chip chip-selected"
-                    title={
-                      waitingDocuments === 1
-                        ? "1 document waits for a person to add it to a library"
-                        : `${waitingDocuments} documents wait for a person to add them to a library`
-                    }
-                  >
-                    {waitingDocuments}
-                  </span>
-                </span>
-              )}
+              <span className="label">
+                <Trans>Documents to review</Trans>
+              </span>
+              {documents !== undefined && <span className="trail">{documents}</span>}
             </a>
           </nav>
-        </div>
+        </Fold>
         <div className="panel-section">
-          <div className="section-label">Discover</div>
-          <nav className="tree" aria-label="Discover">
+          <div className="section-label">
+            <Trans>Discover</Trans>
+          </div>
+          <nav className="tree" aria-label={t`Discover`}>
             <a
               className="tree-row"
               href={HREF.discover}
               aria-current={route === "discover" ? "page" : undefined}
             >
               <Icon name="compass" />
-              <span className="label">Search literature</span>
+              <span className="label">
+                <Trans>Search literature</Trans>
+              </span>
             </a>
           </nav>
         </div>
-        <div className="panel-section">
-          <div className="section-label">Saved searches</div>
-          <ul className="tree" aria-label="Saved searches">
+        <Fold
+          {...section}
+          label={t`Saved searches`}
+          end={
+            news > 0 ? (
+              newResults(news)
+            ) : (
+              <span className="badge-count">{number(saved.data?.saved.length)}</span>
+            )
+          }
+        >
+          <ul className="tree" aria-label={t`Saved searches`}>
             {saved.data?.saved.map((item) => (
               <li key={item.id}>
                 <button
@@ -405,21 +374,16 @@ export function LibrarySwitcher({
                   <span className="label">{item.name}</span>
                   <span className="trail">
                     {item.newCount ? (
-                      <span
-                        className="chip chip-selected"
-                        title={`${item.newCount} new results since the last visit`}
-                      >
-                        {item.newCount} new
-                      </span>
+                      newResults(item.newCount)
                     ) : (
-                      <span className="badge-count">{item.count ?? 0}</span>
+                      <span className="badge-count">{number(item.count ?? 0)}</span>
                     )}
                   </span>
                 </button>
               </li>
             ))}
           </ul>
-        </div>
+        </Fold>
       </div>
     </>
   );

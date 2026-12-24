@@ -1,0 +1,105 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Agent side panel":
+  - heading "Agent" [level=2]
+  - button "New session"
+  - button "Choose the kind of session"
+  - group:
+    - text: Research 3
+    - listbox "Research sessions":
+      - option "Fatigue limit, GFRP laminate now Waiting for you"
+      - option "What do my sources say about the Basquin exponent? Wed Only from your sources"
+      - option "Basquin S–N fit 5 min analysis/sn_fit.py"
+  - group:
+    - text: Literature searches 1
+    - listbox "Literature searches":
+      - option /Which fatigue models are validated for bonded joints\? \d+:\d+ \d+ found/
+  - group:
+    - text: Reviews 2
+    - listbox "Reviews":
+      - option /Does the stepped joint last \d+ % longer\? \d+:\d+ 2 concerns to answer/
+      - option /Is C-\d+ well supported\? Tue 6 checks to record/ [selected]
+- main "Independent review":
+  - region /Two readings of C-\d+/:
+    - link "Back to the session":
+      - /url: agent.html#review
+    - heading /Two readings of C-\d+/ [level=1]
+    - paragraph: /Is C-\d+ well supported\?/
+    - region "Comparison":
+      - paragraph: Rainflow counting predicts block-spectrum life of bonded joints within a factor of 2.
+      - paragraph: They disagree on one question of three. Neither reading saw the other, nor the agent's reasons.
+      - link "Take it to a panel…":
+        - /url: reviewer-panel.html#new
+      - table "The two readings side by side":
+        - rowgroup:
+          - row "Question First reading Second reading":
+            - columnheader "Question"
+            - columnheader "First reading"
+            - columnheader "Second reading"
+        - rowgroup:
+          - row "Is the passage there? Agree Yes Found on page 5, as cited. Yes Found on page 5, as cited.":
+            - rowheader "Is the passage there? Agree"
+            - cell "Yes Found on page 5, as cited.":
+              - paragraph: "Yes"
+              - paragraph: Found on page 5, as cited.
+            - cell "Yes Found on page 5, as cited.":
+              - paragraph: "Yes"
+              - paragraph: Found on page 5, as cited.
+          - row /Does it support the claim\? Disagree Yes The figure covers all \d+ specimens of the block spectrum\. No With the excluded blocks the factor is 3\.4\. The claim does not say they were left out\./:
+            - rowheader "Does it support the claim? Disagree"
+            - cell /Yes The figure covers all \d+ specimens of the block spectrum\./:
+              - paragraph: "Yes"
+              - blockquote: “predicted lives fall within a factor of 1.9 of the tests”
+              - paragraph: /The figure covers all \d+ specimens of the block spectrum\./
+            - cell "No With the excluded blocks the factor is 3.4. The claim does not say they were left out.":
+              - paragraph: "No"
+              - blockquote: “except for the two highest load blocks, which were excluded”
+              - paragraph: With the excluded blocks the factor is 3.4. The claim does not say they were left out.
+          - row "Is the method sound? Agree Cannot tell The counting threshold is not reported. Cannot tell Three specimens per block is too few to say.":
+            - rowheader "Is the method sound? Agree"
+            - cell "Cannot tell The counting threshold is not reported.":
+              - paragraph: Cannot tell
+              - paragraph: The counting threshold is not reported.
+            - cell "Cannot tell Three specimens per block is too few to say.":
+              - paragraph: Cannot tell
+              - paragraph: Three specimens per block is too few to say.
+          - row "Was the result repeated? Not checked Not checked":
+            - rowheader "Was the result repeated?"
+            - cell "Not checked":
+              - paragraph: Not checked
+              - paragraph
+            - cell "Not checked":
+              - paragraph: Not checked
+              - paragraph
+      - paragraph: "Where they agree they can still both be wrong: both read the same three sources. You decide."
+      - region /Record what both readings found on C-\d+\?/:
+        - text: Agent proposes 6 checks to record
+        - heading /Record what both readings found on C-\d+\?/ [level=2]
+        - paragraph: Each answer is kept as its own check, also the two that disagree.
+        - button "Accept"
+        - button "Reject"
+      - group: Details models, what each reading saw
+- contentinfo "Status bar":
+  - button "2 running"

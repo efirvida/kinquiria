@@ -1,0 +1,307 @@
+import { copyFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { expect, type Page } from "@playwright/test";
+import { root } from "./fixtures.ts";
+import { type LibraryApp, startLibraryApp } from "./library-app.ts";
+
+/**
+ * The states of the Library mockups (library.html, library-manager.html, folder-import.html, imports-inbox.html and
+ * library-bibliometrics.html) that the application reaches, each driven as a person reaches it. A state shares the
+ * allowances of its page, because it draws the same page behind it, and can have entries of its own.
+ */
+/** The sources know every DOI, know none, or do not answer. */
+type Sources = "answer" | "nothing" | "down";
+type Page_ = "library" | "library manager" | "folder import" | "imports inbox" | "bibliometrics";
+interface State {
+  /** The mockup's hash. */
+  readonly hash: string;
+  /** What a stand-in for the sources does, when it is not the usual one of its page. */
+  readonly sources?: Sources;
+  drive(page: Page, app: LibraryApp): Promise<void>;
+}
+
+const grid = (page: Page) => page.getByRole("grid", { name: /^References in/ });
+const dock = (page: Page) => page.getByRole("complementary", { name: "Dock" });
+const row = (page: Page, name: string | RegExp) => page.getByRole("menuitem", { name });
+/** The reference's own "…". */
+async function more(page: Page): Promise<void> {
+  await dock(page).getByRole("button", { name: "More for this reference" }).click();
+}
+async function act(page: Page, name: string | RegExp): Promise<void> {
+  await more(page);
+  await row(page, name).click();
+}
+async function pageMenu(page: Page, name: string | RegExp): Promise<void> {
+  await page.getByRole("toolbar").getByRole("button", { name: "More", exact: true }).click();
+  await row(page, name).click();
+}
+/** The "+" of the side panel. */
+async function addMenu(page: Page, name: string): Promise<void> {
+  await page.getByRole("button", { name: "Add to the library", exact: true }).click();
+  await row(page, name).click();
+}
+async function find(page: Page, text: string): Promise<void> {
+  await addMenu(page, "Add a reference…");
+  const dialog = page.getByRole("dialog", { name: "Add a reference" });
+  await dialog.getByRole("textbox").fill(text);
+  await dialog.getByRole("button", { name: "Find", exact: true }).click();
+}
+
+const LIBRARY: Record<string, State> = {
+  filters: {
+    hash: "#filters",
+    async drive(page) {
+      await page.getByRole("button", { name: /^Filters/ }).click();
+    },
+  },
+  "ref menu": { hash: "#ref-menu", drive: more },
+  complete: { hash: "#complete", drive: (page) => pageMenu(page, /^Complete your libraries…$/) },
+  "complete done": {
+    hash: "#complete-done",
+    sources: "nothing",
+    async drive(page) {
+      await pageMenu(page, /^Complete your libraries…$/);
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: "Start" }).click();
+      await expect(dialog.getByText("Finished.")).toBeVisible({ timeout: 60_000 });
+    },
+  },
+  add: {
+    hash: "#add-reference",
+    async drive(page) {
+      await addMenu(page, "Add a reference…");
+      await page.getByRole("dialog").getByRole("textbox").fill("10.5555/found.1");
+    },
+  },
+  "add found": {
+    hash: "#add-found",
+    async drive(page) {
+      await find(page, "10.5555/found.1");
+      await expect(page.getByRole("dialog").getByRole("combobox", { name: "Add to" })).toBeVisible();
+    },
+  },
+  "add nothing": {
+    hash: "#add-nothing",
+    sources: "nothing",
+    async drive(page) {
+      await find(page, "10.5555/nothing.1");
+      await expect(page.getByRole("dialog").getByRole("status")).toBeVisible();
+    },
+  },
+  history: { hash: "#history", drive: (page) => act(page, "History…") },
+  edit: { hash: "#edit", drive: (page) => act(page, "Edit metadata…") },
+  excluded: { hash: "#excluded", drive: (page) => act(page, "Exclude from library") },
+  delete: { hash: "#delete", drive: (page) => act(page, "Delete…") },
+};
+const libraryMenu = async (page: Page, name: string) => {
+  await page.getByRole("button", { name: "More for this library" }).click();
+  await row(page, name).click();
+};
+const MANAGER: Record<string, State> = {
+  add: {
+    hash: "#add-folder",
+    async drive(page, app) {
+      await page.getByRole("button", { name: "Add library", exact: true }).click();
+      await row(page, "Add an existing folder…").click();
+      await page.getByRole("dialog").getByRole("textbox").fill(join(app.fixture.projectDir, "libs/thesis"));
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog").getByRole("status")).toBeVisible();
+    },
+  },
+  new: {
+    hash: "#new-library",
+    async drive(page) {
+      await page.getByRole("button", { name: "Add library", exact: true }).click();
+      await row(page, "New library…").click();
+      await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("Review 2026");
+    },
+  },
+  rename: { hash: "#rename", drive: (page) => libraryMenu(page, "Rename…") },
+  sharing: { hash: "#sharing", drive: (page) => libraryMenu(page, "Share…") },
+};
+const BIBLIOMETRICS: Record<string, State> = {
+  network: {
+    hash: "#network",
+    async drive(page) {
+      await page.getByRole("button", { name: "Networks", exact: true }).click();
+      await expect(page.locator("#network-note")).toContainText("works;");
+    },
+  },
+  "network options": {
+    hash: "#net-options",
+    async drive(page) {
+      await BIBLIOMETRICS.network?.drive(page, undefined as never);
+      await page.getByRole("button", { name: "Options", exact: true }).click();
+    },
+  },
+  missing: {
+    hash: "#missing",
+    drive: (page) => page.getByRole("button", { name: "What is missing", exact: true }).click(),
+  },
+  filters: {
+    hash: "#filters",
+    drive: (page) => page.getByRole("button", { name: "Filters", exact: true }).click(),
+  },
+  author: {
+    hash: "#author",
+    async drive(page) {
+      // The mockup's author has more works than the dock lists.
+      await page.route("**/rpc", async (route) => {
+        if (route.request().postDataJSON().method !== "project.bibliometrics.works") return route.fallback();
+        const response = await route.fetch();
+        const body = await response.json();
+        body.result.total = 31;
+        await route.fulfill({ response, json: body });
+      });
+      await page.getByRole("listbox", { name: "Authors" }).getByRole("option").first().click();
+      await expect(dock(page).getByRole("region", { name: "Selection" })).toContainText("of this selection");
+    },
+  },
+  expanded: {
+    hash: "#expanded",
+    async drive(page) {
+      await page.getByRole("button", { name: "More for Publications per year" }).click();
+      await row(page, "Expand").click();
+    },
+  },
+};
+const IMPORT: Record<string, State> = {
+  result: {
+    hash: "#review",
+    async drive(page) {
+      await runFolderImport(page);
+      await page.getByRole("grid", { name: "One row per file" }).getByRole("row", { name: /Incomplete/ }).first().click();
+    },
+  },
+};
+const INBOX: Record<string, State> = {
+  "add ready": {
+    hash: "#add-ready",
+    async drive(page) {
+      await page.getByRole("toolbar").getByRole("button", { name: "More", exact: true }).click();
+      await row(page, /^Add the \d+ ready to a library…$/).click();
+    },
+  },
+};
+
+const PAGES: readonly (readonly [Page_, string, string, Record<string, State>])[] = [
+  ["library", "library.html", "#/library", LIBRARY],
+  ["library manager", "library-manager.html", "#/library/manage", MANAGER],
+  ["folder import", "folder-import.html", "#/library/import", IMPORT],
+  ["imports inbox", "imports-inbox.html", "#/library/imports", INBOX],
+  ["bibliometrics", "library-bibliometrics.html", "#/library/bibliometrics", BIBLIOMETRICS],
+];
+
+/** One entry of the parity map for each page at rest, then one for each of its states. */
+export const LIBRARY_SCREENS = PAGES.flatMap(([page, mockup, route, states]) => [
+  { screen: page as string, mockup, route },
+  ...Object.entries(states).map(([name, state]) => ({
+    screen: `${page} ${name}`,
+    mockup,
+    route,
+    mockupHash: state.hash,
+  })),
+]);
+
+/** The page a screen of the map belongs to, and its state when it is not the page at rest. */
+export function libraryState(
+  screen: string,
+): { page: Page_; state?: State; sources: Sources | undefined } | undefined {
+  for (const [page, , , states] of PAGES) {
+    // The reference library.html describes was completed by a source.
+    const usual = page === "library" ? "answer" : undefined;
+    if (screen === page) return { page, sources: usual };
+    const state = screen.startsWith(`${page} `) ? states[screen.slice(page.length + 1)] : undefined;
+    if (state !== undefined) return { page, state, sources: state.sources ?? usual };
+  }
+  return undefined;
+}
+
+export const SEEDED = "10.5555/okonkwo.2019";
+/** What Crossref deposits for any DOI it is asked for. */
+const RECORD = {
+  title: ["Fatigue of bonded joints with voids"],
+  author: [{ family: "Costa", given: "Ines" }, { family: "Ribeiro", given: "Joao" }],
+  issued: { "date-parts": [[2024]] },
+  "container-title": ["Composite Structures"],
+  volume: "131",
+  page: "105-119",
+  type: "journal-article",
+};
+
+/** An application whose sources are a stand-in: they know every DOI, know none, or do not answer. */
+export async function startWithSources(sources: Sources): Promise<LibraryApp> {
+  return startLibraryApp({
+    discoverHttp: {
+      async get(url: string) {
+        if (sources === "down") return { status: 503, headers: {}, body: "unavailable" };
+        const doi = /^https:\/\/api\.crossref\.org\/works\/([^?]+)/.exec(url)?.[1];
+        // The reference that is open was completed before.
+        const known = sources === "answer" || (doi !== undefined && decodeURIComponent(doi) === SEEDED);
+        return known && doi !== undefined
+          ? {
+              status: 200,
+              headers: {},
+              body: JSON.stringify({ message: { ...RECORD, DOI: decodeURIComponent(doi) } }),
+            }
+          : { status: 404, headers: {}, body: "" };
+      },
+    },
+  });
+}
+
+export const ABSTRACT =
+  "Glass-fibre adhesive joints in wind-turbine blades see variable-amplitude loading that constant-amplitude S–N data do not capture. We propose a stiffness-degradation model in which the joint compliance grows with a damage variable driven by the load-block spectrum, and calibrate it on 54 double-lap joints. The model gives the life of joints under two spectra it was not calibrated on within a factor of two, and it says where the linear rule fails.";
+
+/** The reference library.html describes has a file and a long abstract: one of the project's own references gets them. */
+export async function seedReference(app: LibraryApp): Promise<void> {
+  const { rows } = (await app.call("library.sources", {})) as {
+    rows: { qualifiedRef: string; libraryId: string; sourceId: string; title: string }[];
+  };
+  const first = rows.find((entry) => entry.title.startsWith("Reduced order models"));
+  if (first === undefined) throw new Error("the fixture has no reference");
+  const file = join(app.fixture.projectDir, "papers", "okonkwo-2019.pdf");
+  mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
+  copyFileSync(join(root, "tests/ui/fixtures/reader/okonkwo-2019.pdf"), file);
+  const { libraryId, sourceId, qualifiedRef } = first;
+  await app.call("library.attachFile", { libraryId, sourceId, path: file });
+  await app.call("library.source.edit", {
+    qualifiedRef,
+    fields: {
+      title: "Reduced order models for parametric flows",
+      doi: SEEDED,
+      abstract: ABSTRACT,
+    },
+  });
+  await app.call("library.enrich", { libraryId, sourceId });
+}
+
+/** The page as its mockup draws it at rest: something is selected, and its Details are open. */
+export async function openLibraryPage(page: Page, name: Page_): Promise<void> {
+  if (name === "library") {
+    // library.html has one filter on.
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    await page.getByRole("textbox", { name: "From year" }).fill("2000");
+    await page.keyboard.press("Escape");
+    await grid(page).getByRole("row", { name: /^Reduced order models/ }).click();
+    await expect(dock(page).getByRole("link", { name: "Open PDF" })).toBeVisible();
+  }
+  else if (name === "library manager") {
+    await page.getByRole("listbox", { name: "Libraries, in order" }).getByRole("option").first().click();
+    await expect(dock(page).getByRole("heading", { level: 2 })).toBeVisible();
+  } else if (name === "bibliometrics") {
+    await expect(page.locator("#scope-note")).toContainText("works from");
+  } else if (name === "folder import") {
+    await page.getByRole("textbox", { name: "Folder", exact: true }).fill("papers");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Start import", exact: true })).toBeEnabled();
+  } else {
+    await expect(page.getByRole("grid", { name: "Documents waiting for a library" })).toBeVisible();
+    await expect(dock(page).getByRole("heading", { level: 2 })).toBeVisible();
+  }
+}
+/** The import read through to its result, where the mockup is at rest. */
+export async function runFolderImport(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Start import", exact: true }).click();
+  await expect(page.getByRole("grid", { name: "One row per file" })).toBeVisible({ timeout: 60_000 });
+}

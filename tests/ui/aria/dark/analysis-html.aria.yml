@@ -1,0 +1,125 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Analysis side panel":
+  - heading "Analysis" [level=2]
+  - button "New"
+  - text: Scripts
+  - list "Scripts":
+    - listitem:
+      - link "fit_sn.py":
+        - /url: analysis.html
+    - listitem:
+      - link "clean_coupons.py":
+        - /url: "#"
+    - listitem:
+      - link "bootstrap.py":
+        - /url: "#"
+  - text: Notebooks
+  - list "Notebooks":
+    - listitem:
+      - link "fatigue-sn-fit":
+        - /url: notebook.html
+    - listitem:
+      - link "coupon-cleaning":
+        - /url: "#"
+    - listitem:
+      - link "fractography":
+        - /url: "#"
+    - listitem:
+      - link "mesh-convergence":
+        - /url: "#"
+- main "Script":
+  - heading "fit_sn.py" [level=1]
+  - tablist "Open files":
+    - tab "fit_sn.py" [selected]
+    - tab "fatigue-sn-fit.ipynb"
+  - toolbar "Run":
+    - button "Run"
+    - button "Ways to run"
+    - button "Stop" [disabled]
+    - button "fatigue-fe · idle"
+    - button "More"
+  - textbox "fit_sn.py"
+  - region "Console":
+    - heading "Console" [level=2]
+    - button "Clear"
+    - log "Console output":
+      - paragraph: /fit_sn\.py \d+:\d+ · 1\.2 s/
+      - text: /b = -\d+\.\d+ A = \d+\.\d+ MPa R2 = \d+\.\d+/
+      - paragraph:
+        - code: valid["batch"].value_counts()
+      - text: "/batch B1 \\d+ B3 \\d+ B2 \\d+ Name: count, dtype: int64/"
+    - text: Type Python and press Enter
+    - textbox "Type Python and press Enter"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Results" [selected]
+  - tabpanel "Results":
+    - region "Results of the console":
+      - heading "Plots" [level=2]
+      - button "Previous plot"
+      - text: 2 of 2
+      - button "Next plot" [disabled]
+      - figure:
+        - img /Stress against cycles to failure for \d+ coupons, with the fitted line/: /\d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ Cycles to failure/
+      - button "Keep"
+      - button "Make a note"
+      - heading "Variables" [level=2]
+      - button "Search variables"
+      - table "Variables":
+        - rowgroup:
+          - row "Name Type Value":
+            - columnheader "Name"
+            - columnheader "Type"
+            - columnheader "Value"
+        - rowgroup:
+          - row /b float64 -\d+\.\d+/:
+            - cell "b"
+            - cell "float64"
+            - cell /-\d+\.\d+/
+          - row /coupons DataFrame \d+ × 7/:
+            - cell "coupons"
+            - cell "DataFrame"
+            - cell /\d+ × 7/
+          - row /logA float64 \d+\.\d+/:
+            - cell "logA"
+            - cell "float64"
+            - cell /\d+\.\d+/
+          - row /n ndarray \(\d+,\)/:
+            - cell "n"
+            - cell "ndarray"
+            - cell /\(\d+,\)/
+          - row /r2 float64 \d+\.\d+/:
+            - cell "r2"
+            - cell "float64"
+            - cell /\d+\.\d+/
+          - row /valid DataFrame \d+ × 7/:
+            - cell "valid"
+            - cell "DataFrame"
+            - cell /\d+ × 7/
+      - region "The selected variable"
+- contentinfo "Status bar":
+  - button "2 running"

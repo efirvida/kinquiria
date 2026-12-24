@@ -1,5 +1,5 @@
 /* Mockup only: invented note data for GraphView, the one component that draws every data graph (ADR-0013 decision 15).
- * This page supplies nodes, edges and groups; the look, the layout and the exports are GraphView's. */
+ * This page (notes.html) supplies nodes, edges and groups; the look, the layout and the exports are GraphView's. */
 (function () {
   'use strict';
   var section = document.getElementById('notes-graph');
@@ -9,35 +9,29 @@
   function el(id) { return document.getElementById(id); }
   function esc(text) { return String(text).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  /* Read the table's existing tag markup verbatim, including proposed and unresolved tags. */
-  var NOTES = Array.from(document.querySelectorAll('.notes-table tbody tr')).map(function (row, i) {
-    var cells = row.cells;
-    return { name: cells[1].querySelector('.cell-title').textContent, home: cells[0].textContent.trim(),
-      origin: cells[0].innerHTML, tags: cells[2].innerHTML,
-      firstTag: cells[2].querySelector('.tag').textContent.trim(),
-      context: Array.from(cells[1].querySelectorAll('.notes-secondary')).map(function (p) { return p.textContent; }),
-      agent: i === 3 };
+  var HOME = { free: 'Nothing in particular', source: 'A source', claim: 'A claim', cell: 'A notebook cell' };
+  var NOTES = NoteParts.NOTES.map(function (n) {
+    return { id: n.id, name: n.title, home: HOME[n.kind], on: n.on || '', firstTag: n.tags[0].label, tags: n.tags, suggested: n.suggested, agent: n.by === 'agent' };
   });
   var byName = {};
   NOTES.forEach(function (n) { byName[n.name] = n; });
   function name(i) { return NOTES[i].name; }
   /* a, b, kind, plain-words reason; link direction is preserved. */
   var LINKS = [
-    [0, 1, 'link', 'Links to'], [0, 3, 'link', 'Links to'], [3, 5, 'link', 'Links to'],
-    [0, 1, 'vocabulary', 'Shares vocabulary tags ‘fatigue’ and ‘spectrum loading’ with'],
-    [0, 3, 'vocabulary', 'Shares vocabulary tag ‘fatigue’ with'],
-    [0, 4, 'vocabulary', 'Shares vocabulary tag ‘fatigue’ with'],
-    [1, 3, 'vocabulary', 'Shares vocabulary tag ‘fatigue’ with'],
-    [1, 4, 'vocabulary', 'Shares vocabulary tag ‘fatigue’ with'],
-    [3, 5, 'vocabulary', 'Shares vocabulary tag ‘S–N curve’ with'],
-    [0, 1, 'free', 'Shares free tag ‘block-order’ with'],
-    [3, 4, 'free', 'Shares free tag ‘check-later’ with']
+    [0, 1, 'link', 'links to'], [0, 3, 'link', 'links to'], [3, 5, 'link', 'links to'],
+    [0, 1, 'vocabulary', 'shares the keywords ‘fatigue’ and ‘spectrum loading’ with'],
+    [0, 3, 'vocabulary', 'shares the keyword ‘fatigue’ with'],
+    [0, 4, 'vocabulary', 'shares the keyword ‘fatigue’ with'],
+    [1, 3, 'vocabulary', 'shares the keyword ‘fatigue’ with'],
+    [1, 4, 'vocabulary', 'shares the keyword ‘fatigue’ with'],
+    [3, 5, 'vocabulary', 'shares the keyword ‘S–N curve’ with'],
+    [0, 1, 'free', 'shares the tag ‘block-order’ with'],
+    [3, 4, 'free', 'shares the tag ‘check-later’ with']
   ].map(function (l) { return { a: name(l[0]), b: name(l[1]), kind: l[2], reason: l[3] }; });
 
-  /* Precomputed Leiden communities (networkanalysis-ts), seed 'notes-1'.
-   * The real app computes this live; names come from each group's dominant vocabulary tags. */
-  var AUTO = ['Fatigue, spectrum loading', 'Fatigue, spectrum loading', 'Interface failure', 'S–N curve', 'Fatigue, spectrum loading', 'S–N curve'];
-  var state = { selected: name(0), groupBy: 'Connections (automatic)', hidden: {}, edges: {}, look: 'points' };
+  /* Groups by connections, worked out beforehand. A group has a number and never a name of its own (ADR-0030, amendment 2). */
+  var AUTO = ['Group 1', 'Group 1', 'Group 2', 'Group 3', 'Group 1', 'Group 3'];
+  var state = { selected: name(0), groupBy: 'Connections', hidden: {}, edges: {}, look: 'points' };
   var gv = null;
   var groups = [];
   var groupOf = {};
@@ -45,10 +39,10 @@
     groups = [];
     NOTES.forEach(function (n, i) {
       var group = AUTO[i];
-      if (state.groupBy === 'Concept') group = i === 2 ? 'Interface failure' : i === 5 ? 'S–N curve' : 'Fatigue';
+      if (state.groupBy === 'Keyword') group = i === 2 ? 'Interface failure' : i === 5 ? 'S–N curve' : 'Fatigue';
       if (state.groupBy === 'Theme') group = i === 2 ? 'Joints and materials' : 'Fatigue and loading';
       if (state.groupBy === 'Tag') group = n.firstTag;
-      if (state.groupBy === 'Where it lives') group = n.home;
+      if (state.groupBy === 'Belongs to') group = n.home;
       var index = groups.findIndex(function (g) { return g.name === group; });
       if (index < 0) { index = groups.length; groups.push({ name: group, count: 0 }); }
       groups[index].count++;
@@ -75,19 +69,14 @@
     var i = NOTES.indexOf(n), angle = i * 2.399963, r = 60 + 30 * Math.sqrt(i + 1);
     return [Math.cos(angle) * r, Math.sin(angle) * r];
   }
-  /* The tag chips of the table row, read as cards use them: vocabulary, free, proposed by the agent, unresolved. */
   function cardOf(n) {
-    var box = document.createElement('div');
-    box.innerHTML = n.tags;
-    return { title: n.name, origin: n.home + (n.agent ? ' · written by the agent' : ''),
-      tags: Array.from(box.querySelectorAll('.tag')).map(function (t) {
-        return { text: t.textContent.trim(), kind: t.classList.contains('tag-proposed') ? 'proposed' : t.classList.contains('tag-unresolved') ? 'unresolved' : t.classList.contains('tag-solid') ? 'vocabulary' : 'free' };
-      }) };
+    return { title: n.name, origin: (n.on || 'Note') + (n.agent ? ' · by the agent' : ''),
+      tags: n.tags.map(function (t) { return { text: t.label, kind: t.kind === 'vocabulary' ? 'vocabulary' : 'free' }; }).concat(n.suggested ? [{ text: n.suggested, kind: 'proposed' }] : []) };
   }
   function denominator(data) {
     var active = groups.filter(function (g, i) { return !state.hidden[i]; }).length;
     var alone = data.nodes.filter(function (n) { return !Object.keys(neighbours(n.name, data.links)).length; }).length;
-    return data.nodes.length + ' notes shown of 6 · ' + active + ' groups · ' + alone + ' with no connection';
+    return data.nodes.length + ' of 6 notes · ' + active + ' groups · ' + alone + ' with no connection';
   }
   function graphData() {
     var d = visible();
@@ -95,22 +84,18 @@
       groups: groups.map(function (g) { return g.name; }),
       nodes: d.nodes.map(function (n) {
         return { id: n.name, label: n.name, value: count(n), group: groupOf[n.name], pos: seed(n), card: cardOf(n),
-          tip: '<b>' + esc(n.name) + '</b><br/>' + count(n) + ' connections · ' + esc(groups[groupOf[n.name]].name) + '<br/>' + esc(n.home) + (n.agent ? ' · written by the agent' : '') };
+          tip: '<b>' + esc(n.name) + '</b><br/>' + count(n) + ' connections · ' + esc(groups[groupOf[n.name]].name) + '<br/>' + esc(n.on || 'Note') + (n.agent ? ' · by the agent' : '') };
       }),
       edges: d.links.map(function (l) { return { source: l.a, target: l.b, kind: l.kind, tip: esc(l.a) + '<br/>' + esc(l.reason + ' ‘' + l.b + '’') }; })
     };
   }
-  function updateDock() {
-    var n = byName[state.selected], dock = section.querySelector('.notes-detail'), g = groups[groupOf[n.name]];
-    dock.querySelector('h2').textContent = n.name;
-    dock.querySelector('.notes-origin').innerHTML = n.origin + (n.context.length ? ' · ' + esc(n.context.join(' · ')) : '');
-    dock.querySelector('.notes-group').textContent = 'Group: ' + g.name + ' · ' + g.count + (g.count === 1 ? ' note' : ' notes');
-    dock.querySelector('.notes-tags').innerHTML = n.tags;
-    var reasons = LINKS.filter(function (l) { return l.a === n.name || l.b === n.name; }).map(function (l) {
+  /* Why the selected note is connected, for the page's Details. */
+  function reasons(id) {
+    var n = NOTES.find(function (one) { return one.id === id; });
+    return LINKS.filter(function (l) { return l.a === n.name || l.b === n.name; }).map(function (l) {
       var other = l.a === n.name ? l.b : l.a;
-      return '<li>' + esc((l.kind === 'link' && l.b === n.name ? 'Linked from' : l.reason) + ' ‘' + other + '’') + '</li>';
+      return (l.kind === 'link' && l.b === n.name ? 'is linked from' : l.reason) + ' “' + other + '”';
     });
-    dock.querySelector('.notes-reasons').innerHTML = reasons.length ? reasons.join('') : '<li>No connection</li>';
   }
   function render() {
     if (!gv || section.hidden) return;
@@ -122,7 +107,7 @@
   function setMax(on) {
     workbench.classList.toggle('is-chart-max', on);
     maxBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    var label = on ? 'Restore the layout (Esc)' : 'Expand the map (Esc to return)';
+    var label = on ? 'Restore the layout (Esc)' : 'Expand the graph (Esc to return)';
     maxBtn.setAttribute('aria-label', label); maxBtn.title = label;
     maxBtn.querySelector('use').setAttribute('href', on ? '#i-minimize' : '#i-maximize');
     requestAnimationFrame(function () { if (gv && !section.hidden) { gv.resize(); gv.fit(); } });
@@ -147,21 +132,21 @@
     var i = +b.dataset.themeI; state.hidden[i] = !state.hidden[i];
     b.setAttribute('aria-pressed', state.hidden[i] ? 'false' : 'true'); render();
   });
-  el('ng-export').addEventListener('click', function () {
+  function save() {
     if (!gv) return;
     var data = visible();
-    var svg = gv.exportSvg({ title: 'Notes · Blade fatigue study', lines: [denominator(data), 'Group by: ' + state.groupBy, 'Size: connections. Colour and legend: group. Line style: connection kind.'] });
+    var svg = gv.exportSvg({ title: 'Notes · Blade fatigue study', lines: [denominator(data), 'Group by: ' + state.groupBy, 'Size: connections. Colour: group. Line: kind of connection.'] });
     var url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), a = document.createElement('a');
     a.href = url; a.download = 'notes-blade-fatigue-study.svg'; document.body.appendChild(a); a.click(); a.remove();
     window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  });
+  }
   function show() {
     if (section.hidden) { if (workbench.classList.contains('is-chart-max')) setMax(false); return; }
     if (!gv) {
       if (!window.cytoscape || !window.GraphView) { host.textContent = 'The graph could not load.'; return; }
       gv = GraphView.create(host, {
         sizing: { base: 16, k: 6 }, labelSizing: { base: 10.5, k: 0.55 }, labelled: 12, containers: true, look: state.look,
-        onSelect: function (id) { state.selected = id; updateDock(); },
+        onSelect: function (id) { state.selected = id; NotesPage.select(byName[id].id); },
         onTag: function (text) { state.tag = state.tag === text ? null : text; gv.setTagFocus(state.tag); },
         onZoom: function (pct) { el('ng-zoom-pct').textContent = pct + '%'; }
       });
@@ -171,5 +156,10 @@
   /* The existing switch uses replaceState (no hashchange). Observe its hidden attribute
    * instead of changing the table/filter navigation script; hashchange runs that switch too. */
   new MutationObserver(show).observe(section, { attributes: true, attributeFilter: ['hidden'] });
+  window.NotesGraph = {
+    reasons: reasons, save: save,
+    select: function (id) { state.selected = NoteParts.byId(id).title; if (gv && !section.hidden) gv.select(state.selected); }
+  };
   regroup(); show();
+  if (!section.hidden) NotesPage.redraw();
 })();

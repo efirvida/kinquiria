@@ -34,6 +34,8 @@ export function AppearanceSync() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // A place with a zoom of its own (a PDF) has taken the key.
+      if (event.defaultPrevented) return;
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const step =
         event.key === "+" || event.key === "="

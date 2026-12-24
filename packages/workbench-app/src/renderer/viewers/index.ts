@@ -1,113 +1,51 @@
-import { parseCsv, sniffDelimiter } from "@kinquiria/formats";
+import { sniffDelimiter } from "@kinquiria/formats";
+import { msg, plural } from "@lingui/core/runtime-macro";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-import { languageOf } from "../languages/index.ts";
+import { i18n } from "../i18n/language.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { languageOf, nameOf } from "../languages/index.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { formatBytes } from "../ui/paths.ts";
-import type { Contributions, DocumentHandle, FormatId, ViewerDefinition } from "./types.ts";
+import type { DocumentHandle, FormatId, ViewerDefinition } from "./types.ts";
 
-const VIEW = [{ id: "view", label: "View" }] as const;
-/** The delimiter of a table by its name, in words; once the text is there it says (a changed delimiter keeps the extension). */
-function delimiterName(text: string | undefined, path: string): string {
+const extension = (path: string): string => path.slice(path.lastIndexOf(".") + 1);
+
+/** The separator of a table by its name, in words; once the text is there it says (a changed one keeps the extension). */
+export function delimiterOf(text: string | undefined, path: string): "," | "\t" | ";" {
   const byName = path.toLowerCase().endsWith(".tsv") ? "\t" : ",";
-  const delimiter = text === undefined ? byName : sniffDelimiter(text, byName);
-  return delimiter === "\t" ? "tab" : delimiter === ";" ? "semicolon" : "comma";
+  return text === undefined ? byName : (sniffDelimiter(text, byName) as "," | "\t" | ";");
 }
+export const delimiterName = (delimiter: string): string =>
+  delimiter === "\t"
+    ? i18n._(msg`tab`)
+    : delimiter === ";"
+      ? i18n._(msg`semicolon`)
+      : i18n._(msg`comma`);
 
-/** The line ending a text mostly uses, as the head names it; "" when it has no line break. */
-function eolName(text: string): string {
-  const at = text.search(/[\r\n]/);
-  if (at < 0) return "";
-  return text[at] === "\n" ? "LF" : text[at + 1] === "\n" ? "CRLF" : "CR";
-}
+/** The line ending a text uses, by its first one; LF when it has no line break. */
+export const eolOf = (text: string): "LF" | "CRLF" => (/\r\n/.test(text) ? "CRLF" : "LF");
 
-/** Rows and columns of the text as it is now, parsed once per text (the head asks on every render). */
-let sized: { text: string; delimiter: string; rows: number; columns: number } | undefined;
-function sizeOf(text: string, delimiter: string): { rows: number; columns: number } {
-  if (sized?.text !== text || sized.delimiter !== delimiter) {
-    const table = parseCsv(text, delimiter);
-    sized = {
-      text,
-      delimiter,
-      rows: Math.max(table.length - 1, 0),
-      columns: table[0]?.length ?? 0,
-    };
-  }
-  return sized;
-}
-
-const none: Contributions = { meta: [], status: [], actions: [] };
-
-/** The action that hands a file to the application the system uses for it (files-media.html). */
-const OPEN_IN_SYSTEM = {
-  label: "Open in system application",
-  icon: "external",
-  feature: "Opening a file in the system application",
-  system: true,
-} as const;
-
-const lines = (text: string): number =>
+export const lineCount = (text: string): number =>
   text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
 
-/** The edit limit as the person reads it (documents.ts holds the number). */
-const NOT_EDITABLE = "Not editable: the file is over the 2 MB edit limit";
+/** "19 lines, 0.9 kB" */
+export const linesAndSize = (count: number, bytes: number): string => {
+  const lines = i18n._(msg`${plural({ count }, { one: "# line", other: "# lines" })}`);
+  return `${lines}, ${formatBytes(bytes)}`;
+};
+/** "48 rows, 7 columns, 2.9 kB" */
+export const tableAndSize = (rows: number, columns: number, bytes: number): string =>
+  `${i18n._(msg`${plural({ rows }, { one: "# row", other: "# rows" })}`)}, ${i18n._(
+    msg`${plural({ columns }, { one: "# column", other: "# columns" })}`,
+  )}, ${formatBytes(bytes)}`;
 
-/** The text viewer's chrome, from the document alone: what a file it edits says about itself, and what one it only shows cannot say. */
-function textContributions({ text, read, path }: DocumentHandle): Contributions {
-  const size = formatBytes(read.bytes);
-  const language = languageOf(path).label;
-  // A notebook or a canvas is offered as JSON, not as text: this viewer shows it as the file's text and says nothing of it.
-  if (text === undefined && read.limit === undefined) return none;
-  if (text === undefined)
-    return {
-      ...none,
-      meta: [size, "UTF-8"],
-      save: { editable: false, reason: NOT_EDITABLE },
-      status: [
-        { icon: "lock", text: "Read-only", title: "Read-only: over the 2 MB edit limit" },
-        { text: "UTF-8", title: "Encoding" },
-        { text: language, title: "Language mode" },
-      ],
-    };
-  const eol = text.includes("\r\n") ? "CRLF" : "LF";
-  const count = lines(text);
-  return {
-    ...none,
-    meta: [size, `${count} ${count === 1 ? "line" : "lines"}`, "UTF-8", eol],
-    save: { editable: true },
-    status: [
-      { text: "UTF-8", title: "Encoding" },
-      { text: language, title: "Language mode" },
-      { text: eol, title: "End of line sequence" },
-    ],
-  };
-}
+const textSize = ({ text, read }: DocumentHandle): string =>
+  text === undefined ? formatBytes(read.bytes) : linesAndSize(lineCount(text), read.bytes);
 
-/** The manuscript's chrome (files-manuscript.html): the main manuscript says so, then the encoding and the line ending. */
-function manuscriptContributions({ text, read, path }: DocumentHandle): Contributions {
-  const language = languageOf(path).label;
-  if (text === undefined)
-    return {
-      ...none,
-      meta: ["UTF-8"],
-      save: { editable: false, reason: NOT_EDITABLE },
-      status: [
-        { icon: "lock", text: "Read-only", title: "Read-only: over the 2 MB edit limit" },
-        { text: "UTF-8", title: "Encoding" },
-        { text: language, title: "Language mode" },
-      ],
-    };
-  const eol = text.includes("\r\n") ? "CRLF" : "LF";
-  return {
-    ...none,
-    meta: [...(read.viewerFrom === "location" ? ["Main manuscript"] : []), "UTF-8", eol],
-    save: { editable: true },
-    status: [
-      { text: "UTF-8", title: "Encoding" },
-      { text: language, title: "Language mode" },
-      { text: eol, title: "End of line sequence" },
-    ],
-  };
-}
+/** A text that is not offered whole only opens for reading. */
+const readOnly = (document: DocumentHandle): boolean => document.read.limit !== undefined;
+export const kindOfText = (document: DocumentHandle, language: string): string =>
+  readOnly(document) ? i18n._(msg`Read only · ${{ language }}`) : language;
 
 /**
  * Every viewer of the app, in one list. A viewer is a folder here that the host loads only when a file of its format is
@@ -115,110 +53,157 @@ function manuscriptContributions({ text, read, path }: DocumentHandle): Contribu
  */
 export const VIEWERS: readonly ViewerDefinition[] = [
   {
+    // The text viewer also opens what has a better viewer, for a person who chooses it: any of them is text on disk.
     id: "text",
-    formats: ["text", "markdown", "latex", "ipynb", "canvas"],
-    priority: 0,
-    modes: VIEW,
+    label: () => i18n._(msg`Text`),
+    formats: ["text", "latex", "csv", "ipynb", "canvas", "image"],
+    priority: 1,
     scrolls: true,
-    contributions: textContributions,
+    describe: (document) => ({
+      kind: kindOfText(document, nameOf(languageOf(document.path))),
+      size: textSize(document),
+      text: document.text === undefined ? "UTF-8" : `UTF-8, ${eolOf(document.text)}`,
+    }),
     load: () => import("./text/TextViewer"),
   },
   {
-    // The text viewer also opens `latex`, for a person who chooses it (project.yaml's `viewers`); the manuscript is the default.
+    id: "markdown",
+    label: () => i18n._(msg`Text`),
+    formats: ["markdown"],
+    priority: 10,
+    scrolls: true,
+    describe: (document) => ({
+      kind: kindOfText(document, "Markdown"),
+      size: textSize(document),
+      text: document.text === undefined ? "UTF-8" : `UTF-8, ${eolOf(document.text)}`,
+    }),
+    load: () => import("./markdown/MarkdownViewer"),
+  },
+  {
     id: "manuscript",
+    label: () => i18n._(msg`Manuscript`),
     formats: ["latex"],
     priority: 10,
-    modes: [{ id: "code", label: "Code" }],
     scrolls: false,
-    contributions: manuscriptContributions,
+    describe: (document) => ({
+      kind: kindOfText(document, "LaTeX"),
+      size: textSize(document),
+      text: document.text === undefined ? "UTF-8" : `UTF-8, ${eolOf(document.text)}`,
+    }),
     load: () => import("./manuscript/ManuscriptViewer"),
   },
   {
     id: "csv",
+    label: () => i18n._(msg`Table`),
     formats: ["csv"],
-    priority: 0,
-    modes: VIEW,
+    priority: 10,
     scrolls: true,
-    contributions: ({ read, path, text }) => {
-      if (read.format !== "csv") return none;
-      const { totalRows, columns } = read.facts;
-      const shape =
-        text === undefined
-          ? undefined
-          : sizeOf(text, sniffDelimiter(text, path.toLowerCase().endsWith(".tsv") ? "\t" : ","));
+    describe: ({ read, text, path }) => {
+      const kind = extension(path).toUpperCase();
+      if (read.format !== "csv") return { kind, size: formatBytes(read.bytes) };
+      const { columns, totalRows } = read.facts;
       return {
-        // The server reads a CSV or TSV only when it is UTF-8, and splits by the extension; it sends no line ending yet.
-        // The size, the shape as the buffer has it now, the encoding, the delimiter and, when the text is there, its line ending.
-        meta: [
-          formatBytes(read.bytes),
-          shape === undefined
-            ? `${totalRows} rows × ${columns.length} columns`
-            : `${shape.rows} rows × ${shape.columns} columns`,
+        kind: `${totalRows} × ${columns.length} · ${kind}`,
+        size: tableAndSize(totalRows, columns.length, read.bytes),
+        text: [
           "UTF-8",
-          delimiterName(text, path),
-          ...(text === undefined || eolName(text) === "" ? [] : [eolName(text)]),
-        ],
-        status: [
-          { text: `${totalRows} × ${columns.length}`, title: "Rows × columns" },
-          { text: "UTF-8", title: "Encoding" },
-          { text: "CSV", title: "File type" },
-        ],
-        // A table is edited cell by cell and saved by the host; above the edit limit the buffer is not offered, so it is only read.
-        save: text === undefined ? { editable: false, reason: NOT_EDITABLE } : { editable: true },
-        search: { label: "Find in table", placeholder: "Find in table" },
-        actions: [
-          { label: "Open in notebook", icon: "notebook", feature: "Opening a file in a notebook" },
-        ],
+          delimiterName(delimiterOf(text, path)),
+          ...(text ? [eolOf(text)] : []),
+        ].join(", "),
       };
     },
     load: () => import("./csv/CsvViewer"),
   },
   {
+    id: "notebook-preview",
+    label: () => i18n._(msg`Notebook`),
+    formats: ["ipynb"],
+    priority: 10,
+    scrolls: true,
+    workspace: "analysis",
+    describe: ({ read }) => ({
+      kind: i18n._(msg`Notebook, read only`),
+      size:
+        read.format === "ipynb"
+          ? `${i18n._(msg`${plural({ cells: read.facts.cells }, { one: "# cell", other: "# cells" })}`)}, ${formatBytes(read.bytes)}`
+          : formatBytes(read.bytes),
+    }),
+    load: () => import("./notebook-preview/NotebookPreview"),
+  },
+  {
+    id: "map-preview",
+    label: () => i18n._(msg`Map`),
+    formats: ["canvas"],
+    priority: 10,
+    scrolls: true,
+    workspace: "notes",
+    describe: ({ read }) => ({
+      kind: i18n._(msg`Map, read only`),
+      size:
+        read.format === "canvas"
+          ? `${i18n._(msg`${plural({ cards: read.facts.nodes }, { one: "# card", other: "# cards" })}`)}, ${i18n._(
+              msg`${plural({ links: read.facts.edges }, { one: "# link", other: "# links" })}`,
+            )}`
+          : formatBytes(read.bytes),
+    }),
+    load: () => import("./map-preview/MapPreview"),
+  },
+  {
     id: "image",
+    label: () => i18n._(msg`Image`),
     formats: ["image"],
-    priority: 0,
-    modes: VIEW,
+    priority: 10,
     scrolls: false,
-    contributions: ({ read }) => ({
-      ...none,
-      meta: [read.mediaType ?? "image", formatBytes(read.bytes)],
+    describe: ({ read, path }) => ({
+      kind: extension(path).toUpperCase(),
+      size: formatBytes(read.bytes),
     }),
     load: () => import("./image/ImageViewer"),
   },
   {
     id: "pdf",
+    label: () => "PDF",
     formats: ["pdf"],
-    priority: 0,
-    modes: VIEW,
-    scrolls: false,
-    contributions: ({ read }) => ({ ...none, meta: ["PDF", formatBytes(read.bytes)] }),
+    priority: 10,
+    scrolls: true,
+    workspace: "reader",
+    describe: ({ read }) => ({ kind: "PDF", size: formatBytes(read.bytes) }),
     load: () => import("./pdf/PdfViewer"),
   },
   {
     id: "media",
+    label: ({ read }) =>
+      read.mediaType?.startsWith("audio/") ? i18n._(msg`Audio`) : i18n._(msg`Video`),
     formats: ["media"],
-    priority: 0,
-    modes: VIEW,
+    priority: 10,
     scrolls: false,
-    contributions: ({ read, path }) => ({
-      meta: [read.mediaType ?? "media", formatBytes(read.bytes)],
-      status: [{ text: path.split(".").pop()?.toUpperCase() ?? "Media", title: "File type" }],
-      actions: [OPEN_IN_SYSTEM],
+    describe: ({ read, path }) => ({
+      kind: extension(path).toUpperCase(),
+      size: formatBytes(read.bytes),
     }),
     load: () => import("./media/MediaViewer"),
   },
   {
     id: "binary",
+    label: () => i18n._(msg`No viewer`),
     formats: ["binary"],
-    priority: 0,
-    modes: VIEW,
+    priority: 10,
     scrolls: false,
-    contributions: ({ read }) => ({
-      meta: [read.mediaType ?? "application/octet-stream", formatBytes(read.bytes)],
-      status: [{ text: "Binary", title: "File type" }],
-      actions: [OPEN_IN_SYSTEM],
-    }),
+    describe: ({ read }) => ({ kind: i18n._(msg`Unknown kind`), size: formatBytes(read.bytes) }),
     load: () => import("./binary/BinaryViewer"),
+  },
+  {
+    // What is known of any file, for a person who does not want its content drawn.
+    id: "facts",
+    label: () => i18n._(msg`Facts about the file`),
+    formats: ["text", "markdown", "image", "pdf", "media", "binary"],
+    priority: 0,
+    scrolls: false,
+    describe: ({ read, path }) => ({
+      kind: path.includes(".") ? extension(path).toUpperCase() : i18n._(msg`Unknown kind`),
+      size: formatBytes(read.bytes),
+    }),
+    load: () => import("./facts/FactsViewer"),
   },
 ];
 
@@ -236,3 +221,11 @@ export function viewerFor(format: FormatId, preferred?: string): ViewerDefinitio
   if (chosen === undefined) throw new Error(`no viewer opens ${format}`);
   return chosen;
 }
+
+/** What "Open as" offers for a file: an image is text only when it is an SVG. */
+export const choicesFor = (document: Pick<DocumentHandle, "path" | "format">) =>
+  viewersFor(document.format).filter(
+    (viewer) =>
+      document.format !== "image" ||
+      viewer.id !== (document.path.toLowerCase().endsWith(".svg") ? "facts" : "text"),
+  );

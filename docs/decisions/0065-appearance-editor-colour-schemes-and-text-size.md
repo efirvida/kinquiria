@@ -61,6 +61,7 @@ A **scheme** is a named set of colours for the editor and for the app's `--syn-*
 |---|---|---|---|---|
 | `light` | Light | light | yes | no (5.99:1, today's scheme) |
 | `dark` | Dark | dark | yes | no (6.35:1, today's dark scheme, kept) |
+| `black` | Black | dark | yes | no (6.83:1; the dark default since 2026-12-23) |
 | `hc-dark` | High contrast dark | dark | yes | **yes** |
 | `hc-light` | High contrast light | light | yes | **yes** |
 | `dark-plus` | Dark+ | dark | installable | no |
@@ -128,6 +129,7 @@ WCAG relative luminance, ratio = (L1 + 0.05) / (L2 + 0.05), computed by the scri
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `light` | `#ffffff` | 16.39 | 6.18 | 9.49 | 9.24 | 5.99 | 6.13 | 6.08 | 9.49 | 6.18 | **5.99** | no |
 | `dark` | `#1b1f22` | 13.38 | 6.35 | 8.80 | 9.12 | 6.88 | 7.38 | 6.64 | 8.80 | 6.35 | **6.35** | no |
+| `black` | `#000000` | 11.23 | 6.83 | 8.33 | 10.80 | 13.66 | 12.36 | 10.79 | 10.31 | 11.23 | **6.83** | no |
 | `hc-dark` | `#000000` | 21.00 | 10.93 | 10.53 | 13.92 | 15.90 | 15.17 | 10.47 | 10.84 | 14.46 | **10.47** | yes |
 | `hc-light` | `#ffffff` | 21.00 | 9.04 | 9.13 | 9.85 | 9.08 | 9.40 | 10.42 | 10.15 | 12.96 | **9.04** | yes |
 | `dark-plus` | `#1e1e1e` | 11.25 | 5.00 | 5.65 | 9.81 | 6.31 | 9.81 | 11.80 | 8.18 | 11.89 | **5.00** | no |
@@ -257,3 +259,14 @@ HC_EXTRAS = {
 - "No app code exists yet" is out of date: the settings (`packages/workbench-server/src/settings.ts`) and the schemes (`packages/workbench-app/src/renderer/appearance/schemes.ts`, `appearance.ts`) are built.
 - The link to ADR-0013 pointed at a file that does not exist; corrected.
 - The record was missing from the index; added.
+
+## Amendment (owner, 2026-12-23): the dark default is the owner's own theme
+
+The owner confirmed that the black editor is their explicit requirement, made after their VS Code theme, and allowed copying it value for value. That theme is *Dark 2026* of VS Code 1.150 (MIT licence) with `editor.background` `#000000`.
+
+- A built-in scheme **`black`** holds those values, and `default` means `black` in dark. This replaces `hc-dark` as the default in decisions 4 and 6; `hc-dark` stays as a choice.
+- Its lowest colour is the comment, 6.83:1, a little under the 7:1 of the high-contrast schemes. Who needs 7:1 for every colour picks *High contrast dark*.
+- Text on the selection has less contrast than in the high-contrast schemes (the comment, 2.5:1), as in VS Code.
+- Over Dark 2026 it has the owner's own colours of the change marks, the minimap and the scroll bar (`editorGutter.*`, `minimap.*`, `minimapGutter.*`, `scrollbarSlider.*`), as the owner gave them. In this scheme added is pink and deleted is green; the rule of decision 4 about red and green stays for the high-contrast schemes.
+- Not copied: the colours of the side bar, the panels and the terminal. A scheme colours the editor only (decision 4), and there is no terminal. Their magenta in place of red in a terminal goes to the red text of notebook outputs in the dark theme (unit U5).
+- A scheme has one colour for each kind of token, so commands of LaTeX take the colour that VS Code gives to keywords, not to functions.

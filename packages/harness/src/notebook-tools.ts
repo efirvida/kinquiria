@@ -27,6 +27,7 @@ import {
   type NotebookConfirmUi,
   type NotebookPermissions,
 } from "./notebook-gate.js";
+import { SCRIPT_READ_ONLY, type ScriptPort, scriptTools } from "./script-tools.js";
 
 /** One cell address: the nbformat id, or the cell's zero-based declared position. Never both. */
 export type NotebookAddress = { readonly cellId: string } | { readonly cellIndex: number };
@@ -105,13 +106,13 @@ export interface ToolAnswer {
   readonly details: unknown;
 }
 
-const answer = (details: unknown): ToolAnswer => ({
+export const answer = (details: unknown): ToolAnswer => ({
   content: [{ type: "text", text: JSON.stringify(details) }],
   details,
 });
 
-const UNAVAILABLE =
-  "Unavailable: this session has no notebook port, so notebooks are unreachable here. Nothing was read or run.";
+export const UNAVAILABLE =
+  "Unavailable: this session has no notebook port, so notebooks and scripts are unreachable here. Nothing was read or run.";
 
 const addressOf = (params: {
   cellId?: unknown;
@@ -464,10 +465,15 @@ export interface NotebookExtensionHost {
 export function notebookExtension(
   port: NotebookPort | undefined,
   options: NotebookToolOptions = {},
+  scripts?: ScriptPort,
 ): (pi: NotebookExtensionHost) => void {
   return (pi) => {
-    for (const tool of notebookTools(port, options)) {
-      const readOnly = READ_ONLY.has(tool.name);
+    const tools = [
+      ...notebookTools(port, options),
+      ...(scripts === undefined ? [] : scriptTools(scripts, options)),
+    ];
+    for (const tool of tools) {
+      const readOnly = READ_ONLY.has(tool.name) || SCRIPT_READ_ONLY.has(tool.name);
       pi.registerTool({
         name: tool.name,
         label: tool.label,

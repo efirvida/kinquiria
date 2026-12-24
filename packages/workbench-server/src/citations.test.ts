@@ -15,7 +15,7 @@ import {
   type WorkbenchEvent,
 } from "./protocol.js";
 import { createWorkbenchServer } from "./server.js";
-import { NOW } from "./test-support.js";
+import { errorOf, NOW } from "./test-support.js";
 
 const KEY = "oa-key-0123456789";
 let counter = 0;
@@ -25,6 +25,7 @@ interface Context {
     method: M,
     params: Methods[M]["params"],
   ): Promise<Methods[M]["result"]>;
+  raw(method: string, params: unknown): Promise<unknown>;
   readonly events: WorkbenchEvent[];
   readonly clock: { now: Date };
 }
@@ -55,8 +56,10 @@ async function withCitations(
     assert.deepEqual(validateResult(method, response.result), [], `result of ${method}`);
     return response.result as Methods[M]["result"];
   };
+  const raw = (method: string, params: unknown) =>
+    server.handle({ id: `c${++counter}`, method, params });
   try {
-    await run({ call, events, clock });
+    await run({ call, raw, events, clock });
   } finally {
     await server.close();
     await rm(dir, { recursive: true, force: true });
@@ -178,6 +181,33 @@ test("a refresh walks the library DOIs with the key, ranks by shared citations a
       http: openAlex((seed) => (seed === 0 ? [1, 2] : [1]), seen),
       env: { OPENALEX_API_KEY: KEY },
     },
+  );
+});
+
+test("years narrow what is listed, a budget is the person's, and a decision on a work is shown", async () => {
+  await withCitations(
+    async ({ call, raw }) => {
+      const libraryId = "thesis";
+      const refresh = (more: { yearFrom?: number; yearTo?: number; budget?: number } = {}) =>
+        call("discover.citations.refresh", { libraryId, ...more });
+      const view = await refresh({ yearTo: 2023 });
+      assert.deepEqual([view.works.length, view.outsideYears, view.yearTo], [0, 1, 2023]);
+      // Asked again without years it keeps them; asked with others it lists by those.
+      assert.equal((await refresh()).outsideYears, 1);
+      const wide = await refresh({ yearFrom: 2020 });
+      assert.deepEqual([wide.works.length, wide.outsideYears, wide.yearTo], [1, 0, undefined]);
+      assert.equal(wide.works[0]?.relevance.by, "none");
+      await call("discover.judge", { keys: [wide.works[0]?.key ?? ""], verdict: "relevant" });
+      const [decided] = (await call("discover.citations", { libraryId })).works;
+      assert.deepEqual([decided?.relevance.verdict, decided?.relevance.by], ["relevant", "person"]);
+      assert.equal((await refresh({ budget: 2 })).budget, 2);
+      for (const wrong of [{ budget: 0 }, { yearFrom: 2024, yearTo: 2020 }])
+        assert.equal(
+          errorOf((await raw("discover.citations.refresh", { libraryId, ...wrong })) as never).code,
+          "invalid_params",
+        );
+    },
+    { http: openAlex(() => [1]), env: { OPENALEX_API_KEY: KEY } },
   );
 });
 

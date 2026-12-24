@@ -1,0 +1,131 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - button "Add to the library"
+  - text: Libraries
+  - tree "Libraries and collections":
+    - treeitem /All libraries \d+,\d+/ [level=1]
+    - treeitem /thesis \d+/ [level=1]
+    - treeitem /Lab shared \d+,\d+/ [level=1]
+  - group:
+    - text: /Vocabulary \d+/
+    - navigation "Vocabulary":
+      - link /Keywords \d+/:
+        - /url: keywords.html
+      - link /Review queue \d+/:
+        - /url: keyword-review.html
+      - link "Taxonomy 9":
+        - /url: taxonomy.html
+      - link "Vocabulary map":
+        - /url: vocabulary-map.html
+  - group: /Imports \d+/
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: discover-search.html#start
+  - group: Saved searches 3 new
+- main "Theme":
+  - link "Back to Taxonomy":
+    - /url: taxonomy.html
+  - heading "Variable-amplitude loading" [level=1]
+  - text: in Loading and spectra
+  - button "Look for open problems…"
+  - button "More about this theme"
+  - tablist "Parts of the theme":
+    - tab "Open problems 6" [selected]
+    - tab /References \d+/
+    - tab "Coverage"
+  - tabpanel "Open problems 6":
+    - table "Open problems and what later work did":
+      - rowgroup:
+        - row "Problem Later work,":
+          - columnheader "Problem"
+          - columnheader "Later work,"
+      - rowgroup:
+        - row /Does the order of the loads change the life of a bonded joint\? 2 solutions reported, 1 disputed · 2 suggested \d+ leaves it open, \d+ says it is still open, \d+ works on it, \d+ reports a solution, \d+ disputes a solution, \d+ reports a solution/ [selected]:
+          - cell "Does the order of the loads change the life of a bonded joint? 2 solutions reported, 1 disputed · 2 suggested"
+          - cell /\d+ leaves it open, \d+ says it is still open, \d+ works on it, \d+ reports a solution, \d+ disputes a solution, \d+ reports a solution/:
+            - img /\d+ leaves it open, \d+ says it is still open, \d+ works on it, \d+ reports a solution, \d+ disputes a solution, \d+ reports a solution/
+        - row /No damage sum fits both block and random loading No solution recorded in this library · 1 suggested \d+ leaves it open, \d+ says it is still open, \d+ works on it/:
+          - cell "No damage sum fits both block and random loading No solution recorded in this library · 1 suggested"
+          - cell /\d+ leaves it open, \d+ says it is still open, \d+ works on it/:
+            - img /\d+ leaves it open, \d+ says it is still open, \d+ works on it/
+        - row /Rainflow counting loses the order of the cycles 1 solution reported · 1 suggested \d+ leaves it open, \d+ reports a solution/:
+          - cell "Rainflow counting loses the order of the cycles 1 solution reported · 1 suggested"
+          - cell /\d+ leaves it open, \d+ reports a solution/:
+            - img /\d+ leaves it open, \d+ reports a solution/
+        - row /Do small cycles below the threshold cause damage\? No solution recorded in this library · 1 suggested \d+ leaves it open, \d+ works on it/:
+          - cell "Do small cycles below the threshold cause damage? No solution recorded in this library · 1 suggested"
+          - cell /\d+ leaves it open, \d+ works on it/:
+            - img /\d+ leaves it open, \d+ works on it/
+        - row /How does an overload affect a thick bond line\? No solution recorded in this library \d+ leaves it open, \d+ works on it/:
+          - cell "How does an overload affect a thick bond line? No solution recorded in this library"
+          - cell /\d+ leaves it open, \d+ works on it/:
+            - img /\d+ leaves it open, \d+ works on it/
+        - row /Few residual-strength tests exist after spectrum loading No solution recorded in this library \d+ leaves it open/:
+          - cell "Few residual-strength tests exist after spectrum loading No solution recorded in this library"
+          - cell /\d+ leaves it open/:
+            - img /\d+ leaves it open/
+    - text: Leaves it open Says it is still open Works on it Reports a solution Disputes a solution Opens another problem
+    - status:
+      - text: /6 problems in \d+ references, \d+ with full text · later work searched in OpenAlex and Crossref up to \d+-\d+-\d+/
+      - switch "Show suggested links · 5"
+      - text: Show suggested links · 5
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Details" [selected]
+    - tab "Review"
+  - tabpanel "Details":
+    - region "Does the order of the loads change the life of a bonded joint?":
+      - text: Open problem
+      - button "More about this problem"
+      - heading "Does the order of the loads change the life of a bonded joint?" [level=2]
+      - paragraph: /Open since \d+ 2 solutions reported, 1 disputed/
+      - button "Look for later work…"
+    - group:
+      - text: What each work says 6
+      - article:
+        - text: /Leaves it open Moreau \d+/
+        - blockquote: The influence of block order on bond-line life remains to be established.
+      - article:
+        - text: /Says it is still open Haverkamp \d+/
+        - blockquote: Whether sequence matters for thick bond lines is still an open question.
+      - article:
+        - text: /Works on it Okonkwo \d+/
+        - blockquote: High-low and low-high blocks were compared on twelve specimens.
+      - article:
+        - text: /Reports a solution Nakamura \d+/
+        - blockquote: High-low blocks shortened the life by a factor of 2.1 in every series.
+      - article:
+        - text: /Disputes a solution Whitfield \d+/
+        - blockquote: We found no sequence effect once the peel stress was controlled.
+      - article:
+        - text: /Reports a solution Duarte \d+/
+        - blockquote: The effect appears only above a bond-line thickness of 3 mm.
+    - group: Where it was searched 2 places
+- contentinfo "Status bar":
+  - button "2 running"

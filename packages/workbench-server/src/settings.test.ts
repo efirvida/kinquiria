@@ -18,7 +18,7 @@ import { ScriptedDriver, SdkDriver, type SdkDriverOptions } from "@kinquiria/dri
 import { METHODS } from "./methods.js";
 import { type MethodName, type Methods, validateResult } from "./protocol.js";
 import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
-import { fakePackages } from "./test-support.js";
+import { errorOf, fakePackages, withHarness } from "./test-support.js";
 
 const SECRET = "test-secret-never-expose-0123456789";
 const ENV_SECRET = "environment-secret-never-expose-0123456789";
@@ -103,46 +103,82 @@ test("settings: defaults, per-value override and reset; needs-you cannot be disa
     }
   }));
 
-test("routing: twelve kinds, five collapsed Code kinds, ceiling, independent-review warning and reset", () =>
+test("routing: seven kinds, the ceiling, several reviewers with their warning, and reset", () =>
   fixture(async ({ call }) => {
+    const row = async (kind: string) =>
+      (await call("routing.get", { scope: "project" })).rows.find(
+        (r: { kind: string }) => r.kind === kind,
+      );
     const initial = await call("routing.get", { scope: "project" });
-    assert.equal(initial.rows.length, 12);
-    assert.equal(initial.rows.filter((r: { group: string }) => r.group === "Code").length, 5);
-    assert.equal(initial.codeCollapsed, true);
+    assert.deepEqual(
+      initial.rows.map((r: { kind: string }) => r.kind),
+      ["conversation", "searching", "reading", "analysis", "writing", "reviewing", "judging"],
+    );
+    assert.equal((await row("conversation"))?.thinking.value, "medium");
+    assert.equal((await row("writing"))?.thinking.value, null, "the same as the agent");
     const model = { provider: "openai", id: "gpt-fixture", family: "gpt" };
     await call("settings.set", { scope: "user", key: "thinkingCeiling", value: "low" });
+    // The agent's own model has nothing to go back to; a kind of work goes back to the agent's.
+    await call("routing.set", { scope: "project", kind: "conversation", model });
+    assert.equal((await row("conversation"))?.model.overridden, false);
+    await call("routing.set", { scope: "project", kind: "reading", model });
+    assert.equal((await row("reading"))?.model.overridden, true);
     await call("routing.set", {
       scope: "user",
-      kind: "independent_code_review",
-      model: { ...model, id: "gpt-default" },
+      kind: "reviewing",
+      models: [{ ...model, id: "gpt-default" }],
     });
-    // With no default to differ from, a project's own choice is not an override.
-    await call("routing.set", { scope: "project", kind: "verification", model });
-    assert.equal(
-      (await call("routing.get", { scope: "project" })).rows.find(
-        (r: { kind: string }) => r.kind === "verification",
-      )?.model.overridden,
-      false,
-    );
     await call("routing.set", {
       scope: "project",
-      kind: "independent_code_review",
-      model,
-      secondModel: { ...model, id: "gpt-other" },
+      kind: "reviewing",
+      models: [model, { ...model, id: "gpt-other" }],
       thinking: "high",
     });
-    const read = await call("routing.get", { scope: "project" });
-    const row = read.rows.find((r: { kind: string }) => r.kind === "independent_code_review");
-    assert.deepEqual(row?.model, { value: model, overridden: true });
-    assert.equal(row?.thinking.value, "low");
-    assert.match(row?.warning ?? "", /same model family/);
-    await call("routing.set", { scope: "project", kind: "independent_code_review", reset: true });
-    const reset = await call("routing.get", { scope: "project" });
-    assert.equal(
-      reset.rows.find((r: { kind: string }) => r.kind === "independent_code_review")?.model
-        .overridden,
-      false,
+    const reviewing = await row("reviewing");
+    assert.deepEqual(reviewing?.models, {
+      value: [model, { ...model, id: "gpt-other" }],
+      overridden: true,
+    });
+    assert.equal(reviewing?.thinking.value, "low");
+    assert.match(reviewing?.warning ?? "", /same family/);
+    await call("routing.set", { scope: "project", kind: "reviewing", reset: true });
+    assert.equal((await row("reviewing"))?.models.overridden, false);
+  }));
+
+test("routing: choices stored under the twelve older kinds move to the seven, and a newer choice stands", () =>
+  fixture(async ({ root, call }) => {
+    const model = (id: string) => ({ provider: "openai", id, family: "gpt" });
+    mkdirSync(join(root, "user"), { recursive: true });
+    writeFileSync(
+      join(root, "user", "settings.json"),
+      JSON.stringify({
+        routing: {
+          literature_search: { model: model("search") },
+          extraction: { model: model("old-read") },
+          reading: { model: model("new-read") },
+          code_writing: { model: model("code"), thinking: "high" },
+          verification: { model: model("a"), secondModel: model("b") },
+          method_review: { model: model("b"), secondModel: model("c") },
+          review_comparison: { model: model("weigh") },
+          code_review: { model: model("dropped") },
+        },
+      }),
     );
+    const { rows } = await call("routing.get", { scope: "user" });
+    const of = (kind: string) => rows.find((r: { kind: string }) => r.kind === kind);
+    assert.equal(of("searching")?.model.value?.id, "search");
+    assert.equal(of("reading")?.model.value?.id, "new-read");
+    assert.equal(of("analysis")?.model.value?.id, "code");
+    assert.equal(of("analysis")?.thinking.value, "high");
+    assert.deepEqual(
+      of("reviewing")?.models.value.map((m: { id: string }) => m.id),
+      ["a", "b", "c"],
+    );
+    assert.deepEqual(
+      of("judging")?.models.value.map((m: { id: string }) => m.id),
+      ["weigh"],
+    );
+    assert.doesNotMatch(JSON.stringify(rows), /dropped/);
   }));
 
 test("source credentials: every declared name, owner-only storage, named environment only, discovery consumes it", () =>
@@ -360,6 +396,54 @@ test("driver creation reads current user credentials and effective routing, neve
     assert.deepEqual((await call("agent.transcript", { sessionId })).items, []);
     await call("providers.disconnect", { id: "openai" });
     assert.equal((await call("agent.status")).available, false);
+  });
+});
+
+test("the model of each kind of work reaches the driver and the delegated work; one out of reach blocks it", async (t) => {
+  const created: SdkDriverOptions[] = [];
+  t.mock.method(SdkDriver, "create", async (options: SdkDriverOptions) => {
+    created.push(options);
+    return ScriptedDriver.create(
+      { version: 1, steps: [] },
+      options.onDialog,
+    ) as unknown as SdkDriver;
+  });
+  type Route = { models: string[]; thinking?: string; ceiling: string; blocked?: string };
+  const route = (kind: string) =>
+    (
+      (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.delegated-work")] as (
+        kind: string,
+      ) => Route
+    )(kind);
+  await fixture(async ({ call }) => {
+    const connect = (id: string) =>
+      call("providers.connect", {
+        id,
+        authMethod: "api_key",
+        credential: { kind: "environment", name: "TEST_SOURCE" },
+      });
+    const model = (provider: string, id: string) => ({ provider, id, family: id });
+    const set = (kind: string, rest: object) =>
+      call("routing.set", { scope: "user", kind, ...rest });
+    await connect("openai");
+    await connect("anthropic");
+    await set("conversation", { model: model("openai", "talk") });
+    await set("writing", { model: model("anthropic", "pen"), thinking: "high" });
+    await set("reviewing", { models: [model("openai", "a"), model("anthropic", "b")] });
+    await call("agent.session.create", { kind: "research" });
+    assert.deepEqual(Object.keys(created[0]?.credentials ?? {}).sort(), ["anthropic", "openai"]);
+    assert.deepEqual(route("writing"), {
+      models: ["anthropic/pen"],
+      thinking: "high",
+      ceiling: "high",
+    });
+    assert.deepEqual(route("reviewing").models, ["openai/a", "anthropic/b"]);
+    assert.deepEqual(route("reading").models, [], "the agent's own");
+    // Settings are read when the work is handed over, not when the session opened.
+    await set("writing", { model: model("openai", "other"), thinking: null });
+    assert.deepEqual(route("writing"), { models: ["openai/other"], ceiling: "high" });
+    await set("judging", { models: [model("google", "far")] });
+    assert.match(route("judging").blocked ?? "", /connect google/);
   });
 });
 
@@ -749,7 +833,7 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       value: "",
       overridden: false,
     });
-    const good: [string, string | number][] = [
+    const good: [string, string | number | boolean][] = [
       ["appearance.theme", "dark"],
       ["appearance.interfaceScale", 150],
       ["appearance.editorFontSize", 32],
@@ -758,6 +842,9 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       ["appearance.editorScheme", "dracula"],
       ["appearance.editorScheme", "default"],
       ["appearance.installedSchemes", "dracula,monokai"],
+      ["appearance.language", "es"],
+      ["appearance.sideNames", true],
+      ["appearance.pdfPages", "original"],
     ];
     for (const [key, value] of good) {
       const set = await call("settings.set", { scope: "user", key, value });
@@ -779,6 +866,9 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       ["appearance.installedSchemes", "dracula,dracula"],
       ["appearance.installedSchemes", "nope"],
       ["appearance.installedSchemes", 3],
+      ["appearance.language", "xx"],
+      ["appearance.sideNames", "yes"],
+      ["appearance.pdfPages", "dark"],
     ];
     for (const [key, value] of bad) {
       const refused = await raw("settings.set", { scope: "user", key, value });
@@ -806,6 +896,9 @@ test("appearance settings: a project can neither set nor reset one, and a projec
       ["appearance.editorFontSize", 20],
       ["appearance.editorScheme", "hc-light"],
       ["appearance.installedSchemes", "dracula"],
+      ["appearance.language", "es"],
+      ["appearance.sideNames", true],
+      ["appearance.pdfPages", "original"],
     ] as const;
     for (const [key, value] of keys) {
       const set = await raw("settings.set", { scope: "project", key, value });
@@ -824,4 +917,22 @@ test("appearance settings: a project can neither set nor reset one, and a projec
       JSON.stringify({ values: { "appearance.interfaceScale": 150 } }),
     );
     assert.equal((await raw("settings.get", { scope: "project" })).ok, false);
+  }));
+
+test("a project says whether its manuscript builds by itself and after how long, within its range", () =>
+  withHarness(async (h) => {
+    const values = async () => (await h.call("settings.get", {})).values;
+    assert.equal((await values())["manuscript.autoBuild"]?.value, true);
+    assert.equal((await values())["manuscript.quietSeconds"]?.value, 3);
+    await h.call("settings.set", { scope: "project", key: "manuscript.autoBuild", value: false });
+    await h.call("settings.set", { scope: "project", key: "manuscript.quietSeconds", value: 10 });
+    assert.equal((await values())["manuscript.autoBuild"]?.value, false);
+    assert.equal((await values())["manuscript.quietSeconds"]?.value, 10);
+    for (const value of [0, 61, 2.5, "3"])
+      assert.equal(
+        errorOf(
+          await h.raw("settings.set", { scope: "project", key: "manuscript.quietSeconds", value }),
+        ).code,
+        "invalid_params",
+      );
   }));

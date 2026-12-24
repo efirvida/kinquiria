@@ -4,6 +4,7 @@ import { expect, type Page, type TestInfo } from "@playwright/test";
 import { checkCss, volatileText } from "./checks.ts";
 import { root } from "./fixtures.ts";
 import { APP_ROUTE, openApp, rendererDir, test, type Watch, watch } from "./library-app.ts";
+import { startWithSources } from "./library-parity.ts";
 
 const KNOWN_ROUTE = new RegExp(`${APP_ROUTE.source}|^#/reader\\?ref=[^&#]+$`);
 
@@ -90,28 +91,25 @@ test("the table with a reference open passes every check", async ({ page, app },
   // library.html draws the whole reference in the dock, with no landmark of its own.
   const dock = page.getByRole("complementary", { name: "Dock", exact: true });
   await expect(dock.getByRole("heading", { level: 2 })).toBeVisible();
-  await expect(dock.getByRole("button", { name: "Copy citation", exact: true })).toBeVisible();
+  await expect(dock.getByRole("button", { name: "More for this reference", exact: true })).toBeVisible();
   await checkScreen(page, seen, info, "library-table");
 });
 
 test("the manager passes every check", async ({ page, app }, info) => {
   const seen = await watch(page, app.origin);
   await openApp(page, app, "#/library/manage");
-  await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
+  await page.getByRole("listbox", { name: "Libraries, in order" }).getByRole("option").first().click();
+  await expect(page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("heading", { level: 2 })).toHaveText("Thesis");
   await checkScreen(page, seen, info, "library-manager");
 });
 
-test("the import review after a completed import passes every check", async ({
-  page,
-  app,
-}, info) => {
+test("the result of an import passes every check", async ({ page, app }, info) => {
   const seen = await watch(page, app.origin);
   await openApp(page, app, "#/library/import");
-  await page.getByRole("textbox", { name: "Folder" }).fill("papers");
+  await page.getByRole("textbox", { name: "Folder", exact: true }).fill("papers");
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Start import" }).click();
-  const review = page.getByRole("table", { name: "One row per file" });
-  await expect(review).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("summary")).toContainText("6 files");
+  await expect(page.getByRole("grid", { name: "One row per file" })).toBeVisible({ timeout: 60_000 });
   await checkScreen(page, seen, info, "library-import-review");
 });
 
@@ -149,219 +147,135 @@ test("the renderer CSS holds the static colours and tokens rules", async ({ page
   expect(rendererDir).toContain("dist/renderer");
 });
 
-test("arrow keys move the selection and Enter opens the reference in the dock", async ({
-  page,
-  app,
-}) => {
+test("the dock follows the selection; the arrows move it, and the menu has the reference's actions", async ({ page, app }) => {
   await openApp(page, app);
   const grid = page.getByRole("grid", { name: /^References in/ });
   const dock = page.getByRole("complementary", { name: "Dock", exact: true });
-  await expect(dock).toContainText("Select a reference");
-  await grid.getByRole("row").nth(1).focus();
+  await grid.getByRole("row").nth(1).click();
+  const heading = dock.getByRole("heading", { level: 2 });
+  const first = (await heading.textContent()) ?? "";
+  await page.keyboard.press("ArrowDown");
+  await expect(heading).not.toHaveText(first);
   await expect(grid.getByRole("row", { selected: true })).toHaveCount(1);
-  const first = await grid.getByRole("row", { selected: true }).innerText();
-  await page.keyboard.press("ArrowDown");
-  const second = await grid.getByRole("row", { selected: true }).innerText();
-  expect(second).not.toBe(first);
   await page.keyboard.press("ArrowUp");
-  expect(await grid.getByRole("row", { selected: true }).innerText()).toBe(first);
-  await page.keyboard.press("ArrowDown");
-  await expect(dock).toContainText("Select a reference"); // moving does not open
-  await page.keyboard.press("Enter");
-  await expect(dock.getByRole("heading", { level: 2 })).toBeVisible();
-  await expect(dock).not.toContainText("Select a reference");
-  await expect(dock.getByRole("button", { name: "Copy citation", exact: true })).toBeVisible();
-  // The Full text block as library.html draws it: a heading and a chip for what is attached.
-  await expect(dock.getByRole("heading", { name: "Full text", level: 3 })).toBeVisible();
+  await expect(heading).toHaveText(first);
+  await page.keyboard.press("End");
+  await expect(grid.getByRole("row").last()).toHaveAttribute("aria-selected", "true");
+  await grid.getByRole("row", { selected: true }).click({ button: "right" });
+  for (const name of [/^Edit metadata…/, /^Copy citation/, /^Exclude from library/, /^Delete…/]) await expect(page.getByRole("menuitem", { name })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+});
+
+test("the title is the widest column of the table", async ({ page, app }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openApp(page, app);
+  const widths = await page.getByRole("grid", { name: /^References in/ }).getByRole("columnheader").evaluateAll((cells) => cells.map((cell) => ({ name: cell.textContent, width: cell.getBoundingClientRect().width })));
+  const title = widths.find(({ name }) => name === "Title")?.width ?? 0;
+  expect(title).toBeGreaterThan(240);
+  for (const { name, width } of widths) if (name !== "Title") expect(width, name ?? "").toBeLessThan(title);
+});
+
+test("the filters narrow the table together, are counted, and are cleared at once", async ({ page, app }) => {
+  await openApp(page, app);
+  const rows = page.getByRole("grid", { name: /^References in/ }).getByRole("row");
+  await expect(rows).toHaveCount(19);
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const panel = page.getByRole("dialog", { name: "Filters" });
+  await panel.getByRole("textbox", { name: "From year" }).fill("2020");
+  await expect(rows).not.toHaveCount(19);
+  await expect(rows).toHaveCount(1 + ((await app.call("library.sources", { yearFrom: 2020 })) as { total: number }).total);
+  await panel.getByRole("combobox", { name: "Text" }).selectOption({ label: "Full text" });
+  await expect(page.getByRole("button", { name: /^Filters · 2$/ })).toBeVisible();
+  await panel.getByRole("textbox", { name: "From year" }).fill("2999");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(page.getByText("No reference matches your search and filters.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear them" }).click();
+  await expect(rows).toHaveCount(19);
+});
+
+test("a heading orders the table, the menu chooses the columns, and they stay after a reload", async ({ page, app }) => {
+  await openApp(page, app);
+  const grid = page.getByRole("grid", { name: /^References in/ });
+  const year = grid.getByRole("columnheader", { name: "Year" });
+  await year.click();
+  await expect(year).toHaveAttribute("aria-sort", /ending$/);
+  const before = await year.getAttribute("aria-sort");
+  await year.click();
+  await expect(year).not.toHaveAttribute("aria-sort", before ?? "");
+  const more = page.getByRole("toolbar", { name: "Library filters" }).getByRole("button", { name: "More", exact: true });
+  await expect(grid.getByRole("columnheader", { name: "Library" })).toHaveCount(0);
+  await more.click();
+  await page.getByRole("menuitem", { name: "Columns" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Library" }).click();
+  await expect(grid.getByRole("columnheader", { name: "Library" })).toBeVisible();
+  await page.reload({ waitUntil: "load" });
+  await expect(grid.getByRole("row")).toHaveCount(19);
+  await expect(grid.getByRole("columnheader", { name: "Library" })).toBeVisible();
+});
+
+test("Add a reference: what a source finds goes into the chosen library, what a library has is not added again", async ({ page }) => {
+  const app = await startWithSources("answer");
+  try {
+    await openApp(page, app);
+    const add = async (what: string) => {
+      await page.getByRole("button", { name: "Add to the library", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Add a reference…" }).click();
+      await dialog.getByRole("textbox").fill(what);
+      await dialog.getByRole("button", { name: "Find", exact: true }).click();
+    };
+    const dialog = page.getByRole("dialog", { name: "Add a reference" });
+    await add("https://doi.org/10.5555/new.1");
+    await expect(dialog.getByRole("status")).toContainText("Fatigue of bonded joints with voids");
+    await dialog.getByRole("combobox", { name: "Add to" }).selectOption({ label: "Thesis" });
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("grid", { name: /^References in/ }).getByRole("row", { name: /Fatigue of bonded joints with voids/ })).toBeVisible();
+    await add("10.5555/new.1");
+    await expect(dialog.getByRole("status")).toContainText("It is already in Thesis. Nothing to add.");
+    await expect(dialog.getByRole("button", { name: "Add", exact: true })).toHaveCount(0);
+  } finally {
+    await app.close();
+  }
+});
+
+test("Add a reference: when no source knows it, or the network is off, it is typed", async ({ page, app }) => {
+  await openApp(page, app);
+  await page.getByRole("button", { name: "Add to the library", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Add a reference…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add a reference" });
+  await dialog.getByRole("textbox").fill("10.5555/offline.1");
+  await dialog.getByRole("button", { name: "Find", exact: true }).click();
+  await expect(dialog).toContainText(/network is off/i);
+  await dialog.getByRole("button", { name: "Type it yourself…" }).click();
+  await expect(dialog.getByLabel("Title", { exact: true })).toBeVisible();
+  await dialog.getByLabel("Title", { exact: true }).fill("A reference typed by hand");
+  await dialog.getByRole("button", { name: /^(Add|Save)/ }).last().click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("grid", { name: /^References in/ }).getByRole("row", { name: /A reference typed by hand/ })).toBeVisible();
 });
 
 test("choosing a library in the switcher filters the table", async ({ page, app }) => {
   await openApp(page, app);
   const switcher = page.getByRole("tree", { name: "Libraries and collections" });
   const grid = page.getByRole("grid", { name: /^References in/ });
-  const allLibraries = switcher.getByRole("treeitem", { name: /All libraries in the path/ });
+  const allLibraries = switcher.getByRole("treeitem", { name: /^All libraries/ });
   const labShared = switcher.getByRole("treeitem", { name: /Lab shared/ });
   await expect(switcher.getByRole("treeitem")).toHaveCount(3);
   await expect(allLibraries).toHaveAttribute("aria-selected", "true");
   await expect(grid.getByRole("row")).toHaveCount(19); // header + 12 thesis + 6 lab-shared
-  await expect(grid.getByRole("columnheader", { name: "Library" })).toBeVisible();
-  await expect(page.getByRole("searchbox", { name: "Filter all libraries in the path" })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Search your references" })).toBeVisible();
   const all = await grid.getByRole("row").count();
   await labShared.click();
   await expect(labShared).toHaveAttribute("aria-selected", "true");
   await expect(grid.getByRole("row")).toHaveCount(7); // header + 6
-  for (const cell of await grid.locator("tbody .lib-chip").allInnerTexts()) {
-    expect(cell).toBe("Lab shared");
-  }
-  await page.getByRole("searchbox", { name: "Filter this library" }).fill("mesh");
+  await expect(grid.locator('tbody tr[data-ref^="lab-shared:"]')).toHaveCount(6);
+  await page.getByRole("searchbox", { name: "Search this library" }).fill("mesh");
   await expect(grid.getByRole("row")).toHaveCount(3); // header + two titles with "mesh" in lab-shared
   await allLibraries.click();
-  await page.getByRole("searchbox", { name: "Filter all libraries in the path" }).fill("");
+  await page.getByRole("searchbox", { name: "Search your references" }).fill("");
   await expect(grid.getByRole("row")).toHaveCount(all);
-});
-
-test("Move up, then Save path, changes the order the server returns", async ({ page, app }) => {
-  await openApp(page, app, "#/library/manage");
-  const path = page.getByRole("list", { name: "This project reads, in order" });
-  await expect(path.getByRole("listitem")).toHaveCount(2);
-  const order = async () =>
-    ((await app.call("library.libraries", {})) as { path: { id: string }[] }).path.map((l) => l.id);
-  expect(await order()).toEqual(["thesis", "lab-shared"]);
-  await expect(path.getByRole("button", { name: "Move Thesis up" })).toBeDisabled();
-  await path.getByRole("button", { name: "Move Lab shared up" }).click();
-  expect(await order(), "moving alone writes nothing").toEqual(["thesis", "lab-shared"]);
-  await expect(path.getByRole("listitem").first()).toContainText("Lab shared");
-  await page.getByRole("button", { name: "Save path" }).click();
-  await expect(page.getByText("Path saved")).toBeVisible();
-  expect(await order()).toEqual(["lab-shared", "thesis"]);
-  // The read-only switch and the share select travel with the row, and are saved too.
-  await path.getByRole("combobox", { name: "Share Thesis" }).selectOption("group");
-  await page.getByRole("button", { name: "Save path" }).click();
-  await expect
-    .poll(async () => {
-      const { path: saved } = (await app.call("library.libraries", {})) as {
-        path: { id: string; policy?: { share?: string } }[];
-      };
-      return saved.find((l) => l.id === "thesis")?.policy?.share;
-    })
-    .toBe("group");
-});
-
-test("Rename needs the confirmation dialog", async ({ page, app }) => {
-  const calls: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().endsWith("/rpc")) calls.push(request.postDataJSON().method);
-  });
-  await openApp(page, app, "#/library/manage");
-  const nameOf = async () =>
-    ((await app.call("library.libraries", {})) as { path: { id: string; name?: string }[] }).path.find(
-      (l) => l.id === "thesis",
-    )?.name;
-  await page.getByRole("button", { name: "Rename Thesis…" }).click();
-  const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("textbox", { name: "New name" })).toBeFocused();
-  // Focus is trapped: Tab never leaves the dialog.
-  for (let step = 0; step < 6; step++) {
-    await page.keyboard.press("Tab");
-    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-  }
-  await dialog.getByRole("textbox", { name: "New name" }).fill("Doctoral thesis");
-  // identity.md Modals: a modal is never dismissed by Escape; the corner Close button cancels.
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(dialog).toBeHidden();
-  expect(calls).not.toContain("library.rename");
-  expect(await nameOf()).toBe("Thesis");
-  // Focus returns to the button that opened the dialog.
-  await expect(page.getByRole("button", { name: "Rename Thesis…" })).toBeFocused();
-
-  await page.getByRole("button", { name: "Rename Thesis…" }).click();
-  await dialog.getByRole("textbox", { name: "New name" }).fill("Doctoral thesis");
-  await dialog.getByRole("button", { name: "Rename", exact: true }).click();
-  await expect(dialog).toBeHidden();
-  expect(calls).toContain("library.rename");
-  expect(await nameOf()).toBe("Doctoral thesis");
-  await expect(page.getByRole("table", { name: "Registered libraries" })).toContainText(
-    "Doctoral thesis",
-  );
-});
-
-test("an import shows its outcomes for every file", async ({ page, app }) => {
-  await openApp(page, app, "#/library/import");
-  // folder-import.html draws Choose folder…; the system chooser is not available over HTTP.
-  await expect(page.getByRole("button", { name: "Choose folder…" })).toBeDisabled();
-  await page.getByRole("textbox", { name: "Folder" }).fill("papers");
-  const destination = page.getByRole("combobox", { name: "Destination library" });
-  await expect(destination.locator("option")).toHaveText(["Thesis"]); // lab-shared is read-only
-  await expect(page.getByTestId("precount")).toContainText("6");
-  await expect(page.getByTestId("precount")).toContainText("1");
-  await page.getByRole("button", { name: "Start import" }).click();
-  const review = page.getByRole("table", { name: "One row per file" });
-  await expect(review).toBeVisible({ timeout: 60_000 });
-  // Nothing is dropped: one row per file, each with an outcome in words. The header is a row: 1 + 6 files.
-  // (S14: no file is ambiguous any more, so there is no open candidates row.)
-  await expect(review.getByRole("row")).toHaveCount(7);
-  await expect(review.getByRole("row", { name: /broken\.pdf/ })).toContainText("Failed");
-  await expect(review.getByRole("row", { name: /known\.pdf/ })).toContainText(
-    "Already in the library",
-  );
-  await expect(review.getByRole("row", { name: /new-a\.pdf/ })).toContainText("Kept as file only");
-  const summary = page.getByTestId("summary");
-  await expect(summary).toContainText("6 files");
-  await expect(summary).toContainText("1 failed");
-  await expect(summary).toContainText("1 already in the library");
-  await expect(summary).toContainText("1 file was not a PDF");
-  // The filter chips carry the same counts and narrow the list.
-  await page.getByRole("group", { name: "Filter by outcome" }).getByRole("button", { name: /^Failed/ }).click();
-  await expect(review.getByRole("row")).toHaveCount(2);
-  await page.getByRole("group", { name: "Filter by outcome" }).getByRole("button", { name: /^All/ }).click();
-  await expect(review.getByRole("row")).toHaveCount(7);
-  // S14: the files that could not be identified wait in the documents to review; no source was made by the import.
-  const { documents } = (await app.call("imports.list", {})) as { documents: { state: string }[] };
-  expect(documents.filter((document) => document.state === "waiting")).toHaveLength(4);
-});
-
-test("folder import describes the stages as the canonical mockup does", async ({ page, app }) => {
-  await openApp(page, app, "#/library/import");
-  await expect(page.getByText("Every file gets a row in the review, and nothing is dropped. The three stages are shown together here; in the app they follow one another.", { exact: true })).toBeVisible();
-});
-
-test("an import shows progress, and Cancel then Resume work", async ({ page, app }) => {
-  await app.bigFolder("big", 60);
-  await openApp(page, app, "#/library/import");
-  await page.getByRole("textbox", { name: "Folder" }).fill("big");
-  await page.getByRole("button", { name: "Start import" }).click();
-  const progress = page.getByRole("progressbar");
-  await expect(progress).toBeVisible();
-  await expect(page.getByTestId("file-count")).toHaveText(/^File \d+ of 60$/);
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByText("Cancelled")).toBeVisible({ timeout: 60_000 });
-  const resume = page.getByRole("button", { name: "Resume" });
-  await expect(resume).toBeEnabled();
-  await resume.click();
-  const review = page.getByRole("table", { name: "One row per file" });
-  await expect(review).toBeVisible({ timeout: 120_000 });
-  await expect(page.getByTestId("summary")).toContainText("60 files");
-  // What the cancelled run imported comes back as already in the library; nothing is duplicated.
-  const tasks = (await app.call("tasks.list", {})) as {
-    tasks: { state: string; result?: { counts: Record<string, number> } }[];
-  };
-  expect(tasks.tasks.map((t) => t.state)).toContain("cancelled");
-  const last = tasks.tasks.at(-1);
-  expect(last?.state).toBe("done");
-});
-
-test("reloading the window shows the import again", async ({ page, app }) => {
-  await app.bigFolder("big", 60);
-  await openApp(page, app, "#/library/import");
-  await page.getByRole("textbox", { name: "Folder" }).fill("big");
-  await page.getByRole("button", { name: "Start import" }).click();
-  await expect(page.getByRole("progressbar")).toBeVisible();
-  await page.reload({ waitUntil: "load" });
-  // The task lives in the server: the reloaded window finds it again. The window takes about as long
-  // to start as the server takes to read 60 files, so it is running or already read.
-  await expect(page.getByRole("heading", { name: "Progress" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("file-count")).toHaveText(/^(File \d+ of 60|60 of 60 files read)$/);
-  await expect(page.getByRole("textbox", { name: "Folder" })).toHaveValue("big");
-  await expect(page.getByRole("table", { name: "One row per file" })).toBeVisible({
-    timeout: 60_000,
-  });
-});
-
-test("Look up DOIs online is drawn unavailable, and Start import never asks for a lookup", async ({ page, app }) => {
-  await openApp(page, app, "#/library/import");
-  const online = page.getByRole("switch", { name: "Look up DOIs online" });
-  await expect(online).toHaveAttribute("aria-checked", "false");
-  await expect(online).toHaveAttribute("aria-disabled", "true");
-  await expect(page.getByText("Needs a network grant")).toBeVisible();
-  await page.getByRole("textbox", { name: "Folder" }).fill("papers");
-  await online.click({ force: true });
-  await expect(online).toHaveAttribute("aria-checked", "false");
-  await page.getByRole("button", { name: "Start import" }).click();
-  await expect(page.getByRole("table", { name: "One row per file" })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("library changes elsewhere refresh what is shown", async ({ page, app }) => {
@@ -384,40 +298,22 @@ test("library changes elsewhere refresh what is shown", async ({ page, app }) =>
   await expect(grid.getByRole("row")).not.toHaveCount(before, { timeout: 60_000 });
 });
 
-test("the main tabs use a roving tabindex; arrows move focus, Enter follows the link", async ({
-  page,
-  app,
-}) => {
+test("the main tabs use a roving tabindex; arrows move focus, Enter follows the link", async ({ page, app }) => {
   await openApp(page, app);
   const tabs = page.getByRole("tablist", { name: "Library views" }).getByRole("tab");
-  await expect(tabs).toHaveText(["References", "Bibliometrics", "Libraries", "Import"]);
+  await expect(tabs).toHaveText(["References", "Bibliometrics"]);
   await expect(tabs.nth(0)).toHaveAttribute("tabindex", "0");
   await expect(tabs.nth(1)).toHaveAttribute("tabindex", "-1");
   await tabs.nth(0).focus();
   await page.keyboard.press("ArrowRight");
   await expect(tabs.nth(1)).toBeFocused();
-  await expect(tabs.nth(1)).toHaveAttribute("tabindex", "0");
-  await expect(tabs.nth(0)).toHaveAttribute("tabindex", "-1");
-  // Arrows move focus without changing the route (library.html: "Enter follows the real link").
-  const hash = new URL(page.url()).hash;
-  expect(hash).not.toMatch(/\/library\/(bibliometrics|manage|import)/);
   await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
-  await page.keyboard.press("ArrowRight");
-  await expect(tabs.nth(2)).toBeFocused();
-  await page.keyboard.press("End");
-  await expect(tabs.nth(3)).toBeFocused();
   await page.keyboard.press("ArrowRight"); // wraps around
   await expect(tabs.nth(0)).toBeFocused();
-  await page.keyboard.press("ArrowLeft");
-  await expect(tabs.nth(3)).toBeFocused();
-  expect(new URL(page.url()).hash).toBe(hash);
+  await page.keyboard.press("End");
   await page.keyboard.press("Enter");
-  await expect.poll(() => new URL(page.url()).hash).toBe("#/library/import");
-  // The activity bar marks where we are.
-  await expect(page.getByRole("link", { name: "Library", exact: true })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect.poll(() => new URL(page.url()).hash).toBe("#/library/bibliometrics");
+  await expect(page.getByRole("link", { name: "Library", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
 test("keyboard focus shows a teal ring on every kind of control", async ({ page, app }) => {
@@ -446,7 +342,7 @@ test("keyboard focus shows a teal ring on every kind of control", async ({ page,
     expect(state.painted, `focus ring on ${state.kind}`).toContain(ring);
     seen.add(state.kind);
   }
-  expect([...seen]).toEqual(expect.arrayContaining(["a", "button", "button[switch]", "button[tab]", "a[tab]", "select", "div[tabpanel]"]));
+  expect([...seen]).toEqual(expect.arrayContaining(["a", "button", "li[treeitem]", "li[option]", "button[tab]", "a[tab]", "summary", "div[tabpanel]"]));
 });
 
 test("every row of the references table, and every cell in it, shows the pointer: the row opens the reference", async ({ page, app }) => {

@@ -23,6 +23,9 @@ export interface ExpandFromSeedsRequest {
   readonly direction: "references" | "citations" | "both";
   readonly depth: number;
   readonly budget: number;
+  /** Works outside these years are read, because the walk goes through them, and are not listed. */
+  readonly yearFrom?: number;
+  readonly yearTo?: number;
   readonly http: HttpClient;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly now?: () => Date;
@@ -294,6 +297,13 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
     }
   }
   assertLedgerTree(request.workspace, workspacePath(request.workspace, DISCOVER_DIRECTORY));
+  const { yearFrom, yearTo } = request;
+  if (yearFrom !== undefined || yearTo !== undefined)
+    for (const [key, { work }] of candidates) {
+      const year = Number(work.year);
+      // A work that states no year cannot be said to be outside them.
+      if (year && (year < (yearFrom ?? year) || year > (yearTo ?? year))) candidates.delete(key);
+    }
   // A work whose DOI is confirmed missing is never listed; the rest are merged by identity.
   const verified = await verifyDiscoverWorks(
     [...candidates.values()].map((candidate) => candidate.work),
@@ -329,6 +339,8 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
     budget: request.budget,
     used,
     seeds: seeds.length,
+    ...(yearFrom === undefined ? {} : { yearFrom }),
+    ...(yearTo === undefined ? {} : { yearTo }),
     ...(seedsDropped > 0 ? { seedsDropped } : {}),
     ...(frontierDropped > 0 ? { frontierDropped } : {}),
     doiChecks: verified.doiChecks,

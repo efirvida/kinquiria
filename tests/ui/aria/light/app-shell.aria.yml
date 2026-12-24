@@ -2,8 +2,8 @@
   - link "Welcome screen" [disabled]
   - text: Kinquiria
   - link "ledger-fixture" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 0 waiting"'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -12,14 +12,12 @@
     - /url: "#/files"
   - link "Library":
     - /url: "#/library"
-  - link "Maps and notes":
-    - /url: "#/map"
-  - link "Notebooks":
+  - link "Notes":
+    - /url: "#/notes"
+  - link "Analysis":
     - /url: "#/notebook"
-  - link "Ledger":
+  - link "Claims":
     - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -29,77 +27,34 @@
   - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
-    - treeitem "All libraries in the path —" [level=1] [selected]
+    - treeitem "All libraries 0" [level=1] [selected]
     - treeitem "default —" [disabled] [level=1]
-  - text: Vocabulary
-  - navigation "Vocabulary":
-    - link "Keywords 0":
-      - /url: "#/library/keywords"
-    - link "Review queue":
-      - /url: "#/library/review-queue"
-    - link "Taxonomy":
-      - /url: "#/library/taxonomy"
-    - link "Vocabulary map":
-      - /url: "#/library/vocabulary-map"
-  - text: Imports
-  - navigation "Imports":
-    - link "Documents to review 0":
-      - /url: "#/library/imports"
+  - group: Vocabulary
+  - group: Imports
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
       - /url: "#/discover"
-  - text: Saved searches
-  - list "Saved searches"
+  - group: Saved searches 0
 - main "Library":
   - tablist "Library views":
     - tab "References" [selected]
     - tab "Bibliometrics"
-    - tab "Libraries"
-    - tab "Import"
   - tabpanel "References":
-    - toolbar "Library filters":
-      - searchbox "Filter all libraries in the path"
-      - button "—" [disabled]
-      - button "Has attachments" [disabled]
-      - 'button "Searchable: abstract only" [disabled]'
-      - button "Has claims" [disabled]
-      - text: "0"
-      - 'button "Sort: year" [disabled]'
-      - button "Get full texts…"
-      - button "Enrich references…"
-    - region "References":
-      - grid "References in All libraries in the path":
-        - rowgroup:
-          - row "Title Library First author Year Venue Cited by Attachments Searchable Claims":
-            - columnheader "Title"
-            - columnheader "Library"
-            - columnheader "First author"
-            - columnheader "Year"
-            - columnheader "Venue"
-            - columnheader "Cited by"
-            - columnheader "Attachments"
-            - columnheader "Searchable"
-            - columnheader "Claims"
-        - rowgroup
-      - paragraph: No references in these libraries yet.
+    - heading "This library is empty" [level=1]
+    - paragraph: Add the works you read and cite. What you import waits in Documents to review until you put it in a library.
+    - button "Add a reference…"
+    - button "Import a .bib file…"
+    - link "Import a folder of PDFs…":
+      - /url: "#/library/import"
+    - link "Search literature":
+      - /url: "#/discover"
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
-    - tab "Reference" [selected]
-    - tab "Review"
-    - tab "Claim"
-  - tabpanel "Reference":
-    - paragraph: Select a reference and press Enter, or click it, to see it here.
-    - button "Edit metadata" [disabled]
-    - button "Remove…" [disabled]
-    - button "Ask the agent about this" [disabled]
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - paragraph: Select a reference to see it here.
   - button "Hide dock"
 - contentinfo "Status bar":
-  - status "Connected · protocol 1 · ledger-fixture"
-  - button "default · — records"
-  - button "0 without year"
-  - button "No kernel" [disabled]
-  - button "No environment" [disabled]
-  - button "0 running" [disabled]
-  - 'button "Sandbox: not reported" [disabled]'
+  - status: Connected · protocol 1 · ledger-fixture

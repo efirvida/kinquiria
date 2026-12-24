@@ -345,11 +345,12 @@ test("deleting a theme previews the counts, then logs the deletion", () =>
       themeId: id,
     });
     const preview = await h.call("taxonomy.theme.delete.preview", { themeId: id });
-    assert.deepEqual({ ...preview }, { themeId: id, confirmed: 1, proposed: 1 });
+    assert.deepEqual({ ...preview }, { themeId: id, confirmed: 1, proposed: 1, children: 0 });
+    assert.equal(assignments[0]?.matches, "Spectrum");
     // Two themes were saved, and the person's confirmation is a line too.
     assert.equal((await h.call("taxonomy.get", {})).history.length, 3);
     const done = await h.call("taxonomy.theme.delete", { themeId: id });
-    assert.deepEqual({ ...done }, { themeId: id, confirmed: 1, proposed: 1 });
+    assert.deepEqual({ ...done }, { themeId: id, confirmed: 1, proposed: 1, children: 0 });
     const got = await h.call("taxonomy.get", {});
     assert.deepEqual(got.history.map((e) => [e.kind, e.themeId, e.what]).slice(0, 1), [
       ["taxonomy.theme.deleted", id, "Deleted"],
@@ -372,16 +373,27 @@ test("deleting a theme previews the counts, then logs the deletion", () =>
     noVersions(got);
   }));
 
-test("a theme with children, a reserved route and an unknown theme are not deleted", () =>
+test("a reserved route and an unknown theme are not deleted; a deleted parent frees its themes, and undo brings it back", () =>
   withHarness(async (h) => {
     await seed(h);
     await loading(h);
     for (const method of ["taxonomy.theme.delete", "taxonomy.theme.delete.preview"] as const) {
-      assert.equal(errorOf(await h.raw(method, { themeId: "loading" })).code, "has_children");
       assert.equal(errorOf(await h.raw(method, { themeId: "unclear" })).code, "reserved_theme");
       assert.equal(errorOf(await h.raw(method, { themeId: "ghost" })).code, "not_found");
     }
-    assert.equal((await h.call("taxonomy.get", {})).history.length, 2);
+    const before = await h.call("taxonomy.get", {});
+    assert.equal(before.history.length, 2);
+    const preview = await h.call("taxonomy.theme.delete.preview", { themeId: "loading" });
+    assert.equal(preview.children, 1);
+    await h.call("taxonomy.theme.delete", { themeId: "loading" });
+    const after = await h.call("taxonomy.get", {});
+    assert.deepEqual(
+      after.themes.filter((t) => !t.reserved).map((t) => t.parentId),
+      [undefined],
+    );
+    await h.call("taxonomy.undo", { changes: 1 });
+    assert.deepEqual(await h.call("taxonomy.get", {}), before);
+    assert.equal(errorOf(await h.raw("taxonomy.undo", { changes: 50 })).code, "rejected");
   }));
 
 test("a library file written with versions is still read, and the answer carries no version", () =>

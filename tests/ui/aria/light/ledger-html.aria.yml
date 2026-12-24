@@ -4,270 +4,150 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
-- complementary "Ledger side panel":
-  - heading "Ledger" [level=2]
-  - button "Save current filters as a view"
-  - text: Kind
-  - list "Kind of record":
-    - listitem:
-      - checkbox /Claims \d+/ [checked]
-      - text: /Claims \d+/
-    - listitem:
-      - checkbox /Sources \d+/
-      - text: /Sources \d+/
-    - listitem:
-      - checkbox "Runs 9"
-      - text: Runs 9
-    - listitem:
-      - checkbox /Artifacts \d+/
-      - text: /Artifacts \d+/
-  - text: Check state Check dimension
-  - combobox "Check dimension":
-    - option "Locator"
-    - option "Semantic support" [selected]
-    - option "Execution"
-    - option "Method"
-  - group "Semantic support state":
-    - button /pass \d+/
-    - button "inconclusive 3"
-    - button "fail 1"
-    - button "not run 8"
-  - text: Scope Scope
-  - combobox "Scope":
-    - option "Any scope" [selected]
-    - option /Single-lap joints · \d+/
-    - option "DCB and MMB coupons · 6"
-    - option "Scarf repair · 5"
-  - text: Review
-  - list "Review filters":
-    - listitem:
-      - checkbox "Has open findings 3"
-      - text: Has open findings 3
-    - listitem:
-      - checkbox "Needs a person to promote 4"
-      - text: Needs a person to promote 4
-  - text: Saved views
-  - tree "Saved views":
+- complementary "Claims side panel":
+  - heading "Claims" [level=2]
+  - button "New claim"
+  - tree "Claims to show":
     - treeitem /All claims \d+/ [selected]
-    - treeitem "Drafts to promote 4"
-    - treeitem "Refuted or inconclusive 4"
-    - treeitem "Open findings 3"
-    - treeitem /Chapter 4 claims \d+/
-    - treeitem "Retracted 2"
-- main "Ledger":
-  - tablist "Open views":
-    - tab "Ledger Close Ledger" [selected]:
-      - text: ""
-      - img "Close Ledger"
-    - tab "Drafts to promote"
-  - region "Check states":
-    - heading "Check states" [level=3]
-    - text: /Per dimension, across all \d+ claims in the project\. There is no overall score\./
-    - list:
-      - listitem: /Locator \d+ pass · 1 inconclusive · 1 fail · 2 not run \(of \d+ claims\)/
-      - listitem: /Semantic support \d+ pass · 3 inconclusive · 1 fail · 8 not run \(of \d+ claims\)/
-      - listitem: /Execution 5 pass · 2 inconclusive · 0 fail · \d+ not run \(of \d+ claims\)/
-      - listitem: /Method 4 pass · 1 inconclusive · 0 fail · \d+ not run \(of \d+ claims\)/
-  - toolbar "Ledger filters":
+    - treeitem "Drafts to accept 2"
+    - treeitem "Failed or inconclusive 7"
+    - treeitem "Open comments 1"
+  - group: Saved views 1
+  - group: /What claims rest on \d+/
+- main "Claims":
+  - heading "Claims" [level=1]
+  - toolbar "Claims filters":
     - searchbox "Filter claims"
-    - 'button "Kind: claims, remove this filter"'
-    - text: /\d+ claims/
-    - 'button "Sort: id"'
-  - table "Claims":
-    - rowgroup:
-      - row "Claim Statement Scope Evidence Last check Rev Status":
-        - columnheader "Claim"
-        - columnheader "Statement"
-        - columnheader "Scope"
-        - columnheader "Evidence"
-        - columnheader "Last check"
-        - columnheader "Rev"
-        - columnheader "Status"
-    - rowgroup:
-      - 'row /Claim C-\d+\. Locator: pass\. Semantic support: inconclusive\. Execution: not run\. Method: not run\. Mean fatigue life of the adhesive joints exceeds the baseline by at least \d+ % under variable-amplitude loading Single-lap 2 supporting, 0 refuting Semantic · 1 d r3 promoted/':
-        - 'cell /Claim C-\d+\. Locator: pass\. Semantic support: inconclusive\. Execution: not run\. Method: not run\./':
-          - 'button /Claim C-\d+\. Locator: pass\. Semantic support: inconclusive\. Execution: not run\. Method: not run\./'
-        - cell /Mean fatigue life of the adhesive joints exceeds the baseline by at least \d+ % under variable-amplitude loading/
-        - cell "Single-lap"
-        - cell "2 supporting, 0 refuting":
-          - img "2 supporting, 0 refuting": 2 0
-        - cell "Semantic · 1 d"
-        - cell "r3"
-        - cell "promoted"
-      - 'row /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: pass\. Method: inconclusive\. Secant stiffness loss precedes visible crack initiation in digital image correlation Single-lap 4 supporting, 0 refuting Method · 3 d r5 promoted/':
-        - 'cell /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: pass\. Method: inconclusive\./':
-          - 'button /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: pass\. Method: inconclusive\./'
-        - cell "Secant stiffness loss precedes visible crack initiation in digital image correlation"
-        - cell "Single-lap"
-        - cell "4 supporting, 0 refuting":
-          - img "4 supporting, 0 refuting": 4 0
-        - cell "Method · 3 d"
-        - cell "r5"
-        - cell "promoted"
-      - 'row /Claim C-\d+\. Locator: pass\. Semantic support: fail\. Execution: not run\. Method: not run\. Rainflow counting predicts block-spectrum life of bonded joints within a factor of 2 Single-lap 1 supporting, 2 refuting Semantic · 2 d r4 promoted/':
-        - 'cell /Claim C-\d+\. Locator: pass\. Semantic support: fail\. Execution: not run\. Method: not run\./':
-          - 'button /Claim C-\d+\. Locator: pass\. Semantic support: fail\. Execution: not run\. Method: not run\./'
-        - cell "Rainflow counting predicts block-spectrum life of bonded joints within a factor of 2"
-        - cell "Single-lap"
-        - cell "1 supporting, 2 refuting":
-          - img "1 supporting, 2 refuting": 1 2
-        - cell "Semantic · 2 d"
-        - cell "r4"
-        - cell "promoted"
-      - 'row /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: not run\. Method: not run\. Mode mixity has no significant effect on the fatigue threshold energy release rate DCB, MMB 3 supporting, 0 refuting Semantic · 4 d r2 promoted/':
-        - 'cell /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: not run\. Method: not run\./':
-          - 'button /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: not run\. Method: not run\./'
-        - cell "Mode mixity has no significant effect on the fatigue threshold energy release rate"
-        - cell "DCB, MMB"
-        - cell "3 supporting, 0 refuting":
-          - img "3 supporting, 0 refuting": 3 0
-        - cell "Semantic · 4 d"
-        - cell "r2"
-        - cell "promoted"
-      - 'row /Claim C-\d+\. Locator: not run\. Semantic support: not run\. Execution: not run\. Method: not run\. A bond-line thickness between 0\.1 and 0\.3 mm does not change the life ratio Single-lap 0 supporting, 0 refuting no check yet r1 draft/':
-        - 'cell /Claim C-\d+\. Locator: not run\. Semantic support: not run\. Execution: not run\. Method: not run\./':
-          - 'button /Claim C-\d+\. Locator: not run\. Semantic support: not run\. Execution: not run\. Method: not run\./'
-        - cell "A bond-line thickness between 0.1 and 0.3 mm does not change the life ratio"
-        - cell "Single-lap"
-        - cell "0 supporting, 0 refuting":
-          - img "0 supporting, 0 refuting": 0 0
-        - cell "no check yet"
-        - cell "r1"
-        - cell "draft"
-      - 'row /Claim C-\d+\. Locator: pass\. Semantic support: inconclusive\. Execution: pass\. Method: not run\. Cohesive-zone parameters calibrated on mode I data transfer to mixed-mode fatigue DCB, MMB 2 supporting, 0 refuting Execution · 5 d r6 promoted/':
-        - 'cell /Claim C-\d+\. Locator: pass\. Semantic support: inconclusive\. Execution: pass\. Method: not run\./':
-          - 'button /Claim C-\d+\. Locator: pass\. Semantic support: inconclusive\. Execution: pass\. Method: not run\./'
-        - cell "Cohesive-zone parameters calibrated on mode I data transfer to mixed-mode fatigue"
-        - cell "DCB, MMB"
-        - cell "2 supporting, 0 refuting":
-          - img "2 supporting, 0 refuting": 2 0
-        - cell "Execution · 5 d"
-        - cell "r6"
-        - cell "promoted"
-      - 'row /Claim C-\d+\. Locator: pass\. Semantic support: inconclusive\. Execution: not run\. Method: not run\. A 0\.2 mm bond-line maximises the fatigue life of the scarf repair Scarf repair 1 supporting, 0 refuting Semantic · 6 d r2 retracted/':
-        - 'cell /Claim C-\d+\. Locator: pass\. Semantic support: inconclusive\. Execution: not run\. Method: not run\./':
-          - 'button /Claim C-\d+\. Locator: pass\. Semantic support: inconclusive\. Execution: not run\. Method: not run\./'
-        - cell "A 0.2 mm bond-line maximises the fatigue life of the scarf repair"
-        - cell "Scarf repair"
-        - cell "1 supporting, 0 refuting":
-          - img "1 supporting, 0 refuting": 1 0
-        - cell "Semantic · 6 d"
-        - cell "r2"
-        - cell "retracted"
-      - 'row /Claim C-\d+\. Locator: pass\. Semantic support: not run\. Execution: not run\. Method: not run\. Humidity ageing shifts the S–N slope of the adhesive joint by less than \d+ % Single-lap 2 supporting, 0 refuting Locator · \d+ m r3 draft · agent/ [selected]':
-        - 'cell /Claim C-\d+\. Locator: pass\. Semantic support: not run\. Execution: not run\. Method: not run\./':
-          - 'button /Claim C-\d+\. Locator: pass\. Semantic support: not run\. Execution: not run\. Method: not run\./'
-        - cell /Humidity ageing shifts the S–N slope of the adhesive joint by less than \d+ %/
-        - cell "Single-lap"
-        - cell "2 supporting, 0 refuting":
-          - img "2 supporting, 0 refuting": 2 0
-        - cell /Locator · \d+ m/
-        - cell "r3"
-        - cell "draft · agent"
-      - 'row /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: pass\. Method: pass\. Static strength of the scarf repair recovers at least \d+ % of the pristine joint Scarf repair 3 supporting, 0 refuting Method · 1 d r4 promoted/':
-        - 'cell /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: pass\. Method: pass\./':
-          - 'button /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: pass\. Method: pass\./'
-        - cell /Static strength of the scarf repair recovers at least \d+ % of the pristine joint/
-        - cell "Scarf repair"
-        - cell "3 supporting, 0 refuting":
-          - img "3 supporting, 0 refuting": 3 0
-        - cell "Method · 1 d"
-        - cell "r4"
-        - cell "promoted"
-      - 'row /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: inconclusive\. Method: not run\. Cycle-block loading underestimates damage relative to rainflow-counted spectra Single-lap 2 supporting, 0 refuting Execution · 2 d r3 promoted/':
-        - 'cell /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: inconclusive\. Method: not run\./':
-          - 'button /Claim C-\d+\. Locator: pass\. Semantic support: pass\. Execution: inconclusive\. Method: not run\./'
-        - cell "Cycle-block loading underestimates damage relative to rainflow-counted spectra"
-        - cell "Single-lap"
-        - cell "2 supporting, 0 refuting":
-          - img "2 supporting, 0 refuting": 2 0
-        - cell "Execution · 2 d"
-        - cell "r3"
-        - cell "promoted"
-  - text: /Rows 1–\d+ of \d+ · evidence counts are supporting and refuting links/
-  - button "Previous page" [disabled]
-  - text: Page 1 of 3
-  - button "Next page"
+    - button "Filters"
+    - status: /\d+ claims/
+    - button "More"
+  - region "Claims":
+    - table "Claims":
+      - rowgroup:
+        - row "Claim Evidence Checks":
+          - columnheader "Claim"
+          - columnheader "Evidence"
+          - columnheader "Checks"
+      - rowgroup:
+        - 'row /Mean fatigue life of the adhesive joints exceeds the baseline by at least \d+ % under variable-amplitude loading C-\d+ Single-lap 2 for 0 against Passage found: passed\. Source supports it: passed\. Result repeated: inconclusive\. Method is sound: not checked\. 3 of 4 done · 1 inconclusive/':
+          - cell /Mean fatigue life of the adhesive joints exceeds the baseline by at least \d+ % under variable-amplitude loading C-\d+ Single-lap/
+          - cell "2 for 0 against"
+          - 'cell "Passage found: passed. Source supports it: passed. Result repeated: inconclusive. Method is sound: not checked. 3 of 4 done · 1 inconclusive"':
+            - 'img "Passage found: passed. Source supports it: passed. Result repeated: inconclusive. Method is sound: not checked."'
+            - text: ""
+        - 'row /Secant stiffness loss precedes visible crack initiation in digital image correlation C-\d+ Single-lap 2 for 0 against Passage found: passed\. Source supports it: passed\. Result repeated: passed\. Method is sound: inconclusive\. 4 of 4 done · 1 inconclusive/':
+          - cell /Secant stiffness loss precedes visible crack initiation in digital image correlation C-\d+ Single-lap/
+          - cell "2 for 0 against"
+          - 'cell "Passage found: passed. Source supports it: passed. Result repeated: passed. Method is sound: inconclusive. 4 of 4 done · 1 inconclusive"':
+            - 'img "Passage found: passed. Source supports it: passed. Result repeated: passed. Method is sound: inconclusive."'
+            - text: ""
+        - 'row /Rainflow counting predicts block-spectrum life of bonded joints within a factor of 2 C-\d+ Single-lap 1 for 2 against Passage found: passed\. Source supports it: inconclusive\. Result repeated: not checked\. Method is sound: inconclusive\. 3 of 4 done · 2 inconclusive/':
+          - cell /Rainflow counting predicts block-spectrum life of bonded joints within a factor of 2 C-\d+ Single-lap/
+          - cell "1 for 2 against"
+          - 'cell "Passage found: passed. Source supports it: inconclusive. Result repeated: not checked. Method is sound: inconclusive. 3 of 4 done · 2 inconclusive"':
+            - 'img "Passage found: passed. Source supports it: inconclusive. Result repeated: not checked. Method is sound: inconclusive."'
+            - text: ""
+        - 'row /Mode mixity has no significant effect on the fatigue threshold energy release rate C-\d+ DCB, MMB 1 for 0 against Passage found: passed\. Source supports it: passed\. Result repeated: not checked\. Method is sound: failed\. 3 of 4 done · 1 failed/':
+          - cell /Mode mixity has no significant effect on the fatigue threshold energy release rate C-\d+ DCB, MMB/
+          - cell "1 for 0 against"
+          - 'cell "Passage found: passed. Source supports it: passed. Result repeated: not checked. Method is sound: failed. 3 of 4 done · 1 failed"':
+            - 'img "Passage found: passed. Source supports it: passed. Result repeated: not checked. Method is sound: failed."'
+            - text: ""
+        - 'row /A bond-line thickness between 0\.1 and 0\.3 mm does not change the life ratio C-\d+ Single-lap Draft 0 for 0 against Passage found: not checked\. Source supports it: not checked\. Result repeated: not checked\. Method is sound: not checked\. 0 of 4 done/':
+          - cell /A bond-line thickness between 0\.1 and 0\.3 mm does not change the life ratio C-\d+ Single-lap Draft/
+          - cell "0 for 0 against"
+          - 'cell "Passage found: not checked. Source supports it: not checked. Result repeated: not checked. Method is sound: not checked. 0 of 4 done"':
+            - 'img "Passage found: not checked. Source supports it: not checked. Result repeated: not checked. Method is sound: not checked."'
+            - text: ""
+        - 'row /Cohesive-zone parameters calibrated on mode I data transfer to mixed-mode fatigue C-\d+ DCB, MMB 2 for 0 against Passage found: passed\. Source supports it: inconclusive\. Result repeated: passed\. Method is sound: not checked\. 3 of 4 done · 1 inconclusive/':
+          - cell /Cohesive-zone parameters calibrated on mode I data transfer to mixed-mode fatigue C-\d+ DCB, MMB/
+          - cell "2 for 0 against"
+          - 'cell "Passage found: passed. Source supports it: inconclusive. Result repeated: passed. Method is sound: not checked. 3 of 4 done · 1 inconclusive"':
+            - 'img "Passage found: passed. Source supports it: inconclusive. Result repeated: passed. Method is sound: not checked."'
+            - text: ""
+        - 'row /A 0\.2 mm bond-line maximises the fatigue life of the scarf repair C-\d+ Scarf repair Rests on a retracted source 1 for 0 against Passage found: passed\. Source supports it: inconclusive\. Result repeated: not checked\. Method is sound: not checked\. 2 of 4 done · 1 inconclusive/':
+          - cell /A 0\.2 mm bond-line maximises the fatigue life of the scarf repair C-\d+ Scarf repair Rests on a retracted source/
+          - cell "1 for 0 against"
+          - 'cell "Passage found: passed. Source supports it: inconclusive. Result repeated: not checked. Method is sound: not checked. 2 of 4 done · 1 inconclusive"':
+            - 'img "Passage found: passed. Source supports it: inconclusive. Result repeated: not checked. Method is sound: not checked."'
+            - text: ""
+        - 'row /Humidity ageing shifts the S–N slope of the adhesive joint by less than \d+ % C-\d+ Single-lap Draft by the agent 1 for 0 against Passage found: passed\. Source supports it: not checked\. Result repeated: not checked\. Method is sound: not checked\. 1 of 4 done/ [selected]':
+          - cell /Humidity ageing shifts the S–N slope of the adhesive joint by less than \d+ % C-\d+ Single-lap Draft by the agent/
+          - cell "1 for 0 against"
+          - 'cell "Passage found: passed. Source supports it: not checked. Result repeated: not checked. Method is sound: not checked. 1 of 4 done"':
+            - 'img "Passage found: passed. Source supports it: not checked. Result repeated: not checked. Method is sound: not checked."'
+            - text: ""
+        - 'row /Static strength of the scarf repair recovers at least \d+ % of the pristine joint C-\d+ Scarf repair 1 for 0 against Passage found: passed\. Source supports it: passed\. Result repeated: passed\. Method is sound: passed\. 4 of 4 done/':
+          - cell /Static strength of the scarf repair recovers at least \d+ % of the pristine joint C-\d+ Scarf repair/
+          - cell "1 for 0 against"
+          - 'cell "Passage found: passed. Source supports it: passed. Result repeated: passed. Method is sound: passed. 4 of 4 done"':
+            - 'img "Passage found: passed. Source supports it: passed. Result repeated: passed. Method is sound: passed."'
+            - text: ""
+        - 'row /Cycle-block loading underestimates damage relative to rainflow-counted spectra C-\d+ Single-lap 1 for 0 against Passage found: inconclusive\. Source supports it: passed\. Result repeated: inconclusive\. Method is sound: not checked\. 3 of 4 done · 2 inconclusive/':
+          - cell /Cycle-block loading underestimates damage relative to rainflow-counted spectra C-\d+ Single-lap/
+          - cell "1 for 0 against"
+          - 'cell "Passage found: inconclusive. Source supports it: passed. Result repeated: inconclusive. Method is sound: not checked. 3 of 4 done · 2 inconclusive"':
+            - 'img "Passage found: inconclusive. Source supports it: passed. Result repeated: inconclusive. Method is sound: not checked."'
+            - text: ""
+  - group: /All checks of this project \d+ claims, by kind of check/
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
-    - tab "Review"
-    - tab "Claim" [selected]
-  - tabpanel "Claim":
-    - 'button /Claim C-\d+\. Locator: pass\. Semantic support: not run\. Execution: not run\. Method: not run\./'
-    - text: draft · agent
-    - button "Claim options"
-    - region "Statement and scope":
-      - paragraph: /Humidity ageing shifts the S–N slope of the adhesive joint by less than \d+ %\./
-      - paragraph: /Scope glass-fibre\/epoxy single-lap joints · toughened adhesive T1 · aged \d+ d at \d+ °C, \d+ % RH/
-      - paragraph: /Drafted by the agent · today \d+:\d+ · from the literature scan · 2 evidence links/
-    - group /Promote draft C-\d+\?/:
-      - heading /Promote draft C-\d+\?/ [level=3]
-      - paragraph: Needs a person. The agent cannot promote its own draft. Your confirmation is recorded with your name, the time and the revision.
-      - list:
-        - listitem: Confirmed by you, when you press Confirm
-        - listitem: Revision r3
-        - listitem: Effect can be cited in manuscripts; no check changes
-      - button "Cancel"
-      - button "Confirm"
-    - region "Review findings":
-      - heading "Review findings" [level=3]
-      - text: 3 · 1 open
-      - list "Finding lifecycle, open then addressed then confirmed":
-        - listitem: Open 1
-        - listitem: Addressed 1
-        - listitem: Confirmed 1
-      - paragraph: A finding is addressed when a newer revision changes what it points at, and confirmed when its reviewer re-checks that revision.
-      - article "Finding F-3, open":
-        - text: Priya Nair F-3 open
-        - paragraph: /Evidence 2 reports \d+ days at \d+ % RH, but the scope says \d+ days at \d+ % RH\. One of them is wrong\./
-        - list "Lifecycle of F-3":
-          - listitem: raised on r3
-          - listitem: addressed
-          - listitem: confirmed
-        - button "Open in Review"
-      - article "Finding F-2, addressed":
-        - text: Agent panel F-2 addressed
-        - paragraph: The scope does not name the adhesive, and T1 and T2 behave differently under humidity.
-        - list "Lifecycle of F-2":
-          - listitem: raised on r2
-          - listitem: addressed on r3
-          - listitem: confirmed
-      - article "Finding F-1, confirmed":
-        - text: Tomás Herrera F-1 confirmed
-        - paragraph: The locator of evidence 1 points at page 6, but the sentence is on page 7.
-        - list "Lifecycle of F-1":
-          - listitem: raised on r1
-          - listitem: addressed on r2
-          - listitem: confirmed on r3
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - region "Claim":
+      - region "Statement":
+        - text: /C-\d+ Draft by the agent/
+        - button "Claim options"
+        - heading /Humidity ageing shifts the S–N slope of the adhesive joint by less than \d+ %\./ [level=2]
+        - paragraph: /Applies to Single-lap, glass-fibre\/epoxy, toughened adhesive, aged \d+ days at \d+ °C and \d+ % humidity/
+      - region "Draft":
+        - text: Agent proposes this claim
+        - paragraph: Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are.
+        - button "Accept"
+        - button "Reject"
+      - region "Evidence":
+        - heading "Evidence" [level=2]
+        - heading "For 1" [level=3]
+        - blockquote: “the slope changed by 6 % after conditioning”
+        - link /Moreau et al\. \d+/:
+          - /url: reader.html
+        - text: ", page 3"
+        - heading "Against none recorded" [level=3]
+        - heading "Only mentions it 1" [level=3]
+        - blockquote: “environmental conditioning was not studied”
+        - link /Okonkwo et al\. \d+/:
+          - /url: reader.html
+        - text: /, page \d+/
+      - region "Checks":
+        - heading "Checks" [level=2]
+        - button "Check"
+        - list "Checks":
+          - listitem:
+            - group: Passage found Passed
+          - listitem: Source supports it Not checked
+          - listitem: Result repeated Not checked
+          - listitem: Method is sound Not checked
+      - group: Comments none
+      - group: Used in nowhere yet
+      - group: History version 1
 - contentinfo "Status bar":
-  - button /\d+ claims · 4 drafts/
-  - button "3 open findings"
-  - button "kernel idle"
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
   - button "2 running"
-  - button "Sandboxed"

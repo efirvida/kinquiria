@@ -4,55 +4,53 @@ import type { Keeping } from "./keeping";
 
 /**
  * What the shown notebook has kept as files and what it could (figures and tables), and the act of keeping one.
- * Outputs are kept by their place in the saved file, so an unsaved notebook cannot keep: it says so.
+ * `saved` writes the notebook when it holds something unsaved, and says whether the file holds what is shown.
  */
-export function useArtifacts(path: string | undefined, dirty: boolean) {
+export function useArtifacts(path: string | undefined, saved: () => Promise<boolean>) {
   const bridge = useBridge();
   const list = useRequest("notebook.artifacts", path === undefined ? null : { path });
   const { reload } = list;
   // A run that ends saves its outputs: the file changed and so did what could be kept.
   useEvent("notebook.changed", reload);
   useEvent("files.changed", reload);
-  const [busy, setBusy] = useState<number>();
+  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
-  const [justKept, setJustKept] = useState<{ cellIndex: number; output: number; file: string }>();
 
+  /** Keeps an output, unless what is there is kept already; the kept file's name, or nothing when it could not be. */
   const keep = useCallback(
-    async (cellIndex: number, output: number) => {
-      if (path === undefined) return;
-      setBusy(cellIndex * 10_000 + output);
+    async (cellIndex: number, output: number): Promise<string | undefined> => {
+      if (path === undefined) return undefined;
+      setBusy(true);
       setProblem(undefined);
-      setJustKept(undefined);
       try {
-        const kept = await bridge.request("notebook.keepOutput", { path, cellIndex, output });
-        setJustKept({ cellIndex, output, file: kept.artifact.file });
+        // An output is kept from the saved file, by its place in it: what is not saved is saved first.
+        if (!(await saved())) return undefined;
+        const now = await bridge.request("notebook.artifacts", { path });
+        const here = (item: { cellIndex: number; output: number }) =>
+          item.cellIndex === cellIndex && item.output === output;
+        if (!now.candidates.some(here)) return now.artifacts.find(here)?.name;
+        return (await bridge.request("notebook.keepOutput", { path, cellIndex, output })).artifact
+          .name;
       } catch (error) {
         setProblem(messageOf(error));
+        return undefined;
       } finally {
-        setBusy(undefined);
+        setBusy(false);
         reload();
       }
     },
-    [bridge, path, reload],
+    [bridge, path, reload, saved],
   );
 
-  const blocked = dirty
-    ? "save the notebook first: an output is kept by its place in the saved file"
-    : undefined;
   /** What one cell needs of it, by its place in the file. */
   const forCell = useCallback(
     (cellIndex: number): Keeping => ({
       kept: (list.data?.artifacts ?? []).filter((artifact) => artifact.cellIndex === cellIndex),
       candidates: (list.data?.candidates ?? []).filter((item) => item.cellIndex === cellIndex),
-      blocked,
-      keeping: busy === undefined ? undefined : busy % 10_000,
-      justKept:
-        justKept?.cellIndex === cellIndex
-          ? { output: justKept.output, file: justKept.file }
-          : undefined,
+      busy,
       onKeep: (output) => void keep(cellIndex, output),
     }),
-    [list.data, blocked, busy, keep, justKept],
+    [list.data, busy, keep],
   );
-  return { forCell, problem };
+  return { forCell, keep, problem };
 }

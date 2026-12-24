@@ -3,17 +3,22 @@ import {
   type AnnotationColor,
   DEFAULT_ANNOTATION_COLOR,
 } from "@kinquiria/library/annotations";
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { type CSSProperties, type KeyboardEvent, useRef } from "react";
 import { Icon } from "../../ui/Icon";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 
 /** The five colours of a person's highlight (reader.html, ADR-0056 decision 15), named as people say them. */
-export const COLOUR_NAME: Record<AnnotationColor, string> = {
-  yellow: "Yellow",
-  green: "Green",
-  blue: "Blue",
-  pink: "Pink",
-  orange: "Orange",
-};
+export function useColourNames(): Record<AnnotationColor, string> {
+  const { t } = useLingui();
+  return {
+    yellow: t`Yellow`,
+    green: t`Green`,
+    blue: t`Blue`,
+    pink: t`Pink`,
+    orange: t`Orange`,
+  };
+}
 
 const swatchStyle = (color: AnnotationColor) =>
   ({ "--sw": `var(--hl-${color})`, "--sw-rule": `var(--hl-${color}-rule)` }) as CSSProperties;
@@ -24,12 +29,13 @@ export const colourOf = (color: AnnotationColor | undefined): AnnotationColor =>
 
 /** A small round swatch with the colour's name, for a note's row. */
 export function ColourDot({ color }: { color: AnnotationColor }) {
+  const names = useColourNames();
   return (
     <span
       className="rd-dot"
       role="img"
-      aria-label={COLOUR_NAME[color]}
-      title={COLOUR_NAME[color]}
+      aria-label={names[color]}
+      title={names[color]}
       style={swatchStyle(color)}
     />
   );
@@ -39,15 +45,13 @@ export function ColourDot({ color }: { color: AnnotationColor }) {
 export function Swatches({
   value,
   label,
-  menu,
   onChange,
 }: {
   value: AnnotationColor;
   label: string;
-  /** In a menu (the toolbar's) the swatches are menu items; elsewhere they are a radio group. */
-  menu: boolean;
   onChange(color: AnnotationColor): void;
 }) {
+  const names = useColourNames();
   const group = useRef<HTMLDivElement>(null);
   const onKeyDown = (event: KeyboardEvent) => {
     const step =
@@ -70,26 +74,23 @@ export function Swatches({
     );
   };
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the mockup draws the group as a role=radiogroup / menu of buttons
-    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is a radiogroup or a menu, both of which take a label
-    // biome-ignore lint/a11y/noStaticElementInteractions: the group handles the arrow keys of its roving tabindex
     <div
       className="rd-swatches"
-      role={menu ? "menu" : "radiogroup"}
+      role="radiogroup"
       aria-label={label}
       ref={group}
       onKeyDown={onKeyDown}
     >
       {ANNOTATION_COLORS.map((color) => (
-        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is radio or menuitemradio, both of which take aria-checked
+        // biome-ignore lint/a11y/useSemanticElements: the mockup draws the swatches as buttons with role=radio
         <button
           key={color}
           className="rd-swatch"
           type="button"
-          role={menu ? "menuitemradio" : "radio"}
+          role="radio"
           aria-checked={color === value}
-          aria-label={COLOUR_NAME[color]}
-          title={COLOUR_NAME[color]}
+          aria-label={names[color]}
+          title={names[color]}
           data-color={color}
           tabIndex={color === value ? 0 : -1}
           style={swatchStyle(color)}
@@ -102,7 +103,21 @@ export function Swatches({
   );
 }
 
-/** The toolbar's colour control: a swatch button that opens the five; the one chosen is what new highlights get. */
+/** The five colours as the rows of a menu; the one in use has the tick. */
+export const colourRows = (
+  names: Record<AnnotationColor, string>,
+  value: AnnotationColor,
+  onChange: (color: AnnotationColor) => void,
+): readonly MenuRow[] =>
+  ANNOTATION_COLORS.map((color) => ({
+    label: names[color],
+    dot: color,
+    radio: true,
+    checked: color === value,
+    run: () => onChange(color),
+  }));
+
+/** The toolbar's colour control, shown while a tool that marks is on: what new highlights get. */
 export function ColourControl({
   color,
   onColor,
@@ -110,66 +125,21 @@ export function ColourControl({
   color: AnnotationColor;
   onColor(color: AnnotationColor): void;
 }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    root.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-    const away = (event: MouseEvent) => {
-      if (
-        root.current !== null &&
-        event.target instanceof Node &&
-        !root.current.contains(event.target)
-      )
-        setOpen(false);
-    };
-    const onEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        setOpen(false);
-        button.current?.focus();
-      }
-    };
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", onEscape, true);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", onEscape, true);
-    };
-  }, [open]);
-  const name = `Highlight colour: ${COLOUR_NAME[color]}`;
+  const { t } = useLingui();
+  const names = useColourNames();
+  const name = t`Highlight colour: ${names[color]}`;
   return (
-    <div className="menu-anchor rd-colour" ref={root}>
-      <button
-        ref={button}
-        className="btn btn-ghost btn-sm rd-colour-btn"
-        type="button"
-        id="hl-colour"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls="hl-colour-menu"
-        aria-label={name}
-        title={name}
-        onClick={() => setOpen((now) => !now)}
-      >
-        <span className="rd-dot" aria-hidden="true" style={swatchStyle(color)} />
-        <Icon name="chevron-down" size="sm" />
-      </button>
-      {open && (
-        <div className="rd-swatch-pop" id="hl-colour-menu">
-          <Swatches
-            value={color}
-            label="Highlight colour"
-            menu
-            onChange={(next) => {
-              onColor(next);
-              setOpen(false);
-              button.current?.focus();
-            }}
-          />
-        </div>
-      )}
-    </div>
+    <MenuButton
+      align="start"
+      id="hl-colour"
+      className="btn btn-ghost btn-sm rd-colour-btn"
+      label={name}
+      name={name}
+      title={name}
+      rows={() => colourRows(names, color, onColor)}
+    >
+      <span className="rd-dot" aria-hidden="true" style={swatchStyle(color)} />
+      <Icon name="chevron-down" size="sm" />
+    </MenuButton>
   );
 }

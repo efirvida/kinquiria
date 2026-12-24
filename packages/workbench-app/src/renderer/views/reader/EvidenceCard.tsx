@@ -1,0 +1,117 @@
+import { useLingui } from "@lingui/react/macro";
+import { useId, useState } from "react";
+import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { excerpt } from "./anchor";
+import type { Under } from "./Beside";
+import { Card } from "./NoteCard";
+
+/** That passage for or against a claim (reader.html #evidence). */
+export function EvidenceCard({
+  note,
+  quote,
+  under,
+  place,
+  onAdded,
+  onNew,
+  onClose,
+}: {
+  /** The note or the highlight that marks the passage: made now, when nothing marks it yet. */
+  note(): Promise<string>;
+  quote: string | undefined;
+  under: Under;
+  place: string;
+  onAdded(claim: string): void;
+  /** The claim is not written yet. */
+  onNew(): void;
+  onClose(): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const field = useId();
+  const claims = useRequest("ledger.claims", {});
+  const rows = claims.data?.claims ?? [];
+  const [chosen, setChosen] = useState<string>();
+  const claim = chosen ?? rows[0]?.id;
+  const [relation, setRelation] = useState<"supports" | "refutes" | "mentions">("supports");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string>();
+  const add = async () => {
+    if (claim === undefined) return onNew();
+    setBusy(true);
+    setFailure(undefined);
+    try {
+      await bridge.request("ledger.claim.evidence", {
+        id: claim,
+        evidence: { note: await note(), relation },
+      });
+      onAdded(claim);
+    } catch (error) {
+      setFailure(messageOf(error));
+      setBusy(false);
+    }
+  };
+  const bearings = [
+    ["supports", t`Supports it`],
+    ["refutes", t`Is against it`],
+    ["mentions", t`Mentions it`],
+  ] as const;
+  return (
+    <Card
+      under={under}
+      label={t`Use as evidence`}
+      icon="target"
+      title={t`Use as evidence`}
+      place={place}
+      error={failure ?? claims.error}
+      onClose={onClose}
+    >
+      {quote !== undefined && <blockquote className="quote">{excerpt(quote, 160)}</blockquote>}
+      <div className="dialog-field">
+        <label className="field-label" htmlFor={field}>{t`Claim`}</label>
+        <select
+          className="select"
+          id={field}
+          data-autofocus
+          value={claim ?? "new"}
+          onChange={(event) =>
+            event.target.value === "new" ? onNew() : setChosen(event.target.value)
+          }
+        >
+          {rows.map(({ id, text }) => (
+            <option key={id} value={id}>{`${id} · ${excerpt(text, 60)}`}</option>
+          ))}
+          <option value="new">{t`New claim from this passage…`}</option>
+        </select>
+      </div>
+      <fieldset className="rd-rel">
+        <legend className="field-label">{t`This passage`}</legend>
+        <div className="rd-rel-group">
+          {bearings.map(([value, label]) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="ev-rel"
+                checked={relation === value}
+                onChange={() => setRelation(value)}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="dialog-actions">
+        <button className="btn btn-sm" type="button" onClick={onClose}>
+          {t`Cancel`}
+        </button>
+        <button
+          className="btn btn-sm btn-primary"
+          type="button"
+          disabled={busy || claims.data === undefined}
+          onClick={() => void add()}
+        >
+          {t`Add evidence`}
+        </button>
+      </div>
+    </Card>
+  );
+}

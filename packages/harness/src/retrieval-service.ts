@@ -32,7 +32,6 @@ import { join } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import {
   ASSET_MEDIA_TYPE,
-  type AssetRecord,
   type DegradedNote,
   type EmbeddingProvider,
   type EmbedOptions,
@@ -201,10 +200,95 @@ const stub = (textHash: string, extractor: string): Extracted => ({
   blocks: [],
 });
 
+interface StoredSource {
+  source_id: string;
+  text_asset: string;
+  extractor: string;
+  abstract_only: number;
+}
+
 /**
- * The inputs for the whole library: for each source the newest version whose derived text/plain asset can be
- * reproduced from its original (as `retrieveFromLibrary` always did), else the newest abstract, else nothing.
+ * One source: the newest version whose derived text/plain asset can be reproduced from its original, else the newest
+ * abstract, else nothing. `known` is what an index already holds of it: that text is not read again. The PDF extractor
+ * must be registered.
  */
+async function sourceInput(
+  root: string,
+  state: Catalog["state"],
+  sourceId: string,
+  itsVersions: Catalog["state"]["versions"],
+  known?: StoredSource,
+): Promise<IndexInput | undefined> {
+  const versions = [...itsVersions].sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
+  for (const version of versions) {
+    // A version may also hold an intermediate (GROBID's TEI is derived from a PDF kept in an older
+    // version): the text asset is the derived text/plain, its original is found anywhere.
+    const text = state.assets.find(
+      (asset) =>
+        asset.sourceVersionId === version.id &&
+        asset.mediaType === ASSET_MEDIA_TYPE.text &&
+        asset.derivedFrom !== undefined,
+    );
+    const original = state.assets.find((asset) => asset.byteHash === text?.derivedFrom);
+    if (text === undefined || original === undefined) continue;
+    if (known !== undefined && known.abstract_only === 0 && known.text_asset === text.byteHash)
+      return { sourceId, extracted: stub(known.text_asset, known.extractor) };
+    const extracted = await extractTextWithAsync(
+      text.extractor,
+      original.mediaType,
+      readAsset(root, original.byteHash),
+    );
+    // The stored text asset is what hits point into; it is reproduced by the extractor it names, and one that no longer reproduces it is not used.
+    if (extracted.status !== "extracted" || extracted.textHash !== text.byteHash) continue;
+    return { sourceId, extracted };
+  }
+  const abstract = versions.find((v) => (v.abstract ?? "").trim() !== "")?.abstract;
+  if (abstract === undefined) return undefined;
+  const extracted = abstractText(abstract);
+  return {
+    sourceId,
+    abstractOnly: true,
+    extracted:
+      known?.abstract_only === 1 && known.text_asset === extracted.textHash
+        ? stub(known.text_asset, known.extractor)
+        : extracted,
+  };
+}
+
+export interface SourceText {
+  readonly text: string;
+  readonly textHash: string;
+  readonly abstractOnly: boolean;
+}
+/** The texts of some sources as the application reads them, by id; one that has none is absent. */
+export async function sourceTexts(
+  root: string,
+  sourceIds: readonly string[],
+  options: { readonly abstracts?: boolean } = {},
+): Promise<Map<string, SourceText>> {
+  const { state } = loadCatalogState(root);
+  const found = new Map<string, SourceText>();
+  const restore = registerPdfExtractor();
+  try {
+    for (const sourceId of new Set(sourceIds)) {
+      const versions = state.versions.filter((version) => version.sourceId === sourceId);
+      // Without its assets a source has only its abstract.
+      const seen = options.abstracts ? { ...state, assets: [] } : state;
+      const input = await sourceInput(root, seen, sourceId, versions);
+      if (input?.extracted !== undefined)
+        found.set(sourceId, {
+          text: input.extracted.text,
+          textHash: input.extracted.textHash,
+          abstractOnly: input.abstractOnly === true,
+        });
+    }
+  } finally {
+    restore();
+  }
+  return found;
+}
+
+/** The inputs for the whole library, each source as {@link sourceInput} reads it. */
 async function libraryInputs(
   root: string,
   state: Catalog["state"],
@@ -216,75 +300,28 @@ async function libraryInputs(
       ? []
       : (index.database
           .prepare("SELECT source_id, text_asset, extractor, abstract_only FROM sources")
-          .all() as {
-          source_id: string;
-          text_asset: string;
-          extractor: string;
-          abstract_only: number;
-        }[])
+          .all() as unknown as StoredSource[])
     ).map((row) => [row.source_id, row]),
   );
-  const versionsBySource = new Map<string, typeof state.versions>();
-  for (const version of state.versions) {
-    versionsBySource.set(version.sourceId, [
-      ...(versionsBySource.get(version.sourceId) ?? []),
-      version,
-    ]);
-  }
-  const assetsOf = (versionId: string): AssetRecord[] =>
-    state.assets.filter((asset) => asset.sourceVersionId === versionId);
-
   const restore = registerPdfExtractor();
   try {
     const inputs: IndexInput[] = [];
-    for (const source of state.sources) {
-      const versions = [...(versionsBySource.get(source.id) ?? [])].sort((a, b) =>
-        a.id < b.id ? 1 : a.id > b.id ? -1 : 0,
+    const versionsBySource = new Map<string, typeof state.versions>();
+    for (const version of state.versions)
+      versionsBySource.set(version.sourceId, [
+        ...(versionsBySource.get(version.sourceId) ?? []),
+        version,
+      ]);
+    for (const source of state.sources)
+      inputs.push(
+        (await sourceInput(
+          root,
+          state,
+          source.id,
+          versionsBySource.get(source.id) ?? [],
+          stored.get(source.id),
+        )) ?? { sourceId: source.id },
       );
-      const known = stored.get(source.id);
-      let input: IndexInput | undefined;
-      for (const version of versions) {
-        // A version may also hold an intermediate (GROBID's TEI is derived from a PDF kept in an older
-        // version): the text asset is the derived text/plain, its original is found anywhere.
-        const text = assetsOf(version.id).find(
-          (asset) => asset.mediaType === ASSET_MEDIA_TYPE.text && asset.derivedFrom !== undefined,
-        );
-        const original = state.assets.find((asset) => asset.byteHash === text?.derivedFrom);
-        if (text === undefined || original === undefined) continue;
-        if (
-          known !== undefined &&
-          known.abstract_only === 0 &&
-          known.text_asset === text.byteHash
-        ) {
-          input = { sourceId: source.id, extracted: stub(known.text_asset, known.extractor) };
-          break;
-        }
-        const extracted = await extractTextWithAsync(
-          text.extractor,
-          original.mediaType,
-          readAsset(root, original.byteHash),
-        );
-        // The stored text asset is what hits point into; it is reproduced by the extractor it names, and one that no longer reproduces it is not used.
-        if (extracted.status !== "extracted" || extracted.textHash !== text.byteHash) continue;
-        input = { sourceId: source.id, extracted };
-        break;
-      }
-      if (input === undefined) {
-        const abstract = versions.find((v) => (v.abstract ?? "").trim() !== "")?.abstract;
-        if (abstract !== undefined) {
-          const extracted = abstractText(abstract);
-          input = {
-            sourceId: source.id,
-            abstractOnly: true,
-            extracted:
-              known?.abstract_only === 1 && known.text_asset === extracted.textHash
-                ? stub(known.text_asset, known.extractor)
-                : extracted,
-          };
-        }
-      }
-      inputs.push(input ?? { sourceId: source.id });
-    }
     return inputs;
   } finally {
     restore();
@@ -443,7 +480,10 @@ export interface LibraryIndexStatus {
   readonly sources: number;
   readonly fullText: number;
   readonly abstractOnly: number;
+  /** Sources of the catalogue with nothing in the index: those without any text, and `outOfDate`. */
   readonly notIndexed: number;
+  /** Sources that have a text or an abstract and are not in the index: the next retrieval or a rebuild adds them. */
+  readonly outOfDate: number;
   readonly chunks: number;
   readonly backend: "lexical" | "hybrid";
   /** The languages of the indexed sources, most sources first; empty until the index is built. */
@@ -489,7 +529,20 @@ export async function libraryIndexStatus(
 ): Promise<LibraryIndexStatus> {
   const root = checkedRoot(request);
   const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
-  const total = loadCatalogState(root).state.sources.length;
+  const { state } = loadCatalogState(root);
+  const total = state.sources.length;
+  const versionsWithText = new Set(
+    state.assets
+      .filter(
+        (asset) => asset.mediaType === ASSET_MEDIA_TYPE.text && asset.derivedFrom !== undefined,
+      )
+      .map((asset) => asset.sourceVersionId),
+  );
+  const readable = new Set<string>(
+    state.versions
+      .filter(({ id, abstract }) => versionsWithText.has(id) || (abstract ?? "").trim() !== "")
+      .map(({ sourceId }) => sourceId),
+  );
   const model = options.provider?.model ?? DEFAULT_EMBEDDING_MODEL;
   const dimension = options.provider?.dimension ?? embeddingDimension(model);
   if (!existsSync(path)) {
@@ -501,6 +554,7 @@ export async function libraryIndexStatus(
       fullText: 0,
       abstractOnly: 0,
       notIndexed: total,
+      outOfDate: readable.size,
       chunks: 0,
       backend: "lexical",
       languages: [],
@@ -518,6 +572,10 @@ export async function libraryIndexStatus(
         count(
           `SELECT count(*) AS n FROM sources s WHERE s.abstract_only = ${flag} AND EXISTS (SELECT 1 FROM chunks c WHERE c.source_id = s.source_id)`,
         );
+      for (const row of db.prepare("SELECT source_id FROM sources").all() as {
+        source_id: string;
+      }[])
+        readable.delete(row.source_id);
       const vectors = vectorStatus(index, model, dimension);
       const fullText = indexed(0);
       const abstractOnly = indexed(1);
@@ -529,6 +587,7 @@ export async function libraryIndexStatus(
         fullText,
         abstractOnly,
         notIndexed: Math.max(0, total - fullText - abstractOnly),
+        outOfDate: readable.size,
         chunks: count("SELECT count(*) AS n FROM chunks"),
         backend:
           count("SELECT count(*) AS n FROM vectors") > 0
@@ -592,6 +651,30 @@ export async function currentTextAssets(
           .filter((row) => wanted.has(row.source_id))
           .map((row) => [row.source_id, row.text_asset]),
       );
+    } finally {
+      index.close();
+    }
+  });
+}
+
+/** Whether the text a library holds now for a source still has these words, however its lines are broken. */
+export async function sourceTextHolds(
+  request: { workspace: string; libraryRoot: string; sourceId: string; text: string },
+  options: RetrievalServiceOptions = {},
+): Promise<boolean> {
+  const root = checkedRoot(request);
+  const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
+  const plain = (value: string) => value.replace(/\s+/g, " ").trim();
+  return exclusive(path, async () => {
+    const index = await openCurrent(options, path, root);
+    try {
+      const rows = index.database
+        .prepare(
+          `SELECT t.text AS text FROM chunks c JOIN chunk_text t ON t.rowid = c.id
+           WHERE c.source_id = ? ORDER BY c.start`,
+        )
+        .all(request.sourceId) as { text: string }[];
+      return plain(rows.map((row) => row.text).join(" ")).includes(plain(request.text));
     } finally {
       index.close();
     }

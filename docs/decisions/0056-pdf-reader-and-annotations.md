@@ -144,3 +144,14 @@ The first half of decision 9 is built (all-records B1): `ledger.html` is a page 
 - **What is drawn unavailable, with its reason:** promoting a draft (Cancel and Confirm), the options of a claim, saving the filters as a view, listing sources, runs and artifacts, and the Agent and Review tabs of the dock.
 - **Sort** goes from id to last check to revision with each press, as the Files table does.
 - **The mockup changed in one place:** the accessible name of the kind chip is now "Kind: claims, remove this filter". The old one did not hold the words the chip shows (axe `label-content-name-mismatch`).
+
+## Amendment: evidence and comments of a person (2026-12-24)
+
+Built: a person puts a passage behind a claim, for it, against it or only mentioning it, from Claims, from the reader and from a note, and accepts their own draft.
+
+- **Evidence is made from a note.** A highlight or a note on a passage of a library reference already holds the file, the page and the words. The server builds the locator from it, never the page, and the evidence keeps the id of the note. A free note, or one on a file that no library has, cannot be evidence: it has no address in a source (ADR-0006).
+- **A draft may hold several pieces of evidence.** Each is looked for in the text when it is added, and what was found is recorded, also when it is nothing. The draft is accepted only when every one was found in the current version of its source. One that was not found has to be removed.
+- **An accepted claim takes only a passage that was found**, in one transaction with its check. Nothing is removed from it.
+- **A note that a claim uses is not deleted** (the change of 2026-12-10, point 1, for claims).
+- **Comments are not records of the ledger.** They are lines added to `comments/<claim>.jsonl` beside it: open, answered, closed, and open again. A failed check is still drawn among them, and only another check closes it.
+- **A reference of a library has its kind in the index.** Its file does not name one, so no claim could rest on it; the index now takes the kind from the event that made it.

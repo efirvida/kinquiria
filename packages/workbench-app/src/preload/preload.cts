@@ -16,7 +16,7 @@ interface PortLike {
   start(): void;
 }
 
-const { contextBridge, ipcRenderer } = electron;
+const { contextBridge, ipcRenderer, webUtils } = electron;
 
 let port: PortLike | undefined;
 const queued: unknown[] = [];
@@ -85,12 +85,27 @@ const bridge: WorkbenchBridge = {
     }
     if ((method as string) === "shell.openExternal" ||
       (method as string) === "shell.openPath" ||
+      (method as string) === "shell.showPath" ||
+      (method as string) === "shell.openDescription" ||
+      (method as string) === "shell.openRules" ||
+      (method as string) === "shell.notify" ||
+      (method as string) === "shell.showFolder" ||
       (method as string) === "appearance.setZoom" ||
+      // A picture for another program: the page itself may not write to the clipboard.
+      (method as string) === "clipboard.writeImage" ||
       // Closing the window with unsaved text: the page reports a count and answers main's question (main/window-close.ts).
       (method as string) === "window.unsaved" ||
       (method as string) === "window.close" ||
       (method as string) === "window.stay") {
       return ipcRenderer.invoke(method, params) as Promise<Methods[M]["result"]>;
+    }
+    // Files dropped on the window: only the preload can tell where a dropped file is.
+    if ((method as string) === "files.add") {
+      const { files } = params as { files?: File[] };
+      return ipcRenderer.invoke(
+        method,
+        files === undefined ? {} : { files: files.map((file) => webUtils.getPathForFile(file)) },
+      ) as Promise<Methods[M]["result"]>;
     }
     const id = `p${++counter}`;
     return new Promise<Methods[M]["result"]>((resolve, reject) => {

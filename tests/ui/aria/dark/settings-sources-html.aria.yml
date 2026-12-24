@@ -4,26 +4,22 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Settings sections":
@@ -31,178 +27,89 @@
   - text: Search settings
   - searchbox "Search settings"
   - navigation "Settings sections":
-    - link "Models 2 connected":
-      - /url: settings-models.html
-    - link "Data sources 2 keys set":
-      - /url: settings-sources.html
-    - link "Tools and packages 1 installing":
-      - /url: settings-tools.html
-    - link "Environments":
-      - /url: environments.html
-    - link "Permissions and sandbox":
-      - /url: settings.html
-    - link "Editor and LaTeX":
-      - /url: "#"
+    - link "Agent and models":
+      - /url: settings-models.html?theme=dark
+    - link "Library and sources":
+      - /url: settings-sources.html?theme=dark
+    - link "Notebooks and environments":
+      - /url: settings-notebooks.html?theme=dark
+    - link "Writing":
+      - /url: settings-latex.html?theme=dark
     - link "Appearance":
-      - /url: settings-appearance.html
+      - /url: settings-appearance.html?theme=dark
     - link "Notifications":
-      - /url: settings-notifications.html
+      - /url: settings-notifications.html?theme=dark
+    - link "Permissions":
+      - /url: settings.html?theme=dark
     - link "About":
-      - /url: "#"
+      - /url: settings-about.html?theme=dark
+  - paragraph: Only you change these. The agent cannot.
 - main "Settings":
-  - tablist "Open views":
-    - tab "Settings" [selected]
-  - group "Scope of these settings":
-    - button "Defaults for all projects"
-    - button "This project (overrides)" [pressed]
-  - paragraph:
-    - text: Showing
-    - strong: Blade fatigue study
-    - text: . A row that differs from the defaults is tagged overridden .
-  - heading "Data sources" [level=1]
-  - paragraph: Where the agent can search for literature and fetch full texts. Keyed providers are implemented but stay inactive until you supply a key.
-  - region "Literature connectors":
-    - heading "Literature connectors" [level=2]
-    - paragraph: Every search is spaced out to respect each service, and every result enters the library as a candidate you accept.
-    - table "Literature connectors":
-      - rowgroup:
-        - row "Connector Covers Access Status Rate limit Actions":
-          - columnheader "Connector"
-          - columnheader "Covers"
-          - columnheader "Access"
-          - columnheader "Status"
-          - columnheader "Rate limit"
-          - columnheader "Actions"
-      - rowgroup:
-        - row /OpenAlex OPENALEX_API_KEY Works, authors, institutions and citations across all fields Key optional Active works without a key \d+ ms apart Set key… Test/:
-          - cell "OpenAlex OPENALEX_API_KEY"
-          - cell "Works, authors, institutions and citations across all fields"
-          - cell "Key optional"
-          - cell "Active works without a key"
-          - cell /\d+ ms apart/
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test"
-        - row /Crossref overridden No credential DOIs and metadata for publisher-registered works Open Active \d+ ms apart Default \d+ ms Test/:
-          - cell "Crossref overridden No credential"
-          - cell "DOIs and metadata for publisher-registered works"
-          - cell "Open"
-          - cell "Active"
-          - cell /\d+ ms apart Default \d+ ms/
-          - cell "Test":
-            - button "Test"
-        - row "arXiv No credential Preprints in physics, mathematics, computer science and biology Open Active 3 s apart, as the service asks Test":
-          - cell "arXiv No credential"
-          - cell "Preprints in physics, mathematics, computer science and biology"
-          - cell "Open"
-          - cell "Active"
-          - cell "3 s apart, as the service asks"
-          - cell "Test":
-            - button "Test"
-        - row "Semantic Scholar SEMANTIC_SCHOLAR_API_KEY Papers across fields, with citation links Key optional Active works without a key 1.1 s apart; a key raises the limit Set key… Test":
-          - cell "Semantic Scholar SEMANTIC_SCHOLAR_API_KEY"
-          - cell "Papers across fields, with citation links"
-          - cell "Key optional"
-          - cell "Active works without a key"
-          - cell "1.1 s apart; a key raises the limit"
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test"
-        - row /PubMed NCBI_API_KEY Biomedicine and life sciences, through NCBI E-utilities Key optional Active works without a key \d+ ms apart; a key raises the limit Set key… Test/:
-          - cell "PubMed NCBI_API_KEY"
-          - cell "Biomedicine and life sciences, through NCBI E-utilities"
-          - cell "Key optional"
-          - cell "Active works without a key"
-          - cell /\d+ ms apart; a key raises the limit/
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test"
-        - row /IEEE Xplore IEEE_XPLORE_API_KEY Engineering, electronics and computing; metadata search Key required Key set tested \d+-\d+-\d+ \d+ ms apart Test Remove key/:
-          - cell "IEEE Xplore IEEE_XPLORE_API_KEY"
-          - cell "Engineering, electronics and computing; metadata search"
-          - cell "Key required"
-          - cell /Key set tested \d+-\d+-\d+/
-          - cell /\d+ ms apart/
-          - cell "Test Remove key":
-            - button "Test"
-            - button "Remove key"
-        - row /Scopus SCOPUS_API_KEY Multidisciplinary abstracts and citations \(Elsevier\) Key required Inactive — no key \d+ ms apart Set key… Test/:
-          - cell "Scopus SCOPUS_API_KEY"
-          - cell "Multidisciplinary abstracts and citations (Elsevier)"
-          - cell "Key required"
-          - cell "Inactive — no key"
-          - cell /\d+ ms apart/
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test"
-        - row "Key for Scopus Credential name SCOPUS_API_KEY. Get a key from the Elsevier developer portal; it is tied to your institution or account. API key The agent can see that a key exists, never its value. You type it here. It is not shown again, not passed to a model and not written to any log. Where it is kept Where the Scopus key is kept Save Save and test Cancel":
-          - cell "Key for Scopus Credential name SCOPUS_API_KEY. Get a key from the Elsevier developer portal; it is tied to your institution or account. API key The agent can see that a key exists, never its value. You type it here. It is not shown again, not passed to a model and not written to any log. Where it is kept Where the Scopus key is kept Save Save and test Cancel":
-            - heading "Key for Scopus" [level=3]
-            - paragraph:
-              - text: Credential name
-              - code: SCOPUS_API_KEY
-              - text: . Get a key from the Elsevier developer portal; it is tied to your institution or account.
-            - text: API key
-            - textbox "API key":
-              - /placeholder: Paste the key
-            - paragraph:
-              - strong: The agent can see that a key exists, never its value.
-              - text: You type it here. It is not shown again, not passed to a model and not written to any log.
-            - heading "Where it is kept" [level=3]
-            - radiogroup "Where the Scopus key is kept":
-              - radio "Stored in an owner-only file Only your account can read it. Use this on your own computer." [checked]
-              - text: Stored in an owner-only file Only your account can read it. Use this on your own computer.
-              - radio "Read from environment variable SCOPUS_API_KEY Nothing is stored by the app. Use this when a secrets manager sets it."
-              - text: Read from environment variable
-              - code: SCOPUS_API_KEY
-              - text: Nothing is stored by the app. Use this when a secrets manager sets it.
-            - button "Save"
-            - button "Save and test"
-            - button "Cancel"
-        - row /Web of Science WOS_API_KEY Multidisciplinary citation index \(Clarivate\) Key required Error — key rejected \d+ · tested \d+-\d+-\d+ 1 s apart Replace key… Test/:
-          - cell "Web of Science WOS_API_KEY"
-          - cell "Multidisciplinary citation index (Clarivate)"
-          - cell "Key required"
-          - cell /Error — key rejected \d+ · tested \d+-\d+-\d+/
-          - cell "1 s apart"
-          - cell "Replace key… Test":
-            - button "Replace key…"
-            - button "Test"
-        - row "Springer Open Access SPRINGER_OA_API_KEY Open-access full texts by DOI, used when fetching papers Key required Inactive — no key Not set yet Set key… Test":
-          - cell "Springer Open Access SPRINGER_OA_API_KEY"
-          - cell "Open-access full texts by DOI, used when fetching papers"
-          - cell "Key required"
-          - cell "Inactive — no key"
-          - cell "Not set yet"
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test"
-  - region "Full text and extraction":
-    - heading "Full text and extraction" [level=2]
-    - paragraph: How papers are found as full text and turned into structured text.
-    - paragraph: Unpaywall Used for polite access
-    - paragraph: Finds legal open-access copies by DOI. The service asks for a contact email so it can reach you if a client misbehaves.
-    - text: Contact email for Unpaywall
-    - textbox "Contact email for Unpaywall": researcher@lab.example
-    - button "Save"
-    - paragraph: GROBID Local service
-    - paragraph: Reads PDFs into structured text and reference lists. Runs on this machine, in a managed environment; nothing is uploaded.
-    - text: /Installing · \d+%/
-    - link "See Tools and packages":
-      - /url: settings-tools.html
-    - complementary "Lawful access":
-      - paragraph:
-        - strong: Only open or licensed copies.
-        - text: Nothing is downloaded through a proxy you did not configure.
-  - region "Other connectors (MCP servers)":
-    - heading "Other connectors (MCP servers)" [level=2]
-    - button "Add server…"
-    - paragraph: No MCP servers added
-    - paragraph: An MCP server gives the agent tools from another program. Tools from MCP servers run outside the ledger’s provenance unless they are wrapped, so treat what they return as unrecorded.
+  - group "Which projects these settings are for":
+    - button "This project" [pressed]
+    - button "All projects"
+  - status: What you change here is only for Blade fatigue study.
+  - heading "Library and sources" [level=1]
+  - paragraph: Where papers are searched, and how your library is read and searched.
+  - region "Search services":
+    - heading "Search services" [level=2]
+    - paragraph: The agent and Discover search these. Nothing enters your library until you accept it.
+    - text: Same in all projects
+    - list "Search services":
+      - listitem:
+        - paragraph: OpenAlex
+        - paragraph: All fields · works without a key, with lower limits
+        - button "More for OpenAlex"
+      - listitem:
+        - paragraph: Crossref
+        - paragraph: DOIs and publishers’ records · no key needed
+        - button "More for Crossref"
+      - listitem:
+        - paragraph: arXiv
+        - paragraph: Preprints in physics, mathematics and computing · no key needed
+        - button "More for arXiv"
+      - listitem:
+        - paragraph: Semantic Scholar
+        - paragraph: All fields, with citations · works without a key, with lower limits
+        - button "More for Semantic Scholar"
+      - listitem:
+        - paragraph: PubMed
+        - paragraph: Medicine and life sciences · works without a key, with lower limits
+        - button "More for PubMed"
+      - listitem:
+        - paragraph: IEEE Xplore
+        - paragraph: Engineering and computing · key saved
+        - button "More for IEEE Xplore"
+      - listitem:
+        - paragraph: Web of Science
+        - paragraph: /The key was refused on Oct \d+, so it is not used\./
+        - button "Replace the key for Web of Science"
+        - button "More for Web of Science"
+      - listitem:
+        - paragraph: Scopus
+        - paragraph: All fields · needs a key from your institution
+        - button "Add a key for Scopus"
+      - listitem:
+        - paragraph: Springer Open Access
+        - paragraph: Open full texts · needs a key
+        - button "Add a key for Springer Open Access"
+  - region "Contact email":
+    - heading "Contact email" [level=2]
+    - text: Same in all projects
+    - paragraph: Your email
+    - paragraph: OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them.
+    - textbox "Your email": researcher@lab.example
+  - region "Search in your library":
+    - heading "Search in your library" [level=2]
+    - list "Search in your library":
+      - listitem:
+        - paragraph: Search index
+        - paragraph: /Up to date\. \d+ references with full text, \d+ with the abstract only\./
+        - button "Rebuild"
+      - listitem:
+        - paragraph: Search by meaning
+        - paragraph: Finds passages that say the same in other words, or in another language. Without it, search matches words only.
+        - button "Download the search model…": Download…
+  - group: Advanced PDF readers, terms, publisher rules, connectors
 - contentinfo "Status bar":
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
-  - button "no kernel running"
   - button "2 running"
-  - button "Sandboxed"

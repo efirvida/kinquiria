@@ -1,13 +1,17 @@
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   app,
   BrowserWindow,
+  ClipboardItem,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
   MessageChannelMain,
+  Notification,
+  nativeImage,
   protocol,
   session,
   shell,
@@ -58,6 +62,8 @@ const rendererIndex = resolve(import.meta.dirname, "../renderer/index.html");
 const icon = resolve(import.meta.dirname, "../../assets/icon.png");
 const preload = resolve(import.meta.dirname, "../preload/preload.cjs");
 const serverEntry = fileURLToPath(import.meta.resolve("@kinquiria/workbench-server/utility-entry"));
+/** The longest picture that is copied, in characters of base64: about 48 MB of PNG. */
+const MAX_COPIED_IMAGE = 64 * 1024 * 1024;
 
 async function start(): Promise<void> {
   await app.whenReady();
@@ -164,6 +170,19 @@ async function start(): Promise<void> {
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
 
+  // Files for the project (Start's drop zone): the ones dropped on the window, or those chosen in the system's dialog.
+  // They are copied into the project folder; null when the person cancelled the dialog.
+  ipcMain.handle("files.add", async (event, params: unknown) => {
+    if (event.sender !== window.webContents || dialogProjectDir === undefined) return null;
+    const { addFiles } = await import("./add-files.js");
+    const dropped = (params as { files?: unknown } | undefined)?.files;
+    if (Array.isArray(dropped)) return addFiles(dialogProjectDir, dropped);
+    const chosen = await dialog.showOpenDialog(window, {
+      properties: ["openFile", "multiSelections"],
+    });
+    return chosen.canceled ? null : addFiles(dialogProjectDir, chosen.filePaths);
+  });
+
   // The size of the interface (ADR-0065 decision 2): the shell's zoom factor. The window asks with one of the five
   // percentages; anything else is refused here, and nothing else about the window can be changed from the page.
   ipcMain.handle("appearance.setZoom", async (event, params: unknown) => {
@@ -171,6 +190,19 @@ async function start(): Promise<void> {
     const percent = (params as { percent?: unknown } | undefined)?.percent;
     if (![85, 100, 115, 130, 150].includes(percent as number)) return false;
     window.webContents.setZoomFactor((percent as number) / 100);
+    return true;
+  });
+
+  // A figure the person copies as an image: the page has no permission of its own for the clipboard.
+  ipcMain.handle("clipboard.writeImage", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const png = (params as { png?: unknown } | undefined)?.png;
+    if (typeof png !== "string" || png.length > MAX_COPIED_IMAGE) return false;
+    const image = nativeImage.createFromBuffer(Buffer.from(png, "base64"));
+    if (image.isEmpty()) return false;
+    await clipboard.write([
+      new ClipboardItem({ "image/png": new Blob([new Uint8Array(image.toPNG())]) }),
+    ]);
     return true;
   });
 
@@ -191,29 +223,110 @@ async function start(): Promise<void> {
     return true;
   });
 
-  // A project file the person asked to open in the application the system uses for it. The path is the project's own
-  // (confined, never a link out of it), and a program is refused: this opens documents, it never runs code.
-  ipcMain.handle("shell.openPath", async (event, params: unknown) => {
-    if (event.sender !== window.webContents || dialogProjectDir === undefined) return false;
+  // What Settings › Notifications asks for outside the window (ADR-0013 decision 16). The page has no permission of its own.
+  ipcMain.handle("shell.notify", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const { title, body, sound } = (params ?? {}) as Record<string, unknown>;
+    if (typeof title !== "string") {
+      if (sound === true) shell.beep();
+      return true;
+    }
+    if (!Notification.isSupported()) return false;
+    const message = new Notification({
+      title: title.slice(0, 200),
+      body: typeof body === "string" ? body.slice(0, 500) : "",
+      silent: sound !== true,
+      icon,
+    });
+    message.on("click", () => {
+      if (window.isMinimized()) window.restore();
+      window.show();
+      window.focus();
+    });
+    message.show();
+    return true;
+  });
+
+  // The folder of a library, shown in the file manager: it is only revealed there, never opened or run.
+  ipcMain.handle("shell.showFolder", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
     const path = (params as { path?: unknown } | undefined)?.path;
-    if (typeof path !== "string" || path === "") return false;
-    const { resolve, relative, isAbsolute, extname } = await import("node:path");
+    const { isAbsolute } = await import("node:path");
+    if (typeof path !== "string" || !isAbsolute(path)) return false;
+    const { stat } = await import("node:fs/promises");
+    if (!(await stat(path).catch(() => undefined))?.isDirectory()) return false;
+    shell.showItemInFolder(path);
+    return true;
+  });
+
+  /** The absolute path of a project path that exists inside the project, or undefined (never a link out of it). */
+  const insideProject = async (params: unknown): Promise<string | undefined> => {
+    const path = (params as { path?: unknown } | undefined)?.path;
+    if (typeof path !== "string" || path === "" || dialogProjectDir === undefined) return undefined;
+    const { resolve, relative, isAbsolute } = await import("node:path");
     const { realpath } = await import("node:fs/promises");
-    if (
-      /^(exe|bat|cmd|com|msi|scr|ps1|sh|bash|app|desktop|command|jar|appimage)$/i.test(
-        extname(path).slice(1),
-      )
-    )
-      return false;
     try {
       const root = await realpath(dialogProjectDir);
       const target = await realpath(resolve(root, path));
       const inside = relative(root, target);
-      if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) return false;
-      return (await shell.openPath(target)) === "";
+      return inside === "" || inside.startsWith("..") || isAbsolute(inside) ? undefined : target;
     } catch {
-      return false;
+      return undefined;
     }
+  };
+
+  // A project file the person asked to open in the application the system uses for it. A program is refused: this opens
+  // documents, it never runs code.
+  ipcMain.handle("shell.openPath", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const target = await insideProject(params);
+    if (
+      target === undefined ||
+      /\.(exe|bat|cmd|com|msi|scr|ps1|sh|bash|app|desktop|command|jar|appimage)$/i.test(target)
+    )
+      return false;
+    return (await shell.openPath(target)) === "";
+  });
+  // The description of a project that cannot be opened because of an error in it: that one file of a folder, and no other.
+  ipcMain.handle("shell.openDescription", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const project = (params as { project?: unknown } | undefined)?.project;
+    const { isAbsolute } = await import("node:path");
+    if (typeof project !== "string" || !isAbsolute(project)) return false;
+    const { layoutPath } = await import("@kinquiria/workbench-server");
+    const { lstat } = await import("node:fs/promises");
+    const file = layoutPath(project, "projectFile");
+    if (!(await lstat(file).catch(() => undefined))?.isFile()) return false;
+    return (await shell.openPath(file)) === "";
+  });
+  // "Show in the file manager": the folder opens with the file or folder selected; nothing is run.
+  // The person's own publisher rules (ADR-0070): their folder, made when it is not there yet, or one of its files.
+  ipcMain.handle("shell.openRules", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const file = (params as { path?: unknown } | undefined)?.path;
+    const { dirname, resolve } = await import("node:path");
+    const { mkdir, lstat } = await import("node:fs/promises");
+    const { layoutPath } = await import("@kinquiria/workbench-server");
+    const own = resolve(appConfigDirectory(), "publisher-profiles");
+    if (file === undefined) {
+      await mkdir(own, { recursive: true });
+      return (await shell.openPath(own)) === "";
+    }
+    if (typeof file !== "string" || !/\.ya?ml$/i.test(file)) return false;
+    const folders = [own];
+    if (dialogProjectDir !== undefined)
+      folders.push(layoutPath(dialogProjectDir, "applicationFolder", "publisher-profiles"));
+    if (resolve(file) !== file || !folders.includes(dirname(file))) return false;
+    if (!(await lstat(file).catch(() => undefined))?.isFile()) return false;
+    return (await shell.openPath(file)) === "";
+  });
+
+  ipcMain.handle("shell.showPath", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const target = await insideProject(params);
+    if (target === undefined) return false;
+    shell.showItemInFolder(target);
+    return true;
   });
 
   // The only window the page may open is the provider's own sign-in page, in the system browser.
@@ -234,15 +347,7 @@ async function start(): Promise<void> {
     registry: registryPath(),
     start: (path, signal) => startProjectServer(path, signal, window),
     explicit: projectDir !== undefined,
-    // The first-run checklist reads the same folders a project server would be given.
-    readiness: async () => {
-      const { probeReadiness } = await import("@kinquiria/workbench-server");
-      const dataDir = dirname(registryPath());
-      return probeReadiness({
-        dataDir,
-        configDir: process.env.WORKBENCH_REGISTRY ? dataDir : appConfigDirectory(),
-      });
-    },
+    application: () => startServer(["--application"], new AbortController().signal),
   });
   // Closing the window, or quitting, with unsaved text asks the page first (ADR-0066 settlement 4): the page reports how many
   // files hold unsaved text, a close with some is held, and the window closes when the page answers `window.close`.
@@ -331,23 +436,20 @@ async function start(): Promise<void> {
   window.on("closed", () => port1.close());
 }
 
-/** Candidate server and its browser remain private to main; the renderer port is never rebound. */
-async function startProjectServer(
-  path: string,
+/** A server in its own process, on its own port; `connected` gives it what else it needs before it is used. */
+async function startServer(
+  args: readonly string[],
   signal: AbortSignal,
-  window: BrowserWindow,
+  connected?: (server: Electron.UtilityProcess) => void,
 ): Promise<ProjectBackend> {
-  const agentScript = process.env.WORKBENCH_AGENT_SCRIPT;
   const server = utilityProcess.fork(
     serverEntry,
     [
-      "--project",
-      path,
+      ...args,
       "--registry",
       registryPath(),
       // With a registry of its own (tests) everything stays beside it; otherwise settings and keys are configuration.
       ...(process.env.WORKBENCH_REGISTRY ? [] : ["--config-dir", appConfigDirectory()]),
-      ...(agentScript ? ["--agent-script", resolve(agentScript)] : []),
     ],
     { serviceName: "workbench-server" },
   );
@@ -355,12 +457,26 @@ async function startProjectServer(
   const backend = createProjectProcess({ server, port: port2, signal });
   try {
     server.postMessage(null, [port1]);
-    connectBrowser(server, window);
+    connected?.(server);
     return backend;
   } catch (error) {
     await backend.close();
     throw error;
   }
+}
+
+/** Candidate server and its browser remain private to main; the renderer port is never rebound. */
+function startProjectServer(
+  path: string,
+  signal: AbortSignal,
+  window: BrowserWindow,
+): Promise<ProjectBackend> {
+  const agentScript = process.env.WORKBENCH_AGENT_SCRIPT;
+  return startServer(
+    ["--project", path, ...(agentScript ? ["--agent-script", resolve(agentScript)] : [])],
+    signal,
+    (server) => connectBrowser(server, window),
+  );
 }
 
 app.on("window-all-closed", () => app.quit());

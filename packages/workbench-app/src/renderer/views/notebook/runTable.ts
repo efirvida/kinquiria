@@ -10,6 +10,8 @@ export interface RunEntry extends RunInfo {
   discarded?: boolean;
   /** `clear_output(wait=True)`: the next output replaces what the cell shows instead of following it. */
   clearPending?: boolean;
+  /** The mark of the text that was sent to run. */
+  source?: string;
 }
 
 /**
@@ -35,6 +37,16 @@ export const entryOf = (table: RunTable, path: string, ref: CellRef): RunEntry |
 export const forget = (table: RunTable, entry: RunEntry): void => {
   if (isLive(table, entry)) table.entries.delete(entryKey(entry.path, entry.ref));
 };
+
+/** Another run of the same notebook was asked for before and has not ended: the kernel has not taken this one yet. */
+export function isWaiting(table: RunTable, entry: RunEntry): boolean {
+  if (entry.phase !== "running") return false;
+  for (const other of table.entries.values()) {
+    if (other === entry) return false;
+    if (other.path === entry.path && other.phase === "running") return true;
+  }
+  return false;
+}
 
 export const isLive = (table: RunTable, entry: RunEntry): boolean =>
   table.entries.get(entryKey(entry.path, entry.ref)) === entry;
@@ -62,6 +74,8 @@ export function begin(
   const key = entryKey(path, ref);
   if (table.entries.get(key)?.phase === "running") return undefined;
   const entry: RunEntry = { phase: "running", received: 0, path, ref, eventCell };
+  // The table keeps the order the runs were asked for: the kernel takes them in that order.
+  table.entries.delete(key);
   table.entries.set(key, entry);
   return entry;
 }

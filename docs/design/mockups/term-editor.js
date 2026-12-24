@@ -24,11 +24,11 @@
     + '<form>'
     + '<div class="dialog-field"><label class="field-label" for="term-name">Preferred term</label>'
     + '<input class="input" id="term-name" autocomplete="off" required aria-describedby="term-name-note">'
-    + '<p class="field-help" id="term-name-note">The word that stays in the list. It can be one of the variants or a new word.</p></div>'
+    + '<p class="field-help" id="term-name-note">The word you want to see in the list: one of the variants or a new one.</p></div>'
     + '<div class="dialog-field"><span class="field-label" id="term-variants-label">Variants <span class="tnum" id="term-picked-count">0</span></span>'
     + '<div id="term-picker"></div></div>'
     + '<p class="notice is-error" role="alert" hidden></p>'
-    + '<p class="dialog-note kt-note">' + icon('history') + 'Recorded with your name. Printed forms stay in source metadata.</p>'
+    + '<p class="dialog-note kt-note">' + icon('info') + 'Your references keep the words their authors printed.</p>'
     + '<div class="dialog-actions"><button class="btn" type="button" id="term-cancel">Cancel</button><button class="btn btn-primary" type="submit">Save preferred term</button></div>'
     + '</form></div></div>';
 

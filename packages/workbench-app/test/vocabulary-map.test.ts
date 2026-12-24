@@ -1,24 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { boundsOf, fitView } from "../src/renderer/ui/graph-layout.ts";
 import { keywordGroupList } from "../src/renderer/views/library/keyword-group-list.ts";
 import { buildKeywordIndex, type ConceptView } from "../src/renderer/views/library/keywords.ts";
 import type { SourceRow } from "../src/renderer/views/library/types.ts";
 import {
-  boundsOf,
   cooccurrence,
   diameter,
   exportSvg,
-  fitView,
   hubKey,
   itemName,
   itemsOf,
   layout,
   neighbours,
   projectItemsOf,
+  themeChanges,
   themeGroups,
-  themeHistory,
   themeInputs,
   visibleGraph,
+  withSuggested,
 } from "../src/renderer/views/library/vocabulary-map.ts";
 
 const row = (qualifiedRef: string, keywords: string[]) => ({ qualifiedRef, keywords }) as SourceRow;
@@ -351,15 +351,15 @@ test("the keyboard group lists the hubs, the parent lines, the include lines and
   assert.equal(hub.key, hubKey(graph.hubs[0]!));
   assert.match(
     itemName(items.find((i) => i.kind === "parent")!, label),
-    /^Connection: Cohesive is a child of theme Modelling$/,
+    /^Connection: Cohesive is under the theme Modelling$/,
   );
   assert.match(
     itemName(items.find((i) => i.kind === "includes")!, label),
-    /^Connection: .+ is an include of theme .+$/,
+    /^Connection: .+ is a keyword of the theme .+$/,
   );
   assert.match(
     itemName(items.find((i) => i.kind === "co")!, label),
-    /^Connection: .+ and .+, \d+ shared articles?$/,
+    /^Connection: .+ and .+, \d+ shared references?$/,
   );
 });
 
@@ -408,17 +408,25 @@ test("a theme's history lists its change log; with a keyword, only the changes t
     change("t1", "Created", undefined, ["wind"], "2026-10-19T10:00:00Z"),
     change("t2", "Created", undefined, ["nrel"], "2026-10-01T10:00:00Z"),
   ];
-  assert.deepEqual(
-    themeHistory(log, { id: "t1", label: "Wind turbines" }).map((r) => r.text),
-    [
-      "Wind turbines: NREL Phase VI added to Includes · E. Firvida",
-      "Wind turbines: Created · E. Firvida",
-    ],
+  const days = (changes: readonly { ts: string }[]) =>
+    changes.map((change) => change.ts.slice(0, 10));
+  assert.deepEqual(days(themeChanges(log, "t1")), ["2026-10-26", "2026-10-19"]);
+  assert.deepEqual(days(themeChanges(log, "t1", (entry) => entry === "nrel")), ["2026-10-26"]);
+});
+
+test("with the agent's keywords on, a keyword counts them, and a line that needs them says so", () => {
+  const cohesive = rows.find((r) => r.label === "cohesive zone model")!;
+  const joint = rows.find((r) => r.label === "adhesive joint")!;
+  const { keywords: all, edges } = withSuggested(keywords, (id) =>
+    id === joint.id ? ["l:1", "l:9"] : [],
   );
+  assert.equal(all.find((k) => k.id === joint.id)?.sources.size, 4);
+  const between = (a: string, b: string) =>
+    edges.find((edge) => [edge.a, edge.b].includes(a) && [edge.a, edge.b].includes(b));
   assert.deepEqual(
-    themeHistory(log, { id: "t1", label: "Wind turbines" }, (entry) => entry === "nrel").map(
-      (r) => r.time,
-    ),
-    ["2026-10-26"],
+    [between(cohesive.id, joint.id)?.weight, between(cohesive.id, joint.id)?.inferred],
+    [2, true],
   );
+  const term = rows.find((r) => r.kind === "term")!;
+  assert.equal(between(cohesive.id, term.id)?.inferred, undefined, "all of it is printed");
 });

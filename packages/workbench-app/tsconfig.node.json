@@ -3,7 +3,8 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
-    "tsBuildInfoFile": "dist/.tsbuildinfo-node"
+    "tsBuildInfoFile": "dist/.tsbuildinfo-node",
+    "rewriteRelativeImportExtensions": true
   },
   "include": ["src/main", "src/preload"],
   "references": [{ "path": "../workbench-server" }]

@@ -4,6 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { link, mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
+import { formatNote, layoutRelative, type Note } from "@kinquiria/core";
+import { buildAnchor } from "@kinquiria/library";
 import { type Canvas, serializeCanvas } from "./json-canvas.js";
 import type { Harness } from "./test-support.js";
 import { errorOf, withHarness } from "./test-support.js";
@@ -152,9 +154,43 @@ test("embeds: notes take the first heading or the file name, about 200 character
     assert.deepEqual(embeds.n4, { kind: "note", title: "empty", excerpt: "" });
   }));
 
+test("embeds: a note on a passage says the passage, in one line", () =>
+  withHarness(async (h) => {
+    const quote = "stiffness loss\n  accelerated";
+    const { asset, selectors, rects } = buildAnchor({
+      asset: `sha256:${"a".repeat(64)}`,
+      page: 1,
+      rects: [[72, 74, 400, 16]],
+      quote: { pageText: quote, start: 0, end: quote.length },
+    });
+    const file = layoutRelative("notes", "load-ratio.md");
+    const note = {
+      reference: {
+        id: "R-0a1b2c3d",
+        type: "source-passage",
+        created: "2026-10-12T10:00:00.000Z",
+        origin: { by: "person", actor: { id: "human:owner" }, project: "p", from: "pdf" },
+        title: "Load ratio",
+        tags: [],
+        anchor: {
+          target: { source: "thesis:S-0001" },
+          locator: { assetId: asset, selectors },
+          rects,
+        },
+      },
+      body: "Check it against ours.",
+    };
+    await put(h, file, formatNote(note as unknown as Note));
+    await put(h, "maps/passage.canvas", serializeCanvas(canvasOf(fileNode(file))));
+    const { embeds } = await h.call("map.read", { path: "maps/passage.canvas" });
+    assert.equal((embeds.n0 as { quote?: string }).quote, "stiffness loss accelerated");
+  }));
+
 test("embeds: an image, a .tex file and a PDF, and anything not in the project is missing", () =>
   withHarness(async (h) => {
     await put(h, "img/plot.PNG", Buffer.from("89504e470d0a1a0a", "hex"));
+    const kept = layoutRelative("keptOutputs", "fit.png");
+    await put(h, kept, Buffer.from("89504e470d0a1a0a", "hex"));
     await put(h, "manuscript/intro.tex", "\\section{x}");
     await put(h, "papers/a.pdf", "%PDF-1.4");
     await put(h, "data/blob.bin", Buffer.from([0, 1]));
@@ -175,8 +211,14 @@ test("embeds: an image, a .tex file and a PDF, and anything not in the project i
           fileNode("link.md"),
           fileNode("/etc/passwd"),
           { type: "file", file: "img/plot.PNG", subpath: "#x" },
+          fileNode(kept),
         ),
       ),
+    );
+    await put(
+      h,
+      layoutRelative("keptOutputRecords", "fit.png.artifact.json"),
+      JSON.stringify({ source: { notebook: "analysis/fit.ipynb" } }),
     );
     const { embeds } = await h.call("map.read", { path: "k.canvas" });
     assert.deepEqual(embeds.n0, { kind: "image" });
@@ -186,6 +228,7 @@ test("embeds: an image, a .tex file and a PDF, and anything not in the project i
     for (const id of ["n4", "n5", "n6", "n7"])
       assert.deepEqual(embeds[id], { kind: "missing" }, id);
     assert.deepEqual(embeds.n8, { kind: "image" });
+    assert.deepEqual(embeds.n9, { kind: "image", madeIn: "analysis/fit.ipynb" });
   }));
 
 test("read refuses a non-canvas, a path outside the project, a symlink, a missing and an invalid file", () =>
@@ -337,6 +380,47 @@ test("create writes an empty canvas, makes parent folders, announces it and refu
     for (const path of ["notes.txt", "../x.canvas", "maps"])
       assert.equal(errorOf(await h.raw("map.create", { path })).code, "rejected", path);
     assert.deepEqual(readdirSync(abs(h, "maps/new")), ["idea.canvas"]);
+  }));
+
+test("rename moves the map's file in its folder and never over another; delete removes it and what it showed stays", () =>
+  withHarness(async (h) => {
+    const made = await h.call("map.create", { path: "maps/idea.canvas" });
+    const moved = await h.call("map.rename", { path: "maps/idea.canvas", name: "Better idea" });
+    assert.deepEqual(moved, { path: "maps/Better idea.canvas", revision: made.revision });
+    assert.deepEqual(
+      (await h.call("map.list", {})).maps.map(({ path }) => path).sort(),
+      ["maps/Better idea.canvas", MAP].sort(),
+    );
+    assert.deepEqual(
+      mapEvents(h)
+        .slice(-2)
+        .map(({ data }) => [data.path, data.revision === "absent"]),
+      [
+        ["maps/Better idea.canvas", false],
+        ["maps/idea.canvas", true],
+      ],
+    );
+    const taken = await h.raw("map.rename", { path: MAP, name: "Better idea" });
+    assert.equal(errorOf(taken).code, "rejected");
+    assert.equal(
+      errorOf(await h.raw("map.rename", { path: MAP, name: "../up" })).code,
+      "invalid_params",
+    );
+    assert.equal(
+      errorOf(await h.raw("map.rename", { path: "maps/none.canvas", name: "x" })).code,
+      "not_found",
+    );
+
+    const shown = Object.values((await h.call("map.read", { path: MAP })).embeds).length;
+    assert.ok(shown > 0);
+    const notes = (await h.call("notes.list", {})).notes.length;
+    await h.call("map.delete", { path: MAP });
+    assert.deepEqual(
+      (await h.call("map.list", {})).maps.map(({ path }) => path),
+      ["maps/Better idea.canvas"],
+    );
+    assert.equal((await h.call("notes.list", {})).notes.length, notes);
+    assert.equal(errorOf(await h.raw("map.delete", { path: MAP })).code, "not_found");
   }));
 
 test("an outside edit of a .canvas file sends map.changed once, a save is not repeated", async () => {

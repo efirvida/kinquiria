@@ -1,0 +1,63 @@
+@import url("../../../../../../docs/design/mockups/reader.css");
+@import url("../../../../../../docs/design/mockups/reader-dark-pages.css");
+@import url("../../../../../../docs/design/mockups/reader-page.css");
+/*
+ * The reader's page chrome that the static mockup did not need: a real page is a canvas with a text layer over it, not
+ * typeset HTML. Tokens only.
+ */
+
+/* reader-page.css gives the agent's conversation of its own dock more air; the other docks keep theirs. */
+.dock:where(:not(.np-dock)) #panel-agent .dock-scroll { gap: var(--s-3); }
+
+/* vocabulary.css makes the pictures of every segmented control smaller; the reader's tools keep theirs. */
+.rd-toolbar .seg button .i { width: 16px; height: 16px; }
+
+/* The page the PDF draws replaces the mockup's typeset page: its size is the PDF's, not min-height and padding. */
+.rd-page { padding: 0; min-height: 0; max-width: none; overflow: hidden; }
+.rd-canvas { position: absolute; inset: 0; display: block; }
+.rd-marks { position: absolute; inset: 0; pointer-events: none; }
+.rd-marks > * { position: absolute; }
+
+/* The text layer is invisible text on the canvas, so words can be selected and found (pdf.js sets the spans). */
+.rd-text { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; z-index: 2; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.rd-text :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0 0; user-select: text; }
+.rd-text > :not(.markedContent), .rd-text .markedContent span:not(.markedContent) {
+  --font-height: 0; --scale-x: 1; --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.rd-text .markedContent { display: contents; }
+.rd-text ::selection { background: color-mix(in srgb, var(--primary) 30%, transparent); color: transparent; }
+
+/* A highlight is drawn over the page; the mockup's .hl-person is for inline text, so a drawn one takes a box. */
+.rd-marks mark.hl { display: block; mix-blend-mode: multiply; }
+/* On a dark page the text is the light part: the lighter of the two is kept. */
+:root[data-pages="theme"][data-theme="dark"] .rd-marks mark.hl { mix-blend-mode: lighten; }
+@media (prefers-color-scheme: dark) {
+  :root[data-pages="theme"]:not([data-theme]) .rd-marks mark.hl { mix-blend-mode: lighten; }
+}
+.rd-marks mark.hl:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.rd-match { background: color-mix(in srgb, var(--primary) 35%, transparent); border-radius: 1px; }
+.rd-match.is-current { outline: 2px solid var(--primary); outline-offset: 1px; background: color-mix(in srgb, var(--primary) 30%, transparent); }
+.rd-note-mark {
+  position: absolute; z-index: 3; display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; padding: 0; border: 1px solid var(--primary); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--primary);
+}
+.rd-note-mark .i { width: 12px; height: 12px; }
+
+/* A page with no text layer says so over its foot. */
+.rd-no-text {
+  position: absolute; left: var(--s-3); right: var(--s-3); bottom: var(--s-6); z-index: 3; display: flex; gap: var(--s-2);
+  padding: var(--s-2) var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--ink); font: 400 var(--text-sm) / 1.4 var(--font-sans);
+}
+.rd-no-text .i { flex: none; margin-top: 1px; color: var(--ink-muted); }
+.pdf-gutter { display: flex; flex-direction: column; align-items: center; }
+.pdf-gutter > .notice { align-self: stretch; }
+.pdf-gutter > .empty { padding: var(--s-6); }
+
+/* The pages are one column; a page that is not drawn yet is an empty slot of its size (ADR-0056 decision 13). */
+.rd-column { display: flex; flex-direction: column; align-items: center; }
+.rd-slot { flex: none; position: relative; }
+.rd-slot:empty { background: color-mix(in srgb, var(--pdf-paper) 55%, transparent); box-shadow: 0 0 0 1px var(--border); }

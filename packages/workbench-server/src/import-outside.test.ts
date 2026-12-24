@@ -40,6 +40,7 @@ test("a person's folder of PDFs outside the project is read instead of refused",
       pdfs: 1,
       nonPdf: 0,
       alreadyKnown: 0,
+      online: false,
     });
   }));
 

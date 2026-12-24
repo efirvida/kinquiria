@@ -82,7 +82,7 @@ test("A/B/A switches flush and recover separate public agent sessions and restor
   // Switch before the service's 400ms debounce: only graceful close can have flushed this.
   await call("project.open", { path: b });
   assert.deepEqual(await call("agent.sessions"), { sessions: [] });
-  const sessionB = (await call<{ sessionId: string }>("agent.session.create", { kind: "code" }))
+  const sessionB = (await call<{ sessionId: string }>("agent.session.create", { kind: "research" }))
     .sessionId;
   assert.equal(sessionB, sessionA, "local IDs may coincide, but context must not");
   await call("agent.prompt", { sessionId: sessionB, text: "Only B knows beta" });

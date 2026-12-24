@@ -11,7 +11,24 @@ interface Case {
   open(page: Page): Promise<{ opener: ReturnType<Page["locator"]>; dialog: ReturnType<Page["locator"]> }>;
 }
 
+/** The dialogs of the manager's "Add library" menu, which the focus goes back to. */
+async function fromAdd(page: Page, item: string) {
+  const opener = page.getByRole("button", { name: "Add library", exact: true });
+  await opener.click();
+  await page.getByRole("menuitem", { name: item }).click();
+  return { opener, dialog: page.getByRole("dialog", { name: /^(New library|Add an existing library)$/ }) };
+}
+
 const cases: Case[] = [
+  {
+    name: "New note (Notes)",
+    route: "#/notes",
+    async open(page) {
+      const opener = page.getByRole("main").getByRole("button", { name: "New note" });
+      await opener.click();
+      return { opener, dialog: page.getByRole("dialog", { name: "New note" }) };
+    },
+  },
   {
     name: "New theme (Taxonomy)",
     route: "#/library/taxonomy",
@@ -32,32 +49,23 @@ const cases: Case[] = [
     },
   },
   {
-    name: "Add folder (library manager)",
+    name: "Add an existing folder (library manager)",
     route: "#/library/manage",
-    async open(page) {
-      const opener = page.getByRole("button", { name: "Add an existing folder…", exact: true });
-      await opener.click();
-      return { opener, dialog: page.getByRole("dialog", { name: "Add an existing library", exact: true }) };
-    },
+    open: (page) => fromAdd(page, "Add an existing folder…"),
   },
   {
     name: "New library (library manager)",
     route: "#/library/manage",
-    async open(page) {
-      const opener = page.getByRole("button", { name: "New library…", exact: true });
-      await opener.click();
-      return { opener, dialog: page.getByRole("dialog", { name: "New library", exact: true }) };
-    },
+    open: (page) => fromAdd(page, "New library…"),
   },
   {
-    name: "Get full texts (References)",
+    name: "Complete your libraries (References)",
     route: "#/library",
     async open(page) {
-      const opener = page.getByRole("button", { name: "Get full texts…" });
-      // The References toolbar currently clips this button under the dock (not this unit's surface), so open it by keyboard.
-      await opener.focus();
-      await page.keyboard.press("Enter");
-      return { opener, dialog: page.getByRole("dialog", { name: /^Get full texts for / }) };
+      const opener = page.getByRole("toolbar", { name: "Library filters" }).getByRole("button", { name: "More", exact: true });
+      await opener.click();
+      await page.getByRole("menuitem", { name: "Complete your libraries…" }).click();
+      return { opener, dialog: page.getByRole("dialog", { name: "Complete your libraries" }) };
     },
   },
 ];

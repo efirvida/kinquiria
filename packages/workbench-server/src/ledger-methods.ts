@@ -1,5 +1,5 @@
-/** The ledger protocol schemas: the claims of the project's ledgers, read only (ADR-0056 decision 9, ADR-0001). Browser-safe. */
-import { array, bool, int, nonEmpty, object, oneOf, record, str } from "./schema.js";
+/** The ledger protocol schemas: the claims of the project's ledgers, and what a person writes on them (ADR-0056 decision 9, ADR-0001). Browser-safe. */
+import { array, bool, int, lit, nonEmpty, object, oneOf, record, str } from "./schema.js";
 
 const DIMENSIONS = [
   "locator-validity",
@@ -10,7 +10,8 @@ const DIMENSIONS = [
 const dimension = oneOf(DIMENSIONS);
 const outcome = oneOf(["pass", "fail", "inconclusive", "not_run"]);
 const outcomes = object({ pass: int(), fail: int(), inconclusive: int(), not_run: int() });
-const states = object({
+/** One outcome per check dimension of a claim; there is no overall score (ADR-0001). */
+export const claimStates = object({
   "locator-validity": outcome,
   "semantic-support": outcome,
   "execution-reproduction": outcome,
@@ -22,7 +23,9 @@ const claimRow = {
   text: str(),
   status: oneOf(["promoted", "draft"]),
   revision: int(),
-  states,
+  states: claimStates,
+  /** It rests on a source that was marked as retracted. */
+  retracted: bool(),
   supporting: int(),
   refuting: int(),
   findings: object({ open: int(), total: int() }),
@@ -32,6 +35,13 @@ const claimRowOptional = {
   drafter: nonEmpty(),
   last: object({ dimension, by: nonEmpty(), at: nonEmpty() }),
 };
+
+const commentStatus = oneOf(["open", "answered", "closed"]);
+/** A passage taken as evidence: the note or the highlight it is marked with, and how it bears on the claim. */
+const evidenceFrom = object({
+  note: nonEmpty(),
+  relation: oneOf(["supports", "refutes", "mentions"]),
+});
 
 export const LEDGER_METHODS = {
   /**
@@ -59,6 +69,10 @@ export const LEDGER_METHODS = {
         refutedOrInconclusive: int(),
         byKind: record(int()),
       }),
+      /** Claims whose file was changed, or lost (no `current`), outside the application. They are listed as recorded. */
+      damaged: array(
+        object({ id: nonEmpty(), recorded: str() }, { current: str(), at: nonEmpty() }),
+      ),
     }),
   },
   /**
@@ -77,7 +91,11 @@ export const LEDGER_METHODS = {
             {
               id: nonEmpty(),
               relation: str(),
-              target: object({ kind: str(), id: str() }, { title: str() }),
+              /** `ref`: the source as the library names it, to open it in the reader. */
+              target: object(
+                { kind: str(), id: str() },
+                { title: str(), ref: nonEmpty(), retracted: lit(true) },
+              ),
               validity: object({ outcome }, { reason: str() }),
             },
             { page: nonEmpty(), quote: str() },
@@ -98,8 +116,14 @@ export const LEDGER_METHODS = {
               exposure: nonEmpty(),
               current: bool(),
             },
-            { at: nonEmpty() },
+            /** `revision`: the version of the claim it examined. `byYou`: the person at the keyboard made
+             * it. `older`: the passage was looked for with an older rule than today's. */
+            { at: nonEmpty(), revision: int(), byYou: lit(true), older: lit(true) },
           ),
+        ),
+        /** The versions of an admitted claim, oldest first; the first is its acceptance. */
+        versions: array(
+          object({ revision: int(), by: nonEmpty(), at: nonEmpty() }, { byYou: lit(true) }),
         ),
         findingList: array(
           object(
@@ -111,12 +135,135 @@ export const LEDGER_METHODS = {
               reason: str(),
               status: oneOf(["open", "addressed", "confirmed"]),
             },
-            { raisedOn: int(), confirmedOn: int() },
+            { at: nonEmpty(), raisedOn: int(), confirmedOn: int(), byYou: lit(true) },
+          ),
+        ),
+        /** What people said about it, oldest first (ADR-0056, amendment 2026-12-24). */
+        comments: array(
+          object(
+            { id: nonEmpty(), by: nonEmpty(), at: nonEmpty(), text: str(), status: commentStatus },
+            { byYou: lit(true) },
           ),
         ),
       },
       { ...claimRowOptional, stagedAt: nonEmpty() },
     ),
+  },
+  /** What claims rest on: the sources, runs and results named by some claim's evidence, with those claims. */
+  "ledger.records": {
+    params: object({}),
+    result: object({
+      sources: array(
+        object(
+          { ref: nonEmpty(), name: str(), claims: array(nonEmpty()) },
+          { retracted: object({ reason: str() }, { byYou: lit(true) }) },
+        ),
+      ),
+      runs: array(
+        object({ id: nonEmpty(), name: str(), claims: array(nonEmpty()) }, { repeated: outcome }),
+      ),
+      results: array(
+        object({ id: nonEmpty(), name: str(), claims: array(nonEmpty()) }, { madeBy: str() }),
+      ),
+    }),
+  },
+  /**
+   * What a person can take as evidence: the notes and highlights of the project that are on a passage of a reference its
+   * libraries have. `note` is what `ledger.claim.save` and `ledger.claim.evidence` take. `quote`: the words of the passage,
+   * absent for an area of the page; `text`: what the person wrote, absent for a highlight. In the order of the reference
+   * and the page. Long texts are cut at 2000 characters.
+   */
+  "ledger.passages": {
+    params: object({}),
+    result: object({
+      passages: array(
+        object(
+          { note: nonEmpty(), path: nonEmpty(), ref: nonEmpty(), source: nonEmpty(), page: int() },
+          { quote: str(), text: str() },
+        ),
+      ),
+    }),
+  },
+  /** The texts and the maps of the project that name a claim by its id. */
+  "ledger.claim.uses": {
+    params: object({ id: nonEmpty() }),
+    result: object({
+      manuscripts: array(object({ path: nonEmpty(), places: int() })),
+      maps: array(nonEmpty()),
+    }),
+  },
+  /**
+   * The person writes a claim. Without `id`, a new draft in the first library of the project that can be written; a
+   * draft is changed in place; an admitted claim gets its next version, whose checks have to be done again. An empty
+   * sentence is refused (`rejected`); a read-only library is `read_only_library`, here and in every method below.
+   *
+   * `evidence` is added as `ledger.claim.evidence` adds it, all of it or none; a new draft goes to the library that has
+   * its references. `without`: evidence, by id, that is taken out of a draft.
+   */
+  "ledger.claim.save": {
+    params: object(
+      { text: str() },
+      {
+        id: nonEmpty(),
+        scope: str(),
+        evidence: array(evidenceFrom),
+        without: array(nonEmpty()),
+      },
+    ),
+    result: object({ id: nonEmpty() }),
+  },
+  /**
+   * Adds a passage to a claim. It is looked for in its PDF, with no model, as it is added: a draft keeps it whatever that
+   * found; an accepted claim takes it only when it was found, else `rejected` with what was found instead.
+   */
+  "ledger.claim.evidence": {
+    params: object({ id: nonEmpty(), evidence: evidenceFrom }),
+    result: object({}),
+  },
+  /** The person says something about a claim. It is no check, and nothing in the record rests on it. */
+  "ledger.claim.comment": {
+    params: object({ id: nonEmpty(), text: str() }),
+    result: object({}),
+  },
+  /** Where a comment stands: `answered`, then `closed`; either is opened again with `open`. */
+  "ledger.claim.comment.mark": {
+    params: object({ id: nonEmpty(), comment: nonEmpty(), status: commentStatus }),
+    result: object({}),
+  },
+  /** Accepts a draft with the person's name. Refused (`rejected`) while a passage of it was not found, or its source changed. */
+  "ledger.claim.accept": { params: object({ id: nonEmpty() }), result: object({}) },
+  /** Removes a draft. An admitted claim is `rejected`: it has a history. */
+  "ledger.claim.discard": { params: object({ id: nonEmpty() }), result: object({}) },
+  /** The check a person made themselves, on the current version of an admitted claim. */
+  "ledger.claim.check": {
+    params: object(
+      {
+        id: nonEmpty(),
+        dimension,
+        outcome: oneOf(["pass", "fail", "inconclusive"]),
+        reason: str(),
+      },
+      { limitation: str() },
+    ),
+    result: object({}),
+  },
+  /**
+   * Looks for the passages of a claim again in their PDFs, with no model, and records what it finds. `missing`: passages
+   * whose PDF is not in the library, which were not looked for.
+   */
+  "ledger.claim.look": {
+    params: object({ id: nonEmpty() }),
+    result: object({ looked: int(), missing: int() }),
+  },
+  /** A claim changed outside the application: `keep` admits the change as a new version, else the recorded text comes back. */
+  "ledger.claim.settle": {
+    params: object({ id: nonEmpty(), keep: bool() }),
+    result: object({}),
+  },
+  /** Marks a source as retracted, with a reason. The claims that rest on it stay, and say so. It cannot be undone. */
+  "ledger.source.retract": {
+    params: object({ ref: nonEmpty(), reason: nonEmpty() }),
+    result: object({}),
   },
 } as const;
 

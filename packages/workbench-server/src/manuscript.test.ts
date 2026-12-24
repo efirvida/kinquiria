@@ -412,3 +412,115 @@ test("list names the main manuscript when project.yaml has locations.manuscript,
     );
     assert.equal((await h.call("manuscript.list", {})).main, h.fixture.manuscript);
   }));
+
+const decide = (h: Harness, proposalId: string, decision: "accept" | "reject") =>
+  h.call("manuscript.decide", { proposalId, decision, confirmed: true });
+
+test("undoing an accepted change puts the text back as it was and offers the change again; the decision is kept", () =>
+  withHarness(async (h) => {
+    const before = read(h);
+    await decide(h, h.fixture.freshProposalId, "accept");
+    const { proposalId, reverted } = await h.call("manuscript.undoDecision", {
+      proposalId: h.fixture.freshProposalId,
+      confirmed: true,
+    });
+    assert.equal(reverted, true);
+    assert.equal(read(h), before);
+    assert.equal(manuscriptEvents(h).length, 2);
+    const { proposals } = await h.call("manuscript.proposals", {});
+    const one = (id: string) => proposals.find((p) => p.id === id);
+    assert.equal(one(h.fixture.freshProposalId)?.status, "accepted");
+    assert.deepEqual([one(proposalId)?.status, one(proposalId)?.inputsChanged], ["pending", false]);
+    assert.deepEqual(one(proposalId)?.change, one(h.fixture.freshProposalId)?.change);
+    // And it can be accepted again.
+    assert.equal((await decide(h, proposalId, "accept")).status, "accepted");
+    assert.match(read(h), /Bonded joints fail by cumulative damage/);
+  }));
+
+test("undoing a rejection offers the change again and changes no file", () =>
+  withHarness(async (h) => {
+    const before = read(h);
+    await decide(h, h.fixture.freshProposalId, "reject");
+    const undone = await h.call("manuscript.undoDecision", {
+      proposalId: h.fixture.freshProposalId,
+      confirmed: true,
+    });
+    assert.equal(undone.reverted, false);
+    assert.equal(read(h), before);
+    assert.deepEqual(manuscriptEvents(h), []);
+    const { proposals } = await h.call("manuscript.proposals", {});
+    assert.equal(proposals.find((p) => p.id === undone.proposalId)?.status, "pending");
+  }));
+
+test("a decision is not undone without the person, when none was made, nor once the text has moved on", () =>
+  withHarness(async (h) => {
+    const proposalId = h.fixture.freshProposalId;
+    const refused = async (confirmed?: boolean) =>
+      errorOf(
+        await h.raw("manuscript.undoDecision", {
+          proposalId,
+          ...(confirmed === undefined ? {} : { confirmed }),
+        }),
+      ).code;
+    assert.equal(await refused(true), "rejected");
+    await decide(h, proposalId, "accept");
+    assert.equal(await refused(), "confirmation_required");
+    const doc = await h.call("manuscript.read", { path: h.fixture.manuscript });
+    const text = `${doc.text}% newer\n`;
+    await h.call("manuscript.save", {
+      path: h.fixture.manuscript,
+      text,
+      baseRevision: doc.revision,
+    });
+    assert.equal(await refused(true), "rejected");
+    assert.equal(read(h), text);
+  }));
+
+test("a part belongs to the main manuscript that brings it in; the structure has its files and labels", () =>
+  withHarness(async (h) => {
+    const dir = join(h.fixture.projectDir, "manuscript");
+    await mkdir(join(dir, "sections"), { recursive: true });
+    await writeFile(
+      join(dir, "main.tex"),
+      "\\begin{document}\\section{One}\\label{sec:one}\n\\input{sections/results}\n\\end{document}\n",
+    );
+    await writeFile(
+      join(dir, "sections", "results.tex"),
+      "\n\\begin{table}\\label{tab:batches}\\end{table}\n\\kqvalue{C-004/mean}\\citep{one,two}\n",
+    );
+    await writeFile(join(dir, "loose.tex"), "\\label{eq:loose}\n");
+    await writeFile(
+      layoutPath(h.fixture.projectDir, "projectFile"),
+      "schema: kinquiria.project/1\nproject:\n  title: P\nlocations:\n  manuscript:\n    path: manuscript/main.tex\n",
+    );
+    const whole = {
+      root: "manuscript/main.tex",
+      files: ["manuscript/main.tex", "manuscript/sections/results.tex"],
+      labels: [
+        { name: "sec:one", kind: "section", file: "manuscript/main.tex", line: 1 },
+        { name: "tab:batches", kind: "table", file: "manuscript/sections/results.tex", line: 2 },
+      ],
+      outline: [{ level: 2, title: "One", file: "manuscript/main.tex", line: 1, number: "1" }],
+      uses: [
+        {
+          macro: "kqvalue",
+          argument: "C-004/mean",
+          file: "manuscript/sections/results.tex",
+          line: 3,
+        },
+        ...["one", "two"].map((argument) => ({
+          macro: "cite",
+          argument,
+          file: "manuscript/sections/results.tex",
+          line: 3,
+        })),
+      ],
+    };
+    assert.deepEqual(await h.call("manuscript.structure", { path: "manuscript/main.tex" }), whole);
+    assert.deepEqual(
+      await h.call("manuscript.structure", { path: "manuscript/sections/results.tex" }),
+      whole,
+    );
+    const loose = await h.call("manuscript.structure", { path: "manuscript/loose.tex" });
+    assert.deepEqual([loose.root, loose.files], ["manuscript/loose.tex", ["manuscript/loose.tex"]]);
+  }));

@@ -339,6 +339,7 @@ describe("libraryIndexStatus and rebuildLibraryIndex", () => {
     assert.equal(status.state, "not_built");
     assert.equal(status.sources, 4);
     assert.equal(status.notIndexed, 4);
+    assert.equal(status.outOfDate, 3);
     assert.equal(existsSync(retrievalIndexPath(library, ".")), false);
   });
 
@@ -361,7 +362,9 @@ describe("libraryIndexStatus and rebuildLibraryIndex", () => {
     assert.equal(lexical.state, "built");
     assert.equal(lexical.fullText, 2);
     assert.equal(lexical.abstractOnly, 1);
+    // It has no text at all: a search cannot miss what is not there.
     assert.equal(lexical.notIndexed, 1);
+    assert.equal(lexical.outOfDate, 0);
     assert.equal(lexical.backend, "lexical");
     assert.ok(lexical.sizeBytes > 0 && lexical.chunks > 0 && lexical.builtAt !== undefined);
     await embedLibraryIndex(request(), fakeProvider(), { sqliteVec: false });

@@ -32,3 +32,32 @@ export interface PageMatches {
   readonly matches: readonly Match[];
   readonly current: number | undefined;
 }
+
+/** What was under the pointer at a right click on a page. */
+export interface PageSpot {
+  readonly x: number;
+  readonly y: number;
+  readonly made?: Pending | undefined;
+  readonly annotation?: Annotation | undefined;
+  readonly object?: Pending | undefined;
+}
+
+/** What a person does on a page. A preview that only reads answers none of it. */
+export interface PageActions {
+  /** Highlight or Note marked a passage, an object or, on a page with no text, a region. */
+  onPending(made: Pending): void;
+  /** Select marked a passage; nothing when the selection is gone. */
+  onSelected(made: Pending | undefined): void;
+  /** Area drew a box; the point is where the pointer was let go. */
+  onArea(made: Pending, x: number, y: number): void;
+  onMenu(spot: PageSpot): void;
+  onOpenAnnotation(id: string): void;
+}
+const nothing = () => undefined;
+export const READS_ONLY: PageActions = {
+  onPending: nothing,
+  onSelected: nothing,
+  onArea: nothing,
+  onMenu: nothing,
+  onOpenAnnotation: nothing,
+};

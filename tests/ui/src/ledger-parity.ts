@@ -1,0 +1,177 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, type Page } from "@playwright/test";
+import { LEDGER_CLAIMS, seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
+import type { LibraryApp } from "./library-app.ts";
+import type { PlaceScreen } from "./place-parity.ts";
+
+const dock = (page: Page) => page.getByRole("complementary", { name: "Dock" });
+/** Selects a claim of the list by its number. */
+export async function selectClaim(page: Page, id: string): Promise<void> {
+  await page.getByRole("table", { name: "Claims", exact: true }).getByRole("row").filter({ hasText: id }).click();
+  await expect(dock(page).getByRole("region", { name: "Statement" })).toContainText(id);
+}
+/** Changes the statement of C-012 in its file, as somebody would with an editor. */
+export function changeByHand(app: LibraryApp): void {
+  const file = join(app.fixture.thesisRoot, "claims", "C-012.json");
+  writeFileSync(file, readFileSync(file, "utf8").replace("no significant", "a small"));
+}
+/** The mockup keeps one view of the claims of the scarf repair: a person filters and saves it. */
+async function keepView(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("combobox", { name: "Applies to" }).selectOption("Scarf repair");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Save this view…" }).click();
+  await page.getByRole("dialog", { name: "Save this view" }).getByRole("textbox", { name: "Name" }).fill("Scarf repair");
+  await page.getByRole("dialog", { name: "Save this view" }).getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.keyboard.press("Escape");
+}
+/** The mockup reads its address when it changes: a state over another claim is two addresses. */
+async function at(mockup: Page, ...hashes: string[]): Promise<void> {
+  for (const hash of hashes) await mockup.evaluate((to) => { location.hash = to; }, hash);
+}
+const menu = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
+
+/** Two passages of a reference of the library, one of them with a note: what evidence is chosen from. */
+export async function seedPassages(app: LibraryApp, quotes: readonly { quote: string; text?: string }[] = PASSAGES): Promise<void> {
+  const { byteHash } = (await app.call("reader.open", { qualifiedRef: "thesis:S-0001" })) as { byteHash: string };
+  for (const { quote, text } of quotes)
+    await app.call("references.create", {
+      from: "pdf",
+      kind: text === undefined ? "highlight" : "note",
+      qualifiedRef: "thesis:S-0001",
+      ...(text === undefined ? {} : { text }),
+      anchor: {
+        asset: byteHash,
+        page: 1,
+        rects: [[72, 72, 200, 14]],
+        selectors: [
+          { type: "FragmentSelector", conformsTo: "http://tools.ietf.org/rfc/rfc3778", value: "page=1" },
+          { type: "TextQuoteSelector", exact: quote },
+        ],
+      },
+    });
+}
+const PASSAGES = [
+  { quote: "Adaptive mesh refinement" },
+  { quote: "Fixture full text number 1 about wave propagation", text: "Holds only for one frequency." },
+];
+/** The window of a claim, with its picker of evidence. */
+const choose = (kind: "passage" | "note") => async (page: Page) => {
+  await menu(page, "New claim");
+  await page.getByRole("button", { name: `From a ${kind}…` }).click();
+  await expect(page.getByRole("dialog", { name: `Add a ${kind}` })).toBeVisible();
+};
+
+interface State {
+  /** The claim the mockup shows in this state; C-019 when it is not said, `null` when there is none. */
+  readonly claim?: string | null;
+  readonly empty?: boolean;
+  seed?(app: LibraryApp): void | Promise<void>;
+  /** The claims, when they are not those at rest. */
+  readonly claims?: typeof LEDGER_CLAIMS;
+  drive?(page: Page): Promise<void>;
+  mock?(mockup: Page): Promise<void>;
+}
+const pressed = (drive: (page: Page) => Promise<void>): State => ({ drive, mock: drive });
+const STATES: Record<string, State> = {
+  "": {},
+  "C-011": { claim: "C-011" },
+  "none-selected": { claim: null },
+  new: { drive: (page) => menu(page, "New claim") },
+  // A check is recorded on an accepted claim: a draft is accepted first, so the dialog is reached from another claim.
+  check: {
+    claim: "C-011",
+    async drive(page) {
+      await menu(page, "Check");
+      await page.getByRole("menuitem", { name: "Record what you checked…" }).click();
+    },
+    mock: (mockup) => at(mockup, "#C-011", "#check"),
+  },
+  retract: {
+    claim: "C-011",
+    mock: (mockup) => at(mockup, "#C-011", "#retract"),
+    async drive(page) {
+      await menu(page, "Claim options");
+      await page.getByRole("menuitem", { name: "A source was retracted…" }).click();
+    },
+  },
+  sources: {
+    async drive(page) {
+      await page.locator("summary", { hasText: "What claims rest on" }).click();
+      await page.getByRole("treeitem", { name: /^Sources/ }).click();
+    },
+  },
+  damage: { seed: changeByHand },
+  filters: { drive: (page) => menu(page, "Filters") },
+  empty: { claim: null, empty: true },
+  "pick-passage": { seed: seedPassages, async drive(page) { await choose("passage")(page); await expect(page.getByRole("radio")).toHaveCount(2); } },
+  "pick-note": { seed: seedPassages, async drive(page) { await choose("note")(page); await expect(page.getByRole("radio")).toHaveCount(1); } },
+  "no-passages": { drive: choose("passage") },
+  "new-evidence": {
+    seed: seedPassages,
+    async drive(page) {
+      await choose("passage")(page);
+      await page.getByRole("dialog", { name: "Add a passage" }).getByRole("button", { name: "Add", exact: true }).click();
+      await expect(page.getByRole("combobox", { name: "How it bears on the claim" })).toBeVisible();
+    },
+  },
+  "edit-evidence": {
+    async drive(page) {
+      await menu(page, "Claim options");
+      await page.getByRole("menuitem", { name: "Add evidence…" }).click();
+    },
+  },
+  "not-found": {
+    claim: "C-015",
+    claims: LEDGER_CLAIMS.map((claim) => (claim.id === "C-015" ? { ...claim, links: ["supports", "refutes"], from: ["S-0002", "S-0001"], draft: { locator: ["pass", "inconclusive"] } } : claim)),
+  },
+  comments: {
+    claim: "C-011",
+    async seed(app) {
+      for (const text of ["Which joints are these?", "Say how many load levels it covers.", "Say which spectrum it is."]) await app.call("ledger.claim.comment", { id: "C-011", text });
+      const { comments } = (await app.call("ledger.claim", { id: "C-011" })) as { comments: { id: string }[] };
+      for (const [at, status] of [[1, "answered"], [2, "answered"], [2, "closed"]] as const) await app.call("ledger.claim.comment.mark", { id: "C-011", comment: comments[at]?.id, status });
+    },
+    drive: (page) => page.locator("summary", { hasText: "Comments" }).click(),
+  },
+  // The menus and the Agent tab have no address in the mockup: the same button is pressed in both.
+  "menu-more": pressed((page) => menu(page, "More")),
+  "menu-options": pressed((page) => menu(page, "Claim options")),
+  "menu-check": { claim: "C-011", drive: (page) => menu(page, "Check"), mock: async (mockup) => { await at(mockup, "#C-011"); await menu(mockup, "Check"); } },
+  "no-model": { claim: "C-004", drive: (page) => menu(page, "Check") },
+  agent: pressed((page) => dock(page).getByRole("tab", { name: "Agent" }).click()),
+  save: pressed(async (page) => {
+    await menu(page, "More");
+    await page.getByRole("menuitem", { name: "Save this view…" }).click();
+  }),
+  runs: pressed(async (page) => {
+    await page.locator("summary", { hasText: "What claims rest on" }).click();
+    await page.getByRole("treeitem", { name: /^Runs/ }).click();
+  }),
+  checks: pressed((page) => page.locator("summary", { hasText: "All checks of this project" }).click()),
+};
+
+/** ledger.html: the claims at rest and in every state the application reaches. */
+export const LEDGER_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(([name, state]) => ({
+  screen: name === "" ? "claims" : `claims ${name}`,
+  page: "claims",
+  mockup: "ledger.html",
+  mockupHash: state.mock !== undefined || name === "" ? "" : `#${name}`,
+  route: "#/ledger",
+  offline: name === "no-model",
+  async seed(app) {
+    if (state.empty !== true) await seedLedger(app.fixture.thesisRoot, new Date(), state.claims);
+    await state.seed?.(app);
+  },
+  async open(page) {
+    if (state.empty === true) await expect(page.getByRole("heading", { name: "No claims yet" })).toBeVisible();
+    else await keepView(page);
+    if (state.claim !== null) await selectClaim(page, state.claim ?? "C-019");
+    await state.drive?.(page);
+  },
+  ...(state.mock === undefined ? {} : { mock: state.mock }),
+}));

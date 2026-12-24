@@ -37,9 +37,14 @@ export interface LayoutTable {
   readonly retrieval: string;
   readonly imports: string;
   readonly sessions: string;
+  /** The reviews of important results, one folder each: the review and the texts it froze (ADR-0079). */
+  readonly reviews: string;
   readonly build: string;
   readonly settings: string;
   readonly notebookPermissions: string;
+  /** The runs of the project's scripts, one JSON line each, and what is kept for each script: its arguments and folder (ADR-0073). */
+  readonly scriptRuns: string;
+  readonly scriptSettings: string;
   readonly environment: string;
   readonly citationKeys: string;
   readonly projectIndex: string;
@@ -67,9 +72,12 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   retrieval: ".workbench/retrieval",
   imports: ".workbench/imports",
   sessions: ".workbench/sessions",
+  reviews: ".workbench/reviews",
   build: ".workbench/build",
   settings: ".workbench/settings.json",
   notebookPermissions: ".workbench/notebook-permissions.json",
+  scriptRuns: ".workbench/script-runs.jsonl",
+  scriptSettings: ".workbench/scripts.json",
   environment: ".workbench/environment.json",
   citationKeys: ".workbench/citation-keys.json",
   projectIndex: ".workbench/project-index.sqlite",
@@ -98,9 +106,12 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   retrieval: ".kinquiria/retrieval",
   imports: ".kinquiria/imports",
   sessions: ".kinquiria/sessions",
+  reviews: ".kinquiria/reviews",
   build: ".kinquiria/build",
   settings: ".kinquiria/settings.json",
   notebookPermissions: ".kinquiria/notebook-permissions.json",
+  scriptRuns: ".kinquiria/script-runs.jsonl",
+  scriptSettings: ".kinquiria/scripts.json",
   environment: ".kinquiria/environment.json",
   citationKeys: ".kinquiria/citation-keys.json",
   projectIndex: ".kinquiria/project-index.sqlite",

@@ -62,7 +62,12 @@ test("the context card is added to the turn only when the workbench provides UI 
     assert.match(out.systemPrompt, /^base\n/);
     assert.match(out.systemPrompt, /Active view: editor/);
     assert.match(out.systemPrompt, /note:a/);
+    // The workbench in the same process says it directly, and that is newer than any file.
+    globalThis[Symbol.for("kinquiria.looking")] = () => ({ workspace, activeView: "files", openFile: { path: "a.tex", revision: "sha256:1", selection: "line 2 column 1 to line 3 column 4" } });
+    const live = hooks.before_agent_start({ systemPrompt: "base" });
+    assert.match(live.systemPrompt, /Open file: a\.tex at sha256:1, selection line 2 column 1 to line 3 column 4/);
   } finally {
+    delete globalThis[Symbol.for("kinquiria.looking")];
     if (before.state === undefined) delete process.env.GS_UI_STATE; else process.env.GS_UI_STATE = before.state;
     rmSync(workspace, { recursive: true, force: true });
   }

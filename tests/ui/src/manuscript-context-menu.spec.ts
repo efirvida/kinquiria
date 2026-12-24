@@ -1,243 +1,162 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { expect, type Locator, type Page } from "@playwright/test";
-import { fakeLatexmk } from "./manuscript-build-fake.ts";
-import { seedReferencesParity } from "./manuscript-parity.ts";
-import { type LibraryApp, openApp, test } from "./library-app.ts";
-import { root } from "./fixtures.ts";
+import { expect, type Page } from "@playwright/test";
+import { button, choose } from "./files-parity.ts";
+import { type LibraryApp, test } from "./library-app.ts";
+import { caret, dock, openState, source, typed, words } from "./manuscript-parity.ts";
+import { guardNetwork } from "./network.ts";
+import { startServer } from "./server.ts";
 
 /**
- * The manuscript source's context menu is what context-menus.html draws in its three cards "LaTeX editor — on a selection",
- * "— on a grammar finding" and "— on a \gsval value". The mockup's HTML is read from the file and parsed in a page of its own:
- * nothing of it is typed again here. The grammar finding's card needs a finding: it is walked in `manuscript-grammar.spec.ts`.
+ * The menus of a manuscript are those of files-manuscript.html: the page is opened at the menu's address and both menus are read
+ * the same way, so nothing of the page is typed again here. What the application cannot do is not drawn (ADR-0075 decision 1);
+ * those rows are the ones named in `NOT_BUILT`, each with its record in parity-allowlist.json.
  */
-const MOCKUP = readFileSync(join(root, "docs/design/mockups/context-menus.html"), "utf8");
+const NOT_BUILT = [
+  "Comment…", "Show in the PDF", "Look at it here", "Rename the label…", "Claims that rest on it", "Take the newest value", "Ignore it here",
+  "Note, cell or link…", "Link to a claim…", "Tidy the LaTeX", "Suggest instead of editing", "Visual editor", "Check before submitting…",
+  "One .tex for the journal…", "Word document…", "Original page colours",
+];
 
-interface Entry {
-  kind: "item" | "separator" | "note";
-  label: string;
-  code: string;
-  hint: string;
-  popup: boolean;
-  agent: boolean;
-  arrow: boolean;
-  lead: boolean;
+/** The rows of the open menu and of its submenus: `label | keys`, a line for each separator. */
+async function readMenu(page: Page): Promise<string[]> {
+  const main = page.locator(".fx-menu:not(.is-sub)");
+  await main.waitFor();
+  const read = (sub: boolean) =>
+    page.locator(sub ? ".fx-menu.is-sub:visible" : ".fx-menu:not(.is-sub)").evaluate((menu, nested) => {
+      const own = [...menu.querySelectorAll(".menu-item, .menu-sep")].filter((node) => node.closest(".menu") === menu);
+      return own.map((node) => {
+        if (node.matches(".menu-sep")) return "-";
+        const text = (selector: string) => node.querySelector(selector)?.textContent?.trim() ?? "";
+        return `${nested ? "  " : ""}${text(".grow")} | ${text(".hint")}`;
+      });
+    }, sub);
+  const rows = await read(false);
+  const all: string[] = [];
+  for (const row of rows) {
+    all.push(row);
+    const item = main.locator("> .menu-item, > .fx-host > .menu-item").filter({ hasText: row.split(" | ")[0] as string });
+    if (row === "-" || (await item.first().getAttribute("aria-haspopup")) !== "menu") continue;
+    await item.first().click();
+    await page.locator(".fx-menu.is-sub:visible").waitFor();
+    all.push(...(await read(true)));
+  }
+  return all;
 }
 
-/** One menu as a list of what it draws, in order; runs in the mockup's page and in the app's alike. */
-const READ = `(menu) => {
-  const own = (node) => node.closest(".menu") === menu;
-  return [...menu.querySelectorAll(".menu-item, .menu-sep, .menu-note")].filter(own).map((node) => {
-    if (node.matches(".menu-sep")) return { kind: "separator", label: "", code: "", hint: "", popup: false, agent: false, arrow: false, lead: false };
-    const copy = node.cloneNode(true);
-    for (const part of copy.querySelectorAll("code, .hint, svg")) part.remove();
-    return {
-      kind: node.matches(".menu-note") ? "note" : "item",
-      label: copy.textContent.replace(/\\s+/g, " ").trim(),
-      code: node.querySelector("code")?.textContent ?? "",
-      hint: node.querySelector(".hint")?.textContent ?? "",
-      popup: node.getAttribute("aria-haspopup") === "menu",
-      agent: node.querySelector(".ico-agent") !== null,
-      arrow: node.querySelector(".sub-arrow") !== null,
-      lead: node.classList.contains("is-lead"),
-    };
+/** Takes the rows that are not built out of the page's, with the separators that then stand beside another one. */
+function built(rows: readonly string[]): string[] {
+  const left = rows.filter((row) => !NOT_BUILT.includes((row.split(" | ")[0] as string).trim()));
+  return left.filter((row, at) => row !== "-" || (at > 0 && at < left.length - 1 && left[at - 1] !== "-"));
+}
+
+for (const name of ["menu-text", "menu-value", "menu-cite", "menu-ref", "menu-grammar", "menu-more", "menu-build"])
+  test(`${name}: the menu has the rows of the page, in its order, with its keys`, async ({ page, app, browser }) => {
+    const server = await startServer();
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
+    try {
+      await guardNetwork(context, server.origin, []);
+      const mockup = await context.newPage();
+      await mockup.goto(`${server.origin}/mockups/files-manuscript.html#${name}`);
+      const drawn = built(await readMenu(mockup));
+      const label = await mockup.locator(".fx-menu:not(.is-sub)").getAttribute("aria-label");
+      expect(drawn.length).toBeGreaterThan(4);
+      await openState(page, app, name);
+      expect(await readMenu(page)).toEqual(drawn);
+      // The page names the rule of its own sentence; the checker says only whether it is about spelling or grammar.
+      await expect(page.locator(".fx-menu:not(.is-sub)")).toHaveAttribute("aria-label", name === "menu-grammar" ? "Grammar: “results shows”" : (label as string));
+    } finally {
+      await context.close();
+      await server.close();
+    }
   });
-}`;
 
-const read = (where: Page | Locator, menu: Locator) =>
-  menu.evaluate(new Function(`return ${READ}`)() as never) as Promise<Entry[]>;
-
-/** The card of the mockup with this heading: its menu, the submenus it draws open and its caption. */
-async function card(mockup: Page, heading: string, label: string) {
-  const article = mockup.locator("article.cm-card").filter({ has: mockup.locator("h2", { hasText: heading }) });
-  const menu = article.locator(`.cm-menu[aria-label="${label}"]`);
-  const submenus: Record<string, Entry[]> = {};
-  for (const sub of await menu.locator(".cm-submenu").all())
-    submenus[(await sub.getAttribute("aria-label")) ?? ""] = await read(mockup, sub);
-  return {
-    classes: await menu.getAttribute("class"),
-    role: await menu.getAttribute("role"),
-    entries: await read(mockup, menu),
-    submenus,
-    caption: (await article.locator(".cm-caption").allTextContents()).join(" "),
-  };
-}
-
-const source = (page: Page) => page.getByRole("textbox", { name: "main.tex source" });
-const lines = async (page: Page) =>
-  (
-    await page.locator(".monaco-editor .view-lines .view-line").evaluateAll((nodes) =>
-      nodes
-        .map((node) => ({ top: Number.parseFloat((node as HTMLElement).style.top), text: node.textContent ?? "" }))
-        .sort((a, b) => a.top - b.top)
-        .map((line) => line.text),
-    )
-  ).map((line) => line.replace(/ /g, " "));
-const flat = async (page: Page) => (await lines(page)).join("").replace(/\s+/g, "");
-
-async function open(page: Page, app: LibraryApp) {
-  await seedReferencesParity(app);
-  await fakeLatexmk(app, "built");
-  await openApp(page, app, "#/manuscript");
-  await source(page).waitFor({ state: "attached" });
-  await expect(page.locator(".monaco-editor .view-lines")).toContainText("Fatigue life of bonded joints");
-}
-
-async function mockupPage(page: Page) {
-  const mockup = await page.context().newPage();
-  await mockup.setContent(MOCKUP, { waitUntil: "domcontentloaded" });
-  return mockup;
-}
-
-/** The app's menu with each submenu opened in turn and read; the menu is left open. */
-async function readApp(page: Page, label: string) {
-  const menu = page.getByRole("menu", { name: label });
-  await menu.waitFor();
-  const entries = await read(page, menu);
-  const submenus: Record<string, Entry[]> = {};
-  for (const entry of entries.filter((item) => item.popup)) {
-    await menu.getByRole("menuitem", { name: entry.label, exact: true }).hover();
-    const sub = menu.getByRole("menu", { name: entry.label });
-    await sub.waitFor();
-    submenus[entry.label] = await read(page, sub);
-    await expect(menu.getByRole("menuitem", { name: entry.label, exact: true })).toHaveAttribute("aria-expanded", "true");
-  }
-  return { menu, classes: await menu.getAttribute("class"), role: await menu.getAttribute("role"), entries, submenus };
-}
-
-/** The mockup's submenu rows, and what the app must draw for a submenu the mockup only names in a caption. */
-const named = (caption: string): string[] => (caption.split("▸")[1] ?? "").split(",").map((word) => word.trim()).filter(Boolean);
-const labels = (entries: Entry[]) => entries.map((entry) => entry.label);
-
-function compare(app: Awaited<ReturnType<typeof readApp>>, drawn: Awaited<ReturnType<typeof card>>) {
-  expect(app.role).toBe(drawn.role);
-  const classes = (drawn.classes ?? "").split(/\s+/).filter(Boolean);
-  for (const name of classes) expect(app.classes).toContain(name);
-  // The mockup's menu lists what the app draws, row for row; a submenu the mockup draws open is compared too.
-  expect(app.entries).toEqual(drawn.entries);
-  for (const [name, rows] of Object.entries(drawn.submenus)) expect(app.submenus[name], name).toEqual(rows);
-}
-
-test("on a selection: the menu of the 'LaTeX editor — on a selection' card, row for row, with Format and Ask the agent opening their submenus", async ({ page, app }) => {
-  await open(page, app);
-  const mockup = await mockupPage(page);
-  const drawn = await card(mockup, "LaTeX editor — on a selection", "Editor, selection");
-  await mockup.close();
-  expect(drawn.classes).toContain("has-icons");
-  expect(drawn.entries.length).toBeGreaterThan(15);
+const open = (page: Page, app: LibraryApp) => openState(page, app, "review");
+/** Opens the menu of the text at the caret, by the keyboard. */
+async function menuAtCaret(page: Page) {
   await source(page).focus();
   await page.keyboard.press("Shift+F10");
-  const shown = await readApp(page, "Editor, selection");
-  compare(shown, drawn);
-  // Insert is open in another card: its rows are the same here.
-  expect(labels(shown.submenus.Insert ?? [])).toEqual([
-    "Citation from the library…",
-    "Reference to a label…",
-    "Value from the ledger…",
-    "Figure from an artifact…",
-    "Table from a run…",
-  ]);
-  // The caption under the card names what Ask the agent holds.
-  expect(labels(shown.submenus["Ask the agent"] ?? [])).toEqual(named(drawn.caption));
-  expect(shown.entries.find((entry) => entry.label === "Ask the agent")).toMatchObject({ agent: true, popup: true, arrow: true });
-  // What cannot act yet says so in words, drawn and disabled.
-  for (const name of ["Link to claim…", "Find evidence in library", "Show in PDF", "Comment", "Note", "Suggest edit"]) {
-    const row = shown.menu.locator(`[data-row="${name}"]`);
-    await expect(row).toHaveAttribute("aria-disabled", "true");
-    await expect(row).toHaveAttribute("title", /not yet available/);
-  }
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu", { name: "Editor, selection" })).toHaveCount(0);
-});
+  await page.getByRole("menu", { name: "Text" }).waitFor();
+}
 
-test("on a \\gsval value: the menu of the 'LaTeX editor — on a \\gsval value' card, with Insert open; no icon column", async ({ page, app }) => {
+test("Format wraps the selection as one undo, and with nothing selected puts the caret between the marks", async ({ page, app }) => {
   await open(page, app);
-  const mockup = await mockupPage(page);
-  const drawn = await card(mockup, "LaTeX editor — on a", "Editor, ledger value");
-  await mockup.close();
-  expect(drawn.classes).not.toContain("has-icons");
-  await source(page).focus();
-  await page.keyboard.press("Control+End");
-  await page.keyboard.type("\n\\kqvalue{C-004/mean}");
-  for (let at = 0; at < 6; at++) await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("Shift+F10");
-  const shown = await readApp(page, "Editor, ledger value");
-  compare(shown, drawn);
-  await expect(shown.menu).not.toHaveClass(/has-icons/);
-  await expect(page.getByRole("menu", { name: "Editor, selection" })).toHaveCount(0);
-  await page.keyboard.press("Escape");
-});
-
-test("Format wraps the selection as one undoable edit; with nothing selected it puts the caret between the marks", async ({ page, app }) => {
-  await open(page, app);
-  await source(page).focus();
-  await page.keyboard.press("Control+End");
-  await page.keyboard.type("\nplain words");
+  await caret(page, 18);
+  await page.keyboard.type("plain words");
   await page.keyboard.press("Shift+Control+ArrowLeft");
-  await page.keyboard.press("Shift+F10");
-  await page.getByRole("menu", { name: "Editor, selection" }).getByRole("menuitem", { name: "Format" }).click();
-  await page.getByRole("menu", { name: "Format" }).getByRole("menuitem", { name: /^Bold/ }).click();
-  expect(await flat(page)).toContain("plain\\textbf{words}");
-  // The menu is closed and the editor has the focus.
-  await expect(page.getByRole("menu", { name: "Editor, selection" })).toHaveCount(0);
+  await menuAtCaret(page);
+  await choose(page, "Format", "Bold");
+  expect(await typed(page)).toContain("plain\\textbf{words}");
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(source(page)).toBeFocused();
   await page.keyboard.press("Control+z");
-  expect(await flat(page)).toContain("plainwords");
-  expect(await flat(page)).not.toContain("\\textbf");
-  // Ctrl+B is the hint of the same item, and it works.
+  expect(await typed(page)).toContain("plainwords");
+  expect(await typed(page)).not.toContain("\\textbf");
+  // Ctrl+B is the key the row names, and it works.
   await page.keyboard.press("End");
   await page.keyboard.press("Shift+Control+ArrowLeft");
   await page.keyboard.press("Control+b");
-  expect(await flat(page)).toContain("plain\\textbf{words}");
-  // Nothing selected: the marks, and the caret between them.
-  await page.keyboard.press("Control+End");
-  await page.keyboard.press("Shift+F10");
-  await page.getByRole("menu", { name: "Editor, selection" }).getByRole("menuitem", { name: "Format" }).hover();
-  await page.getByRole("menu", { name: "Format" }).getByRole("menuitem", { name: /^Inline math/ }).click();
+  expect(await typed(page)).toContain("plain\\textbf{words}");
+  await caret(page, 25);
+  await menuAtCaret(page);
+  await choose(page, "Format", "Formula in the line");
   await page.keyboard.type("x");
-  expect(await flat(page)).toContain("$x$");
+  expect(await typed(page)).toContain("$x$");
 });
 
-test("Insert > Figure opens the picker; the keyboard moves through the menu and Escape closes it, returning to the editor", async ({ page, app }) => {
+test("the keyboard moves along the menu, Escape gives the focus back to the text, and a press outside closes it", async ({ page, app }) => {
   await open(page, app);
-  await source(page).focus();
-  await page.keyboard.press("Control+End");
-  await page.keyboard.press("Shift+F10");
-  const menu = page.getByRole("menu", { name: "Editor, selection" });
-  const items = menu.getByRole("menuitem");
-  // The first item has the focus, the arrows move it, and they wrap.
+  await caret(page, 18);
+  await menuAtCaret(page);
+  const menu = page.getByRole("menu", { name: "Text" });
+  const items = menu.locator("> .menu-item, > .fx-host > .menu-item");
   await expect(items.first()).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(items.nth(1)).toBeFocused();
-  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Home");
   await page.keyboard.press("ArrowUp");
   await expect(items.last()).toBeFocused();
-  await page.keyboard.press("Home");
-  await expect(items.first()).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".fx-menu.is-sub .menu-item").first()).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(items.last()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(source(page)).toBeFocused();
-  // A press outside closes it too.
-  await page.keyboard.press("Shift+F10");
-  await expect(menu).toBeVisible();
-  await page.getByRole("region", { name: "LaTeX source" }).locator(".path").click();
+  await menuAtCaret(page);
+  await page.getByRole("banner").first().click({ position: { x: 400, y: 5 } });
   await expect(menu).toHaveCount(0);
-  // The right mouse button opens it where the click is.
-  const last = page.getByRole("region", { name: "LaTeX source" }).locator(".view-line").last();
-  const box = await last.boundingBox();
-  if (!box) throw new Error("the editor draws no line");
-  await last.click({ button: "right", position: { x: box.width - 2, y: box.height / 2 } });
-  await expect(menu).toBeVisible();
-  await menu.getByRole("menuitem", { name: "Insert" }).click();
-  await page.getByRole("menu", { name: "Insert" }).getByRole("menuitem", { name: "Figure from an artifact…" }).click();
-  await expect(page.getByRole("group", { name: "Figure from an artifact" })).toBeVisible();
-  await expect(menu).toHaveCount(0);
+  await expect(page.locator(".monaco-menu")).toHaveCount(0);
 });
 
-test("Monaco's own context menu is gone from this editor", async ({ page, app }) => {
+test("a kept figure has a menu of its own: it is looked at, and another one is chosen in its place", async ({ page, app }) => {
   await open(page, app);
-  await source(page).focus();
-  await page.keyboard.press("Shift+F10");
-  await expect(page.locator(".monaco-menu")).toHaveCount(0);
-  await expect(page.getByRole("menu", { name: "Editor, selection" })).toBeVisible();
+  await caret(page, 28);
+  await words(page, "R-3f9a1c72").click({ button: "right" });
+  const menu = page.getByRole("menu", { name: "Figure R-3f9a1c72" });
+  await expect(menu.getByRole("menuitem", { name: "Open the notebook that made it" })).toBeVisible();
+  await menu.getByRole("menuitem", { name: "Look at the figure" }).click();
+  await expect(page.getByRole("tooltip").locator("img")).toBeVisible();
+  await words(page, "R-3f9a1c72").click({ button: "right" });
+  await menu.getByRole("menuitem", { name: "Choose another figure…" }).click();
+  await expect(page.getByRole("dialog", { name: "Insert a figure" })).toBeVisible();
+  await button(page, "Cancel").click();
+});
+
+test("F12 goes to where a label is defined, and Shift+F12 looks for where it is used", async ({ page, app }) => {
+  await open(page, app);
+  await caret(page, 24);
+  await words(page, "fig:life").click();
+  await page.keyboard.press("F12");
+  await expect(page.getByTitle("Place in the text and kind of file")).toHaveText(/^Ln 29, Col 47 /);
+  await page.keyboard.press("Shift+F12");
+  await expect(page.getByLabel("Search in files", { exact: true })).toHaveValue("fig:life");
+});
+
+test("Ask the agent about the text opens the conversation with the words chosen", async ({ page, app }) => {
+  await open(page, app);
+  await caret(page, 18);
+  await page.keyboard.type("plain words");
+  await page.keyboard.press("Shift+Home");
+  await menuAtCaret(page);
+  await choose(page, "Ask the agent", "Something else…");
+  await expect(dock(page).getByRole("tab", { name: "Agent" })).toHaveAttribute("aria-selected", "true");
 });

@@ -50,9 +50,9 @@
 
     <section class="ix-group" aria-labelledby="g-start">
       <div class="ix-group-head"><h2 id="g-start">Start</h2><p class="muted">Before a project has any content.</p></div>
-      <p class="ix-note muted">Selected startup flow: launch shows Welcome with the recent projects, last used first, and opens nothing by itself; the compact project list in a dialog over Welcome (the open project, recent projects, a new-project form) and the cancellable preparation come from switching or creating a project. <a href="startup.html"><code>startup.html</code></a> shows Welcome as at launch, <a href="startup.html#selector"><code>#selector</code></a> the project list; <a href="startup.html#new"><code>#new</code></a> the form and <a href="startup.html#loading"><code>#loading</code></a> the preparation stages. Welcome and Start below remain its first-launch and empty-project surfaces.</p>
+      <p class="ix-note muted">Launch shows Welcome with the recent projects, last used first, and opens nothing by itself. The compact project list, the form of a new project and the preparation, which can be cancelled, come from switching or creating a project.</p>
       <ul class="ix-list">
-        <li><a class="ix-card" href="startup.html"><span class="ix-name">Choose a project</span><span class="ix-desc">The compact project list: open project, recent projects, new project and the preparation card.</span><span class="ix-file mono">startup.html</span></a></li>
+        <li><a class="ix-card" href="welcome.html#selector"><span class="ix-name">Choose a project</span><span class="ix-desc">The compact project list: open project, recent projects, new project and the preparation card.</span><span class="ix-file mono">welcome.html</span></a></li>
         <li><a class="ix-card" href="welcome.html"><span class="ix-name">Welcome</span><span class="ix-desc">No project open: new or open a project, recent projects and the first-run checklist.</span><span class="ix-file mono">welcome.html</span></a></li>
         <li><a class="ix-card" href="start.html"><span class="ix-name">Start screen</span><span class="ix-desc">A new empty project: the agent composer, example questions by discipline and six workflows.</span><span class="ix-file mono">start.html</span></a></li>
       </ul>
@@ -61,17 +61,18 @@
     <section class="ix-group" aria-labelledby="g-agent">
       <div class="ix-group-head"><h2 id="g-agent">Agent</h2><p class="muted">The agent has its own activity, first in the activity bar.</p></div>
       <ul class="ix-list">
-        <li><a class="ix-card" href="agent.html"><span class="ix-name">Agent</span><span class="ix-desc">The conversation fills the main area and the sessions are listed by kind. A code session, grounded read-only in the project’s knowledge, opens first; a research session in grounded mode answers from the selected sources, cites each passage and turns selected text into a note.</span><span class="ix-file mono">agent.html</span></a></li>
+        <li><a class="ix-card" href="agent.html"><span class="ix-name">Agent</span><span class="ix-desc">The conversation fills the main area and the sessions are listed by kind. A session that writes and checks a calculation opens first; a research session in grounded mode answers from the selected sources, cites each passage and turns selected text into a note.</span><span class="ix-file mono">agent.html</span></a></li>
+        <li><a class="ix-card" href="agent-review.html"><span class="ix-name">Independent review</span><span class="ix-desc">Two separate readings of one claim side by side, where they disagree, and the checks to record. #calculation shows how a calculation was checked.</span><span class="ix-file mono">agent-review.html</span></a></li>
+        <li><a class="ix-card" href="reviewer-panel.html"><span class="ix-name">Reviewer panel</span><span class="ix-desc">Specialists read an important result as for a journal; you answer their major concerns; judges weigh what stays disputed. States: #new, #running, #answer, #outcome.</span><span class="ix-file mono">reviewer-panel.html</span></a></li>
       </ul>
-      <p class="ix-note muted">The page opens on a code session. <a href="agent.html#research"><code>agent.html#research</code></a> shows a research session, where the agent plans first and asks before it acts. <a href="agent.html#grounded"><code>agent.html#grounded</code></a> shows a grounded research session: numbered citations with their passage, what was not found, and making a note from selected text.</p>
+      <p class="ix-note muted">The page opens on an analysis session. <a href="agent.html#research"><code>agent.html#research</code></a> shows a research session, where the agent plans first and asks before it acts. <a href="agent.html#grounded"><code>agent.html#grounded</code></a> shows a grounded research session: numbered citations with their passage, what was not found, and making a note from selected text.</p>
     </section>
 
     <section class="ix-group" aria-labelledby="g-write">
       <div class="ix-group-head"><h2 id="g-write">Write</h2><p class="muted">The manuscript and the agent’s proposals.</p></div>
       <ul class="ix-list">
-        <li><a class="ix-card" href="manuscript.html"><span class="ix-name">Manuscript</span><span class="ix-desc">LaTeX source beside the synced PDF, tracked changes, comments and claim chips, with the dock open.</span><span class="ix-file mono">manuscript.html</span></a></li>
-        <li><a class="ix-card" href="manuscript-comment.html"><span class="ix-name">Manuscript comment</span><span class="ix-desc">A comment being written on a passage: its kind, the @-mention list that includes the agent, and the review panel around it.</span><span class="ix-file mono">manuscript-comment.html</span></a></li>
-        <li><a class="ix-card" href="files-manuscript.html"><span class="ix-name">Files, manuscript</span><span class="ix-desc">The manuscript as a viewer inside Files: tree with an Outline section, Build and mode in the toolbar, citation completion after \cite{, and the dock tabs Build, Proposals, Comments and Agent (#proposals, #complete, #comments, #build, #agent).</span><span class="ix-file mono">files-manuscript.html</span></a></li>
+        <li><a class="ix-card" href="files-manuscript.html"><span class="ix-name">Manuscript</span><span class="ix-desc">LaTeX source beside the PDF, suggestions and comments, the build and its problems. Every state opens by its #name.</span><span class="ix-file mono">files-manuscript.html</span></a></li>
+        <li><a class="ix-card" href="submission-check.html"><span class="ix-name">Check before submitting</span><span class="ix-desc">Rules of the journal, checklist, numbers, references, claims, blind review and the statement on AI. No score.</span><span class="ix-file mono">submission-check.html</span></a></li>
       </ul>
     </section>
 
@@ -81,8 +82,8 @@
         <li><a class="ix-card" href="library.html"><span class="ix-name">Library</span><span class="ix-desc">Reference table, the selected reference with identifiers, full text and notes, and two charts.</span><span class="ix-file mono">library.html</span></a></li>
         <li><a class="ix-card" href="library-manager.html"><span class="ix-name">Library manager</span><span class="ix-desc">Several named libraries: the switcher, the registered libraries, the path this project reads in order, and the same work compared across libraries without merging.</span><span class="ix-file mono">library-manager.html</span></a></li>
         <li><a class="ix-card" href="folder-import.html"><span class="ix-name">Folder import</span><span class="ix-desc">A folder of PDFs becomes a library: setup, progress that can be cancelled and resumed, and a review with one row per file and its outcome.</span><span class="ix-file mono">folder-import.html</span></a></li>
+        <li><a class="ix-card" href="reviews.html"><span class="ix-name">Systematic review</span><span class="ix-desc">Protocol, screening, extraction and flow of one review; each number opens its records.</span><span class="ix-file mono">reviews.html</span></a></li>
         <li><a class="ix-card" href="imports-inbox.html"><span class="ix-name">Documents to review</span><span class="ix-desc">Documents imported from PDFs and .bib files that no library holds yet: what was read from each file, the metadata form, and the manual step that adds a document to a library.</span><span class="ix-file mono">imports-inbox.html</span></a></li>
-        <li><a class="ix-card" href="library-chart.html"><span class="ix-name">Library chart</span><span class="ix-desc">One chart expanded: filters, the export menu and the denominator written in the caption.</span><span class="ix-file mono">library-chart.html</span></a></li>
         <li><a class="ix-card" href="reader.html"><span class="ix-name">Reader</span><span class="ix-desc">A PDF open for close reading: highlights, notes and linking a passage to a claim as evidence.</span><span class="ix-file mono">reader.html</span></a></li>
       </ul>
     </section>
@@ -93,12 +94,12 @@
         <li><a class="ix-card" href="keywords.html"><span class="ix-name">Keywords</span><span class="ix-desc">Keyword groups by normal form with every label as printed, declared and inferred kept apart, bound concepts and the expansion a query declares.</span><span class="ix-file mono">keywords.html</span></a></li>
         <li><a class="ix-card" href="vocabulary-migration.html"><span class="ix-name">Move the project vocabulary</span><span class="ix-desc">The banner and the three-step dialog that move a project’s own preferred terms, themes and proposals into their libraries: plan, move, archive.</span><span class="ix-file mono">vocabulary-migration.html</span></a></li>
         <li><a class="ix-card" href="keyword-review.html"><span class="ix-name">Review queue</span><span class="ix-desc">Pending same-concept pairs, inferred keywords and vocabulary imports, each with its origin, stability and a person’s accept, reject or split.</span><span class="ix-file mono">keyword-review.html</span></a></li>
-        <li><a class="ix-card" href="taxonomy.html"><span class="ix-name">Taxonomy</span><span class="ix-desc">Themes with their change history, the reserved none, other and unclear routes, and the thematic view with its denominators and a confirmed-only mode.</span><span class="ix-file mono">taxonomy.html</span></a></li>
-        <li><a class="ix-card" href="discover.html"><span class="ix-name">Discover</span><span class="ix-desc">A search built from concepts as a typed query with its expansion declared, and each result’s relevance to the research question.</span><span class="ix-file mono">discover.html</span></a></li>
-        <li><a class="ix-card" href="discover-citations.html"><span class="ix-name">Citations</span><span class="ix-desc">The works that cite the articles already in the library, each with how many of the library’s articles it cites, a snapshot time that is marked stale when a refresh fails, and a person’s choice to import.</span><span class="ix-file mono">discover-citations.html</span></a></li>
-        <li><a class="ix-card" href="vocabulary-map.html"><span class="ix-name">Vocabulary map</span><span class="ix-desc">A map generated from the vocabulary: concepts linked by co-occurrence, with their sources, notes, claims and manuscript passages.</span><span class="ix-file mono">vocabulary-map.html</span></a></li>
+        <li><a class="ix-card" href="taxonomy.html"><span class="ix-name">Taxonomy</span><span class="ix-desc">Themes in a tree, with their references, the ones to confirm and their open problems.</span><span class="ix-file mono">taxonomy.html</span></a></li>
+        <li><a class="ix-card" href="taxonomy-theme.html"><span class="ix-name">A theme</span><span class="ix-desc">Its open problems and what later work did, its references, and what the library lacks.</span><span class="ix-file mono">taxonomy-theme.html</span></a></li>
+        <li><a class="ix-card" href="discover-search.html#start"><span class="ix-name">Discover, proposal</span><span class="ix-desc">One box to search and one list to decide. Proposed in ADR-0074; not accepted.</span><span class="ix-file mono">discover-search.html</span></a></li>
+        <li><a class="ix-card" href="analysis.html"><span class="ix-name">Analysis, a script</span><span class="ix-desc">Scripts beside notebooks, with a console, plots and variables. (ADR-0073)</span><span class="ix-file mono">analysis.html</span></a></li>
+        <li><a class="ix-card" href="vocabulary-map.html"><span class="ix-name">Vocabulary map</span><span class="ix-desc">Keywords linked by the references they share, with the themes they belong to.</span><span class="ix-file mono">vocabulary-map.html</span></a></li>
       </ul>
-      <p class="ix-note muted">Discover has four modes: Ask the agent (the default), From sources (<a href="discover.html#sources"><code>discover.html#sources</code></a>), Build the query (<a href="discover.html#build"><code>discover.html#build</code></a>) and Citations (<a href="discover-citations.html"><code>discover-citations.html</code></a>).</p>
     </section>
 
     <section class="ix-group" aria-labelledby="g-think">
@@ -112,40 +113,41 @@
     <section class="ix-group" aria-labelledby="g-analyze">
       <div class="ix-group-head"><h2 id="g-analyze">Analyze</h2><p class="muted">Data, notebooks and environments.</p></div>
       <ul class="ix-list">
-        <li><a class="ix-card" href="notebook.html"><span class="ix-name">Notebook</span><span class="ix-desc">Cells written by a person and by the agent, kernel state, and outputs kept as artifacts tied to a run.</span><span class="ix-file mono">notebook.html</span></a></li>
-        <li><a class="ix-card" href="notebook-agent-confirm.html"><span class="ix-name">Notebook, the agent asks</span><span class="ix-desc">The confirmation when the agent asks to run or edit a cell: the code or the diff, and a remembered choice with its scope.</span><span class="ix-file mono">notebook-agent-confirm.html</span></a></li>
-        <li><a class="ix-card" href="notebook-note-artifact.html"><span class="ix-name">Notebook, notes and artifacts</span><span class="ix-desc">Making a note from a cell or an output, a reference from a kept figure, and keeping a file as an artifact: the dialog before, the confirmation after.</span><span class="ix-file mono">notebook-note-artifact.html</span></a></li>
+        <li><a class="ix-card" href="notebook.html"><span class="ix-name">Notebook</span><span class="ix-desc">Cells written by you and by the agent, their outputs, variables and jobs. Every state opens by its #name.</span><span class="ix-file mono">notebook.html</span></a></li>
+        <li><a class="ix-card" href="notebook.html#ask"><span class="ix-name">Notebook, the agent asks</span><span class="ix-desc">The confirmation when the agent asks to run or edit a cell: the code or the diff, and a remembered choice with its scope.</span><span class="ix-file mono">notebook.html#ask</span></a></li>
+        <li><a class="ix-card" href="notebook.html#note"><span class="ix-name">Notebook, notes and artifacts</span><span class="ix-desc">Making a note from a cell or an output; what the note is about is kept with it.</span><span class="ix-file mono">notebook.html#note</span></a></li>
         <li><a class="ix-card" href="files.html"><span class="ix-name">Files</span><span class="ix-desc">The project tree and a data viewer with column summaries and the rows the agent flagged.</span><span class="ix-file mono">files.html</span></a></li>
         <li><a class="ix-card" href="files-text.html"><span class="ix-name">Files, text file</span><span class="ix-desc">A text file in the editor: unsaved mark on the tab, Save, line and column in the status bar, the conflict card when the file changes on disk, and a file too large to edit (#conflict, #edit, #too-large).</span><span class="ix-file mono">files-text.html</span></a></li>
-        <li><a class="ix-card" href="environments.html"><span class="ix-name">Environments</span><span class="ix-desc">Packages and lockfile of one environment, an agent proposal and the permission to create another.</span><span class="ix-file mono">environments.html</span></a></li>
+        <li><a class="ix-card" href="environments.html"><span class="ix-name">Environments</span><span class="ix-desc">Packages of one environment, what uses it, its details, and what the agent suggests.</span><span class="ix-file mono">environments.html</span></a></li>
       </ul>
     </section>
 
     <section class="ix-group" aria-labelledby="g-record">
       <div class="ix-group-head"><h2 id="g-record">Record</h2><p class="muted">What the project has established.</p></div>
       <ul class="ix-list">
-        <li><a class="ix-card" href="ledger.html"><span class="ix-name">Ledger</span><span class="ix-desc">Claims with four check dimensions, never rolled into one, and review findings that are open, addressed or confirmed.</span><span class="ix-file mono">ledger.html</span></a></li>
+        <li><a class="ix-card" href="ledger.html"><span class="ix-name">Claims</span><span class="ix-desc">Claims with four check dimensions, never rolled into one, and comments that are open, answered or closed.</span><span class="ix-file mono">ledger.html</span></a></li>
       </ul>
     </section>
 
     <section class="ix-group" aria-labelledby="g-background-work">
       <div class="ix-group-head"><h2 id="g-background-work">Background work</h2><p class="muted">What long tasks tell a person, and where.</p></div>
       <ul class="ix-list">
-        <li><a class="ix-card" href="notifications.html"><span class="ix-name">Notifications and tasks</span><span class="ix-desc">The bell with its count of what needs you, the notification center, toasts by state, the OS notification when the window is unfocused and the Tasks drawer.</span><span class="ix-file mono">notifications.html</span></a></li>
+        <li><a class="ix-card" href="notifications.html"><span class="ix-name">For you</span><span class="ix-desc">One list for what waits, what runs and what happened, opened from the bell or from "2 running". The notices of the app and of the system.</span></a></li>
+        <li><a class="ix-card" href="library.html#search"><span class="ix-name">Search and commands</span><span class="ix-desc">Ctrl+K from any page: go to a place, find something of the project, or do something.</span><span class="ix-file mono">notifications.html</span></a></li>
       </ul>
     </section>
 
     <section class="ix-group" aria-labelledby="g-settings">
       <div class="ix-group-head"><h2 id="g-settings">Settings</h2><p class="muted">One page per section; the sections are in the side panel.</p></div>
       <ul class="ix-list">
-        <li><a class="ix-card" href="settings-models.html"><span class="ix-name">Models</span><span class="ix-desc">Provider connections and their state, which model each kind of work uses (code kinds in their own group), the thinking ceiling, blind panels and usage. Opens on the no-provider state with <span class="mono">#no-provider</span>.</span><span class="ix-file mono">settings-models.html</span></a></li>
-        <li><a class="ix-card" href="settings-providers.html"><span class="ix-name">Connect a provider</span><span class="ix-desc">Pick a provider, then connect with an API key, a subscription sign-in, a local endpoint or an OpenAI-compatible endpoint; test, then save.</span><span class="ix-file mono">settings-providers.html</span></a></li>
-        <li><a class="ix-card" href="settings-sources.html"><span class="ix-name">Data sources</span><span class="ix-desc">Literature connectors and their keys, full-text extraction and other connectors.</span><span class="ix-file mono">settings-sources.html</span></a></li>
-        <li><a class="ix-card" href="settings-tools.html"><span class="ix-name">Tools and packages</span><span class="ix-desc">Programs installed once for the whole app, package sources and disk use.</span><span class="ix-file mono">settings-tools.html</span></a></li>
-        <li><a class="ix-card" href="settings-appearance.html"><span class="ix-name">Appearance</span><span class="ix-desc">Theme, the size of the interface, the editor font size and the editor colour scheme (a high-contrast scheme by default in the dark theme), with a live preview. Opens large with <span class="mono">#large</span>.</span><span class="ix-file mono">settings-appearance.html</span></a></li>
-        <li><a class="ix-card" href="settings-notifications.html"><span class="ix-name">Notifications</span><span class="ix-desc">Which events notify, in the app and in the operating system, quiet hours and which tasks count.</span><span class="ix-file mono">settings-notifications.html</span></a></li>
-        <li><a class="ix-card" href="settings.html"><span class="ix-name">Permissions and sandbox</span><span class="ix-desc">Sandbox status, the network allowlist, file access and the confirmations that are always on.</span><span class="ix-file mono">settings.html</span></a></li>
-        <li><a class="ix-card" href="environments.html"><span class="ix-name">Environments</span><span class="ix-desc">Also reached from the settings list; the same page as under Analyze.</span><span class="ix-file mono">environments.html</span></a></li>
+        <li><a class="ix-card" href="settings-models.html"><span class="ix-name">Agent and models</span><span class="ix-desc">Model providers, the model and thinking of the agent, use of the month. Advanced: models for each kind of work, reviewers, plugins, other agents, memory.</span><span class="ix-file mono">settings-models.html</span></a></li>
+        <li><a class="ix-card" href="settings-sources.html"><span class="ix-name">Library and sources</span><span class="ix-desc">Search services and keys, contact email, search in your library. Advanced: PDF readers, terms, publisher rules, connectors.</span><span class="ix-file mono">settings-sources.html</span></a></li>
+        <li><a class="ix-card" href="settings-notebooks.html"><span class="ix-name">Notebooks and environments</span><span class="ix-desc">pixi and its download, environments, time limits. Advanced: package sources.</span><span class="ix-file mono">settings-notebooks.html</span></a></li>
+        <li><a class="ix-card" href="settings-latex.html"><span class="ix-name">Writing</span><span class="ix-desc">How the PDF is built, grammar, help with the language. Advanced: editor and keyboard.</span><span class="ix-file mono">settings-latex.html</span></a></li>
+        <li><a class="ix-card" href="settings-appearance.html"><span class="ix-name">Appearance</span><span class="ix-desc">Language, theme, side bar, sizes, colours of the editor and of PDF pages.</span><span class="ix-file mono">settings-appearance.html</span></a></li>
+        <li><a class="ix-card" href="settings-notifications.html"><span class="ix-name">Notifications</span><span class="ix-desc">What each kind of event does, and quiet hours.</span><span class="ix-file mono">settings-notifications.html</span></a></li>
+        <li><a class="ix-card" href="settings.html"><span class="ix-name">Permissions</span><span class="ix-desc">What the agent may do on its own, and the answers you asked to remember.</span><span class="ix-file mono">settings.html</span></a></li>
+        <li><a class="ix-card" href="settings-about.html"><span class="ix-name">About</span><span class="ix-desc">Version and updates, installed tools, disk, licences.</span><span class="ix-file mono">settings-about.html</span></a></li>
       </ul>
     </section>
 

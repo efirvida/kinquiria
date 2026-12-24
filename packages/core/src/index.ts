@@ -16,4 +16,6 @@ export * from "./locator.js";
 export * from "./project-state.js";
 export * from "./proposal.js";
 export * from "./reference.js";
+export * from "./review.js";
+export * from "./review-reports.js";
 export * from "./subagent.js";

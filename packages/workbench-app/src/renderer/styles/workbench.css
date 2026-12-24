@@ -10,21 +10,8 @@ a.btn { text-decoration: none; }
 /* The main area's panel fills what the tab bar leaves. */
 .tab-fill { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .tab-fill > .mgr, .tab-fill > .imp { flex: 1; }
-
-/* Table columns, in place of the mockups' inline widths (the page's CSP allows none). */
-.col-author { width: 112px; }
-.col-year { width: 56px; }
-.col-library { width: 124px; }
-.col-pdf { width: 92px; }
-.col-search { width: 120px; }
-.col-name { width: 112px; }
-.col-count { width: 72px; }
-.col-state { width: 92px; }
-.col-position { width: 148px; }
-.col-actions { width: 72px; }
-.col-file { width: 140px; }
-.col-outcome { width: 168px; }
-.col-act { width: 168px; }
+/* Where a toolbar draws the panel its button opens: it takes no place of its own. */
+.lb-slot { display: contents; }
 
 /* The selected row of the grid is marked by tint and by a ring while it has focus. */
 .table tbody tr[aria-selected="true"] { background: var(--primary-soft); }
@@ -75,24 +62,10 @@ progress.bar::-moz-progress-bar { background: var(--primary); }
 fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 .toolbar .field { width: 240px; }
 
-/* Files view: what the mockup's static page does not need. */
-.tab .tab-close { margin-left: var(--s-1); cursor: default; }
-
+.tab .tab-close { cursor: default; }
 .data-table thead th:first-child { width: 56px; }
 .data-table tbody th[scope="row"] { position: static; }
 
-.text-scroll { flex: 1; min-height: 0; overflow: auto; background: var(--surface); }
-.text-view {
-  margin: 0; padding: var(--s-3); font-family: var(--font-mono); font-size: var(--text-md);
-  white-space: pre; tab-size: 4;
-}
-.image-view { flex: 1; min-height: 0; margin: 0; padding: var(--s-4); overflow: auto; background: var(--surface); }
-.image-view img { display: block; max-width: 100%; height: auto; image-rendering: auto; }
-.media-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: var(--s-4); background: var(--sunken); overflow: auto; }
-.media-frame { position: relative; width: min(100%, 960px); aspect-ratio: 16 / 9; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-card); overflow: hidden; }
-.media-frame .media-el { width: 100%; height: 100%; display: block; }
-.media-audio { display: flex; flex-direction: column; align-items: center; gap: var(--s-4); width: min(100%, 560px); padding: var(--s-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
-.media-audio .media-el { width: 100%; }
 .file-facts { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); padding: var(--s-4); }
 .facts { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: var(--s-1) var(--s-3); }
 .facts .fact { display: contents; }
@@ -101,28 +74,19 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 .main > .empty { padding: var(--s-6); }
 
 
-/* The context menu of the reader and of the manuscript source (ui/ContextMenu), as context-menus.html draws .cm-menu and .cm-submenu. */
-.ctx-menu { position: fixed; z-index: 30; display: block; width: max-content; min-width: 236px; max-width: 100%; }
-.ctx-menu .menu-item { cursor: pointer; white-space: nowrap; }
-.ctx-menu .menu-item[aria-disabled="true"] { cursor: default; }
-.ctx-menu .menu-item.is-active { background: var(--sunken); }
-.ctx-menu .menu-item.is-lead { font-weight: 600; }
-.ctx-menu .menu-item code { font-size: var(--text-sm); color: var(--ink-muted); margin-left: 2px; }
-.ctx-menu .menu-item .sub-arrow { margin-left: auto; width: 12px; height: 12px; color: var(--ink-muted); }
-.ctx-menu .menu-item .hint { padding-left: var(--s-4); }
-.ctx-menu .menu-item .hint + .sub-arrow { margin-left: var(--s-2); }
-.ctx-menu.has-icons .menu-item:not(.has-ico) { padding-left: calc(var(--s-2) + 16px + var(--s-2)); }
-.ctx-menu .menu-note { max-width: 260px; }
-/* A submenu opens to the right of its row. */
-.ctx-menu .cm-host { position: relative; }
-.ctx-menu .menu.cm-submenu { position: absolute; left: calc(100% + 3px); top: -5px; right: auto; z-index: 2; display: block; width: max-content; min-width: 196px; }
-.ctx-menu .cm-host.is-up > .menu.cm-submenu { top: auto; bottom: -5px; }
+/* Menus (ui/Menu): files-shell.css draws `.fx-menu`. Here is what the menus of the other mockups draw beside it. */
+/* The models of every provider can be more than the window is high; a submenu would be cut. */
+.fx-menu:not(:has(.fx-host)) { max-height: calc(100vh - 12px); overflow-y: auto; }
+/* A note takes the width of the rows; it never makes the menu wider. */
+.menu.fx-menu:not(.an-menu) > .menu-note { width: 0; min-width: 100%; }
+.menu.fx-menu.an-menu { min-width: 200px; max-width: 340px; }
+/* One of a group takes the colour of what is chosen, except where a tick before its name says it (files-shell.css). */
+.fx-menu .menu-item[role="menuitemradio"][aria-checked="true"]:not(:has(.fx-tick)),
+.fx-menu.an-menu .menu-item[role="menuitemradio"][aria-checked="true"] { color: var(--primary); font-weight: 500; }
 
 
 /* Agent view: what the mockup's static page does not need. Indigo is what the agent wrote or does; teal is the person's. */
 .st.is-agent { color: var(--agent); }
-.msg-user .msg-head .i { color: var(--primary); }
-.convo > .col > .empty { padding: 0; }
 .agent-main > .empty { padding: var(--s-6); }
 .agent-split { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .agent-unavailable { width: 100%; max-width: 860px; margin: 0 auto; padding: var(--s-6); display: flex; flex-direction: column; gap: var(--s-3); }
@@ -130,21 +94,10 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 .agent-unavailable .head { display: flex; align-items: center; gap: var(--s-2); }
 .agent-unavailable .head .i { color: var(--inconclusive); }
 .agent-unavailable .connect { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--ink-muted); }
-.newsess-wrap .menu-item[tabindex] { height: 32px; }
-.sess-state { display: flex; align-items: center; gap: 6px; }
-.work-row {
-  display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-2);
-  border: 1px solid var(--border); border-left: 3px solid var(--agent); border-radius: var(--radius-control);
-  background: var(--surface); font-size: var(--text-sm); color: var(--agent);
-}
-.work-row .i { flex: none; }
-.work-row .end { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .trace > summary .end .st { font-weight: 400; }
 .dialog-field { margin-top: var(--s-3); }
 .dialog-field .select, .dialog-field .input, .dialog-field .textarea { width: 100%; }
-.dialog-message { margin-top: var(--s-2); }
-.composer-reason { margin-top: var(--s-1); font-size: var(--text-sm); color: var(--ink-muted); }
-.s-composer .composer-bar .grow { flex: 1; }
+.dialog-note.is-lines { white-space: pre-line; }
 .dialog-label { display: block; margin-bottom: var(--s-1); font-size: var(--text-sm); color: var(--ink-muted); }
 fieldset.dialog { margin: 0; min-width: 0; }
 .agent-split { flex: 1; }
@@ -165,7 +118,6 @@ fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 .dq-line .grow { flex: 1; }
 .src .note { margin-top: var(--s-1); }
 .src .expand { padding-top: var(--s-2); }
-.col-found-id { width: 220px; }
 .pstat { list-style: none; margin: 0; padding: var(--s-2) var(--s-3); display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); }
 .pstat li { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-sm); }
 .pstat .pname { font-weight: 500; }
@@ -202,15 +154,17 @@ table, th, td { cursor: default; }
 .splitter { position: absolute; top: 0; bottom: 0; z-index: 20; width: 7px; cursor: col-resize; touch-action: none; }
 .splitter-side { left: calc(var(--activitybar-w) + var(--sidepanel-w) - 3px); }
 .splitter-dock { right: calc(var(--dock-w) - 4px); }
+/* Messages stand at the corner of the main area, never over the dock's composer. */
+.workbench > .toasts { right: calc(var(--dock-w) + var(--s-4)); }
+.workbench:is(.no-dock, .dock-hidden) > .toasts { right: var(--s-4); }
+/* The line under a message that closes by itself shows the time it has left. */
+.toast-timer > span { width: 100%; transform-origin: left; animation: toast-left linear forwards; }
+@keyframes toast-left { to { transform: scaleX(0); } }
+/* `.note` is the note page of Notes (map.css) too: in Settings it is a line under a card. */
+.set-page .note { padding: 0; max-width: 84ch; font-family: inherit; font-size: var(--text-sm); line-height: inherit; }
 .splitter:hover, .splitter:focus-visible { background: var(--primary-soft); }
 .splitter:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .workbench.side-hidden .sidepanel, .workbench.dock-hidden .dock { visibility: hidden; overflow: hidden; }
-
-/* Running-tasks indicator of the status bar (docs/design/mockups/notifications.css .ring) */
-.ring { width: 14px; height: 14px; flex: none; fill: none; stroke-width: 1.8; stroke-linecap: round; transform: rotate(-90deg); }
-.ring .trk { stroke: var(--border-strong); }
-.ring .arc { stroke: var(--primary); stroke-dasharray: 9.4 28.3; transform-origin: 8px 8px; animation: ring 2.4s linear infinite; }
-@keyframes ring { to { transform: rotate(360deg); } }
 
 /* A link inside a sentence is told apart by more than colour (WCAG 1.4.1), the unbuilt ones included */
 p a, .meta a, .muted a { text-decoration: underline; text-underline-offset: 2px; }
@@ -238,6 +192,7 @@ p a[aria-disabled="true"], .meta a[aria-disabled="true"], .muted a[aria-disabled
 .md blockquote { margin: var(--s-2) 0; padding-left: var(--s-3); border-left: 2px solid var(--border); color: var(--ink-muted); }
 .md hr { margin: var(--s-3) 0; border: 0; border-top: 1px solid var(--border); }
 .md a { color: var(--primary); text-decoration: underline; overflow-wrap: anywhere; }
+.md a.cite-n:not(:hover, :focus-visible) { text-decoration: none; }
 .md table { margin: var(--s-2) 0; border-collapse: collapse; font-size: var(--text-sm); display: block; overflow-x: auto; }
 .md th, .md td { padding: 4px var(--s-2); border: 1px solid var(--border); text-align: left; }
 .md th { background: var(--sunken); font-weight: 600; }

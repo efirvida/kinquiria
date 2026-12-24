@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Check before submitting — Blade fatigue study — Kinquiria</title>
+<script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<script src="menu.js"></script>
+<script src="files-shell.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="files.css">
+<link rel="stylesheet" href="files-text.css">
+
+<link rel="stylesheet" href="files-shell.css">
+<link rel="stylesheet" href="files-viewers.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
+</head>
+<!-- Check before submitting (ADR-0023): a list of what to look at, by check. It is a tab beside the manuscript.
+     It gives no score and no pass or fail: what is ready to send is the person's decision.
+     #check (default) #rules #list #numbers #references #claims #review #statement   open one section
+     #finding #reference #blind   what is chosen, in Details
+     #first (never run) #running #not-run #choose (rules of a journal) #changed (the text changed since) #menu-more #agent  -->
+<body>
+<script>Files.chrome();</script>
+<div class="app">
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
+    <div class="titlebar-end"><div class="theme-select"></div></div>
+  </header>
+
+  <div class="workbench">
+    <nav class="activitybar" aria-label="Activities" data-current="files"></nav>
+    <script src="activitybar.js"></script>
+    <aside class="sidepanel" aria-label="Files side panel" data-open="main.tex"></aside>
+
+    <main class="main" aria-label="File viewer">
+      <h1 class="sr-only" id="page-title">Check before submitting</h1>
+      <div class="tabbar fx-head">
+        <div class="fx-tabs" role="tablist" aria-label="Open files" id="tabs"><button class="tab" role="tab" aria-selected="false" tabindex="-1" type="button" data-name="main.tex" data-href="files-manuscript.html" title="main.tex"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="trunc">main.tex</span></button><button class="tab" role="tab" aria-selected="true" type="button" data-name="Check before submitting" title="Check before submitting"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><span class="trunc">Check before submitting</span><span class="tab-close" role="img" aria-label="Close Check before submitting"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button></div>
+        <div class="tabbar-end"><button class="btn btn-sm" type="button" id="again"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Check again</button><button class="btn btn-sm btn-ghost btn-icon" type="button" id="more" aria-label="More for this check" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button></div>
+      </div>
+      <div id="notices"></div>
+      <div class="sc"><div class="sc-in" id="sc"></div></div>
+    </main>
+
+    <aside class="dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" data-tab="agent" id="tab-agent" aria-controls="panel-agent" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" data-tab="details" id="tab-details" aria-controls="panel-details" type="button"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Details</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" data-panel="agent" data-about="Check of main.tex"><p class="fx-empty"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><br>Ask about this file, or ask for a change. Changes come back as suggestions.</p></div>
+      <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details" data-panel="details"><div class="dock-scroll" id="details"></div></div>
+    </aside>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div id="sb-left"></div>
+    <div></div>
+  </footer>
+</div>
+<script src="submission-check.js"></script>
+</body>
+</html>

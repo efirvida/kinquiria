@@ -1,4 +1,6 @@
 // biome-ignore-all lint/a11y: the mockup draws these controls with ARIA roles on generic elements, and the parity gate pins that markup
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import {
   type AppearanceState,
@@ -21,11 +23,11 @@ import {
   type Scheme,
   schemeOf,
 } from "../../appearance/schemes";
-import type { ThemeMode } from "../../theme";
+import { isLanguage, systemLocale } from "../../i18n/language";
 import { Icon } from "../../ui/Icon";
-import { Head, Section } from "./shared";
+import { Advanced, Block, PageHead, Subject } from "./page";
 
-const THEME_LABEL: Record<ThemeMode, string> = { system: "System", light: "Light", dark: "Dark" };
+const THEME_LABEL = { system: msg`System`, light: msg`Light`, dark: msg`Dark` } as const;
 const THEME_ICON = { system: "monitor", light: "sun", dark: "moon" } as const;
 // The segmented control draws Light, Dark, System (appearance.html), not the menu's order.
 const THEME_ORDER = ["light", "dark", "system"] as const;
@@ -98,6 +100,22 @@ function Mini({ scheme: s }: { scheme: Scheme }) {
   );
 }
 
+/** The five of the application are named in the interface's language; the others by the name everybody knows. */
+const OWN_NAMES: Record<string, ReturnType<typeof msg>> = {
+  light: msg`Light`,
+  dark: msg`Dark`,
+  black: msg`Black`,
+  "hc-dark": msg`High contrast dark`,
+  "hc-light": msg`High contrast light`,
+};
+function useSchemeName(): (scheme: Scheme) => string {
+  const { t } = useLingui();
+  return ({ id, name }) => {
+    const own = OWN_NAMES[id];
+    return own === undefined ? name : t(own);
+  };
+}
+
 function Card({
   scheme: s,
   more,
@@ -107,13 +125,15 @@ function Card({
   more: boolean;
   state: AppearanceState & { mode: "light" | "dark" };
 }) {
+  const { t } = useLingui();
+  const name = useSchemeName()(s);
   const isDefault = s.id === defaultSchemeId(state.mode);
   const installed = !more || state.installed.includes(s.id);
   const id = `sch-${s.id}`;
   const picked = (state.scheme === "default" ? defaultSchemeId(state.mode) : state.scheme) === s.id;
   const lowest = s.hc
-    ? "Every colour at least 7:1"
-    : `Lowest colour ${lowestToken(s).toFixed(2)}:1`;
+    ? t`Every colour at least 7:1`
+    : t`Lowest colour ${lowestToken(s).toFixed(2)}:1`;
   return (
     <div className={`scheme${picked && installed ? " is-picked" : ""}`} data-scheme={s.id}>
       <label className="scheme-pick" htmlFor={id}>
@@ -131,22 +151,26 @@ function Card({
         <Mini scheme={s} />
         <span className="scheme-text">
           <span className="scheme-name">
-            {s.name}
+            {name}
             {isDefault && (
               <>
                 {" "}
-                <span className="tag tag-over">Default</span>
+                <span className="tag tag-over">
+                  <Trans>Default</Trans>
+                </span>
               </>
             )}
             {s.hc && (
               <>
                 {" "}
-                <span className="tag">High contrast</span>
+                <span className="tag">
+                  <Trans>High contrast</Trans>
+                </span>
               </>
             )}
           </span>
           <span className="meta">
-            {s.mode === "dark" ? "Dark background" : "Light background"} · {lowest}
+            {s.mode === "dark" ? t`Dark background` : t`Light background`} · {lowest}
           </span>
         </span>
       </label>
@@ -156,12 +180,12 @@ function Card({
             <>
               <span className="st st-sm is-on">
                 <Icon name="check-circle" />
-                Installed
+                <Trans>Installed</Trans>
               </span>
               <button
                 className="btn btn-ghost btn-sm"
                 type="button"
-                aria-label={`Remove ${s.name}`}
+                aria-label={t`Remove ${name}`}
                 onClick={() =>
                   changeAppearance({
                     installed: state.installed.filter((item) => item !== s.id),
@@ -169,18 +193,18 @@ function Card({
                   })
                 }
               >
-                Remove
+                <Trans>Remove</Trans>
               </button>
             </>
           ) : (
             <button
               className="btn btn-sm"
               type="button"
-              aria-label={`Install ${s.name}`}
+              aria-label={t`Install ${name}`}
               onClick={() => changeAppearance({ installed: [...state.installed, s.id] })}
             >
               <Icon name="download" />
-              Install
+              <Trans>Install</Trans>
             </button>
           )}
         </div>
@@ -304,7 +328,85 @@ function Lines({ lines }: { lines: ReactNode[] }) {
   );
 }
 
+/** The language of the interface (ADR-0076) and the names in the side bar (ADR-0075 decision 4). */
+function LanguageSection({ state }: { state: AppearanceState }) {
+  const { t } = useLingui();
+  // A language is written in its own language, whichever one the interface is in.
+  const names = { en: "English", es: "Español", pseudo: "Pseudo" };
+  const system = names[systemLocale(navigator.languages)];
+  return (
+    <Block title={t`Language`} id="language">
+      <div className="card rows">
+        <div className="set-row">
+          <div>
+            <p className="row-title">
+              <Trans>Language of the interface</Trans>
+            </p>
+            <p className="meta row-sub">
+              <Trans>Your files, your sources and the agent's answers are not translated.</Trans>
+            </p>
+          </div>
+          <div className="ctl">
+            <select
+              className="select"
+              aria-label={t`Language of the interface`}
+              value={state.language}
+              onChange={({ target }) => {
+                if (isLanguage(target.value)) changeAppearance({ language: target.value });
+              }}
+            >
+              <option value="system">{t`System (${system})`}</option>
+              <option value="en" lang="en">
+                {names.en}
+              </option>
+              <option value="es" lang="es">
+                {names.es}
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </Block>
+  );
+}
+function SideBarSection({ state }: { state: AppearanceState }) {
+  const { t } = useLingui();
+  return (
+    <Block title={t`Side bar`} id="side-bar">
+      <div className="card rows">
+        <div className="set-row">
+          <div>
+            <p className="row-title">
+              <Trans>Places in the side bar</Trans>
+            </p>
+            <p className="meta row-sub">
+              <Trans>With icons only, the name shows when you point at one.</Trans>
+            </p>
+          </div>
+          <div className="ctl">
+            <div className="seg" id="rail-seg" role="group" aria-label={t`Places in the side bar`}>
+              {[false, true].map((names) => (
+                <button
+                  key={String(names)}
+                  type="button"
+                  aria-pressed={state.sideNames === names}
+                  onClick={() => changeAppearance({ sideNames: names })}
+                >
+                  {names ? t`Icons and names` : t`Icons`}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Block>
+  );
+}
+
+/** Settings › Appearance (settings-appearance.html). */
 export function Appearance() {
+  const { t } = useLingui();
+  const nameOf = useSchemeName();
   const state = useAppearance();
   const { mode, scale, size } = state;
   const scheme = chosenScheme(state.scheme, mode);
@@ -317,28 +419,27 @@ export function Appearance() {
     changeAppearance({ size: clamped });
     setText(String(clamped));
   };
-  const room = Math.round(1440 / (scale / 100));
-  const effective = scale !== 100 ? ` (${onScreen(size, scale)} px on screen)` : "";
-  const current =
-    state.scheme === "default" ? "Default" : (schemeOf(state.scheme)?.name ?? "Default");
+  const effective = onScreen(size, scale);
+  const theme = t(THEME_LABEL[state.theme]);
+  const chosen = state.scheme === "default" ? undefined : schemeOf(state.scheme);
+  const current = chosen === undefined ? t`Default` : nameOf(chosen);
+  const shown = nameOf(scheme);
   return (
     <>
-      <Head title="Appearance" locked>
-        How the app looks and how large it is. These settings are yours, on this computer: a project
-        never changes them.
-      </Head>
-
-      <Section
-        title="Theme"
-        description="System follows the operating system. The title bar's theme menu sets the same choice."
-      >
+      <PageHead title={t`Appearance`}>
+        <Trans>How the application looks, on this computer.</Trans>
+      </PageHead>
+      <LanguageSection state={state} />
+      <Block id="theme" title={t`Theme`}>
         <div className="card rows">
           <div className="set-row">
             <div>
-              <p className="row-title">Colour theme</p>
+              <p className="row-title">
+                <Trans>Colour theme</Trans>
+              </p>
             </div>
             <div className="ctl">
-              <div className="seg" id="theme-seg" role="group" aria-label="Colour theme">
+              <div className="seg" id="theme-seg" role="group" aria-label={t`Colour theme`}>
                 {THEME_ORDER.map((value) => (
                   <button
                     key={value}
@@ -348,29 +449,35 @@ export function Appearance() {
                     onClick={() => changeAppearance({ theme: value })}
                   >
                     <Icon name={THEME_ICON[value]} />
-                    {THEME_LABEL[value]}
+                    {t(THEME_LABEL[value])}
                   </button>
                 ))}
               </div>
             </div>
           </div>
         </div>
-      </Section>
-
-      <Section
-        title="Interface size"
-        description="Scales the whole window: text, icons, spacing and controls. The system's own menus and notifications keep the system's size."
-      >
+      </Block>
+      <SideBarSection state={state} />
+      <Block id="size" title={t`Interface size`}>
         <div className="card rows">
           <div className="set-row">
             <div>
-              <p className="row-title">Size of the interface</p>
+              <p className="row-title">
+                <Trans>Size of the interface</Trans>
+              </p>
               <p className="meta row-sub" id="sz-note">
-                {scale === 100 ? "100 % is the default." : `${scale} % (the default is 100 %).`}
+                <Trans>
+                  Text, icons and buttons of the whole window. Ctrl + and Ctrl - do the same.
+                </Trans>
               </p>
             </div>
             <div className="ctl">
-              <div className="seg" id="scale-seg" role="group" aria-label="Size of the interface">
+              <div
+                className="seg"
+                id="scale-seg"
+                role="group"
+                aria-label={t`Size of the interface`}
+              >
                 {SCALES.map((value) => (
                   <button
                     key={value}
@@ -390,69 +497,68 @@ export function Appearance() {
               className="sample"
               id="ui-sample"
               role="group"
-              aria-label="Sample of the interface at the chosen size"
+              aria-label={t`Sample of the interface at the chosen size`}
             >
               <div className="sample-row">
                 <Icon name="folder" />
-                <span>Blade fatigue study</span>
-                <span className="tag">3 files</span>
+                <span>
+                  <Trans>Blade fatigue study</Trans>
+                </span>
+                <span className="tag">
+                  <Trans>3 files</Trans>
+                </span>
               </div>
               <div className="sample-row">
                 <Icon name="file-text" />
                 <span>manuscript.tex</span>
-                <button className="btn btn-sm" type="button">
-                  Open
-                </button>
+                <span className="btn btn-sm" aria-hidden="true">
+                  <Trans>Open</Trans>
+                </span>
               </div>
-              <p className="meta">This is how text, icons and buttons look at the chosen size.</p>
             </div>
           </div>
         </div>
-        <p className="meta note" id="sz-width">
-          At this size a 1440 px window has <strong>{room} px</strong> of room
-          {room < 1000 ? (
-            <>
-              .{" "}
-              <span className="warn-inline">
-                <Icon name="alert" />
-                Under 1000 px the panels are narrow: close the dock or the side panel when you need
-                the room.
-              </span>
-            </>
-          ) : (
-            "."
-          )}
-        </p>
-      </Section>
-
-      <Section
-        title="Editor font size"
-        description="For text files, manuscript source and notebook code cells. It is counted before the interface size."
-      >
+        {scale >= 150 && (
+          <p className="warn-line" id="sz-width" role="status">
+            <Icon name="alert" />
+            <span>
+              <Trans>Little room is left at this size. Hide a panel when you need more.</Trans>
+            </span>
+          </p>
+        )}
+      </Block>
+      <Block id="font" title={t`Editor font size`}>
         <div className="card rows">
           <div className="set-row">
             <div>
-              <p className="row-title">Size of the code font</p>
+              <p className="row-title">
+                <Trans>Size of the text in files, manuscripts and cells</Trans>
+              </p>
               <p className="meta row-sub" id="fs-note">
-                {scale === 100
-                  ? `${size} px on screen`
-                  : `${size} px × ${scale} % = ${onScreen(size, scale)} px on screen`}
-                . Between {FONT_MIN} and {FONT_MAX} px.
+                <Trans>
+                  From {FONT_MIN} to {FONT_MAX} px.
+                </Trans>
+                {scale !== 100 && (
+                  <>
+                    {" "}
+                    <Trans>With the size of the interface, {effective} px on screen.</Trans>
+                  </>
+                )}
               </p>
             </div>
-            <div className="ctl stepper" role="group" aria-label="Editor font size">
+            <div className="ctl stepper" role="group" aria-label={t`Editor font size`}>
               <button
                 className="btn btn-icon"
                 type="button"
                 id="fs-dec"
-                aria-label="Smaller"
+                aria-label={t`Smaller`}
                 aria-disabled={size <= FONT_MIN}
                 onClick={() => size > FONT_MIN && changeAppearance({ size: size - 1 })}
               >
                 <Icon name="minus" />
               </button>
               <label className="sr-only" htmlFor="fs-input">
-                Editor font size in pixels
+                <Trans>Editor font size in pixels</Trans>
               </label>
               <input
                 className="input input-num"
@@ -479,7 +585,7 @@ export function Appearance() {
                 className="btn btn-icon"
                 type="button"
                 id="fs-inc"
-                aria-label="Larger"
+                aria-label={t`Larger`}
                 aria-disabled={size >= FONT_MAX}
                 onClick={() => size < FONT_MAX && changeAppearance({ size: size + 1 })}
               >
@@ -488,41 +594,27 @@ export function Appearance() {
             </div>
           </div>
         </div>
-      </Section>
-
-      <Section
-        title="Editor colour scheme"
-        description="Colours the editor and code only, not the panels around it. High contrast schemes meet 7:1 for every colour on their background."
+      </Block>
+      <Block
+        id="scheme"
+        title={t`Editor colour scheme`}
+        note={<Trans>Only for the text you edit, not for the panels around it.</Trans>}
       >
         <fieldset className="schemes" id="schemes-built">
-          <legend className="sr-only">Editor colour scheme</legend>
+          <legend className="sr-only">
+            <Trans>Editor colour scheme</Trans>
+          </legend>
           {[...BUILT_IN]
             .sort((x, y) => rank(x, mode) - rank(y, mode))
             .map((s) => (
               <Card key={s.id} scheme={s} more={false} state={state} />
             ))}
         </fieldset>
-        <h3 className="sub-title" id="more-title">
-          More schemes
-        </h3>
-        <p className="meta more-note">
-          Classic schemes. They do not promise 7:1: the lowest colour of each is shown. Install adds
-          a scheme to this computer and needs no network.
-        </p>
-        <fieldset className="schemes" id="schemes-more">
-          <legend className="sr-only">More schemes</legend>
-          {CLASSICS.map((s) => (
-            <Card key={s.id} scheme={s} more state={state} />
-          ))}
-        </fieldset>
-      </Section>
-
-      <Section title="Preview" description={`${scheme.name}, ${size} px${effective}.`}>
         <div
           className="pv"
           id="preview"
           role="img"
-          aria-label="Preview of LaTeX and Python in the chosen scheme and size"
+          aria-label={t`Preview of LaTeX and Python in the chosen scheme and size`}
           style={{ ...schemeVars(scheme), "--pv-size": `${size}px` } as React.CSSProperties}
         >
           <div className="pv-file">manuscript.tex</div>
@@ -530,30 +622,59 @@ export function Appearance() {
           <div className="pv-file">fit.py</div>
           <Lines lines={PY(scheme)} />
         </div>
-      </Section>
-
-      <div className="set-foot">
-        <button
-          className="btn"
-          type="button"
-          id="reset"
-          onClick={() =>
-            changeAppearance({
-              theme: DEFAULTS.theme,
-              scale: DEFAULTS.scale,
-              size: DEFAULTS.size,
-              scheme: DEFAULTS.scheme,
-            })
-          }
-        >
-          <Icon name="undo" />
-          Reset to defaults
-        </button>
-        <span className="meta" id="reset-note">
-          Defaults: theme System, interface 100 %, editor 14 px, scheme Default. Now:{" "}
-          {THEME_LABEL[state.theme]}, {scale} %, {size} px, {current}.
-        </span>
-      </div>
+        <p className="meta note" id="pv-note">
+          {shown}, {size} px
+          {scale !== 100 && (
+            <>
+              {" "}
+              <Trans>({effective} px on screen)</Trans>
+            </>
+          )}
+          .
+        </p>
+      </Block>
+      <Advanced page="appearance" hint={t`More colour schemes, reset`}>
+        <Subject id="more-schemes" label={t`More colour schemes`} hint={String(CLASSICS.length)}>
+          <p className="meta">
+            <Trans>
+              Well-known schemes. Their contrast can be lower: the lowest of each is shown.
+            </Trans>
+          </p>
+          <fieldset className="schemes" id="schemes-more">
+            <legend className="sr-only">
+              <Trans>More colour schemes</Trans>
+            </legend>
+            {CLASSICS.map((s) => (
+              <Card key={s.id} scheme={s} more state={state} />
+            ))}
+          </fieldset>
+        </Subject>
+        <Subject id="reset-row" label={t`Go back to the original appearance`}>
+          <p className="meta" id="reset-note">
+            <Trans>
+              Theme, sizes and colours. Now: {theme}, {scale} %, {size} px, {current}.
+            </Trans>
+          </p>
+          <div className="adv-foot">
+            <button
+              className="btn btn-sm"
+              type="button"
+              id="reset"
+              onClick={() =>
+                changeAppearance({
+                  theme: DEFAULTS.theme,
+                  scale: DEFAULTS.scale,
+                  size: DEFAULTS.size,
+                  scheme: DEFAULTS.scheme,
+                })
+              }
+            >
+              <Icon name="undo" />
+              <Trans>Reset</Trans>
+            </button>
+          </div>
+        </Subject>
+      </Advanced>
     </>
   );
 }

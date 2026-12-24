@@ -1,5 +1,5 @@
+import { placeOutput } from "@kinquiria/formats";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-
 import { messageOf, refusalOf } from "../../bridge/refusal.ts";
 import {
   type Done,
@@ -16,6 +16,7 @@ import {
   newId,
   outputsOf,
   sameCells,
+  textOf,
   withOutputs,
   withText,
   // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
@@ -24,8 +25,6 @@ import {
 import { hiding, withHeadingCollapsed, withOutputsHidden } from "./collapse.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { History } from "./history.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-import { placeOutput } from "./outputflow.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { type RunRecord, withRun } from "./runrecord.ts";
 import {
@@ -42,6 +41,8 @@ import {
 export interface SavedCell {
   index: number;
   id: string | undefined;
+  /** The text that was saved, the one that runs. */
+  text: string;
 }
 
 /** What a document asks of the server. */
@@ -247,7 +248,7 @@ export class OpenDoc {
     const cell = this.rows[index]?.cell;
     if (!current || cell === undefined) return undefined;
     if (!sameCells(this.rows, current.notebook.cells) && !(await this.save())) return undefined;
-    return { index, id: cell.id };
+    return { index, id: cell.id, text: textOf(cell) };
   }
 
   private put(next: Row[] | ((current: Row[]) => Row[])): void {
@@ -430,11 +431,11 @@ export class OpenDoc {
 
   /** A run ended: its count and its measured use are kept with the cell, and where it ran (ADR-0043). */
   recordRun(ref: CellRef, record: RunRecord): void {
-    const environment = this.disk?.kernel.environment;
+    const place = this.disk?.kernel;
     this.put((current) =>
       current.map((row) =>
         refersTo(ref, row) && row.cell.cell_type === "code"
-          ? { ...row, ran: true, cell: withRun(row.cell, record, environment) }
+          ? { ...row, ran: true, cell: withRun(row.cell, record, place) }
           : row,
       ),
     );

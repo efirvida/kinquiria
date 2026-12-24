@@ -6,19 +6,16 @@
  * proposals for map nodes are not built here.
  */
 import { realpathSync } from "node:fs";
-import { lstat, readFile } from "node:fs/promises";
-import { basename, extname, join, posix as posixPath, relative, sep } from "node:path";
+import { lstat, readFile, unlink } from "node:fs/promises";
+import { basename, dirname, extname, join, posix as posixPath, relative, sep } from "node:path";
+import { layoutPath, parseNote } from "@kinquiria/core";
 import { workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
+import { readJson } from "./kq-artifacts.js";
 import type { Methods } from "./methods.js";
-import {
-  createProjectScanner,
-  defaultFolder,
-  type ProjectScanner,
-  skippedPath,
-} from "./project-scan.js";
+import { createProjectScanner, defaultFolder, type ProjectScanner } from "./project-scan.js";
 
 const MAX_CANVAS_BYTES = 8 * 1024 * 1024;
 /** A note is read this far for its title and excerpt; a long note would be wasted work. */
@@ -79,6 +76,17 @@ function anchorOf(front: readonly string[]): string | undefined {
   return undefined;
 }
 
+/** The passage a note is anchored on, when its reference holds one. */
+function quoteOf(text: string): string | undefined {
+  const parsed = parseNote(text);
+  if (!("note" in parsed) || parsed.note.reference.type !== "source-passage") return undefined;
+  const quote = parsed.note.reference.anchor.locator.selectors.find(
+    (selector) => selector.type === "TextQuoteSelector",
+  );
+  const exact = quote?.type === "TextQuoteSelector" ? quote.exact.replace(/\s+/g, " ").trim() : "";
+  return exact === "" ? undefined : exact;
+}
+
 export function describeNote(path: string, text: string): Embed {
   const { front, body } = splitFrontMatter(text);
   let title: string | undefined;
@@ -96,11 +104,13 @@ export function describeNote(path: string, text: string): Embed {
   const flat = prose.join(" ").replace(/\s+/g, " ").trim();
   const excerpt = flat.length > EXCERPT_CHARS ? `${flat.slice(0, EXCERPT_CHARS).trimEnd()}…` : flat;
   const anchor = anchorOf(front);
+  const quote = quoteOf(text);
   return {
     kind: "note",
     title: title ?? basename(path, extname(path)),
     excerpt,
     ...(anchor === undefined ? {} : { anchor }),
+    ...(quote === undefined ? {} : { quote }),
   };
 }
 
@@ -166,9 +176,29 @@ export function createMapService(options: MapServiceOptions) {
       const target = workspacePath(options.projectDir, file);
       if (!(await lstat(target)).isFile()) return { kind: "missing" };
       const extension = extname(target).toLowerCase();
-      if (IMAGE_EXTENSIONS.has(extension)) return { kind: "image" };
-      if (!NOTE_EXTENSIONS.has(extension))
-        return { kind: "file", mediaType: MEDIA_TYPES[extension] ?? "application/octet-stream" };
+      if (!NOTE_EXTENSIONS.has(extension)) {
+        // What was kept from a notebook has its record under the file's name.
+        const record = layoutPath(
+          options.projectDir,
+          "keptOutputRecords",
+          `${basename(target)}.artifact.json`,
+        );
+        const mine = dirname(target) === layoutPath(options.projectDir, "keptOutputs");
+        const kept = (mine ? await readJson(record) : undefined)?.source as
+          | { notebook?: unknown }
+          | undefined;
+        const madeIn =
+          typeof kept?.notebook === "string" && kept.notebook !== ""
+            ? { madeIn: kept.notebook }
+            : {};
+        return IMAGE_EXTENSIONS.has(extension)
+          ? { kind: "image", ...madeIn }
+          : {
+              kind: "file",
+              mediaType: MEDIA_TYPES[extension] ?? "application/octet-stream",
+              ...madeIn,
+            };
+      }
       const head = (await readFile(target)).subarray(0, NOTE_SCAN_BYTES);
       return describeNote(target, new TextDecoder().decode(head));
     } catch {
@@ -277,6 +307,52 @@ export function createMapService(options: MapServiceOptions) {
     );
   }
 
+  /**
+   * A map's own file, renamed in its folder or removed. The generic `files.*` cannot: maps live in a hidden folder
+   * (ADR-0067 d.4). What the map shows (notes, references, claims) is only named by it, so nothing else changes.
+   */
+  function existing(path: string): Promise<{ target: string; rel: string }> {
+    return domainAsync(async () => {
+      const place = confine(path);
+      const stat = await lstat(place.target);
+      if (!stat.isFile()) throw new MethodError("rejected", "not a map");
+      return place;
+    });
+  }
+
+  function rename(
+    params: Methods["map.rename"]["params"],
+  ): Promise<Methods["map.rename"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const name = params.name.trim();
+        if (name === "" || /[\\/]/.test(name) || name.startsWith("."))
+          throw new InvalidParams("params.name: a file name, without a folder");
+        const from = await existing(params.path);
+        const to = confine(posixPath.join(posixPath.dirname(from.rel), `${name}.canvas`));
+        const bytes = await readFile(from.target);
+        const revision = revisionOf(bytes);
+        if (to.rel === from.rel) return { path: from.rel, revision };
+        await documents.writeNew(to.target, bytes);
+        await unlink(from.target);
+        documents.announce(to.rel, revision);
+        documents.announce(from.rel, "absent");
+        return { path: to.rel, revision };
+      }),
+    );
+  }
+
+  function remove(path: string): Promise<Methods["map.delete"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const { target, rel } = await existing(path);
+        await unlink(target);
+        documents.announce(rel, "absent");
+        return {};
+      }),
+    );
+  }
+
   /** The files the project's maps put on a canvas (`file` nodes), by path: the maps that name each one. */
   async function filesNamed(): Promise<ReadonlyMap<string, readonly string[]>> {
     const root = realpathSync(options.projectDir);
@@ -300,24 +376,8 @@ export function createMapService(options: MapServiceOptions) {
   }
 
   /** The watcher saw these project paths change: announce the `.canvas` ones that are new to us. */
-  async function noteChanged(paths: readonly string[]): Promise<void> {
-    for (const path of paths) {
-      if (!isCanvas(path) || skippedPath(path)) continue;
-      try {
-        const { target, rel } = confine(path);
-        const revision = await readFile(target).then(revisionOf, (error: unknown) => {
-          if (errno(error) === "ENOENT") return "absent";
-          throw error;
-        });
-        if (documents.announced(rel) !== revision) {
-          documents.note(rel, revision);
-          options.changed(rel, revision);
-        }
-      } catch {
-        // Outside the project, a symlink, unreadable: not ours to announce.
-      }
-    }
-  }
+  const noteChanged = (paths: readonly string[]): Promise<void> =>
+    documents.noticed(paths.filter(isCanvas), options.changed);
 
-  return { list, read, save, create, noteChanged, filesNamed };
+  return { list, read, save, create, rename, delete: remove, noteChanged, filesNamed };
 }

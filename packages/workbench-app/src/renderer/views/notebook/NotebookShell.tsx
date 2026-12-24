@@ -1,12 +1,26 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useBridge } from "../../bridge/bridge";
+import { go, goFile, HREF, noteHref } from "../../route";
+import { useLooking } from "../../shell/looking";
+import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
-import type { ViewStatus } from "../../ui/StatusBar";
-import "./chrome.css";
-import { ConflictCard } from "../../ui/ConflictCard";
-import { CellView, type FocusRequest } from "./CellView";
-import { agentWaiting } from "./cellchrome";
+import { Menu, type MenuPlace } from "../../ui/Menu";
+import { useDockDefault } from "../../ui/panels";
+import { usePublishStatus } from "../../ui/viewStatus";
+import type { Draft } from "../agent/AskBox";
+import { cellNumber, type Offer } from "../agent/remember-rows";
+import { Dock, type DockTab } from "../analysis/Dock";
+import { NoteDialog } from "../analysis/NoteDialog";
+import { Notice, type NoticeKind } from "../analysis/Notice";
+import { documentPanelId } from "../analysis/OpenTabs";
+import { whereMenu, whereNote } from "../analysis/placeMenus";
+import { useKernel } from "../analysis/useKernel";
+import { Results, Variables } from "../analysis/Variables";
+import { CellView, type FocusRequest, type Made } from "./CellView";
+import { agentWaiting, hasErrorOutput, richKind } from "./cellchrome";
 import {
   changeType,
   copyOf,
@@ -32,15 +46,7 @@ import {
   valid,
 } from "./cellops";
 import { outputsOf } from "./cells";
-import {
-  agentCount,
-  isAgentCell,
-  kernelLine,
-  kernelState,
-  languageOf,
-  notebookStatus,
-  runCount,
-} from "./chrome";
+import { agentCount, isAgentCell } from "./chrome";
 import { clipboard } from "./clipboard";
 import {
   blockEnd,
@@ -48,72 +54,100 @@ import {
   headingKey,
   hiddenCounts,
   hiding,
+  outputsHidden,
   setAllCollapsed,
   setCollapsed,
   toggleOutputs,
   widen,
 } from "./collapse";
-import { NO_KERNEL_TO_RESTART } from "./controls";
-import { createNotebook } from "./create";
-import { FirstEnvironment } from "./FirstEnvironment";
+import { copyImage, type ImageClipboard, isImage, outputData } from "./copyout";
+import { KeysDialog } from "./KeysDialog";
+import { keptState } from "./keeping";
 import { type Command, commandFor, type Pending } from "./keys";
-import { NotebookDock } from "./NotebookDock";
-import { notebookPanelId, OpenNotebooks } from "./OpenNotebooks";
+import {
+  addMenu,
+  cellMenu,
+  moreMenu,
+  type NotebookActions,
+  outputMenu,
+  runMenu,
+  type Shown,
+  type Target,
+} from "./menus";
+import { type NoteSubject, noteWords } from "./noteWords";
+import { PlotList } from "./PlotList";
+import { plotsOf } from "./plots";
 import type { RunHow } from "./python";
-import { type RestartThen, restartAsk, restartRemembered } from "./restart";
+import { ReferenceDialog } from "./ReferenceDialog";
 import { cellsToRun, runAll } from "./runAll";
-import { SidePanel } from "./SidePanel";
+import { runOf } from "./runrecord";
 import { sideBySideKeys, toggleSideBySide } from "./sidebyside";
 import { Toolbar } from "./Toolbar";
-import { baseName, notebookName, type Row } from "./types";
+import { notebookName, type Row, type RunInfo } from "./types";
 import { useArtifacts } from "./useArtifacts";
 import type { NotebookSession } from "./useNotebookSession";
+import { idleTime, whereabouts, whereText } from "./words";
 
-/** The Notebooks activity: the project's notebooks beside the open one, cells full width. */
+/** A cell that Run all has not reached yet. */
+const QUEUED: RunInfo = { phase: "running", received: 0, waiting: true };
+
+/** An open menu of a cell, or of one of its outputs. */
+interface OpenMenu {
+  readonly key: string;
+  readonly at: MenuPlace;
+  readonly output: number | undefined;
+}
+
+/** What a note or a reference is being made of. */
+interface Making {
+  readonly kind: "note" | "reference";
+  readonly key: string;
+  readonly output: number | undefined;
+}
+
+/** A notebook of Analysis (notebook.html): its cells in the middle, and the agent and the results in the dock. */
 export function NotebookShell({
   session,
-  onStatus,
+  tabs,
+  fresh,
 }: {
-  /** The open notebooks and their runs, kept above this view (`useNotebookSession`): leaving the view does not drop them. */
+  /** The open notebooks and their runs, kept above this view: leaving the view does not drop them. */
   session: NotebookSession;
-  onStatus(status: ViewStatus): void;
+  /** The tabs of what is open in the place. */
+  tabs: ReactNode;
+  /** The notebook just made, if any: its first cell is where the person writes. */
+  fresh: { current: string | undefined };
 }) {
-  const { doc, runs, asking } = session;
-  const artifacts = useArtifacts(doc.path, doc.dirty);
+  const { t } = useLingui();
+  const { doc, runs } = session;
+  const { save } = doc;
+  const dirtyRef = useRef(doc.dirty);
+  dirtyRef.current = doc.dirty;
+  const saved = useCallback(async () => !dirtyRef.current || (await save()), [save]);
+  const artifacts = useArtifacts(doc.path, saved);
+  useLooking(doc.path === undefined ? {} : { file: { path: doc.path } });
   // The selection (ADR-0064): the active cell, which has the keyboard, and the range Shift+arrows made. Cells are selected
   // by key; a selection whose cells are gone (a reload of the file) is no selection.
   const [selection, setSelection] = useState<Sel>();
-  const [numbers, setNumbers] = useState(true);
+  const [numbers, setNumbers] = useState(false);
+  const [scrollLong, setScrollLong] = useState(true);
   const [focus, setFocus] = useState<FocusRequest>();
-  const [leaving, setLeaving] = useState<string>();
-  // The guard for switching project and closing the window asks nothing while this view's own question is open.
-  useEffect(() => {
-    asking.current = leaving !== undefined;
-    return () => {
-      asking.current = false;
-    };
-  }, [asking, leaving]);
   const onFocused = useCallback(() => setFocus(undefined), []);
 
-  // No environment: the notebook offers to create one instead of showing cells that cannot run (ADR-0050).
-  const [notNow, setNotNow] = useState(false);
-  const [dockTab, setDockTab] = useState<"variables" | "agent" | "review" | "claim">("variables");
-  const info = useRequest("app.info", {});
-  const needsEnvironment = doc.kernel?.needsEnvironment === true;
-  useEffect(() => {
-    if (!needsEnvironment) setNotNow(false);
-  }, [needsEnvironment]);
-  const proposing = doc.notebook !== undefined && needsEnvironment && !notNow;
-  const kernel = kernelLine(doc.kernel, runs.running);
-  const state = kernelState(doc.kernel, runs.running);
-  const counts = runCount(doc.rows, (row) => {
-    const phase = runs.of(row)?.phase;
-    return phase === "ok" || phase === "error";
-  });
+  const [dockTab, setDockTab] = useState<DockTab>("results");
+  const kernelState = whereabouts(doc.kernel, runs.running);
   const agent = agentCount(doc.rows);
-  const cells = doc.rows.length;
-  const live =
-    selection !== undefined && valid(doc.rows, selection) === selection ? selection : undefined;
+  const firstKey = doc.rows[0]?.key;
+  // One cell is always the selected one: the first, until the person chooses.
+  const live = useMemo(
+    () =>
+      selection !== undefined && valid(doc.rows, selection) === selection
+        ? selection
+        : firstKey === undefined
+          ? undefined
+          : single(firstKey),
+    [selection, doc.rows, firstKey],
+  );
   const selected = live?.active;
   const marked = useMemo(
     () => new Set(live === undefined ? [] : selectedKeys(doc.rows, live)),
@@ -122,25 +156,8 @@ export function NotebookShell({
   // Cells under a collapsed heading are not drawn (ADR-0064); they stay in the notebook, and Run all still runs them.
   const hidden = useMemo(() => hiding(doc.rows), [doc.rows]);
   const hiddenCount = useMemo(() => hiddenCounts(doc.rows), [doc.rows]);
-  const open = doc.notebook !== undefined;
   const position = doc.rows.findIndex((row) => row.key === selected);
   const place = position < 0 ? undefined : position + 1;
-  const language = languageOf(doc.notebook, doc.kernel);
-  const status = useMemo(
-    () =>
-      notebookStatus({
-        state,
-        line: kernel,
-        open,
-        cells,
-        position: place,
-        agentNotRun: agent.notRun,
-        language,
-        info: doc.kernel,
-      }),
-    [state, kernel, open, cells, place, agent.notRun, language, doc.kernel],
-  );
-  useEffect(() => onStatus(status), [status, onStatus]);
 
   const rowsRef = useRef(doc.rows);
   rowsRef.current = doc.rows;
@@ -171,78 +188,65 @@ export function NotebookShell({
     [],
   );
 
-  /** A notebook of the side list: opens a tab, or shows the one already open. */
-  const openNotebook = (path: string) => {
-    if (path !== doc.path) doc.open(path);
-  };
-  const [createFailure, setCreateFailure] = useState<string>();
   const bridge = useBridge();
-  const { reload: reloadFiles } = doc.files;
-  const { open: openDoc } = doc;
-  /** The '+' of the side list: a new notebook, listed and open in a tab. */
-  const newNotebook = useCallback(async () => {
-    setCreateFailure(
-      await createNotebook({
-        create: () => bridge.request("notebook.create", {}),
-        reload: reloadFiles,
-        open: openDoc,
-      }),
-    );
-  }, [bridge, reloadFiles, openDoc]);
-  const { close: closeDoc } = doc;
-  const { closeNotebook } = runs;
-  const closeTab = useCallback(
-    (path: string) => {
-      closeNotebook(path);
-      closeDoc(path);
-    },
-    [closeNotebook, closeDoc],
-  );
-  /** A tab with changes that are not saved asks first. */
-  const askClose = (path: string) => {
-    if (doc.isDirty(path)) setLeaving(path);
-    else closeTab(path);
-  };
-
+  // A new notebook has one empty cell, and the person is writing in it.
+  useEffect(() => {
+    if (fresh.current === undefined || fresh.current !== doc.path || firstKey === undefined) return;
+    fresh.current = undefined;
+    setFocus({ key: firstKey, target: "editor" });
+  }, [doc.path, firstKey, fresh]);
   /** The key a new cell goes after: the cell, or the last cell of the section it hides when it is a collapsed heading. */
   const afterBlock = (key: string | undefined): string | undefined => {
     const rows = rowsRef.current;
     const at = rows.findIndex((row) => row.key === key);
     return at < 0 ? key : rows[blockEnd(rows, at)]?.key;
   };
-  const add = (kind: "code" | "markdown") => {
-    const key = doc.add(kind, afterBlock(selected));
+  const add = (kind: "code" | "markdown", after = afterBlock(selected)) => {
+    setGone(undefined);
+    const key = doc.add(kind, after);
     if (key !== undefined) {
       setSelected(key);
       setFocus({ key, target: "editor" });
     }
   };
 
-  const { remove: removeRow, setText } = doc;
+  const addAtEnd = (kind: "code" | "markdown") => add(kind, doc.rows.at(-1)?.key);
+
+  const { setText } = doc;
   const { run, cancel, discard, runToEnd } = runs;
 
-  // Run all (ADR-0051): the cells run one after another through each cell's own Run. Interrupt and
+  // Run all (ADR-0051), and every run of several cells: one after another through each cell's own Run. Interrupt and
   // Restart raise `stopRunAll`, which ends the sequence after the cell that is running.
-  const [runningAll, setRunningAll] = useState(false);
+  const [queued, setQueued] = useState<readonly string[]>([]);
   const stopRunAll = useRef(false);
-  const runningAllRef = useRef(false);
-  const runAllNotebook = useCallback(async () => {
-    if (runningAllRef.current) return;
-    runningAllRef.current = true;
-    stopRunAll.current = false;
-    setRunningAll(true);
-    try {
-      await runAll({
-        keys: cellsToRun(rowsRef.current),
-        rowOf: (key) => rowsRef.current.find((row) => row.key === key),
-        run: runToEnd,
-        stopped: () => stopRunAll.current,
-      });
-    } finally {
-      runningAllRef.current = false;
-      setRunningAll(false);
-    }
-  }, [runToEnd]);
+  const inSequence = useRef(false);
+  const [sequence, setSequence] = useState(false);
+  const runKeys = useCallback(
+    async (keys: readonly string[]) => {
+      if (inSequence.current || keys.length === 0) return;
+      inSequence.current = true;
+      stopRunAll.current = false;
+      setSequence(true);
+      setQueued(keys);
+      try {
+        await runAll({
+          keys,
+          rowOf: (key) => rowsRef.current.find((row) => row.key === key),
+          run: (row) => {
+            setQueued((rest) => rest.slice(rest.indexOf(row.key) + 1));
+            return runToEnd(row);
+          },
+          stopped: () => stopRunAll.current,
+        });
+      } finally {
+        inSequence.current = false;
+        setSequence(false);
+        setQueued([]);
+      }
+    },
+    [runToEnd],
+  );
+  const runAllNotebook = useCallback(() => runKeys(cellsToRun(rowsRef.current)), [runKeys]);
   /**
    * Ctrl/⌘+Enter runs where it is, Shift+Enter goes to the next cell (or adds one at the end, as Jupyter does) and
    * Alt+Enter adds one below. With several cells selected they all run, in order, and the move is past the last.
@@ -268,15 +272,7 @@ export function NotebookShell({
               !agentWaiting(isAgentCell(candidate.cell), candidate.cell, candidate.ran),
           )
           .map((candidate) => candidate.key);
-        if (keys.length > 0) {
-          stopRunAll.current = false;
-          void runAll({
-            keys,
-            rowOf: (key) => rowsRef.current.find((candidate) => candidate.key === key),
-            run: runToEnd,
-            stopped: () => stopRunAll.current,
-          });
-        }
+        void runKeys(keys);
       }
       if (how === "stay") {
         setFocus({ key: row.key, target: "cell" });
@@ -295,7 +291,7 @@ export function NotebookShell({
         setFocus({ key: added, target: "editor" });
       }
     },
-    [run, runToEnd, doc.add, setSelected],
+    [run, runKeys, doc.add, setSelected],
   );
   const { path: shownPath } = doc;
   /** What the kernel offers at the cursor of a cell of the shown notebook. */
@@ -307,78 +303,55 @@ export function NotebookShell({
     },
     [bridge, shownPath],
   );
+  /** What the name at the cursor is (Shift+Tab). */
+  const help = useCallback(
+    async (source: string, cursor: number) => {
+      if (shownPath === undefined) return undefined;
+      const answer = await bridge.request("notebook.help", { path: shownPath, source, cursor });
+      return answer.busy === true ? undefined : answer;
+    },
+    [bridge, shownPath],
+  );
   const { interrupt } = runs;
   const interruptKernel = useCallback(() => {
     stopRunAll.current = true;
     interrupt();
   }, [interrupt]);
 
-  const [restarting, setRestarting] = useState(false);
-  const [restartFailure, setRestartFailure] = useState<string>();
-  const restartPath = doc.path;
-  /** Whether the kernel was restarted: Restart and run all goes on only when it was. */
-  const restartKernel = useCallback(async (): Promise<boolean> => {
-    if (restartPath === undefined) return false;
-    stopRunAll.current = true;
-    setRestarting(true);
-    setRestartFailure(undefined);
-    try {
-      await bridge.request("notebook.restart", { path: restartPath });
-      return true;
-    } catch (error) {
-      setRestartFailure(messageOf(error));
-      return false;
-    } finally {
-      setRestarting(false);
-    }
-  }, [bridge, restartPath]);
-  const restartBlocked =
-    doc.kernel === undefined || !doc.kernel.available
-      ? NO_KERNEL_TO_RESTART
-      : restarting
-        ? "the kernel is restarting"
-        : undefined;
-  // `0 0`, Restart and run all and Restart and clear outputs ask before they restart (ADR-0064, notebook-keys.html), unless the person
-  // ticked "Do not ask me again"; the toolbar's and the side panel's Restart act at once, as before.
-  const [askRestart, setAskRestart] = useState<RestartThen>();
-  const [doNotAsk, setDoNotAsk] = useState(false);
-  const remembered = useRequest("notebook.permissions.list", {});
-  const restartThen = useCallback(
-    async (then: RestartThen) => {
-      if (!(await restartKernel())) return;
+  const clearAllRef = useRef<() => void>(() => undefined);
+  const source = useMemo(
+    () => (doc.path === undefined ? undefined : { path: doc.path }),
+    [doc.path],
+  );
+  const control = useKernel({
+    source,
+    kernel: doc.kernel,
+    running: runs.running,
+    onStop: () => {
+      stopRunAll.current = true;
+    },
+    go: async (then, restart) => {
+      if (!(await restart())) return;
       if (then === "runAll") await runAllNotebook();
       else if (then === "clearOutputs") clearAllRef.current();
     },
-    [restartKernel, runAllNotebook],
-  );
-  const clearAllRef = useRef<() => void>(() => undefined);
-  const wantRestart = useCallback(
-    (then: RestartThen) => {
-      if (restartRemembered(remembered.data?.permissions ?? [])) void restartThen(then);
-      else {
-        setDoNotAsk(false);
-        setAskRestart(then);
-      }
-    },
-    [remembered.data, restartThen],
-  );
-  const confirmRestart = async (then: RestartThen) => {
-    setAskRestart(undefined);
-    if (doNotAsk) {
-      try {
-        await bridge.request("notebook.permissions.grant", { kind: "restart" });
-        remembered.reload();
-      } catch (error) {
-        setRestartFailure(messageOf(error));
-      }
-    }
-    await restartThen(then);
-  };
+  });
+  const { none: noKernel, blocked: restartBlocked, want: wantRestart } = control;
   // Shift+R: the Markdown cells shown beside their source. A view's state, not the file's.
   const [sideKeys, setSideKeys] = useState<ReadonlySet<string>>(new Set());
 
   // Command mode (ADR-0064): the keys of JupyterLab 4 act on the selection when the focus is on a cell and not in a field.
-  const { perform, undo, redo } = doc;
+  const { undo, redo } = doc;
+  // The agent's cell that was discarded a moment ago, by its place: the line there takes it back.
+  const [gone, setGone] = useState<{ path: string; at: number }>();
+  const { perform: performDoc } = doc;
+  const perform = useCallback(
+    (op: Op, sel: Sel) => {
+      setGone(undefined);
+      return performDoc(op, sel);
+    },
+    [performDoc],
+  );
   const toActive = useCallback((to: Sel | undefined, edit = false) => {
     setSelection(to);
     if (to !== undefined) setFocus({ key: to.active, target: edit ? "editor" : "cell" });
@@ -450,6 +423,7 @@ export function NotebookShell({
         case "pasteAbove":
           return apply(pasteCells(clipboard.cells, "above"));
         case "undo": {
+          setGone(undefined);
           const back = undo();
           return back && toActive(back.sel);
         }
@@ -482,6 +456,8 @@ export function NotebookShell({
           return apply(moveBlock(1));
         case "lineNumbers":
           return setNumbers((on) => !on);
+        case "scrollOutputs":
+          return setScrollLong((on) => !on);
         case "interrupt":
           if (runs.interruptible) interruptKernel();
           return;
@@ -528,7 +504,7 @@ export function NotebookShell({
     // Edit mode, and anything that takes text or is a dialog, is not command mode.
     if (
       (event.target as HTMLElement).closest(
-        "input, textarea, select, [contenteditable], .src-host, dialog, [role='dialog'], form",
+        "input, textarea, select, [contenteditable], .src-host, dialog, [role='dialog'], [role='menu'], form",
       )
     )
       return;
@@ -540,33 +516,14 @@ export function NotebookShell({
   };
 
   const runAllBlocked =
-    doc.kernel === undefined || !doc.kernel.available
-      ? (doc.kernel?.reason ?? "no kernel is attached")
-      : counts.code === 0 || cellsToRun(doc.rows).length === 0
-        ? "the notebook has no code cell to run"
-        : runningAll || runs.running
-          ? "cells are running"
-          : undefined;
-  const remove = useCallback(
-    (key: string, index: number) => {
-      // The focus goes to the cell that takes its place, or the one before it.
-      const rows = rowsRef.current;
-      const next = rows[index + 1] ?? rows[index - 1];
-      const gone = rows[index];
-      if (gone) discard(gone);
-      removeRow(key);
-      if (next) setFocus({ key: next.key, target: "editor" });
-    },
-    [removeRow, discard],
-  );
-  const onMove = useCallback(
-    (key: string, by: -1 | 1) => {
-      // A collapsed heading moves with what it hides, and past a collapsed section whole.
-      perform(moveBlock(by), widen(rowsRef.current, single(key)));
-      setFocus({ key, target: by < 0 ? "up" : "down" });
-    },
-    [perform],
-  );
+    noKernel ??
+    (doc.conflict !== undefined
+      ? t`The file changed outside the application`
+      : cellsToRun(doc.rows).length === 0
+        ? t`The notebook has no code to run`
+        : sequence || runs.running
+          ? t`Cells are running`
+          : undefined);
   /** The chevron of a heading, or the `O` bar of an output: the same operations as the keys, on that cell. */
   const onToggleHeading = useCallback(
     (key: string) => {
@@ -597,7 +554,7 @@ export function NotebookShell({
   );
   /** A button that disables itself drops the focus; the cell the person was in is where they were working. */
   const saveAndReturn = async (overwrite?: string) => {
-    if (selected !== undefined) setFocus({ key: selected, target: "editor" });
+    if (selected !== undefined) setFocus({ key: selected, target: "cell" });
     await doc.save(overwrite);
   };
 
@@ -607,13 +564,283 @@ export function NotebookShell({
   };
   clearAllRef.current = clearAll;
 
+  // The menus of cells and outputs, what is made from them, and the records that are open.
+  const caret = useRef<(() => { key: string; offset: number } | undefined) | undefined>(undefined);
+  const caretAt = useRef<{ key: string; offset: number }>(undefined);
+  const [menu, setMenu] = useState<OpenMenu>();
+  const [making, setMaking] = useState<Making>();
+  const [made, setMade] = useState<{ key: string; made: Made }>();
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [showKeys, setShowKeys] = useState(false);
+  const [draft, setDraft] = useState<Draft>();
+  const [offer, setOffer] = useState<Offer>();
+  const askedCell =
+    offer !== undefined && offer.notebook === doc.path ? cellNumber(offer) : undefined;
+  // The cell that the agent asks about is shown, unless the person is writing in another one.
+  const askedKey = askedCell === undefined ? undefined : doc.rows[askedCell - 1]?.key;
+  useEffect(() => {
+    if (askedKey === undefined || document.activeElement?.closest(".src-host") != null) return;
+    setSelection(single(askedKey));
+    requestAnimationFrame(() =>
+      document.querySelector(".an-main .cell.is-selected")?.scrollIntoView({ block: "nearest" }),
+    );
+  }, [askedKey]);
+  const onMenu = useCallback((key: string, at: MenuPlace, output?: number) => {
+    // The menu takes the focus, and with it the cursor of the cell being written.
+    caretAt.current = caret.current?.();
+    setSelection((prev) => (prev?.active === key ? prev : single(key)));
+    setMenu((now) =>
+      now !== undefined && now.key === key && "opener" in at ? undefined : { key, at, output },
+    );
+  }, []);
+  const onDetails = useCallback((key: string) => {
+    setOpen((now) => {
+      const next = new Set(now);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }, []);
+  const onNote = useCallback((key: string, output: number | undefined) => {
+    setMaking({ kind: "note", key, output });
+  }, []);
+  const askAbout = useCallback((key: string, what: "explain" | "fix" | "other") => {
+    setSelection((prev) => (prev?.active === key ? prev : single(key)));
+    setDockTab("agent");
+    setDraft({
+      text:
+        what === "explain" ? askWords.current.explain : what === "fix" ? askWords.current.fix : "",
+    });
+  }, []);
+  const askWords = useRef({ explain: "", fix: "" });
+  askWords.current = {
+    explain: t`Explain this cell and its output.`,
+    fix: t`Fix the error of this cell.`,
+  };
+  const onDiscard = useCallback(
+    (key: string) => {
+      const at = rowsRef.current.findIndex((row) => row.key === key);
+      const row = rowsRef.current[at];
+      if (row === undefined || shownPath === undefined) return;
+      discard(row);
+      const done = perform(deleteCells, single(key));
+      setSelection(done?.sel);
+      setGone({ path: shownPath, at });
+    },
+    [perform, discard, shownPath],
+  );
+  /** The outputs the menus act on: the one that was pointed at, else the last that can be kept, else the last. */
+  const outputOf = (row: Row, index: number, output: number | undefined): number | undefined => {
+    if (output !== undefined) return output;
+    const outputs = outputsOf(row.cell);
+    const keeping = artifacts.forCell(index);
+    const kept = outputs.findLastIndex(
+      (item, at) => richKind(item) !== undefined && keptState(keeping, at) !== "kept",
+    );
+    const rich = kept >= 0 ? kept : outputs.findLastIndex((item) => richKind(item) !== undefined);
+    return rich >= 0 ? rich : outputs.length > 0 ? outputs.length - 1 : undefined;
+  };
+  const shown: Shown = { numbers, scrollLong };
+  const targetOf = (key: string | undefined, output?: number): Target => {
+    const index = doc.rows.findIndex((row) => row.key === key);
+    const row = doc.rows[index];
+    if (row === undefined)
+      return {
+        kind: "raw",
+        running: false,
+        runBlocked: t`The notebook has no code to run`,
+        hasOutput: false,
+        hidden: false,
+        canKeep: false,
+        canRefer: false,
+        hasImage: false,
+        hasRecord: false,
+        failed: false,
+        beside: false,
+        writing: false,
+      };
+    const outputs = outputsOf(row.cell);
+    const at = outputOf(row, index, output);
+    const one = at === undefined ? undefined : outputs[at];
+    const keeping = artifacts.forCell(index);
+    return {
+      kind: row.cell.cell_type,
+      running: runs.of(row)?.phase === "running",
+      runBlocked: runAllBlocked,
+      hasOutput: outputs.length > 0,
+      hidden: outputsHidden(row.cell),
+      canKeep:
+        one !== undefined &&
+        at !== undefined &&
+        (richKind(one) !== undefined ||
+          keeping.candidates.some((candidate) => candidate.output === at)) &&
+        keptState(keeping, at) !== "kept",
+      canRefer: one !== undefined && richKind(one) !== undefined,
+      hasImage: isImage(one),
+      hasRecord: runOf(row.cell) !== undefined,
+      failed: hasErrorOutput(outputs),
+      beside: sideKeys.has(row.key),
+      writing: caretAt.current?.key === row.key,
+    };
+  };
+  /** The actions of the menus, on one cell and, when the pointer was on one, its output. */
+  const actionsOn = (key: string | undefined, output?: number): NotebookActions => {
+    const index = doc.rows.findIndex((row) => row.key === key);
+    const row = doc.rows[index];
+    const at = row === undefined ? undefined : outputOf(row, index, output);
+    const one = row === undefined || at === undefined ? undefined : outputsOf(row.cell)[at];
+    const make = (kind: Making["kind"]) =>
+      key !== undefined &&
+      setMaking({ kind, key, output: output ?? (kind === "reference" ? at : undefined) });
+    return {
+      command,
+      edit: () => key !== undefined && setFocus({ key, target: "editor" }),
+      run: (how) => row !== undefined && runCell(row, how),
+      runAbove: () => void runKeys(cellsToRun(doc.rows.slice(0, Math.max(0, index)))),
+      runBelow: () => void runKeys(cellsToRun(doc.rows.slice(Math.max(0, index)))),
+      restartAnd: wantRestart,
+      stopKernel: control.stop,
+      cancelRun: () => row !== undefined && cancel(row),
+      addPlain: () => apply(insertCell("below", "raw")),
+      addText: () => add("markdown"),
+      duplicate: () => {
+        const copy = key === undefined ? undefined : doc.duplicate(key);
+        if (copy !== undefined) toActive(single(copy));
+      },
+      split: () => {
+        const cursor = caretAt.current;
+        if (row !== undefined && cursor?.key === row.key) split(row, cursor.offset);
+      },
+      clearAll,
+      clearOutput: () => key !== undefined && clearCell(key),
+      scrollLong: () => setScrollLong((on) => !on),
+      showInFiles: () => {
+        goFile(doc.path);
+        go("files");
+      },
+      keys: () => setShowKeys(true),
+      details: () => key !== undefined && onDetails(key),
+      keep: () => at !== undefined && void artifacts.keep(index, at),
+      note: () => make("note"),
+      reference: () => make("reference"),
+      copyImage: () =>
+        one !== undefined &&
+        void copyImage(one, bridge as unknown as ImageClipboard).catch(() => undefined),
+      copyData: () => one !== undefined && void copyText(outputData(one)),
+      ask: (what) => key !== undefined && askAbout(key, what),
+    };
+  };
+
+  const { kernel } = doc;
+  const where = () =>
+    whereMenu({
+      note: whereNote(kernel, noKernel),
+      key: "0  0",
+      own: [
+        {
+          label: t`Restart and clear outputs…`,
+          run: () => wantRestart("clearOutputs"),
+          reason: restartBlocked,
+        },
+      ],
+      places: control.places,
+      blocked: restartBlocked,
+      stopped: kernel?.running !== true,
+      onRestart: () => wantRestart("restart"),
+      onStop: control.stop,
+      onUse: control.use,
+    });
+
+  // The status bar says only that cells run (ADR-0075).
+  const runInfo = (row: Row): RunInfo | undefined => {
+    const own = runs.of(row);
+    return own?.phase !== "running" && queued.includes(row.key) ? QUEUED : own;
+  };
+  const phases = doc.rows.map(runInfo);
+  const busyAt = phases.findIndex((run) => run?.phase === "running" && run.waiting !== true);
+  const waitingCells = phases.filter((run) => run?.waiting === true).length;
+  const busyCell = busyAt + 1;
+  const status =
+    busyAt < 0
+      ? undefined
+      : waitingCells === 0
+        ? t`Cell ${busyCell} is running`
+        : plural(waitingCells, {
+            one: `Cell ${busyCell} is running, # is waiting`,
+            other: `Cell ${busyCell} is running, # are waiting`,
+          });
+  usePublishStatus(
+    status === undefined
+      ? { items: [], end: [] }
+      : { items: [{ icon: "clock", text: status, title: status, href: HREF.notebook }], end: [] },
+    status ?? "",
+  );
+
+  const failure = doc.failure ?? control.failure ?? artifacts.problem;
+  const notice: NoticeKind | undefined =
+    failure !== undefined
+      ? "failure"
+      : doc.conflict !== undefined
+        ? "conflict"
+        : kernel?.needsEnvironment === true
+          ? "no-environment"
+          : kernel?.stoppedAfterSeconds !== undefined && kernelState === "stopped"
+            ? "stopped"
+            : undefined;
+  const plots = useMemo(() => plotsOf(doc.rows), [doc.rows]);
+  const makingIndex = doc.rows.findIndex((row) => row.key === making?.key);
+  const makingRow = doc.rows[makingIndex];
+  const makingOutput =
+    making?.output === undefined || makingRow === undefined
+      ? undefined
+      : outputsOf(makingRow.cell)[making.output];
+  const subject: NoteSubject =
+    making?.output === undefined || makingOutput === undefined
+      ? { kind: "cell" }
+      : { kind: "output", output: making.output, what: richKind(makingOutput) ?? "output" };
+  const keepOutput = (output: number) => artifacts.keep(makingIndex, output);
+  /** The figure or the table a note is about is kept with it. */
+  const makeNote = async (note: { title: string; text: string; tags: string[] }) => {
+    const artifact =
+      subject.kind === "output" && subject.what !== "output"
+        ? await keepOutput(subject.output)
+        : undefined;
+    return bridge.request("references.create", {
+      from: "notebook",
+      ...note,
+      anchor: {
+        notebook: doc.path ?? "",
+        cellIndex: makingIndex,
+        ...(subject.kind === "output"
+          ? { output: subject.output, ...(artifact === undefined ? {} : { artifact }) }
+          : {}),
+      },
+    });
+  };
+  const name = notebookName(doc.path ?? "");
+  const doneMaking = ({ title, path }: { title: string; path: string }) => {
+    if (making === undefined) return;
+    setMade({
+      key: making.key,
+      made: {
+        kind: making.kind,
+        title,
+        output: making.output,
+        href: noteHref(path),
+      },
+    });
+    setMaking(undefined);
+    toActive(single(making.key));
+  };
+
   // Ctrl+S or ⌘S saves wherever the focus is: a cell removed with the focus on its button leaves the focus on the page.
-  const { save } = doc;
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         void save();
+      } else if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "h") {
+        event.preventDefault();
+        setShowKeys(true);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -622,42 +849,14 @@ export function NotebookShell({
 
   return (
     <>
-      <SidePanel
-        notebooks={doc.files.data}
-        active={doc.path}
-        error={createFailure ?? doc.files.error}
-        onCreate={() => void newNotebook()}
-        kernel={state}
-        kernelInfo={doc.kernel}
-        interruptible={runs.interruptible}
-        restartBlocked={restartBlocked}
-        onSelect={openNotebook}
-        onInterrupt={interruptKernel}
-        onRestart={() => void restartKernel()}
-      />
       <main
-        className="main"
-        id={doc.path === undefined ? undefined : notebookPanelId(doc.path)}
-        aria-label={
-          proposing
-            ? "Create an environment"
-            : doc.path === undefined
-              ? "Notebook"
-              : `Notebook ${notebookName(doc.path)}`
-        }
+        className="main an-main"
+        id={doc.path === undefined ? undefined : documentPanelId(doc.path)}
+        aria-label={doc.path === undefined ? t`Notebook` : t`Notebook ${notebookName(doc.path)}`}
       >
-        {!proposing && doc.tabs.length > 0 && (
-          <OpenNotebooks
-            paths={doc.tabs}
-            active={doc.path}
-            onSelect={doc.show}
-            onClose={askClose}
-            isDirty={doc.isDirty}
-          />
-        )}
-        {proposing ? (
-          <FirstEnvironment project={info.data?.projectName} onNotNow={() => setNotNow(true)} />
-        ) : doc.path === undefined || doc.notebook === undefined ? (
+        <h1 className="sr-only">{doc.path === undefined ? t`Notebook` : notebookName(doc.path)}</h1>
+        {tabs}
+        {doc.path === undefined || doc.notebook === undefined ? (
           <>
             {doc.failure !== undefined && (
               <p className="notice is-error" role="alert">
@@ -666,103 +865,123 @@ export function NotebookShell({
               </p>
             )}
             <p className="empty">
-              {doc.files.loading || doc.path !== undefined
-                ? "Loading…"
-                : doc.files.data !== undefined && doc.files.data.length > 0
-                  ? "Choose a notebook in the list to open it here."
-                  : "Add a .ipynb file to the project to open it here."}
+              <Trans>Loading…</Trans>
             </p>
           </>
         ) : (
           <>
             <Toolbar
-              runs={counts}
-              kernel={kernel}
+              state={kernelState}
+              where={whereText(doc.kernel, runs.running)}
               interruptible={runs.interruptible}
               runAllBlocked={runAllBlocked}
               restartBlocked={restartBlocked}
+              menus={{
+                run: () => runMenu(actionsOn(selected), targetOf(selected), restartBlocked),
+                add: () => addMenu(actionsOn(selected)),
+                where,
+                more: () => moreMenu(actionsOn(selected), targetOf(selected), shown),
+              }}
               onRunAll={() => void runAllNotebook()}
               onInterrupt={interruptKernel}
-              onRestart={() => void restartKernel()}
-              onRestartRunAll={() => wantRestart("runAll")}
-              onRestartClearAll={() => wantRestart("clearOutputs")}
-              onAdd={add}
-              onClearAll={clearAll}
+              onRestart={() => wantRestart("restart")}
             />
-            {(doc.failure ?? restartFailure ?? artifacts.problem) !== undefined && (
-              <p className="notice is-error nb-notice" role="alert">
-                <Icon name="alert" />
-                {doc.failure ?? restartFailure ?? artifacts.problem}
-              </p>
-            )}
-            {doc.conflict && (
-              <div className="nb-notice">
-                <ConflictCard
-                  busy={doc.saving}
-                  onReload={() => void doc.reload()}
-                  onOverwrite={() => void saveAndReturn(doc.conflict?.revision)}
-                />
-              </div>
+            {notice !== undefined && (
+              <Notice
+                of="notebook"
+                kind={notice}
+                failure={failure}
+                idle={idleTime(kernel?.stoppedAfterSeconds ?? 0)}
+                busy={doc.saving}
+                onReload={() => void doc.reload()}
+                onOverwrite={() => void saveAndReturn(doc.conflict?.revision)}
+                onRun={runAllBlocked === undefined ? () => void runAllNotebook() : undefined}
+                onCreate={() => session.propose(true)}
+              />
             )}
             <div className="nb-scroll">
               {/* biome-ignore lint/a11y/noStaticElementInteractions: command mode (Jupyter's keys) listens for the keys of the cells inside */}
               <div className="nb" onKeyDown={onCommandKey}>
-                {doc.rows.length === 0 && (
-                  <p className="empty">This notebook has no cells. Add one above.</p>
+                {doc.rows.length === 0 && gone === undefined && (
+                  <p className="empty">
+                    <Trans>This notebook has no cells.</Trans>
+                  </p>
                 )}
-                {doc.rows.map((row, index) =>
-                  hidden.has(row.key) ? null : (
-                    <CellView
-                      key={row.key}
-                      row={row}
-                      index={index}
-                      count={doc.rows.length}
-                      selected={marked.has(row.key)}
-                      active={row.key === selected}
-                      numbers={numbers}
-                      dirty={doc.dirty}
-                      run={runs.of(row)}
-                      focus={focus?.key === row.key ? focus : undefined}
-                      onFocused={onFocused}
-                      onSelect={onSelect}
-                      onExtend={onExtend}
-                      onCollapse={onCollapse}
-                      onSplit={split}
-                      onText={setText}
-                      onRun={run}
-                      onRunCell={runCell}
-                      complete={complete}
-                      notebook={doc.path}
-                      project={info.data?.projectName}
-                      keeping={artifacts.forCell(index)}
-                      onCancel={cancel}
-                      onMove={onMove}
-                      onDelete={remove}
-                      onDuplicate={onDuplicate}
-                      collapsed={headingCollapsed(row.cell)}
-                      hiding={hiddenCount.get(row.key) ?? 0}
-                      side={sideKeys.has(row.key)}
-                      onToggleHeading={onToggleHeading}
-                      onShowOutputs={onShowOutputs}
-                    />
-                  ),
-                )}
+                {[...doc.rows, undefined].map((row, index) => (
+                  <Fragment key={row?.key ?? "end"}>
+                    {gone !== undefined && gone.path === doc.path && gone.at === index && (
+                      <p className="saved-line" role="status">
+                        <Trans>Cell discarded.</Trans>{" "}
+                        <button
+                          className="btn btn-sm"
+                          type="button"
+                          ref={focusNow}
+                          onClick={() => {
+                            setGone(undefined);
+                            toActive(undo()?.sel);
+                          }}
+                        >
+                          <Trans>Undo</Trans>
+                        </button>
+                      </p>
+                    )}
+                    {row === undefined || hidden.has(row.key) ? null : (
+                      <CellView
+                        row={row}
+                        index={index}
+                        selected={marked.has(row.key)}
+                        active={row.key === selected}
+                        numbers={numbers}
+                        scroll={scrollLong}
+                        run={phases[index]}
+                        focus={focus?.key === row.key ? focus : undefined}
+                        onFocused={onFocused}
+                        onSelect={onSelect}
+                        onExtend={onExtend}
+                        onCollapse={onCollapse}
+                        onSplit={split}
+                        onText={setText}
+                        onRun={run}
+                        onRunCell={runCell}
+                        onMenu={onMenu}
+                        menuOpen={menu?.key === row.key && "opener" in menu.at}
+                        complete={complete}
+                        help={help}
+                        keeping={artifacts.forCell(index)}
+                        environment={kernel?.environment}
+                        made={made?.key === row.key ? made.made : undefined}
+                        asked={askedCell === index + 1}
+                        details={open.has(row.key)}
+                        onDetails={onDetails}
+                        onNote={onNote}
+                        onAsk={askAbout}
+                        onDiscard={onDiscard}
+                        collapsed={headingCollapsed(row.cell)}
+                        hiding={hiddenCount.get(row.key) ?? 0}
+                        side={sideKeys.has(row.key)}
+                        onToggleHeading={onToggleHeading}
+                        onShowOutputs={onShowOutputs}
+                        caret={caret}
+                      />
+                    )}
+                  </Fragment>
+                ))}
                 <div className="add-cell">
                   <button
                     className="btn btn-sm btn-ghost"
                     type="button"
-                    onClick={() => add("code")}
+                    onClick={() => addAtEnd("code")}
                   >
                     <Icon name="plus" />
-                    Code
+                    <Trans>Code</Trans>
                   </button>
                   <button
                     className="btn btn-sm btn-ghost"
                     type="button"
-                    onClick={() => add("markdown")}
+                    onClick={() => addAtEnd("markdown")}
                   >
                     <Icon name="plus" />
-                    Markdown
+                    <Trans>Text</Trans>
                   </button>
                 </div>
               </div>
@@ -770,75 +989,76 @@ export function NotebookShell({
           </>
         )}
       </main>
-      <NotebookDock
+      <Dock
         path={doc.path}
-        cell={place}
-        waiting={agent.notRun}
+        placeholder={t`Ask about this notebook`}
+        about={place === undefined ? name : t`Cell ${place} of ${name}`}
+        here={place === undefined ? undefined : t`cell ${place}`}
+        subject={`About the notebook ${doc.path}${place === undefined ? "" : `, cell ${place}`}`}
+        notRun={agent.notRun}
         tab={dockTab}
         onTab={setDockTab}
-      />
-      {askRestart !== undefined &&
-        (() => {
-          const words = restartAsk(askRestart, baseName(doc.path ?? ""));
-          return (
-            <Modal
-              title={words.title}
-              alert
-              className="restart-ask"
-              onCancel={() => setAskRestart(undefined)}
-            >
-              <p className="dialog-note">{words.note}</p>
-              <label className="ask-remember">
-                <input
-                  type="checkbox"
-                  checked={doNotAsk}
-                  onChange={(event) => setDoNotAsk(event.target.checked)}
-                />
-                <span>Do not ask me again</span>
-              </label>
-              <div className="dialog-actions">
-                <button className="btn" type="button" onClick={() => setAskRestart(undefined)}>
-                  Cancel
-                </button>
-                <button
-                  className="btn btn-primary"
-                  type="button"
-                  data-autofocus
-                  onClick={() => void confirmRestart(askRestart)}
-                >
-                  {words.confirm}
-                </button>
-              </div>
-            </Modal>
-          );
-        })()}
-      {leaving !== undefined && (
-        <Modal title="Leave without saving?" alert onCancel={() => setLeaving(undefined)}>
-          <p className="dialog-message">
-            {baseName(leaving)} has changes that are not saved. Closing it discards them.
-          </p>
-          <div className="dialog-actions">
-            <button
-              className="btn"
-              type="button"
-              data-autofocus
-              onClick={() => setLeaving(undefined)}
-            >
-              Keep editing
-            </button>
-            <button
-              className="btn btn-primary"
-              type="button"
-              onClick={() => {
-                closeTab(leaving);
-                setLeaving(undefined);
-              }}
-            >
-              Discard changes
-            </button>
-          </div>
-        </Modal>
+        draft={draft}
+        onAsked={setOffer}
+      >
+        <Results label={t`Results of the kernel`}>
+          <Variables key={doc.path} source={source} state={kernelState} />
+          <PlotList
+            plots={plots}
+            onPlot={(plot) => {
+              if (hidden.has(plot.key)) doc.reveal(plot.key);
+              toActive(single(plot.key));
+            }}
+          />
+        </Results>
+      </Dock>
+      {menu !== undefined && (
+        <Menu
+          key={`${menu.key}-${menu.output ?? ""}`}
+          look="analysis"
+          label={menu.output === undefined ? t`Cell` : t`Output`}
+          at={menu.at}
+          rows={
+            menu.output === undefined
+              ? cellMenu(actionsOn(menu.key), targetOf(menu.key))
+              : outputMenu(actionsOn(menu.key, menu.output), targetOf(menu.key, menu.output))
+          }
+          onClose={(restore) => {
+            if (restore) setFocus({ key: menu.key, target: "cell" });
+            setMenu(undefined);
+          }}
+        />
+      )}
+      {createPortal(
+        <>
+          {control.dialog}
+          {showKeys && <KeysDialog onClose={() => setShowKeys(false)} />}
+          {making !== undefined &&
+            makingRow !== undefined &&
+            doc.path !== undefined &&
+            (making.kind === "note" ? (
+              <NoteDialog
+                {...noteWords(doc.path, makingIndex + 1, runOf(makingRow.cell)?.at, subject)}
+                create={makeNote}
+                onCancel={() => setMaking(undefined)}
+                onMade={doneMaking}
+              />
+            ) : (
+              <ReferenceDialog
+                notebook={doc.path}
+                cellIndex={makingIndex}
+                output={making.output ?? 0}
+                what={subject.kind === "output" && subject.what === "table" ? "table" : "figure"}
+                keep={keepOutput}
+                onCancel={() => setMaking(undefined)}
+                onMade={doneMaking}
+              />
+            ))}
+        </>,
+        document.body,
       )}
     </>
   );
 }
+
+const focusNow = (button: HTMLButtonElement | null) => button?.focus();

@@ -67,6 +67,8 @@ export interface AnnotationRecord {
   readonly anchor: PdfAnchor;
   /** What the person wrote; empty for a highlight. */
   readonly text: string;
+  /** The title the person gave the note; most annotations have none. */
+  readonly title?: string;
   /** The colour of the highlight; absent is the default (yellow). */
   readonly color?: AnnotationColor;
   /** The person's own tags (ADR-0030 decisions 2 and 5): free text, kept as written. */
@@ -281,6 +283,7 @@ export function annotationToNote(record: AnnotationRecord): Note {
       project: record.project,
       from: "pdf",
     },
+    ...(record.title === undefined ? {} : { title: record.title }),
     ...(tags.length === 0 ? {} : { tags }),
     view: { mark: record.kind, ...(record.color === undefined ? {} : { color: record.color }) },
     anchor: {
@@ -344,6 +347,7 @@ export function noteToAnnotation(note: Note): AnnotationRecord | undefined {
     project: r.origin.project,
     anchor,
     text,
+    ...(r.title === undefined ? {} : { title: r.title }),
     ...(isAnnotationColor(color) ? { color } : {}),
     ...(tags.length === 0 ? {} : { tags }),
   };

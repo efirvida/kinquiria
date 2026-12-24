@@ -4,136 +4,102 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Agent side panel":
   - heading "Agent" [level=2]
   - button "New session"
   - button "Choose the kind of session"
-  - text: Research 4
-  - listbox "Research sessions":
-    - option "Fatigue limit, GFRP laminate now Running 1 confirmation waits"
-    - option "What do my sources say about the Basquin exponent? Wed grounded · 3 sources cited"
-    - option /Reproduce Fig\. 5 of Okonkwo \d+ 1 h independent review · 2 of 3 checks run/
-    - option /Method critique of C-\d+ Tue method review ready/
-  - text: Literature searches 1
-  - listbox "Literature searches":
-    - option /Which fatigue models are validated for bonded joints\? \d+:\d+ 3 queries · \d+ found · \d+ screened/
-  - text: Code 2
-  - listbox "Code sessions":
-    - option "Basquin S–N fit 5 min code/sn-fit feat/basquin-fit" [selected]
-    - option "Export units in post-processing 2 d code/fe-post fix/export-units"
-  - text: The dock's Agent tab follows the session you open here.
+  - group:
+    - text: Research 3
+    - listbox "Research sessions":
+      - option "Fatigue limit, GFRP laminate now Waiting for you"
+      - option "What do my sources say about the Basquin exponent? Wed Only from your sources"
+      - option "Basquin S–N fit 5 min analysis/sn_fit.py" [selected]
+  - group:
+    - text: Literature searches 1
+    - listbox "Literature searches":
+      - option /Which fatigue models are validated for bonded joints\? \d+:\d+ \d+ found/
+  - group:
+    - text: Reviews 2
+    - listbox "Reviews":
+      - option /Does the stepped joint last \d+ % longer\? \d+:\d+ 2 concerns to answer/
+      - option /Is C-\d+ well supported\? Tue 6 checks to record/
 - main "Agent session":
-  - region "Code session":
+  - region "Analysis session":
     - heading "Basquin S–N fit" [level=1]
-    - text: ""
-    - 'button "Grounding · Project knowledge: on"'
+    - paragraph:
+      - text: Writes in
+      - code: analysis/
+      - text: ", when you accept it"
+    - button "About this session"
     - button "Session options"
-    - text: code/sn-fit feat/basquin-fit fatigue-fe 3f9c1a7e locked
-    - paragraph:
-      - text: The agent writes and tests the code in
-      - code: code/sn-fit
-      - text: ", grounded in the project's sources and notes."
-    - text: /You \d+:\d+/
-    - paragraph: Implement the Basquin S–N fit used in our fatigue analysis, with the parameters from the sources.
-    - text: /Agent \d+:\d+ Grounding from the project read-only/
-    - group: Searched notes and highlights for “Basquin” · 4 found 0.1 s
-    - group: /Searched the thesis library · 3 passages · Okonkwo \d+ p\. 7 §4\.1 0\.1 s/
-    - group: /Traced claim C-\d+ 0\.0 s/
-    - paragraph:
-      - text: The fit follows Basquin's relation as given in
-      - link /Okonkwo et al\. \d+, §4\.1, eq\. \(7\)/:
-        - /url: reader.html
-      - text: ", the source behind"
-      - 'button /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: inconclusive\. Method: not run\./'
-      - text: ":"
-    - figure "σa equals σ′f times 2N f to the power b":
-      - text: ""
-      - subscript: a
-      - text: = σ′
-      - subscript: f
-      - text: (2N
-      - subscript: f
-      - text: )
-      - superscript: b
-      - text: (7)
-    - paragraph:
-      - text: "Parameters from Table 3, p. 7:"
-      - code: /σ′f = \d+ MPa/
-      - text: ·
-      - code: /b = −\d+\.\d+/
-      - text: · stress ratio
-      - code: R = 0.1
-    - paragraph: "Not found in the project's sources: fatigue limit for this laminate — I will not assume one; please add a source or a value."
-    - text: Writing and testing code in
-    - code: code/sn-fit
-    - group: /Wrote src\/sn_fit\.py new · \d+ lines/
-    - group: /Wrote tests\/test_sn_fit\.py new · \d+ lines/
-    - group: Ran pytest · 6 passed fatigue-fe 3f9c1a7e passed
-    - group: Review receipt · 2 files, no open findings 9c2e41f0
-    - figure "src/sn_fit.py":
-      - text: ""
-      - button "Copy code"
-      - region "Code excerpt": "/1 \"\"\"Basquin S–N fit for the GFRP laminate\\.\"\"\" 2 import numpy as np 3 4 def basquin_life\\(stress_amp, sigma_f=\\d+\\.\\d+, b=-\\d+\\.\\d+\\): 5 \"\"\"Cycles to failure N_f for a stress amplitude in MPa\\. 6 7 sigma_a = sigma_f' \\* \\(2 \\* N_f\\) \\*\\* b 8 Source: Okonkwo et al\\. \\d+, §4\\.1, eq\\. \\(7\\); Table 3, p\\. 7\\. 9 No fatigue limit: not found in the project's sources\\. \\d+ \"\"\" \\d+ return 0\\.5 \\* \\(np\\.asarray\\(stress_amp\\) \\/ sigma_f\\) \\*\\* \\(1\\.0 \\/ b\\)/"
-    - region "Fatigue limit for the GFRP laminate not reported in the library":
-      - text: /Agent proposes a note for the research side \d+:\d+/
-      - heading "Fatigue limit for the GFRP laminate not reported in the library" [level=3]
+    - region "Conversation":
+      - text: /You \d+:\d+/
+      - paragraph: Implement the Basquin S–N fit used in our fatigue analysis, with the parameters from the sources.
+      - text: /Agent \d+:\d+/
+      - group: Looked in your library, notes and claims 3 steps
       - paragraph:
-        - text: Found while writing
-        - code: src/sn_fit.py
-        - text: ": none of the library's sources reports it. Nothing is written until you accept."
-      - paragraph: Accepting adds it to Notes · Blade fatigue study
-      - button "Accept"
-      - button "Reject"
+        - text: The fit follows Basquin's relation as given in
+        - link /Okonkwo et al\. \d+, §4\.1, eq\. \(7\)/:
+          - /url: reader.html
+        - text: ", the source behind"
+        - 'link /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: inconclusive\. Method: not run\./':
+          - /url: ledger.html
+          - text: ""
+        - text: ":"
+      - img "σa equals σ′f times 2N f to the power b":
+        - text: ""
+        - subscript: a
+        - text: = σ′
+        - subscript: f
+        - text: (2N
+        - subscript: f
+        - text: )
+        - superscript: b
+      - paragraph:
+        - text: "From Table 3, page 7:"
+        - code: /σ′f = \d+ MPa/
+        - text: ·
+        - code: /b = −\d+\.\d+/
+        - text: · load ratio
+        - code: R = 0.1
+      - paragraph: "Not found in the project's sources: the fatigue limit of this laminate. I will not assume one."
+      - group: Wrote the fit and checked it 3 of 3 agree
+      - figure "analysis/sn_fit.py":
+        - text: ""
+        - button "Copy code"
+        - region "Code excerpt": "/1 \"\"\"Basquin S–N fit for the GFRP laminate\\.\"\"\" 2 import numpy as np 3 4 def basquin_life\\(stress_amp, sigma_f=\\d+\\.\\d+, b=-\\d+\\.\\d+\\): 5 \"\"\"Cycles to failure N_f for a stress amplitude in MPa\\. 6 7 sigma_a = sigma_f' \\* \\(2 \\* N_f\\) \\*\\* b 8 Source: Okonkwo et al\\. \\d+, §4\\.1, eq\\. \\(7\\); Table 3, p\\. 7\\. 9 No fatigue limit: not found in the project's sources\\. \\d+ \"\"\" \\d+ return 0\\.5 \\* \\(np\\.asarray\\(stress_amp\\) \\/ sigma_f\\) \\*\\* \\(1\\.0 \\/ b\\)/"
+      - region "Add analysis/sn_fit.py?":
+        - text: /Agent proposes a new file \d+:\d+/
+        - heading "Add analysis/sn_fit.py?" [level=2]:
+          - text: ""
+          - code: analysis/sn_fit.py
+          - text: ""
+        - paragraph: /The fit above, \d+ lines\. It opens in Analysis, where you can run and change it\./
+        - button "Accept"
+        - button "Reject"
     - text: Message the agent
     - textbox "Message the agent":
-      - /placeholder: Message the agent about code/sn-fit
-    - text: Agent · Sonnet 5.5 · low Model
-    - combobox "Model":
-      - option "Sonnet 5.5" [selected]
-      - option "Opus 5.5"
-      - option "Haiku 5.5"
-    - text: Thinking level
-    - combobox "Thinking level":
-      - 'option "Thinking: off"'
-      - 'option "Thinking: low" [selected]'
-      - 'option "Thinking: medium"'
-      - 'option "Thinking: high"'
+      - /placeholder: Message the agent. Type @ to name a source, a note, a claim or a file.
     - button "Attach a file"
+    - button "Sonnet 5.5 · low"
     - button "Send message"
-    - paragraph:
-      - text: Mention
-      - code: "@sources"
-      - text: ","
-      - code: "@notes"
-      - text: or a claim to point it at project knowledge.
 - contentinfo "Status bar":
-  - button "7 sessions · 1 running"
-  - button "kernel idle"
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
-  - link "2 running":
-    - /url: notifications.html
-  - button "Sandboxed"
+  - button "2 running"

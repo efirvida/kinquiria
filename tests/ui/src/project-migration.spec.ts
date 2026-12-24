@@ -18,6 +18,8 @@ const NOW = () => new Date("2026-12-08T12:00:00Z");
 async function tree(base: string, path = ""): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const name of (await readdir(join(base, path))).sort()) {
+    // The index is made again from the project's own files while it is open: it is not one of them.
+    if (name.startsWith("project-index.sqlite")) continue;
     const rel = path === "" ? name : `${path}/${name}`;
     const stat = await lstat(join(base, rel));
     if (stat.isSymbolicLink()) out[rel] = `link:${await readlink(join(base, rel))}`;
@@ -57,13 +59,16 @@ test("an earlier project is shown what migrating it does; cancelling changes not
 
     // The confirmation: what moves, what is rewritten, what stays, the safety note. Nothing is changed yet.
     await openFolder(app, page, old);
-    const dialog = page.getByRole("dialog", { name: "Migrate this project" });
+    const dialog = page.getByRole("dialog", { name: "Update this project" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("list", { name: "What will move" }).getByRole("listitem")).toContainText([/Notes/, /Proposals/, /Records of kept outputs/, /Project descriptor/]);
-    await expect(dialog.getByRole("list", { name: "What will be rewritten" })).toContainText("Note links in maps");
-    await expect(dialog.getByRole("list", { name: "What will be rewritten" })).toContainText("Figure links in notes");
-    await expect(dialog.getByText("analysis, artifacts, data, libs, manuscript, maps, papers")).toBeVisible();
-    await expect(dialog).toContainText(".kinquiria/migration/");
+    const moves = dialog.locator("details").filter({ hasText: "What moves" });
+    await moves.locator("summary").click();
+    for (const label of ["Notes", "Proposals", "Records of kept outputs", "Description of the project"]) await expect(moves.getByText(label, { exact: true })).toBeVisible();
+    const links = dialog.locator("details").filter({ hasText: "Links that are updated" });
+    await links.locator("summary").click();
+    for (const label of ["Links to notes in maps", "Figures in notes"]) await expect(links.getByText(label, { exact: true })).toBeVisible();
+    await expect(dialog).toContainText("Your own files and folders are not moved, renamed or changed.");
+    await expect(dialog).toContainText("A copy of every file it changes is kept first.");
     await captureWindow(app, join(shots, `confirm-${theme}.png`));
     expect(await tree(old)).toEqual(before);
 
@@ -75,7 +80,7 @@ test("an earlier project is shown what migrating it does; cancelling changes not
 
     // Confirm: the project is migrated, and then it opens.
     await openFolder(app, page, old);
-    await page.getByRole("dialog", { name: "Migrate this project" }).getByRole("button", { name: "Migrate project", exact: true }).click();
+    await page.getByRole("dialog", { name: "Update this project" }).getByRole("button", { name: "Update project", exact: true }).click();
     await expect(page.getByRole("navigation", { name: "Activities", exact: true })).toBeVisible();
     const after = await tree(old);
     const record = JSON.parse(await readFile(join(old, ".kinquiria/migration/record.json"), "utf8"));
@@ -102,10 +107,10 @@ test("an earlier project is shown what migrating it does; cancelling changes not
     // The migrated project is a project: its notes, library, maps and notebooks are there.
     await hash(page, "#/map");
     await expect(page.getByRole("main", { name: /Map/ })).toBeVisible();
-    await expect(page.getByText("Missing:")).toHaveCount(0);
+    await expect(page.getByText("Missing file")).toHaveCount(0);
     await captureWindow(app, join(shots, `map-${theme}.png`));
     await hash(page, "#/notebook");
-    await expect(page.getByRole("tree", { name: "Notebooks", exact: true }).getByRole("treeitem", { name: /coupons/ })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Notebooks", exact: true }).getByRole("link", { name: /coupons/ })).toBeVisible();
     await captureWindow(app, join(shots, `notebook-${theme}.png`));
     await hash(page, "#/library");
     await expect(page.getByText("Thesis", { exact: false }).first()).toBeVisible();
@@ -117,7 +122,10 @@ test("an earlier project is shown what migrating it does; cancelling changes not
     const again = await startupPage(app, theme);
     await again.getByRole("list", { name: "Recent projects" }).getByRole("listitem").first().getByRole("button").click();
     await expect(again.getByRole("navigation", { name: "Activities", exact: true })).toBeVisible();
-    expect(await tree(old)).toEqual(after);
+    // The index of the vocabulary is derived data, made when the first page asks for the vocabulary (ADR-0030).
+    const index = ".kinquiria/project-index.sqlite";
+    const kept = (files: Record<string, string>) => Object.fromEntries(Object.entries(files).filter(([path]) => path !== index));
+    expect(kept(await tree(old))).toEqual(kept(after));
   } finally {
     await app?.close();
     await rm(dir, { recursive: true, force: true });
@@ -142,19 +150,19 @@ test("a migration that cannot finish says so, and the folder is as it was; one t
 
     // It cannot start: a name it would write exists. The reason is listed, and only Cancel is offered.
     await openFolder(app, page, blocked);
-    await expect(page.getByRole("alert").filter({ hasText: "This project cannot be migrated" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "This project cannot be updated" })).toBeVisible();
     await expect(page.locator(".load-reason")).toContainText(".kinquiria/notes already exists, and nothing is overwritten. Nothing in the folder was changed.");
-    await expect(page.getByRole("button", { name: "Migrate project" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Update project" })).toHaveCount(0);
     await captureWindow(app, join(shots, `blocked-${theme}.png`));
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await page.locator(".load-view").getByRole("button", { name: "Close", exact: true }).click();
     expect(await tree(blocked)).toEqual(blockedBefore);
 
     // It cannot finish: the folder cannot be written to. Everything is as it was, and the card says so.
     await openFolder(app, page, failing);
     await chmod(failing, 0o555);
     try {
-      await page.getByRole("dialog", { name: "Migrate this project" }).getByRole("button", { name: "Migrate project", exact: true }).click();
-      await expect(page.getByRole("alert").filter({ hasText: "Could not migrate this project" })).toBeVisible();
+      await page.getByRole("dialog", { name: "Update this project" }).getByRole("button", { name: "Update project", exact: true }).click();
+      await expect(page.getByRole("alert").filter({ hasText: "The project could not be updated" })).toBeVisible();
       await expect(page.locator(".load-reason")).toContainText("Nothing in the folder was changed.");
       await captureWindow(app, join(shots, `failed-${theme}.png`));
     } finally {

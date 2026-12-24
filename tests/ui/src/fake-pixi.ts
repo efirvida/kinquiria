@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Exec } from "../../../packages/workbench-server/src/environments.ts";
+import { writeFakePython } from "./fake-python.ts";
 
 /**
  * A pixi that makes what the real one makes (the manifest, the environment with its interpreter and the lock)
@@ -22,7 +23,12 @@ export const fetchChanneldata = async (url: string): Promise<unknown> => ({
   summary: CATALOG.find((pkg) => url.endsWith(`/${pkg.name}`))?.summary,
 });
 
-export function fakePixi(options: { failAdd?: string; delayMs?: number } = {}) {
+export interface FakePixiOptions {
+  failAdd?: string;
+  delayMs?: number;
+}
+
+export function fakePixi(options: FakePixiOptions = {}) {
   const calls: string[][] = [];
   /** The packages added to an environment that already existed: `pixi list` shows them from then on. */
   const added: { name: string; version: string }[] = [];
@@ -52,13 +58,18 @@ export function fakePixi(options: { failAdd?: string; delayMs?: number } = {}) {
       const manifest = String(args[args.indexOf("--manifest-path") + 1]);
       if (args.some((arg) => arg.startsWith("nosuchpackage")))
         return { code: 1, stdout: "", stderr: "Cannot solve the request because of: No candidates were found for nosuchpackage *." };
-      if (options.delayMs) await new Promise((resolve) => setTimeout(resolve, options.delayMs));
+      if (options.delayMs)
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, options.delayMs);
+          // Cancelled: pixi stops where it was.
+          opts?.signal?.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
+        });
       if (options.failAdd !== undefined) return { code: 1, stdout: "", stderr: options.failAdd };
       const root = dirname(String(args[args.indexOf("--manifest-path") + 1]));
       const prefix = join(root, ".pixi", "envs", "default");
       mkdirSync(join(prefix, "bin"), { recursive: true });
       mkdirSync(join(prefix, "conda-meta"), { recursive: true });
-      writeFileSync(join(prefix, "bin", "python"), "");
+      writeFakePython(join(prefix, "bin", "python"));
       writeFileSync(join(prefix, "conda-meta", "python-3.12.4-h1234_0.json"), "{}");
       // The manifest gains one line per package, as pixi writes it: `name = "constraint"`.
       const existing = existsSync(join(root, "pixi.lock"));

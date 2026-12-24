@@ -1,50 +1,43 @@
 - banner:
   - text: Kinquiria
-  - 'button "Notifications: 3 need you"'
   - 'button "Theme: Dark"'
 - main "Welcome":
   - heading "Kinquiria" [level=1]
   - paragraph: From first question to scientific work. Human-led. AI-assisted.
-  - link "New project…":
-    - /url: start.html
+  - button "New project…"
   - button "Open project…"
   - region "Recent projects":
     - heading "Recent projects" [level=2]
     - button "Clear list"
     - list "Recent projects":
       - listitem:
-        - link /Blade fatigue study ~\/research\/blade-fatigue-study \d+ references · 3 manuscripts Today, \d+:\d+/:
-          - /url: files.html
+        - button /Blade fatigue study ~\/research\/blade-fatigue-study \d+ references · 3 manuscripts Today, \d+:\d+/
       - listitem:
         - button /Sepsis biomarkers review ~\/research\/sepsis-biomarkers \d+ references · 1 manuscript Yesterday/
       - listitem:
-        - button /Sulfide electrolytes ~\/research\/sulfide-electrolytes \d+ references · 2 notebooks Oct \d+/
+        - button /Sulfide electrolytes ~\/research\/sulfide-electrolytes \d+ references · 2 notebooks Dec \d+/
       - listitem:
-        - button /SST trend analysis ~\/work\/sst-trend \d+ references · 1 notebook Oct \d+/
+        - button /SST trend analysis ~\/work\/sst-trend \d+ references · 1 notebook Dec \d+/
       - listitem:
-        - button /Cash transfers meta-analysis ~\/work\/cash-transfers \d+ references · 1 manuscript Sep \d+/
-  - complementary "Getting ready":
+        - button /Cash transfers meta-analysis ~\/work\/cash-transfers \d+ references · 1 manuscript Nov \d+/
+  - region "Getting ready":
     - heading "Getting ready" [level=2]
-    - paragraph: 2 of 3 required steps done. You can open a project while the rest finishes.
+    - paragraph: "Optional: add these when you want them."
     - list:
       - listitem:
-        - paragraph: Connect a model provider (done)
-        - paragraph: Anthropic · key kept in your system keychain
+        - paragraph: Grammar and spelling
+        - paragraph: LTeX+ checks your manuscripts as you write. It works without the network.
+        - button "Download LTeX+…": Download…
       - listitem:
-        - paragraph: "Notebook environments: pixi found (done)"
-        - paragraph: Each notebook asks you to create its environment the first time you use it, from conda-forge. Nothing is downloaded now.
-      - listitem:
-        - paragraph: "Sandbox: bubblewrap found (done)"
-        - paragraph: Commands and kernels run isolated Linux
-      - listitem:
-        - paragraph:
-          - text: "Optional: TeX Live for documents that need"
-          - code: "--shell-escape"
-          - text: (not installed)
-        - paragraph: Not installed. Most documents build with Tectonic.
-        - button "Install…"
+        - paragraph: Search by meaning
+        - paragraph: Finds passages that say the same in other words, or in another language. Without it, search matches words only.
+        - button "Download the search model…": Download…
+    - group: Ready 4
+    - paragraph:
+      - text: You can change all this later in
+      - link "Settings":
+        - /url: settings-models.html?project=none
+      - text: .
 - contentinfo "Status bar":
-  - button "Kinquiria 0.4.0"
-  - link "2 running":
-    - /url: notifications.html
-  - button "Up to date · checked just now"
+  - link "Kinquiria 0.4.0":
+    - /url: settings-about.html?project=none

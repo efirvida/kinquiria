@@ -1,303 +1,181 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { unavailable } from "../../ui/Unavailable";
-import { FALLBACK_SIZE, ReaderPages, type Size } from "../../views/reader/ReaderPages";
+import type { OpenedPdf } from "../../views/reader/pdf";
 import { useOpenPdf } from "../../views/reader/useReader";
-import { Parts } from "./BuildPanel";
-import { type Build, type NoPdf, type Part, paneOf } from "./build";
-import "../../../../../../docs/design/mockups/reader.css";
-import "../../views/reader/chrome.css";
+import { PdfGutter } from "../shared/PdfGutter";
+import type { BuildState } from "./build";
 
-/** What the Reader's page column asks of its owner, answered for a preview that only reads. */
-const NO_MATCHES = { matches: [], current: undefined } as const;
-const none = () => [];
-const matchesNone = () => NO_MATCHES;
-const nothing = () => undefined;
-const noOverlay = () => null;
+/** Where the person is in the PDF: the scroll of its column. */
+type Place = { readonly top: number; readonly left: number };
 
-/** The pane's head as files-manuscript.html draws it: the PDF's name, `children` (the page count), then the chip that says where the PDF stands. */
-function Head({ name, children, chip }: { name: string; children?: ReactNode; chip: ReactNode }) {
+/** One reading of the PDF file. While `hidden` it is drawn behind the one on screen, and says when its page is there. */
+function Reading({
+  path,
+  hidden,
+  at,
+  onReady,
+  onFailed,
+  onPages,
+  onPlace,
+}: {
+  path: string;
+  hidden: boolean;
+  at: Place;
+  /** Its pages are drawn at the place asked for. */
+  onReady(): void;
+  onFailed(): void;
+  onPages(page: number, pdf: OpenedPdf | undefined): void;
+  onPlace(place: Place): void;
+}) {
+  const { t } = useLingui();
+  const target = useRef({ path }).current;
+  const opening = useOpenPdf(target);
+  const layer = useRef<HTMLDivElement>(null);
+  const [page, setPage] = useState(1);
+  const pdf = opening.state === "ready" ? opening.pdf : undefined;
+  const latest = useRef({ at, onReady, onFailed, onPlace });
+  latest.current = { at, onReady, onFailed, onPlace };
+
+  useEffect(() => {
+    if (opening.state === "failed") latest.current.onFailed();
+  }, [opening.state]);
+
+  // The page is there when the canvas of the one in view has been drawn; until then the old PDF stays on screen.
+  useEffect(() => {
+    if (pdf === undefined) return;
+    const box = layer.current?.querySelector<HTMLElement>(".pdf-gutter");
+    if (!box) return;
+    let frame = 0;
+    let waited = 0;
+    const look = () => {
+      const { top, left } = latest.current.at;
+      if (Math.abs(box.scrollTop - top) > 1 && box.scrollHeight - box.clientHeight >= 1)
+        box.scrollTop = top;
+      box.scrollLeft = left;
+      const settled =
+        Math.abs(box.scrollTop - Math.min(top, box.scrollHeight - box.clientHeight)) <= 1;
+      const view = box.getBoundingClientRect();
+      const drawn = [...box.querySelectorAll<HTMLElement>(".rd-slot")]
+        .filter((slot) => {
+          const { top, bottom } = slot.getBoundingClientRect();
+          return bottom > view.top && top < view.bottom;
+        })
+        .every((slot) => slot.querySelector("canvas[data-drawn]"));
+      // A page that cannot be drawn never will be: it is shown with what it says.
+      if ((settled && drawn) || waited++ > 180) latest.current.onReady();
+      else frame = requestAnimationFrame(look);
+    };
+    frame = requestAnimationFrame(look);
+    const moved = () => latest.current.onPlace({ top: box.scrollTop, left: box.scrollLeft });
+    box.addEventListener("scroll", moved, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      box.removeEventListener("scroll", moved);
+    };
+  }, [pdf]);
+
+  const shown = pdf === undefined ? 1 : Math.min(Math.max(1, page), pdf.pages);
+  useEffect(() => {
+    if (!hidden) onPages(shown, pdf);
+  }, [hidden, shown, pdf, onPages]);
+  const pages = pdf?.pages;
   return (
-    <div className="pane-head">
-      <span className="path">{name}</span>
-      {children}
-      <span className="grow" />
-      {chip}
+    <div className={hidden ? "ms-pdf is-next" : "ms-pdf"} ref={layer} inert={hidden}>
+      <PdfGutter
+        opening={opening}
+        name={path.split("/").at(-1) ?? path}
+        label={pages === undefined ? t`PDF` : t`PDF page ${shown} of ${pages}`}
+        opens={t`Opening the PDF…`}
+        onPage={setPage}
+      />
     </div>
   );
 }
 
-/** The "synced to line" chip: SyncTeX follows the cursor only with a toolchain this app does not drive, so it is drawn unavailable. */
-function Synced({ line }: { line: number }) {
-  return (
-    <span
-      className="chip chip-notrun"
-      {...unavailable("Following the cursor in the PDF (SyncTeX)")}
-    >
-      <Icon name="refresh" />
-      Synced to line <span className="tnum">{line}</span>
-    </span>
-  );
-}
-
-/** files-manuscript-build.html: the PDF is not the current source's. */
-function OutOfDate() {
-  return (
-    <span className="chip chip-inconclusive" title="This PDF does not show the current source">
-      <Icon name="clock" />
-      Out of date
-    </span>
-  );
-}
-
-/** A pane with no PDF, as files-manuscript-build.html draws it (#timeout, #unavailable). */
-function NonePane({ name, view }: { name: string; view: NoPdf }) {
-  return (
-    <section className="pane" aria-label="PDF preview">
-      <Head
-        name={name}
-        chip={
-          <span className="chip chip-notrun">
-            <Icon name="file" />
-            No PDF
-          </span>
-        }
-      />
-      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup names the focusable scroll area with aria-label on the div */}
-      <div
-        className="pdf-gutter pdf-none"
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the mockup's .pdf-gutter is a focusable scroll area (tabindex 0)
-        tabIndex={0}
-        aria-label="No PDF"
-      >
-        <div className="pdf-empty">
-          <Icon name={view.icon} size="lg" />
-          <h2>{view.title}</h2>
-          <p>{view.text}</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /**
- * A PDF of the project, opened the way the Reader opens a file of the project (`useOpenPdf` by path) and drawn by the Reader's
- * own page column (`ReaderPages`), fitted to the pane's width. It tells its owner how many pages the PDF has. The PDF the build
- * has just made is `built`; the one an earlier build left beside the .tex, while a build runs or has failed, is `previous`: it
- * carries `note` and the "Out of date" chip, and when there is no such file the pane says `none` instead.
- */
-function PdfView({
-  path,
-  name,
-  line,
-  previous,
-  fallback,
-  unresolvedNote,
-  onPages,
-}: {
-  path: string;
-  name: string;
-  line: number;
-  previous?: { note: string; none: NoPdf | { kind: "empty"; text: string } };
-  /** What to say when there is no PDF to open, for a pane with no build behind it (no `previous` note either). */
-  fallback?: string;
-  /** A built PDF whose build could not resolve everything says so (files-manuscript-build.html #built-unresolved). */
-  unresolvedNote?: readonly Part[];
-  onPages(pages: number | undefined): void;
-}) {
-  const target = useRef({ path }).current;
-  const opening = useOpenPdf(target);
-  const gutter = useRef<HTMLDivElement>(null);
-  const [sizes, setSizes] = useState<ReadonlyMap<number, Size>>(new Map());
-  const [width, setWidth] = useState(0);
-  const [page, setPage] = useState(1);
-  const pdf = opening.state === "ready" ? opening.pdf : undefined;
-
-  const onSize = useCallback((number: number, size: Size) => {
-    setSizes((known) => {
-      const had = known.get(number);
-      if (
-        had !== undefined &&
-        Math.abs(had.width - size.width) < 0.5 &&
-        Math.abs(had.height - size.height) < 0.5
-      )
-        return known;
-      return new Map(known).set(number, size);
-    });
-  }, []);
-  const first = sizes.get(1) ?? FALLBACK_SIZE;
-  const sizeOf = useCallback((number: number): Size => sizes.get(number) ?? first, [sizes, first]);
-
-  // The page count is the PDF's; the Build panel says it.
-  const pages = pdf?.pages;
-  useEffect(() => {
-    onPages(pages);
-    return () => onPages(undefined);
-  }, [pages, onPages]);
-
-  // The page is laid out to the pane's width (the mockup's page fills the pane), whatever the pane is dragged to.
-  useEffect(() => {
-    const box = gutter.current;
-    if (box === null) return;
-    const measure = () => setWidth(box.clientWidth);
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(box);
-    return () => watch.disconnect();
-  }, []);
-  const zoom = width === 0 ? 1 : Math.max(0.25, Math.min(4, (width - 32) / first.width));
-
-  const shown = pdf === undefined ? undefined : Math.min(Math.max(1, page), pdf.pages);
-  const count = pdf === undefined || shown === undefined ? "" : `page ${shown} of ${pdf.pages}`;
-  // A previous PDF that is not there is the build's news, not a failure of the pane.
-  if (previous !== undefined && opening.state === "failed")
-    return previous.none.kind === "none" ? (
-      <NonePane name={name} view={previous.none} />
-    ) : (
-      <EmptyPane name={name} line={line} text={previous.none.text} />
-    );
-  if (fallback !== undefined && opening.state === "failed")
-    return <EmptyPane name={name} line={line} text={fallback} />;
-  const old = previous !== undefined && pdf !== undefined;
-  return (
-    <section className="pane" aria-label="PDF preview">
-      <Head
-        name={name}
-        chip={previous === undefined ? <Synced line={line} /> : old ? <OutOfDate /> : null}
-      >
-        {count !== "" && <span className="muted tnum">{count}</span>}
-      </Head>
-      {old && (
-        <div className="notice is-warn pdf-note" role="status">
-          <Icon name="clock" />
-          <p>{previous.note}</p>
-        </div>
-      )}
-      {unresolvedNote !== undefined && (
-        <div className="notice pdf-note" role="status">
-          <Icon name="info" />
-          <p>
-            <Parts parts={unresolvedNote} />
-          </p>
-        </div>
-      )}
-      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup names the scroll area ("PDF page 1 of 9") with aria-label on the div */}
-      <div
-        className="pdf-gutter"
-        ref={gutter}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the mockup's .pdf-gutter is a focusable scroll area (tabindex 0)
-        tabIndex={0}
-        aria-label={pdf === undefined ? "PDF" : `PDF ${count}`}
-      >
-        {opening.state === "loading" && (
-          <p className="empty" role="status">
-            Opening the PDF…
-          </p>
-        )}
-        {opening.state === "failed" && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {opening.message}
-          </p>
-        )}
-        {pdf !== undefined && (
-          <ReaderPages
-            doc={pdf.doc}
-            pages={pdf.pages}
-            name={name}
-            zoom={zoom}
-            tool="select"
-            scroller={gutter}
-            sizeOf={sizeOf}
-            jump={undefined}
-            annotationsOf={none}
-            objectsOf={none}
-            matchesOf={matchesNone}
-            activeId={undefined}
-            pending={undefined}
-            onPage={setPage}
-            onSize={onSize}
-            onPending={nothing}
-            onMenu={nothing}
-            onOpenAnnotation={nothing}
-            overlay={noOverlay}
-          />
-        )}
-      </div>
-    </section>
-  );
-}
-
-/** The pane before a build, and while one runs with no PDF beside the .tex: a sentence in words. */
-function EmptyPane({ name, line, text }: { name: string; line: number; text: string }) {
-  return (
-    <section className="pane" aria-label="PDF preview">
-      <Head name={name} chip={<Synced line={line} />} />
-      <div className="pane-body pdf-state" aria-live="polite">
-        <p className="empty">{text}</p>
-      </div>
-    </section>
-  );
-}
-
-/**
- * The PDF preview as files-manuscript.html and files-manuscript-build.html draw it: the PDF's name and the page count, the chip
- * that says where the PDF stands (synced, out of date, none), then the pages. A built PDF, and the previous one while a build
- * runs or has failed, are shown by the Reader's own components; a build that made none says why, in words. `serial` counts the
- * build's answers: the PDF is opened again after each one.
+ * The PDF beside the text (files-manuscript.html). It is the file the last good build left: a new one takes its place at the same
+ * page and the same scroll once it is drawn, so the pane is never blank in between (ADR-0071 decision 4). `made` counts the PDFs of
+ * this session: each one is opened again.
  */
 export function PdfPane({
   path,
-  line,
-  build,
-  serial,
-  onPages,
+  made,
+  state,
+  onPdf,
 }: {
-  /** The .tex's project path. */
+  /** The PDF's project path. */
   path: string;
-  line: number;
-  build: Build;
-  serial: number;
-  onPages(pages: number | undefined): void;
+  made: number;
+  state: BuildState;
+  /** The PDF on screen, for what is said of it and for saving it elsewhere. */
+  onPdf(pdf: OpenedPdf | undefined): void;
 }) {
-  const view = paneOf(build, path);
-  const named = pdfName(path);
-  if (view.kind === "pdf")
-    return (
-      <PdfView
-        key={`${serial}:${view.target.path}`}
-        path={view.target.path}
-        name={view.name}
-        line={line}
-        {...(view.note === undefined ? {} : { unresolvedNote: view.note })}
-        onPages={onPages}
-      />
-    );
-  if (view.kind === "previous")
-    return (
-      <PdfView
-        key={`${serial}:${view.target.path}`}
-        path={view.target.path}
-        name={view.name}
-        line={line}
-        previous={{ note: view.note, none: view.none }}
-        onPages={onPages}
-      />
-    );
-  if (view.kind === "beside")
-    return (
-      <PdfView
-        key={`${serial}:${view.target.path}`}
-        path={view.target.path}
-        name={view.name}
-        line={line}
-        fallback={view.none.text}
-        onPages={onPages}
-      />
-    );
-  if (view.kind === "none") return <NonePane name={named} view={view} />;
-  return <EmptyPane name={named} line={line} text={view.text} />;
+  const { t } = useLingui();
+  const [shown, setShown] = useState<{ key: string; missing: boolean }>({
+    key: `${path} ${made}`,
+    missing: false,
+  });
+  const wanted = `${path} ${made}`;
+  const place = useRef<Place>({ top: 0, left: 0 });
+  const [count, setCount] = useState<{ page: number; pages: number }>();
+  const onPages = useCallback(
+    (page: number, pdf: OpenedPdf | undefined) => {
+      setCount(pdf === undefined ? undefined : { page, pages: pdf.pages });
+      onPdf(pdf);
+    },
+    [onPdf],
+  );
+  useEffect(() => () => onPdf(undefined), [onPdf]);
+  const layers = shown.key === wanted ? [wanted] : [...(shown.missing ? [] : [shown.key]), wanted];
+  const none = shown.missing && shown.key === wanted ? state.none : undefined;
+  const empty = none ?? {
+    icon: "clock" as const,
+    title: t`No PDF yet`,
+    text: t`It is made the first time the manuscript is built.`,
+  };
+  const [page, pages] = [count?.page, count?.pages];
+  return (
+    <section className="pane" id="pdf" aria-label={t`PDF preview`}>
+      {state.note !== undefined && !shown.missing && (
+        <div className="notice is-slim" role="status">
+          <Icon name={state.look === "" ? "clock" : state.icon} />
+          <p>{state.note}</p>
+        </div>
+      )}
+      {shown.missing && shown.key === wanted ? (
+        <div className="fx-empty">
+          <Icon name={empty.icon} />
+          <h2>{empty.title}</h2>
+          <p>{empty.text}</p>
+          {"setUp" in empty && empty.setUp && (
+            <a className="btn btn-primary" href={HREF["settings-latex"]}>
+              {t`Set up LaTeX…`}
+            </a>
+          )}
+        </div>
+      ) : (
+        <div className="ms-pdfs">
+          {layers.map((key) => (
+            <Reading
+              key={key}
+              path={path}
+              hidden={key !== shown.key}
+              at={place.current}
+              onReady={() => setShown({ key, missing: false })}
+              onFailed={() => key === wanted && setShown({ key, missing: true })}
+              onPages={onPages}
+              onPlace={(at) => {
+                if (key === shown.key) place.current = at;
+              }}
+            />
+          ))}
+        </div>
+      )}
+      {!shown.missing && page !== undefined && pages !== undefined && (
+        <span className="ms-page tnum" aria-hidden="true">{t`${page} of ${pages}`}</span>
+      )}
+    </section>
+  );
 }
-
-const pdfName = (path: string): string =>
-  (path.split("/").at(-1) ?? path).replace(/\.tex$/i, ".pdf");

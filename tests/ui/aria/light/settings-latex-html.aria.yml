@@ -4,26 +4,22 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Settings sections":
@@ -31,118 +27,87 @@
   - text: Search settings
   - searchbox "Search settings"
   - navigation "Settings sections":
-    - link "Models 2 connected":
-      - /url: settings-models.html
-    - link "Data sources 2 keys set":
-      - /url: settings-sources.html
-    - link "Tools and packages 1 installing":
-      - /url: settings-tools.html
-    - link "Environments":
-      - /url: environments.html
-    - link "Permissions and sandbox":
-      - /url: settings.html
-    - link "Editor and LaTeX":
-      - /url: "#"
+    - link "Agent and models":
+      - /url: settings-models.html?theme=light
+    - link "Library and sources":
+      - /url: settings-sources.html?theme=light
+    - link "Notebooks and environments":
+      - /url: settings-notebooks.html?theme=light
+    - link "Writing":
+      - /url: settings-latex.html?theme=light
     - link "Appearance":
-      - /url: settings-appearance.html
+      - /url: settings-appearance.html?theme=light
     - link "Notifications":
-      - /url: settings-notifications.html
+      - /url: settings-notifications.html?theme=light
+    - link "Permissions":
+      - /url: settings.html?theme=light
     - link "About":
-      - /url: "#"
+      - /url: settings-about.html?theme=light
+  - paragraph: Only you change these. The agent cannot.
 - main "Settings":
-  - tablist "Open views":
-    - tab "Settings" [selected]
-  - heading "Editor and LaTeX" [level=1]
-  - paragraph: How manuscripts become a PDF and how their grammar and spelling are checked. The LaTeX environment and the checker are kept for this computer. The engine and the language are saved in the project.
-  - paragraph: The agent cannot change these settings.
-  - region "LaTeX environment":
-    - heading "LaTeX environment" [level=2]
-    - paragraph: The application looks for LaTeX on this computer at setup and when you press Look again. It downloads nothing until you confirm.
-    - button "Look again"
-    - status
-    - heading /TeX Live \d+ found/ [level=3]
-    - paragraph: In use for builds
-    - term: Environment
-    - definition: /TeX Live \d+/
-    - term: Found at
-    - definition: /usr/bin
-    - term: Installed by
-    - definition: Your system
-    - term: Used for builds
-    - definition: "Yes"
-    - heading "What it provides" [level=3]
-    - table "What it provides":
-      - rowgroup:
-        - row "Tool What it does State":
-          - columnheader "Tool"
-          - columnheader "What it does"
-          - columnheader "State"
-      - rowgroup:
-        - row "latexmk Runs the engine and the bibliography tool as many times as a build needs Not found":
-          - cell "latexmk"
-          - cell "Runs the engine and the bibliography tool as many times as a build needs"
-          - cell "Not found"
-        - row "pdfLaTeX Engine, the usual one Found":
-          - cell "pdfLaTeX"
-          - cell "Engine, the usual one"
-          - cell "Found"
-        - row "XeLaTeX Engine for Unicode text and system fonts Found":
-          - cell "XeLaTeX"
-          - cell "Engine for Unicode text and system fonts"
-          - cell "Found"
-        - row "LuaLaTeX Engine for Unicode text, system fonts and Lua code Found":
-          - cell "LuaLaTeX"
-          - cell "Engine for Unicode text, system fonts and Lua code"
-          - cell "Found"
-        - row "BibTeX Bibliography tool Found":
-          - cell "BibTeX"
-          - cell "Bibliography tool"
-          - cell "Found"
-        - row "Biber Bibliography tool for biblatex Not found":
-          - cell "Biber"
-          - cell "Bibliography tool for biblatex"
-          - cell "Not found"
-    - paragraph: "latexmk was not found, so a build runs the engine and BibTeX itself, in turn. Biber was not found: a document that uses biblatex with Biber cannot be built until Biber is installed."
-    - paragraph: Engine for builds
-    - paragraph: The engine that compiles the manuscripts of this project. Saved in this project.
-    - combobox "Engine for builds":
-      - option "pdfLaTeX" [selected]
-      - option "XeLaTeX"
+  - group "Which projects these settings are for":
+    - button "This project" [pressed]
+    - button "All projects"
+  - status: What you change here is only for Blade fatigue study.
+  - heading "Writing" [level=1]
+  - paragraph: How manuscripts become a PDF, and what helps you write.
+  - region "PDF of your manuscripts":
+    - heading "PDF of your manuscripts" [level=2]
+    - list "LaTeX":
+      - listitem:
+        - paragraph: "/LaTeX: TeX Live \\d+/"
+        - paragraph: Your own copy, at /usr/bin. The application never changes it.
+        - paragraph: Biber is missing, so documents that use biblatex cannot be built.
+        - button "Look again"
+    - paragraph: Engine
+    - paragraph: The program that makes the PDF.
+    - paragraph:
+      - text: Changed for this project
+      - 'button "Go back to pdfLaTeX: Engine"'
+    - combobox "Engine":
+      - option "pdfLaTeX"
+      - option "XeLaTeX" [selected]
       - option "LuaLaTeX"
-    - complementary "Who looks after this environment":
-      - paragraph: This environment belongs to your system. The application does not install, update or change it. To use another one, install it and press Look again.
+    - paragraph: Build the PDF when you stop typing
+    - paragraph: Your files are saved first, so the PDF always shows what is on disk.
+    - switch "Build the PDF when you stop typing" [checked]
+    - paragraph: Wait before building
+    - paragraph: After the last key you press.
+    - combobox "Wait before building":
+      - option "1 s"
+      - option "2 s"
+      - option "3 s" [selected]
+      - option "5 s"
+      - option /\d+ s/
+      - option /\d+ s/
+      - option /\d+ s/
   - region "Grammar and spelling":
     - heading "Grammar and spelling" [level=2]
-    - paragraph: LTeX+ checks the grammar and spelling of a manuscript as you type. It runs on this computer, and no text leaves it.
-    - heading /LTeX\+ \d+\.\d+\.0/ [level=3]
-    - paragraph: Installed, works without the network
-    - term: Version
-    - definition: /\d+\.\d+\.0/
-    - term: Kept in
-    - definition: The app data folder, in tools/ltex-plus
-    - term: Size
-    - definition: /\d+ MB, with its Java runtime/
-    - term: Languages
-    - definition: English, Spanish, French, German, Portuguese
-    - paragraph: Language of this project’s manuscripts
-    - paragraph: Grammar and spelling are checked in this language. Saved in this project.
-    - combobox "Language of this project’s manuscripts":
-      - option "English (US)" [selected]
-      - option "English (UK)"
+    - list "Grammar and spelling":
+      - listitem:
+        - paragraph: LTeX+
+        - paragraph: /LTeX\+ \d+ · works without the network/
+        - text: Ready
+        - button "Remove LTeX+"
+    - paragraph: Language of the manuscripts
+    - paragraph:
+      - text: Changed for this project
+      - 'button "Go back to English (US): Language of the manuscripts"'
+    - combobox "Language of the manuscripts":
+      - option "English (US)"
+      - option "English (UK)" [selected]
       - option "Spanish"
       - option "French"
       - option "German"
       - option "Portuguese"
-    - paragraph: Findings are underlined in the manuscript and counted in the status bar. A word you add to the dictionary is saved in the project.
-    - list "LTeX+ maintenance":
-      - listitem:
-        - paragraph: Remove LTeX+
-        - paragraph: /Deletes LTeX\+ and its Java runtime from the app data folder, and frees \d+ MB\. Manuscripts are not touched; they are no longer checked\./
-        - button "Remove LTeX+"
+    - paragraph: Your dictionary
+    - paragraph: /\d+ words you added are not marked as errors\./
+    - button "See the words…"
+  - region "Help with the language":
+    - heading "Help with the language" [level=2]
+    - paragraph: Let the agent suggest better wording and translate
+    - paragraph: "You accept or reject each change, and it never changes a number, a citation or a formula. The text you ask about goes to the provider you connected: Anthropic."
+    - switch "Let the agent suggest better wording and translate" [checked]
+  - group: Advanced Editor, keyboard, what LaTeX provides
 - contentinfo "Status bar":
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
-  - button "no kernel running"
   - button "2 running"
-  - button "Sandboxed"

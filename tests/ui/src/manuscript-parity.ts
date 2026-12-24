@@ -1,187 +1,386 @@
-import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFileSync, readFileSync } from "node:fs";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { Page } from "@playwright/test";
-import type { LibraryApp } from "./library-app.ts";
-import { installFakeLtex } from "../../../packages/workbench-server/test-fixtures/install-fake-ltex.mjs";
-// The server's own test support writes kept outputs, references and a ledger as the notebook and a review do.
+import { layoutRelative } from "@kinquiria/workbench-server";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { proposeChange } from "../../../packages/harness/dist/index.js";
 import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-ledger.js";
 import { keepFigure, keepPassage, keepTable, png } from "../../../packages/workbench-server/dist/kq-test-support.js";
-import { layoutPath, layoutRelative } from "@kinquiria/workbench-server";
+import { importBibliography } from "./bibliography-seed.ts";
+import { button, choose, fileTab, openFiles, seedFilesProject } from "./files-parity.ts";
+import { type LibraryApp, openApp } from "./library-app.ts";
+import { type BuildParityState, driveBuild, fakeLatexmk, UNRESOLVED_LINES } from "./manuscript-build-fake.ts";
+import { installFakeLtex } from "../../../packages/workbench-server/test-fixtures/install-fake-ltex.mjs";
 
-const FOLDER = "manuscript";
+/** main.tex of files-manuscript.html: its lines 7 to 33 are the page's, and the six before them are what such a file starts with. */
+export const PAPER = [
+  "\\documentclass{article}",
+  "\\usepackage{amsmath}",
+  "\\usepackage{graphicx}",
+  "",
+  "\\input{kq-generated/references}",
+  "",
+  "\\title{Fatigue life of bonded composite joints under variable-amplitude loading}",
+  "\\author{M. Alvarez \\and J. Okafor \\and L. Brandt}",
+  "",
+  "\\begin{document}",
+  "\\maketitle",
+  "",
+  "\\begin{abstract}",
+  "Bonded glass-fibre joints see variable-amplitude loading in service, yet design rules rely on constant-amplitude tests. % TODO: cite the spectrum standard",
+  "Across 48 coupons the mean life to failure rose to \\kqvalue{C-004/mean} cycles, markedly longer than the baseline layup.",
+  "These results shows that the layup is robust.",
+  "\\end{abstract}",
+  "",
+  "\\section{Introduction}\\label{sec:intro}",
+  "Cumulative fatigue damage is commonly modelled as a linear sum over load blocks~\\cite{okonkwo2019}.",
+  "\\begin{equation}\\label{eq:miner}",
+  "  D = \\sum_{i=1}^{k} \\frac{n_i}{N_i} \\le 1,",
+  "\\end{equation}",
+  "where $n_i$ is the number of cycles at stress range $\\Delta\\sigma_i$ and $N_i$ is the life at that range (Figure~\\ref{fig:life}).",
+  "",
+  "\\begin{figure}[t]",
+  "  \\centering",
+  "  \\kqfigure[width=.9\\linewidth]{R-3f9a1c72}",
+  "  \\caption{Cycles to failure by batch.}\\label{fig:life}",
+  "\\end{figure}",
+  "",
+  "\\input{sections/methods}",
+  "\\input{sections/results}",
+  "\\bibliography{refs}",
+  "\\end{document}",
+  "",
+];
+const RESULTS = "\\section{Results}\\label{sec:results}\nthe crack followed the interface in batch B2\n\\begin{table}\n  \\caption{Fit}\\label{tab:fit}\n\\end{table}\n";
 
-/** The states of files-manuscript.html: the dock tab it opens on, and the open completion (#complete). */
-export type FilesManuscriptState = "proposals" | "complete" | "comments" | "build" | "agent";
-
-const RESULTS = String.raw`\section{Results}
-Across 48 coupons the mean life to failure rose to 231\,400 cycles.
-`;
-const METHODS = String.raw`\section{Methods}
-Forty-eight bonded coupons were tested under variable-amplitude loading.
-`;
-const REFS = `@article{okafor2023,
-  author = {Okafor, J.},
-  title = {Spectrum loading of bonded joints},
-  year = {2023}
+const REFS = `@article{okonkwo2019,
+  author = {Okonkwo, Adaeze and Lindqvist, Per and Haas, Marta},
+  title = {Variable-amplitude fatigue of bonded glass-fibre joints},
+  journal = {International Journal of Fatigue},
+  year = {2019}
+}
+@article{haverkamp2018,
+  author = {Haverkamp, Jan},
+  title = {Block loading of thick adhesive joints},
+  journal = {Composite Structures},
+  year = {2018}
 }
 `;
 
-/**
- * The sample project of files-manuscript.html: sections beside main.tex and a bibliography, main.tex named as the
- * project's main manuscript (`locations.manuscript`), and one agent proposal waiting (the mockup draws one). The fixture's
- * second proposal is the stale one the mockup has no state for, so it is rejected here. main.tex itself is left as the
- * fixture wrote it: a proposal is made against its bytes, and an edit would make it stale.
- */
-/** The states of the status bar's grammar item (files-manuscript.html draws `found`; files-manuscript-grammar.html, an agent draft, the rest). */
-export type GrammarParityState = "found" | "clean" | "checking" | "not-installed" | "stopped";
-/** What the item is called in each state, and its role. */
-export const GRAMMAR_ITEM: Record<GrammarParityState, { role: "button" | "link"; name: string }> = {
-  found: { role: "button", name: "3 grammar" },
-  clean: { role: "button", name: "0 grammar" },
-  checking: { role: "button", name: "grammar: checking" },
-  "not-installed": { role: "link", name: "grammar: not installed" },
-  stopped: { role: "button", name: "grammar: stopped" },
-};
-export async function seedManuscriptParity(app: LibraryApp, grammar: GrammarParityState = "found"): Promise<void> {
-  // The stand-in LTeX+ is what makes the item the state the page draws: three words reported ("3 grammar"), none ("0 grammar"),
-  // one that never answers (checking), none installed, or one that dies at start (stopped).
-  const args = { found: ["--flag", "cumulative", "--flag", "damage", "--flag", "coupons"], clean: [], checking: ["--never-start"], "not-installed": undefined, stopped: ["--die-at-start"] }[grammar];
+/** What the spelling checker does: it finds three mistakes, none, never answers, is not installed, or dies each time it starts. */
+export type GrammarParityState = "found" | "clean" | "checking" | "missing" | "stopped";
+/** The stand-in LTeX+ of the state; `flagged` are the words it reports. */
+export function installGrammar(app: LibraryApp, state: GrammarParityState): void {
+  const args = {
+    found: [],
+    clean: [],
+    checking: ["--never-start"],
+    missing: undefined,
+    stopped: ["--die-at-start"],
+  }[state];
   if (args !== undefined) installFakeLtex(join(dirname(app.fixture.registry), "tools", "ltex-plus"), { args });
-  const folder = join(app.fixture.projectDir, FOLDER);
-  await mkdir(join(folder, "sections"), { recursive: true });
-  await writeFile(join(folder, "sections", "results.tex"), RESULTS);
-  await writeFile(join(folder, "sections", "methods.tex"), METHODS);
-  await writeFile(join(folder, "refs.bib"), REFS);
-  const descriptor = join(app.fixture.projectDir, ".kinquiria", "project.yaml");
+}
+
+/** The project of files-manuscript.html: that of files-shell.js, with the paper, its library, its accepted claim and what was kept for it. */
+export async function seedManuscript(
+  app: LibraryApp,
+  options: { grammar?: GrammarParityState; defined?: boolean; proposals?: boolean; unresolved?: boolean; ownBib?: boolean } = {},
+): Promise<void> {
+  const project = app.fixture.projectDir;
+  await seedFilesProject(app);
+  installGrammar(app, options.grammar ?? "found");
+  const paper = options.defined === false ? PAPER.map((line) => (line === PAPER[4] ? "" : line)) : PAPER;
+  const lines = options.unresolved
+    ? paper.flatMap((line) => (line === "\\input{sections/methods}" ? [...UNRESOLVED_LINES, line] : [line]))
+    : paper;
+  // The stand-in checker finds one mistake in the page's text; `clean` is the text without it.
+  const text = lines.join("\n");
+  await writeFile(join(project, "main.tex"), options.grammar === "clean" ? text.replace("results shows", "results show") : text);
+  if (options.ownBib) await writeFile(join(project, "refs.bib"), "% written by hand\n");
+  await writeFile(join(project, "sections", "results.tex"), RESULTS);
+  const descriptor = join(project, ".kinquiria", "project.yaml");
   const yaml = await readFile(descriptor, "utf8");
-  // The derived project.yaml names the manuscript folder; the researcher's main manuscript is a file (ADR-0025 decision 3).
-  const named = yaml.replace(/(\n {2}manuscript:\n {4}path: )manuscript\n/, `$1${FOLDER}/main.tex\n`);
+  const named = yaml.replace(/(\n {2}manuscript:\n {4}path: )manuscript\n/, "$1main.tex\n");
   if (named === yaml) throw new Error(`the fixture's project.yaml has changed shape:\n${yaml}`);
   await writeFile(descriptor, named);
-  const { proposals } = (await app.call("manuscript.proposals", { path: `${FOLDER}/main.tex` })) as {
-    proposals: { id: string; status: string; inputsChanged?: boolean }[];
-  };
-  for (const proposal of proposals.filter((item) => item.status === "stale" || item.inputsChanged))
-    await app.call("manuscript.decide", { proposalId: proposal.id, decision: "reject", confirmed: true });
+  const bib = join(dirname(app.fixture.registry), "library.bib");
+  await writeFile(bib, REFS);
+  const { sourceIds } = await importBibliography(app, bib);
+  await rm(bib);
+  await app.call("library.attachFile", {
+    libraryId: "thesis",
+    sourceId: sourceIds[0] as string,
+    path: join(project, "docs", "iso-9664.pdf"),
+  });
+  await admit(app.fixture.thesisRoot, [
+    {
+      kind: "claim",
+      id: "C-004",
+      dir: "claims",
+      fields: {
+        text: "Mean fatigue life of the adhesive joints is above the baseline layup by at least 30 % under variable-amplitude loading.",
+        mean: 231400,
+        n: 48,
+      },
+    },
+  ]);
+  const h = { fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0];
+  keepFigure(h, { id: "R-3f9a1c72", file: "cycles-by-batch.png", bytes: png(96, 200), title: "Cycles to failure by batch" });
+  const changed = keepFigure(h, { id: "R-8b04d6e1", file: "residuals.png", bytes: png(48, 90), title: "Residuals against fitted life" });
+  await writeFile(changed.path, png(48, 91));
+  keepTable(h, { id: "R-6a2fd1b8", file: "basquin-fit.csv", title: "Basquin fit by batch", csv: "batch,b,A,R²\nB1,-0.081,118.2,0.87\nB2,-0.092,131.0,0.90\nB3,-0.090,127.4,0.88\n" });
+  keepPassage(h, { id: "R-b7d2e905", source: "thesis:S-0001", page: 7, title: "Stiffness loss once the load ratio drifts" });
+  if (options.proposals !== false) await proposeForPaper(app);
 }
 
-/**
- * The state files-manuscript.html draws, reached the way a person reaches it: main.tex, sections/results.tex (with an
- * unsaved edit) and refs.bib are open and main.tex is the one being read; then the dock tab, or for #complete the caret
- * after the `\cite{` of the introduction, which opens the list of citations.
- */
-export async function openManuscriptParity(page: Page, state: FilesManuscriptState, grammar?: GrammarParityState): Promise<void> {
-  const tree = page.getByRole("tree", { name: "Project files" });
-  await tree.getByRole("treeitem", { name: /^manuscript\// }).click();
-  await tree.getByRole("treeitem", { name: /^sections\// }).click();
-  await tree.getByRole("treeitem", { name: /^results\.tex/ }).click();
-  const results = page.getByRole("textbox", { name: "results.tex source" });
-  await results.waitFor({ state: "attached" });
-  await results.focus();
+/** What the page's agent suggests: a sentence after line 15, and another word in it. */
+export async function proposeForPaper(app: LibraryApp): Promise<void> {
+  const common = {
+    workspace: app.fixture.projectDir,
+    proposalsRoot: layoutRelative("proposals"),
+    target: "main.tex",
+  };
+  const quote = "longer than the baseline layup.";
+  await proposeChange({
+    ...common,
+    change: {
+      type: "replace",
+      quote,
+      prefix: "",
+      suffix: "",
+      replacement: `${quote}\nFailure initiated at the adhesive interface in 41 of 48 coupons.`,
+    },
+    rationale: "Rests on claim C-007.",
+  });
+  await proposeChange({
+    ...common,
+    change: { type: "replace", quote: "markedly", prefix: "", suffix: "", replacement: "substantially" },
+    rationale: "",
+  });
+}
+
+export const source = (page: Page) => page.getByRole("textbox", { name: "main.tex source" });
+export const buildState = (page: Page) => page.locator(".fx-head .fx-state");
+export const dock = (page: Page) => page.getByRole("complementary", { name: "Dock" });
+export const panel = (page: Page) => page.getByRole("region", { name: "Problems" });
+export const statusBar = (page: Page) => page.getByRole("contentinfo", { name: "Status bar" });
+
+/** main.tex open beside results.tex, built once so that its PDF is there, with the caret on line 15 as the page has it. */
+export async function openPaper(page: Page, options: { built?: boolean; grammar?: GrammarParityState | undefined } = {}): Promise<void> {
+  await openFiles(page, "main.tex", "sections/results.tex", "main.tex");
+  await source(page).waitFor({ state: "attached" });
+  await caret(page, 15);
+  if (options.built !== false) {
+    await page.keyboard.press("Control+Alt+b");
+    await expect(buildState(page)).toHaveText(/^(PDF up to date|Built, \d+ not found)$/, { timeout: 20_000 });
+    await expect(page.getByRole("region", { name: "PDF preview" }).locator("canvas[data-drawn]").first()).toBeVisible({ timeout: 20_000 });
+  }
+  if ((options.grammar ?? "found") === "found")
+    await expect(statusBar(page).getByRole("button", { name: /in spelling and grammar$/ })).toBeVisible({ timeout: 30_000 });
+}
+
+/** The caret at a place of the text, by the editor's own Ctrl+G. */
+export async function caret(page: Page, line: number, column = 1): Promise<void> {
+  await source(page).focus();
+  await page.keyboard.press("Control+g");
+  await page.locator(".quick-input-widget input").first().waitFor();
+  await page.keyboard.type(`${line}:${column}`);
+  await page.keyboard.press("Enter");
+  await expect(statusBar(page).getByTitle("Place in the text and kind of file")).toHaveText(new RegExp(`^Ln ${line}, Col ${column} `));
+}
+
+/** A place of the drawn text, by the words in it. */
+export const words = (page: Page, text: string) => page.locator(".ms-source .view-line span").filter({ hasText: text }).last();
+
+async function menuOn(page: Page, line: number, text: string): Promise<void> {
+  await caret(page, line);
+  await words(page, text).click({ button: "right" });
+  await page.getByRole("menu").first().waitFor();
+}
+async function insertBy(page: Page, label: string): Promise<void> {
+  await words(page, "is the number of cycles").click({ button: "right" });
+  await choose(page, "Insert", label);
+  await page.getByRole("dialog").getByRole("option").first().waitFor();
+}
+
+interface ManuscriptScreen {
+  readonly screen: string;
+  readonly mockup: "files-manuscript.html";
+  readonly mockupHash: string;
+  readonly seed?: Parameters<typeof seedManuscript>[1];
+  /** There is no LaTeX on the computer. */
+  readonly noTool?: boolean;
+  open(page: Page, app: LibraryApp): Promise<void>;
+}
+const state = (
+  name: string,
+  act: ManuscriptScreen["open"],
+  more: Partial<ManuscriptScreen> & { readonly paper?: Parameters<typeof openPaper>[1] } = {},
+): ManuscriptScreen => {
+  const { paper, ...rest } = more;
+  return {
+    screen: `files manuscript ${name}`,
+    mockup: "files-manuscript.html",
+    mockupHash: `#${name}`,
+    open: async (page, app) => {
+      await openPaper(page, { ...paper, grammar: rest.seed?.grammar });
+      await act(page, app);
+    },
+    ...rest,
+  };
+};
+const nothing = async () => {};
+const details = (page: Page) => dock(page).getByRole("tab", { name: "Details" }).click();
+const build = (name: BuildParityState): ManuscriptScreen =>
+  state(name, (page, app) => driveBuild(page, app, name), {
+    ...(name === "unavailable" ? { noTool: true } : {}),
+    ...(name === "unresolved" ? { seed: { unresolved: true } } : name === "notes" ? { seed: { ownBib: true } } : {}),
+    ...(name === "unavailable" || name === "timeout" ? { paper: { built: false } } : {}),
+  });
+
+/** Rests the pointer on the figure of line 28 until its card says `what`: a text that is still scrolling takes the card away. */
+async function rest(page: Page, what: Locator): Promise<void> {
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await words(page, "R-3f9a1c72").hover();
+    await what.waitFor({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+}
+
+/** The states of files-manuscript.html the application has, by their address, and how a person reaches each one. */
+export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
+  state("review", nothing),
+  state("accepted", async (page) => {
+    await dock(page).getByRole("article").first().getByRole("button", { name: "Accept" }).click();
+    await dock(page).getByText("Accepted. It is in the text now.").waitFor();
+    // An accepted suggestion is a change of the text: it is built like any other.
+    await page.mouse.move(0, 0);
+    await expect(buildState(page)).toHaveText("Builds when you pause");
+    await expect(buildState(page)).toHaveText("PDF up to date", { timeout: 20_000 });
+  }),
+  state("rejected", async (page) => {
+    await dock(page).getByRole("article").first().getByRole("button", { name: "Reject" }).click();
+    await dock(page).getByText("Rejected. The text did not change.").waitFor();
+    await page.mouse.move(0, 0);
+  }),
+  state("agent", async (page) => dock(page).getByRole("tab", { name: "Agent" }).click()),
+  state("details", details),
+  state("claim", async (page) => {
+    await words(page, "C-004/mean").click();
+    await button(page, "Show the claim").click();
+    await dock(page).locator(".claim-statement").waitFor();
+  }),
+  state("value", async (page) => {
+    await words(page, "C-004/mean").click();
+    await button(page, "Show the claim").waitFor();
+  }),
+  state("citation", async (page) => {
+    await words(page, "okonkwo2019").click();
+    await button(page, "Open the PDF").waitFor();
+  }),
+  state("complete", async (page) => {
+    await caret(page, 20, 100);
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await page.getByRole("listbox", { name: "Citations from the library" }).waitFor();
+  }),
+  state("complete-insert", async (page) => {
+    await caret(page, 25);
+    await page.keyboard.type("\\");
+    await page.getByRole("listbox", { name: "Insert" }).waitFor();
+  }),
+  state("no-bar", async (page) => {
+    await button(page, "More for this manuscript").click();
+    await page.getByRole("menuitemcheckbox", { name: "Insert bar" }).click();
+    await page.getByRole("toolbar", { name: "Insert from the project" }).waitFor({ state: "detached" });
+  }),
+  state("hover", async (page) => {
+    await caret(page, 28);
+    await rest(page, page.getByRole("tooltip").locator("img"));
+  }),
+  state("hover-lost", async (page, app) => {
+    await writeFile(join(app.fixture.projectDir, "artifacts", "cycles-by-batch.png"), png(96, 90));
+    await caret(page, 28);
+    await rest(page, page.getByRole("tooltip").getByText("It changed since it was kept"));
+  }),
+  state(
+    "first-use",
+    async (page) => {
+      await caret(page, 24);
+      await insertBy(page, "Figure…");
+      await button(page, "Insert").click();
+      await button(page, "OK").waitFor();
+      await expect(buildState(page)).toHaveText("Builds when you pause");
+      await expect(buildState(page)).toHaveText("PDF up to date", { timeout: 20_000 });
+    },
+    { seed: { defined: false } },
+  ),
+  state("line-missing", async (page) => button(page, "Add the line").waitFor(), { seed: { defined: false } }),
+  state("menu-text", async (page) => menuOn(page, 14, "Bonded glass-fibre")),
+  state("menu-value", async (page) => menuOn(page, 15, "C-004/mean")),
+  state("menu-cite", async (page) => menuOn(page, 20, "okonkwo2019")),
+  state("menu-ref", async (page) => menuOn(page, 24, "fig:life")),
+  state("menu-grammar", async (page) => menuOn(page, 16, "shows")),
+  state("menu-more", async (page) => button(page, "More for this manuscript").click()),
+  state("menu-build", async (page) => buildState(page).click()),
+  ...(
+    [
+      ["citation", "Citation…"],
+      ["passage", "Passage from a source…"],
+      ["label", "Reference to a label…"],
+      ["value", "Value…"],
+      ["figure", "Figure…"],
+      ["table", "Table…"],
+    ] as const
+  ).map(([kind, label]) => state(`insert-${kind}`, async (page) => (await caret(page, 24), await insertBy(page, label)))),
+  ...(["built", "waiting", "building", "failed", "timeout", "unresolved", "notes", "off", "conflict", "unavailable", "log"] as const).map(build),
+  state("writing", async (page) => statusBar(page).getByRole("button", { name: /in spelling and grammar$/ }).click()),
+  ...(["clean", "checking", "missing", "stopped"] as const).map((name) =>
+    state(`writing-${name}`, nothing, { seed: { grammar: name } }),
+  ),
+];
+
+/** The application in a state of files-manuscript.html, with the project of that page. */
+export async function openState(page: Page, app: LibraryApp, name: string, seed: ManuscriptScreen["seed"] = {}): Promise<void> {
+  const screen = MANUSCRIPT_SCREENS.find((one) => one.mockupHash === `#${name}`);
+  if (screen === undefined) throw new Error(`files-manuscript.html has no state #${name}`);
+  await seedManuscript(app, { ...screen.seed, ...seed });
+  if (!screen.noTool) await fakeLatexmk(app, "built");
+  await openApp(page, app, "#/files");
+  await screen.open(page, app);
+}
+
+/** One figure kept from a notebook, for a manuscript that uses it. */
+export function seedKeptFigure(app: LibraryApp): { readonly id: string; readonly file: string } {
+  const kept = { id: "R-1a2b3c4d", file: "fatigue-cell-3-output-1.png" };
+  keepFigure({ fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0], { ...kept, bytes: png(48, 150), title: "Fatigue life of the coupons" });
+  return kept;
+}
+
+/** What the editor shows, without its white space: a long line wraps, and Monaco draws no-break spaces. */
+export const typed = async (page: Page): Promise<string> =>
+  (
+    await page.locator(".monaco-editor .view-lines .view-line").evaluateAll((nodes) =>
+      nodes
+        .map((node) => ({ top: Number.parseFloat((node as HTMLElement).style.top), text: node.textContent ?? "" }))
+        .sort((a, b) => a.top - b.top)
+        .map((line) => line.text)
+        .join(""),
+    )
+  ).replace(/[\s\u00a0]+/g, "");
+/** The paper on the disk. */
+export const saved = (app: LibraryApp): string => readFileSync(join(app.fixture.projectDir, "main.tex"), "utf8");
+
+/** A change of the open paper from outside the application. */
+export const changeOutside = (app: LibraryApp, text = "% changed outside\n"): void =>
+  appendFileSync(join(app.fixture.projectDir, "main.tex"), text);
+/** Marks results.tex as the page draws it: open and not saved. */
+export async function editResults(page: Page): Promise<void> {
+  await fileTab(page, "results.tex").click();
+  await page.getByRole("textbox", { name: "results.tex source" }).focus();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("% ");
-  await page.getByRole("tab", { name: /^results\.tex/ }).locator(".mod-dot").waitFor();
-  await tree.getByRole("treeitem", { name: /^refs\.bib/ }).click();
-  await page.getByRole("tab", { name: /^refs\.bib/ }).waitFor();
-  await tree.getByRole("treeitem", { name: /^main\.tex/ }).click();
-  const source = page.getByRole("textbox", { name: "main.tex source" });
-  await source.waitFor({ state: "attached" });
-  const dock = page.getByRole("complementary", { name: "Dock" });
-  await dock.getByRole("tab", { name: "Proposals" }).waitFor();
-  // The grammar item of the status bar is the state's ("3 grammar" for the mockup's own) once the stand-in LTeX+ has answered; a spec that
-  // did not install one (`seedManuscriptParity` does) has nothing to wait for.
-  if (grammar !== undefined)
-    await page.getByRole("contentinfo", { name: "Status bar" }).getByRole(GRAMMAR_ITEM[grammar].role, { name: GRAMMAR_ITEM[grammar].name }).waitFor({ timeout: 30_000 });
-  if (state === "complete") {
-    // The caret goes just after the `\cite{` of line 8 ("Joints fail by cumulative damage \cite{adaptive}.").
-    await source.focus();
-    // Go to line 8 (the editor's own Ctrl+G), then walk the caret along it: lines wrap, so Up and Down would move by row.
-    await page.keyboard.press("Control+G");
-    await page.keyboard.type("8");
-    await page.keyboard.press("Enter");
-    const bar = page.getByRole("contentinfo", { name: "Status bar" });
-    await bar.getByRole("button", { name: /^Ln 8, Col \d+$/ }).waitFor();
-    await page.keyboard.press("Home");
-    // One key at a time, until the status bar says the caret is just after `\cite{` (column 40).
-    for (let step = 0; step < 60; step++) {
-      const text = await bar.getByRole("button", { name: /^Ln \d+, Col \d+$/ }).innerText();
-      const column = Number(/Col (\d+)/.exec(text)?.[1]);
-      if (text.startsWith("Ln 8,") && column >= 40) break;
-      await page.keyboard.press(text.startsWith("Ln 8,") ? "ArrowRight" : "Home");
-    }
-    await page.getByRole("listbox", { name: "Citations from the library" }).waitFor();
-  } else if (state !== "proposals") {
-    await dock.getByRole("tab", { name: state === "comments" ? "Comments" : state === "build" ? "Build" : "Agent" }).click();
-  }
-}
-
-/** A 16 by 16 grey PNG: what a notebook kept as the figure of a run. */
-const KEPT_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAD0lEQVR4nGOIQgMMI1sAANPRWgG3CDJXAAAAAElFTkSuQmCC",
-  "base64",
-);
-export const KEPT_FIGURE = { id: "R-1a2b3c4d", file: "fatigue-cell-3-output-1.png", title: "Fatigue life of the coupons" } as const;
-
-/**
- * One kept figure and the reference made from it (ADR-0062 decision 7, ADR-0063): `artifacts/<file>` with its
- * `<file>.artifact.json`, and `<notes folder>/<id>.md` holding the `figure` reference. Seeded by the tests that use `\kqfigure`
- * only: the Files tree of the parity pages does not have these folders.
- */
-export async function seedKeptFigure(app: LibraryApp): Promise<void> {
-  const hash = `sha256:${createHash("sha256").update(KEPT_PNG).digest("hex")}`;
-  const dir = join(app.fixture.projectDir, "artifacts");
-  await mkdir(dir, { recursive: true });
-  await mkdir(layoutPath(app.fixture.projectDir, "notes"), { recursive: true });
-  await writeFile(join(dir, KEPT_FIGURE.file), KEPT_PNG);
-  await writeFile(
-    join(dir, `${KEPT_FIGURE.file}.artifact.json`),
-    `${JSON.stringify({
-      schemaVersion: 1,
-      name: KEPT_FIGURE.file.replace(/\.png$/, ""),
-      file: KEPT_FIGURE.file,
-      kind: "figure",
-      mime: "image/png",
-      bytes: KEPT_PNG.length,
-      hash,
-      createdAt: "2026-10-25T12:00:00.000Z",
-      source: { notebook: "analysis/coupons.ipynb", cellIndex: 2, cellId: "c3", output: 0, executionCount: 7 },
-    })}\n`,
-  );
-  const front = [
-    "---",
-    `id: ${KEPT_FIGURE.id}`,
-    "type: figure",
-    "created: 2026-10-25T12:00:00.000Z",
-    `origin: ${JSON.stringify({ by: "person", actor: { id: "human:fixture" }, project: "fixture", from: "notebook" })}`,
-    `title: ${JSON.stringify(KEPT_FIGURE.title)}`,
-    `anchor: ${JSON.stringify({ artifact: `artifacts/${KEPT_FIGURE.file}`, hash, notebook: "analysis/coupons.ipynb", cell: "c3", run: 7, output: 0 })}`,
-    "---",
-    "",
-  ].join("\n");
-  await writeFile(layoutPath(app.fixture.projectDir, "notes", `${KEPT_FIGURE.id}.md`), front);
-}
-
-/**
- * What files-manuscript-build.html #built-unresolved lists: one citation no source answers to, three references the project does
- * not have (a figure, a table, a value), put at the end of main.tex. The one note is the build's own: the sample's refs.bib is a
- * person's file, so the build leaves it alone and says so. The build
- * finds them itself; nothing about them is stubbed.
- */
-export const UNRESOLVED_LINES = [
-  String.raw`\input{kq-generated/references}`,
-  String.raw`Earlier work \cite{haverkamp2019} found the same.`,
-  String.raw`\kqfigure{R-8b04d6e1}`,
-  String.raw`\kqtable{R-c52e7a90}`,
-  String.raw`\kqvalue{C-009/mean}`,
-];
-export async function seedUnresolvedParity(app: LibraryApp): Promise<void> {
-  const main = join(app.fixture.projectDir, FOLDER, "main.tex");
-  const text = await readFile(main, "utf8");
-  const end = text.lastIndexOf("\\end{document}");
-  if (end === -1) throw new Error("the fixture's main.tex has no \\end{document}");
-  await writeFile(main, `${text.slice(0, end)}${UNRESOLVED_LINES.join("\n")}\n${text.slice(end)}`);
+  await fileTab(page, "main.tex").click();
 }
 
 const SVG = Buffer.from(
@@ -218,114 +417,3 @@ export async function seedReferencesParity(app: LibraryApp): Promise<void> {
   keepPassage(h, { id: "R-5d3b8e24", file: "data/batch-notes.txt", title: "Regripping" });
 }
 
-/** The states of files-manuscript-references.html that this application draws, by their address. */
-export const REFERENCES_STATES = [
-  "picker-figure",
-  "picker-table",
-  "picker-value",
-  "inserted-figure",
-  "complete",
-  "complete-value",
-  "first-use",
-  "line-missing",
-] as const;
-export type ReferencesState = (typeof REFERENCES_STATES)[number];
-
-const PICKERS: Record<string, string> = {
-  "picker-figure": "Figure from an artifact…",
-  "picker-table": "Table from a run…",
-  "picker-value": "Value from the ledger…",
-};
-
-/**
- * Saving the file changes its revision, and the agent proposal the fixture made against the old bytes goes stale, which the
- * mockup does not draw. The agent proposes the same change again against the saved file, and the stale one is rejected, as the
- * seed does at the start.
- */
-async function renewProposal(page: Page, app: LibraryApp): Promise<void> {
-  const path = `${FOLDER}/main.tex`;
-  const list = async () =>
-    ((await app.call("manuscript.proposals", { path })) as { proposals: { id: string; status: string; inputsChanged?: boolean }[] }).proposals;
-  for (const proposal of (await list()).filter((item) => item.status === "stale" || item.inputsChanged))
-    await app.call("manuscript.decide", { proposalId: proposal.id, decision: "reject", confirmed: true });
-  await proposeChange({
-    workspace: app.fixture.projectDir,
-    proposalsRoot: layoutRelative("proposals"),
-    target: path,
-    change: { type: "replace", quote: "Joints fail", prefix: "", suffix: " by cumulative", replacement: "Bonded joints fail" },
-    rationale: "Say which joints.",
-  });
-  // The dock reads the list again when the server announces the new proposal file.
-  await page.getByRole("complementary", { name: "Dock" }).getByText("Stale: the file changed since it was proposed").waitFor({ state: "hidden" });
-}
-
-/**
- * The editor's context menu opened on the source, and its "Insert" submenu opened; the person has not yet chosen. By default the
- * menu is opened by a right click past the end of the last line (the caret goes to the end of the text, where Ctrl+End puts it);
- * with `atCaret` it is opened with the keyboard (Shift+F10) and the caret stays where the person put it.
- */
-export async function openInsertSubmenu(page: Page, options: { atCaret?: boolean } = {}): Promise<void> {
-  if (options.atCaret) {
-    await page.getByRole("textbox", { name: /source$/ }).focus();
-    await page.keyboard.press("Shift+F10");
-  } else {
-    const line = page.getByRole("region", { name: "LaTeX source" }).locator(".view-line").last();
-    const box = await line.boundingBox();
-    if (!box) throw new Error("the editor draws no line");
-    await line.click({ button: "right", position: { x: box.width - 2, y: box.height / 2 } });
-  }
-  await page.getByRole("menu", { name: "Editor, selection" }).getByRole("menuitem", { name: "Insert" }).click();
-}
-
-/** Insert > `item` through the context menu, as the owner's pages draw it. */
-export async function chooseInsert(page: Page, item: string, options: { atCaret?: boolean } = {}): Promise<void> {
-  await openInsertSubmenu(page, options);
-  const entry = page.getByRole("menuitem", { name: item });
-  await entry.waitFor();
-  await entry.click();
-}
-
-/** The mockup's manuscript already inputs the definitions: the person has typed the line after \\documentclass (the preamble is line 1 here). */
-async function inputDefinitions(page: Page): Promise<void> {
-  await page.keyboard.press("Control+Home");
-  await page.keyboard.press("End");
-  await page.keyboard.type("\n\\input{kq-generated/references}");
-  await page.keyboard.press("Control+End");
-}
-
-/**
- * Reaches a state of files-manuscript-references.html the way a person does, from main.tex open in the manuscript viewer: the
- * Insert menu, a picker, a choice made, `\kqfigure{` or `\kqvalue{` typed, or a macro typed with no line that inputs the definitions.
- */
-export async function driveReferencesState(page: Page, app: LibraryApp, state: ReferencesState): Promise<void> {
-  const source = page.getByRole("textbox", { name: "main.tex source" });
-  const pane = page.getByRole("region", { name: "LaTeX source" });
-  await source.focus();
-  await page.keyboard.press("Control+End");
-  if (state in PICKERS) {
-    await chooseInsert(page, PICKERS[state] as string);
-    await pane.getByRole("group").filter({ has: page.getByRole("combobox") }).waitFor();
-  } else if (state === "inserted-figure" || state === "first-use") {
-    // #inserted-figure is a manuscript that already inputs the definitions: the person has typed the line (the preamble is line 1 here).
-    if (state === "inserted-figure") await inputDefinitions(page);
-    await chooseInsert(page, PICKERS["picker-figure"] as string);
-    await pane.getByRole("combobox").press("Enter");
-  } else if (state === "complete") {
-    await inputDefinitions(page);
-    await page.keyboard.type("\n\\kqfigure{");
-    await page.getByRole("listbox", { name: "Kept figures of the project" }).waitFor();
-  } else if (state === "complete-value") {
-    await inputDefinitions(page);
-    await page.keyboard.type("\n\\kqvalue{C-0");
-    await page.getByRole("listbox", { name: "Admitted values of the ledger" }).waitFor();
-  } else if (state === "line-missing") {
-    await page.keyboard.type("\n\\kqfigure{R-3f9a1c72}");
-    await pane.getByText("The reference definitions are not input").waitFor();
-  }
-  // The mockup's file has nothing unsaved (Save is disabled, the tab has no dot): the person has saved what they wrote.
-  if (["inserted-figure", "first-use", "complete", "complete-value", "line-missing"].includes(state)) {
-    await page.keyboard.press("Control+s");
-    await page.getByRole("button", { name: /^Save/ }).and(page.locator('[aria-disabled="true"]')).waitFor();
-    await renewProposal(page, app);
-  }
-}

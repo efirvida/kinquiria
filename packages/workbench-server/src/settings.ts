@@ -6,12 +6,14 @@ import {
   APPEARANCE_KEYS,
   BUILT_IN_SCHEMES,
   CLASSIC_SCHEMES,
+  INTERFACE_LANGUAGES,
   INTERFACE_SCALES,
   METHODS,
   type Methods,
   NOTIFICATION_KINDS,
   SETTING_KEYS,
   THINKING_LEVELS,
+  type WorkKind,
 } from "./methods.js";
 import { validate } from "./schema.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
@@ -27,6 +29,9 @@ const defaults: Record<string, Value> = {
   "appearance.editorScheme": "default",
   // The classic schemes the person has installed (ADR-0065 decision 4), comma-separated ids.
   "appearance.installedSchemes": "",
+  "appearance.language": "system",
+  "appearance.sideNames": false,
+  "appearance.pdfPages": "theme",
   thinkingCeiling: "high",
   "packages.condaForge": true,
   "packages.juliaForge": true,
@@ -35,9 +40,12 @@ const defaults: Record<string, Value> = {
   "packages.mirror": "",
   "tools.texEngine": "tectonic",
   "manuscript.engine": "pdflatex",
+  "manuscript.autoBuild": true,
+  "manuscript.quietSeconds": 3,
   "manuscript.language": DEFAULT_LANGUAGE,
   "sources.contactEmail": "",
   "notifications.onlyMine": false,
+  "notifications.longTask": true,
   "notifications.longTaskMinutes": 10,
   "notifications.quietHours": {
     enabled: false,
@@ -108,6 +116,8 @@ export function validateSetting(key: string, value: unknown): void {
   else if (key === "appearance.interfaceScale") valid = INTERFACE_SCALES.includes(value as never);
   else if (key === "appearance.editorFontSize")
     valid = Number.isSafeInteger(value) && (value as number) >= 10 && (value as number) <= 32;
+  else if (key === "appearance.language") valid = INTERFACE_LANGUAGES.includes(value as never);
+  else if (key === "appearance.pdfPages") valid = value === "theme" || value === "original";
   else if (key === "appearance.editorScheme")
     valid =
       value === "default" || [...BUILT_IN_SCHEMES, ...CLASSIC_SCHEMES].includes(value as never);
@@ -137,6 +147,8 @@ export function validateSetting(key: string, value: unknown): void {
     valid = typeof value === "string" && (value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
   else if (key === "manuscript.engine")
     valid = value === "pdflatex" || value === "xelatex" || value === "lualatex";
+  else if (key === "manuscript.quietSeconds")
+    valid = Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= 60;
   else if (key === "manuscript.language") valid = isLtexLanguage(value);
   else if (key === "tools.texEngine") valid = value === "tectonic" || value === "texlive";
   else valid = typeof value === "boolean";
@@ -160,13 +172,69 @@ export function safeEndpoint(value: unknown): boolean {
   }
 }
 
-export function createSettingsStore(options: { dataDir: string; projectDir: string }) {
+/** The kinds of work stored before ADR-0078, and the one each choice moves to; the other kinds of code are dropped. */
+const MOVED: Readonly<Record<string, WorkKind>> = {
+  literature_search: "searching",
+  extraction: "reading",
+  code_writing: "analysis",
+  verification: "reviewing",
+  method_review: "reviewing",
+  review_comparison: "judging",
+};
+const DROPPED = ["code_exploration", "code_verification", "code_review", "independent_code_review"];
+type StoredRoute = Route & { secondModel?: Route["model"] };
+
+/** Routes as they are named now. A choice made under a new name stands over one made under an old name. */
+function currentRoutes(stored: Record<string, StoredRoute>): Record<string, Route> {
+  const now: Record<string, Route> = {};
+  for (const [kind, route] of Object.entries(stored))
+    if (!Object.hasOwn(MOVED, kind) && !DROPPED.includes(kind)) now[kind] = route;
+  for (const [old, kind] of Object.entries(MOVED)) {
+    const route = stored[old];
+    if (route === undefined || Object.hasOwn(stored, kind)) continue;
+    if (
+      typeof route !== "object" ||
+      route === null ||
+      Object.keys(route).some((key) => !["model", "thinking", "secondModel"].includes(key))
+    )
+      throw new MethodError("rejected", "Invalid routing settings.");
+    const { model, secondModel, thinking } = route;
+    const before = now[kind];
+    if (kind !== "reviewing" && kind !== "judging") {
+      now[kind] = {
+        ...(model === undefined ? {} : { model }),
+        ...(thinking === undefined ? {} : { thinking }),
+      };
+      continue;
+    }
+    const key = (m: { provider: string; id: string }) => `${m.provider}/${m.id}`;
+    const models = [...(before?.models ?? [])];
+    for (const one of [model, secondModel])
+      if (one && !models.some((m) => key(m) === key(one))) models.push(one);
+    const level = before?.thinking ?? thinking;
+    now[kind] = {
+      ...(models.length === 0 ? {} : { models }),
+      ...(level === undefined ? {} : { thinking: level }),
+    };
+  }
+  return now;
+}
+
+/** With no `projectDir` (no project is open) only the person's own level exists: the project's reads as empty and cannot be written. */
+export function createSettingsStore(options: { dataDir: string; projectDir?: string }) {
+  const { projectDir } = options;
   const paths = {
     user: join(options.dataDir, "settings.json"),
-    project: layoutPath(options.projectDir, "settings"),
+    ...(projectDir === undefined ? {} : { project: layoutPath(projectDir, "settings") }),
+  };
+  const pathFor = (scope: Scope): string => {
+    const path = paths[scope];
+    if (path === undefined) throw new MethodError("no_project", "Open or create a project first");
+    return path;
   };
   const read = (scope: Scope): Data => {
-    const data = readConfiguration(paths[scope]);
+    if (scope === "project" && projectDir === undefined) return { values: {}, routing: {} };
+    const data = readConfiguration(pathFor(scope));
     if (!data || typeof data !== "object" || Array.isArray(data))
       throw new MethodError("rejected", "Invalid settings file.");
     // Strict whitelist at every level: credentials (including env references) have no project field.
@@ -187,14 +255,15 @@ export function createSettingsStore(options: { dataDir: string; projectDir: stri
           "Appearance settings are personal: a project file cannot hold them.",
         );
     }
-    for (const [kind, route] of Object.entries(v.routing ?? {})) {
+    const routing = currentRoutes(v.routing ?? {});
+    for (const [kind, route] of Object.entries(routing)) {
       if (
         validate(METHODS["routing.set"].params, { scope, kind, ...route }).length ||
-        Object.keys(route).some((key) => !["model", "thinking", "secondModel"].includes(key))
+        Object.keys(route).some((key) => !["model", "thinking", "models"].includes(key))
       )
         throw new MethodError("rejected", "Invalid routing settings.");
     }
-    return { values: v.values ?? {}, routing: v.routing ?? {} };
+    return { values: v.values ?? {}, routing };
   };
   const effective = (scope: Scope) => {
     const user = read("user");
@@ -238,7 +307,7 @@ export function createSettingsStore(options: { dataDir: string; projectDir: stri
       }
       // Validate the other level before any write; a credential-bearing project file is refused.
       effective("project");
-      writeConfiguration(paths[params.scope], data);
+      writeConfiguration(pathFor(params.scope), data);
       return get({ scope: params.scope });
     },
     setRoute(params: Methods["routing.set"]["params"]) {
@@ -248,7 +317,7 @@ export function createSettingsStore(options: { dataDir: string; projectDir: stri
         if (
           params.model !== undefined ||
           params.thinking !== undefined ||
-          params.secondModel !== undefined
+          params.models !== undefined
         )
           throw new InvalidParams("Reset cannot include routing values.");
         delete data.routing[params.kind];
@@ -256,13 +325,13 @@ export function createSettingsStore(options: { dataDir: string; projectDir: stri
         const route: Route = {
           ...data.routing[params.kind],
           ...(params.model === undefined ? {} : { model: params.model }),
-          ...(params.secondModel === undefined ? {} : { secondModel: params.secondModel }),
+          ...(params.models === undefined ? {} : { models: params.models }),
           ...(params.thinking === undefined ? {} : { thinking: params.thinking }),
         };
         if (!Object.keys(route).length) throw new InvalidParams("Provide routing values or reset.");
         data.routing[params.kind] = route;
       }
-      writeConfiguration(paths[params.scope], data);
+      writeConfiguration(pathFor(params.scope), data);
     },
   };
 }

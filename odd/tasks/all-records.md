@@ -65,14 +65,14 @@ Much of the rest shows claims, checks and evidence, so this comes before C, D an
 - [ ] E5 *(0066 list)* SyncTeX and the PDF preview pane; what ADR-0068 lists as waiting (types `note`, `cell`, `answer`, `file`, `link`; SVG; number formats).
 - [ ] E6 *(review)* Pre-submission readiness (ADR-0023): journal requirements as data, guideline items with quotes, recomputed numbers ("not checked" for what cannot be read), reference integrity with the date of the retraction check, the AI-use statement as a draft the author confirms. After G4. **Needs mockup.**
 
-- [ ] (mockup drafted 2026-12-10: `files-manuscript-autobuild.html`, not reviewed by the owner; no code) E7 (ADR-0071, the owner's request of 2026-12-10) The manuscript builds by itself: agent-draft mockup of the switch and its states first, then the state machine in the viewer with a fake-clock test.
+- [~] (2026-12-23: the manuscript builds after a pause, with its switch in Settings (`files-manuscript.html`)) (mockup drafted 2026-12-10: `files-manuscript-autobuild.html`, not reviewed by the owner; no code) E7 (ADR-0071, the owner's request of 2026-12-10) The manuscript builds by itself: agent-draft mockup of the switch and its states first, then the state machine in the viewer with a fake-clock test.
 - [ ] (measured 2026-12-10, `experiments/pdf-dark/report.md`; mockup drafted, `reader-dark-pages.html`, not reviewed by the owner; real papers not measured; no code) E8 (ADR-0071) PDF pages follow the theme: the measurement of `pageColors` against included figures first, then the mockup draft of the control and a dark page, then the one page component.
 
 ## Phase F — The notebook
 
 - [x] F1 *(review)* The files a run read and wrote, recorded with the run (ADR-0043). First of this phase. Done 2026-12-18: an audit hook in the kernel records Python `open`s inside the project (path, role, size, time), stored in `metadata.kinquiria.run.files`; limits: files opened by subprocesses or native code are not seen (the record and the group's title say so), the list is cut at 100, a cancelled run keeps none; `notebook-run-files.html` is an agent draft, not reviewed by the owner.
-- [ ] F2 *(review)* The Jobs lane; wall, CPU and peak memory of a run (ADR-0043, ADR-0053 d.4).
-- [ ] F3 *(0066 list)* Kernel limits as settings (ADR-0053); the Shift+Tab inspector and the system clipboard (ADR-0064); the agent's confirmation with a remembered choice where it is not built (ADR-0052); the persistent kernel P2 (ADR-0042).
+- [~] (2026-12-23: scripts run beside notebooks, with their runs (ADR-0073); *Run as a job*, the list of jobs and wall, CPU and memory are left) F2 *(review)* The Jobs lane; wall, CPU and peak memory of a run (ADR-0043, ADR-0053 d.4).
+- [~] (2026-12-23: the limits are settings and are read, and the agent asks before it edits or runs, with a remembered choice; Shift+Tab, the system clipboard and the persistent kernel are left) F3 *(0066 list)* Kernel limits as settings (ADR-0053); the Shift+Tab inspector and the system clipboard (ADR-0064); the agent's confirmation with a remembered choice where it is not built (ADR-0052); the persistent kernel P2 (ADR-0042).
 
 ## Phase G — The literature
 
@@ -82,16 +82,39 @@ Much of the rest shows claims, checks and evidence, so this comes before C, D an
 - [ ] G4 *(review)* Watching the literature and retractions (ADR-0020): "retraction last checked" per source, re-run of saved searches as a diff, proposals with the claims and passages that rest on the source. **Needs mockup.**
 - [ ] G5 *(review)* Systematic review (ADR-0019): Discover's judgment extended to the one screening record; protocol, conflicts, extraction cells, the derived flow. **Needs mockup.**
 - [ ] G6 *(review)* Open problems (ADR-0017): the spike on one real theme first; then the record kinds, the links, the view with confirmed links by default. **Needs mockup.**
-- [ ] G7 *(review)* Document processors as plugins (ADR-0032): manifest, routing as data with its measurement, what is dropped counted; provider plugins (ADR-0013 d.27) *(0066 list)*.
-- [ ] G8 *(0066 list)* Publisher profiles (ADR-0070); what ADR-0047 takes as direction; bibliometric charts; subscription sign-in; access control of named libraries (ADR-0009).
+- [~] (2026-12-23: provider plugins are built, in Settings; document processors are left) G7 *(review)* Document processors as plugins (ADR-0032): manifest, routing as data with its measurement, what is dropped counted; provider plugins (ADR-0013 d.27) *(0066 list)*.
+- [~] (2026-12-23: publisher profiles are built and listed in Settings; bibliometric charts partly; the rest is left) G8 *(0066 list)* Publisher profiles (ADR-0070); what ADR-0047 takes as direction; bibliometric charts; subscription sign-in; access control of named libraries (ADR-0009).
 
 ## Phase H — The shell and the files
 
-- [ ] H0 (ADR-0072, the owner's decisions of 2026-12-10; **not to start until the owner has reviewed the proposal**; one delivery) The CSV viewer: agent-draft mockup of the Chart mode, our own grid, rows by range on the server, the chart component on ECharts, the old library removed. Replaces the CSV part of U4.
+- [x] (2026-12-23: built, with SVG charts of our own instead of ECharts, by the amendment of ADR-0072) H0 (ADR-0072, the owner's decisions of 2026-12-10; **not to start until the owner has reviewed the proposal**; one delivery) The CSV viewer: agent-draft mockup of the Chart mode, our own grid, rows by range on the server, the chart component on ECharts, the old library removed. Replaces the CSV part of U4.
 - [ ] H1 *(0066 list)* Files units U4, U5, U7, U9, U10 and A1 to A4 (ADR-0060); editor phases 2 to 4 (`editor-vscode-grade.md`).
-- [ ] H2 *(0066 list)* Notifications centre (ADR-0013 d.16), command palette, native context menus, auto-update; ADR-0013 d.22 to d.28, not audited.
+- [~] (2026-12-23: *For you*, messages, commands (Ctrl+K) and the context menus of the rebuilt pages are built; auto-update and the desktop menus are left) H2 *(0066 list)* Notifications centre (ADR-0013 d.16), command palette, native context menus, auto-update; ADR-0013 d.22 to d.28, not audited.
 - [ ] H3 *(0066 list)* The editing surface of the project descriptor (ADR-0025). **Needs mockup.**
 - [ ] H4 Review while a folder import runs, when the server sends a row per file (ADR-0036).
+
+## Phase J — What the feature audit found in no unit (2026-12-23)
+
+The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of these its place. Evidence, feature by feature, in
+`docs/design/feature-audit/`. "Drawn" means that a mockup exists; the others need one first, drafted by the agent (owner, 2026-12-18).
+
+- [~] (2026-12-23: the engine of the panel, the helpers inside the application, the one reviewer with its lenses and the analyst are built and tested with stand-ins; its page follows its mockup; left: `agent-review.html`, the form for the report of an invited person, a run with a real model, and what ADR-0077 only proposes) J1 The panel of reviewers (ADR-0079), the lenses of ADR-0078 and the analyst instead of the programming agent (ADR-0077). Drawn: `reviewer-panel.html`, `agent-review.html`, `settings-models.html`.
+- [ ] J2 The voice of the writer (ADR-0080, **proposed**: the owner has not accepted it).
+- [~] (2026-12-23: built for Files, scripts, notebooks (the file only) and the reference chosen in the Library: `agent.looking`, `packages/workbench-server/src/looking.ts`. Claims, the reader, notes and maps too: every page says what it has open. Left: the page and the passage of a PDF, the cell of a notebook, the card of a map. `GS_SESSION_KIND` goes with J1, since code sessions end) J3 The agent knows what is open and selected (`GS_UI_STATE`) in every viewer, and what kind of session it is (`GS_SESSION_KIND`): the tools read both and nothing sets them (ADR-0060 section 7, A1).
+- [ ] J4 The agent really proposes changes to a manuscript, and to the other files (ADR-0060 A2): the cards exist and only tests create proposals. With E2 and E3.
+- [ ] J5 Going from one place to another: a notebook and a map in Files with *Open in…*, a CSV into a notebook, a passage from a map card, *Used in* of a reference (ADR-0060 U7, U10, A4; ADR-0013 d.9).
+- [ ] J6 Library: an import conflict decided on screen (ADR-0005); look up DOIs during a folder import (ADR-0013 d.19); proposed merges of authors (ADR-0011 d.5); retracted works marked (ADR-0010; with G4).
+- [ ] J7 Vocabulary: importing a controlled one (ADR-0011 d.1); filtering the library by a term or theme (ADR-0038 d.4); a term lists its notes (ADR-0030 d.8); the map saved as one the person edits (ADR-0040 d.6); two rows of Coverage.
+- [ ] J8 Bibliometrics: overlay by year or citations, density, clusters with a recorded seed, terms of titles and abstracts (ADR-0013 d.9).
+- [ ] J9 Notes: import from the agent's memory, publish to a library, copy from another project (ADR-0063 amendments; ADR-0024).
+- [ ] J10 Files: open to the side, compare, replace in files, Markdown as a page, encoding and line ending, viewers for 3D and HDF5 (ADR-0060; the last are "proposed, not decided").
+- [ ] J11 Manuscript: rename a label everywhere, compare versions, private notes, export to DOCX, one `.tex` for the journal (ADR-0013 d.5 to d.8, ADR-0068).
+- [ ] J12 Notebook: open in JupyterLab, R and Julia, HTML outputs in a sandbox, long outputs that scroll (ADR-0013 d.10, ADR-0064 d.4).
+- [ ] J13 Settings that are saved and read by nobody: `packages.*`, `notebook.jobDeadlineSeconds` and `jobGraceSeconds`, `tools.texEngine`, `notifications.onlyMine`, `notifications.background_started.*`. Build what reads each, or remove it by a record. They are not drawn meanwhile.
+- [ ] J14 Usage and cost by kind of work (`settings-models.html`), and disk space (`settings-about.html`).
+- [ ] J15 The whole application in Spanish: server errors, reasons of migrations, relative times, names of the manuscript languages (ADR-0076).
+- [x] J16 Claims: add evidence from a passage or a note, comment on a claim and answer or close the comment (ADR-0056). Without the first, a claim that a person writes stays a draft for ever.
+- [ ] J17 Agent: attach a file, what it remembers (ADR-0024), where each statement comes from (ADR-0035), *Next time* for every kind of permission (ADR-0052). The details of a helper's work reach the page in English.
 
 ## Phase I — Platforms and release
 
@@ -109,3 +132,4 @@ Much of the rest shows claims, checks and evidence, so this comes before C, D an
 - 2026-12-10: file written after the acceptance review (96f5583).
 - 2026-12-10: phase A started with workers. A1, A3, A4, A5, A8 done; A2 void (a wrong reading by the review, corrected in ADR-0056); A7 listed and waiting for the owner; A6 in hand. After them: core 178, library 672, ledger 184, harness 864, server 989 (10 skipped), app 730, no failure. The harness test command did not run `dist/delegation/*.test.js`; it does now.
 - 2026-12-23: the three worktrees left uncommitted on 2026-12-18 (`-w1`, `-w2`, `-w3`) were finished and merged: F1, A10, and B1 and G2 in part. Found on the way and fixed: reading a ledger verified the whole journal twice per claim (5.1 s for 24 claims, 0.9 s now, the same answer); a project's first ledger did not reach an open page; a draft whose locator check passed said "no check yet"; the server wrote to an event stream it had closed. Unit tests on `main` pass except the known `keyword-group.html` mark. Clue on the empty files with binary names: two appeared at 08:42:10, 0.14 s apart, during the full `workbench-server` test run. Left for the owner: the worktrees `-layout` (superseded by phase L), `-csv` (an earlier mockup) and `-electron` (its `electron-real.spec.ts`, a real-window spec, is not in `main`).
+- 2026-12-23: the owner asked for a simpler interface before the rest. Every record and mockup was read again (`docs/design/feature-audit/`), the mockups were redrawn, ADR-0073 to ADR-0081 were written, and the application follows them on `work/ux-simplify` (`ux-app.md`). F2, F3, G7, G8, E7, H0 and H2 were out of date here and are corrected; phase J lists what was in no unit.

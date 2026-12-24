@@ -25,13 +25,14 @@ const stoppable: AgentScript = {
   steps: [
     { action: "prompt", text: "start" },
     { action: "event", event: { type: "turn_start" } },
+    { action: "event", event: { type: "tool_start", id: "t", name: "library_retrieve", input: { query: "wake" } } },
     { action: "dialog", request: { kind: "confirm", title: "Go on", message: "Continue?" } },
     { action: "abort" },
   ],
 };
 
-/** The Agent view may use the app and agent families only: never the library, files or tasks. */
-const ALLOWED = /^(app|agent|tasks|project|routing|vocabulary)\.|^settings\.get$/;
+/** The Agent view reads its own families and the models one can choose; the shell reads the lists of "For you". Never the files. */
+const ALLOWED = /^(app|agent|tasks|project|routing|vocabulary)\.|^(settings\.get|providers\.list|environments\.status|imports\.list|manuscript\.proposals|manuscript\.list|ledger\.claims|reviews\.list)$/;
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
 async function record(page: Page) {
@@ -96,18 +97,16 @@ test.describe("with a scripted agent", () => {
     const seen = await watch(page, app.origin);
     const log = await record(page);
     await openApp(page, app, "#/agent");
-    await page.getByRole("button", { name: "Choose the kind of session" }).click();
-    await page.getByRole("menuitem", { name: "Research session", exact: true }).click();
-    const box = page.getByRole("textbox", { name: "Message the agent" });
+    const box = page.getByRole("textbox", { name: "Ask the agent" });
     await box.fill("What does the thesis library say about mesh refinement?");
     await box.press("Enter");
-    await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(page.getByRole("log", { name: "Conversation" })).toContainText("improves accuracy.");
+    await page.getByRole("button", { name: "Allow", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Conversation", exact: true })).toContainText("improves accuracy.");
     // A reload starts a new event stream, so keep what this page received first.
     const before = await log.events();
     // A reload asks for the transcript again.
     await page.reload({ waitUntil: "load" });
-    await expect(page.getByRole("log", { name: "Conversation" })).toContainText("improves accuracy.");
+    await expect(page.getByRole("region", { name: "Conversation", exact: true })).toContainText("improves accuracy.");
     await log.settle();
 
     const methods = new Set(log.exchanges.map((e) => e.method));
@@ -148,16 +147,14 @@ test.describe("with a scripted agent", () => {
 test.describe("with a run that is stopped", () => {
   test.use({ agent: stoppable });
 
-  test("Stop sends agent.abort with the session and nothing else", async ({ page, app }) => {
+  test("Cancel sends agent.abort with the session and nothing else", async ({ page, app }) => {
     const log = await record(page);
     await openApp(page, app, "#/agent");
-    await page.getByRole("button", { name: "Choose the kind of session" }).click();
-    await page.getByRole("menuitem", { name: "Code session" }).click();
-    const box = page.getByRole("textbox", { name: "Message the agent" });
+    const box = page.getByRole("textbox", { name: "Ask the agent" });
     await box.fill("start");
     await box.press("Enter");
-    await page.getByRole("button", { name: "Stop" }).click();
-    await expect(page.locator(".s-meta").getByText("Idle", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /^Cancel/ }).click();
+    await expect(page.getByRole("button", { name: "Send message" })).toBeEnabled();
     await log.settle();
     expectHonoured(log.exchanges);
     const aborts = log.exchanges.filter((e) => e.method === "agent.abort");
@@ -167,7 +164,7 @@ test.describe("with a run that is stopped", () => {
 });
 
 test.describe("with no agent", () => {
-  test("only app.info, agent.status, the shell's tasks.list and the person's appearance (settings.get) are asked, and all are valid", async ({ page, app }) => {
+  test("only app.info, agent.status, the lists that \"For you\" reads and the person's appearance (settings.get) are asked, and all are valid", async ({ page, app }) => {
     const log = await record(page);
     await openApp(page, app, "#/agent");
     await expect(page.getByRole("heading", { name: "Agent unavailable" })).toBeVisible();
@@ -175,8 +172,13 @@ test.describe("with no agent", () => {
     expect([...new Set(log.exchanges.map((e) => e.method))].sort()).toEqual([
       "agent.status",
       "app.info",
+      "environments.status",
+      "imports.list",
+      "manuscript.proposals",
+      "reviews.list",
       "settings.get",
       "tasks.list",
+      "vocabulary.proposals.list",
     ]);
     expectHonoured(log.exchanges);
   });

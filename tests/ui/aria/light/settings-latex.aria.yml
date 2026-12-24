@@ -1,0 +1,80 @@
+- heading "Writing" [level=1]
+- paragraph: How manuscripts become a PDF, and what helps you write.
+- region "PDF of your manuscripts":
+  - heading "PDF of your manuscripts" [level=2]
+  - list "LaTeX":
+    - listitem:
+      - paragraph: Tectonic
+      - paragraph: Making a PDF needs LaTeX. Tectonic is a small one.
+      - button "Download Tectonic…": Download…
+    - listitem:
+      - paragraph: TeX Live or MiKTeX
+      - paragraph: The complete ones, installed with your system. Needed for minted and other special packages.
+      - button "Show how…"
+  - paragraph: Build the PDF when you stop typing
+  - paragraph: Your files are saved first, so the PDF always shows what is on disk.
+  - switch "Build the PDF when you stop typing" [checked]
+  - paragraph: Wait before building
+  - paragraph: After the last key you press.
+  - combobox "Wait before building":
+    - option "1 s"
+    - option "2 s"
+    - option "3 s" [selected]
+    - option "5 s"
+    - option /\d+ s/
+    - option /\d+ s/
+    - option /\d+ s/
+- region "Grammar and spelling":
+  - heading "Grammar and spelling" [level=2]
+  - list "Grammar and spelling":
+    - listitem:
+      - paragraph: LTeX+
+      - paragraph: LTeX+ checks your manuscripts as you write. It works without the network.
+      - button "Download LTeX+…": Download…
+  - paragraph: Language of the manuscripts
+  - combobox "Language of the manuscripts":
+    - option "English (US)" [selected]
+    - option "English (UK)"
+    - option "English (Australia)"
+    - option "English (Canada)"
+    - option "English (New Zealand)"
+    - option "English (South Africa)"
+    - option "Spanish"
+    - option "Spanish (Argentina)"
+    - option "French"
+    - option "German"
+    - option "German (Austria)"
+    - option "German (Switzerland)"
+    - option "Portuguese"
+    - option "Portuguese (Brazil)"
+    - option "Portuguese (Angola)"
+    - option "Portuguese (Mozambique)"
+    - option "Italian"
+    - option "Dutch"
+    - option "Dutch (Belgium)"
+    - option "Catalan"
+    - option "Galician"
+    - option "Polish"
+    - option "Russian"
+    - option "Ukrainian"
+    - option "Belarusian"
+    - option "Slovak"
+    - option "Slovenian"
+    - option "Romanian"
+    - option "Swedish"
+    - option "Danish"
+    - option "Greek"
+    - option "Irish"
+    - option "Breton"
+    - option "Asturian"
+    - option "Esperanto"
+    - option "Persian"
+    - option "Arabic"
+    - option "Tamil"
+    - option "Tagalog"
+    - option "Khmer"
+    - option "Japanese"
+    - option "Chinese"
+  - paragraph: Your dictionary
+  - paragraph: Words you add are not marked as errors.
+  - button "See the words…"

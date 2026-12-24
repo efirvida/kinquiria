@@ -1,7 +1,7 @@
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { messageOf, refusalOf } from "../../bridge/refusal.ts";
-import type { DocumentHandle, DocumentRead } from "../../viewers/types.ts";
+import type { DocumentHandle, DocumentRead, NotSaved } from "../../viewers/types.ts";
 
 /** The part of the bridge the buffer uses. */
 export interface Port {
@@ -28,16 +28,28 @@ interface Entry {
   base: string | undefined;
   /** The person's text. */
   text: string | undefined;
+  /** Read with `as: "text"`, so its facts are those of a text and not of what it is. */
+  asText: boolean;
   conflict: { revision: string } | undefined;
   saving: boolean;
   failure: string | undefined;
   handle: DocumentHandle;
 }
 
+/** Read as text whatever it is: a notebook, a map or an SVG a person opens as text, or a rule of the project says so. */
+const wantsText = (read: DocumentRead, viewer: string | undefined): boolean =>
+  viewer === "text" && textOf(read) === undefined && read.limit === undefined;
+
 /** One path's state: its handle once read, or why it could not be. */
 export interface DocumentState {
   readonly document: DocumentHandle | undefined;
   readonly error: string | undefined;
+}
+
+/** Who has files open: the tabs it has now, and what it does when a file is renamed. */
+export interface DocumentPlace {
+  paths(): readonly string[];
+  moved?(from: string, to: string): void;
 }
 
 const textOf = (read: DocumentRead): string | undefined =>
@@ -52,6 +64,9 @@ export class DocumentStore {
   private readonly entries = new Map<string, Entry>();
   private readonly errors = new Map<string, string>();
   private readonly pending = new Set<string>();
+  /** The viewer the person chose for a tab ("Open as"); it goes with the tab. */
+  private readonly chosen = new Map<string, string>();
+  private readonly places = new Set<DocumentPlace>();
   private readonly listeners = new Set<() => void>();
   private version = 0;
 
@@ -73,10 +88,76 @@ export class DocumentStore {
     return { document: this.entries.get(path)?.handle, error: this.errors.get(path) };
   }
 
+  /**
+   * A place of the application that opens these files in tabs of its own (Files; Analysis, its scripts). A path has one buffer
+   * whichever places have it open, so what is written in one is there in the other, and it lives until the last of them closes it.
+   */
+  place(place: DocumentPlace): () => void {
+    this.places.add(place);
+    return () => this.places.delete(place);
+  }
+
+  /** Every path open in some place, once. */
+  openPaths(): string[] {
+    return [...new Set([...this.places].flatMap((place) => [...place.paths()]))];
+  }
+
+  /** Another place than this one has the path open: closing it here loses nothing. */
+  openElsewhere(path: string, place: DocumentPlace): boolean {
+    return [...this.places].some((other) => other !== place && other.paths().includes(path));
+  }
+
   /** Reads a path once: a path already open keeps its buffer. */
   async open(path: string): Promise<void> {
     if (this.entries.has(path) || this.pending.has(path)) return;
     await this.load(path);
+  }
+
+  /**
+   * Opens a path with this viewer from now on, while its tab is open. A buffer that already holds the text stays as it is;
+   * a file read as something else is read again as the text it is, or the other way round.
+   */
+  async openAs(path: string, viewer: string): Promise<void> {
+    this.chosen.set(path, viewer);
+    const entry = this.entries.get(path);
+    if (entry === undefined) return;
+    const text = entry.text !== undefined;
+    const asText = entry.asText;
+    if ((viewer === "text" && !text) || (viewer !== "text" && asText)) await this.load(path);
+    else {
+      this.rebuild(path, entry);
+      this.emit();
+    }
+  }
+
+  viewerOf(path: string): string | undefined {
+    return this.chosen.get(path) ?? this.entries.get(path)?.read.viewer;
+  }
+
+  /**
+   * Puts the text of a path on disk, for what reads it there (a run of a script), and answers whether what is there is the person's
+   * text. A conflict or a save that failed is theirs to settle, and answers no.
+   */
+  async saved(path: string): Promise<boolean> {
+    for (;;) {
+      const entry = this.entries.get(path);
+      if (entry === undefined || entry.conflict !== undefined) return false;
+      if (entry.saving) await this.next();
+      else if (!this.isDirty(entry)) return true;
+      else {
+        await this.save(path);
+        if (entry.failure !== undefined) return false;
+      }
+    }
+  }
+  /** The next change of any buffer. */
+  private next(): Promise<void> {
+    return new Promise((resolve) => {
+      const stop = this.subscribe(() => {
+        stop();
+        resolve();
+      });
+    });
   }
 
   /** Of `paths`, those whose buffer holds text not saved, in the order given: what closing them would lose. */
@@ -98,15 +179,37 @@ export class DocumentStore {
       this.errors.delete(path);
       if (entry.conflict?.revision === "absent") entry.conflict = undefined;
       this.entries.set(next, entry);
+      const viewer = this.chosen.get(path);
+      this.chosen.delete(path);
+      if (viewer !== undefined) this.chosen.set(next, viewer);
       this.rebuild(next, entry);
     }
+    for (const place of this.places) place.moved?.(from, to);
     this.emit();
   }
 
+  /** Lets the buffer of a path go; the place that asks has seen that no other has it open (`openElsewhere`). */
   close(path: string): void {
     this.entries.delete(path);
+    this.chosen.delete(path);
     this.errors.delete(path);
     this.emit();
+  }
+
+  /** Asks the server, for work that goes on when no file is on screen. */
+  request: Port["request"] = (method, params) => this.port.request(method, params);
+
+  /** Saves every one of `paths` whose buffer holds text not saved; the first that was refused or waits for a choice ends it. */
+  async saveAll(paths: readonly string[]): Promise<NotSaved | undefined> {
+    for (const path of paths) {
+      while (this.entries.get(path)?.saving) await this.next();
+      if (this.entries.get(path)?.conflict === undefined) await this.save(path);
+      const entry = this.entries.get(path);
+      if (entry?.conflict !== undefined) return { path, conflict: true, reason: "" };
+      if (entry?.failure !== undefined && this.isDirty(entry))
+        return { path, conflict: false, reason: entry.failure };
+    }
+    return undefined;
   }
 
   /** The announcements of `files.changed`; `revisions` is what the server knows of each path it changed itself. */
@@ -121,8 +224,10 @@ export class DocumentStore {
   private async outside(path: string, announced: string | undefined): Promise<void> {
     const entry = this.entries.get(path);
     if (entry === undefined || entry.saving) return;
+    const known = entry.read.revision;
     let revision = announced;
-    if (revision === undefined) {
+    // An announcement can be of a save before the last one: what is on the disk is asked before anything is said of it.
+    if (revision !== entry.read.revision) {
       try {
         revision = (await this.port.request("files.read2", { path, maxBytes: 1 })).revision;
       } catch {
@@ -130,27 +235,40 @@ export class DocumentStore {
       }
     }
     const now = this.entries.get(path);
-    if (now === undefined || now.saving || revision === now.read.revision) return;
+    // It was saved while the revision was asked for: the answer may be of the file as it was before.
+    if (now === undefined || now.saving || now.read.revision !== known || revision === known)
+      return;
     if (this.isDirty(now)) {
       now.conflict = { revision };
       this.rebuild(path, now);
       this.emit();
-    } else await this.load(path);
+    } else await this.load(path, true);
   }
 
   private isDirty = (entry: Entry): boolean =>
     entry.text !== undefined && entry.text !== entry.base;
 
-  /** Reads the file and replaces the buffer with it. */
-  private async load(path: string): Promise<void> {
+  /** Reads the file and replaces the buffer with it; with `keep`, not what the person typed while it was being read. */
+  private async load(path: string, keep = false): Promise<void> {
     this.pending.add(path);
     try {
-      const read = await this.port.request("files.read2", { path, maxBytes: OFFERED_BYTES });
+      const ask = (as: { as?: "text" }) =>
+        this.port.request("files.read2", { path, maxBytes: OFFERED_BYTES, ...as });
+      let read = await ask({});
+      const asText = wantsText(read, this.chosen.get(path) ?? read.viewer);
+      if (asText) read = { ...(await ask({ as: "text" })), viewer: "text" } as DocumentRead;
       const text = textOf(read);
+      const now = this.entries.get(path);
+      if (keep && now !== undefined && this.isDirty(now)) {
+        now.conflict = { revision: read.revision };
+        this.rebuild(path, now);
+        return;
+      }
       const next: Entry = {
         read,
         base: text,
         text,
+        asText,
         conflict: undefined,
         saving: false,
         failure: undefined,
@@ -191,7 +309,12 @@ export class DocumentStore {
         text: sent,
         baseRevision: overwrite ?? entry.read.revision,
       });
-      entry.read = { ...entry.read, revision } as DocumentRead;
+      entry.read = {
+        ...entry.read,
+        revision,
+        bytes: new TextEncoder().encode(sent).length,
+        modified: new Date().toISOString(),
+      } as DocumentRead;
       entry.base = sent;
       entry.conflict = undefined;
       entry.failure = undefined;
@@ -215,6 +338,7 @@ export class DocumentStore {
       read: entry.read,
       revision: entry.read.revision,
       text: entry.text,
+      viewer: this.chosen.get(path) ?? entry.read.viewer,
       dirty: this.isDirty(entry),
       conflict: entry.conflict,
       saving: entry.saving,

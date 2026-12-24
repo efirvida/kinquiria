@@ -1,0 +1,244 @@
+import type { Methods, Task } from "@kinquiria/workbench-server/protocol";
+import { msg } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { size as formatSize } from "../environments/format.ts";
+
+/** What the application can download for a person (setup-items.js of the mockups): its state on this computer, in words. */
+export type Readiness = Methods["startup.readiness"]["result"];
+export type SetupId = "pixi" | "tectonic" | "ltex" | "meaning";
+export type SetupState =
+  | "missing"
+  | "downloading"
+  | "failed"
+  | "mismatch"
+  | "offline"
+  | "ready"
+  | "own";
+type Release = NonNullable<Readiness["pixi"]["release"]>;
+
+/** The methods behind each item, and how its download is told apart in the list of tasks. */
+export const METHODS_OF = {
+  pixi: {
+    download: "environments.pixi.download",
+    cancel: "environments.pixi.cancel",
+    remove: "environments.pixi.remove",
+  },
+  tectonic: {
+    download: "manuscript.tectonic.download",
+    cancel: "manuscript.tectonic.cancel",
+    remove: "manuscript.tectonic.remove",
+  },
+  ltex: {
+    download: "manuscript.ltex.download",
+    cancel: "manuscript.ltex.cancel",
+    remove: "manuscript.ltex.remove",
+  },
+  meaning: {
+    download: "settings.index.model.download",
+    cancel: "settings.index.embed.cancel",
+    remove: "settings.index.model.remove",
+  },
+} as const;
+const TOOL = { pixi: "pixi", tectonic: "tectonic", ltex: "ltex-plus" } as const;
+
+export type SetupTask = Extract<Task, { kind: "managed_tool" | "embedding" }>;
+export const isTaskOf = (id: SetupId, task: Task): task is SetupTask =>
+  id === "meaning"
+    ? task.kind === "embedding" && task.phase === "downloading_model"
+    : task.kind === "managed_tool" && task.tool === TOOL[id];
+
+/** Whether the thing is on this computer, and whose copy it is. */
+function found(id: SetupId, on: Readiness): "ready" | "own" | undefined {
+  switch (id) {
+    case "pixi":
+      return on.pixi.found ? (on.pixi.managed === true ? "ready" : "own") : undefined;
+    case "tectonic":
+      return on.tex.found ? (on.tex.managed === true ? "ready" : "own") : undefined;
+    case "ltex":
+      return on.grammar.installed ? "ready" : undefined;
+    case "meaning":
+      return on.model.installed ? "ready" : undefined;
+  }
+}
+
+/** The state of an item: a download that runs wins, then what is on the computer, then how the last download ended. */
+export function setupState(id: SetupId, on: Readiness, task: SetupTask | undefined): SetupState {
+  if (task?.state === "queued" || task?.state === "running") return "downloading";
+  const here = found(id, on);
+  if (here !== undefined) return here;
+  if (task?.state !== "failed") return "missing";
+  if (task.offline === true) return "offline";
+  return task.kind === "managed_tool" && task.mismatch === true ? "mismatch" : "failed";
+}
+
+/** How much of the download has arrived, in whole percent. */
+export function percentOf(task: SetupTask | undefined): number {
+  const { done = 0, total = 0 } = task?.progress ?? {};
+  return total <= 0 ? 0 : Math.min(100, Math.floor((done / total) * 100));
+}
+
+const releaseOf = (id: SetupId, on: Readiness): Release | undefined =>
+  id === "pixi"
+    ? on.pixi.release
+    : id === "tectonic"
+      ? on.tex.release
+      : id === "ltex"
+        ? on.grammar.release
+        : undefined;
+
+export interface SetupWords {
+  readonly title: string;
+  /** Its name inside a sentence: "Download pixi?". */
+  readonly name: string;
+  readonly need: string;
+  readonly what: string;
+  /** What works without it. */
+  readonly without: string;
+  readonly after?: string;
+  /** What is said of a copy that is here. */
+  readonly here: string;
+  /** Where a download comes from and how big it is; absent when there is none for this computer. */
+  readonly facts?: { readonly from: string; readonly size: string; readonly disk?: string };
+}
+
+const keptText = (what: string) => i18n._(msg`${{ what }} · in the application’s folder`);
+const ownText = (what: string) =>
+  i18n._(msg`${{ what }} · your own copy, never changed by the application`);
+
+export function setupWords(id: SetupId, on: Readiness): SetupWords {
+  const release = releaseOf(id, on);
+  const facts =
+    id === "meaning"
+      ? {
+          from: on.model.host,
+          size: formatSize(on.model.bytes),
+          disk: formatSize(on.model.bytes),
+        }
+      : release && {
+          from: release.host,
+          size: formatSize(release.bytes),
+          ...(release.programBytes === undefined ? {} : { disk: formatSize(release.programBytes) }),
+        };
+  const given = facts === undefined ? {} : { facts };
+  switch (id) {
+    case "pixi": {
+      const what = ["pixi", on.pixi.version].filter(Boolean).join(" ");
+      return {
+        title: i18n._(msg`Environments`),
+        name: "pixi",
+        need: i18n._(
+          msg`Notebooks and scripts need pixi, a free program that makes their environments.`,
+        ),
+        what: i18n._(
+          msg`pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose.`,
+        ),
+        without: i18n._(msg`Until then, notebooks open but cannot run.`),
+        after: i18n._(msg`If you install your own pixi later, the application uses yours.`),
+        here: on.pixi.managed === true ? keptText(what) : ownText(what),
+        ...given,
+      };
+    }
+    case "tectonic": {
+      const what =
+        on.tex.managed === true
+          ? ["Tectonic", on.tex.version].filter(Boolean).join(" ")
+          : (on.tex.distribution ?? on.tex.tool ?? "LaTeX");
+      return {
+        title: i18n._(msg`PDF of your manuscripts`),
+        name: "Tectonic",
+        need: i18n._(msg`Making a PDF needs LaTeX. Tectonic is a small one.`),
+        what: i18n._(
+          msg`Tectonic turns a manuscript into a PDF. It fetches the LaTeX packages a document needs while it builds, so the first builds need the network.`,
+        ),
+        without: i18n._(msg`Until then, you can write but not make a PDF.`),
+        after: i18n._(msg`You can use a LaTeX of your own instead.`),
+        here: on.tex.managed === true ? keptText(what) : ownText(what),
+        ...given,
+      };
+    }
+    case "ltex": {
+      const what = ["LTeX+", on.grammar.version].filter(Boolean).join(" ");
+      return {
+        title: i18n._(msg`Grammar and spelling`),
+        name: "LTeX+",
+        need: i18n._(
+          msg`LTeX+ checks your manuscripts as you write. It works without the network.`,
+        ),
+        what: i18n._(
+          msg`LTeX+ checks grammar and spelling on this computer. None of your text is sent anywhere. The download includes the Java it needs.`,
+        ),
+        without: i18n._(msg`Until then, manuscripts are not checked.`),
+        here: i18n._(msg`${{ what }} · works without the network`),
+        ...given,
+      };
+    }
+    case "meaning":
+      return {
+        title: i18n._(msg`Search by meaning`),
+        name: i18n._(msg`the search model`),
+        need: i18n._(
+          msg`Finds passages that say the same in other words, or in another language. Without it, search matches words only.`,
+        ),
+        what: i18n._(
+          msg`The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it.`,
+        ),
+        without: i18n._(msg`Until then, search matches words only.`),
+        here: i18n._(msg`In the application’s folder`),
+        ...given,
+      };
+  }
+}
+
+/** The heading of a download that did not end well, and the sentence under every title. */
+export function setupText(
+  state: SetupState,
+  words: SetupWords,
+  task: SetupTask | undefined,
+): string {
+  const { name, without } = words;
+  const from =
+    (task?.kind === "managed_tool" ? task.host : undefined) ??
+    words.facts?.from ??
+    i18n._(msg`the server`);
+  switch (state) {
+    case "missing":
+      return words.need;
+    case "downloading":
+      return i18n._(msg`Downloading from ${{ from }}. You can go on working.`);
+    case "failed":
+      // A transfer that broke has its sentence; any other failure is said as it was reported.
+      return task?.error === undefined || /^The connection to \S+ closed/.test(task.error)
+        ? `${i18n._(msg`The connection to ${{ from }} closed. Nothing was installed.`)} ${without}`
+        : `${task.error.replace(/(?<![.!?])$/, ".").replace(/ Nothing was installed\.$/, "")} ${i18n._(msg`Nothing was installed.`)} ${without}`;
+    case "mismatch":
+      return `${i18n._(msg`The file is not the one expected, so it was deleted.`)} ${without}`;
+    case "offline":
+      return `${i18n._(msg`There is no network, so ${{ name }} cannot be downloaded now.`)} ${without}`;
+    case "ready":
+    case "own":
+      return words.here;
+  }
+}
+
+/** What is needed to begin; the rest is optional and waits folded while something needed is missing. */
+export const NEEDED: readonly SetupId[] = ["pixi", "tectonic"];
+export const SETUP_IDS: readonly SetupId[] = ["pixi", "tectonic", "ltex", "meaning"];
+
+/** Where each row of "Getting ready" goes: in view, folded as optional, or folded as ready (welcome.js, `sort`). */
+export function sortSetup(
+  states: Readonly<Record<SetupId, SetupState>>,
+  agent: boolean,
+  isolated: boolean,
+) {
+  const ready = (id: SetupId) => states[id] === "ready" || states[id] === "own";
+  const needs = !agent || !isolated || NEEDED.some((id) => !ready(id));
+  const later = SETUP_IDS.filter((id) => needs && !NEEDED.includes(id) && states[id] === "missing");
+  return {
+    needs,
+    missing: SETUP_IDS.filter((id) => !ready(id) && !later.includes(id)),
+    later,
+    done: SETUP_IDS.filter(ready),
+  };
+}

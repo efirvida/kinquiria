@@ -14,7 +14,7 @@ const test = base.extend<{}, { origin: string }>({
     const dir = await mkdtemp(join(tmpdir(), "wb-shell-"));
     const projectDir = join(dir, "shell-fixture");
     await mkdir(projectDir);
-    const server = createWorkbenchServer({ projectDir });
+    const server = createWorkbenchServer({ projectDir, registry: join(dir, "home", "libraries.json") });
     const http = await serveHttp(server, { staticDir: rendererDir, token });
     try { await use(http.origin); } finally {
       await http.close();
@@ -27,26 +27,14 @@ const test = base.extend<{}, { origin: string }>({
 const open = async (page: import("@playwright/test").Page, origin: string, context: import("@playwright/test").BrowserContext, query = "") => {
   await guardNetwork(context, origin, []);
   await page.goto(`${origin}/index.html${query}#token=${token}`);
-  await expect(page.getByRole("status")).toContainText("Connected");
+  await expect(page.getByRole("banner").getByRole("link", { name: /shell-fixture/ })).toBeVisible({ timeout: 20_000 });
 };
 
-test("the activity bar has the mockup's entries, and every one is a link with an address", async ({ page, context, origin }) => {
+test("in the browser, switching project is there and says it needs the desktop application", async ({ page, context, origin }) => {
   await open(page, origin, context);
-  const bar = page.getByRole("navigation", { name: "Activities" });
-  await expect(bar.getByRole("link")).toHaveText(["", "", "", "", "", "", "", ""]);
-  await expect(bar.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", "#/settings");
-  // Manuscripts left the rail (ADR-0060 U8); Environments and Ledger are live links (B1).
-  await expect(bar.getByRole("link", { name: "Ledger", exact: true })).toHaveAttribute("href", "#/ledger");
-  await expect(bar.getByRole("link", { name: "Environments", exact: true })).toHaveAttribute("href", "#/environments");
-  await expect(bar.locator("a:not([href])")).toHaveCount(0);
-});
-
-test("the title bar shows the unavailable controls, disabled with their reason", async ({ page, context, origin }) => {
-  await open(page, origin, context);
-  const bar = page.getByRole("banner");
-  await expect(bar.getByRole("button", { name: /Search everything/ })).toHaveAttribute("aria-disabled", "true");
-  await expect(bar.getByRole("link", { name: /shell-fixture/ })).toHaveAttribute("aria-disabled", "true");
-  await expect(bar.getByRole("button", { name: "Notifications: 0 need you" })).toHaveAttribute("aria-disabled", "true");
+  const link = page.getByRole("banner").getByRole("link", { name: /shell-fixture/ });
+  await expect(link).toHaveAttribute("aria-disabled", "true");
+  await expect(link).toHaveAttribute("title", /only in the desktop application/);
 });
 
 test("the theme menu chooses, remembers over a reload, and ?theme still wins", async ({ page, context, origin }) => {
@@ -64,14 +52,6 @@ test("the theme menu chooses, remembers over a reload, and ?theme still wins", a
   await page.getByRole("button", { name: /^Theme:/ }).click();
   await page.getByRole("menuitemradio", { name: "System" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
-});
-
-test("the status bar is a named footer of buttons with titles", async ({ page, context, origin }) => {
-  await open(page, origin, context);
-  const bar = page.getByRole("contentinfo", { name: "Status bar" });
-  for (const button of await bar.getByRole("button").all()) await expect(button).toHaveAttribute("title", /.+/);
-  await expect(bar.getByRole("button", { name: "No kernel" })).toHaveAttribute("aria-disabled", "true");
-  await expect(bar.getByRole("button", { name: "Sandbox: not reported" })).toHaveAttribute("aria-disabled", "true");
 });
 
 const widthOf = (page: import("@playwright/test").Page, selector: string) =>
@@ -151,4 +131,16 @@ test("the open activity hides and shows the side panel like VS Code, and the doc
   await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
   await page.evaluate(() => { location.hash = "#/agent"; });
   await expect(page.getByRole("button", { name: /dock$/ })).toHaveCount(0);
+});
+
+test("in a narrow window, as with the interface at 150 %, everything stays within reach", async ({ page, context, origin }) => {
+  await page.setViewportSize({ width: 960, height: 640 });
+  await open(page, origin, context);
+  await page.screenshot({ path: test.info().outputPath("narrow.png") });
+  for (const reached of [page.getByRole("button", { name: /^Theme/ }), page.getByRole("complementary", { name: "Dock", exact: true })]) {
+    const box = await reached.boundingBox();
+    expect(box && box.x + box.width).toBeLessThanOrEqual(960);
+  }
+  const main = await page.getByRole("main").first().boundingBox();
+  expect(main?.width).toBeGreaterThan(300);
 });

@@ -1,13 +1,16 @@
-import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef, useState } from "react";
 import { useEvent } from "../../bridge/bridge";
 import { unsavedGuard } from "../../unsaved";
-import type { DocumentStore } from "./documents";
+import type { DocumentPlace, DocumentStore } from "./documents";
 import { filesUnsaved } from "./unsaved";
 import { useDocuments } from "./useFile";
 
 /** What the Files view has open: the tabs, the one being read, and the buffers behind them. */
 export interface FilesSession {
+  /** The buffers, which Analysis shares for its scripts. */
   readonly documents: DocumentStore;
+  /** Files as one of the places that have these buffers open. */
+  readonly place: DocumentPlace;
   readonly tabs: readonly string[];
   readonly setTabs: Dispatch<SetStateAction<readonly string[]>>;
   readonly active: string | undefined;
@@ -28,6 +31,8 @@ export function useFilesSession(): FilesSession {
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
   const asking = useRef(false);
+  const place = useMemo<DocumentPlace>(() => ({ paths: () => tabsRef.current }), []);
+  useEffect(() => documents.place(place), [documents, place]);
 
   useEvent("files.changed", ({ paths, revisions }) => {
     void documents.changed(paths, revisions);
@@ -35,7 +40,8 @@ export function useFilesSession(): FilesSession {
 
   useEffect(() => {
     const unregister = unsavedGuard.register({
-      documents: () => filesUnsaved(documents, documents.dirtyPaths(tabsRef.current)),
+      // Once each, also a file that Analysis has open too.
+      documents: () => filesUnsaved(documents, documents.dirtyPaths(documents.openPaths())),
       asking: () => asking.current,
     });
     // The guard tells main the total when it changes, so a window close can be held.
@@ -49,5 +55,5 @@ export function useFilesSession(): FilesSession {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `tabs` is the trigger.
   useEffect(() => unsavedGuard.changed(), [tabs]);
 
-  return { documents, tabs, setTabs, active, setActive, asking };
+  return { documents, place, tabs, setTabs, active, setActive, asking };
 }

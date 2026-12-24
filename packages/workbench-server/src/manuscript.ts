@@ -12,9 +12,10 @@ import { realpathSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, extname, join, normalize, relative, sep } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
-import { outlineOf, titleOf } from "@kinquiria/formats";
-import { decideProposal, listProposals, workspacePath } from "@kinquiria/harness";
+import { hasDocument, outlineOf, titleOf } from "@kinquiria/formats";
+import { decideProposal, listProposals, undoDecision, workspacePath } from "@kinquiria/harness";
 import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
+import { type Collected, collectCitations } from "./citations-scan.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { citeResolvers, passageNames } from "./kq-cite.js";
@@ -29,7 +30,6 @@ import {
 } from "./kq-references.js";
 import { tableResolvers } from "./kq-tables.js";
 import { valueResolvers } from "./kq-values.js";
-import { detectLatex, type LatexEnvironment } from "./latex-environment.js";
 import { unprintableOf } from "./latex-printable.js";
 import {
   chooseTool,
@@ -46,7 +46,7 @@ import {
   type Wanted,
 } from "./manuscript-build.js";
 import type { Methods } from "./methods.js";
-import { createProjectScanner, type ProjectScanner, skippedPath } from "./project-scan.js";
+import { createProjectScanner, type ProjectScanner } from "./project-scan.js";
 import { readReferences } from "./reference-index.js";
 import type { TectonicTool } from "./tectonic-tool.js";
 import { readViewerSettings } from "./viewers.js";
@@ -86,7 +86,7 @@ export interface ManuscriptServiceOptions {
    * The Tectonic the application manages (ADR-0066 second amendment): the route when nothing is found on `PATH`, or when a
    * request names `tectonic`. Its package cache is the application's own folder. Without it the build looks at `PATH` only.
    */
-  readonly managed?: Pick<TectonicTool, "binary" | "status" | "cacheDir">;
+  readonly managed?: Pick<TectonicTool, "binary" | "cacheDir">;
   readonly env?: Readonly<Record<string, string | undefined>>;
   /**
    * The engine the person stored in the settings (project, else user), or `undefined` when none was stored. A build with
@@ -157,41 +157,6 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   const toolchain = options.toolchain ?? systemToolchain(options.env ?? process.env);
   const buildRoot = options.buildRoot ?? DEFAULT_BUILD_ROOT;
   const building = new Set<string>();
-
-  // What was found on PATH, looked at once for the life of the server (a refresh looks again). The managed Tectonic is
-  // looked at each time: it is one file and one folder, and an install or a removal is seen at once.
-  let environment: Promise<LatexEnvironment> | undefined;
-  async function latexToolchain(
-    params: Methods["manuscript.toolchain"]["params"],
-  ): Promise<Methods["manuscript.toolchain"]["result"]> {
-    if (environment === undefined || params.refresh === true) environment = detectLatex(toolchain);
-    const found = await environment;
-    const tool = options.managed;
-    if (tool === undefined) return found;
-    const status = await tool.status();
-    // An environment found on the computer wins; the managed Tectonic is the route only when there is none.
-    const inUse = status.installed && status.path !== undefined && found.route === undefined;
-    return {
-      ...found,
-      ...(inUse
-        ? {
-            route: { tool: "tectonic", path: status.path as string },
-            distribution: { name: "Tectonic" as const },
-          }
-        : {}),
-      managed: {
-        installed: status.installed,
-        inUse,
-        keptIn: status.keptIn,
-        cacheDir: status.cacheDir,
-        ...(status.path === undefined ? {} : { path: status.path }),
-        ...(status.version === undefined ? {} : { version: status.version }),
-        ...(status.programBytes === undefined ? {} : { programBytes: status.programBytes }),
-        ...(status.cacheBytes === undefined ? {} : { cacheBytes: status.cacheBytes }),
-        ...(status.release === undefined ? {} : { release: status.release }),
-      },
-    };
-  }
 
   // Saves and decisions touch the same files: take them one at a time.
   let tail: Promise<unknown> = Promise.resolve();
@@ -326,6 +291,29 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           documents.announce(rel, revisionOf(await readFile(target)));
         }
         return { status: outcome.status };
+      }),
+    );
+  }
+
+  function undo(
+    params: Methods["manuscript.undoDecision"]["params"],
+  ): Promise<Methods["manuscript.undoDecision"]["result"]> {
+    if (params.confirmed !== true)
+      throw new MethodError(
+        "confirmation_required",
+        "undoing a decision needs the person's confirmation",
+      );
+    return serial(() =>
+      domainAsync(async () => {
+        const row = texProposals().find((candidate) => candidate.id === params.proposalId);
+        if (row === undefined) throw new MethodError("rejected", "no such manuscript proposal");
+        const { target, rel } = confine(row.path);
+        const outcome = await undoDecision(
+          { workspace: options.projectDir, proposalsRoot, proposalId: params.proposalId },
+          { ui: { hasUI: true, confirm: async () => true }, now: options.now },
+        );
+        if (outcome.reverted) documents.announce(rel, revisionOf(await readFile(target)));
+        return { proposalId: outcome.proposal.id, reverted: outcome.reverted };
       }),
     );
   }
@@ -522,24 +510,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   }
 
   /** The watcher saw these project paths change: announce the `.tex` ones that are new to us. */
-  async function noteChanged(paths: readonly string[]): Promise<void> {
-    for (const path of paths) {
-      if (!isTex(path) || skippedPath(path)) continue;
-      try {
-        const { target, rel } = confine(path);
-        const revision = await readFile(target).then(revisionOf, (error: unknown) => {
-          if (errno(error) === "ENOENT") return "absent";
-          throw error;
-        });
-        if (documents.announced(rel) !== revision) {
-          documents.note(rel, revision);
-          options.changed(rel, revision);
-        }
-      } catch {
-        // Outside the project, a symlink, unreadable: not ours to announce.
-      }
-    }
-  }
+  const noteChanged = (paths: readonly string[]): Promise<void> =>
+    documents.noticed(paths.filter(isTex), options.changed);
 
   /** The project's references of one type, as the pickers draw them (`kq-references.ts`). */
   async function references(
@@ -573,16 +545,46 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     });
   }
 
+  const partsOf = ({ files, labels, macros, cites, outline }: Collected) => ({
+    files,
+    outline,
+    labels,
+    uses: [
+      ...macros.map(({ macro, argument, file, line }) => ({ macro, argument, file, line })),
+      ...cites.map(({ key, file, line }) => ({ macro: "cite", argument: key, file, line })),
+    ],
+  });
+
+  /** The manuscript a file belongs to, its files, its labels and where it uses what the project keeps. */
+  async function structure(
+    params: Methods["manuscript.structure"]["params"],
+  ): Promise<Methods["manuscript.structure"]["result"]> {
+    return domainAsync(async () => {
+      const own = confine(params.path);
+      const text = decode(await readTex(own.target));
+      const main = hasDocument(text)
+        ? undefined
+        : readViewerSettings(options.projectDir).manuscriptMain;
+      if (main !== undefined && isTex(main) && main !== own.rel) {
+        const root = confine(main);
+        const whole = await collectCitations(options.projectDir, root.target);
+        if (whole.files.includes(own.rel)) return { root: root.rel, ...partsOf(whole) };
+      }
+      return { root: own.rel, ...partsOf(await collectCitations(options.projectDir, own.target)) };
+    });
+  }
+
   return {
     list,
     read,
     save,
     proposals,
     decide,
+    undoDecision: undo,
+    structure,
     build,
     references,
     definitions,
-    toolchain: latexToolchain,
     noteChanged,
   };
 }

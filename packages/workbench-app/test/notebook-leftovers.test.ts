@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { restartRemembered } from "../src/renderer/views/analysis/restart.ts";
 import { type Env, single } from "../src/renderer/views/notebook/cellops.ts";
 import {
   headingCollapsed,
@@ -9,7 +10,6 @@ import {
 import type { DocIO } from "../src/renderer/views/notebook/document.ts";
 import { OpenDoc } from "../src/renderer/views/notebook/document.ts";
 import { commandFor, type Stroke } from "../src/renderer/views/notebook/keys.ts";
-import { restartAsk, restartRemembered } from "../src/renderer/views/notebook/restart.ts";
 import { sideBySideKeys, toggleSideBySide } from "../src/renderer/views/notebook/sidebyside.ts";
 import type { NbCell, Notebook, Row } from "../src/renderer/views/notebook/types.ts";
 
@@ -142,23 +142,6 @@ describe("Shift+R, a Markdown cell beside its source", () => {
 });
 
 describe("the restart question", () => {
-  it("is one dialog for three actions, each with its words", () => {
-    assert.deepEqual(restartAsk("restart", "a.ipynb"), {
-      title: "Restart the kernel?",
-      note: "Restart the kernel of a.ipynb? All variables will be lost.",
-      confirm: "Restart",
-    });
-    assert.deepEqual(restartAsk("runAll", "a.ipynb"), {
-      title: "Restart the kernel and run all cells?",
-      note: "Restart the kernel of a.ipynb and run all cells? All variables will be lost.",
-      confirm: "Restart and run all",
-    });
-    assert.deepEqual(restartAsk("clearOutputs", "a.ipynb"), {
-      title: "Restart the kernel and clear all outputs?",
-      note: "Restart the kernel of a.ipynb and clear all outputs? All variables will be lost.",
-      confirm: "Restart and clear outputs",
-    });
-  });
   it("is remembered when the permissions list a restart, everywhere", () => {
     assert.equal(restartRemembered([]), false);
     assert.equal(restartRemembered([{ kind: "run", scope: "everywhere" }]), false);

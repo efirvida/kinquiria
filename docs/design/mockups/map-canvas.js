@@ -40,7 +40,6 @@
   var zTop = 10;
   var touched = false;
   var frame = 0;
-  var menuSession = Menu.session();
 
   /* ---------- Registry ---------- */
 
@@ -192,7 +191,7 @@
     e.path.remove();
     if (e.label) e.label.remove();
     edges.splice(edges.indexOf(e), 1);
-    if (selected && selected.type === 'edge' && selected.id === e.id) selected = null;
+    if (selected && selected.type === 'edge' && selected.id === e.id) select(null);
   }
 
   function edgeById(id) { return edges.filter(function (e) { return e.id === id; })[0]; }
@@ -313,6 +312,19 @@
       if (on) nodes[key].el.setAttribute('aria-current', 'true'); else nodes[key].el.removeAttribute('aria-current');
     });
     edges.forEach(paintEdge);
+    cv.dispatchEvent(new CustomEvent('map:select', { detail: detail() }));
+  }
+
+  /* What is selected, for the page's Details: a card with the lines that touch it, a line, or nothing. */
+  function title(id) { var t = nodes[id] && nodes[id].el.querySelector('.nd-group-title, h3, p:not(.meta), .anchored-quote') || nodes[id] && nodes[id].el.querySelector('p'); return t ? t.textContent.trim() : ''; }
+  function detail() {
+    if (!selected) return null;
+    if (selected.type === 'edge') { var e = edgeById(selected.id); return { type: 'edge', id: e.id, from: title(e.from), to: title(e.to), label: e.label ? e.label.textContent : '' }; }
+    var n = nodes[selected.id];
+    return { type: 'node', id: n.id, kind: n.kind, el: n.el, title: title(n.id), links: edges.filter(function (e) { return e.from === n.id || e.to === n.id; }).map(function (e) {
+      var other = e.from === n.id ? e.to : e.from;
+      return { id: other, title: title(other), label: e.label ? e.label.textContent : '', agent: e.agent };
+    }) };
   }
 
   function nodeFrom(target) {
@@ -325,18 +337,9 @@
   var HEADS = {
     note: ['i-file-text', 'Note', false],
     reference: ['i-library', 'Reference', true],
-    claim: ['i-target', 'Claim', true]
+    claim: ['i-target', 'Claim', true],
+    figure: ['i-image', 'Image', true]
   };
-
-  function icon(id, cls) {
-    var svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'i' + (cls ? ' ' + cls : ''));
-    svg.setAttribute('aria-hidden', 'true');
-    var use = document.createElementNS(SVG_NS, 'use');
-    use.setAttribute('href', '#' + id);
-    svg.appendChild(use);
-    return svg;
-  }
 
   function headHtml(kind) {
     var h = HEADS[kind];
@@ -359,7 +362,7 @@
       el.className = 'nd' + (HEADS[kind][2] ? ' is-sourced' : '');
       el.setAttribute('data-kind', kind);
       el.style.setProperty('--w', 200);
-      el.innerHTML = headHtml(kind) + (kind === 'note' ? '<p>New note</p>' : kind === 'reference' ? '<h3 class="nd-ref-title">Choose from the Library</h3><p class="meta">Reference</p>' : '<h3>Choose from the ledger</h3><p class="meta">Claim</p>');
+      el.innerHTML = headHtml(kind) + (kind === 'note' ? '<p>New note</p>' : kind === 'reference' ? '<h3 class="nd-ref-title">Choose a reference</h3>' : '<h3>Choose a claim</h3>');
       el.setAttribute('aria-label', HEADS[kind][1]);
     }
     el.setAttribute('data-id', id);
@@ -430,7 +433,7 @@
     edges.slice().forEach(function (e) { if (e.from === n.id || e.to === n.id) removeEdge(e); });
     n.el.remove();
     delete nodes[n.id];
-    if (selected && selected.type === 'node' && selected.id === n.id) selected = null;
+    if (selected && selected.type === 'node' && selected.id === n.id) select(null);
     schedule();
   }
 
@@ -463,6 +466,7 @@
     var actions = n.el.querySelector('.nd-actions');
     if (actions) actions.remove();
     edges.forEach(function (e) { if (e.from === n.id) { e.agent = false; paintEdge(e); } });
+    select('node', n.id);
     schedule();
   }
 
@@ -507,7 +511,7 @@
   }
 
   cv.addEventListener('pointerdown', function (ev) {
-    if (ev.button !== 0 || menuSession.isOpen()) return;
+    if (ev.button !== 0 || RowMenu.isOpen()) return;
     var inEdge = ev.target.closest('.edge-hit, .edge-label');
     if (inEdge) {
       if (!inEdge.hasAttribute('contenteditable')) select('edge', inEdge.getAttribute('data-edge'));
@@ -572,7 +576,7 @@
 
   cv.addEventListener('wheel', function (ev) {
     ev.preventDefault();
-    menuSession.close(false);
+    RowMenu.close(false);
     var dy = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;
     zoomAt(Math.exp(-dy * (ev.ctrlKey ? 0.01 : 0.0015)), ev.clientX, ev.clientY);
   }, { passive: false });
@@ -608,7 +612,7 @@
 
   toolbar.addEventListener('click', function (ev) {
     var b = ev.target.closest('button');
-    if (b) setTool(b.getAttribute('data-tool'));
+    if (b) setTool(b.getAttribute('data-tool') === tool ? 'select' : b.getAttribute('data-tool'));
   });
 
   /* ---------- Buttons inside the canvas ---------- */
@@ -626,8 +630,8 @@
     else if (act === 'minimap') {
       var collapsed = minimap.classList.toggle('is-collapsed');
       b.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-      b.setAttribute('aria-label', collapsed ? 'Show minimap' : 'Hide minimap');
-      b.title = collapsed ? 'Show minimap' : 'Hide minimap';
+      b.setAttribute('aria-label', collapsed ? 'Show the small map' : 'Hide the small map');
+      b.title = collapsed ? 'Show the small map' : 'Hide the small map';
       schedule();
     } else if (act === 'accept') accept(nodeFrom(b));
     else if (act === 'reject') removeNode(nodeFrom(b));
@@ -646,7 +650,7 @@
   /* ---------- Keyboard ---------- */
 
   cv.addEventListener('keydown', function (ev) {
-    if (menuSession.isOpen() || ev.target.closest('[contenteditable="true"], input, textarea') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (RowMenu.isOpen() || ev.target.closest('[contenteditable="true"], input, textarea') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     var n = nodeFrom(ev.target);
     var rect = cv.getBoundingClientRect();
     var cx = rect.left + rect.width / 2;
@@ -729,120 +733,24 @@
 
   function canvasItems(p) {
     return [
-      { label: 'Add note here', icon: 'i-type', hint: 'N', run: function () { var n = createNode('note', p.x, p.y); startEdit(n); } },
-      { label: 'Add reference…', icon: 'i-library', run: function () { createNode('reference', p.x, p.y); } },
-      { label: 'Add claim…', icon: 'i-target', run: function () { createNode('claim', p.x, p.y); } },
+      { label: 'Add text here', icon: 'i-type', hint: 'N', run: function () { var n = createNode('note', p.x, p.y); startEdit(n); } },
+      { label: 'Add a reference…', icon: 'i-library', run: function () { choose('reference', p); } },
+      { label: 'Add a claim…', icon: 'i-target', run: function () { choose('claim', p); } },
       '-',
-      { label: 'Paste', icon: 'i-clipboard', hint: '⌘V', disabled: !clipboard, title: clipboard ? '' : 'Copy a node first', run: function () { pasteAt(p.x, p.y); } },
+      clipboard && { label: 'Paste', icon: 'i-clipboard', hint: '⌘V', run: function () { pasteAt(p.x, p.y); } },
       { label: 'Fit view', icon: 'i-maximize', hint: '0', run: function () { touched = false; fit(true); } },
       '-',
       { label: 'Ask the agent', icon: 'i-sparkle', agent: true, sub: [
         { label: 'Suggest connections', icon: 'i-sparkle', agent: true },
-        { label: 'Propose a node from the library', icon: 'i-sparkle', agent: true }
+        { label: 'Suggest a card from the library', icon: 'i-sparkle', agent: true }
       ] }
-    ];
+    ].filter(Boolean);
   }
 
-  function buildMenu(items, root) {
-    var m = document.createElement('div');
-    m.className = root ? 'menu cv-menu' : 'menu';
-    m.setAttribute('role', 'menu');
-    if (!root) m.hidden = true;
-    items.forEach(function (it) {
-      if (it === '-') {
-        var sep = document.createElement('hr');
-        sep.className = 'menu-sep';
-        m.appendChild(sep);
-        return;
-      }
-      var b = document.createElement(it.href ? 'a' : 'button');
-      b.className = 'menu-item';
-      if (!it.href) b.type = 'button';
-      else b.href = it.href;
-      b.setAttribute('role', 'menuitem');
-      b.tabIndex = -1;
-      b.appendChild(icon(it.icon, it.agent ? 'ico-agent' : ''));
-      b.appendChild(document.createTextNode(it.label));
-      if (it.title) b.title = it.title;
-      if (it.disabled) b.setAttribute('aria-disabled', 'true');
-      if (it.hint) {
-        var hint = document.createElement('span');
-        hint.className = 'hint';
-        hint.textContent = it.hint;
-        b.appendChild(hint);
-      }
-      if (it.sub) {
-        b.setAttribute('aria-haspopup', 'menu');
-        b.setAttribute('aria-expanded', 'false');
-        b.appendChild(icon('i-chevron-right', 'sub-caret'));
-        var sub = buildMenu(it.sub, false);
-        b.appendChild(sub);
-        b.addEventListener('mouseenter', function () { openSub(b); });
-      } else {
-        b.addEventListener('mouseenter', function () { closeSiblingSubs(b); b.focus(); });
-        b.addEventListener('click', function (ev) {
-          if (it.disabled) { ev.preventDefault(); return; }
-          if (!it.href) ev.preventDefault();
-          closeMenu(true);
-          if (it.run) it.run();
-        });
-      }
-      if (it.sub) b.addEventListener('click', function (ev) { ev.preventDefault(); openSub(b); });
-      m.appendChild(b);
-    });
-    return m;
-  }
+  /* A reference, a claim, a note or an image is chosen from a list first (map-page.js); without that page a blank card is made. */
+  function choose(kind, p) { if (window.MapPage) window.MapPage.choose(kind, p); else createNode(kind, p.x, p.y); }
 
-  function closeSiblingSubs(item) {
-    item.parentNode.querySelectorAll(':scope > .menu-item[aria-haspopup]').forEach(function (other) {
-      if (other !== item) { other.setAttribute('aria-expanded', 'false'); other.querySelector(':scope > .menu').hidden = true; }
-    });
-  }
-
-  function openSub(item) {
-    closeSiblingSubs(item);
-    var sub = item.querySelector(':scope > .menu');
-    sub.hidden = false;
-    item.setAttribute('aria-expanded', 'true');
-    sub.style.left = '';
-    sub.style.right = '';
-    var r = sub.getBoundingClientRect();
-    if (r.right > window.innerWidth - 8) { sub.style.left = 'auto'; sub.style.right = 'calc(100% + 2px)'; }
-    var first = sub.querySelector('.menu-item');
-    if (first) first.focus();
-  }
-
-  function items(m) { return Array.prototype.slice.call(m.querySelectorAll(':scope > .menu-item')); }
-
-  function menuKey(ev) {
-    var current = ev.target.closest('.menu');
-    Menu.key(ev, {
-      rows: items(current),
-      active: ev.target.closest('.menu-item'),
-      depth: current !== menuSession.element ? 1 : 0,
-      hasSub: function (row) { return row.hasAttribute('aria-haspopup'); },
-      openSub: openSub,
-      closeSub: function () {
-        var parent = current.parentNode;
-        current.hidden = true;
-        parent.setAttribute('aria-expanded', 'false');
-        parent.focus();
-      },
-      closeAll: closeMenu,
-      escape: 'all',
-      tab: 'close'
-    });
-  }
-
-  function openMenu(list, x, y, returnTo) {
-    var menu = buildMenu(list, true);
-    menuSession.open(menu, returnTo, { keys: { on: 'menu', handler: menuKey } });
-    Menu.place(menu, x, y, { pad: 8, flip: false, rect: true });
-    var first = items(menu)[0];
-    if (first) first.focus();
-  }
-
-  function closeMenu(restore) { menuSession.close(restore); }
+  function openMenu(list, x, y, returnTo) { RowMenu.open(list, { x: x, y: y, from: returnTo }); }
 
   cv.addEventListener('contextmenu', function (ev) {
     ev.preventDefault();
@@ -863,6 +771,19 @@
     }
   });
 
+
+  window.MapCanvas = {
+    select: function (id) { select('node', id); },
+    find: function (test) { return Object.keys(nodes).map(function (id) { return nodes[id]; }).filter(function (n) { return test(n.el); })[0]; },
+    center: function () { var r = cv.getBoundingClientRect(); return toWorld(r.left + r.width / 2, r.top + r.height / 2); },
+    add: function (kind, p, fill) { var n = createNode(kind, p.x, p.y); if (fill) fill(n.el); select('node', n.id); schedule(); return n; },
+    edit: function (id) { startEdit(nodes[id]); },
+    editEdge: function (id) { editLabel(edgeById(id)); },
+    removeEdge: function (id) { removeEdge(edgeById(id)); schedule(); },
+    accept: function (id) { accept(nodes[id]); },
+    remove: function (id) { removeNode(nodes[id]); },
+    rows: function (id) { return nodeItems(nodes[id]); }
+  };
 
   /* ---------- Start ---------- */
 

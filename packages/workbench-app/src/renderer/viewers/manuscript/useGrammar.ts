@@ -30,6 +30,8 @@ export function useGrammar(
   latest.current = { text, view };
   const sent = useRef(0);
   const first = useRef(true);
+  /** The person asked for a checker that had stopped to be started again. */
+  const restart = useRef(false);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `again` re-asks for the same text after the dictionary or a rule changed; `revision` only names the request.
   useEffect(() => {
@@ -40,8 +42,15 @@ export function useGrammar(
     const wait = first.current ? FIRST_CHECK_MS : CHECK_DEBOUNCE_MS;
     first.current = false;
     const timer = setTimeout(() => {
+      const anew = restart.current;
+      restart.current = false;
       host
-        .request("manuscript.grammar.check", { path, text, revision: `${revision}.${mine}` })
+        .request("manuscript.grammar.check", {
+          path,
+          text,
+          revision: `${revision}.${mine}`,
+          ...(anew ? { restart: true } : {}),
+        })
         .then(
           (answer) => {
             if (mine !== sent.current) return;
@@ -88,5 +97,11 @@ export function useGrammar(
         : undefined,
     [view],
   );
-  return { view, diagnostics, act, at };
+  const startAgain = useCallback(() => {
+    restart.current = true;
+    first.current = true;
+    setView({ kind: "checking" });
+    setAgain((n) => n + 1);
+  }, []);
+  return { view, diagnostics, act, at, startAgain };
 }

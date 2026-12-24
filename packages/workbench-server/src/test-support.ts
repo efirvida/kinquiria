@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
 import type { AgentOptions } from "./agent.js";
+import type { WorkbenchServer } from "./dispatch.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";
 import type { PythonKernelRequest } from "./kernel.js";
@@ -20,7 +21,7 @@ import {
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
-import { createWorkbenchServer, type WorkbenchServer } from "./server.js";
+import { createWorkbenchServer } from "./server.js";
 
 /** An in-memory plugin environment: nothing is installed, downloaded or run. Every package adds the "Acme AI" provider. */
 export function fakePackages(): PackagePort {

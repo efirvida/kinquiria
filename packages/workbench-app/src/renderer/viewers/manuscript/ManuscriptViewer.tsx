@@ -1,440 +1,679 @@
-import { DEFINITIONS_INPUT, definitionsPlace, inputsDefinitions } from "@kinquiria/formats";
-import type { Methods } from "@kinquiria/workbench-server/protocol";
+import {
+  DEFINITIONS_INPUT,
+  definitionsPlace,
+  inputsDefinitions,
+  scanLatex,
+} from "@kinquiria/formats";
+import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { messageOf } from "../../bridge/refusal";
-import { languageOf } from "../../languages";
-import { ContextMenu } from "../../ui/ContextMenu";
+import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
+import { Menu } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
-import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
-import { unavailable } from "../../ui/Unavailable";
-import type { LiveContributions, StatusItem, ViewerProps } from "../types";
-import { BuildPanel } from "./BuildPanel";
-import { statusOf, useBuild, withToolchain } from "./build";
+import {
+  type EditorMark,
+  type EditorPlace,
+  TextEditor,
+  type TextEditorHandle,
+} from "../../ui/TextEditor";
+import type { OpenedPdf } from "../../views/reader/pdf";
+import { TextBody } from "../shared/text/TextBody";
+import { useTextTools } from "../shared/text/useTextTools";
+import type { ViewerProps } from "../types";
+import { BuildButton } from "./BuildButton";
+import { pdfOf, problemsOf, stateOf } from "./build";
 import { CitePopup } from "./CitePopup";
-import { Comments } from "./Comments";
-import { type EditorTarget, editorRows, valueAt } from "./contextMenu";
-import { DecideDialog } from "./DecideDialog";
+import { Details, openPdf, type Subject, sourceOf } from "./Details";
 import {
   FirstUseNotice,
   MissingNotice,
   useDefinitions,
   useMissingDefinitions,
 } from "./definitions";
+import { FigureCard } from "./FigureCard";
 import { GrammarTooltip } from "./GrammarTooltip";
-import { type Finding, grammarStatus, suggestionsOf, wordOf } from "./grammar";
-import { useCitations, useOutline, useProposals } from "./hooks";
-import { InsertPicker } from "./InsertMenu";
+import { type Finding, grammarStatus, suggestionsOf, wordOf, writingOf } from "./grammar";
+import { InsertBar, useInsertBar } from "./InsertBar";
+import { InsertDialog, type InsertKind } from "./InsertDialog";
+import { moreRows, runMarkKey, type Target, textMenu } from "./menus";
 import { Outline } from "./Outline";
+import { objectAt, objectsOf, type TextObject } from "./objects";
 import { PdfPane } from "./PdfPane";
-import { Proposals, waitingOf } from "./Proposals";
-import type { PickerKind } from "./references";
-import { Toolbar } from "./Toolbar";
-import type { Decision, Proposal } from "./types";
+import { type PanelTab, ProblemsPanel } from "./ProblemsPanel";
+import { Ghost, ReviewPanel } from "./ReviewPanel";
+import { grouped, type RowView } from "./references";
+import { isStale } from "./suggestion";
+import { type Typed, useCompletions } from "./useCompletions";
 import { useGrammar } from "./useGrammar";
+import { useManuscript } from "./useManuscript";
+import { useReferenceList } from "./useReferenceList";
+import { type ReviewItem, useReview } from "./useReview";
+
+/** What the pointer rests on, and where it is on the screen. */
+interface Resting {
+  readonly finding?: Finding;
+  readonly figure?: string;
+  readonly at: { readonly left: number; readonly top: number; readonly bottom: number };
+}
+
+/** The figure's whole environment around `at`, when it is in one: another figure takes its caption too. */
+function figureAround(text: string, at: number): { from: number; to: number } | undefined {
+  const from = text.lastIndexOf("\\begin{figure", at);
+  const to = text.indexOf("\\end{figure", at);
+  if (from < 0 || to < 0 || text.slice(from, at).includes("\\end{figure")) return undefined;
+  return { from, to };
+}
+
+/** Hands a file to the person, who says where it goes. */
+function download(name: string, bytes: Uint8Array): void {
+  const url = URL.createObjectURL(new Blob([bytes.slice()], { type: "application/pdf" }));
+  const link = window.document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** The button of the row of the tabs that opened the panel: it takes the focus back when the panel closes. */
+const focusBuild = () => window.document.querySelector<HTMLElement>(".fx-head .fx-state")?.focus();
 
 /**
- * A LaTeX file as the manuscript (ADR-0060 §11, files-manuscript.html): the source in the editor beside the PDF preview. It
- * edits the document's shared buffer; what it adds around itself goes through the host's slots: the Outline under the tree,
- * Build and the mode switch in the head, Build, Proposals and Comments in the dock, and its items in the status bar.
+ * A LaTeX file as the manuscript (ADR-0060 §11, files-manuscript.html): the text beside its PDF, the state of the build in the row
+ * of the tabs, the problems in a panel under the text, and in the dock what is selected and what waits for a decision. It edits
+ * the document's shared buffer; what it adds around itself goes through the host's slots.
  */
-export default function ManuscriptViewer({ document, host }: ViewerProps) {
+export default function ManuscriptViewer(props: ViewerProps) {
+  // A text above the edit limit is read like any other: there is nothing to build or to review from a part of it.
+  return props.document.text === undefined ? (
+    <TextBody {...props} kind="LaTeX" />
+  ) : (
+    <Manuscript {...props} text={props.document.text} />
+  );
+}
+
+function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string }) {
+  const { t } = useLingui();
   const { path } = document;
   const name = baseName(path);
   const editor = useRef<TextEditorHandle>(null);
   const [line, setLine] = useState(1);
-  const [picker, setPicker] = useState<PickerKind>();
+  const { structure, session, build } = useManuscript(host, document);
+  const { root, outline } = structure;
+  const review = useReview(host, document);
+  const openWindow = useCallback(
+    (kind: InsertKind, typed: Typed) => setInserting({ kind, typed }),
+    [],
+  );
+  const completion = useCompletions(host, editor, openWindow);
+  const [bar, showBar] = useInsertBar();
+  const grammar = useGrammar(host, path, text, document.revision);
+  const [panel, setPanel] = useState<PanelTab>();
+  const [pdfShown, setPdfShown] = useState(true);
+  const [pdf, setPdf] = useState<OpenedPdf>();
+  const [subject, setSubject] = useState<Subject>();
+  const [inserting, setInserting] = useState<{
+    kind: InsertKind;
+    /** Another one takes the place of this one. */
+    over?: TextObject;
+    typed?: Typed;
+  }>();
   const [menu, setMenu] = useState<{
     x: number;
     y: number;
-    target: EditorTarget;
-    /** For a grammar finding: where it is, so that a replacement is written over exactly it. */
-    finding?: { from: number; to: number; rule: string };
+    target: Target;
+    finding?: Finding;
+    object?: TextObject;
   }>();
-  const { build: answered, serial, run } = useBuild(host, path);
-  // What this computer has to build with: with no LaTeX environment the panel says so before anything is pressed.
-  const [toolchain, setToolchain] = useState<Methods["manuscript.toolchain"]["result"]>();
-  useEffect(() => {
-    let live = true;
-    host.request("manuscript.toolchain", {}).then(
-      (report) => live && setToolchain(report),
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [host]);
-  const build = useMemo(() => withToolchain(answered, toolchain), [answered, toolchain]);
-  const [pages, setPages] = useState<number>();
-  const found = useProposals(host, path, document.revision);
-  const outline = useOutline(host, document);
-  const cite = useCitations(host, editor);
-  const grammar = useGrammar(host, path, document.text, document.revision);
-  /** The finding the pointer rests on and where its word is: its tooltip is open (manuscript-editor.js's lint tooltip). */
-  const [tip, setTip] = useState<{
-    finding: Finding;
-    at: { left: number; top: number; bottom: number };
-  }>();
-  const tipTimer = useRef<number | undefined>(undefined);
-  const overTip = useRef(false);
-  const shown = useRef(tip);
-  shown.current = tip;
-  // New findings (a new check answered) are not the ones the tooltip was about.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the view is what is being watched.
-  useEffect(() => setTip(undefined), [grammar.view]);
-  useEffect(() => () => window.clearTimeout(tipTimer.current), []);
-  const hover = useCallback(
-    (offset: number | undefined) => {
-      window.clearTimeout(tipTimer.current);
-      const finding = offset === undefined ? undefined : grammar.at(offset);
-      if (finding === undefined) {
-        if (shown.current !== undefined && !overTip.current)
-          tipTimer.current = window.setTimeout(() => setTip(undefined), 200);
-        return;
-      }
-      if (shown.current?.finding === finding) return;
-      tipTimer.current = window.setTimeout(() => {
-        const at = editor.current?.rectOf(finding.from);
-        if (at !== undefined) setTip({ finding, at });
-      }, 300);
-    },
-    [grammar.at],
-  );
+  const [firstUse, setFirstUse] = useState<number>();
+
+  const { objects, labels } = useMemo(() => objectsOf(text), [text]);
+  const values = useReferenceList(
+    host,
+    "value",
+    subject?.kind === "value" || objects.some(({ kind }) => kind === "value"),
+  ).result?.values;
+  const figures = useReferenceList(
+    host,
+    "figure",
+    objects.some(({ kind }) => kind === "figure"),
+  ).result?.figures;
+  const claimOf = (value: string): string | undefined => {
+    const row = values?.find((one) => one.name === value);
+    return row?.kind === "claim" ? row.entity : undefined;
+  };
+
   // Whether the definitions are input, by the build's scan of the saved file; the buffer's own text is read here.
   const definitions = useDefinitions(host, path, document.revision);
-  const missing = useMissingDefinitions(document.text ?? "", definitions);
-  const [firstUse, setFirstUse] = useState<{ path: string; line: number }>();
-  const [deciding, setDeciding] = useState<{ proposal: Proposal; decision: Decision }>();
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string>();
-
-  const { reload } = found;
-  const decide = useCallback(async () => {
-    if (!deciding) return;
-    setBusy(true);
-    try {
-      const result = await host.request("manuscript.decide", {
-        proposalId: deciding.proposal.id,
-        decision: deciding.decision,
-        confirmed: true,
-      });
-      setNotice(
-        result.status === "stale"
-          ? "The file changed since it was proposed, so nothing was applied."
-          : undefined,
-      );
-    } catch (error) {
-      setNotice(messageOf(error));
-    } finally {
-      setBusy(false);
-      setDeciding(undefined);
-      reload();
-    }
-  }, [deciding, host, reload]);
-
-  const onDecide = useCallback(
-    (proposal: Proposal, decision: Decision) => setDeciding({ proposal, decision }),
-    [],
-  );
+  const missing = useMissingDefinitions(text, definitions);
   /**
    * Where the definitions line goes when this file does not input them and no file it inputs does (the build's scan), else
    * nothing: a file with no preamble gets no guess.
    */
-  const preamble = useCallback(() => {
-    const text = document.text ?? "";
-    if (inputsDefinitions(text) || (definitions?.inputs === true && !definitions.own))
-      return undefined;
-    return definitionsPlace(text);
-  }, [document.text, definitions]);
-  /** A picker's choice: the text at the caret, and the preamble's line in the same undoable edit the first time. */
-  const insert = useCallback(
-    (text: string, block: boolean) => {
-      const place = preamble();
-      editor.current?.insert(text, {
-        block,
-        ...(place === undefined
-          ? {}
-          : { also: [{ offset: place.offset, text: `\n${DEFINITIONS_INPUT}` }] }),
-      });
-      if (place !== undefined) setFirstUse({ path, line: place.line });
-    },
-    [preamble, path],
-  );
-  const addLine = useCallback(() => {
-    const place = preamble();
-    if (place === undefined) return;
-    editor.current?.insert("", {
-      also: [{ offset: place.offset, text: `\n${DEFINITIONS_INPUT}` }],
+  const preamble = () =>
+    inputsDefinitions(text) || (definitions?.inputs === true && !definitions.own)
+      ? undefined
+      : definitionsPlace(text);
+  /** Writes at the caret, and the line of the preamble in the same edit the first time something needs it. */
+  const write = (added: string, block: boolean, needs: boolean, over = 0) => {
+    const place = needs ? preamble() : undefined;
+    editor.current?.insert(added, {
+      block,
+      over,
+      ...(place === undefined
+        ? {}
+        : { also: [{ offset: place.offset, text: `\n${DEFINITIONS_INPUT}` }] }),
     });
-    setFirstUse({ path, line: place.line });
-  }, [preamble, path]);
-  /** The editor asked for its context menu: what is under the click decides which menu it is. */
-  const openMenu = useCallback(
-    (request: { x: number; y: number; offset: number }) => {
-      setTip(undefined);
-      const found = grammar.at(request.offset);
-      if (found !== undefined) {
-        const word = wordOf(found, document.text ?? "");
-        setMenu({
-          x: request.x,
-          y: request.y,
-          target: {
-            kind: "finding",
-            rule: found.message,
-            suggestions: suggestionsOf(found),
-            ...(word === undefined ? {} : { word }),
-          },
-          finding: { from: found.from, to: found.to, rule: found.rule },
-        });
-        return;
-      }
-      const onValue = valueAt(document.text ?? "", request.offset) !== undefined;
-      setMenu({ x: request.x, y: request.y, target: { kind: onValue ? "value" : "selection" } });
-    },
-    [document.text, grammar.at],
-  );
-  /** Ctrl+B and Ctrl+I, which the Format submenu's hints promise; every other key is the citation list's. */
-  const onKey = useCallback(
-    (event: KeyboardEvent): boolean => {
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
-        const wrapper = event.key === "b" ? "\\textbf{" : event.key === "i" ? "\\emph{" : undefined;
-        if (wrapper !== undefined) {
-          editor.current?.wrap(wrapper, "}");
-          return true;
-        }
-      }
-      return cite.onKey(event);
-    },
-    [cite.onKey],
-  );
-  const goTo = useCallback((target: number) => editor.current?.goToLine(target), []);
+    if (place !== undefined) setFirstUse(place.line);
+  };
+  const insert = (row: RowView) => {
+    if (inserting === undefined) return;
+    const { kind, over, typed } = inserting;
+    if (typed?.name !== undefined) write(row.name, false, kind !== "citation", typed.length);
+    else if (over === undefined)
+      write(
+        row.insertion ?? "",
+        kind === "figure" || kind === "table",
+        kind !== "citation" && kind !== "label",
+        typed?.length,
+      );
+    else if (kind === "citation") editor.current?.replaceRange(over.to, over.to, `,${row.name}`);
+    else {
+      const around = kind === "figure" ? figureAround(text, over.from) : undefined;
+      const { from, to } = around ?? over;
+      const caption = `\\kqcaption{${over.name}}`;
+      editor.current?.replaceRange(
+        from,
+        to,
+        text.slice(from, over.from).replace(caption, `\\kqcaption{${row.name}}`) +
+          row.name +
+          text.slice(over.to, to).replace(caption, `\\kqcaption{${row.name}}`),
+      );
+    }
+    editor.current?.focus();
+    completion.settle();
+  };
+  const cited = (key: string): number =>
+    objects.filter((one) => one.kind === "cite" && one.name === key).length +
+    structure.uses.filter(
+      ({ macro, argument, file }) => macro === "cite" && argument === key && file !== path,
+    ).length;
 
-  const waiting = waitingOf(found.proposals).length;
-  const status = useMemo<readonly StatusItem[]>(
-    () => [
-      statusOf(build, name),
-      {
-        icon: "sparkle",
-        text: `${waiting} agent proposal${waiting === 1 ? "" : "s"} pending`,
-        title: "Agent proposals waiting for a person to accept or reject them",
-      },
-      grammarStatus(grammar.view),
-    ],
-    [build, name, waiting, grammar.view],
-  );
-
-  const contribution = useMemo<LiveContributions>(
-    () => ({
-      sections: [
-        {
-          id: "outline",
-          label: "Outline",
-          children: <Outline path={path} outline={outline} onGoTo={goTo} />,
-        },
-      ],
-      toolbar: <Toolbar file={name} build={build} onBuild={run} />,
-      dock: {
-        initial: "proposals",
-        tabs: [
-          {
-            id: "build",
-            label: "Build",
-            icon: "hammer",
-            panel: <BuildPanel file={name} build={build} pages={pages} onBuild={run} />,
-          },
-          {
-            id: "proposals",
-            label: "Proposals",
-            icon: "diff",
-            panel: (
-              <Proposals
-                proposals={found.proposals}
-                error={found.error}
-                notice={notice}
-                onDecide={onDecide}
-              />
-            ),
-          },
-          { id: "comments", label: "Comments", icon: "comment", panel: <Comments /> },
-        ],
-      },
-      status,
-    }),
-    [
-      path,
-      name,
-      outline,
-      goTo,
-      build,
-      pages,
-      run,
-      found.proposals,
-      found.error,
-      notice,
-      onDecide,
-      status,
-    ],
-  );
-  const { contribute } = host;
-  useEffect(() => contribute(contribution), [contribute, contribution]);
-
-  if (document.text === undefined)
-    return (
-      <p className="notice is-warn" role="status">
-        <Icon name="lock" />
-        Not editable: the file is over the 2 MB edit limit
-      </p>
+  /** What the pointer rests on: a mistake says what it is, a figure shows itself, a value says where it comes from. */
+  const [resting, setResting] = useState<Resting>();
+  const timer = useRef<number>(undefined);
+  const overTip = useRef(false);
+  const shown = useRef(resting);
+  shown.current = resting;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new findings are not the ones the tooltip was about.
+  useEffect(() => setResting(undefined), [grammar.view]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const rest = (offset: number | undefined) => {
+    window.clearTimeout(timer.current);
+    const finding = offset === undefined ? undefined : grammar.at(offset);
+    const object = offset === undefined || finding ? undefined : objectAt(objects, offset);
+    const claim = object?.kind === "value" ? claimOf(object.name) : undefined;
+    editor.current?.setTitle(
+      object?.kind !== "value"
+        ? undefined
+        : claim === undefined
+          ? `\\kqvalue{${object.name}}`
+          : `\\kqvalue{${object.name}} · ${t`from claim ${claim}`}`,
     );
+    const figure = object?.kind === "figure" ? object.name : undefined;
+    if (finding === undefined && figure === undefined) {
+      if (shown.current !== undefined && !overTip.current)
+        timer.current = window.setTimeout(() => setResting(undefined), 200);
+      return;
+    }
+    if (shown.current && shown.current.finding === finding && shown.current.figure === figure)
+      return;
+    timer.current = window.setTimeout(
+      () =>
+        showAt(
+          finding ? { finding } : { figure: figure ?? "" },
+          finding?.from ?? object?.from ?? 0,
+        ),
+      300,
+    );
+  };
+  const showAt = (what: Pick<Resting, "finding" | "figure">, offset: number) => {
+    const at = editor.current?.rectOf(offset);
+    if (at !== undefined) setResting({ ...what, at });
+  };
+
+  const show = (kind: Subject["kind"], of: string) => {
+    setSubject({ kind, name: of });
+    host.showDock("details");
+  };
+  const press = (offset: number) => {
+    const object = objectAt(objects, offset);
+    if (object?.kind === "value" || object?.kind === "cite") show(object.kind, object.name);
+  };
+  /** The place of a label, in the text on screen or in another file of the manuscript. */
+  const definitionOf = (label: string): (() => void) | undefined => {
+    const own = labels.find((one) => one.name === label);
+    if (own)
+      return () =>
+        editor.current?.goToLine(own.line, own.from - text.lastIndexOf("\n", own.from - 1));
+    const other = structure.labels.find((one) => one.name === label && one.file !== path);
+    return other && (() => host.openAt(other.file, other.line));
+  };
+  const labelAtCaret = (): TextObject | undefined => {
+    const offset = editor.current?.offset();
+    const object = offset === undefined ? undefined : objectAt(objects, offset);
+    return object?.kind === "ref" || object?.kind === "label" ? object : undefined;
+  };
+  const ask = (task: string | undefined, at?: TextObject) => {
+    const selected = editor.current?.selected();
+    host.ask(task, selected || (at && text.split("\n")[at.line - 1]) || undefined);
+  };
+  const openMenu = (request: { x: number; y: number; offset: number }) => {
+    setResting(undefined);
+    const finding = grammar.at(request.offset);
+    const object = objectAt(objects, request.offset);
+    const at = { x: request.x, y: request.y };
+    if (finding)
+      setMenu({
+        ...at,
+        finding,
+        target: {
+          kind: "finding",
+          about: finding.kind,
+          words: text.slice(finding.from, finding.to),
+          fixes: suggestionsOf(finding),
+          word: wordOf(finding, text),
+        },
+      });
+    else if (object)
+      setMenu({
+        ...at,
+        object,
+        target: {
+          kind: "object",
+          object,
+          claim: object.kind === "value" ? claimOf(object.name) : undefined,
+        },
+      });
+    else setMenu({ ...at, target: { kind: "text" } });
+  };
+
+  const conflict = document.conflict === undefined ? undefined : path;
+  const pages = pdf?.pages;
+  const closePanel = () => {
+    setPanel(undefined);
+    focusBuild();
+  };
+  const save =
+    pdf && (() => void pdf.doc.getData().then((bytes) => download(baseName(pdfOf(root)), bytes)));
+  // What the head and the dock draw is made again only when what it shows changes; what it does is read when it is used.
+  const act = useRef({ save, review });
+  act.current = { save, review };
+  const hasPdf = pdf !== undefined;
+  const toolbar = useMemo(
+    () => (
+      <BuildButton
+        build={build}
+        conflict={conflict}
+        pages={pages}
+        pdfShown={pdfShown}
+        act={{
+          build: () => session.build(),
+          setAuto: (on) => session.setAuto(on),
+          problems: () => setPanel("build"),
+          showPdf: setPdfShown,
+          savePdf: hasPdf ? () => act.current.save?.() : undefined,
+        }}
+      />
+    ),
+    [build, conflict, pages, pdfShown, session, hasPdf],
+  );
+  const current = outline.findLastIndex((item) => item.file === path && item.line <= line);
+  const goToLine = useCallback((target: number) => editor.current?.goToLine(target), []);
+  const goToPlace = useCallback(
+    (file: string, target: number) =>
+      file === path ? goToLine(target) : host.openAt(file, target),
+    [path, goToLine, host],
+  );
+  const sections = useMemo(
+    () => [
+      {
+        id: "outline",
+        label: t`Outline`,
+        children: <Outline outline={outline} current={current} onGoTo={goToPlace} />,
+      },
+    ],
+    [outline, current, goToPlace, t],
+  );
+  const goToItem = useCallback(
+    (item: ReviewItem) => item.suggestion.at && goToLine(item.suggestion.at.line),
+    [goToLine],
+  );
+  const reviewed = useMemo(
+    () =>
+      review.items.length === 0 && review.error === undefined
+        ? undefined
+        : { count: review.waiting, panel: <ReviewPanel review={review} onGo={goToItem} /> },
+    [review, goToItem],
+  );
+  const lines = useMemo(
+    () =>
+      subject?.kind === "cite"
+        ? objects
+            .filter((one) => one.kind === "cite" && one.name === subject.name)
+            .map((one) => one.line)
+        : [],
+    [objects, subject],
+  );
+  const lineKey = lines.join();
+  const details = useMemo(
+    () => (
+      <Details
+        subject={subject}
+        structure={structure}
+        values={values}
+        lines={lineKey === "" ? [] : lineKey.split(",").map(Number)}
+        host={host}
+        onSubject={setSubject}
+      />
+    ),
+    [subject, structure, values, lineKey, host],
+  );
+  const writing = grammarStatus(grammar.view, {
+    open: () => setPanel("writing"),
+    again: grammar.startAgain,
+    settings: HREF["settings-latex"],
+  });
+  const savesItself = build.auto && build.available !== false;
+  const tools = useTextTools({
+    document,
+    host,
+    editor,
+    goTo,
+    text,
+    shown: true,
+    wrap: true,
+    more: {
+      live: {
+        sections,
+        toolbar,
+        details,
+        review: reviewed,
+        savesItself,
+        status: writing === undefined ? [] : [writing],
+        menu: {
+          name: t`More for this manuscript`,
+          rows: (own) =>
+            moreRows(own, {
+              save: () => void document.save(),
+              editor: editor.current,
+              exportPdf: save,
+              bar,
+              showBar,
+            }),
+        },
+      },
+      nodes: [sections, toolbar, details, reviewed],
+      key: JSON.stringify([savesItself, writing, bar]),
+    },
+  });
+
+  // Ctrl+Alt+B builds from wherever the focus is.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!event.ctrlKey || !event.altKey || event.key.toLowerCase() !== "b") return;
+      event.preventDefault();
+      session.build();
+    };
+    window.document.addEventListener("keydown", onKeyDown);
+    return () => window.document.removeEventListener("keydown", onKeyDown);
+  }, [session]);
+  const onKey = (event: KeyboardEvent): boolean => {
+    if (event.ctrlKey && event.altKey && event.key.toLowerCase() === "c") {
+      setInserting({ kind: "citation" });
+      return true;
+    }
+    if (event.key === "F12" && !event.ctrlKey && !event.altKey) {
+      const label = labelAtCaret();
+      if (label === undefined) return false;
+      if (event.shiftKey) host.search(label.name);
+      else definitionOf(label.name)?.();
+      return true;
+    }
+    return (
+      runMarkKey(event, editor.current) || completion.onKey(event) || tools.editorProps.onKey(event)
+    );
+  };
+
+  const marks = useMemo<readonly EditorMark[]>(
+    () =>
+      objects.flatMap(({ kind, name: of, from, to, start, end }): EditorMark[] => {
+        if (kind === "cite" || kind === "figure" || kind === "table" || kind === "passage")
+          return [{ from, to, className: "ms-key" }];
+        const value = kind === "value" && values?.find((one) => one.name === of)?.value;
+        if (!value) return [];
+        // The macro is there, and only its name and the number are drawn: it is seen as written while the caret is in it.
+        const unless = { from: start, to: end };
+        return [
+          { from: start, to: from, className: "ms-value", unless },
+          {
+            from,
+            to,
+            className: "ms-value-key",
+            after: { text: grouped(value), className: "ms-value-number" },
+            unless,
+          },
+          { from: to, to: end, className: "ms-value", unless },
+        ];
+      }),
+    [objects, values],
+  );
+  const blocks = review.items.flatMap((item): EditorPlace[] => {
+    const { at, removed } = item.suggestion;
+    return at === undefined ||
+      item.decided !== undefined ||
+      removed.trim() !== "" ||
+      isStale(item.proposal)
+      ? []
+      : [{ id: item.proposal.id, line: at.line, node: <Ghost item={item} review={review} /> }];
+  });
+  // A problem in a file this one brings in is marked where it is brought in, while the text is the one that was built.
+  const { result } = build;
+  const beside = useMemo<readonly EditorPlace[]>(() => {
+    if (result.state !== "failed" || build.stale) return [];
+    const folder = root.slice(0, root.lastIndexOf("/") + 1);
+    const problems = problemsOf(result, root).filter(({ icon }) => icon === "x-circle");
+    return scanLatex(text).inputs.flatMap(({ name: file, line: at }) => {
+      const full = `${folder}${file.replace(/^\.\//, "").replace(/(\.tex)?$/, ".tex")}`;
+      const problem = problems.find(({ place }) => place?.path === full);
+      if (!problem) return [];
+      const where = `${full.slice(folder.length)}, ${t`line ${problem.place?.line ?? 1}`}`;
+      const what = problem.parts
+        .map((part) => (typeof part === "string" ? part : part.code))
+        .join("");
+      return [
+        {
+          id: `${at}`,
+          line: at,
+          node: (
+            <span
+              className="ms-err"
+              role="img"
+              aria-label={t`Problem in ${where}`}
+              title={`${where}: ${what}`}
+            >
+              <Icon name="x-circle" size="sm" />
+            </span>
+          ),
+        },
+      ];
+    });
+  }, [result, build.stale, root, text, t]);
+
+  const card = resting?.figure && figures?.find(({ id }) => id === resting.figure);
+  const box = card
+    ? window.document.querySelector(".ms-source")?.getBoundingClientRect()
+    : undefined;
+  const wrote = writingOf(grammar.view).map((row) => ({ ...row, where: `${name}:${row.line}` }));
   return (
     <>
-      <div className="split">
-        <section className="pane" aria-label="LaTeX source">
-          <div className="pane-head">
-            <span className="path">{name}</span>
-            {picker !== undefined && (
-              <InsertPicker
-                host={host}
-                kind={picker}
-                onInsert={insert}
-                onClose={() => setPicker(undefined)}
-              />
-            )}
-            <span className="grow" />
-            <button
-              className="btn btn-ghost btn-icon btn-sm"
-              type="button"
-              aria-label="Comment on the selection"
-              {...unavailable("Commenting on a selection")}
-            >
-              <Icon name="comment" />
-            </button>
-            <button
-              className="btn btn-ghost btn-icon btn-sm"
-              type="button"
-              aria-label="Note on the selection"
-              {...unavailable("A note on a selection")}
-            >
-              <Icon name="note" />
-            </button>
-            {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the mode switch as a div with role="group" */}
-            <div className="seg" role="group" aria-label="Editing mode">
-              <button type="button" aria-pressed="true">
-                <Icon name="pencil" size="sm" />
-                Editing
-              </button>
-              <button
-                type="button"
-                aria-pressed="false"
-                aria-disabled="true"
-                title="Suggesting: not yet available. Edits go straight into the file."
-              >
-                <Icon name="pencil" size="sm" />
-                Suggesting
-              </button>
-            </div>
-          </div>
-          {firstUse?.path === path && missing === undefined && (
-            <FirstUseNotice line={firstUse.line} />
-          )}
-          {missing !== undefined && (
-            <MissingNotice file={name} uses={missing} text={document.text} onAdd={addLine} />
-          )}
+      {firstUse !== undefined && !missing && (
+        <FirstUseNotice line={firstUse} onClose={() => setFirstUse(undefined)} />
+      )}
+      {missing && <MissingNotice text={text} onAdd={() => write("", false, true)} />}
+      <div className={pdfShown ? "split" : "split is-single"}>
+        <section className="pane" aria-label={t`LaTeX source`}>
+          {bar && <InsertBar onInsert={(kind) => setInserting({ kind })} />}
           <div className="pane-body ed-pane">
-            <div className="ed-scroll">
+            <div className="ed-scroll ms-source">
               <TextEditor
+                {...tools.editorProps}
                 path={path}
-                value={document.text}
-                language={languageOf(path)}
+                value={text}
                 readOnly={false}
-                wrap
-                label={`${name} source`}
-                handle={editor}
+                marksMargin
+                label={t`${name} source`}
                 onContextMenu={openMenu}
                 diagnostics={grammar.diagnostics}
-                onHover={hover}
+                marks={marks}
+                blocks={blocks}
+                beside={beside}
+                onHover={rest}
+                onPress={press}
                 onChange={document.setText}
                 onSave={() => void document.save()}
                 onKey={onKey}
-                onCursor={(position) => {
+                onCursor={(position, pressed) => {
                   host.publishSelection(position);
                   if (position !== undefined) setLine(position.line);
-                  cite.refresh();
+                  completion.refresh(pressed);
                 }}
               />
-              {cite.open && (
+              {completion.open && (
                 <CitePopup
-                  options={cite.open.options}
-                  selected={cite.open.selected}
-                  top={cite.open.top}
-                  kq={cite.open.kq}
-                  onPick={cite.pick}
+                  list={completion.open.list}
+                  icon={completion.open.icon}
+                  options={completion.open.options}
+                  windows={completion.open.windows}
+                  selected={completion.open.selected}
+                  top={completion.open.top}
+                  onPick={completion.pick}
+                />
+              )}
+              {card && box && resting && menu === undefined && (
+                <FigureCard
+                  figure={card}
+                  host={host}
+                  at={{
+                    top: resting.at.top - box.top,
+                    bottom: resting.at.bottom - box.top,
+                  }}
                 />
               )}
             </div>
           </div>
         </section>
-        <PdfPane path={path} line={line} build={build} serial={serial} onPages={setPages} />
+        {pdfShown && (
+          <PdfPane
+            key={root}
+            path={pdfOf(root)}
+            made={build.made}
+            state={stateOf(build, conflict === undefined ? {} : { conflict })}
+            onPdf={setPdf}
+          />
+        )}
       </div>
-      {tip !== undefined && menu === undefined && (
+      {panel !== undefined && (
+        <ProblemsPanel
+          tab={panel}
+          build={build}
+          root={root}
+          conflict={conflict}
+          pages={pages}
+          writing={wrote}
+          onTab={setPanel}
+          onAgain={() => session.build()}
+          onClose={closePanel}
+          onGo={(place) => goToPlace(place.path, place.line ?? 1)}
+          onLine={goToLine}
+        />
+      )}
+      {resting?.finding !== undefined && menu === undefined && (
         <GrammarTooltip
-          finding={tip.finding}
-          at={tip.at}
-          onFix={(text) => {
-            editor.current?.replaceRange(tip.finding.from, tip.finding.to, text);
-            setTip(undefined);
+          finding={resting.finding}
+          at={resting.at}
+          onFix={(fix) => {
+            const { finding } = resting;
+            if (finding) editor.current?.replaceRange(finding.from, finding.to, fix);
+            setResting(undefined);
           }}
           onIgnore={() => {
-            grammar.act.ignoreRule(tip.finding.rule);
-            setTip(undefined);
+            if (resting.finding) grammar.act.ignoreRule(resting.finding.rule);
+            setResting(undefined);
           }}
           onEnter={() => {
             overTip.current = true;
-            window.clearTimeout(tipTimer.current);
+            window.clearTimeout(timer.current);
           }}
           onLeave={() => {
             overTip.current = false;
-            tipTimer.current = window.setTimeout(() => setTip(undefined), 200);
+            timer.current = window.setTimeout(() => setResting(undefined), 200);
           }}
         />
       )}
       {menu !== undefined && (
-        <ContextMenu
-          label={
-            menu.target.kind === "value"
-              ? "Editor, ledger value"
-              : menu.target.kind === "finding"
-                ? "Editor, grammar finding"
-                : "Editor, selection"
-          }
-          x={menu.x}
-          y={menu.y}
-          icons={menu.target.kind === "selection"}
-          items={editorRows(menu.target, {
-            clipboard: (command) => editor.current?.run(command),
-            wrap: (before, after) => editor.current?.wrap(before, after),
-            insert: setPicker,
-            replace: (text) =>
-              menu.finding &&
-              editor.current?.replaceRange(menu.finding.from, menu.finding.to, text),
+        <Menu
+          key={`${menu.x},${menu.y}`}
+          {...textMenu(menu.target, {
+            editor: editor.current,
+            insert: (kind) => setInserting({ kind }),
+            replace: (kind) =>
+              setInserting({ kind, ...(menu.object === undefined ? {} : { over: menu.object }) }),
+            ask: (task) => ask(task, menu.object),
+            fix: (fix) =>
+              menu.finding && editor.current?.replaceRange(menu.finding.from, menu.finding.to, fix),
+            ignoreRule: () => menu.finding && grammar.act.ignoreRule(menu.finding.rule),
             addWord: () =>
               menu.target.kind === "finding" &&
               menu.target.word !== undefined &&
               grammar.act.addWord(menu.target.word),
-            ignoreRule: () => menu.finding && grammar.act.ignoreRule(menu.finding.rule),
+            show,
+            openPdf: (key) =>
+              void sourceOf(host, key).then(
+                (source) =>
+                  source?.pdf === "attached"
+                    ? openPdf(host, t`Library`, source)
+                    : // The Details say that there is none, or that the source is not in the library.
+                      show("cite", key),
+                () => show("cite", key),
+              ),
+            toDefinition: menu.object && definitionOf(menu.object.name),
+            toUses: (label) => host.search(label),
+            look: () => menu.object && showAt({ figure: menu.object.name }, menu.object.from),
+            openNotebook: (() => {
+              const notebook = figures?.find(({ id }) => id === menu.object?.name)?.notebook;
+              return notebook === undefined ? undefined : () => host.leaveTo("analysis", notebook);
+            })(),
           })}
-          onClose={(restoreFocus) => {
+          at={menu}
+          onClose={(refocus) => {
             setMenu(undefined);
-            if (restoreFocus) editor.current?.focus();
+            if (refocus) editor.current?.focus();
           }}
         />
       )}
-      {deciding && (
-        <DecideDialog
-          proposal={deciding.proposal}
-          decision={deciding.decision}
-          busy={busy}
-          onConfirm={() => void decide()}
-          onCancel={() => setDeciding(undefined)}
+      {inserting !== undefined && (
+        <InsertDialog
+          kind={inserting.kind}
+          host={host}
+          labels={labels}
+          structure={structure}
+          path={path}
+          text={text}
+          cited={cited}
+          query={inserting.typed?.name}
+          nameOnly={inserting.typed?.name !== undefined || inserting.over !== undefined}
+          onInsert={insert}
+          onClose={() => setInserting(undefined)}
         />
       )}
     </>

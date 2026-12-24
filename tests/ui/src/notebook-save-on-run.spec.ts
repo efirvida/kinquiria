@@ -11,12 +11,12 @@ const disk = (app: LibraryApp) =>
   JSON.parse(readFileSync(file(app), "utf8")) as { cells: Record<string, unknown>[] };
 const sourceOf = (cell: Record<string, unknown> | undefined) => [cell?.source ?? ""].flat().join("");
 
-const CELL = /^(Code|Markdown|Raw) cell/;
+const CELL = /^(Code|Text|Plain text) cell/;
 const cell = (page: Page, n: number) => page.getByRole("region", { name: CELL }).nth(n - 1);
 const runButton = (page: Page, n: number) =>
   cell(page, n).getByRole("button", { name: "Run cell" }).first();
 const outputOf = (page: Page, n: number) =>
-  cell(page, n).getByRole("group", { name: `Output of cell ${n}` });
+  cell(page, n).getByLabel(`Output of cell ${n}`);
 
 async function openNotebook(page: Page, app: LibraryApp) {
   await openApp(page, app, "#/notebook");
@@ -54,7 +54,7 @@ test.describe("a run saves first", () => {
     await expect
       .poll(() => JSON.stringify(disk(app).cells[2]?.outputs ?? []))
       .toContain("image/png");
-    await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
+    await expect(page.locator(".mod-dot")).toHaveCount(0);
   });
 
   test("a notebook with nothing unsaved runs as it is, and only the outputs are written when it ends", async ({ page, app }) => {
@@ -82,9 +82,9 @@ test.describe("a run saves first", () => {
         return [JSON.stringify(cells[1]?.outputs), JSON.stringify(cells[2]?.outputs)].join("|");
       })
       .toMatch(/reading coupons.*image\/png/);
-    await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
+    await expect(page.locator(".mod-dot")).toHaveCount(0);
     await expect(
-      page.getByRole("alert").filter({ hasText: "The file changed outside the app" }),
+      page.getByRole("alert").filter({ hasText: "The file changed outside the application" }),
     ).toHaveCount(0);
   });
 
@@ -102,10 +102,10 @@ test.describe("a run saves first", () => {
     const theirs = disk(app);
     (theirs.cells[0] as { source: unknown }).source = ["# changed by someone else\n"];
     writeFileSync(file(app), `${JSON.stringify(theirs, null, 1)}\n`);
-    await cell(page, 3).getByRole("button", { name: "Cancel run" }).click();
-    await expect(cell(page, 3).getByRole("status").filter({ hasText: "Cancelled" })).toBeVisible();
+    await page.getByRole("button", { name: "Interrupt kernel" }).click();
+    await expect(cell(page, 3)).not.toHaveAccessibleName(/running/);
     await expect(
-      page.getByRole("alert").filter({ hasText: "The file changed outside the app" }),
+      page.getByRole("alert").filter({ hasText: "The file changed outside the application" }),
     ).toBeVisible();
     await expect(outputOf(page, 3)).toContainText("waiting");
     expect(JSON.stringify(disk(app).cells[2]?.outputs ?? [])).not.toContain("waiting");
@@ -123,7 +123,7 @@ test.describe("a run saves first", () => {
     writeFileSync(file(app), `${JSON.stringify(theirs, null, 1)}\n`);
     const conflict = page
       .getByRole("alert")
-      .filter({ hasText: "The file changed outside the app" });
+      .filter({ hasText: "The file changed outside the application" });
     await expect(conflict).toBeVisible({ timeout: 10_000 });
 
     await runButton(page, 3).click();

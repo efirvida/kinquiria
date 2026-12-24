@@ -1,0 +1,326 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useState } from "react";
+import { goBuild, HREF } from "../../route";
+import { Fold } from "../../ui/Fold";
+import { Icon } from "../../ui/Icon";
+import { MenuButton } from "../../ui/Menu";
+import { Tabs } from "../../ui/Tabs";
+import { type Taxonomy, ThemeDialogs } from "./Taxonomy";
+import type { TaxonomyView, ThemeView } from "./taxonomy";
+import type { AssignmentRow } from "./taxonomy-editor";
+import { ThemeReferences, themeBuildTerm, useAssignments } from "./theme-parts";
+import type { Vocabulary } from "./useVocabulary";
+import { EmptyList } from "./vocabulary-ui";
+
+type Part = "references" | "coverage";
+const YEARS_SHOWN = 12;
+
+/** taxonomy-theme.html: one theme, with its references and what the library has about it. */
+export function ThemePage({
+  themeId,
+  state,
+  vocabulary,
+  onMap,
+  onFullTexts,
+}: {
+  themeId: string | undefined;
+  state: Pick<Taxonomy, "view" | "error" | "readOnly">;
+  vocabulary: Vocabulary;
+  onMap(theme: ThemeView): void;
+  /** Opens the dialog that looks for the full texts a library misses. */
+  onFullTexts(): void;
+}) {
+  const { t } = useLingui();
+  const { view, readOnly } = state;
+  const theme = view?.themes.find((item) => item.id === themeId && !item.reserved);
+  const held = useAssignments(view?.libraryId, theme?.id);
+  const [part, setPart] = useState<Part>("references");
+  const [dialog, setDialog] = useState<"edit" | "add">();
+  const back = (
+    <a
+      className="btn btn-ghost btn-icon btn-sm"
+      href={HREF.taxonomy}
+      aria-label={t`Back to Taxonomy`}
+      title={t`Back to Taxonomy`}
+    >
+      <Icon name="arrow-left" />
+    </a>
+  );
+  if (view === undefined || theme === undefined)
+    return (
+      <>
+        <div className="tp-head">
+          {back}
+          <h1 className="trunc" id="tp-title">
+            <Trans>Theme</Trans>
+          </h1>
+        </div>
+        {state.error !== undefined ? (
+          <p className="notice is-error" role="alert">
+            <Icon name="alert" />
+            {state.error}
+          </p>
+        ) : view === undefined ? (
+          <p className="vt-empty" role="status">
+            <Trans>Loading themes…</Trans>
+          </p>
+        ) : (
+          <EmptyList>
+            <Trans>This theme does not exist any more.</Trans>
+          </EmptyList>
+        )}
+      </>
+    );
+  const parent = view.themes.find((item) => item.id === theme.parentId);
+  const rows = held?.assignments ?? [];
+  const { confirmed, proposed } = theme.counts;
+  const refs = new Set(rows.map((row) => row.sourceRef));
+  const sources = vocabulary.sources?.filter((source) => refs.has(source.qualifiedRef));
+  const withText = sources?.filter((source) => source.attachments.length > 0).length;
+  return (
+    <>
+      <div className="tp-head">
+        {back}
+        <h1 className="trunc" id="tp-title">
+          {theme.label}
+        </h1>
+        {parent !== undefined && (
+          <span className="meta trunc">
+            <Trans>in {parent.label}</Trans>
+          </span>
+        )}
+        <span className="grow" />
+        <MenuButton
+          id="tp-more"
+          label={t`More about this theme`}
+          rows={() => [
+            {
+              label: t`Add references…`,
+              icon: "book-open",
+              run: () => setDialog("add"),
+              reason: readOnly,
+            },
+            {
+              label: t`Edit theme…`,
+              icon: "pencil",
+              run: () => setDialog("edit"),
+              reason: readOnly,
+            },
+            "-",
+            {
+              label: t`Search literature with it…`,
+              icon: "search",
+              run: () => goBuild([themeBuildTerm(theme, view.themes, vocabulary)]),
+            },
+            { label: t`Show on the map`, icon: "scatter", run: () => onMap(theme) },
+          ]}
+        />
+      </div>
+      <Tabs<Part>
+        prefix="theme"
+        label={t`Parts of the theme`}
+        tabs={[
+          {
+            id: "references",
+            label: t`References`,
+            count: confirmed + proposed,
+            plainCount: true,
+          },
+          { id: "coverage", label: t`Coverage` },
+        ]}
+        selected={part}
+        onSelect={setPart}
+      />
+      <div
+        className="tp-panel"
+        role="tabpanel"
+        id="panel-theme-references"
+        aria-labelledby="tab-theme-references"
+        hidden={part !== "references"}
+      >
+        <div className="tp-scroll" id="tp-refs">
+          <h2 className="cov-h">
+            <Trans>To confirm</Trans>
+          </h2>
+          {held !== undefined && (
+            <>
+              <ThemeReferences
+                theme={theme}
+                view={view}
+                rows={rows}
+                state="proposed"
+                readOnly={readOnly}
+              />
+              <Fold label={t`Confirmed`} end={<span className="meta tnum">{confirmed}</span>}>
+                <ThemeReferences
+                  theme={theme}
+                  view={view}
+                  rows={rows}
+                  state="confirmed"
+                  readOnly={readOnly}
+                />
+              </Fold>
+            </>
+          )}
+        </div>
+        <p className="foot-denom" id="rf-denom" role="status">
+          <span>
+            <Trans>
+              <b>{confirmed}</b> confirmed · <b>{proposed}</b> to confirm
+            </Trans>
+            {withText !== undefined && (
+              <>
+                {" · "}
+                <Trans>{withText} with full text</Trans>
+              </>
+            )}
+          </span>
+        </p>
+      </div>
+      <div
+        className="tp-panel"
+        role="tabpanel"
+        id="panel-theme-coverage"
+        aria-labelledby="tab-theme-coverage"
+        hidden={part !== "coverage"}
+      >
+        <div className="tp-scroll" id="tp-cov">
+          <Coverage
+            theme={theme}
+            view={view}
+            vocabulary={vocabulary}
+            rows={rows}
+            withText={withText}
+            onFullTexts={onFullTexts}
+          />
+        </div>
+        <p className="foot-denom">
+          <span>
+            <Trans>About this library, not about the field.</Trans>
+          </span>
+        </p>
+      </div>
+      <ThemeDialogs
+        dialog={dialog}
+        theme={theme}
+        view={view}
+        vocabulary={vocabulary}
+        rows={rows}
+        onClose={() => setDialog(undefined)}
+      />
+    </>
+  );
+}
+
+/** How the references of the theme spread over the years, and what the library misses about it. */
+function Coverage({
+  theme,
+  view,
+  vocabulary,
+  rows,
+  withText,
+  onFullTexts,
+}: {
+  theme: ThemeView;
+  view: TaxonomyView;
+  vocabulary: Vocabulary;
+  rows: readonly AssignmentRow[];
+  withText: number | undefined;
+  onFullTexts(): void;
+}) {
+  const { t } = useLingui();
+  const dated = rows.flatMap((row) => (row.year === undefined ? [] : [row.year]));
+  const last = new Date().getFullYear();
+  const newest = dated.length === 0 ? undefined : Math.max(...dated);
+  const oldest = dated.length === 0 ? last : Math.min(...dated);
+  const from = Math.max(Math.min(oldest, last), last - YEARS_SHOWN + 1);
+  const years = Array.from({ length: last - from + 1 }, (_, at) => from + at);
+  const count = (year: number) => dated.filter((item) => item === year).length;
+  const earlier = dated.filter((year) => year < from).length;
+  const top = Math.max(1, ...years.map(count));
+  const search = () => goBuild([themeBuildTerm(theme, view.themes, vocabulary)]);
+  const missingText = withText === undefined ? 0 : rows.length - withText;
+  const gap = newest !== undefined && newest < last ? newest + 1 : undefined;
+  if (rows.length === 0)
+    return (
+      <p className="ref-line">
+        <Trans>None yet.</Trans>
+      </p>
+    );
+  return (
+    <>
+      <h2 className="cov-h">
+        <Trans>References by year</Trans>
+      </h2>
+      <ul className="cov-chart" aria-label={t`References by year`}>
+        {years.map((year) => {
+          const n = count(year);
+          return (
+            <li className={n === 0 ? "is-none" : ""} key={year}>
+              <span className="n">{n}</span>
+              <span className="b" style={{ height: n === 0 ? 2 : (n / top) * 66 }} />
+              <span>{year}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {earlier > 0 && (
+        <p className="meta">
+          {t`${plural(earlier, { one: "# more is older", other: "# more are older" })}`}
+        </p>
+      )}
+      <h2 className="cov-h">
+        <Trans>What is missing</Trans>
+      </h2>
+      {gap === undefined && missingText === 0 ? (
+        <p className="ref-line">
+          <Trans>Nothing that this library can tell.</Trans>
+        </p>
+      ) : (
+        <ul className="cov-list" id="cov-list">
+          {gap !== undefined && (
+            <li>
+              <Icon name="calendar" />
+              <div className="txt">
+                <b>
+                  {gap === last ? (
+                    <Trans>No reference from {String(last)}</Trans>
+                  ) : (
+                    <Trans>
+                      No reference from {String(gap)} to {String(last)}
+                    </Trans>
+                  )}
+                </b>
+                <span className="meta">
+                  <Trans>The newest one is from {String(newest)}.</Trans>
+                </span>
+              </div>
+              <button className="btn btn-sm" type="button" onClick={search}>
+                <Trans>Search literature…</Trans>
+              </button>
+            </li>
+          )}
+          {missingText > 0 && (
+            <li>
+              <Icon name="file" />
+              <div className="txt">
+                <b>
+                  <Trans>
+                    {missingText} of {rows.length} have no full text
+                  </Trans>
+                </b>
+                <span className="meta">
+                  <Trans>The agent reads only their abstract.</Trans>
+                </span>
+              </div>
+              <button className="btn btn-sm" type="button" id="cov-text" onClick={onFullTexts}>
+                <Trans>Get full texts</Trans>
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
+    </>
+  );
+}

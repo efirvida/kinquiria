@@ -265,45 +265,61 @@ test("text, markdown, tex, bib and json read as text with the truncated flag", (
     });
   }));
 
-test("csv and tsv read as a table with a 500 row cap", () =>
+test("search finds the lines that hold the words, with the options, in text files only", () =>
   withProject(async ({ dir, files }) => {
-    await writeFile(join(dir, "t.csv"), 'id,label,score\n1,"a, b",2.5\n2,c,\n3,c,4\n');
-    const result = await files.read({ path: "t.csv" });
-    assert.deepEqual(result, {
-      kind: "csv",
-      columns: ["id", "label", "score"],
-      rows: [
-        ["1", "a, b", "2.5"],
-        ["2", "c", ""],
-        ["3", "c", "4"],
+    await mkdir(join(dir, "sections"));
+    await writeFile(join(dir, "main.tex"), "Intro\n  the Interface failed, interface twice\n");
+    await writeFile(join(dir, "sections", "r.tex"), "interfaces\r\ninterface.\r\n");
+    await writeFile(join(dir, "blob.bin"), Buffer.from("interface\0"));
+    await writeFile(join(dir, ".hidden"), "interface");
+    const all = await files.search({ query: "interface" });
+    assert.deepEqual(validateResult("files.search", all), []);
+    assert.deepEqual(all, {
+      files: [
+        {
+          path: "main.tex",
+          hits: [
+            {
+              line: 2,
+              text: "the Interface failed, interface twice",
+              ranges: [
+                [4, 13],
+                [22, 31],
+              ],
+            },
+          ],
+        },
+        {
+          path: "sections/r.tex",
+          hits: [
+            { line: 1, text: "interfaces", ranges: [[0, 9]] },
+            { line: 2, text: "interface.", ranges: [[0, 9]] },
+          ],
+        },
       ],
-      totalRows: 3,
+      matches: 4,
+      truncated: false,
     });
-    assert.deepEqual(validateResult("files.read", result), []);
-
-    await writeFile(join(dir, "t.tsv"), "a\tb\n1\tx y\n");
-    const tsv = await files.read({ path: "t.tsv" });
-    assert.ok(tsv.kind === "csv");
-    assert.deepEqual(tsv.columns, ["a", "b"]);
-
-    const lines = ["n"];
-    for (let i = 1; i <= 750; i++) lines.push(String(i));
-    await writeFile(join(dir, "long.csv"), `${lines.join("\n")}\n`);
-    const long = await files.read({ path: "long.csv" });
-    assert.ok(long.kind === "csv");
-    assert.equal(long.rows.length, 500);
-    assert.equal(long.totalRows, 750);
+    assert.equal((await files.search({ query: "interface", matchCase: true })).matches, 3);
+    assert.equal((await files.search({ query: "interface", wholeWord: true })).matches, 3);
+    assert.equal((await files.search({ query: "inter.*s\\b", regex: true })).matches, 1);
+    assert.equal((await files.search({ query: "a.c" })).matches, 0);
+    const cut = await files.search({ query: "interface", limit: 2 });
+    assert.deepEqual([cut.matches, cut.truncated], [2, true]);
+    await assert.rejects(
+      files.search({ query: "(", regex: true }),
+      /not a valid regular expression/,
+    );
   }));
 
-test("ragged csv rows are padded or cut to the header width", () =>
+test("a long line is shown around its first match", () =>
   withProject(async ({ dir, files }) => {
-    await writeFile(join(dir, "r.csv"), "a,b\n1\n1,2,3\n");
-    const result = await files.read({ path: "r.csv" });
-    assert.ok(result.kind === "csv");
-    assert.deepEqual(result.rows, [
-      ["1", ""],
-      ["1", "2"],
-    ]);
+    await writeFile(join(dir, "long.txt"), `${"x ".repeat(300)}needle${" y".repeat(300)}`);
+    const [found] = (await files.search({ query: "needle" })).files;
+    const hit = found?.hits[0];
+    assert.ok(hit && hit.text.length < 170 && hit.text.startsWith("…") && hit.text.endsWith("…"));
+    const [from, to] = hit.ranges[0] as [number, number];
+    assert.equal(hit.text.slice(from, to), "needle");
   }));
 
 test("images come back as data URLs with their media type; svg is never inlined", () =>
@@ -487,3 +503,28 @@ test("app.info carries watch only when the watcher is unavailable", async () => 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("files.find looks in every folder, nearest first, and never in hidden or application folders", () =>
+  withProject(async ({ dir, outside, files }) => {
+    await mkdir(join(dir, "data/raw"), { recursive: true });
+    await mkdir(join(dir, ".git"));
+    await mkdir(join(dir, "node_modules"));
+    await mkdir(layoutPath(dir, "applicationFolder"), { recursive: true });
+    await writeFile(join(dir, "data/raw/Coupons.csv"), "a");
+    await writeFile(join(dir, "coupons.md"), "a");
+    await writeFile(join(dir, ".git/coupons"), "a");
+    await writeFile(join(dir, "node_modules/coupons.js"), "a");
+    await writeFile(join(layoutPath(dir, "applicationFolder"), "coupons.json"), "a");
+    await writeFile(join(outside, "coupons.txt"), "a");
+    await symlink(outside, join(dir, "link"));
+    assert.deepEqual(await files.find({ query: "coupons" }), {
+      files: [
+        { path: "coupons.md", name: "coupons.md" },
+        { path: "data/raw/Coupons.csv", name: "Coupons.csv" },
+      ],
+      truncated: false,
+    });
+    // Every word must be in the path; a limit that cuts the list says so.
+    assert.equal((await files.find({ query: "raw csv" })).files.length, 1);
+    assert.equal((await files.find({ query: "coupons", limit: 1 })).truncated, true);
+  }));

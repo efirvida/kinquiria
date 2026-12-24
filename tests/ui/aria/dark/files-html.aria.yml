@@ -4,81 +4,69 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Files side panel":
   - heading "Files" [level=2]
-  - button "New file"
-  - button "New folder"
-  - button "Refresh"
-  - text: Blade fatigue study
+  - button "New"
+  - button "More for files"
   - tree "Project files":
-    - treeitem "data/" [expanded] [level=1]
-    - treeitem "coupons.csv modified" [level=2] [selected]:
+    - treeitem "data" [expanded] [level=1]
+    - treeitem "coupons.csv changed" [level=2] [selected]:
       - text: ""
-      - img "modified"
+      - img "changed"
     - treeitem "spectrum-blocks.csv new" [level=2]:
       - text: ""
       - img "new"
     - treeitem "batch-notes.txt" [level=2]
-    - treeitem "figures/" [expanded] [level=1]
-    - treeitem "setup.png" [level=2]
-    - treeitem "sn-curve.svg new" [level=2]:
+    - treeitem "raw-log.txt" [level=2]
+    - treeitem /bench-run-\d+\.mp4/ [level=2]
+    - treeitem "specimen.vtu" [level=2]
+    - treeitem "docs" [level=1]
+    - treeitem "figures has changed files" [level=1]:
       - text: ""
-      - img "new"
-    - treeitem /fractograph-b2-\d+\.png/ [level=2]
-    - treeitem "sections/" [expanded] [level=1]
-    - treeitem "abstract.tex" [level=2]
-    - treeitem "methods.tex" [level=2]
-    - treeitem "results.tex modified" [level=2]:
+      - img "has changed files"
+    - treeitem "notebooks has changed files" [level=1]:
       - text: ""
-      - img "modified"
-    - treeitem "notebooks/" [expanded] [level=1]
-    - treeitem "fatigue-sn-fit.ipynb modified" [level=2]:
+      - img "has changed files"
+    - treeitem "sections has changed files" [level=1]:
       - text: ""
-      - img "modified"
-    - treeitem "coupon-cleaning.ipynb" [level=2]
+      - img "has changed files"
     - treeitem "main.tex" [level=1]
-    - treeitem "refs.bib generated" [level=1]
-    - treeitem ".gentle/" [level=1]
-  - text: Modified 3 New 2
 - main "File viewer":
-  - tablist "Open files":
-    - tab "coupons.csv Close coupons.csv" [selected]:
-      - text: ""
-      - img "Close coupons.csv"
-    - tab "setup.png Close setup.png":
-      - text: ""
-      - img "Close setup.png"
   - heading "data/coupons.csv" [level=1]
-  - paragraph: /2\.9 kB ·\d+ rows × 7 columns ·UTF-8 ·comma ·LF/
-  - searchbox "Find in table"
-  - button "Copy path"
-  - button "Open in notebook"
-  - table /coupons\.csv, rows 1 to \d+ of \d+/:
+  - tablist "Open files":
+    - tab "coupons.csv Unsaved changes Close coupons.csv" [selected]:
+      - text: ""
+      - img "Unsaved changes"
+      - img "Close coupons.csv"
+    - tab "setup.png"
+  - group "Show as":
+    - button "Table" [pressed]
+    - button "Text"
+    - button "Chart"
+  - button "Save"
+  - button "More for this table"
+  - grid "coupons.csv":
     - rowgroup:
-      - row "# coupon_id batch stress_max_mpa r_ratio cycles failure_mode temp_c":
-        - columnheader "#"
+      - row "Row number coupon_id batch stress_max_mpa r_ratio cycles failure_mode temp_c":
+        - columnheader "Row number": "#"
         - columnheader "coupon_id"
         - columnheader "batch"
         - columnheader "stress_max_mpa"
@@ -89,204 +77,453 @@
     - rowgroup:
       - row /1 BJ-B2-\d+ B2 \d+\.\d+ 0\.1 0 interface \d+\.\d+/:
         - rowheader "1"
-        - cell /BJ-B2-\d+/
-        - cell "B2"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell "0"
-        - cell "interface"
-        - cell /\d+\.\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell "0"
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
       - row /2 BJ-B2-\d+ B2 \d+\.\d+ 0\.1 0 NA NA/:
         - rowheader "2"
-        - cell /BJ-B2-\d+/
-        - cell "B2"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell "0"
-        - cell "NA"
-        - cell "NA"
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell "0"
+        - gridcell "NA"
+        - gridcell "NA"
       - row /3 BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
         - rowheader "3"
-        - cell /BJ-B1-\d+/
-        - cell "B1"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "interface"
-        - cell /\d+\.\d+/
-      - row /4 BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/ [selected]
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /4 BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
         - rowheader "4"
-        - cell /BJ-B2-\d+/
-        - cell "B2"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "interface"
-        - cell /\d+\.\d+/
-      - row /5 BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /5 BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
         - rowheader "5"
-        - cell /BJ-B3-\d+/
-        - cell "B3"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "interface"
-        - cell /\d+\.\d+/
-      - row /6 BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /6 BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
         - rowheader "6"
-        - cell /BJ-B1-\d+/
-        - cell "B1"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "cohesive"
-        - cell /\d+\.\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
       - row /7 BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
         - rowheader "7"
-        - cell /BJ-B2-\d+/
-        - cell "B2"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "interface"
-        - cell /\d+\.\d+/
-      - row /8 BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /8 BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
         - rowheader "8"
-        - cell /BJ-B3-\d+/
-        - cell "B3"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "interface"
-        - cell /\d+\.\d+/
-      - row /9 BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /9 BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
         - rowheader "9"
-        - cell /BJ-B3-\d+/
-        - cell "B3"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "cohesive"
-        - cell /\d+\.\d+/
-      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ interface NA/:
         - rowheader /\d+/
-        - cell /BJ-B1-\d+/
-        - cell "B1"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "interface"
-        - cell /\d+\.\d+/
-      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell "NA"
+      - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
         - rowheader /\d+/
-        - cell /BJ-B1-\d+/
-        - cell "B1"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "interface"
-        - cell /\d+\.\d+/
-      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ substrate \d+\.\d+/:
-        - rowheader /\d+/
-        - cell /BJ-B3-\d+/
-        - cell "B3"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "substrate"
-        - cell /\d+\.\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
       - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
         - rowheader /\d+/
-        - cell /BJ-B1-\d+/
-        - cell "B1"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "cohesive"
-        - cell /\d+\.\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "cohesive"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "cohesive"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "cohesive"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "cohesive"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "cohesive"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "cohesive"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "cohesive"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "cohesive"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "cohesive"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "interface"
+        - gridcell /\d+\.\d+/
       - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ substrate \d+\.\d+/:
         - rowheader /\d+/
-        - cell /BJ-B2-\d+/
-        - cell "B2"
-        - cell /\d+\.\d+/
-        - cell "0.1"
-        - cell /\d+/
-        - cell "substrate"
-        - cell /\d+\.\d+/
-  - text: /Rows 1–\d+ of \d+ Sorted by cycles, ascending 2 rows referenced by the agent Rendered on demand/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "substrate"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ substrate \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "substrate"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ substrate NA/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "substrate"
+        - gridcell "NA"
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ substrate \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "substrate"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "cohesive"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ substrate \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "substrate"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ substrate \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B1-\d+/
+        - gridcell "B1"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "substrate"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B3-\d+ B3 \d+\.\d+ 0\.1 \d+ substrate \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B3-\d+/
+        - gridcell "B3"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "substrate"
+        - gridcell /\d+\.\d+/
+      - row /\d+ BJ-B2-\d+ B2 \d+\.\d+ 0\.1 \d+ substrate \d+\.\d+/:
+        - rowheader /\d+/
+        - gridcell /BJ-B2-\d+/
+        - gridcell "B2"
+        - gridcell /\d+\.\d+/
+        - gridcell "0.1"
+        - gridcell /\d+/
+        - gridcell "substrate"
+        - gridcell /\d+\.\d+/
+  - text: /\d+ rows · ordered by cycles/
 - complementary "Dock":
   - tablist "Dock panels":
-    - tab "Agent" [selected]
-    - tab "Review"
-    - tab "Claim"
-  - tabpanel "Agent":
-    - heading "Check coupons.csv" [level=2]
-    - text: Waiting for you
-    - button "Session options"
-    - text: /You \d+:\d+/
-    - paragraph:
-      - text: Check
-      - code: data/coupons.csv
-      - text: before I fit the S–N curve.
-    - text: /Agent \d+:\d+/
-    - group:
-      - code: data.profile
-      - text: /· coupons\.csv · \d+ × 7 0\.2 s/
-    - group:
-      - code: library_retrieve
-      - text: · 9 hits · 3 sources 0.1 s
-    - paragraph: "/degraded: \\d+ of \\d+ sources are abstract-only/"
-    - paragraph:
-      - text: /The file has \d+ rows and 7 columns\. Two rows have/
-      - code: cycles = 0
-      - text: /\(BJ-B2-\d+ and BJ-B2-\d+\), and three/
-      - code: temp_c
-      - text: values are missing. I have not changed the file.
-    - article "Agent proposal":
-      - text: Agent proposes new column just now
-      - paragraph:
-        - text: 2 rows have
-        - code: cycles = 0
-        - text: ; mark them as excluded in a new column instead of deleting them.
-      - text: data/coupons.csv · new column
-      - code: excluded
-      - text: coupon_id cycles … +
-      - insertion: /BJ-B2-\d+ 0 excluded = true/
-      - text: +
-      - insertion: /BJ-B2-\d+ 0 excluded = true/
-      - text: /\d+ other rows excluded = false Why · aborted tests, no failure recorded\./
-      - code: fatigue-sn-fit
-      - text: already filters
-      - code: cycles > 0
-      - text: .
+    - tab "Agent"
+    - tab "Details"
+    - tab "Review 1" [selected]
+  - tabpanel "Review 1":
+    - article "The agent suggests a new column":
+      - text: The agent suggests rows 1 and 2
+      - paragraph: Mark the 2 rows with 0 cycles as excluded, in a new column. Nothing is deleted.
+      - insertion: excluded = true
+      - text: /BJ-B2-\d+/
+      - insertion: excluded = true
+      - text: /BJ-B2-\d+ excluded = false, \d+ other rows/
+      - paragraph: These tests were stopped and record no failure. The notebook fatigue-sn-fit already leaves them out.
       - button "Accept"
       - button "Reject"
-      - button "Discuss"
-    - text: Message the agent
-    - textbox "Message the agent":
-      - /placeholder: Message the agent. Type @ to mention a file, claim or reference.
-    - text: Model
-    - combobox "Model":
-      - option "Sonnet 5.5" [selected]
-      - option "Opus 5.5"
-      - option "Fable 5.1"
-      - option "Haiku 5.5"
-    - text: Thinking level
-    - combobox "Thinking level":
-      - 'option "Thinking: off"'
-      - 'option "Thinking: low"'
-      - 'option "Thinking: medium" [selected]'
-      - 'option "Thinking: high"'
-    - button "Send message"
-    - paragraph: Enter to send · Shift+Enter for a new line
 - contentinfo "Status bar":
-  - button "5 changed"
-  - button "kernel idle"
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
   - button "2 running"
-  - button /\d+ × 7/
-  - button "UTF-8"
-  - button "CSV"
-  - button "Sandboxed"
+  - button /\d+ × 7 · CSV/

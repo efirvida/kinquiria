@@ -1,4 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { msg } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
 import type { ReaderTarget } from "../reader/target";
 import type { InboxRow } from "./types";
 
@@ -10,26 +13,26 @@ import type { InboxRow } from "./types";
 
 export type Dependants = Methods["library.source.exclude"]["result"]["dependants"];
 
-/** The reason beside a Remove… button of a read-only library, as the Edit metadata one gives its own. */
-export const READ_ONLY_REMOVE_REASON = "Read-only library: nothing can be removed from it";
-/** The reason a row without a PDF gives for its disabled Open PDF button. */
-export const NO_PDF_REASON = "No PDF is attached";
-/** The title of that disabled button (imports-inbox.html `.inbox-open`). */
-export const NO_PDF_TITLE = "Open PDF: no PDF is attached";
+/** Why Open PDF does nothing for a document without one. */
+export const noPdfReason = (): string => i18n._(msg`No PDF is attached`);
 
-export const EXCLUDED_NOTICE = "Excluded. It is waiting in Documents to review.";
-export const DELETED_NOTICE = "Deleted. Your notes and annotations stay in the project.";
-export const NOTES_STAY = "Your notes and annotations stay in the project.";
+export const deletedNotice = (): string =>
+  i18n._(msg`Deleted. Your notes and annotations stay in the project.`);
+const notesStay = (): string => i18n._(msg`Your notes and annotations stay in the project.`);
 
 /** What rests on an excluded reference, one line per kind that is not empty. */
 export function dependantsLines(dependants: Dependants): string[] {
+  const claims = dependants.claims.join(", ");
+  const artifacts = dependants.artifacts.join(", ");
+  const questions = dependants.questions.join(", ");
+  const links = dependants.evidenceLinks.join(", ");
+  const notes = dependants.notes.length;
   const lines: string[] = [];
-  if (dependants.claims.length > 0) lines.push(`Claims: ${dependants.claims.join(", ")}`);
-  if (dependants.artifacts.length > 0) lines.push(`Artifacts: ${dependants.artifacts.join(", ")}`);
-  if (dependants.questions.length > 0) lines.push(`Questions: ${dependants.questions.join(", ")}`);
-  if (dependants.evidenceLinks.length > 0)
-    lines.push(`Evidence links: ${dependants.evidenceLinks.join(", ")}`);
-  if (dependants.notes.length > 0) lines.push(`Notes: ${dependants.notes.length}`);
+  if (claims !== "") lines.push(i18n._(msg`Claims: ${{ claims }}`));
+  if (artifacts !== "") lines.push(i18n._(msg`Artifacts: ${{ artifacts }}`));
+  if (questions !== "") lines.push(i18n._(msg`Questions: ${{ questions }}`));
+  if (links !== "") lines.push(i18n._(msg`Evidence links: ${{ links }}`));
+  if (notes > 0) lines.push(i18n._(msg`Notes: ${{ notes }}`));
   return lines;
 }
 
@@ -40,32 +43,27 @@ export function excludedNotice(dependants: Dependants): {
   lines: string[];
 } {
   const lines = dependantsLines(dependants);
+  const text = i18n._(msg`Excluded. It is waiting in Documents to review.`);
   return lines.length === 0
-    ? { text: EXCLUDED_NOTICE, lines }
-    : { text: EXCLUDED_NOTICE, heading: "These rest on it and stay as they are:", lines };
+    ? { text, lines }
+    : { text, heading: i18n._(msg`These rest on it and stay as they are:`), lines };
 }
 
-export const restoredNotice = (libraryName: string): string => `Back in ${libraryName}.`;
+export const restoredNotice = (libraryName: string): string =>
+  i18n._(msg`Back in ${{ libraryName }}.`);
 
 export type Act = "delete" | "discard";
 
 export interface ConfirmCopy {
   readonly heading: string;
-  /** The line under the heading; `name` is shown in bold and `library` (when there is one) in bold. */
-  readonly lead: string;
-  readonly name: string;
-  readonly tail: string;
   readonly goes: string;
   readonly stays: string;
   readonly confirm: string;
 }
 
-/** The confirmation of Delete (a library reference) and of Discard (a waiting document). */
+/** The confirmation of Delete (a library reference) and of Discard (a waiting document): what goes and what stays. */
 export function confirmCopy(input: {
   act: Act;
-  title: string;
-  /** The library a reference is deleted from. */
-  libraryName?: string;
   /** The waiting document holds a PDF copy; a bibliography entry does not. */
   hasPdf?: boolean;
   /** The name of the library an excluded document came from. */
@@ -73,37 +71,34 @@ export function confirmCopy(input: {
 }): ConfirmCopy {
   if (input.act === "delete")
     return {
-      heading: "Delete this reference?",
-      lead: "Delete",
-      name: input.title,
-      tail: input.libraryName === undefined ? "?" : ` from ${input.libraryName}?`,
-      goes: "The reference leaves the library for good, and its PDF copy is removed.",
-      stays: NOTES_STAY,
-      confirm: "Delete",
+      heading: i18n._(msg`Delete this reference?`),
+      goes: i18n._(msg`The reference leaves the library for good, and its PDF copy is removed.`),
+      stays: notesStay(),
+      confirm: i18n._(msg`Delete`),
     };
   const goes =
     input.hasPdf === false
-      ? "The document leaves Documents to review. The .bib file is not changed."
-      : "The document leaves Documents to review, and the PDF copy kept for it is removed.";
+      ? i18n._(msg`The document leaves Documents to review. The .bib file is not changed.`)
+      : i18n._(
+          msg`The document leaves Documents to review, and the PDF copy kept for it is removed.`,
+        );
+  const library = input.excludedFrom ?? "";
   return {
-    heading: "Discard this document?",
-    lead: "Discard",
-    name: input.title,
-    tail: "?",
+    heading: i18n._(msg`Discard this document?`),
     goes:
-      input.excludedFrom === undefined
+      library === ""
         ? goes
-        : `${goes} It was excluded from ${input.excludedFrom}, so it is deleted from there too.`,
-    stays: NOTES_STAY,
-    confirm: "Discard",
+        : `${goes} ${i18n._(msg`It was excluded from ${{ library }}, so it is deleted from there too.`)}`,
+    stays: notesStay(),
+    confirm: i18n._(msg`Discard`),
   };
 }
 
-const PAST = {
-  delete: "deleted",
-  discard: "discarded",
-  exclude: "excluded",
-  restore: "restored",
+const LEAD = {
+  delete: () => i18n._(msg`Not deleted.`),
+  discard: () => i18n._(msg`Not discarded.`),
+  exclude: () => i18n._(msg`Not excluded.`),
+  restore: () => i18n._(msg`Not restored.`),
 } as const;
 
 /**
@@ -111,15 +106,14 @@ const PAST = {
  * that claims or evidence rest on says what to do about it.
  */
 export function refusalText(
-  act: keyof typeof PAST,
+  act: keyof typeof LEAD,
   code: string | undefined,
   message: string,
 ): string {
-  const lead = `Not ${PAST[act]}.`;
-  const text = message.trim().replace(/[.]*$/, ".");
-  if (code === "has_dependants" && (act === "delete" || act === "discard"))
-    return `${lead} ${text} Retract it in the ledger and settle them first, or exclude it instead.`;
-  return `${lead} ${text}`;
+  const text = `${LEAD[act]()} ${message.trim().replace(/[.]*$/, ".")}`;
+  return code === "has_dependants" && (act === "delete" || act === "discard")
+    ? `${text} ${i18n._(msg`Retract it in the ledger and settle them first, or exclude it instead.`)}`
+    : text;
 }
 
 /** A waiting document of a PDF has its copy stored by the project; the reader opens it by the path `inbox:<id>`. */

@@ -14,7 +14,7 @@ interface Asking {
 }
 
 /**
- * The close question (files-close-unsaved.html): `begin` opens it for documents with unsaved edits, and `dialog` is the one dialog to
+ * The close question (files.html #close): `begin` opens it for documents with unsaved edits, and `dialog` is the one dialog to
  * render. A Save that fails keeps the question open on the file that failed; Save again retries what is still unsaved.
  */
 export function useCloseAsk(): {

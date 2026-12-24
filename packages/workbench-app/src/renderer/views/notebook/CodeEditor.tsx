@@ -1,7 +1,9 @@
 import { lazy, type RefObject, Suspense, useCallback, useEffect, useRef } from "react";
 import { LANGUAGES } from "../../languages";
 import type { TextEditorHandle } from "../../ui/TextEditor";
-import { type Completions, editorCompletions, type RunHow } from "./python";
+import { FnHelp } from "./FnHelp";
+import { type Completions, editorCompletions, type HelpAnswer, type RunHow } from "./python";
+import { useNameHelp } from "./useNameHelp";
 
 // Monaco is a chunk of its own, fetched when the notebook has been idle a moment, so that Enter on a cell finds it ready.
 const loadEditor = () => import("../../ui/TextEditor").then((m) => ({ default: m.TextEditor }));
@@ -12,6 +14,8 @@ export interface FocusHandle {
   focus(): void;
   /** Focuses the editor with line `line` (1-based) selected and in view; false when the cell has no such line. */
   goTo?(line: number): boolean;
+  /** Where the caret is in the text. */
+  offset?(): number | undefined;
 }
 
 const PYTHON = LANGUAGES.find((language) => language.id === "python") ?? (LANGUAGES[0] as never);
@@ -28,8 +32,8 @@ export function CodeEditor({
   onChange,
   onRun,
   onSplit,
-  numbers = true,
   complete,
+  help,
   handle,
 }: {
   text: string;
@@ -39,9 +43,9 @@ export function CodeEditor({
   onRun?(how: RunHow): void;
   /** Ctrl+Shift+- at this offset of the text. */
   onSplit?(offset: number): void;
-  /** Line numbers are shown (Shift+L switches them for the notebook). */
-  numbers?: boolean;
   complete?(source: string, cursor: number): Promise<Completions | undefined>;
+  /** What the name at the caret is, for Shift+Tab. */
+  help?(source: string, cursor: number): Promise<HelpAnswer | undefined>;
   handle: RefObject<FocusHandle | null>;
 }) {
   const path = useRef(`notebook-cell-${++made}.py`);
@@ -53,6 +57,12 @@ export function CodeEditor({
   const ran = useRef(onRun);
   const splitting = useRef(onSplit);
   const asked = useRef(complete);
+  const latest = useRef(text);
+  latest.current = text;
+  const { helping, onKey: helpKey } = useNameHelp(
+    inner,
+    help === undefined ? undefined : (cursor) => help(latest.current, cursor),
+  );
   ran.current = onRun;
   splitting.current = onSplit;
   asked.current = complete;
@@ -78,33 +88,38 @@ export function CodeEditor({
         pending.current = { line };
         return true;
       },
+      offset: () => inner.current?.offset(),
     };
     return () => {
       handle.current = null;
     };
   }, [handle]);
 
-  const onKey = useCallback((event: KeyboardEvent) => {
-    if (
-      event.key === "Enter" &&
-      (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-    ) {
-      ran.current?.(event.altKey ? "insert" : event.shiftKey ? "advance" : "stay");
-      return ran.current !== undefined;
-    }
-    // Ctrl+Shift+-: the cell ends at the caret and the rest becomes a new cell.
-    if (
-      event.ctrlKey &&
-      (event.code === "Minus" || event.key === "_" || event.key === "-") &&
-      (event.shiftKey || event.key === "_")
-    ) {
-      const offset = inner.current?.offset();
-      if (offset === undefined || splitting.current === undefined) return false;
-      splitting.current(offset);
-      return true;
-    }
-    return false;
-  }, []);
+  const onKey = useCallback(
+    (event: KeyboardEvent) => {
+      if (helpKey(event)) return true;
+      if (
+        event.key === "Enter" &&
+        (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      ) {
+        ran.current?.(event.altKey ? "insert" : event.shiftKey ? "advance" : "stay");
+        return ran.current !== undefined;
+      }
+      // Ctrl+Shift+-: the cell ends at the caret and the rest becomes a new cell.
+      if (
+        event.ctrlKey &&
+        (event.code === "Minus" || event.key === "_" || event.key === "-") &&
+        (event.shiftKey || event.key === "_")
+      ) {
+        const offset = inner.current?.offset();
+        if (offset === undefined || splitting.current === undefined) return false;
+        splitting.current(offset);
+        return true;
+      }
+      return false;
+    },
+    [helpKey],
+  );
 
   const kernel = useCallback(
     async (source: string, cursor: number) =>
@@ -114,24 +129,27 @@ export function CodeEditor({
 
   return (
     <Suspense fallback={<div className="src-host is-loading" />}>
-      <div className="src-host">
-        <TextEditor
-          path={path.current}
-          value={text}
-          language={PYTHON}
-          readOnly={false}
-          label={label}
-          cell
-          numbers={numbers}
-          tabSize={4}
-          handle={inner}
-          onReady={arrive}
-          onChange={onChange}
-          onSave={() => undefined}
-          onCursor={() => undefined}
-          onKey={onKey}
-          {...(complete === undefined ? {} : { complete: kernel })}
-        />
+      <div className="src-wrap">
+        <div className="src-host">
+          <TextEditor
+            path={path.current}
+            value={text}
+            language={PYTHON}
+            readOnly={false}
+            label={label}
+            cell
+            numbers
+            tabSize={4}
+            handle={inner}
+            onReady={arrive}
+            onChange={onChange}
+            onSave={() => undefined}
+            onCursor={() => undefined}
+            onKey={onKey}
+            {...(complete === undefined ? {} : { complete: kernel })}
+          />
+        </div>
+        {helping !== undefined && <FnHelp help={helping.help} all={helping.all} />}
       </div>
     </Suspense>
   );

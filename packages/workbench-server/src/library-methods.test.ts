@@ -90,11 +90,13 @@ test("library.sources keeps path order, then catalogue order, and derives pdf an
       citeKey: "adaptive",
       title: "Adaptive mesh refinement for wave propagation",
       firstAuthor: "Ada Lovelace",
+      authorCount: 1,
       year: 2019,
       venue: "Journal of Meshes",
       pdf: "attached",
       searchable: "full_text",
       importedFrom: "fixture.bib",
+      added: "2026-10-25T12:00:00.000Z",
       workKind: "article",
       attachments: [{ kind: "pdf" }],
     });

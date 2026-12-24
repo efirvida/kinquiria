@@ -26,3 +26,4 @@
 .vm-list .why { margin-left: auto; color: var(--ink-muted); text-align: right; }
 .vm-check { display: flex; align-items: flex-start; gap: var(--s-2); margin-top: var(--s-3); font-size: var(--text-sm); line-height: 1.45; }
 .vm-foot-note { margin-right: auto; align-self: center; font-size: var(--text-sm); color: var(--ink-muted); }
+.vm-banner .btn[hidden], .vm-dialog .btn[hidden], .vm-panel[hidden] { display: none; }

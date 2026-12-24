@@ -11,7 +11,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { condaPlatform, pythonPath } from "@kinquiria/compute";
@@ -28,7 +28,12 @@ export interface ExecResult {
 export type Exec = (
   command: string,
   args: readonly string[],
-  options?: { readonly cwd?: string; readonly onLine?: (line: string) => void },
+  options?: {
+    readonly cwd?: string;
+    readonly onLine?: (line: string) => void;
+    /** Ends the program when it is raised. */
+    readonly signal?: AbortSignal;
+  },
 ) => Promise<ExecResult>;
 
 /** Runs a program with an argument list; each output line is passed on as it arrives. */
@@ -37,6 +42,7 @@ export const run: Exec = (command, args, options = {}) =>
     const child = spawn(command, [...args], {
       ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
       stdio: ["ignore", "pipe", "pipe"],
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
     });
     let stdout = "";
     let stderr = "";
@@ -65,17 +71,22 @@ export interface PixiInfo {
   readonly path?: string;
   readonly version?: string;
   readonly reason?: string;
+  /** The one the application downloaded and keeps, not one the person installed. */
+  readonly managed?: boolean;
 }
 
 /**
- * Where pixi is: `KINQUIRIA_PIXI`, the folder pixi's own installer uses, then the PATH. Read-only: it asks the
- * program found for its version and nothing else, and downloads nothing.
+ * Where pixi is: `KINQUIRIA_PIXI`, the folder pixi's own installer uses, the PATH, and last the one the application
+ * keeps, so that a pixi the person installed is always the one used. Read-only: it asks the program found for its version
+ * and nothing else, and downloads nothing.
  */
 export async function findPixi(where: {
   readonly env: NodeJS.ProcessEnv;
   readonly home: string;
   readonly platform: NodeJS.Platform | string;
   readonly exec: Exec;
+  /** Where the application keeps its own pixi, whether it is there or not. */
+  readonly managed?: string;
 }): Promise<PixiInfo> {
   const { env, home, platform, exec } = where;
   const binary = platform === "win32" ? "pixi.exe" : "pixi";
@@ -83,12 +94,18 @@ export async function findPixi(where: {
     env.KINQUIRIA_PIXI,
     join(home, ".pixi", "bin", binary),
     ...(env.PATH ?? "").split(delimiter).map((dir) => (dir === "" ? "" : join(dir, binary))),
+    where.managed,
   ].filter((path): path is string => path !== undefined && path !== "" && existsSync(path));
   for (const path of candidates) {
     const answer = await exec(path, ["--version"]);
     if (answer.code === 0) {
       const version = answer.stdout.trim().replace(/^pixi\s+/, "");
-      return { found: true, path, ...(version === "" ? {} : { version }) };
+      return {
+        found: true,
+        path,
+        ...(version === "" ? {} : { version }),
+        ...(path === where.managed ? { managed: true } : {}),
+      };
     }
   }
   return { found: false, reason: "pixi was not found: install it, then check again" };
@@ -104,6 +121,8 @@ export interface EnvironmentSummary {
   /** The first 8 characters of the sha256 of `pixi.lock`. */
   readonly lockDigest?: string;
   readonly createdAt?: string;
+  /** When its exact versions last changed: the time of `pixi.lock`. */
+  readonly changedAt?: string;
   readonly sizeBytes?: number;
   /** What the person asked for, as they typed it. */
   readonly requested: readonly string[];
@@ -133,13 +152,16 @@ export interface Creation {
 export interface EnvironmentsOptions {
   /** The app's data folder: the environments live under `<dataDir>/environments`. */
   readonly dataDir: string;
-  readonly projectDir: string;
+  /** The project that chooses its default environment; absent when none is open. */
+  readonly projectDir?: string;
   readonly platform?: string;
   readonly arch?: string;
   readonly home?: string;
   readonly env?: NodeJS.ProcessEnv;
   readonly exec?: Exec;
   readonly now?: () => Date;
+  /** Where the application keeps its own pixi once the person has let it download one (`pixi-tool.ts`). */
+  readonly managedPixi?: string;
   /** Reads JSON from a URL, for api.anaconda.org (the summaries); a test passes its own. Absent: the global `fetch`. */
   readonly fetchJson?: (url: string) => Promise<unknown>;
   /** Called when the state a view shows changed (a creation began, advanced or ended). */
@@ -163,6 +185,8 @@ async function fetchJson(url: string): Promise<unknown> {
   return (await answer.json()) as unknown;
 }
 
+/** What the person reads when they stopped an installation themselves. */
+const CANCELLED = "the installation was cancelled";
 /** The most packages one search answers with. */
 export const FOUND_LIMIT = 20;
 
@@ -176,8 +200,11 @@ export function createEnvironments(options: EnvironmentsOptions) {
   const home = options.home ?? homedir();
   const now = options.now ?? (() => new Date());
   const root = join(options.dataDir, "environments");
-  const defaultFile = layoutPath(options.projectDir, "environment");
+  const defaultFile =
+    options.projectDir === undefined ? undefined : layoutPath(options.projectDir, "environment");
   let creating: Creation | undefined;
+  /** Raised to stop the installation that is going on. */
+  let stopping: AbortController | undefined;
   let pixiInfo: PixiInfo | undefined;
 
   const dirOf = (name: string) => join(root, name);
@@ -185,8 +212,15 @@ export function createEnvironments(options: EnvironmentsOptions) {
   const interpreterOf = (name: string) => pythonPath(prefixOf(name), platform);
 
   async function locatePixi(force = false): Promise<PixiInfo> {
-    if (pixiInfo?.found === true && !force) return pixiInfo;
-    pixiInfo = await findPixi({ env, home, platform, exec });
+    // Looked for again when the program it found is not there any more.
+    if (pixiInfo?.found === true && !force && existsSync(pixiInfo.path ?? "")) return pixiInfo;
+    pixiInfo = await findPixi({
+      env,
+      home,
+      platform,
+      exec,
+      ...(options.managedPixi === undefined ? {} : { managed: options.managedPixi }),
+    });
     return pixiInfo;
   }
 
@@ -202,6 +236,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
   };
 
   function defaultName(): string | undefined {
+    if (defaultFile === undefined) return undefined;
     try {
       const value = (JSON.parse(readFileSync(defaultFile, "utf8")) as { default?: unknown })
         .default;
@@ -211,29 +246,39 @@ export function createEnvironments(options: EnvironmentsOptions) {
     }
   }
 
-  function sizeOf(path: string): number {
+  /** How much each environment takes on disk, with the state of it (its lock) that was measured. */
+  const sizes = new Map<string, { readonly of: string; readonly bytes?: number }>();
+
+  async function measure(dir: string): Promise<number> {
+    const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
     let total = 0;
-    const walk = (dir: string) => {
-      let entries: import("node:fs").Dirent[];
-      try {
-        entries = readdirSync(dir, { withFileTypes: true });
-      } catch {
-        return;
-      }
-      for (const entry of entries) {
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) walk(full);
-        else if (entry.isFile()) {
-          try {
-            total += statSync(full).size;
-          } catch {
-            /* gone while counting */
-          }
-        }
-      }
-    };
-    walk(path);
+    for (const entry of entries) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) total += await measure(full);
+      // A file that is gone while counting takes nothing.
+      else if (entry.isFile())
+        total += await stat(full).then(
+          ({ size }) => size,
+          () => 0,
+        );
+    }
     return total;
+  }
+
+  /**
+   * The size of an environment, when it is known. An environment has tens of thousands of files: they are counted apart, so
+   * that nobody waits for it, and `changed` says when the size is there.
+   */
+  function sizeOf(name: string, state: string): number | undefined {
+    const known = sizes.get(name);
+    if (known?.of === state) return known.bytes;
+    sizes.set(name, { of: state });
+    void measure(dirOf(name)).then((bytes) => {
+      if (sizes.get(name)?.of !== state) return;
+      sizes.set(name, { of: state, bytes });
+      options.changed?.();
+    });
+    return undefined;
   }
 
   function summary(name: string, withSize: boolean): EnvironmentSummary {
@@ -241,12 +286,17 @@ export function createEnvironments(options: EnvironmentsOptions) {
     const ready = existsSync(python);
     const meta = readMeta(name);
     let lockDigest: string | undefined;
+    let changedAt: string | undefined;
     try {
-      lockDigest = sha8(readFileSync(join(dirOf(name), "pixi.lock")));
+      const lock = join(dirOf(name), "pixi.lock");
+      lockDigest = sha8(readFileSync(lock));
+      changedAt = statSync(lock).mtime.toISOString();
     } catch {
       lockDigest = undefined;
     }
     const pythonVersion = pythonVersionOf(name);
+    const sizeBytes =
+      withSize && ready ? sizeOf(name, `${lockDigest ?? ""} ${changedAt ?? ""}`) : undefined;
     return {
       name,
       ready,
@@ -255,7 +305,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
       ...(pythonVersion === undefined ? {} : { pythonVersion }),
       ...(lockDigest === undefined ? {} : { lockDigest }),
       ...(meta.createdAt === undefined ? {} : { createdAt: meta.createdAt }),
-      ...(withSize && ready ? { sizeBytes: sizeOf(dirOf(name)) } : {}),
+      ...(changedAt === undefined ? {} : { changedAt }),
+      ...(sizeBytes === undefined ? {} : { sizeBytes }),
       requested: meta.requested ?? [],
     };
   }
@@ -315,6 +366,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
   }
 
   async function setDefault(name: string): Promise<void> {
+    if (defaultFile === undefined)
+      throw new MethodError("no_project", "Open or create a project first");
     if (!NAME.test(name) || !existsSync(interpreterOf(name)))
       throw new MethodError("not_found", "no such environment");
     await mkdir(dirname(defaultFile), { recursive: true });
@@ -354,20 +407,25 @@ export function createEnvironments(options: EnvironmentsOptions) {
       creating = { name, phase, lines: lines.slice(-6) };
       options.changed?.();
     };
+    stopping = new AbortController();
+    const { signal } = stopping;
     advance("preparing");
     const directory = dirOf(name);
     try {
       await mkdir(directory, { recursive: true });
       const init = await exec(pixi.path, ["init", "--channel", "conda-forge", directory], {
         onLine: (line) => advance("preparing", line),
+        signal,
       });
+      if (signal.aborted) throw new Error(CANCELLED);
       if (init.code !== 0) throw new Error(tail(init));
       advance("installing");
       const add = await exec(
         pixi.path,
         ["add", "--manifest-path", join(directory, "pixi.toml"), ...packages],
-        { onLine: (line) => advance("installing", line) },
+        { onLine: (line) => advance("installing", line), signal },
       );
+      if (signal.aborted) throw new Error(CANCELLED);
       if (add.code !== 0) throw new Error(tail(add));
       advance("finishing");
       if (!existsSync(interpreterOf(name)))
@@ -376,13 +434,15 @@ export function createEnvironments(options: EnvironmentsOptions) {
         join(directory, "meta.json"),
         `${JSON.stringify({ createdAt: now().toISOString(), requested: packages }, null, 2)}\n`,
       );
-      if (input.makeDefault || defaultName() === undefined) await setDefault(name);
+      if (defaultFile !== undefined && (input.makeDefault || defaultName() === undefined))
+        await setDefault(name);
     } catch (error) {
       // Nothing half made is left behind.
       await rm(directory, { recursive: true, force: true });
       throw new MethodError("rejected", error instanceof Error ? error.message : String(error));
     } finally {
       creating = undefined;
+      stopping = undefined;
       options.changed?.();
     }
   }
@@ -586,6 +646,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
       creating = { name, phase, lines: lines.slice(-6) };
       options.changed?.();
     };
+    stopping = new AbortController();
+    const { signal } = stopping;
     advance("preparing");
     const manifest = join(dirOf(name), "pixi.toml");
     const lock = join(dirOf(name), "pixi.lock");
@@ -600,7 +662,9 @@ export function createEnvironments(options: EnvironmentsOptions) {
       advance("installing");
       const result = await exec(pixi.path, ["add", "--manifest-path", manifest, ...asked], {
         onLine: (line) => advance("installing", line),
+        signal,
       });
+      if (signal.aborted) throw new Error(CANCELLED);
       if (result.code !== 0) throw new Error(tail(result));
       advance("finishing");
       const meta = readMeta(name);
@@ -622,12 +686,34 @@ export function createEnvironments(options: EnvironmentsOptions) {
       throw new MethodError("rejected", error instanceof Error ? error.message : String(error));
     } finally {
       creating = undefined;
+      stopping = undefined;
       options.changed?.();
     }
   }
 
+  /** Stops the installation that is going on: what it began is undone, and whoever asked for it is told so. */
+  function cancel(): boolean {
+    if (stopping === undefined) return false;
+    stopping.abort();
+    return true;
+  }
+
+  /** What was asked for, as `pixi.toml` says it. */
+  async function manifest(name: string): Promise<string> {
+    if (!NAME.test(name)) throw new MethodError("not_found", "no such environment");
+    try {
+      return await readFile(join(dirOf(name), "pixi.toml"), "utf8");
+    } catch {
+      throw new MethodError("not_found", "no such environment");
+    }
+  }
+
   return {
+    cancel,
+    manifest,
     locatePixi,
+    /** An environment is being made or changed, so pixi is in use. */
+    busy: () => creating !== undefined,
     status,
     list,
     defaultEnvironment,

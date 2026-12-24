@@ -1,0 +1,147 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useState } from "react";
+import { Ask } from "../../ui/Ask";
+import { extensionOf } from "./menus";
+
+/** Asked before a file or a folder is deleted. A refusal of the server stays in the question, in words. */
+export function DeleteAsk({
+  name,
+  dir,
+  unsaved,
+  refusal,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  name: string;
+  dir: boolean;
+  /** The file is open with text that is not saved: it goes too. */
+  unsaved: boolean;
+  refusal?: string | undefined;
+  busy: boolean;
+  onCancel(): void;
+  onConfirm(): void;
+}) {
+  const { t } = useLingui();
+  const shown = dir ? `${name}/` : name;
+  return (
+    <Ask
+      title={t`Delete ${shown}?`}
+      note={
+        dir ? (
+          <Trans>
+            <b>{shown}</b> is deleted from the project. Only an empty folder can be deleted. This
+            cannot be undone.
+          </Trans>
+        ) : unsaved ? (
+          <Trans>
+            <b>{shown}</b> is deleted from the project, and so are its changes that are not saved.
+            This cannot be undone.
+          </Trans>
+        ) : (
+          <Trans>
+            <b>{shown}</b> is deleted from the project. This cannot be undone.
+          </Trans>
+        )
+      }
+      error={
+        refusal === undefined
+          ? undefined
+          : [dir ? t`The folder could not be deleted` : t`The file could not be deleted`, refusal]
+      }
+      onCancel={onCancel}
+      actions={[
+        { label: t`Cancel`, focus: true, run: onCancel },
+        { label: t`Delete`, look: "danger", icon: "trash", busy, run: onConfirm },
+      ]}
+    />
+  );
+}
+
+/** Asked before going to another place of the application: only the person changes workspace (ADR-0060 §4b). */
+export function LeaveAsk({
+  name,
+  onCancel,
+  onLeave,
+}: {
+  /** The place, as the bar of the application names it. */
+  name: string;
+  onCancel(): void;
+  onLeave(): void;
+}) {
+  const { t } = useLingui();
+  return (
+    <Ask
+      title={t`Open in ${name}?`}
+      note={
+        <Trans>You leave Files. It stays as it is, with its tabs and your place in the text.</Trans>
+      }
+      onCancel={onCancel}
+      actions={[
+        { label: t`Cancel`, run: onCancel },
+        { label: t`Open in ${name}`, look: "primary", focus: true, run: onLeave },
+      ]}
+    />
+  );
+}
+
+/** The rule of the project for every file with this extension (`project.yaml`, ADR-0060 §3). */
+export function AlwaysAsk({
+  path,
+  choices,
+  now,
+  onCancel,
+  onSave,
+}: {
+  path: string;
+  choices: readonly { readonly id: string; readonly label: string }[];
+  /** The viewer such a file opens with now. */
+  now: string;
+  onCancel(): void;
+  /** Answers the reason when the rule was not written. */
+  onSave(viewer: string): Promise<string | undefined>;
+}) {
+  const { t } = useLingui();
+  const ext = extensionOf(path);
+  const [choice, setChoice] = useState(now);
+  const [reason, setReason] = useState<string>();
+  return (
+    <Ask
+      wide
+      title={t`Always open .${ext} files as`}
+      note={<Trans>For every file of this kind in this project.</Trans>}
+      error={reason === undefined ? undefined : [t`The rule was not saved`, reason]}
+      onCancel={onCancel}
+      actions={[
+        { label: t`Cancel`, run: onCancel },
+        {
+          label: t`Save`,
+          look: "primary",
+          focus: true,
+          run: () => void onSave(choice).then(setReason),
+        },
+      ]}
+    >
+      <div className="choices">
+        {choices.map(({ id, label }) => (
+          <label className="choice" key={id}>
+            <input
+              type="radio"
+              name="always-open-as"
+              checked={choice === id}
+              onChange={() => setChoice(id)}
+            />
+            <span>
+              <b>{label}</b>
+              {id === now && (
+                <span className="meta">
+                  <Trans>as now</Trans>
+                </span>
+              )}
+            </span>
+          </label>
+        ))}
+      </div>
+    </Ask>
+  );
+}

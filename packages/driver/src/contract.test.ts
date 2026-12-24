@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
-import type { AgentScript, DialogHandler, DriverEvent, PiDriver } from "./index.js";
+import type { AgentScript, DialogHandler, DriverEvent, HelperHost, PiDriver } from "./index.js";
 import { ScriptedDriver, SdkDriver } from "./index.js";
 
 const secret = "PERSON-TYPED-SENTINEL";
@@ -30,19 +30,19 @@ const script: AgentScript = {
     { action: "dialog", request: requests[3], answer: "edited" },
     { action: "prompt", text: "hello" },
     { action: "event", event: { type: "turn_start" } },
-    { action: "event", event: { type: "tool_start", id: "call-1", name: "subagent", input: {} } },
-    { action: "event", event: { type: "subagent_start", id: "call-1" } },
+    { action: "event", event: { type: "tool_start", id: "call-1", name: "hand_over", input: {} } },
+    { action: "event", event: { type: "subagent_start", id: "task-1", work: "reading" } },
+    { action: "event", event: { type: "subagent_end", id: "task-1", isError: false } },
     {
       action: "event",
       event: {
         type: "tool_end",
         id: "call-1",
-        name: "subagent",
+        name: "hand_over",
         result: { content: [{ type: "text", text: "done" }], details: {} },
         isError: false,
       },
     },
-    { action: "event", event: { type: "subagent_end", id: "call-1", isError: false } },
     { action: "event", event: { type: "turn_end" } },
     { action: "event", event: { type: "turn_start" } },
     { action: "event", event: { type: "text", text: `hello ${secret.slice(0, 10)}` } },
@@ -88,7 +88,7 @@ async function sdkFixture(onDialog: DialogHandler): Promise<Fixture> {
             index: 0,
             id: "call-1",
             type: "function",
-            function: { name: "subagent", arguments: "{}" },
+            function: { name: "hand_over", arguments: "{}" },
           },
         ],
       });
@@ -157,11 +157,18 @@ async function sdkFixture(onDialog: DialogHandler): Promise<Fixture> {
       },
     });
     pi.registerTool({
-      name: "subagent",
-      label: "Fixture subagent",
+      name: "hand_over",
+      label: "Fixture",
       description: "Offline fixture",
       parameters: { type: "object", properties: {} },
-      execute: async () => ({ content: [{ type: "text", text: "done" }], details: {} }),
+      execute: async () => {
+        // How the harness tells the trace about the work it hands over.
+        pi.events.emit("kinquiria:helpers", (host: HelperHost) => {
+          host.announce({ type: "subagent_start", id: "task-1", work: "reading" });
+          host.announce({ type: "subagent_end", id: "task-1", isError: false });
+        });
+        return { content: [{ type: "text", text: "done" }], details: {} };
+      },
     });
   };
   try {
@@ -170,9 +177,8 @@ async function sdkFixture(onDialog: DialogHandler): Promise<Fixture> {
       agentDir: join(dir, "agent"),
       model: { provider: "offline-fixture", id: "fixture" },
       harnessPackage: dir,
-      subagentsPackage: dir,
       extensionFactory,
-      tools: ["subagent"],
+      tools: ["hand_over"],
       onDialog,
     });
     return {
@@ -234,8 +240,8 @@ for (const kind of ["scripted", "sdk"] as const) {
           "turn_start",
           "tool_start",
           "subagent_start",
-          "tool_end",
           "subagent_end",
+          "tool_end",
           "turn_end",
           "turn_start",
           "turn_end",
@@ -253,7 +259,7 @@ for (const kind of ["scripted", "sdk"] as const) {
         {
           type: "tool_start",
           id: "call-1",
-          name: "subagent",
+          name: "hand_over",
           input: {},
         },
       );
@@ -262,7 +268,7 @@ for (const kind of ["scripted", "sdk"] as const) {
         {
           type: "tool_end",
           id: "call-1",
-          name: "subagent",
+          name: "hand_over",
           result: { content: [{ type: "text", text: "done" }], details: {} },
           isError: false,
         },

@@ -141,10 +141,9 @@ test("a model key and a source key reach no trace, aria snapshot, page text, con
     await openApp(page, app, "#/agent");
     await page.getByRole("button", { name: "Choose the kind of session" }).click();
     await page.getByRole("menuitem", { name: "Research session", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: /session$/i })).toBeVisible();
-    await page.getByRole("textbox", { name: "Message the agent" }).fill("What is in the library?");
-    await page.getByRole("textbox", { name: "Message the agent" }).press("Enter");
-    await expect(page.getByRole("log", { name: "Conversation" }).getByText("Looked at the library; nothing to add.")).toBeVisible();
+    await page.getByRole("textbox", { name: "Ask the agent" }).fill("What is in the library?");
+    await page.getByRole("textbox", { name: "Ask the agent" }).press("Enter");
+    await expect(page.getByRole("region", { name: "Conversation", exact: true }).getByText("Looked at the library; nothing to add.")).toBeVisible();
     await record();
 
     // A discovery search with a source key set: the key is used for the request, and shown nowhere.
@@ -152,7 +151,7 @@ test("a model key and a source key reach no trace, aria snapshot, page text, con
     expect(asked.some((url) => url.includes(SOURCE_KEY)), "the key was used for the provider's request, so the run below is not vacuous").toBe(true);
     const details = JSON.stringify([found, await app.call("discover.runs", {}), await app.call("sources.credentials.status", {}).catch(() => undefined), await app.call("settings.get", {}).catch(() => undefined)]);
 
-    for (const route of ["#/discover", "#/discover/sources", "#/settings", "#/agent"]) {
+    for (const route of ["#/discover", "#/discover/works", "#/settings", "#/agent"]) {
       await openApp(page, app, route);
       await page.evaluate(() => document.fonts.ready);
       await record();

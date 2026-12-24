@@ -1,4 +1,4 @@
-import type { WorkbenchServer } from "./server.js";
+import type { WorkbenchServer } from "./dispatch.js";
 
 /** The one shape both Electron's `MessagePortMain` and Node's `MessagePort` are adapted to. */
 export interface MessagePortLike {

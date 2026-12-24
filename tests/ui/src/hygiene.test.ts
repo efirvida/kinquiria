@@ -59,8 +59,11 @@ test("every mockup defines the same mark and the images it names exist", () => {
   const symbol = /<symbol id="mark".*?<\/symbol>/s;
   const pages = tracked.filter((file) => /^docs\/design\/mockups\/[^/]+\.html$/.test(file) && !file.endsWith("mark-options.html") && existsSync(join(root, file)));
   // A preview of one dialog draws no title bar, so it has no mark to define.
-  const drawn = pages.map((file) => readFileSync(join(root, file), "utf8")).filter((page) => page.includes('href="#mark"'));
-  const marks = new Set(drawn.map((page) => page.match(symbol)?.[0]));
+  // The Files pages take their icons, the mark with them, from the script they share.
+  const withScripts = (page: string) =>
+    page + [...page.matchAll(/<script src="([\w-]+\.js)"/g)].map((m) => readFileSync(join(root, "docs/design/mockups", m[1] ?? ""), "utf8")).join("\n");
+  const drawn = pages.map((file) => readFileSync(join(root, file), "utf8")).filter((page) => page.includes('href="#mark"')).map(withScripts);
+  const marks = new Set(drawn.map((page) => page.match(symbol)?.[0].replace(/>\s+</g, "><")));
   assert.equal(marks.size, 1);
   const [mark] = [...marks];
   assert.ok(mark, "a mark symbol");

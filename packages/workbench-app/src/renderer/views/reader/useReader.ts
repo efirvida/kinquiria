@@ -1,8 +1,10 @@
 import { type Placement, reanchor } from "@kinquiria/library/annotations";
+import { useLingui } from "@lingui/react/macro";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
 import { buildPageText, type PageText } from "./anchor";
+import { isWhole } from "./passages";
 import { type OpenedPdf, openPdf } from "./pdf";
 import type { ReaderTarget } from "./target";
 import type { Annotation } from "./types";
@@ -14,15 +16,26 @@ export type Opening =
 
 /** Open the PDF the address names; a refusal is kept in words. */
 export function useOpenPdf(target: ReaderTarget | undefined): Opening {
+  const { t } = useLingui();
   const bridge = useBridge();
   const [opening, setOpening] = useState<Opening>({ state: "loading" });
   const key = JSON.stringify(target);
+  /** A refusal from the server reads as it is; a PDF that pdf.js cannot parse is said in words. */
+  const messageFor = useRef(messageOf);
+  messageFor.current = (error) => {
+    const name = (error as { name?: string } | null)?.name;
+    if (name === "InvalidPDFException" || name === "FormatError" || name === "MissingPDFException")
+      return t`This PDF could not be read: it is damaged or not a PDF.`;
+    if (name === "PasswordException")
+      return t`This PDF is password-protected, and the reader cannot open it.`;
+    return messageOf(error);
+  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `target`.
   useEffect(() => {
     if (target === undefined) {
       setOpening({
         state: "failed",
-        message: "No PDF was named. Open one from a reference or from the Files view.",
+        message: t`No PDF was named. Open one from a reference or from Files.`,
       });
       return;
     }
@@ -36,7 +49,7 @@ export function useOpenPdf(target: ReaderTarget | undefined): Opening {
         setOpening({ state: "ready", pdf });
       },
       (error: unknown) => {
-        if (live) setOpening({ state: "failed", message: pdfMessage(error) });
+        if (live) setOpening({ state: "failed", message: messageFor.current(error) });
       },
     );
     return () => {
@@ -45,16 +58,6 @@ export function useOpenPdf(target: ReaderTarget | undefined): Opening {
     };
   }, [bridge, key]);
   return opening;
-}
-
-/** A refusal from the server reads as it is; a PDF that pdf.js cannot parse is said in words. */
-function pdfMessage(error: unknown): string {
-  const name = (error as { name?: string } | null)?.name;
-  if (name === "InvalidPDFException" || name === "FormatError" || name === "MissingPDFException")
-    return "This PDF could not be read: it is damaged or not a PDF.";
-  if (name === "PasswordException")
-    return "This PDF is password-protected, and the reader cannot open it.";
-  return messageOf(error);
 }
 
 /** The annotations of the open PDF, and the ways to change them. They come back after every write. */
@@ -148,7 +151,8 @@ export function usePlacements(
     const placed = new Map<string, Placement>();
     if (pdf === undefined || scanned < pdf.pages) return placed;
     for (const item of items) {
-      if (item.current) continue;
+      // A note on the whole source has no place to lose.
+      if (item.current || isWhole(item)) continue;
       placed.set(
         item.id,
         reanchor(

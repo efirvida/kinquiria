@@ -8,13 +8,13 @@ describe("createNotebook", () => {
     const failure = await createNotebook({
       create: async () => {
         calls.push("create");
-        return { path: "untitled.ipynb" };
+        return { path: "Untitled.ipynb" };
       },
       reload: () => calls.push("reload"),
       open: (path) => calls.push(`open ${path}`),
     });
     assert.equal(failure, undefined);
-    assert.deepEqual(calls, ["create", "reload", "open untitled.ipynb"]);
+    assert.deepEqual(calls, ["create", "reload", "open Untitled.ipynb"]);
   });
 
   it("answers the refusal's words and opens nothing when the server refuses", async () => {

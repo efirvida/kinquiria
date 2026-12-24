@@ -1,14 +1,14 @@
 /*
- * Notifications and the Tasks drawer. Loaded after mockup.css by notifications.html and, with notify.js, by every shell page.
+ * "For you" and the notices. Loaded after mockup.css by notifications.html and, with notify.js, by every shell page.
  * Applies tokens only and defines no colours of its own. Every rule is keyed to a class that only this feature uses,
  * so loading the file on another page changes nothing there until notify.js injects its markup.
  * Every page with an activity bar loads this file, so the notification classes (.bell-badge, .nc, .nt, .toast, .ring, .pdot, .is-failed-item, .progress.is-agent, .progress.is-indet) stay here and are not repeated in mockup.css.
  */
 
-:root { --drawer-h: 276px; --nc-w: 380px; }
+:root { --nc-w: 380px; }
 
-/* Containing blocks: the toasts and the OS preview on notifications.html, the overlay drawer (only while it is open) elsewhere */
-.main:has(> .toasts, > .drawer.is-overlay:not([hidden])), .sidepanel:has(> .os-demo) { position: relative; }
+/* Containing blocks: the toasts and the OS preview on notifications.html */
+.main:has(> .toasts), .sidepanel:has(> .os-demo) { position: relative; }
 
 /* ---------- Bell with the needs-you badge (title bar) ---------- */
 .bell { position: relative; }
@@ -28,10 +28,8 @@
   border-radius: var(--radius-card); box-shadow: var(--shadow-float); overflow: hidden;
 }
 .nc[hidden] { display: none; }
-.nc-head { display: flex; align-items: center; gap: var(--s-1); flex: none; padding: var(--s-2) var(--s-2) 0 var(--s-3); }
+.nc-head { display: flex; align-items: center; gap: var(--s-1); flex: none; padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3); border-bottom: 1px solid var(--border); }
 .nc-head h2 { flex: 1; font-size: var(--text-lg); font-weight: 600; }
-.nc-bar { display: flex; align-items: center; gap: var(--s-2); flex: none; padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3); border-bottom: 1px solid var(--border); }
-.nc-bar .btn { margin-left: auto; }
 .nc-body { flex: 1; min-height: 0; overflow: auto; }
 .nc-label {
   display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 var(--s-3);
@@ -57,6 +55,8 @@
 .nt.is-failed-item > .i { color: var(--refuted); }
 .nt-top { display: flex; align-items: baseline; gap: var(--s-2); }
 .nt-title { flex: 1; min-width: 0; font-weight: 500; line-height: 1.35; }
+a.nt-title { color: var(--ink); text-decoration: none; }
+a.nt-title:hover { text-decoration: underline; }
 .nt.is-read .nt-title { font-weight: 400; }
 .nt-time { flex: none; font-size: var(--text-xs); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .nt-top .mod-dot { flex: none; align-self: center; }
@@ -77,7 +77,6 @@
   position: absolute; right: var(--s-4); bottom: var(--s-4); z-index: 30;
   display: flex; flex-direction: column; gap: var(--s-2); width: 328px;
 }
-.main:has(.drawer:not([hidden])) .toasts { bottom: calc(var(--drawer-h) + var(--s-4)); }
 .toast {
   position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: var(--s-2); align-items: start;
   padding: var(--s-2) var(--s-2) var(--s-3) 9px; overflow: hidden;
@@ -112,28 +111,12 @@
 .os-title { margin-top: 2px; font-size: var(--text-md); font-weight: 600; line-height: 1.35; }
 .os-demo > .meta { margin-top: var(--s-2); line-height: 1.4; }
 
-/* ---------- Tasks drawer: opened from the status bar, lives in the main area, the dock stays as it is ---------- */
-.drawer { flex: none; display: flex; flex-direction: column; height: var(--drawer-h); background: var(--surface); border-top: 1px solid var(--border-strong); }
-.drawer[hidden] { display: none; }
-/* The same drawer as a bottom overlay inside .main, for the shell pages that have no room for it in the layout */
-.drawer.is-overlay { position: absolute; left: 0; right: 0; bottom: 0; z-index: 40; box-shadow: var(--shadow-float); }
-.drawer .pane-head h2 { font-size: var(--text-lg); font-weight: 600; color: var(--ink); }
-.drawer .pane-head .meta { white-space: nowrap; }
-.tasks tbody tr td:first-child { box-shadow: inset 3px 0 0 var(--bar, var(--primary)); }
-.tasks tr.is-agent-item { --bar: var(--agent); }
-.tasks .st, .tasks .owner { vertical-align: middle; }
-.owner { display: inline-flex; align-items: center; gap: 6px; }
 .pdot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--primary); }
-.prog { display: flex; align-items: center; gap: var(--s-2); }
-.prog .num { flex: none; width: 30px; text-align: right; color: var(--ink-muted); }
-.tasks .acts { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
-.tasks .st-sm { font-weight: 500; }
 .spin { animation: spin 1.6s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ---------- Running-tasks indicator in the status bar ---------- */
-.sb-item[aria-controls="tasks"][aria-expanded="true"] { background: var(--sunken); color: var(--ink); }
-a.sb-item[href="notifications.html"] { text-decoration: none; }
+/* ---------- "2 running" in the status bar ---------- */
+.sb-item[aria-controls="nc"][aria-expanded="true"] { background: var(--sunken); color: var(--ink); }
 .ring { width: 14px; height: 14px; flex: none; fill: none; stroke-width: 1.8; stroke-linecap: round; transform: rotate(-90deg); }
 .ring .trk { stroke: var(--border-strong); }
 .ring .arc { stroke: var(--primary); stroke-dasharray: 9.4 28.3; transform-origin: 8px 8px; animation: ring 2.4s linear infinite; }

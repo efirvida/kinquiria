@@ -69,3 +69,6 @@
 .t-fn { color: var(--pv-fn); }
 .t-ty { color: var(--pv-ty); }
 .t-env { color: var(--pv-fg); font-weight: 600; }
+
+/* The preview takes the chosen scheme's colours inline; these are what it has before the script runs. */
+.pv { --pv-bg: var(--surface); --pv-fg: var(--ink); }

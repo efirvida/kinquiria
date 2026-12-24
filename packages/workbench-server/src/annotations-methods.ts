@@ -50,9 +50,17 @@ export const ANNOTATION_METHODS = {
   "annotations.update": {
     params: object(
       { id: nonEmpty() },
-      { text: str(), kind: annotationKind, color: annotationColor, tags: annotationTags },
+      {
+        text: str(),
+        kind: annotationKind,
+        color: annotationColor,
+        tags: annotationTags,
+        /** Another place for it, chosen by the person when the PDF changed (ADR-0056 amendment 3). */
+        anchor: annotationAnchor,
+      },
     ),
     result: object({ annotation }),
   },
+  /** Refused while a map or a note uses it, with `uses` in the error's data (ADR-0056 amendment 1). */
   "annotations.delete": { params: object({ id: nonEmpty() }), result: object({}) },
 } as const;

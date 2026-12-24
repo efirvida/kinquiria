@@ -1,4 +1,6 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { KeywordPicker } from "./KeywordPicker";
@@ -11,7 +13,7 @@ import { type KeywordOption, type TermDraft, termProblem } from "./term-editor";
  */
 export function TermEditor({
   title,
-  submit = "Save preferred term",
+  submit,
   draft,
   keywords,
   concepts,
@@ -30,6 +32,7 @@ export function TermEditor({
   onSave(result: { name: string; variants: string[] }): Promise<void>;
   onCancel(): void;
 }) {
+  const { t } = useLingui();
   const [name, setName] = useState(draft.name);
   const [touched, setTouched] = useState(false);
   const [chosen, setChosen] = useState<string[]>([...new Set(draft.variants)]);
@@ -41,7 +44,7 @@ export function TermEditor({
     if (!busy) onCancel();
   };
   const error = failure ?? (touched ? problem : undefined);
-  return (
+  return createPortal(
     <Modal title={title} className="kt-editor" onCancel={cancel}>
       <form
         onSubmit={(event) => {
@@ -59,7 +62,7 @@ export function TermEditor({
       >
         <div className="dialog-field">
           <label className="field-label" htmlFor="term-name">
-            Preferred term
+            <Trans>Preferred term</Trans>
           </label>
           <input
             className="input"
@@ -77,24 +80,24 @@ export function TermEditor({
             }}
           />
           <p className="field-help" id="term-name-note">
-            The word that stays in the list. It can be one of the variants or a new word.
+            <Trans>The word you want to see in the list: one of the variants or a new one.</Trans>
           </p>
         </div>
         <div className="dialog-field">
           <span className="field-label" id="term-variants-label">
-            Variants{" "}
+            <Trans>Variants</Trans>{" "}
             <span className="tnum" id="term-picked-count">
               {chosen.length}
             </span>
           </span>
           <div id="term-picker">
             <KeywordPicker
-              label={`Keywords in ${scope}`}
+              label={t`Keywords in ${scope}`}
               items={keywords}
               chosen={chosen}
               disabled={busy}
               filterId="term-filter"
-              empty="Pick at least two keywords below."
+              empty={t`Pick at least two keywords below.`}
               takenBy={(form) => {
                 const holder = holders.get(form);
                 return holder !== undefined && holder.id !== draft.conceptId
@@ -112,22 +115,23 @@ export function TermEditor({
           {error}
         </p>
         <p className="dialog-note kt-note">
-          <Icon name="history" />
-          Recorded with your name. Printed forms stay in source metadata.
+          <Icon name="info" />
+          <Trans>Your references keep the words their authors printed.</Trans>
         </p>
         <div className="dialog-actions">
           <button className="btn" type="button" id="term-cancel" disabled={busy} onClick={cancel}>
-            Cancel
+            <Trans>Cancel</Trans>
           </button>
           <button
             className="btn btn-primary"
             type="submit"
             disabled={busy || problem !== undefined}
           >
-            {busy ? "Saving…" : submit}
+            {busy ? t`Saving…` : (submit ?? t`Save preferred term`)}
           </button>
         </div>
       </form>
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }

@@ -2,20 +2,22 @@ import type { watch } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { layoutPath, projectState } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
-import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
 import {
-  appConfigHome,
-  appDataHome,
-  credentialsFile,
   currentThemes,
   LIBRARY_REGISTRY_ENV,
+  listConcepts,
+  MAX_SEARCH_LIMIT,
   writeSessionConstraints,
 } from "@kinquiria/harness";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
 import { createAnnotationsService } from "./annotations.js";
+import {
+  type ApplicationOptions,
+  applicationFolders,
+  createApplicationServices,
+} from "./application.js";
 import { createCitationsService } from "./citations.js";
-import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
   askConstraints,
@@ -24,15 +26,10 @@ import {
   buildScreenExpansionPrompt,
 } from "./discover-ask.js";
 import { validateKeys, validateYears } from "./discover-state.js";
+import { createDispatcher, createListeners, type WorkbenchServer } from "./dispatch.js";
 import { createDocumentService } from "./documents.js";
-import {
-  createEmbeddingTasks,
-  type EmbeddingSupport,
-  transformersSupport,
-} from "./embedding-tasks.js";
 import { createEnrichmentService } from "./enrichment.js";
-import { createEnvironments, type EnvironmentsOptions } from "./environments.js";
-import { domainAsync, type ErrorData, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
 import { createFolderImportActions } from "./folder-import.js";
 import { createFullTextService } from "./fulltext.js";
@@ -44,6 +41,7 @@ import {
   type PythonKernelRequest,
   pythonKernelAvailability,
 } from "./kernel.js";
+import { createKernelSessions } from "./kernel-sessions.js";
 import { createKeywordInferenceService } from "./keyword-inference.js";
 import { createKeywordProvenanceService } from "./keyword-provenance.js";
 import { createKeywordSelectionService } from "./keyword-selection.js";
@@ -52,13 +50,12 @@ import { createKeywordsService } from "./keywords.js";
 import { createLedgerService } from "./ledger-service.js";
 import { createLibraryScopes } from "./library-scope.js";
 import { createLibraryService } from "./library-service.js";
+import { createLooking } from "./looking.js";
 import { createLtexChecker } from "./ltex-checker.js";
 import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
-import { createLtexTool } from "./ltex-tool.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
-import { ENDPOINT_PROVIDERS } from "./methods.js";
 import {
   createNotebookService,
   type Kernel,
@@ -66,34 +63,19 @@ import {
   type KernelHost,
 } from "./notebook.js";
 import { createNotebookPermissions } from "./notebook-permissions.js";
-import { createNotebookPort } from "./notebook-port.js";
+import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
-import { driverPackagePort } from "./package-port.js";
-import { createPluginsService, type PackagePort } from "./plugins.js";
+import { personActorId } from "./person.js";
 import { createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
-import {
-  type AppInfo,
-  type Methods,
-  PROTOCOL_VERSION,
-  parseRequest,
-  validateParams,
-  type WorkbenchEvent,
-  type WorkbenchResponse,
-} from "./protocol.js";
-import { defaultCatalog } from "./provider-catalog.js";
-import {
-  createProvidersService,
-  type ProviderNetwork,
-  type SubscriptionPort,
-} from "./providers.js";
-import { createReaderService } from "./reader.js";
+import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
+import { assetFile, createReaderService } from "./reader.js";
+import { apaText, bibtexOf, claimUses, manuscriptsCiting, mapsNaming } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
-import { createRoutingService } from "./routing.js";
-import { createSettingsStore } from "./settings.js";
-import { createTectonicTool } from "./tectonic-tool.js";
+import { createReviewsService } from "./reviews.js";
+import { consoleOf, createScriptsService } from "./scripts.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
 import { createViewerSettings } from "./viewers.js";
 import { createVocabularyService } from "./vocabulary.js";
@@ -101,43 +83,25 @@ import { createVocabularyMigrationService } from "./vocabulary-migration.js";
 import { createVocabularyProposalsService } from "./vocabulary-proposals.js";
 import { createVocabularyTaxonomyService } from "./vocabulary-taxonomy.js";
 
-export interface WorkbenchServerOptions {
+export interface WorkbenchServerOptions extends ApplicationOptions {
   projectDir: string;
   /** Test seam: the places that can refer to a keyword (default: the harness's, which is none today, ADR-0039). */
   citationScanners?: readonly CitationScanner[];
   now?: () => Date;
   /** The library registry file; the Electron main passes `<userData>/libraries.json`. */
   registry?: string;
-  /** User-level app data directory. Default: directory containing --registry. */
-  dataDir?: string;
-  /** Where settings, keys, providers and the app's Pi live; default: beside `dataDir`/`registry` when given, else the OS configuration folder. */
-  configDir?: string;
   /** Keep agent conversations under the project's sessions folder (the layout names it) so they survive a restart. The app sets it. */
   keepSessions?: boolean;
-  /** Explicitly granted provider actions; absent means offline without a request. */
-  providerNetwork?: ProviderNetwork;
-  /** The providers the model library (Pi) offers. Default: Pi's own built-in list. */
-  catalog?: readonly CatalogEntry[];
-  /** The app's own plugin packages. Default: the driver's Pi package manager over `<data>/pi`. */
-  packages?: PackagePort;
-  /** Sign-in with a subscription account. Default: the driver's Pi sign-in, used only on an explicit press. */
-  subscriptions?: SubscriptionPort;
   /** Used as one unnamed library when the project has no `libraries.json`. Default `<project>/library`. */
   defaultLibraryRoot?: string;
   /** Watch the project dir for `files.changed`. Default true; `false` never starts a watcher. */
   watch?: boolean;
   /** Replaces `fs.watch`; tests use it to stand in for a platform without recursive watch. */
   watchFn?: typeof watch;
-  /** Environment the provider keys are read from. Default `process.env`. */
-  env?: Readonly<Record<string, string | undefined>>;
-  /** The provider credentials file. Default `KINQUIRIA_CREDENTIALS` or the user config dir. */
-  credentialsPath?: string;
   /** Reaches discovery providers. Default refuses every request; only app entry points opt into live explicit actions. */
   http?: HttpClient;
   /** The client for full-text lookups: longer waits than Discover's, and a failed request is one location failing. */
   lookupHttp?: HttpClient;
-  /** The embedding model and runtime for the search index's vectors. Default: `@huggingface/transformers` and the model under the app's data directory. */
-  embedding?: { support: EmbeddingSupport; autoDelayMs?: number; batchSize?: number };
   /** The workbench's browser, from Electron's main process: a robot check is the person's to pass. */
   browser?: BrowserSession;
   /** Workspace-relative proposals directory. Default `proposals`, the one the harness uses. */
@@ -153,26 +117,7 @@ export interface WorkbenchServerOptions {
    * `kernel_unavailable`. The kernel is not sandboxed; when the interpreter is missing the reason says so.
    */
   pythonKernel?: PythonKernelRequest;
-  /** How environments are found and made; a test passes a fake `exec` and its own folders. */
-  environments?: Pick<
-    EnvironmentsOptions,
-    "exec" | "env" | "home" | "platform" | "arch" | "now" | "fetchJson"
-  >;
 }
-
-export interface WorkbenchServer {
-  handle(raw: unknown): Promise<WorkbenchResponse>;
-  subscribe(listener: (event: WorkbenchEvent) => void): () => void;
-  close(): Promise<void>;
-}
-
-const fail = (id: string, code: string, message: string, data?: ErrorData): WorkbenchResponse => ({
-  id,
-  ok: false,
-  error: { code, message, ...(data === undefined ? {} : { data }) },
-});
-
-type Handler = (params: never) => unknown;
 
 export function createWorkbenchServer(options: WorkbenchServerOptions): WorkbenchServer {
   // Opening writes the descriptor (ADR-0067 d.2): in a folder of the layout before ADR-0067 that would make it read
@@ -183,7 +128,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       "This project was made by an earlier version and needs to be migrated before it can be opened. Nothing in the folder was changed.",
     );
   const now = options.now ?? (() => new Date());
-  const listeners = new Set<(event: WorkbenchEvent) => void>();
+  const listeners = createListeners();
   let closed = false;
   let projectRevision = 0;
   /** Agent sessions that were asked for keyword variants: when one stops, the proposals it recorded are announced. */
@@ -198,13 +143,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       projectRevision++;
       descriptor.sync();
     }
-    for (const listener of [...listeners]) {
-      try {
-        listener(event);
-      } catch {
-        // One broken subscriber must not stop the others or fail the request.
-      }
-    }
+    listeners.emit(event);
     if (event.event === "agent.state") {
       const { sessionId, state } = event.data as { sessionId: string; state: string };
       if (variantTasks.has(sessionId) && (state === "idle" || state === "error")) {
@@ -215,12 +154,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   };
 
   const env = options.env ?? process.env;
-  // Two folders: what is configuration (settings, keys, providers, the app's Pi) and what is the person's data
-  // (libraries, the embedding model). An explicit data folder or registry keeps both beside it (tests, isolated runs).
-  const dataDir =
-    options.dataDir ?? (options.registry ? dirname(options.registry) : appDataHome(env));
-  const configDir =
-    options.configDir ?? (options.dataDir || options.registry ? dataDir : appConfigHome(env));
+  // An explicit registry keeps the data and the configuration beside it (tests, isolated runs).
+  const folders = applicationFolders({
+    ...options,
+    ...(options.dataDir === undefined && options.registry !== undefined
+      ? { dataDir: dirname(options.registry) }
+      : {}),
+  });
+  const { dataDir, configDir } = folders;
   const registryPath = options.registry ?? layoutPath(options.projectDir, "libraryRegistry");
   const descriptor = createDescriptorKeeper({
     projectDir: options.projectDir,
@@ -233,9 +174,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     // New text to embed, once the model is here; a no-op otherwise.
     embeddings.schedule(libraryId);
   };
-  const embeddingSupport =
-    options.embedding?.support ?? transformersSupport(options.env ?? process.env, dataDir);
   descriptor.sync();
+  // The settings, the providers, the environments and the programs of the person's computer.
+  const application = createApplicationServices({
+    ...options,
+    ...folders,
+    emit,
+    project: {
+      projectDir: options.projectDir,
+      target: (libraryId) => library.importTarget(libraryId),
+      libraries: () => library.searchTargets(),
+    },
+  });
+  const { settings, routing, credentials, credentialsPath, plugins, providers } = application;
+  const { embeddings, embeddingSupport, tectonic, ltex, environments } = application;
   const library = createLibraryService({
     projectDir: options.projectDir,
     registry: registryPath,
@@ -248,25 +200,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     // A metadata-provider lookup (imports.lookupDoi) goes through the app's client; absent, nobody is asked.
     ...(options.http === undefined ? {} : { http: options.http }),
   });
-  const embeddings = createEmbeddingTasks({
-    projectDir: options.projectDir,
-    support: embeddingSupport,
-    emit: (task) => emit({ event: "task.updated", data: { task } }),
-    target: library.importTarget,
-    libraries: library.searchTargets,
-    ...(options.embedding?.autoDelayMs === undefined
-      ? {}
-      : { autoDelayMs: options.embedding.autoDelayMs }),
-    ...(options.embedding?.batchSize === undefined
-      ? {}
-      : { batchSize: options.embedding.batchSize }),
-  });
   const imports = createImportTasks({
     projectDir: options.projectDir,
     now,
     changed,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
     target: library.importTarget,
+    ...(options.http === undefined ? {} : { http: options.http }),
   });
 
   const folderImport = createFolderImportActions({
@@ -276,24 +216,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     target: library.importTarget,
   });
 
-  const credentialsPath = options.credentialsPath ?? credentialsFile(env, configDir);
-  const baseCatalog = options.catalog ?? defaultCatalog;
-  const plugins = createPluginsService({
-    port: options.packages ?? driverPackagePort(configDir),
-    env,
-    online: () => options.providerNetwork?.online() ?? false,
-    changed: () => emit({ event: "providers.changed", data: {} }),
-  });
-  const catalog = (): readonly CatalogEntry[] => [
-    ...baseCatalog,
-    ...plugins.entries().filter((e) => !baseCatalog.some((b) => b.id === e.id)),
-  ];
-  const credentials = createCredentialsStore(credentialsPath, env, () => [
-    ...catalog().map((c) => c.id),
-    ...ENDPOINT_PROVIDERS,
-  ]);
-  const settings = createSettingsStore({ dataDir: configDir, projectDir: options.projectDir });
-  const routing = createRoutingService(settings);
   // Providers ask for a contact address to be polite (OpenAlex, Crossref, Unpaywall). The person's
   // setting in Settings > Data sources is used unless the environment already names one.
   const providerEnv = new Proxy(env, {
@@ -305,18 +227,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       return typeof saved === "string" && saved.trim() !== "" ? saved.trim() : undefined;
     },
   });
-  const providers = createProvidersService({
-    path: join(configDir, "providers.json"),
-    credentials,
-    catalog,
-    plugins: plugins.paths,
-    isPluginProvider: (id) => plugins.entries().some((e) => e.id === id),
-    subscriptionsPath: join(dirname(credentialsPath), "subscriptions.json"),
-    ...(options.subscriptions ? { subscriptions: options.subscriptions } : {}),
-    ...(options.providerNetwork ? { network: options.providerNetwork } : {}),
-  });
-  // Plugins load after the window opens; once they have, sign in the ones already usable here.
-  void plugins.ready.then(() => providers.connectAmbient()).catch(() => undefined);
   const fullText = createFullTextService({
     projectDir: resolve(options.projectDir),
     env: providerEnv,
@@ -455,18 +365,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const viewerSettings = createViewerSettings({ projectDir: options.projectDir, documents });
 
-  // The Tectonic the application fetches with the person's confirmation: per computer, in the application's own folder.
-  const tectonic = createTectonicTool({
-    home: join(dataDir, "tools", "tectonic"),
-    env,
-    emit: (task) => emit({ event: "task.updated", data: { task } }),
-  });
-  // The LTeX+ it fetches the same way, for the grammar and spelling of the manuscript editor (M8a).
-  const ltex = createLtexTool({
-    home: join(dataDir, "tools", "ltex-plus"),
-    env,
-    emit: (task) => emit({ event: "task.updated", data: { task } }),
-  });
   // Grammar and spelling of the manuscripts (M8b): one LTeX+ process at most, started by the first check and stopped when idle.
   const grammarLanguage = (): string => {
     const { user, project } = settings.effective("project");
@@ -533,13 +431,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     }
   };
 
-  // The environments notebooks run in (ADR-0048): created by the person with pixi, in the app's data folder.
-  const environments = createEnvironments({
-    dataDir,
-    projectDir: options.projectDir,
-    ...(options.environments ?? {}),
-    changed: () => emit({ event: "environments.changed", data: {} }),
-  });
+  /** A notebook's kernel started, restarted or stopped (by itself, when nobody used it): the views ask again. */
+  const kernelChanged = (path: string): void => {
+    sessions.noteProcess(path);
+    const console = consoleOf(path);
+    if (console === undefined) return void emit({ event: "notebook.kernel", data: { path } });
+    scripts.noteProcess(console);
+    emit({ event: "console.kernel", data: { console } });
+  };
   // The host's Python is a stop-gap for tests and development (ADR-0044 amendment): asked for with a fixed
   // interpreter in the options or KINQUIRIA_PYTHON_KERNEL=host. Otherwise the kernel runs in the default environment
   // and, with none, says so and does not fall back to the host.
@@ -571,6 +470,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
                 ...options.pythonKernel,
                 cwd: options.projectDir,
                 limits: () => notebookLimits(),
+                onProcess: kernelChanged,
               }),
             };
           })()
@@ -580,6 +480,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
               python: () => environments.defaultEnvironment()?.python,
               cwd: options.projectDir,
               limits: () => notebookLimits(),
+              onProcess: kernelChanged,
             }),
             gate: (): KernelGate => {
               const chosen = environments.defaultEnvironment();
@@ -600,11 +501,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
             },
           };
 
-  const notebook = createNotebookService({
-    documents,
-    scanner,
-    projectDir: options.projectDir,
-    ...(options.now === undefined ? {} : { now: options.now }),
+  // The kernels of the notebooks and of the consoles of scripts (ADR-0073 decision 5).
+  const sessions = createKernelSessions({
     ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
     ...(hosted?.kernels === undefined ? {} : { kernels: hosted.kernels }),
     ...(hosted?.reason === undefined ? {} : { kernelUnavailableReason: hosted.reason }),
@@ -619,6 +517,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
             sandboxed: false,
           },
         }),
+    ...(hosted?.kernels === undefined ? {} : { idleSeconds: () => notebookLimits().idleSeconds }),
+  });
+
+  const notebook = createNotebookService({
+    documents,
+    scanner,
+    projectDir: options.projectDir,
+    ...(options.now === undefined ? {} : { now: options.now }),
+    sessions,
     changed: (path, revision) => emit({ event: "notebook.changed", data: { path, revision } }),
     output: (runId, cellId, output) =>
       emit({ event: "notebook.output", data: { runId, cellId, output } }),
@@ -647,6 +554,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
               }),
         },
       }),
+  });
+
+  const scripts = createScriptsService({
+    projectDir: options.projectDir,
+    documents,
+    scanner,
+    sessions,
+    ...(options.now === undefined ? {} : { now: options.now }),
+    entry: (entry) => emit({ event: "console.entry", data: { entry } }),
+    output: (console, id, output) =>
+      emit({ event: "console.output", data: { console, id, output } }),
+    clear: (console, id, wait) =>
+      emit({ event: "console.output.clear", data: { console, id, wait } }),
+    cleared: (console) => emit({ event: "console.cleared", data: { console } }),
   });
 
   const notebookPermissions = createNotebookPermissions({
@@ -680,20 +601,48 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       }
     },
   });
+  /** What a person calls a reference ("Okonkwo 2019"). */
+  const sourceName = (qualifiedRef: string): string | undefined => {
+    try {
+      const { authors, year, title } = library.source({ qualifiedRef }).metadata;
+      const first = authors[0]?.trim() ?? "";
+      const family = first.includes(",") ? first.split(",")[0] : first.split(/\s+/).at(-1);
+      return family && year !== undefined ? `${family} ${year}` : title;
+    } catch {
+      return undefined;
+    }
+  };
   const notes = createNotesService({
     projectDir: options.projectDir,
     now,
     documents,
     mapFiles: () => map.filesNamed(),
+    claims: () => ledger.claimsByNote(),
+    sourceName,
   });
   const noteTags = createNoteTagsService({
     projectDir: options.projectDir,
     selection: () => keywordSelection.list({}),
     themes: () =>
-      scopes.all().flatMap((scope) => currentThemes(scope.root).filter((theme) => !theme.reserved)),
+      scopes.all().flatMap((scope) => {
+        // A theme includes a keyword by its normal form or a preferred term by its id.
+        const terms = new Map(listConcepts(scope.root).map((c) => [c.id, c.preferredLabel]));
+        return currentThemes(scope.root)
+          .filter((theme) => !theme.reserved)
+          .map(({ id, label, includes }) => ({
+            id,
+            label,
+            includes: includes.map((entry) => terms.get(entry) ?? entry),
+          }));
+      }),
   });
   const ledger = createLedgerService({
-    roots: () => library.ledgerRoots(),
+    libraries: () => library.ledgers(),
+    actor: personActorId,
+    now,
+    pdfFile: assetFile,
+    passages: () => annotations.passages(),
+    sourceName,
     changed: () => emit({ event: "ledger.changed", data: {} }),
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
@@ -702,36 +651,63 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     now,
     changed: () => emit({ event: "annotations.changed", data: {} }),
+    assertUnused: (path) => notes.assertUnused(path),
   });
 
+  const agentOptions =
+    options.agent ??
+    configuredAgent({
+      providers,
+      routing,
+      credentials,
+      subscriptionsPath: application.subscriptionsPath,
+      plugins: plugins.paths,
+      projectDir: options.projectDir,
+      // The agent's own Pi environment is configuration.
+      dataDir: configDir,
+      notebookPort: createNotebookPort(notebook),
+      scriptPort: createScriptPort(scripts, documents, sessions.info),
+      notebookPermissions,
+    });
   const agent = createAgentService({
     sessionRun: discover.sessionRun,
     sources:
       options.groundedSources ??
       createGroundedSources({ projectDir: options.projectDir, scopes: () => library.scopes() }),
     ...(options.keepSessions ? { sessionsDir: layoutPath(options.projectDir, "sessions") } : {}),
-    agent:
-      options.agent ??
-      configuredAgent({
-        providers,
-        routing,
-        credentials,
-        subscriptionsPath: join(dirname(credentialsPath), "subscriptions.json"),
-        plugins: plugins.paths,
-        projectDir: options.projectDir,
-        // The agent's own Pi environment is configuration.
-        dataDir: configDir,
-        notebookPort: createNotebookPort(notebook),
-        notebookPermissions,
-      }),
+    agent: agentOptions,
     now,
     emit,
+  });
+  // Read by the harness extension at each message, in this process.
+  const looking = createLooking(options.projectDir);
+  (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.looking")] = looking.state;
+  const reviews = createReviewsService({
+    projectDir: options.projectDir,
+    now,
+    emit,
+    agent: agentOptions,
+    routing,
+    revision: () => projectRevision,
+    freeze: {
+      documents,
+      structure: (path) => manuscript.structure({ path }),
+      lastCleanRun: scripts.lastCleanRun,
+      ledgers: () => library.ledgers(),
+      citable: () => library.citable(),
+    },
+    library: (limit) =>
+      library
+        .sources({ limit })
+        .rows.map(({ qualifiedRef, title }) => ({ ref: qualifiedRef, title })),
+    writable: (libraryId) => !library.importTarget(libraryId).readOnly,
   });
   const references = createReferencesService({
     projectDir: options.projectDir,
     now,
     transcript: async (sessionId) => (await agent.transcript({ sessionId })).items,
     notebook: (params) => notebook.makeNote(params),
+    console: (params) => scripts.makeNote(params),
     pdf: async (params) => (await annotations.create(params)).annotation,
   });
 
@@ -808,9 +784,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     emit,
     revision: () => projectRevision,
     read: async (method, params) =>
-      (await (table[method as keyof Table] as Handler)(params as never)) as never,
+      (await (table[method as keyof Table] as (params: never) => unknown)(
+        params as never,
+      )) as never,
   });
   const table: Table = {
+    ...application.table,
     "project.prepare": () => prepare(),
     "keywords.project.list": () => keywords.list(),
     "keywords.project.add": (params) => keywords.add(params),
@@ -826,6 +805,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "keywords.infer.ask": (params) => keywordInference.inferAsk(params),
     "keywords.infer.list": (params) => keywordInference.inferList(params),
     "keywords.infer.decide": (params) => keywordInference.inferDecide(params),
+    "keywords.infer.reopen": (params) => keywordInference.inferReopen(params),
     "keywords.groupings.ask": (params) => keywordInference.groupingsAsk(params),
     "vocabulary.concepts.list": (params) => vocabulary.list(params),
     "vocabulary.concept.bind": (params) => vocabulary.bind(params),
@@ -839,51 +819,27 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "vocabulary.proposal.accept": (params) => vocabularyProposals.accept(params),
     "vocabulary.proposal.reject": (params) => vocabularyProposals.reject(params),
     "vocabulary.proposal.split": (params) => vocabularyProposals.split(params),
+    "vocabulary.proposal.reopen": (params) => vocabularyProposals.reopen(params),
     "taxonomy.themes.ask": (params) => themeProposals.ask(params),
     "taxonomy.themes.list": (params) => themeProposals.list(params),
     "taxonomy.themes.reject": (params) => themeProposals.reject(params),
+    "taxonomy.themes.reopen": (params) => themeProposals.reopen(params),
     "taxonomy.get": (params) => taxonomy.get(params),
     "taxonomy.theme.save": (params) => taxonomy.saveTheme(params),
     "taxonomy.theme.move": (params) => taxonomy.moveTheme(params),
     "taxonomy.theme.delete.preview": (params) => taxonomy.previewDelete(params),
     "taxonomy.theme.delete": (params) => taxonomy.deleteTheme(params),
+    "taxonomy.undo": (params) => taxonomy.undo(params),
     "taxonomy.assign.run": (params) => taxonomy.run(params),
     "taxonomy.assign.confirm": (params) => taxonomy.confirm(params),
     "taxonomy.assign.add": (params) => taxonomy.add(params),
     "taxonomy.assign.override": (params) => taxonomy.override(params),
     "taxonomy.theme.assignments": (params) => taxonomy.assignments(params),
-    "settings.get": (params) => settings.get(params),
     "settings.set": (params) => {
       const done = settings.set(params);
       if (params.key === "manuscript.language") grammar.configurationChanged();
       return done;
     },
-    "routing.get": (params) => routing.get(params),
-    "routing.set": (params) => routing.set(params),
-    "providers.list": () => providers.list(),
-    "providers.connect": (params) => providers.connect(params),
-    "providers.edit": (params) => providers.edit(params),
-    "providers.disconnect": (params) => providers.disconnect(params),
-    "plugins.list": () => plugins.list(),
-    "plugins.detect": () => plugins.detect(),
-    "plugins.search": (params) => plugins.search(params),
-    "plugins.install": async (params) => {
-      const before = new Set(catalog().map((c) => c.id));
-      const result = await plugins.install(params);
-      // A plugin whose provider is already signed in on this machine (Claude Code's login, say) was
-      // installed to be used: connect it now, and read its models, instead of waiting for another press.
-      for (const entry of plugins.entries())
-        if (entry.ambient && !before.has(entry.id)) await providers.signIn({ id: entry.id });
-      return result;
-    },
-    "plugins.add": (params) => plugins.add(params),
-    "plugins.remove": (params) => plugins.remove(params),
-    "providers.signIn": (params) => providers.signIn(params),
-    "providers.test": (params) => providers.test(params),
-    "providers.refreshModels": (params) => providers.refreshModels(params),
-    "sources.credentials.list": () => credentials.list(),
-    "sources.credentials.set": (params) => credentials.sourceSet(params),
-    "sources.credentials.clear": (params) => credentials.sourceClear(params),
     "settings.tools": () => ({
       status: "not_available",
       reason: "Tool inventory and disk use are not yet available; no toolchain inventory exists.",
@@ -891,8 +847,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "settings.index": () => library.indexStatus(),
     "settings.index.rebuild": () => library.indexRebuild(),
     "settings.index.embed": (params) => embeddings.start(params),
-    "settings.index.embed.cancel": (params) => embeddings.cancel(params),
-    "settings.index.model.download": () => embeddings.download(),
     "app.info": (): AppInfo => ({
       protocol: PROTOCOL_VERSION,
       projectName: basename(options.projectDir),
@@ -906,11 +860,53 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "project.bibliometrics": (params) => library.projectBibliometrics(params),
     "project.bibliometrics.works": (params) => library.projectBibliometricWorks(params),
     "project.network": (params) => library.projectNetwork(params),
+    "project.network.vosviewer": (params) => library.projectNetworkVOSviewer(params),
     "library.bibliometrics": (params) => library.bibliometrics(params),
     "library.bibliometrics.works": (params) => library.bibliometricWorks(params),
     "library.network": (params) => library.network(params),
     "library.libraries": () => library.libraries(),
-    "library.sources": (params) => library.sources(params),
+    // Reading the ledgers costs a pass over them: only a request that says it wants the claims pays it.
+    "library.sources": async (params) =>
+      library.sources(
+        params,
+        params.includeClaims === true || params.usedInClaim === true || params.sort?.by === "claims"
+          ? new Map(
+              [...(await ledger.claimsByReference(library.ledgers()))].map(([ref, claims]) => [
+                ref,
+                claims.length,
+              ]),
+            )
+          : undefined,
+      ),
+    "library.reference.find": (params) => library.referenceFind(params),
+    "library.reference.add": (params) => library.referenceAdd(params),
+    "library.source.uses": async ({ qualifiedRef }) => {
+      library.source({ qualifiedRef });
+      const [claims, maps, manuscripts] = await Promise.all([
+        ledger.claimsOn(library.ledgers(), qualifiedRef),
+        mapsNaming(options.projectDir, scanner, qualifiedRef),
+        manuscriptsCiting(
+          options.projectDir,
+          scanner,
+          library.citable().keys,
+          (ref) => ref === qualifiedRef,
+        ),
+      ]);
+      return { claims, maps, manuscripts };
+    },
+    "library.source.citation": ({ qualifiedRef }) => {
+      const { metadata } = library.source({ qualifiedRef });
+      const { keys, where } = library.citable();
+      const place = where.get(qualifiedRef);
+      const key = keys[qualifiedRef]?.key;
+      if (place === undefined || key === undefined)
+        throw new MethodError("not_found", `${qualifiedRef} is not in a library of this project`);
+      return {
+        key,
+        text: apaText(metadata),
+        bibtex: bibtexOf(place.libraryRoot, place.sourceId, key),
+      };
+    },
     "library.source": (params) => library.source(params),
     "library.source.edit": (params) => library.sourceEdit(params),
     "library.source.history": (params) => library.sourceHistory(params),
@@ -919,6 +915,19 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.path.save": (params) => library.savePath(params),
     "library.create": (params) => library.create(params),
     "library.register": (params) => library.register(params),
+    "library.inspect": (params) => library.inspect(params),
+    "library.uses": async ({ libraryId }) => {
+      const claims = await ledger.claimsByReference(
+        library.ledgers().filter(({ id }) => id === libraryId),
+      );
+      const citing = await manuscriptsCiting(
+        options.projectDir,
+        scanner,
+        library.citable().keys,
+        (ref) => ref.startsWith(`${libraryId}:`),
+      );
+      return { claims: new Set([...claims.values()].flat()).size, manuscripts: citing.length };
+    },
     "library.unregister": (params) => library.unregister(params),
     "library.rename": (params) => library.rename(params),
     "library.copy": (params) => library.copy(params),
@@ -958,6 +967,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       validateYears(params);
       if (params.screenLimit !== undefined && (params.screenLimit < 0 || params.screenLimit > 5000))
         throw new InvalidParams("screenLimit must be from 0 to 5000");
+      if (params.limit !== undefined && (params.limit < 1 || params.limit > MAX_SEARCH_LIMIT))
+        throw new InvalidParams(`limit must be 1 to ${MAX_SEARCH_LIMIT}`);
       const constraints = askConstraints(params);
       const status = agent.status();
       if (!status.available)
@@ -1005,8 +1016,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "import.folder.start": (params) => imports.start(params),
     "import.folder.cancel": (params) => imports.cancel(params),
     "files.tree": (params) => files.tree(params),
+    "files.find": (params) => files.find(params),
+    "files.search": (params) => files.search(params),
     "files.read": (params) => files.read(params),
     "files.read2": (params) => documents.read(params),
+    "files.rows": (params) => documents.rows(params),
+    "files.copy": (params) => documents.copy(params),
     "files.write": (params) => documents.write(params),
     "files.create": (params) => documents.create(params),
     "files.mkdir": (params) => documents.mkdir(params),
@@ -1020,9 +1035,45 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notes.read": (params) => domainAsync(() => notes.read(params.path)),
     "notes.write": (params) => domainAsync(() => notes.write(params)),
     "notes.create": (params) => domainAsync(() => notes.create(params)),
+    "notes.rename": (params) => domainAsync(() => notes.rename(params)),
+    "notes.tag": (params) => domainAsync(() => notes.tag(params)),
+    "notes.delete": (params) => domainAsync(() => notes.delete(params.path)),
     "notes.tagSuggestions": () => noteTags.suggestions(),
     "ledger.claims": () => domainAsync(() => ledger.claims()),
     "ledger.claim": (params) => domainAsync(() => ledger.claim(params.id)),
+    "ledger.claim.uses": (params) =>
+      domainAsync(() => claimUses(options.projectDir, scanner, params.id)),
+    "ledger.records": () => domainAsync(() => ledger.records()),
+    "ledger.passages": () => domainAsync(() => ledger.passages()),
+    "ledger.claim.evidence": (params) => domainAsync(() => ledger.evidence(params)),
+    "ledger.claim.comment": (params) => domainAsync(() => ledger.comment(params.id, params.text)),
+    "ledger.claim.comment.mark": (params) => domainAsync(() => ledger.mark(params)),
+    "ledger.claim.save": (params) => domainAsync(() => ledger.save(params)),
+    "ledger.claim.accept": (params) => domainAsync(() => ledger.accept(params.id)),
+    "ledger.claim.discard": (params) => domainAsync(() => ledger.discard(params.id)),
+    "ledger.claim.check": (params) => domainAsync(() => ledger.check(params)),
+    "ledger.claim.look": (params) => domainAsync(() => ledger.look(params.id)),
+    "ledger.claim.settle": (params) => domainAsync(() => ledger.settle(params.id, params.keep)),
+    "ledger.source.retract": (params) =>
+      domainAsync(() => ledger.retract(params.ref, params.reason)),
+    "reviews.list": (params) => reviews.list(params),
+    "reviews.get": (params) => domainAsync(() => reviews.get(params)),
+    "reviews.text": (params) => reviews.text(params),
+    "reviews.create": (params) => reviews.create(params),
+    "reviews.propose": (params) => reviews.propose(params),
+    "reviews.edit": (params) => reviews.edit(params),
+    "reviews.discard": (params) => reviews.discard(params),
+    "reviews.start": (params) => reviews.start(params),
+    "reviews.cancel": (params) => reviews.cancel(params),
+    "reviews.resume": (params) => reviews.resume(params),
+    "reviews.report": (params) => reviews.report(params),
+    "reviews.secondReport": (params) => reviews.secondReport(params),
+    "reviews.skip": (params) => reviews.skip(params),
+    "reviews.answers.save": (params) => reviews.saveAnswers(params),
+    "reviews.answers.draft": (params) => reviews.draftAnswer(params),
+    "reviews.answers.send": (params) => reviews.sendAnswers(params),
+    "reviews.revise": (params) => reviews.revise(params),
+    "reviews.record": (params) => reviews.record(params),
     "annotations.list": (params) => annotations.list(params),
     "annotations.update": (params) => annotations.update(params),
     "annotations.delete": (params) => annotations.delete(params),
@@ -1031,32 +1082,26 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.save": (params) => manuscript.save(params),
     "manuscript.proposals": (params) => manuscript.proposals(params),
     "manuscript.decide": (params) => manuscript.decide(params),
+    "manuscript.undoDecision": (params) => manuscript.undoDecision(params),
     "manuscript.build": (params) => manuscript.build(params),
     "manuscript.references": (params) => manuscript.references(params),
     "manuscript.definitions": (params) => manuscript.definitions(params),
-    "manuscript.toolchain": (params) => manuscript.toolchain(params),
-    "manuscript.tectonic.download": (params) => tectonic.download(params),
-    "manuscript.tectonic.cancel": (params) => tectonic.cancel(params),
-    "manuscript.tectonic.clearCache": () => tectonic.clearCache(),
-    "manuscript.tectonic.remove": async () => {
-      await tectonic.remove();
-      return {};
-    },
-    "manuscript.ltex.status": () => ltex.status(),
-    "manuscript.ltex.download": (params) => ltex.download(params),
-    "manuscript.ltex.cancel": (params) => ltex.cancel(params),
+    "manuscript.structure": (params) => manuscript.structure(params),
     "manuscript.ltex.remove": async () => {
       await grammar.stop();
-      await ltex.remove();
-      return {};
+      return application.table["manuscript.ltex.remove"]();
     },
     "manuscript.grammar.check": (params) => grammar.check(params),
     "manuscript.grammar.addWord": (params) => grammar.addWord(params.word),
+    "manuscript.grammar.words": () => grammar.words(),
+    "manuscript.grammar.removeWord": (params) => grammar.removeWord(params.word),
     "manuscript.grammar.ignoreRule": (params) => grammar.ignoreRule(params.rule),
     "map.list": () => map.list(),
     "map.read": (params) => map.read(params),
     "map.save": (params) => map.save(params),
     "map.create": (params) => map.create(params),
+    "map.rename": (params) => map.rename(params),
+    "map.delete": (params) => map.delete(params.path),
     "notebook.list": () => notebook.list(),
     "notebook.read": (params) => notebook.read(params),
     "notebook.save": (params) => notebook.save(params),
@@ -1065,46 +1110,35 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.cancel": (params) => notebook.cancel(params),
     "notebook.input": (params) => notebook.input(params),
     "notebook.restart": (params) => notebook.restart(params),
+    "notebook.shutdown": (params) => notebook.shutdown(params),
+    "notebook.help": (params) => notebook.help(params),
     "notebook.complete": (params) => notebook.complete(params),
     "notebook.variables": (params) => notebook.variables(params),
     "notebook.variable": (params) => notebook.variable(params),
     "notebook.keepOutput": (params) => notebook.keepOutput(params),
     "notebook.artifacts": (params) => notebook.artifacts(params),
     "references.create": (params) => references.create(params),
-    "environments.status": () => domainAsync(async () => await environments.status()),
-    "environments.check": () =>
-      domainAsync(async () => {
-        await environments.locatePixi(true);
-        return await environments.status();
-      }),
-    "environments.create": (params) =>
-      domainAsync(async () => {
-        await environments.create({
-          name: params.name,
-          packages: params.packages,
-          makeDefault: params.makeDefault ?? true,
-        });
-        return await environments.status();
-      }),
-    "environments.search": (params) =>
-      domainAsync(async () =>
-        environments.search({
-          query: params.query,
-          ...(params.name === undefined ? {} : { name: params.name }),
-        }),
-      ),
-    "environments.add": (params) =>
-      domainAsync(async () => {
-        await environments.add({ name: params.name, packages: params.packages });
-        return await environments.status();
-      }),
-    "environments.setDefault": (params) =>
-      domainAsync(async () => {
-        await environments.setDefault(params.name);
-        return await environments.status();
-      }),
-    "environments.packages": (params) =>
-      domainAsync(async () => ({ packages: await environments.packages(params.name) })),
+    "scripts.list": () => scripts.list(),
+    "scripts.create": () => scripts.create(),
+    "scripts.asNotebook": ({ path }) => scripts.asNotebook(path),
+    "scripts.read": ({ path }) => scripts.read(path),
+    "scripts.configure": (params) => scripts.configure(params),
+    "scripts.run": (params) => scripts.run(params),
+    "scripts.runs": ({ path }) => scripts.runs(path),
+    "console.create": () => scripts.console.create(),
+    "console.read": (params) => scripts.console.read(params.console),
+    "console.run": (params) => scripts.console.run(params.console, params.source),
+    "console.clear": (params) => scripts.console.clear(params.console),
+    "console.cancel": (params) => notebook.cancel(params),
+    "console.input": (params) => notebook.input(params),
+    "console.restart": (params) => scripts.console.restart(params.console),
+    "console.shutdown": (params) => scripts.console.shutdown(params.console),
+    "console.complete": (params) =>
+      scripts.console.complete(params.console, params.source, params.cursor),
+    "console.help": (params) => scripts.console.help(params.console, params.source, params.cursor),
+    "console.variables": (params) => scripts.console.variables(params.console),
+    "console.variable": (params) => scripts.console.variable(params.console, params.name),
+    "console.keepOutput": (params) => scripts.console.keepOutput(params),
     "notebook.permissions.list": () => ({ permissions: notebookPermissions.list() }),
     "notebook.permissions.forget": (params) => notebookPermissions.forget(params),
     "notebook.permissions.grant": () => ({
@@ -1115,12 +1149,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ...imports.list().tasks,
         ...fullText.list(),
         ...enrichment.list(),
-        ...embeddings.list(),
-        ...tectonic.list(),
-        ...ltex.list(),
+        ...application.tasks(),
       ],
     }),
     "library.attachFile": (params) => fullText.attachFile(params),
+    "library.fullTexts.rules": () => fullText.rules(),
     "library.fullTexts.preview": (params) => fullText.preview(params),
     "library.fullTexts.start": (params) => fullText.start(params),
     "library.fullTexts.cancel": (params) => fullText.cancel(params),
@@ -1130,43 +1163,40 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.enrichments.start": (params) => enrichment.start(params),
     "library.enrichments.cancel": (params) => enrichment.cancel(params),
     "agent.status": () => agent.status(),
+    "agent.looking": (params) => looking.set(params),
     "agent.sessions": () => agent.sessions(),
     "agent.session.create": (params) => agent.create(params),
     "agent.session.setScope": (params) => agent.setScope(params),
-    "agent.prompt": (params) => agent.prompt(params),
+    "agent.session.rename": (params) => agent.rename(params),
+    "agent.session.delete": (params) => agent.remove(params),
+    "agent.session.setModel": (params) => agent.setModel(params),
+    "agent.session.about": (params) => agent.about(params),
+    "agent.prompt": ({ mentions = [], about, ...params }) =>
+      agent.prompt({
+        ...params,
+        shown: params.text,
+        text: [
+          ...(about === undefined ? [] : [about]),
+          params.text,
+          ...(mentions.length === 0
+            ? []
+            : [
+                `Named in this message:\n${mentions
+                  .map(({ name, kind, ref }) => `- @${name}: ${kind} ${ref}`)
+                  .join("\n")}`,
+              ]),
+        ].join("\n\n"),
+      }),
     "agent.abort": (params) => agent.abort(params),
     "agent.dialog.answer": (params) => agent.answer(params),
     "agent.transcript": (params) => agent.transcript(params),
   };
-  const handlers: Record<string, Handler> = table as unknown as Record<string, Handler>;
   // At start, catch up on libraries whose vectors are behind (nothing happens without the model).
   embeddings.scheduleAll();
 
   return {
-    async handle(raw) {
-      const parsed = parseRequest(raw);
-      if (!parsed.ok) return fail(parsed.id, "invalid_request", parsed.message);
-      const { id, method, params } = parsed.request;
-      if (closed) return fail(id, "closed", "server is closed");
-      const handler = Object.hasOwn(handlers, method) ? handlers[method] : undefined;
-      if (!handler) return fail(id, "unknown_method", `unknown method: ${method}`);
-      try {
-        const problems = validateParams(method, params);
-        if (problems.length > 0) throw new InvalidParams(problems.join("; "));
-        return { id, ok: true, result: await handler(params as never) };
-      } catch (error) {
-        if (error instanceof InvalidParams) return fail(id, "invalid_params", error.message);
-        if (error instanceof MethodError) return fail(id, error.code, error.message, error.data);
-        // Never echo the thrown message or stack: it can carry paths and secrets.
-        return fail(id, "internal", "internal error");
-      }
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    handle: createDispatcher({ table, closed: () => closed }),
+    subscribe: listeners.subscribe,
     async close() {
       closed = true;
       // Runs are aborted first, then the kernels they ran on are stopped.
@@ -1177,10 +1207,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await imports.close();
       await fullText.close();
       await enrichment.close();
-      await embeddings.close();
-      await tectonic.close();
       await grammar.close();
-      await ltex.close();
+      await application.close();
+      await reviews.close();
       await agent.close();
       listeners.clear();
     },

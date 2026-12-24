@@ -19,7 +19,7 @@ import {
 } from "@kinquiria/workbench-server";
 import { test as base, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
-import { fakePixi, fetchChanneldata } from "./fake-pixi.ts";
+import { fakePixi, type FakePixiOptions, fetchChanneldata } from "./fake-pixi.ts";
 import { guardNetwork } from "./network.ts";
 import { recordRun, judge, recordExpansion } from "../../../packages/harness/dist/index.js";
 import { ingestProviderJson } from "../../../packages/library/dist/index.js";
@@ -27,8 +27,34 @@ import { ingestProviderJson } from "../../../packages/library/dist/index.js";
 /** Every hash route of the app, for the link checks: one pattern, so a new view does not break the others. */
 /** An agent script (`{ version: 1, steps }`), typed through the server so that tests need no driver dependency. */
 export type AgentScript = Parameters<typeof scriptAgent>[0];
+export type PanelModels = ReturnType<typeof scriptAgent>["openModels"];
+/** A script for each session, in the order they are made; the last one serves the sessions after it. "works on" never ends, "ends soon" works for a second. */
+export interface AgentScripts {
+  readonly each: readonly (AgentScript | "works on" | "ends soon")[];
+  /** The models that sit on a panel of reviewers (ADR-0079). */
+  readonly openModels?: PanelModels;
+}
+function agentOf(given: AgentScript | AgentScripts): ReturnType<typeof scriptAgent> {
+  if (!("each" in given)) return scriptAgent(given);
+  const agents = given.each.map((script): ReturnType<typeof scriptAgent> => {
+    if (typeof script === "object") return scriptAgent(script);
+    const { createDriver } = scriptAgent({ version: 1, steps: [] });
+    return {
+      createDriver: async (...options) => {
+        const driver = await createDriver(...options);
+        driver.prompt = () => new Promise((done) => { if (script === "ends soon") setTimeout(done, 1000); });
+        return driver;
+      },
+    };
+  });
+  let made = 0;
+  return {
+    createDriver: (...options) => agents[Math.min(made++, agents.length - 1)]!.createDriver(...options),
+    ...(given.openModels === undefined ? {} : { openModels: given.openModels }),
+  };
+}
 
-export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notebook|environments|ledger|settings)(\/[\w-]+)*$/;
+export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notes|notebook|environments|ledger|settings)(\/[\w-]+)*(\?[^#]*)?$/;
 
 /** A 1×1 transparent PNG, for an image output. */
 export const TINY_PNG =
@@ -46,43 +72,6 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  *   `PLOT`           shows a PNG with a text/plain alternative
  *   anything else    prints `ok`
  */
-/** A kernel that holds the names notebook-dock.html draws, and completes `np.poly` as the editor's mockup does. */
-export const dockKernel: Kernel = {
-  ...({} as Kernel),
-  language: "python",
-  async *run() {},
-  async variables() {
-    return {
-      running: true,
-      variables: [
-        { name: "ax", type: "Axes", summary: "<Axes: xlabel='cycles'>", size: 0 },
-        { name: "b", type: "float64", summary: "-0.0878", size: 8 },
-        { name: "coupons", type: "DataFrame", summary: "48 × 7", size: 23654 },
-        { name: "logA", type: "float64", summary: "2.1002", size: 8 },
-        { name: "logN", type: "Series", summary: "46", size: 410 },
-        { name: "n", type: "ndarray", summary: "(50,)  float64", size: 400 },
-        { name: "r2", type: "float64", summary: "0.8832", size: 8 },
-        { name: "valid", type: "DataFrame", summary: "46 × 7", size: 22630 },
-      ],
-    };
-  },
-  async inspect(name: string) {
-    return name === "coupons"
-      ? { name, type: "DataFrame", summary: "48 × 7", size: 23654, table: { columns: ["", "coupon_id", "cycles", "stress"], rows: [["0", "BJ-B1-01", "523400", "38.0"], ["1", "BJ-B1-02", "154300", "44.0"], ["2", "BJ-B1-03", "4870", "60.0"]], shape: [48, 7] } }
-      : undefined;
-  },
-  async complete(source: string, cursor: number) {
-    const typed = /\w*$/.exec(source.slice(0, cursor))?.[0] ?? "";
-    const all = [
-      { name: "polyfit", kind: "function", detail: "(x, y, deg, rcond, full, w, cov)" },
-      { name: "polyval", kind: "function", detail: "(p, x)" },
-      { name: "polyder", kind: "function", detail: "(p, m=1)" },
-      { name: "poly1d", kind: "class", detail: "class" },
-    ];
-    return { from: cursor - typed.length, completions: all.filter((item) => item.name.startsWith(typed)) };
-  },
-};
-
 export const fakeKernel: Kernel = {
   language: "python",
   async *run(source, signal) {
@@ -148,6 +137,10 @@ export interface LibraryApp {
   server: WorkbenchServer;
   /** Where the server reads provider keys from: a file of its own, so no test reads the person's credentials. */
   credentialsPath: string;
+  /** How the fake pixi behaves from now on: a test makes an environment first and has the next one fail or take long. */
+  pixi: FakePixiOptions;
+  /** The path where pixi is looked for; a test removes it to have a computer without pixi. */
+  pixiPath: string;
   /** A direct call to the server, bypassing the page. */
   call(method: string, params: object): Promise<unknown>;
   /** The stand-in Tectonic release, when the app was started with one. */
@@ -164,7 +157,7 @@ export interface LibraryApp {
  * With an `agent` script the server replays it for every session; without one the agent is unavailable.
  */
 export async function startLibraryApp(
-  options: { tectonic?: FakeMode; ltex?: FakeMode; agent?: AgentScript; kernel?: Kernel; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
+  options: { tectonic?: FakeMode; ltex?: FakeMode; agent?: AgentScript | AgentScripts; kernel?: Kernel; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; claudeOnly?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
 ): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -177,7 +170,7 @@ export async function startLibraryApp(
       { id: "claude-sonnet", name: "Claude Sonnet 5.5", context_length: 200000 },
       { id: "claude-opus", name: "Claude Opus 5.5", context_length: 200000 },
       { id: "claude-haiku", name: "Claude Haiku 5.5", context_length: 200000 },
-      { id: "qwen3", name: "Qwen 3.6", context_length: 128000 },
+      ...(options.claudeOnly ? [] : [{ id: "qwen3", name: "Qwen 3.6", context_length: 128000 }]),
     ] }));
   }) : undefined;
   if (fake) await new Promise<void>((resolve) => fake.listen(0, "127.0.0.1", resolve));
@@ -222,6 +215,7 @@ export async function startLibraryApp(
   const release: FakeRelease | undefined = options.tectonic === undefined ? undefined : await serveFakeRelease(options.tectonic);
   // The LTeX+ release likewise.
   const ltexRelease: FakeRelease | undefined = options.ltex === undefined ? undefined : await serveFakeLtexRelease(options.ltex);
+  const pixiOptions: FakePixiOptions = options.environments === undefined || options.environments === true ? {} : { ...options.environments };
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
@@ -237,12 +231,12 @@ export async function startLibraryApp(
       test: (config, key) => network.test({ ...config, id: "compatible", baseUrl: `${fakeOrigin}${config.id === "ollama" ? "/unreachable" : ""}` }, key),
       models: (config, key) => network.models({ ...config, id: "compatible", baseUrl: fakeOrigin }, key),
     } } : options.pluginsOnline ? { providerNetwork: { ...network, online: () => true } } : {}),
-    ...(options.agent ? { agent: scriptAgent(options.agent) } : {}),
+    ...(options.agent ? { agent: agentOf(options.agent) } : {}),
     ...(options.kernel ? { kernel: options.kernel } : {}),
     // The kernel that runs in the person's environment, made by a pixi that needs no network.
     ...(options.environments
       ? (() => {
-          const pixi = fakePixi(options.environments === true ? {} : options.environments);
+          const pixi = fakePixi(pixiOptions);
           writeFileSync(join(dir, "pixi"), "");
           return {
             pythonKernel: {},
@@ -262,12 +256,10 @@ export async function startLibraryApp(
     }
     await seed("providers.connect", { id: "ollama", authMethod: "local", baseUrl: `${fakeOrigin}/unreachable` });
     await seed("providers.test", { id: "ollama" });
-    for (const name of ["IEEE_XPLORE_API_KEY", "WOS_API_KEY"]) await seed("sources.credentials.set", { name, credential: { kind: "value", value: "offline-source-fake-key" } });
-    await seed("settings.set", { scope: "project", key: "packages.cranBioconductor", value: true });
-    await seed("settings.set", { scope: "project", key: "notifications.quietHours", value: { enabled: true, start: "22:00", end: "07:00", days: [1,2,3,4,5] } });
+    for (const name of ["IEEE_XPLORE_API_KEY"]) await seed("sources.credentials.set", { name, credential: { kind: "value", value: "offline-source-fake-key" } });
+    await seed("settings.set", { scope: "user", key: "notifications.quietHours", value: { enabled: true, start: "22:00", end: "07:00", days: [1,2,3,4,5] } });
     await seed("settings.set", { scope: "project", key: "notifications.longTaskMinutes", value: 5 });
     await seed("settings.set", { scope: "user", key: "sources.contactEmail", value: "researcher@lab.example" });
-    for (const kind of ["writing", "code_verification"]) await seed("routing.set", { scope: "project", kind, model: { provider: "anthropic", id: "claude-opus", family: "claude" } });
   }
   const http = await serveHttp(server, { staticDir: rendererDir, token });
   let counter = 0;
@@ -276,6 +268,8 @@ export async function startLibraryApp(
     fixture,
     server,
     credentialsPath,
+    pixi: pixiOptions,
+    pixiPath: join(dir, "pixi"),
     tectonic: release,
     ltex: ltexRelease,
     async call(method, params) {
@@ -299,14 +293,15 @@ export async function startLibraryApp(
       await release?.close();
       await ltexRelease?.close();
       if (fake) await new Promise<void>((resolve, reject) => fake.close((error) => error ? reject(error) : resolve()));
-      await rm(dir, { recursive: true, force: true });
+      // A write that was on its way when the server closed (the index of the vocabulary) can still land in the folder.
+      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     },
   };
 }
 
 export const test = base.extend<{
   app: LibraryApp;
-  agent: AgentScript | undefined;
+  agent: AgentScript | AgentScripts | undefined;
   kernel: Kernel | undefined;
   environments: { failAdd?: string; delayMs?: number } | true | undefined;
   /** How the stand-in Tectonic release behaves; set it with `test.use({ tectonic: "slow" })`. None: the page uses the real release URL (never reached). */
@@ -324,23 +319,23 @@ export const test = base.extend<{
   ltex: [undefined, { option: true }],
   app: async ({ agent, kernel, environments, tectonic, ltex }, use, info) => {
     const app = await startLibraryApp({
-      settingsParity: info.title.startsWith("parity Settings"),
+      settingsParity: /^parity (Settings|reviewer-panel)/.test(info.title) || /^parity (agent|notebook grounded)/.test(info.title) || info.title.startsWith("Models with providers"),
+      // agent.html draws the three models of one provider.
+      claudeOnly: /^parity (agent|notebook grounded)/.test(info.title),
       pluginsOnline: info.title.startsWith("Provider plugins"),
-      ...(info.title.startsWith("parity environments") || info.title.startsWith("parity notebook-first-use") ? { environments: true as const } : {}),
-      // The dock's Variables and the editor's completions need a kernel that holds names.
-      ...((info.title.startsWith("parity notebook-dock") || info.title.startsWith("parity agent-dock-grounded")) ? { kernel: dockKernel } : {}),
+      // The Analysis place runs its notebooks in an environment of the fake pixi, whose interpreter is a real process (fake-python.ts).
+      ...(/^parity (environments|notebook|script|Settings notebooks)/.test(info.title) ? { environments: true as const } : {}),
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
       ...(environments ? { environments } : {}),
       // The managed Tectonic's states (settings-latex.html) each need the release to behave one way.
-      ...(info.title === "parity Settings latex fetching" ? { tectonic: "slow" as const } : info.title === "parity Settings latex failed" ? { tectonic: "drop" as const } : info.title === "parity Settings latex offline" ? { tectonic: "offline" as const } : info.title === "parity Settings latex managed" ? { tectonic: "good" as const } : {}),
+      ...(/^parity Settings latex managed/.test(info.title) ? { tectonic: "good" as const } : {}),
       ...(tectonic ? { tectonic } : {}),
       // The grammar section's states (settings-latex.html, g=) each need the LTeX+ release to behave one way.
-      ...(info.title === "parity Settings latex grammar fetching" ? { ltex: "slow" as const } : info.title === "parity Settings latex grammar failed" ? { ltex: "drop" as const } : info.title === "parity Settings latex grammar offline" ? { ltex: "offline" as const } : info.title === "parity Settings latex grammar installed" ? { ltex: "good" as const } : {}),
+      ...(/^parity Settings (latex|about)/.test(info.title) ? { ltex: "good" as const } : {}),
       ...(ltex ? { ltex } : {}),
     });
     try {
-      if (info.title === "parity discover") seedDiscover(app, undefined, true);
       await use(app);
     } finally {
       await app.close();
@@ -349,7 +344,7 @@ export const test = base.extend<{
 });
 
 /** Stored through the same append-only helpers as the server, never a second fixture record shape. */
-export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR "CZM" OR "S–N curve") AND "variable amplitude loading" AND ("adhesive joint" OR "bonded joint") NOT "bolted joint"', withRejected = false, keywordChoices = false) {
+export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR "CZM" OR "S–N curve") AND "variable amplitude loading" AND ("adhesive joint" OR "bonded joint") NOT "bolted joint"', withRejected = false, keywordChoices = false, sessionId?: string) {
   const titles = [
     "Cohesive-zone calibration under spectrum loading in joints",
     "Nonlinear damage accumulation in adhesively bonded T-joints",
@@ -368,7 +363,7 @@ export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR
   const entries = parsed.entries.map((entry, index) => keywordChoices && [0, 3].includes(index)
     ? { ...entry, fields: { ...entry.fields, keywords: ["fatigue", "C++", "café"] } } : entry);
   const works = entries.map((entry, index) => ({ ...(withRejected && index === 1 ? { doiStatus: "unverified" as const } : {}), ...(entry.fields.abstract ? { abstract: entry.fields.abstract } : {}), title: entry.fields.title as string, doi: entry.fields.doi as string, year: String(years[index]), venue: venues[index]!, provider: "openalex", entry, format: parsed.format, adapterVersion: parsed.adapterVersion, payloadHash: parsed.payloadHash }));
-  const run = recordRun(app.fixture.projectDir, { ...(withRejected ? { rejected: [
+  const run = recordRun(app.fixture.projectDir, { ...(sessionId === undefined ? {} : { sessionId }), ...(withRejected ? { rejected: [
     { title: "Adaptive fatigue envelopes for bonded joints", year: "2021", venue: "J. Adhes. Sci. Technol.", doi: "10.1000/not-registered", provider: "openalex", reason: "doi_not_found" as const },
     { title: "Fatigue limits of hybrid bonded joints", year: "2022", doi: "10.1000/also-not-registered", provider: "openalex", reason: "doi_not_found" as const },
   ] } : {}), ts: new Date().toISOString(), origin: "agent", question: "Which fatigue models are validated for bonded composite joints under variable-amplitude loading?", model: "test-model", queries: ["\"fatigue model\"", query, '"rainflow counting"'].map((text, i) => ({ query: text, yearFrom: 2015, yearTo: 2026, providers: ["openalex"], coverage: [{ provider: "openalex", status: "ok", returned: i === 1 ? works.length : 0 }], works: i === 1 ? works : [] })) });
@@ -423,4 +418,9 @@ export async function openApp(page: Page, app: LibraryApp, route = "#/library"):
     .getByRole("status")
     .filter({ hasText: /^Connected/ })
     .waitFor();
+}
+
+/** The saved searches are a closed section of the side panel until a person opens it. */
+export async function openSavedSearches(page: Page): Promise<void> {
+  await page.getByRole("complementary", { name: "Library side panel" }).locator("summary", { hasText: "Saved searches" }).click();
 }

@@ -1,96 +1,112 @@
-import { useEffect, useState } from "react";
-import { useRequest } from "../../bridge/bridge";
-import { go } from "../../route";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useRef, useState } from "react";
+import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { desktop, isDesktop } from "../../bridge/native";
+import { go, goNewFile, HREF, settingsAt } from "../../route";
+import { chooseSession } from "../../shell/useForYou";
 import { Icon, type IconName } from "../../ui/Icon";
-import { unavailable } from "../../ui/Unavailable";
+import { MenuButton } from "../../ui/Menu";
+import { shortPath } from "../../ui/paths";
+import { choicesOf, type Level, ModelSelect } from "../settings/models";
+import { levels } from "../settings/shared";
 import type { Project } from "./controller";
 
-const questions: { discipline: string; question: string; kind: string; icon: IconName }[] = [
+/** The first ones are shown for all disciplines. */
+const SHOWN = 3;
+const EXAMPLES: readonly {
+  discipline: MessageDescriptor;
+  icon: IconName;
+  question: MessageDescriptor;
+}[] = [
   {
-    discipline: "Engineering",
-    question:
-      "What fatigue models are used for bonded composite joints under variable-amplitude loading, and how were they validated?",
-    kind: "Literature review",
+    discipline: msg`Engineering`,
     icon: "search",
+    question: msg`What fatigue models are used for bonded composite joints under variable-amplitude loading, and how were they validated?`,
   },
   {
-    discipline: "Life sciences",
-    question:
-      "Which biomarkers have been proposed for early detection of sepsis, and how strong is the evidence for each?",
-    kind: "Literature review",
+    discipline: msg`Life sciences`,
     icon: "search",
+    question: msg`Which biomarkers have been proposed for early detection of sepsis, and how strong is the evidence for each?`,
   },
   {
-    discipline: "Chemistry & materials",
-    question:
-      "Collect the reported ionic conductivities of sulfide solid electrolytes, with the temperature and method of each measurement.",
-    kind: "Read papers",
+    discipline: msg`Physical and earth sciences`,
+    icon: "bar-chart",
+    question: msg`Fit a trend to data/sst_monthly.csv and report it with an uncertainty, accounting for seasonality.`,
+  },
+  {
+    discipline: msg`Chemistry and materials`,
     icon: "file-text",
+    question: msg`Collect the reported ionic conductivities of sulfide solid electrolytes, with the temperature and method of each measurement.`,
   },
   {
-    discipline: "Physical & earth sciences",
-    question:
-      "Fit a trend to data/sst_monthly.csv and report it with an uncertainty, accounting for seasonality.",
-    kind: "Analyze data",
-    icon: "notebook",
-  },
-  {
-    discipline: "Social sciences",
-    question:
-      "Find randomized trials on cash transfers and school attendance and extract their effect sizes into a table.",
-    kind: "Literature review",
+    discipline: msg`Social sciences`,
     icon: "search",
+    question: msg`Find randomized trials on cash transfers and school attendance and extract their effect sizes into a table.`,
   },
   {
-    discipline: "Engineering",
-    question:
-      "Re-run the mesh convergence study in the attached paper and compare my numbers with Table 3.",
-    kind: "Reproduce",
+    discipline: msg`Engineering`,
     icon: "refresh",
+    question: msg`Re-run the mesh convergence study in the attached paper and compare my numbers with Table 3.`,
   },
 ];
-const workflows: { icon: IconName; title: string; description: string; action: string }[] = [
+const WORK: readonly {
+  href: string;
+  icon: IconName;
+  name: MessageDescriptor;
+  about: MessageDescriptor;
+}[] = [
   {
+    href: HREF.discover,
     icon: "search",
-    title: "Review the literature",
-    description: "Search, screen and import sources, with the reasons for each decision.",
-    action: "Start a review",
+    name: msg`Review the literature`,
+    about: msg`Search, and decide what is relevant.`,
   },
   {
+    href: HREF.import,
     icon: "file-down",
-    title: "Import references",
-    description: "Bring in a .bib file, a Zotero export or a folder of PDFs.",
-    action: "Import…",
+    name: msg`Import references`,
+    about: msg`A .bib file, a Zotero export or a folder of PDFs.`,
   },
   {
+    href: HREF.reader,
     icon: "file-text",
-    title: "Read a paper closely",
-    description: "Extract claims, tables and equations with their exact location.",
-    action: "Open a PDF…",
+    name: msg`Read a paper closely`,
+    about: msg`Highlight, take notes, extract tables.`,
   },
   {
-    icon: "notebook",
-    title: "Analyze data",
-    description: "A Python, R or Julia notebook whose results become tracked runs.",
-    action: "New notebook",
+    href: HREF.notebook,
+    icon: "bar-chart",
+    name: msg`Analyse data`,
+    about: msg`A script or a notebook, in Python, R or Julia.`,
   },
   {
+    href: HREF.manuscript,
     icon: "file-code",
-    title: "Write a manuscript",
-    description: "Start from a journal template; citations and values stay linked.",
-    action: "Choose a template…",
+    name: msg`Write a manuscript`,
+    about: msg`A draft, an independent review, your decision.`,
   },
   {
+    href: HREF.agent,
     icon: "refresh",
-    title: "Reproduce a result",
-    description: "Re-run a published analysis and compare it with the reported numbers.",
-    action: "Start",
+    name: msg`Reproduce a result`,
+    about: msg`Run a published analysis and compare the numbers.`,
   },
 ];
+const THINKING: Record<Level, MessageDescriptor> = {
+  off: msg`Thinking: off`,
+  minimal: msg`Thinking: minimal`,
+  low: msg`Thinking: low`,
+  medium: msg`Thinking: medium`,
+  high: msg`Thinking: high`,
+  xhigh: msg`Thinking: extra high`,
+  max: msg`Thinking: maximum`,
+};
 
-export function Start({ project }: { project: Project }) {
-  const [prompt, setPrompt] = useState("");
-  const [filter, setFilter] = useState("All");
+/** The first page of a project that has no files yet (start.html). */
+export function Start({ project, home }: { project: Project; home?: string | undefined }) {
+  const { t } = useLingui();
   const files = useRequest("files.tree", {});
   const empty = files.data === undefined || files.data.entries.length === 0;
   // A project that has files is not a Start project (the same rule App follows when it opens).
@@ -99,231 +115,331 @@ export function Start({ project }: { project: Project }) {
   }, [empty]);
   return (
     <>
-      <aside className="sidepanel" aria-label="Files side panel">
-        <div className="panel-head">
-          <h2 className="panel-title">Files</h2>
-          <button
-            className="btn btn-ghost btn-icon btn-sm"
-            type="button"
-            aria-label="New file"
-            {...unavailable("New file")}
-          >
-            <Icon name="file-plus" />
-          </button>
-          <button
-            className="btn btn-ghost btn-icon btn-sm"
-            type="button"
-            aria-label="Refresh file tree"
-            title="Refresh file tree"
-            aria-busy={files.loading}
-            onClick={files.reload}
-          >
-            <Icon name="refresh" />
-          </button>
-        </div>
-        <div className="panel-body">
-          {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the file tree as a ul with role="tree". */}
-          <ul className="tree" role="tree" aria-label="Project files">
-            {/* biome-ignore lint/a11y/useFocusableInteractive: the mockup's tree row is a li with role="treeitem", not focusable. */}
-            <li className="tree-row" role="treeitem" aria-level={1} aria-expanded="true">
-              <Icon name="chevron-down" className="twisty" />
-              <Icon name="folder-open" />
-              <span className="label">{project.path.split(/[\\/]/).at(-1)}</span>
-              <span className="trail">
-                <span className="badge-count">empty</span>
-              </span>
-            </li>
-          </ul>
-          {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the drop zone as a div with role="group". */}
-          <div
-            className="dropzone"
-            role="group"
-            aria-label="Drop zone"
-            {...unavailable("Copying dropped files into the project")}
-          >
-            <Icon name="upload" />
-            <p>Drop PDFs, data or a .bib file here</p>
-            <p className="meta">They are copied into the project folder.</p>
-          </div>
-          <div className="links">
-            <button className="link-btn" type="button" {...unavailable("New file")}>
-              <Icon name="file-plus" />
-              New file
-            </button>
-            <button className="link-btn" type="button" onClick={() => go("discover")}>
-              <Icon name="file-down" />
-              Import references
-            </button>
-            <button
-              className="link-btn"
-              type="button"
-              {...unavailable("Opening folders in the system file manager")}
-            >
-              <Icon name="folder-open" />
-              Open folder in system file manager
-            </button>
-          </div>
-        </div>
-      </aside>
-      <main className="main" aria-label="Start">
-        <div className="tabbar" role="tablist" aria-label="Open views">
-          <button className="tab" role="tab" aria-selected="true" type="button">
-            <Icon name="sparkle" />
-            Start
-          </button>
-        </div>
+      <FilesPanel project={project} onRefresh={files.reload} />
+      <main className="main" aria-label={t`Start`}>
         <div className="start">
           <div className="start-col">
             <header className="start-head">
               <h1>
                 <span id="project-name">{project.name}</span>
-                <button
-                  className="btn btn-ghost btn-icon btn-sm"
-                  type="button"
-                  aria-label="Rename project"
-                  {...unavailable("Project metadata rename API")}
-                >
-                  <Icon name="pencil" />
-                </button>
               </h1>
               <p className="meta">
-                Empty project · <code>{project.path}</code>
+                <Trans>
+                  Empty project · <code>{shortPath(project.path, home)}</code>
+                </Trans>
               </p>
             </header>
-            <section aria-label="Ask the agent">
-              <div className="ask">
-                <div className="ask-label">
-                  <Icon name="sparkle" />
-                  Ask the agent
-                </div>
-                <label className="sr-only" htmlFor="prompt">
-                  What do you want to find out?
-                </label>
-                <textarea
-                  className="textarea"
-                  id="prompt"
-                  rows={3}
-                  placeholder="What do you want to find out?"
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                />
-                <div className="ask-bar">
-                  <button
-                    className="btn btn-ghost btn-icon"
-                    type="button"
-                    aria-label="Attach a file"
-                    {...unavailable("Attach a file")}
-                  >
-                    <Icon name="paperclip" />
-                  </button>
-                  <label className="sr-only" htmlFor="model">
-                    Model
-                  </label>
-                  <select
-                    className="select"
-                    id="model"
-                    {...unavailable("Model selection")}
-                    disabled
-                  >
-                    <option>No model configured</option>
-                  </select>
-                  <label className="sr-only" htmlFor="thinking">
-                    Thinking level
-                  </label>
-                  <select
-                    className="select"
-                    id="thinking"
-                    {...unavailable("Thinking level")}
-                    disabled
-                  >
-                    <option>Thinking: medium</option>
-                  </select>
-                  <button
-                    className="btn btn-primary btn-icon send"
-                    type="button"
-                    aria-label="Send message"
-                    {...unavailable("Sending from Start; open Agent to start a session")}
-                  >
-                    <Icon name="arrow-up" />
-                  </button>
-                </div>
-              </div>
-              <p className="promise">
-                The agent plans first and asks before it imports, edits or runs anything.
-              </p>
-            </section>
-            <section aria-labelledby="examples-title">
-              <h2 className="block-title" id="examples-title">
-                Try a question
-              </h2>
-              <p className="block-sub">
-                Pick one to fill the box, then change it to fit your work.
-              </p>
-              {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the filter chips as a div with role="group". */}
-              <div className="filters" role="group" aria-label="Discipline">
-                {["All", ...new Set(questions.map((q) => q.discipline))].map((discipline) => (
-                  <button
-                    key={discipline}
-                    className={`chip${discipline === filter ? " chip-selected" : ""}`}
-                    type="button"
-                    aria-pressed={discipline === filter}
-                    onClick={() => setFilter(discipline)}
-                  >
-                    {discipline}
-                  </button>
-                ))}
-              </div>
-              <div className="suggest-grid">
-                {questions.map((q) => (
-                  <button
-                    className="suggest"
-                    key={q.question}
-                    type="button"
-                    hidden={filter !== "All" && filter !== q.discipline}
-                    onClick={() => {
-                      setPrompt(q.question);
-                      document.getElementById("prompt")?.focus();
-                    }}
-                  >
-                    <span className="q">{q.question}</span>
-                    <span className="foot">
-                      <span className="chip">
-                        <Icon name={q.icon} />
-                        {q.kind}
-                      </span>
-                      <span className="disc">{q.discipline}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
+            <Ask />
             <section aria-labelledby="wf-title">
               <h2 className="block-title" id="wf-title">
-                Or start from a workflow
+                <Trans>Or begin with</Trans>
               </h2>
               <div className="wf-grid">
-                {workflows.map((wf) => (
-                  <article className="wf" key={wf.title}>
-                    <span className="wf-ico">
-                      <Icon name={wf.icon} />
-                    </span>
-                    <h3>{wf.title}</h3>
-                    <p>{wf.description}</p>
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      type="button"
-                      {...unavailable(`${wf.title} workflow`)}
-                    >
-                      {wf.action}
-                      <Icon name="arrow-right" />
-                    </button>
-                  </article>
+                {WORK.map(({ href, icon, name, about }) => (
+                  <a className="wf" href={href} key={href}>
+                    <Icon name={icon} />
+                    <b>{t(name)}</b>
+                    <span className="meta">{t(about)}</span>
+                  </a>
                 ))}
               </div>
             </section>
           </div>
         </div>
       </main>
+    </>
+  );
+}
+
+/** The side panel of an empty project: a new file, or files of the computer copied into the project folder. */
+function FilesPanel({ project, onRefresh }: { project: Project; onRefresh(): void }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [problem, setProblem] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const here = isDesktop();
+  const why = t`Only the desktop application can copy files into the project.`;
+  const add = async (dropped?: readonly File[]) => {
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      const answer = await desktop(bridge).request(
+        "files.add",
+        dropped === undefined ? {} : { files: dropped },
+      );
+      if (answer === null) return;
+      if (answer.refused.length === 0 && answer.added.length > 0) go("files");
+      else if (answer.refused.length > 0) {
+        const names = answer.refused.join(", ");
+        setProblem(t`Not copied: ${names}. Folders and files that cannot be read stay out.`);
+      }
+    } catch (failure) {
+      setProblem(messageOf(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <aside className="sidepanel" aria-label={t`Files side panel`}>
+      <div className="panel-head">
+        <h2 className="panel-title">
+          <Trans>Files</Trans>
+        </h2>
+        <button
+          className="btn btn-ghost btn-icon btn-sm"
+          type="button"
+          aria-label={t`New file`}
+          title={t`New file`}
+          onClick={goNewFile}
+        >
+          <Icon name="file-plus" />
+        </button>
+        <MenuButton
+          label={t`More`}
+          rows={[
+            { label: t`Refresh`, icon: "refresh", run: onRefresh },
+            {
+              label: t`Open in the file manager`,
+              icon: "folder-open",
+              ...(here
+                ? {
+                    run: () =>
+                      void desktop(bridge).request("shell.showFolder", { path: project.path }),
+                  }
+                : { reason: t`only the desktop application can` }),
+            },
+          ]}
+        />
+      </div>
+      <div className="panel-body">
+        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the drop zone as a div with role="group". */}
+        <div
+          className="dropzone"
+          role="group"
+          aria-label={t`Drop zone`}
+          onDragOver={(event) => {
+            if (!here) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+          }}
+          onDrop={(event) => {
+            if (!here) return;
+            event.preventDefault();
+            const dropped = [...event.dataTransfer.files];
+            if (dropped.length > 0 && !busy) void add(dropped);
+          }}
+        >
+          <Icon name="upload" />
+          <p>
+            <Trans>Drop PDFs, data or a .bib file here</Trans>
+          </p>
+          <p className="meta">
+            <Trans>They are copied into the project folder.</Trans>
+          </p>
+          <button
+            className="btn btn-sm"
+            type="button"
+            disabled={busy}
+            {...(here
+              ? { onClick: () => void add() }
+              : { "aria-disabled": true as const, title: why })}
+          >
+            <Trans>Choose files…</Trans>
+          </button>
+          {problem !== undefined && (
+            <p className="field-error" role="alert">
+              {problem}
+            </p>
+          )}
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/** The question to the agent and the examples; without a provider, the way to connect one. */
+function Ask() {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const status = useRequest("agent.status", {});
+  const providers = useRequest("providers.list", {});
+  const routing = useRequest("routing.get", { scope: "project" });
+  const [text, setText] = useState("");
+  const [discipline, setDiscipline] = useState("");
+  const [problem, setProblem] = useState<string>();
+  const [sending, setSending] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const main = routing.data?.rows.find(({ kind }) => kind === "conversation");
+  const ceiling: Level = routing.data?.ceiling.value ?? "high";
+  const offered = levels.slice(0, levels.indexOf(ceiling) + 1);
+  const ready = text.trim() !== "" && !sending;
+  const disciplines = [...new Set(EXAMPLES.map((one) => t(one.discipline)))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+
+  /** What is chosen here is this project's, as in Settings › Agent and models. */
+  const choose = async (change: {
+    model?: { provider: string; id: string; family: string } | null;
+    thinking?: Level;
+  }) => {
+    try {
+      await bridge.request("routing.set", { scope: "project", kind: "conversation", ...change });
+      setProblem(undefined);
+    } catch (failure) {
+      setProblem(messageOf(failure));
+    }
+    routing.reload();
+  };
+  const send = async () => {
+    if (!ready) return;
+    setSending(true);
+    try {
+      const { sessionId } = await bridge.request("agent.session.create", { kind: "research" });
+      await bridge.request("agent.prompt", { sessionId, text });
+      chooseSession(sessionId);
+      go("agent");
+    } catch (failure) {
+      setProblem(messageOf(failure));
+      setSending(false);
+    }
+  };
+
+  if (status.data?.available === false)
+    return (
+      <section aria-label={t`Ask the agent`}>
+        <div className="callout is-tight" id="no-model" role="status">
+          <Icon name="plug" />
+          <div className="grow">
+            <p>
+              <strong>
+                <Trans>Connect a provider to ask the agent.</Trans>
+              </strong>
+            </p>
+            <p className="meta">
+              <Trans>Everything below that needs no agent works now.</Trans>
+            </p>
+          </div>
+          <a className="btn btn-primary btn-sm" href={settingsAt("settings-models", "connect")}>
+            <Trans>Connect a provider…</Trans>
+          </a>
+        </div>
+      </section>
+    );
+  return (
+    <>
+      <section aria-label={t`Ask the agent`}>
+        <div className="ask" id="ask">
+          <div className="ask-label">
+            <Icon name="sparkle" />
+            <Trans>Ask the agent</Trans>
+          </div>
+          <label className="sr-only" htmlFor="prompt">
+            <Trans>What do you want to find out?</Trans>
+          </label>
+          <textarea
+            className="textarea"
+            id="prompt"
+            ref={box}
+            rows={2}
+            placeholder={t`What do you want to find out?`}
+            value={text}
+            onChange={({ target }) => setText(target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              void send();
+            }}
+          />
+          <div className="ask-bar">
+            <label className="sr-only" htmlFor="model">
+              <Trans>Model</Trans>
+            </label>
+            <ModelSelect
+              id="model"
+              value={main?.model.value ?? null}
+              choices={choicesOf(providers.data?.providers ?? [])}
+              empty={t`Choose a model`}
+              onChoose={(model) => void choose({ model })}
+            />
+            <label className="sr-only" htmlFor="thinking">
+              <Trans>Thinking level</Trans>
+            </label>
+            <select
+              className="select"
+              id="thinking"
+              value={main?.thinking.value ?? "off"}
+              onChange={({ target }) => {
+                const thinking = levels.find((level) => level === target.value);
+                if (thinking !== undefined) void choose({ thinking });
+              }}
+            >
+              {offered.map((level) => (
+                <option key={level} value={level}>
+                  {t(THINKING[level])}
+                </option>
+              ))}
+            </select>
+            <button
+              className="btn btn-primary btn-icon send"
+              type="button"
+              id="send"
+              disabled={!ready}
+              aria-label={t`Send message`}
+              title={ready ? t`Send (Enter)` : t`Write a question first`}
+              onClick={() => void send()}
+            >
+              <Icon name="arrow-up" />
+            </button>
+          </div>
+        </div>
+        {problem !== undefined && (
+          <p className="field-error" role="alert">
+            {problem}
+          </p>
+        )}
+        <p className="promise">
+          <Trans>The agent plans first and asks before it imports, edits or runs anything.</Trans>
+        </p>
+      </section>
+      <section aria-labelledby="examples-title" id="try">
+        <div className="ex-head">
+          <h2 className="block-title" id="examples-title">
+            <Trans>Or try one of these</Trans>
+          </h2>
+          <select
+            className="select"
+            id="discipline"
+            aria-label={t`Discipline of the examples`}
+            value={discipline}
+            onChange={({ target }) => setDiscipline(target.value)}
+          >
+            <option value="">{t`All disciplines`}</option>
+            {disciplines.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </div>
+        <ul className="card examples">
+          {EXAMPLES.map((one, at) => (
+            <li
+              key={one.question.id}
+              hidden={discipline === "" ? at >= SHOWN : t(one.discipline) !== discipline}
+            >
+              <button
+                className="suggest"
+                type="button"
+                onClick={() => {
+                  setText(t(one.question));
+                  box.current?.focus();
+                }}
+              >
+                <Icon name={one.icon} />
+                <span className="q">{t(one.question)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

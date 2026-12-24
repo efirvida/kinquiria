@@ -11,12 +11,19 @@
 <link rel="stylesheet" href="mockup.css">
 <link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="reader.css">
+<link rel="stylesheet" href="reader-dark-pages.css">
+<link rel="stylesheet" href="note-parts.css">
+<link rel="stylesheet" href="reader-page.css">
 <link rel="stylesheet" href="notifications.css">
-<script src="reader.js" defer></script>
-<script src="note-tags.js" defer></script>
+<script src="menu.js"></script>
+<script src="row-menu.js"></script>
+<script src="note-tags.js"></script>
+<script src="note-parts.js"></script>
 <script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
 </head>
 <body>
+<script>document.documentElement.dataset.pages = 'theme'; /* the pages follow the theme; "…" shows the document’s own colours */</script>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
@@ -106,6 +113,9 @@
     <symbol id="i-sticky-note" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9l-5 6H7a2 2 0 0 1-2-2z"/><path d="M14 20v-4a2 2 0 0 1 2-2h3M9 8.5h6M9 12h3"/></symbol>
     <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
     <symbol id="i-circle-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v15.5h16M8 15v-3M12 15V8M16 15v-5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5zM9 4.5v13M15 6.5v13"/></symbol>
   </defs>
 </svg>
 <div class="app">
@@ -116,7 +126,7 @@
       <span class="lockup"><span class="b">Kinquiria</span></span>
       <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
     </div>
-    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
     <div class="titlebar-end">
       <div class="theme-select"></div>
     </div>
@@ -124,18 +134,8 @@
 
   <div class="workbench">
 
-    <nav class="activitybar" aria-label="Activities">
-      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
-      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
-      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
-      <a class="act" href="library.html" aria-label="Library" title="Library" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
-      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
-      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
-      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
-      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
-      <span class="spacer"></span>
-      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
-    </nav>
+    <nav class="activitybar" aria-label="Activities" data-current="library"></nav>
+    <script src="activitybar.js"></script>
 
     <aside class="sidepanel" aria-label="Library side panel" data-current="references"></aside>
     <script src="library-sidepanel.js"></script>
@@ -144,40 +144,42 @@
       <nav class="tabbar library-views" role="tablist" aria-label="Library views">
         <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
         <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
-        <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
-        <a class="tab" role="tab" id="tab-import" href="folder-import.html" aria-label="Import" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import</a>
         <button class="tab" role="tab" id="tab-main-reader" type="button" aria-selected="true" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Okonkwo 2019 <span class="tab-close" role="img" aria-label="Close Okonkwo 2019"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
       </nav>
 
+      <h1 class="sr-only">Okonkwo 2019</h1>
       <div class="rd-toolbar" role="toolbar" aria-label="Reader tools">
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Previous page" title="Previous page"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
         <label class="sr-only" for="page-no">Page number</label>
         <input class="input rd-page-no" id="page-no" type="text" inputmode="numeric" value="3">
         <span class="meta tnum">of 14</span>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Next page" title="Next page"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-        <span class="rd-sep" aria-hidden="true"></span>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Zoom out" title="Zoom out"><svg class="i" aria-hidden="true"><use href="#i-zoom-out"/></svg></button>
-        <button class="btn btn-ghost btn-sm rd-zoom" type="button" aria-label="Zoom level, 110 percent" title="Zoom level">110 %</button>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Zoom in" title="Zoom in"><svg class="i" aria-hidden="true"><use href="#i-zoom-in"/></svg></button>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Fit page" title="Fit page"><svg class="i" aria-hidden="true"><use href="#i-maximize"/></svg></button>
-        <span class="rd-sep" aria-hidden="true"></span>
-        <div class="seg" role="group" aria-label="Annotation tool">
-          <button type="button" title="Move the page: drag it to see another part" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>Hand</button>
-          <button type="button" aria-pressed="false" title="Select text to copy it or to ask about it"><svg class="i" aria-hidden="true"><use href="#i-text-cursor"/></svg>Select</button>
-          <button type="button" title="Drag over text to highlight it; over a figure, a table or a formula the cursor is a cross: click to highlight the whole object" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-highlighter"/></svg>Highlight</button>
-          <button type="button" title="Drag over text to note it; over a figure, a table or a formula the cursor is a cross: click to note the whole object" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-sticky-note"/></svg>Note</button>
-          <button type="button" aria-pressed="false" title="Mark a figure, a table or an equation: drag a box over it"><svg class="i" aria-hidden="true"><use href="#i-square-dashed"/></svg>Area</button>
-        </div>
-        <div class="menu-anchor rd-colour">
-          <button class="btn btn-ghost btn-sm rd-colour-btn" type="button" id="hl-colour" aria-haspopup="menu" aria-expanded="false" aria-controls="hl-colour-menu" aria-label="Highlight colour: Yellow" title="Highlight colour: Yellow"><span class="rd-dot" aria-hidden="true" style="--sw:var(--hl-yellow);--sw-rule:var(--hl-yellow-rule)"></span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-          <div class="rd-swatches rd-swatch-pop" id="hl-colour-menu" role="menu" aria-label="Highlight colour" hidden><button class="rd-swatch" type="button" role="menuitemradio" aria-checked="true" aria-label="Yellow" title="Yellow" style="--sw:var(--hl-yellow);--sw-rule:var(--hl-yellow-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="menuitemradio" aria-checked="false" aria-label="Green" title="Green" style="--sw:var(--hl-green);--sw-rule:var(--hl-green-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="menuitemradio" aria-checked="false" aria-label="Blue" title="Blue" style="--sw:var(--hl-blue);--sw-rule:var(--hl-blue-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="menuitemradio" aria-checked="false" aria-label="Pink" title="Pink" style="--sw:var(--hl-pink);--sw-rule:var(--hl-pink-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="menuitemradio" aria-checked="false" aria-label="Orange" title="Orange" style="--sw:var(--hl-orange);--sw-rule:var(--hl-orange-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button></div>
-        </div>
+        <button class="btn btn-ghost btn-sm rd-zoom" type="button" id="rd-zoom" aria-label="Zoom, 110 percent" title="Zoom"><span>110 %</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
         <span class="grow"></span>
-        <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Extract table</button>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Find in document" title="Find in document"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <div class="seg" role="group" aria-label="Tool" id="rd-tools">
+          <button type="button" data-tool="hand" title="Move the page" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>Hand</button>
+          <button type="button" data-tool="select" title="Select text" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-text-cursor"/></svg>Select</button>
+          <button type="button" data-tool="highlight" title="Drag over text, or click a figure, a table or an equation" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-highlighter"/></svg>Highlight</button>
+          <button type="button" data-tool="note" title="Drag over text, or click a figure, a table or an equation" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-sticky-note"/></svg>Note</button>
+          <button type="button" data-tool="area" title="Drag a box over the page" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="#i-square-dashed"/></svg>Area</button>
+        </div>
+        <button class="btn btn-ghost btn-sm rd-colour-btn" type="button" id="hl-colour" hidden><span class="rd-dot" aria-hidden="true" style="--sw:var(--hl-yellow);--sw-rule:var(--hl-yellow-rule)"></span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+        <span class="grow"></span>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" id="rd-find" aria-label="Find in this document" title="Find (Ctrl+F)" aria-expanded="false" aria-controls="find-bar"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" id="rd-more" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
       </div>
 
-      <div class="pdf-gutter">
+      <!-- #find -->
+      <div class="rd-find" id="find-bar" role="search" aria-label="Find in this document" hidden>
+        <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="find-text" type="search" aria-label="Find in this document" placeholder="Find in this document"></div>
+        <span class="meta tnum" id="find-count" role="status"></span>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" id="find-prev" aria-label="Previous match" title="Previous (Shift+Enter)"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" id="find-next" aria-label="Next match" title="Next (Enter)"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" id="find-close" aria-label="Close find" title="Close (Esc)"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+
+      <!-- #no-text: a scan. #pdf-replaced: the file changed and the notes were looked up again. Drawn by reader-page.js. -->
+      <div id="rd-notice"></div>
+
+      <div class="pdf-gutter" id="rd-gutter" tabindex="0" role="region" aria-label="Pages">
         <div class="stage">
           <article class="pdf-page rd-page" aria-label="Page 3 of Okonkwo 2019">
             <div class="rd-running"><span>Okonkwo et al.</span><span>Composite Structures</span></div>
@@ -186,17 +188,22 @@
                 <h2 class="sec">3. Fatigue tests</h2>
                 <h3 class="sub">3.1 Specimens and spectra</h3>
                 <p class="body">Single-lap joints were bonded from glass-fibre/epoxy adherends with a baseline adhesive and two toughened adhesives, T1 and T2, cured for 16 h at 40 °C.</p>
-                <p class="body">All coupons were <mark class="hl hl-person hl-yellow">conditioned for 28 days at 23 °C and 50 % relative humidity</mark> before testing. <mark class="hl hl-person hl-blue">Spectrum B is a 12-block sequence</mark> derived from measured blade root loads and was applied at 5 Hz with R = 0.1 on the peak block.</p>
+                <p class="body">All coupons were <mark class="hl hl-person hl-yellow" data-note="conditions" tabindex="0" role="button">conditioned for 28 days at 23 °C and 50 % relative humidity</mark> before testing. <mark class="hl hl-person hl-blue" data-note="spectrum-b" tabindex="0" role="button">Spectrum B is a 12-block sequence</mark> derived from measured blade root loads and was applied at 5 Hz with R = 0.1 on the peak block.</p>
                 <h3 class="sub">3.2 Life under spectrum loading</h3>
-                <p class="body"><mark class="hl hl-person hl-pink">Life to failure was defined as a 20 % loss of secant stiffness</mark>. Forty-eight coupons were tested, 16 per adhesive, with <mark class="hl hl-person hl-orange">no run-outs below 10<sup>6</sup> cycles</mark>.</p>
-                <p class="body">Under spectrum B the <mark class="hl hl-person hl-green is-active">mean life to failure of adhesive T1 was 231 400 cycles, 38 % above the baseline (Table 2)</mark>. The difference was consistent across both coupon batches.</p>
-                <div class="eq"><div class="eq-body"><i>ρ</i> =<span class="frac"><span><i>N</i><sub>T1</sub></span><span><i>N</i><sub>0</sub></span></span></div><span class="eq-no">(1)</span></div>
+                <p class="body"><mark class="hl hl-person hl-pink" data-note="failure" tabindex="0" role="button">Life to failure was defined as a 20 % loss of secant stiffness</mark>. Forty-eight coupons were tested, 16 per adhesive, with <mark class="hl hl-person hl-orange" data-note="runouts" tabindex="0" role="button">no run-outs below 10<sup>6</sup> cycles</mark>.</p>
+                <p class="body">Under spectrum B the <mark class="hl hl-person hl-green" data-note="gain" tabindex="0" role="button">mean life to failure of adhesive T1 was 231 400 cycles, 38 % above the baseline (Table 2)</mark>. The difference was consistent across both coupon batches.</p>
+                <div class="eq rd-region" data-region="equation"><button class="rd-extract" type="button" data-extract="equation"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Extract equation</button><div class="eq-body"><i>ρ</i> =<span class="frac"><span><i>N</i><sub>T1</sub></span><span><i>N</i><sub>0</sub></span></span></div><span class="eq-no">(1)</span></div>
                 <p class="body">The ratio ρ in Eq. (1) uses arithmetic means, since the log-life scatter was small. Fig. 5 shows the stiffness traces that define failure.</p>
+                <figure class="rd-fig rd-fig-line rd-region" data-region="chart" aria-label="Figure 5">
+                  <button class="rd-extract" type="button" data-extract="chart"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Extract data</button>
+                  <svg viewBox="0 0 260 120" role="img" aria-label="Line chart: secant stiffness against life for the baseline and T1"><g fill="none" stroke="currentColor"><path d="M30 8v88h222" stroke-width=".8"/><path d="M34 14C40 26 46 28 70 31S170 42 200 50 232 70 238 88" stroke-width="1.3"/><path d="M34 14C40 30 46 34 70 39S150 52 172 62 196 78 200 90" stroke-width="1.3" stroke-dasharray="4 3"/></g><g fill="currentColor" font-size="8"><text x="124" y="112">Life, N / Nf</text><text x="4" y="16">1.0</text><text x="4" y="92">0.8</text><text x="222" y="58">T1</text><text x="140" y="70">baseline</text></g></svg>
+                  <figcaption><b>Figure 5.</b> Secant stiffness against normalised life.</figcaption>
+                </figure>
               </div>
               <div class="rd-col">
-                <p class="body rd-agent-p"><span class="rd-sug"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent suggests this as evidence</span><span class="hl hl-agent">Normalised by the baseline mean, the life ratio of T1 was 1.38 with a 95 % confidence interval of 1.21 to 1.57.</span> Adhesive T2 reached 1.19.</p>
-                <figure class="rd-table" aria-label="Table 2, a table region">
-                  <button class="rd-extract" type="button"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Extract table</button>
+                <p class="body"><span id="suggested-passage">Normalised by the baseline mean, the life ratio of T1 was 1.38 with a 95 % confidence interval of 1.21 to 1.57.</span> Adhesive T2 reached 1.19.</p>
+                <figure class="rd-table rd-region" data-region="table" aria-label="Table 2">
+                  <button class="rd-extract" type="button" data-extract="table"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Extract table</button>
                   <figcaption><b>Table 2.</b> Cycles to failure under spectrum B (16 coupons each).</figcaption>
                   <table>
                     <thead><tr><th scope="col">Adhesive</th><th scope="col" class="r">Mean life</th><th scope="col" class="r">Ratio</th></tr></thead>
@@ -209,7 +216,7 @@
                 </figure>
                 <p class="body">The scatter in life was largest for the baseline adhesive, whose coefficient of variation reached 0.31 against 0.18 for T1.</p>
                 <h3 class="sub">3.3 Stiffness evolution</h3>
-                <p class="body">Secant stiffness fell in three stages for every adhesive. An initial drop of about 4 % within the first 2 % of life was followed by a long, nearly linear stage.</p>
+                <p class="body">Secant stiffness fell in three stages for every adhesive. An initial drop of about 4 % within the first 2 % of life was followed by a long, nearly linear stage. <mark class="hl hl-person hl-blue" data-note="okonkwo" tabindex="0" role="button">Stiffness loss accelerated once the load ratio drifted between blocks.</mark></p>
               </div>
             </div>
             <div class="pdf-pageno">3</div>
@@ -230,80 +237,30 @@
             <div class="pdf-pageno">4</div>
           </article>
 
-          <!-- Clicking an existing note (its highlight or its row) opens this read-only card next to the highlight. Edit swaps it for the editor below (#edit-note); Cancel and Save come back. -->
-          <section class="rd-pop rd-card" id="note-view" role="dialog" aria-labelledby="note-title">
-            <span class="rd-pop-arrow" aria-hidden="true"></span>
-            <div class="rd-pop-head">
-              <svg class="i" aria-hidden="true"><use href="#i-sticky-note"/></svg>
-              <h3 id="note-title">Note</h3>
-              <code class="rd-loc-line-inline">p. 3 · §3.2 · ¶2</code>
-              <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Close note" title="Close note"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-            </div>
-            <p class="quote">mean life to failure of adhesive T1 was 231 400 cycles, 38 % above the baseline (Table 2)</p>
-            <div class="rd-card-note" role="group" aria-label="Note, rendered">
-              <p>The 38 % gain holds only for spectrum B. Check it against <span class="wikilink" title="Link to claim C-004">[[C-004]]</span> before citing it</p>
-            </div>
-            <div class="notes-tags rd-card-tags" role="group" aria-label="Tags"><span class="tag tag-solid" title="Vocabulary tag: fatigue"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>fatigue</span><span class="tag" title="Free tag: block-order">block-order</span></div>
-            <div class="rd-colour-row"><span class="meta">Colour</span><div class="rd-swatches" role="radiogroup" aria-label="Highlight colour"><button class="rd-swatch" type="button" role="radio" aria-checked="false" aria-label="Yellow" title="Yellow" style="--sw:var(--hl-yellow);--sw-rule:var(--hl-yellow-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="radio" aria-checked="true" aria-label="Green" title="Green" style="--sw:var(--hl-green);--sw-rule:var(--hl-green-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="radio" aria-checked="false" aria-label="Blue" title="Blue" style="--sw:var(--hl-blue);--sw-rule:var(--hl-blue-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="radio" aria-checked="false" aria-label="Pink" title="Pink" style="--sw:var(--hl-pink);--sw-rule:var(--hl-pink-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="radio" aria-checked="false" aria-label="Orange" title="Orange" style="--sw:var(--hl-orange);--sw-rule:var(--hl-orange-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button></div></div>
-            <p class="rd-save-line meta"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Saved to <code>notes/okonkwo-2019.md</code></span></p>
-            <p class="meta rd-card-who">You · today 10:58</p>
-            <div class="dialog-actions rd-card-actions" id="note-actions">
-              <button class="btn btn-ghost btn-sm" type="button" id="note-delete"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Delete…</button>
-              <span class="grow"></span>
-              <button class="btn btn-sm" type="button" id="note-edit"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button>
-            </div>
-            <div class="rd-card-confirm" id="note-confirm" role="alertdialog" aria-labelledby="note-confirm-text" hidden>
-              <p id="note-confirm-text">Delete this note? Its file is removed from the project.</p>
-              <div class="dialog-actions">
-                <button class="btn btn-sm" type="button" id="note-keep">Cancel</button>
-                <button class="btn btn-sm btn-danger" type="button"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button>
-              </div>
-            </div>
-          </section>
-
-          <section class="rd-pop" id="note-edit-panel" role="dialog" aria-labelledby="pop-title" hidden>
-            <span class="rd-pop-arrow" aria-hidden="true"></span>
-            <div class="rd-pop-head">
-              <svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>
-              <h3 id="pop-title">Selected passage</h3>
-              <code class="rd-loc-line-inline">page 3 · §3.2 · ¶2</code>
-              <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-            </div>
-            <div class="rd-evidence">
-              <button class="btn btn-sm" type="button" aria-disabled="true" aria-describedby="ev-why"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Use as evidence for…</button>
-              <span class="meta" id="ev-why">Needs claims, which are not built yet (ADR-0033)</span>
-            </div>
-            <div class="rd-editor" role="group" aria-label="Note, Markdown">
-              <div class="rd-ed-bar"><span class="meta">Markdown</span><span class="meta mono">notes/okonkwo-2019.md</span></div>
-              <div class="rd-ed-body">
-                <p class="rd-ed-quote">&gt; mean life to failure of adhesive T1 was 231 400 cycles, 38 % above the baseline (Table 2)</p>
-                <p class="rd-ed-line">The 38 % gain holds only for spectrum B. Check it against <span class="wikilink" title="Link to claim C-004">[[C-004]]</span> before citing it<span class="rd-caret" aria-hidden="true"></span></p>
-              </div>
-            </div>
-            <div id="note-tags-host"></div>
-            <div class="rd-colour-row"><span class="meta">Colour</span><div class="rd-swatches" role="radiogroup" aria-label="Highlight colour, editing"><button class="rd-swatch" type="button" role="radio" aria-checked="false" aria-label="Yellow" title="Yellow" style="--sw:var(--hl-yellow);--sw-rule:var(--hl-yellow-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="radio" aria-checked="true" aria-label="Green" title="Green" style="--sw:var(--hl-green);--sw-rule:var(--hl-green-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="radio" aria-checked="false" aria-label="Blue" title="Blue" style="--sw:var(--hl-blue);--sw-rule:var(--hl-blue-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="radio" aria-checked="false" aria-label="Pink" title="Pink" style="--sw:var(--hl-pink);--sw-rule:var(--hl-pink-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button><button class="rd-swatch" type="button" role="radio" aria-checked="false" aria-label="Orange" title="Orange" style="--sw:var(--hl-orange);--sw-rule:var(--hl-orange-rule)"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button></div></div>
-            <p class="rd-save-line meta"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Saved to <code>notes/okonkwo-2019.md</code> · available in maps, search and to the agent</span></p>
-            <div class="dialog-actions">
-              <button class="btn" type="button">Cancel</button>
-              <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Save</button>
-            </div>
-          </section>
+          <!-- What a passage, a highlight or a selection opens, next to it. Drawn by reader-page.js. -->
+          <section class="rd-pop rd-card" id="rd-pop" role="dialog" aria-label="Note" hidden></section>
+          <div class="sel-bar rd-sel" id="rd-sel" role="toolbar" aria-label="Selected text" hidden></div>
         </div>
       </div>
     </main>
 
-    <aside class="dock" aria-label="Dock">
+    <aside class="dock np-dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
-        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
-        <button class="tab" role="tab" id="tab-reference" aria-controls="panel-reference" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Reference</button>
-        <button class="tab" role="tab" id="tab-annotations" aria-controls="panel-annotations" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-sticky-note"/></svg>Annotations</button>
-        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review</button>
-        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
+        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="false" type="button" id="tab-reference" aria-controls="panel-reference"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Details</button>
+        <button class="tab" role="tab" aria-selected="false" type="button" id="tab-review" aria-controls="panel-review" hidden><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg>Review<span class="tab-count">1</span></button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-notes" aria-controls="panel-notes"><svg class="i" aria-hidden="true"><use href="#i-sticky-note"/></svg>Notes</button>
       </div>
-      <div class="dock-body" role="tabpanel" id="panel-reference" aria-label="Reference" aria-labelledby="tab-reference">
-        <div class="dock-scroll ref-scroll" id="ref-view">
 
-          <!-- A waiting document opened from Documents to review (#inbox-document): this summary replaces the reference's, and the sections that need a library (abstract, full text, notes on the reference, Used in) are not drawn. -->
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden></div>
+
+      <!-- Details: the reference; a claim opened from a note or from "Used in" takes its place, with the way back (#claim) -->
+      <div class="dock-body" role="tabpanel" id="panel-reference" aria-labelledby="tab-reference" hidden>
+        <div class="dock-scroll" id="claim-view" role="region" aria-label="Claim" tabindex="0" hidden></div>
+        <div class="dock-scroll ref-scroll" id="ref-view" role="region" aria-label="Reference" tabindex="0">
+          <div id="ref-notice"></div>
+
+          <!-- A waiting document opened from Documents to review (#inbox-document) -->
           <section class="ref-sec" id="doc-summary" aria-labelledby="doc-title" hidden>
             <div class="ref-kind">
               <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Journal article</span>
@@ -315,17 +272,15 @@
               <dt>From</dt><dd><span class="id">okonkwo-2019.pdf</span></dd>
               <dt>Imported</dt><dd><span class="meta">2026-11-01 10:12</span></dd>
             </dl>
-            <p class="note-caption">Not in a library yet. Nothing adds it for you: choose a library, and it becomes one reference there.</p>
+            <p class="note-caption">Choose a library to keep it.</p>
           </section>
 
           <section class="ref-sec" id="ref-summary" aria-labelledby="ref-title">
             <div class="ref-kind">
               <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Journal article</span>
-              <span class="meta">Added 2025-03-14</span>
-              <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy citation" title="Copy citation"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg></button>
+              <button class="btn btn-ghost btn-icon btn-sm" type="button" id="ref-more" aria-label="More for this reference" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
             </div>
             <h2 class="ref-title" id="ref-title">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</h2>
-
             <div class="authors" role="list" aria-label="Authors">
               <span class="author" role="listitem" tabindex="0" aria-describedby="tip-a1">C. Okonkwo<svg class="i orcid" role="img" aria-label="ORCID known"><use href="#i-orcid"/></svg><span class="tip" role="tooltip" id="tip-a1"><b>Chidi Okonkwo</b> · Composites Group, Department of Mechanical Engineering, University of Westbrook<span class="orcid-id">ORCID 0000-0002-4417-0839</span></span></span>
               <span class="author" role="listitem" tabindex="0" aria-describedby="tip-a2">M. Selvaggi<svg class="i orcid" role="img" aria-label="ORCID known"><use href="#i-orcid"/></svg><span class="tip" role="tooltip" id="tip-a2"><b>Marta Selvaggi</b> · Structural Testing Laboratory, Politecnico di Valdera<span class="orcid-id">ORCID 0000-0001-7753-2216</span></span></span>
@@ -333,22 +288,17 @@
               <span class="author" role="listitem" tabindex="0" aria-describedby="tip-a4">P. Raman<svg class="i orcid" role="img" aria-label="ORCID known"><use href="#i-orcid"/></svg><span class="tip" role="tooltip" id="tip-a4"><b>Priya Raman</b> · Composites Group, Department of Mechanical Engineering, University of Westbrook<span class="orcid-id">ORCID 0000-0003-0958-6142</span></span></span>
               <span class="author" role="listitem" tabindex="0" aria-describedby="tip-a5">H. Aalto<svg class="i orcid" role="img" aria-label="ORCID known"><use href="#i-orcid"/></svg><span class="tip" role="tooltip" id="tip-a5"><b>Henrik Aalto</b> · Wind Energy Research Centre, Northern Coast University<span class="orcid-id">ORCID 0000-0002-9310-5578</span></span></span>
             </div>
-
-            <dl class="ref-dl">
-              <dt>Venue</dt><dd><span class="trunc" id="ref-venue">Composite Structures</span></dd>
-              <dt>Year</dt><dd class="tnum" id="ref-year">2019 · Vol. 218 · pp. 14–27</dd>
-              <dt>DOI</dt><dd><span class="id" id="ref-doi" title="10.1016/j.compstruct.2019.04.071">10.1016/j.compstruct.2019.04.071</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy DOI" title="Copy DOI"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="chip typed-chip"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Typed by you</span></dd>
-              <dt>Other IDs</dt><dd><span class="muted">OpenAlex</span><span class="id">W2912345678</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy OpenAlex id" title="Copy OpenAlex id"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="muted">· arXiv</span><span class="faint">none</span></dd>
-              <dt>Cited by</dt>
-              <dd class="tnum"><span class="trunc"><b>143</b> · OpenAlex · 2026-10-24</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Refresh citation counts" title="Refresh citation counts" style="margin-left:auto"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button></dd>
-            </dl>
-            <p class="note-caption" id="ref-typed-note">Typed by you on 2026-10-31. Nothing was looked up.</p>
+            <p class="ref-line">Composite Structures · 2019 · cited by 143</p>
+            <div class="ref-actions"><button class="btn" type="button" id="ref-ask"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent</button></div>
           </section>
 
           <section class="ref-sec" data-library-only aria-labelledby="abs-label">
             <h3 class="ref-label" id="abs-label">Abstract</h3>
             <p class="abstract is-clamped" id="abstract-text">Glass-fibre adhesive joints in wind-turbine blades see variable-amplitude loading that constant-amplitude S–N data do not capture. We propose a stiffness-degradation model in which the joint compliance grows with a damage variable driven by the load-block spectrum, and calibrate it on 54 single-lap coupons tested under three spectrum shapes. Predicted residual stiffness agrees with measurement within 8 % up to 70 % of the fatigue life, and the model reduces the scatter of life predictions compared with linear damage accumulation. We discuss the limits of the calibration for thicker bond lines and for environmental conditioning.</p>
             <button class="btn btn-ghost btn-sm abstract-more" type="button" aria-expanded="false" aria-controls="abstract-text">Show more<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          </section>
+
+          <details data-library-only class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Keywords</span><span class="meta">5</span></summary>
             <ul class="keywords kw-pick" id="kw-list" aria-label="Keywords">
               <li><span class="chip chip-selected" title="In the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>fatigue</span></li>
               <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>adhesive joints</button></li>
@@ -356,80 +306,67 @@
               <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>spectrum loading</button></li>
               <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>glass fibre</button></li>
             </ul>
-            <div class="kw-foot"><button class="btn btn-sm btn-primary" type="button" id="kw-add" disabled>Add to project keywords</button><span class="meta">Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.</span></div>
-          </section>
+            <div class="kw-foot"><button class="btn btn-sm btn-primary" type="button" id="kw-add" disabled>Add to project keywords</button></div>
 
-          <section class="ref-sec" data-library-only aria-labelledby="ft-label">
-            <div class="ref-block">
-              <div class="ref-block-head">
-                <h3 class="name" id="ft-label">Full text</h3>
-                <span class="ft-chips" id="ft-chips"><span class="chip" id="ft-chip"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>PDF attached</span></span>
-              </div>
-              <div class="ref-block-meta" id="ft-meta">
-                <span class="hash" title="sha256 3f9a1c4e7b20d85a96c1f0e43b7a2d18c5e60f9b1d34a7e8c2b05f6d9e07d21a">sha256 3f9a1c4e…7d21</span>
-                <span>2.4 MB · 14 pages</span>
-              </div>
-              <div class="ref-block-actions" id="ft-actions">
-                <a class="btn btn-primary" href="reader.html" title="Opens in the reader inside the app"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Open PDF</a>
-                <span class="meta">Opens in the reader, in this window</span>
-                <span class="row-break"></span>
-                <button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open DOI in browser</button>
-                <button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Replace file…</button>
-              </div>
-            </div>
-          </section>
-
-          <section class="ref-sec" data-library-only aria-labelledby="notes-label">
-            <div class="ref-label">
-              <h3 id="notes-label" style="font:inherit">Notes on this reference</h3><span class="count">3</span>
-              <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New note</button>
-            </div>
-            <ul class="note-list">
-              <li class="note-row"><svg class="i" role="img" aria-label="Your note"><use href="#i-pencil"/></svg><span class="loc">p. 3 · §3.2</span><span class="text">Stiffness loss is fitted per load block, not per cycle</span></li>
-              <li class="note-row"><svg class="i" role="img" aria-label="Your note"><use href="#i-pencil"/></svg><span class="loc">p. 7 · Fig. 5</span><span class="text">Glass/epoxy coupons only, R = 0.1 throughout</span></li>
-              <li class="note-row"><svg class="i ico-agent" role="img" aria-label="Written by the agent"><use href="#i-sparkle"/></svg><span class="loc">p. 9 · §5</span><span class="text">Does the block-loading assumption hold for our spectrum?</span></li>
-            </ul>
-            <p class="note-caption">Project notes: also shown in maps and search, and available to the agent.</p>
-          </section>
-
-          <section class="ref-sec" data-library-only aria-labelledby="used-label">
-            <h3 class="ref-label" id="used-label">Used in</h3>
+          </details>
+          <details data-library-only class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Used in</span><span class="meta">2 claims, 1 map, 1 manuscript</span></summary>
             <dl class="ref-dl is-wide" style="margin-top:2px">
               <dt>Claims · 2</dt>
               <dd style="gap:6px">
-                <button class="claim-chip" type="button" aria-label="Claim C-004. Locator: supported. Semantic support: supported. Execution: inconclusive. Method: not run." title="C-004 · locator supported · semantic supported · execution inconclusive · method not run">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button>
-                <button class="claim-chip" type="button" aria-label="Claim C-011. Locator: supported. Semantic support: inconclusive. Execution: not run. Method: not run." title="C-011 · locator supported · semantic support inconclusive · execution not run · method not run">C-011 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span></span></button>
+                <button class="claim-chip" type="button" aria-label="Claim C-004, 3 of 4 checks done, 1 inconclusive" title="3 of 4 checks done, 1 inconclusive">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button>
+                <button class="claim-chip" type="button" aria-label="Claim C-011, 3 of 4 checks done, 2 inconclusive" title="3 of 4 checks done, 2 inconclusive">C-011 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span></span></button>
               </dd>
               <dt>Maps · 1</dt><dd><button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg>Fatigue models</button></dd>
               <dt>Manuscripts · 1</dt><dd><button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>main.tex</button></dd>
             </dl>
-          </section>
-
+          </details>
+          <details data-library-only class="ref-fold" id="ref-details"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span><span class="meta">identifiers, file, checks</span></summary>
+            <dl class="ref-dl">
+              <dt>Volume</dt><dd class="tnum">218 · pp. 14–27</dd>
+              <dt>DOI</dt><dd><span class="id" title="10.1016/j.compstruct.2019.04.071">10.1016/j.compstruct.2019.04.071</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy DOI" title="Copy DOI"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="chip typed-chip chip-icon" role="img" aria-label="Typed by you" title="Typed by you"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></span></dd>
+              <dt>OpenAlex</dt><dd><span class="id">W2912345678</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy OpenAlex id" title="Copy OpenAlex id"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button></dd>
+              <dt>Year</dt><dd>2019 <span class="muted">· OpenAlex says 2018</span></dd>
+              <dt>Cited by</dt><dd class="tnum">143 <span class="muted">· OpenAlex, 2026-10-24</span></dd>
+              <dt>Retraction</dt><dd>None reported <span class="muted">· Crossref, 2026-12-20</span></dd>
+              <dt>Enriched</dt><dd><span id="ref-enriched">2026-10-24 <span class="muted">· Crossref, OpenAlex</span></span></dd>
+              <dt>File</dt><dd><span class="ft-chips" id="ft-chips"><span class="chip" id="ft-chip" title="sha256 3f9a1c4e7b20d85a96c1f0e43b7a2d18c5e60f9b1d34a7e8c2b05f6d9e07d21a"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>PDF attached</span></span><span class="muted">14 pages</span></dd>
+            </dl>
+            <div class="ref-block-actions"><button class="btn btn-sm" type="button" id="ref-edit"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit metadata</button><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Replace file…</button><span class="menu-anchor" id="ref-remove-anchor"></span></div>
+          </details>
         </div>
 
-        <!-- Edit metadata: the editor is drawn here, in this tab, beside the PDF (no dialog, no scrim), so text can be copied from the PDF into the fields. reference-editor.js fills it. -->
+        <!-- Edit metadata, beside the PDF, so text can be copied from it. reference-editor.js fills it. -->
         <div class="dock-scroll ref-scroll rd-edit" id="ref-edit-body" role="region" aria-label="Edit metadata" tabindex="0" hidden></div>
         <div class="dock-foot" id="ref-edit-foot" hidden>
           <button class="btn" type="button" id="ed-cancel">Cancel</button>
           <button class="btn btn-primary" type="submit" form="ed-form" id="ed-save">Save</button>
         </div>
-
+        <!-- Only for a waiting document -->
         <div class="dock-foot" id="ref-foot">
-          <button class="btn btn-sm" type="button" id="ref-edit"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit metadata</button>
           <button class="btn btn-sm btn-primary" type="button" id="doc-add" aria-haspopup="dialog" hidden><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button>
           <button class="btn btn-ghost btn-sm" type="button" id="doc-discard" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Discard</button>
-          <span class="menu-anchor" id="ref-remove-anchor"></span>
-          <button class="btn btn-ghost btn-ask" type="button" title="Starts an agent task with this reference as context"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent about this</button>
-          <!-- What Add to library… said (#inbox-document-added), as the row of Documents to review says it. -->
-          <p class="inbox-result" id="doc-result" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span>Added to Thesis as thesis:S-0042. Recorded by you · 2026-11-02 11:05.</span></p>
+          <p class="inbox-result" id="doc-result" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span>Added to Thesis.</span></p>
         </div>
       </div>
-      <!-- Annotations: the PDF's outline and the notes made on it, apart from the reference's own summary. Reached by its tab, or #annotations. -->
-      <div class="dock-body" role="tabpanel" id="panel-annotations" aria-label="Annotations" aria-labelledby="tab-annotations" hidden>
-        <div class="dock-scroll ref-scroll" id="annotations-view">
 
-          <section class="ref-sec" aria-labelledby="outline-label">
-            <h3 class="ref-label" id="outline-label">Outline</h3>
+      <!-- Review: only while the agent has something for this source (#review) -->
+      <div class="dock-body" role="tabpanel" id="panel-review" aria-labelledby="tab-review" hidden>
+        <div class="dock-scroll" role="region" aria-label="Suggestions" tabindex="0">
+          <article class="proposal" id="ev-suggestion" aria-label="Suggested evidence">
+            <div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Use this passage as evidence</span></div>
+            <blockquote class="quote">Normalised by the baseline mean, the life ratio of T1 was 1.38 with a 95 % confidence interval of 1.21 to 1.57.</blockquote>
+            <p><b>Supports</b> C-004, Mean life to failure. The interval stays above the 30 % that the claim asks for.</p>
+            <p class="proposal-where"><button class="btn btn-ghost btn-sm" type="button" id="ev-show">p. 3, right column</button></p>
+            <div class="ref-actions"><button class="btn btn-sm btn-primary" type="button" data-answer="Accepted. It is evidence for C-004 now.">Accept</button><button class="btn btn-sm" type="button" data-answer="Rejected. Nothing changed.">Reject</button></div>
+          </article>
+          <p class="muted" id="ev-done" role="status" hidden></p>
+        </div>
+      </div>
+
+      <!-- Notes: the outline and what was noted on this source -->
+      <div class="dock-body" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes">
+        <div class="dock-scroll" id="annotations-view" role="region" aria-label="Notes on this source" tabindex="0">
+          <details class="ref-fold rd-outline"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Outline</span><span class="meta trunc" id="outline-here">3.2 Life under spectrum loading</span></summary>
           <ul class="tree" role="tree" aria-label="Outline of Okonkwo 2019">
             <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">Abstract</span><span class="trail"><span class="badge-count">1</span></span></li>
             <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">1 Introduction</span><span class="trail"><span class="badge-count">1</span></span></li>
@@ -444,135 +381,30 @@
             <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="label">Figures</span><span class="trail"><span class="badge-count">8</span></span></li>
             <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span class="label">Tables</span><span class="trail"><span class="badge-count">3</span></span></li>
           </ul>
-          </section>
-
+          </details>
           <section class="ref-sec" aria-labelledby="source-notes-label">
-            <h3 class="ref-label" id="source-notes-label">Notes on this source <span class="count">4</span></h3>
-          <ul class="rd-hls" aria-label="Notes on this source">
-            <li class="rd-hl item-bar is-linking" tabindex="0">
-              <div class="rd-hl-top"><span class="mono">p. 3 · §3.2 · ¶2</span><span class="chip chip-selected" id="note-row-chip">Open</span><span class="rd-ico"><span class="rd-dot" role="img" aria-label="Green" title="Green" style="--sw:var(--hl-green);--sw-rule:var(--hl-green-rule)"></span><svg class="i i-sm" title="Linked to a claim" aria-hidden="true"><use href="#i-target"/></svg></span></div>
-              <p class="rd-hl-q">The 38 % gain holds only for spectrum B. Check it against C-004…</p>
-            </li>
-            <li class="rd-hl item-bar" tabindex="0">
-              <div class="rd-hl-top"><span class="mono">p. 3 · §3.1 · ¶2</span><span class="rd-ico"><span class="rd-dot" role="img" aria-label="Yellow" title="Yellow" style="--sw:var(--hl-yellow);--sw-rule:var(--hl-yellow-rule)"></span></span></div>
-              <p class="rd-hl-q is-bare">highlight only</p>
-            </li>
-            <li class="rd-hl item-bar" tabindex="0">
-              <div class="rd-hl-top"><span class="mono">p. 6 · §4 · ¶1</span><span class="rd-ico"><span class="rd-dot" role="img" aria-label="Blue" title="Blue" style="--sw:var(--hl-blue);--sw-rule:var(--hl-blue-rule)"></span><svg class="i i-sm" title="Linked to a claim" aria-hidden="true"><use href="#i-target"/></svg><svg class="i i-sm" title="Used in a map" aria-hidden="true"><use href="#i-network"/></svg></span></div>
-              <p class="rd-hl-q">Rainflow under-predicts every coupon by 2.3. Relevant to C-011.</p>
-            </li>
-            <li class="rd-hl item-bar is-agent-item" tabindex="0">
-              <div class="rd-hl-top"><span class="mono">p. 9 · §5 · ¶1</span><span class="tag tag-agent"><span class="adot" aria-hidden="true"></span>agent</span><span class="rd-ico"><svg class="i i-sm" title="Linked to a claim" aria-hidden="true"><use href="#i-target"/></svg></span></div>
-              <p class="rd-hl-q">Summary of the three spectra, written from the discussion. Linked to C-004.</p>
-            </li>
-          </ul>
+            <div class="np-tagline"><h2 class="ref-label" id="source-notes-label">Notes on this source <span class="count" id="source-notes-count"></span></h2><button class="btn btn-ghost btn-icon btn-sm" type="button" id="source-note-new" aria-label="Note on the whole source" title="Note on the whole source"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+            <ul class="rd-hls" id="rd-notes" aria-label="Notes on this source"></ul>
           </section>
-        </div>
-      </div>
-      <div class="dock-body" role="tabpanel" aria-label="Claim" hidden>
-        <div class="dock-head">
-          <button class="claim-chip" type="button" aria-label="Claim C-004. Locator: pass. Semantic support: inconclusive. Execution: not run. Method: not run." title="C-004 · locator pass · semantic support inconclusive · execution not run · method not run">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span><span class="dot s-notrun"></span></span></button>
-          <span class="tag">promoted</span>
-          <span class="grow"></span>
-          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Claim options" title="Claim options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
-        </div>
-
-        <div class="dock-scroll" tabindex="0">
-          <section aria-label="Statement and scope">
-            <p class="claim-statement">Mean fatigue life of the adhesive joints exceeds the baseline by at least 30 % under variable-amplitude loading.</p>
-            <p class="claim-scope"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg><span><b>Scope</b> glass-fibre/epoxy single-lap joints · toughened adhesives T1, T2 against baseline · spectrum B, R = 0.1 · 23 °C, 50 % RH</span></p>
-          </section>
-
-          <section aria-labelledby="checks-h">
-            <div class="dock-sec-head"><h3 id="checks-h">Checks</h3><span class="meta">four dimensions, none rolled up</span></div>
-            <ul class="rd-checks">
-              <li class="rd-check">
-                <div class="rd-check-top"><span class="dot s-supported" aria-hidden="true"></span><span class="rd-check-name">Locator</span><span class="chip chip-supported"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>pass</span></div>
-                <p class="meta"><span class="rd-who"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>locator-check 0.4</span> · today 10:58 · source rev <code>7f3a9c21</code> · claim r3</p>
-              </li>
-              <li class="rd-check">
-                <div class="rd-check-top"><span class="dot s-inconclusive" aria-hidden="true"></span><span class="rd-check-name">Semantic support</span><span class="chip chip-inconclusive"><svg class="i" aria-hidden="true"><use href="#i-circle-half"/></svg>inconclusive</span></div>
-                <p class="meta"><span class="rd-who is-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent · independent review, 2 reviewers</span> · yesterday 17:20 · claim r3 · source rev <code>7f3a9c21</code></p>
-                <p class="rd-why">The reviewers split: one reviewer found the ratio supported, one could not tell whether spectrum B counts as variable-amplitude loading.</p>
-              </li>
-              <li class="rd-check">
-                <div class="rd-check-top"><span class="dot s-notrun" aria-hidden="true"></span><span class="rd-check-name">Execution</span><span class="chip chip-notrun"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>not run</span></div>
-                <p class="meta">Never attempted. No run reproduces the ratio from Table 2.</p>
-              </li>
-              <li class="rd-check">
-                <div class="rd-check-top"><span class="dot s-notrun" aria-hidden="true"></span><span class="rd-check-name">Method</span><span class="chip chip-notrun"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>not run</span></div>
-                <p class="meta">Never attempted. No assessment of sample size or the test design.</p>
-              </li>
-            </ul>
-          </section>
-
-          <section aria-labelledby="ev-h">
-            <div class="dock-sec-head"><h3 id="ev-h">Evidence</h3><span class="meta tnum">2 supports · 1 mentions</span></div>
-            <ul class="rd-evs">
-              <li class="rd-ev">
-                <div class="rd-ev-top"><span class="chip chip-supported"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>supports</span><span class="rd-ev-src">Whitfield 2021</span><span class="dot s-supported" title="Locator: pass" role="img" aria-label="Locator: pass"></span></div>
-                <code class="rd-loc-line">page 7 · §5.1 · Table 4</code>
-                <p class="quote">median life ratio of 1.34 for the toughened system under block loading</p>
-              </li>
-              <li class="rd-ev is-here">
-                <div class="rd-ev-top"><span class="chip chip-supported"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>supports</span><span class="rd-ev-src">Okonkwo 2019</span><span class="tag rd-here">this document</span><span class="dot s-supported" title="Locator: pass" role="img" aria-label="Locator: pass"></span></div>
-                <code class="rd-loc-line">page 9 · §5 · ¶1</code>
-                <p class="quote">the toughened adhesives outlasted the baseline in all three spectra</p>
-              </li>
-              <li class="rd-ev">
-                <div class="rd-ev-top"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>mentions</span><span class="rd-ev-src">Haverkamp 2018</span><span class="dot s-supported" title="Locator: pass" role="img" aria-label="Locator: pass"></span></div>
-                <code class="rd-loc-line">page 2 · §1 · ¶4</code>
-                <p class="quote">variable-amplitude tests on bonded joints remain rare</p>
-              </li>
-            </ul>
-          </section>
+          <details class="ref-fold" id="shared-notes"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">From other projects</span><span class="meta">2</span></summary><ul class="rd-hls" id="rd-shared"></ul></details>
         </div>
       </div>
     </aside>
   </div>
 
-  <footer class="statusbar" aria-label="Status bar">
-    <div>
-      <button class="sb-item" type="button" title="Open reference"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Okonkwo 2019 · page 3 of 14</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Text layer extracted with block geometry, used to resolve locators"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>text layer · 14 pages</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="On this page"><svg class="i" aria-hidden="true"><use href="#i-highlighter"/></svg>5 highlights · 1 suggestion · 1 table</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
-      <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
-    </div>
-    <div>
-      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
-    </div>
-  </footer>
+  <footer class="statusbar" aria-label="Status bar"><div>
+    </div><div>
+    </div></footer>
 </div>
 
 <script src="reference-editor.js"></script>
-<script>
-/* The Selected passage panel's tags (note-tags.js, shared by every note editor): free text, with the tags already used on notes,
-   the project's keywords and its themes suggested. */
-window.addEventListener('DOMContentLoaded', () => {
-  const host = document.getElementById('note-tags-host');
-  if (!host || !window.NoteTags) return;
-  NoteTags.mount(host, {
-    id: 'note-tags',
-    suggestions: {
-      used: [{ label: 'block-order', count: 2 }, { label: 'check-later', count: 2 }, { label: 'spectrum B', count: 1 }],
-      keywords: [{ label: 'fatigue', count: 31 }, { label: 'S–N curve', count: 12 }, { label: 'spectrum loading', count: 9 }, { label: 'interface failure', count: 4 }],
-      themes: [{ label: 'Fatigue life' }, { label: 'Adhesive joints' }]
-    },
-    tags: [{ label: 'fatigue', kind: 'vocabulary' }, { label: 'block-order', kind: 'free' }]
-  });
-});
-</script>
 <script>
 /* Edit metadata is drawn inline in the dock (reference-editor.js, layout inline). #inbox-document draws the dock for a waiting document of
    Documents to review: its summary, Add to library… and Discard in the foot, and the same editor with the marks of a document. */
 (function () {
   var waiting = location.hash.indexOf('#inbox-document') === 0; /* #inbox-document, #inbox-document-edit, #inbox-document-added */
   var view = document.getElementById('ref-view'), foot = document.getElementById('ref-foot');
+  if (waiting) foot.prepend(document.getElementById('ref-edit'));
   if (waiting) {
     document.getElementById('ref-summary').hidden = true;
     document.getElementById('doc-summary').hidden = false;
@@ -603,9 +435,10 @@ window.addEventListener('DOMContentLoaded', () => {
   var title = function () { return document.getElementById('ref-title').textContent; };
   RemoveDialogs.mountMenu(document.getElementById('ref-remove-anchor'), {
     id: 'ref-remove', noteId: 'edit-readonly-1', library: 'Thesis', title: title,
-    onExclude: function () { RemoveDialogs.exclude(foot, { library: 'Thesis', dependants: null }); }
+    onExclude: function () { RemoveDialogs.exclude(document.getElementById('ref-notice'), { library: 'Thesis', dependants: null }); }
   });
 })();
 </script>
+<script src="reader-page.js"></script>
 </body>
 </html>

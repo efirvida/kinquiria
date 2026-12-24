@@ -1,0 +1,33 @@
+/* The reviewer panel (ADR-0079). Loaded after mockup.css and agent.css; tokens only. */
+.rp-view { display: flex; flex-direction: column; gap: var(--s-4); }
+.rp-view[hidden], .rp-block[hidden] { display: none; }
+.rp-h { margin-bottom: var(--s-2); font-size: var(--text-lg); font-weight: 600; }
+.rp-h3 { margin-top: var(--s-3); font-size: var(--text-md); font-weight: 600; }
+.rp-view .card.rows { list-style: none; margin: 0; padding: 0; }
+.rp-block > .meta { margin-bottom: var(--s-2); }
+.rp-block > .msg-actions { margin-top: var(--s-2); }
+.rp-time { min-width: 44px; text-align: right; }
+.rp-list { display: flex; flex-direction: column; gap: var(--s-2); margin: var(--s-2) 0 0; padding: 0; list-style: none; }
+.rp-list li { display: flex; align-items: baseline; gap: var(--s-2); }
+.rp-list .grow > .meta { display: block; }
+.rp-plain { margin: 0; padding-left: 20px; list-style: disc; }
+.rp-concerns { border: 1px solid var(--border); border-radius: var(--radius-card); }
+.rp-concern + .rp-concern { border-top: 1px solid var(--border); }
+.rp-concern > summary { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-3); cursor: pointer; list-style: none; }
+.rp-concern > summary::-webkit-details-marker { display: none; }
+.rp-concern > summary .meta { display: block; font-weight: 400; }
+.rp-concern[open] > summary .twisty { transform: rotate(90deg); }
+.rp-body { display: flex; flex-direction: column; gap: var(--s-2); padding: 0 var(--s-3) var(--s-3) calc(var(--s-3) + 22px); }
+.rp-body .quote, .rp-open .quote { margin: 0; }
+.rp-body .field-label { margin: var(--s-1) 0 0; }
+.rp-todo { font-weight: 500; color: var(--agent); }
+.rp-open { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); }
+.rp-report { margin-left: var(--s-4); }
+.rp-text { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2) 0 var(--s-2) var(--s-4); }
+.rp-view .msg-actions { gap: var(--s-2); }
+.rp-end { align-items: center; }
+.rp-view .rows > li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); }
+.rp-view .rows > li + li { border-top: 1px solid var(--border); }
+.rp-view .rows > li > .grow { flex: 1; min-width: 0; }
+.rp-view .acts { display: flex; gap: var(--s-1); }
+.rp-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }

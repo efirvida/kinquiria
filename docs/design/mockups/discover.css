@@ -175,7 +175,7 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 .btn[aria-busy="true"] .i { animation: spin 1s linear infinite; }
 
-/* ---------- Citations (discover-citations.html): the works that cite the library's articles ---------- */
+/* ---------- Citations: the works that cite the library's articles ---------- */
 a.mode { text-decoration: none; }
 .cit { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .cit[hidden] { display: none; }

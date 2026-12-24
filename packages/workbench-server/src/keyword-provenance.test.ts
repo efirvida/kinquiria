@@ -151,6 +151,28 @@ test("an accepted inferred keyword is counted as inferred and stays marked", () 
     assert.deepEqual([row.extracted, row.inferred, row.manual], [0, 2, 0]);
     assert.equal(row.assertions[0]?.origin, "inferred");
     assert.equal(row.assertions[0]?.by, "human:ed");
+    // The references come only when they are asked for, and only for the keywords that have some.
+    assert.equal(row.inferredRefs, undefined);
+    const { keywords } = await call("keywords.provenance", { inferredRefs: true });
+    assert.deepEqual(
+      keywords.flatMap((entry) =>
+        entry.inferredRefs === undefined ? [] : [[entry.normalForm, entry.inferredRefs]],
+      ),
+      [["damage accumulation", ["thesis:S-0003", "thesis:S-0004"]]],
+    );
+    // The references of a keyword: the suggested ones only when they are asked for.
+    const normalForms = ["damage accumulation"];
+    assert.deepEqual((await call("keywords.documents", { normalForms })).documents, []);
+    assert.deepEqual(
+      (await call("keywords.documents", { normalForms, inferred: true })).documents.map((doc) => [
+        doc.qualifiedRef,
+        doc.origin,
+      ]),
+      [
+        ["thesis:S-0003", "inferred"],
+        ["thesis:S-0004", "inferred"],
+      ],
+    );
   }));
 
 test("keywords.documents lists declared and manual references once each, with their origin", () =>

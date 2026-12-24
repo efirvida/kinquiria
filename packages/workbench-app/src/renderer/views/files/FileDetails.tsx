@@ -1,0 +1,62 @@
+import { useLingui } from "@lingui/react/macro";
+import { Icon } from "../../ui/Icon";
+import { formatBytes } from "../../ui/paths";
+import type { DocumentHandle, LiveContributions, ViewerDefinition } from "../../viewers/types";
+import { baseName } from "./types";
+import { changedAt } from "./when";
+
+/** The Details tab of the dock: the facts of the open file. */
+export function FileDetails({
+  document,
+  viewer,
+  live,
+}: {
+  document: DocumentHandle | undefined;
+  viewer: ViewerDefinition | undefined;
+  /** What the open viewer knows better than the server (the rows as they are now, the length of a video). */
+  live: LiveContributions | undefined;
+}) {
+  const { t } = useLingui();
+  if (document === undefined || viewer === undefined) return <div className="dock-scroll" />;
+  const described = viewer.describe(document);
+  const text = live?.text ?? described.text;
+  const facts: readonly (readonly [string, string])[] = [
+    [t`Place`, document.path],
+    [t`Size`, live?.size ?? described.size],
+    ...(text === undefined ? [] : ([[t`Text`, text]] as const)),
+    [t`Changed`, changedAt(document.read.modified)],
+    ...(live?.facts ?? []),
+  ];
+  const list = (
+    <dl className="fx-facts">
+      {facts.map(([name, value]) => (
+        <div key={name} style={{ display: "contents" }}>
+          <dt>{name}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+  return (
+    <div className="dock-scroll">
+      {live?.details === undefined ? (
+        <>
+          <p className="fx-title">{baseName(document.path)}</p>
+          {list}
+        </>
+      ) : (
+        <>
+          {live.details}
+          <details className="ref-fold">
+            <summary>
+              <Icon name="chevron-right" size="sm" className="twisty" />
+              <span className="label">{t`This file`}</span>
+              <span className="meta">{formatBytes(document.read.bytes)}</span>
+            </summary>
+            {list}
+          </details>
+        </>
+      )}
+    </div>
+  );
+}

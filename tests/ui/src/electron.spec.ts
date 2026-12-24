@@ -45,7 +45,7 @@ test("the built app connects renderer → preload → MessagePort → utility pr
     const page = await app.firstWindow();
     const errors: string[] = [];
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-    await expect(page.getByRole("status")).toHaveText(`Connected · protocol 1 · ${projectName}`);
+    await expect(page.getByRole("status").filter({ hasText: /^Connected/ })).toHaveText(`Connected · protocol 1 · ${projectName}`);
 
     await test.step("the server runs in another process owned by main", async () => {
       const mainPid = await app.evaluate(() => process.pid);
@@ -122,8 +122,7 @@ test("the real app shows the fixture's references in the Library table, read thr
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
     const grid = page.getByRole("grid", { name: /^References in/ });
     await expect(grid.getByRole("row")).toHaveCount(19, { timeout: 30_000 }); // header + 12 + 6
-    await expect(grid).toContainText("Thesis");
-    await expect(grid).toContainText("Lab shared");
+    await expect(grid).toContainText("Reduced order models for parametric flows");
     await page.getByRole("treeitem", { name: /^Lab shared/ }).click();
     await expect(grid.getByRole("row")).toHaveCount(7);
     await grid.getByRole("row").nth(1).click();
@@ -168,14 +167,14 @@ test("with WORKBENCH_AGENT_SCRIPT set, one prompt round trip runs through the ut
     await page.evaluate(() => { location.hash = "#/agent"; });
     await page.getByRole("button", { name: "Choose the kind of session" }).click({ timeout: 30_000 });
     await page.getByRole("menuitem", { name: "Research session", exact: true }).click();
-    const box = page.getByRole("textbox", { name: "Message the agent" });
+    const box = page.getByRole("textbox", { name: "Ask the agent" });
     await box.fill("What does the thesis library say about mesh refinement?");
     await box.press("Enter");
-    const log = page.getByRole("log", { name: "Conversation" });
-    await expect(log).toContainText("library_retrieve · 3 passages from 2 sources");
-    await log.getByRole("button", { name: "Confirm" }).click();
+    const log = page.getByRole("region", { name: "Conversation", exact: true });
+    await expect(log).toContainText("Looked in your library");
+    await log.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(log).toContainText("improves accuracy.");
-    await expect(page.getByRole("region", { name: "Research session" }).getByText("Idle", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Send message" })).toBeEnabled();
     expect(errors, "console errors").toEqual([]);
   } finally {
     await app.close();

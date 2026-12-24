@@ -1,7 +1,28 @@
 /** The note protocol schemas: tag suggestions (ADR-0030) and the list of notes (ADR-0067 d.4). Browser-safe: no Node or harness import. */
-import { array, int, nonEmpty, nullable, object, oneOf, record, str } from "./schema.js";
+import { array, int, nonEmpty, nullable, object, oneOf, record, str, variants } from "./schema.js";
 
 const counted = object({ label: nonEmpty(), count: int() });
+
+/** Where a note belongs: the passage, the cell, the file or the page it is anchored on; absent for a free note. */
+const notePlace = object(
+  { label: nonEmpty() },
+  {
+    /** The library reference it is on, and the page when it is on a passage. */
+    ref: nonEmpty(),
+    page: int(),
+    /** The project file (a PDF, a notebook, a script's figure, a text) it is on. */
+    file: nonEmpty(),
+    cell: nonEmpty(),
+    url: nonEmpty(),
+  },
+);
+const noteAuthor = oneOf(["person", "agent"]);
+/** What puts a note to use: a map that has it on its canvas, another note that links to it, or a claim (`path` is its id) it is evidence of. */
+const noteUse = object({
+  kind: oneOf(["map", "note", "claim"]),
+  path: nonEmpty(),
+  title: nonEmpty(),
+});
 
 export const NOTES_TAG_METHODS = {
   /**
@@ -9,18 +30,29 @@ export const NOTES_TAG_METHODS = {
    * hidden folder (ADR-0067 d.4), so the Files tree does not list them; this is how a view lists them. `path` is
    * project-relative, as every method takes it (`files.read`). `origin` says where the note lives, from the `type` of
    * its reference (ADR-0063): a passage of a source, a notebook's cell, figure or table, or free. `uses`: how many
-   * maps have it on a canvas and other notes link to it.
+   * maps have it on a canvas, other notes link to it and claims rest on it; `map`: the first of those maps. `links`: the paths of the notes its
+   * own `[[Target]]`s go to, each once (the graph of notes, ADR-0030 decision 6). `text`: the words of the note, for the search, at most
+   * 4000 characters. `updated`: when the file last changed.
    */
   "notes.list": {
     params: object({}),
     result: object({
       notes: array(
-        object({
-          path: nonEmpty(),
-          name: nonEmpty(),
-          origin: oneOf(["free", "source", "cell"]),
-          uses: int(),
-        }),
+        object(
+          {
+            path: nonEmpty(),
+            name: nonEmpty(),
+            title: nonEmpty(),
+            origin: oneOf(["free", "source", "cell"]),
+            by: noteAuthor,
+            tags: array(str()),
+            text: str(),
+            updated: nonEmpty(),
+            uses: int(),
+            links: array(nonEmpty()),
+          },
+          { place: notePlace, map: nonEmpty() },
+        ),
       ),
     }),
   },
@@ -32,16 +64,20 @@ export const NOTES_TAG_METHODS = {
    */
   "notes.read": {
     params: object({ path: nonEmpty() }),
-    result: object({
-      text: str(),
-      revision: nonEmpty(),
-      tags: array(str()),
-      updated: nonEmpty(),
-      links: record(nullable(nonEmpty())),
-      backlinks: array(
-        object({ kind: oneOf(["map", "note"]), path: nonEmpty(), title: nonEmpty() }),
-      ),
-    }),
+    result: object(
+      {
+        title: nonEmpty(),
+        origin: oneOf(["free", "source", "cell"]),
+        by: noteAuthor,
+        text: str(),
+        revision: nonEmpty(),
+        tags: array(str()),
+        updated: nonEmpty(),
+        links: record(nullable(nonEmpty())),
+        backlinks: array(noteUse),
+      },
+      { place: notePlace, quote: nonEmpty() },
+    ),
   },
   /**
    * Replaces a note at the `baseRevision` it was read at (`conflict` with the file's revision when it changed since, like
@@ -54,24 +90,51 @@ export const NOTES_TAG_METHODS = {
   },
   /**
    * A new free note (a reference of type `note`, made by the person) whose first line is its title, in a file named
-   * from the title; a name that is taken gets `-2`, `-3`. The title is one line of at most 120 characters.
+   * from the title; a name that is taken gets `-2`, `-3`. The title is one line of at most 120 characters. `about` makes
+   * it a reference to a project file (whole, or the lines or rows `from` to `to`, 1-based) or to a web page (ADR-0063).
    */
   "notes.create": {
-    params: object({ title: nonEmpty() }),
+    params: object(
+      { title: nonEmpty() },
+      {
+        text: str(),
+        tags: array(str()),
+        about: variants("kind", {
+          file: object({ path: nonEmpty() }, { from: int(), to: int() }),
+          link: object({ url: nonEmpty() }),
+        }),
+      },
+    ),
     result: object({ path: nonEmpty(), revision: nonEmpty() }),
   },
+  /** Gives a note another title. Its file keeps its name, so maps still find it; links that named the title follow it. */
+  "notes.rename": {
+    params: object({ path: nonEmpty(), title: nonEmpty() }),
+    result: object({ revision: nonEmpty(), links: int() }),
+  },
+  /** Replaces a note's tags (ADR-0030), at most 20 of 60 characters. */
+  "notes.tag": {
+    params: object({ path: nonEmpty(), tags: array(str()) }),
+    result: object({ revision: nonEmpty(), tags: array(str()) }),
+  },
+  /**
+   * Deletes a note nothing uses. A note that a map or another note uses is refused (ADR-0056 amendment 1, ADR-0063):
+   * `rejected`, with `uses` in the error's data.
+   */
+  "notes.delete": { params: object({ path: nonEmpty() }), result: object({}) },
   /**
    * What a person can tag a note with, for the tag field's completion. `used`: tags already on any
    * note or annotation of the project (count = notes), most used first. `keywords`: the project's
    * selected keywords and preferred terms (count = notes that already carry that label). `themes`: every
-   * theme of the taxonomy of the project's libraries (not only the selected ones), one per label. Each list holds at most 200. Reads the project's files only.
+   * theme of the taxonomy of the project's libraries (not only the selected ones), one per label, with
+   * the keywords it includes in words, so that notes can be grouped by theme. Each list holds at most 200. Reads the project's files only.
    */
   "notes.tagSuggestions": {
     params: object({}),
     result: object({
       used: array(counted),
       keywords: array(counted),
-      themes: array(object({ id: nonEmpty(), label: nonEmpty() })),
+      themes: array(object({ id: nonEmpty(), label: nonEmpty(), includes: array(str()) })),
     }),
   },
 } as const;

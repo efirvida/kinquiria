@@ -1,4 +1,5 @@
-import { buildAnchor, type Rect } from "@kinquiria/library/annotations";
+import type { Rect } from "@kinquiria/library/annotations";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -20,20 +21,16 @@ import {
   selectionRange,
 } from "./anchor";
 import { boxesOfRange, pointOfBoundary, rectsOfTextRange } from "./dom";
+import { drawPage } from "./page-colours";
+import { quoteIn } from "./passages";
 import { loadPdfjs } from "./pdf";
-import type { Annotation, DetectedObject, Pending, Tool } from "./types";
+import type { Annotation, DetectedObject, PageActions, Pending, Tool } from "./types";
+import { usePageColours } from "./usePageColours";
 
 export interface PageInfo {
   readonly text: PageText;
   readonly hasText: boolean;
 }
-
-const OBJECT_LABEL: Record<DetectedObject["kind"], string> = {
-  figure: "Figure",
-  table: "Table",
-  formula: "Formula",
-  image: "Image",
-};
 
 const contains = (rect: Rect, x: number, y: number) =>
   x >= rect[0] && x <= rect[0] + rect[2] && y >= rect[1] && y <= rect[1] + rect[3];
@@ -57,9 +54,9 @@ export function PdfPage({
   matches,
   currentMatch,
   onSize,
-  onPending,
-  onMenu,
-  onOpenAnnotation,
+  actions,
+  drawn,
+  withText = true,
   children,
 }: {
   doc: PDFDocumentProxy;
@@ -82,12 +79,22 @@ export function PdfPage({
   currentMatch: number | undefined;
   /** The page's size at scale 1, once known. */
   onSize(number: number, size: { width: number; height: number }): void;
-  onPending(pending: Pending): void;
-  /** A right-click on the page: the passage selected in it, when there is one, and where the menu goes. */
-  onMenu(made: Pending | undefined, x: number, y: number): void;
-  onOpenAnnotation(id: string): void;
+  actions: PageActions;
+  /** The box the Area tool drew and that is still there. */
+  drawn?: Pending | undefined;
+  /** Other pages of the PDF have text, so a page without any says so. */
+  withText?: boolean | undefined;
   children?: ReactNode;
 }) {
+  const { t } = useLingui();
+  const { onPending, onSelected, onArea, onMenu, onOpenAnnotation } = actions;
+  const colours = usePageColours();
+  const objectName: Record<DetectedObject["kind"], string> = {
+    figure: t`Figure`,
+    table: t`Table`,
+    formula: t`Formula`,
+    image: t`Image`,
+  };
   const article = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -118,11 +125,7 @@ export function PdfPage({
       const ratio = window.devicePixelRatio || 1;
       element.width = Math.floor(viewport.width * ratio);
       element.height = Math.floor(viewport.height * ratio);
-      const render = page.render({
-        canvas: element,
-        viewport,
-        ...(ratio === 1 ? {} : { transform: [ratio, 0, 0, ratio, 0, 0] }),
-      });
+      const render = drawPage(page, pdfjs.OPS, { canvas: element, viewport, ratio, colours });
       task = render;
       // A cancel that lands before the render is awaited below must not be an unhandled rejection.
       render.promise.catch(() => undefined);
@@ -137,6 +140,8 @@ export function PdfPage({
       });
       await Promise.all([render.promise, textLayer.render()]);
       if (cancelled) return;
+      // For who waits to show the page until it is there (the PDF of a new build).
+      element.dataset.drawn = "";
       const items = content.items.filter(
         (item): item is (typeof content.items)[number] & { str: string } => "str" in item,
       );
@@ -152,13 +157,13 @@ export function PdfPage({
     })().catch((error: unknown) => {
       if (cancelled || (error as { name?: string } | null)?.name === "RenderingCancelledException")
         return;
-      setFailure(error instanceof Error ? error.message : "this page could not be drawn");
+      setFailure(error instanceof Error ? error.message : t`This page could not be drawn`);
     });
     return () => {
       cancelled = true;
       task?.cancel();
     };
-  }, [doc, number, scale]);
+  }, [doc, number, scale, colours]);
 
   /** A point of the page in PDF points at scale 1. */
   const pointOf = useCallback(
@@ -209,22 +214,24 @@ export function PdfPage({
 
   const readSelection = useCallback(() => {
     const made = selectedPassage();
-    if (made !== undefined) onPending(made);
-  }, [selectedPassage, onPending]);
+    if (tool === "select") onSelected(made);
+    else if (made !== undefined) onPending(made);
+  }, [selectedPassage, onPending, onSelected, tool]);
 
   // A selection made with the keyboard (Shift + arrows) is read when the keys are released.
   const onKeyUp = (event: ReactKeyboardEvent) => {
     if (event.shiftKey || event.key === "Shift") readSelection();
   };
 
+  const annotationAt = (at: { x: number; y: number }) =>
+    annotations.find((item) =>
+      item.anchor.rects.some((rect) => contains(rect as unknown as Rect, at.x, at.y)),
+    );
   const onClick = (event: { clientX: number; clientY: number }) => {
     const selection = window.getSelection();
     if (selection !== null && !selection.isCollapsed) return;
     const at = pointOf(event.clientX, event.clientY);
-    if (at === undefined) return;
-    const hit = annotations.find((item) =>
-      item.anchor.rects.some((rect) => contains(rect as unknown as Rect, at.x, at.y)),
-    );
+    const hit = at === undefined ? undefined : annotationAt(at);
     if (hit !== undefined) onOpenAnnotation(hit.id);
   };
 
@@ -244,6 +251,12 @@ export function PdfPage({
           at.y <= item.y + item.height,
       )
       .sort((a, b) => a.width * a.height - b.width * b.height)[0];
+  /** The whole object is the passage. */
+  const passageOf = (item: DetectedObject): Pending => ({
+    page: number,
+    rects: [[item.x, item.y, item.width, item.height]],
+    words: item.caption ?? "",
+  });
   const picksObjects = (tool === "highlight" || tool === "note") && drag === undefined;
   const onPointerDown = (event: ReactPointerEvent) => {
     if (picksObjects && event.button === 0) {
@@ -276,13 +289,8 @@ export function PdfPage({
     objectDown.current = undefined;
     if (down !== undefined && picksObjects) {
       const at = pointOf(event.clientX, event.clientY);
-      // A click on the object, not a drag out of it: the whole object is the passage.
-      if (at !== undefined && objectAt(at) === down)
-        onPending({
-          page: number,
-          rects: [[down.x, down.y, down.width, down.height]],
-          words: down.caption ?? "",
-        });
+      // A click on the object, not a drag out of it.
+      if (at !== undefined && objectAt(at) === down) onPending(passageOf(down));
       return;
     }
     if (drag === undefined) return;
@@ -293,8 +301,10 @@ export function PdfPage({
       Math.abs(drag.y1 - drag.y0),
     ];
     setDrag(undefined);
-    if (rect[2] < 6 || rect[3] < 6) return onClick({ clientX: 0, clientY: 0 });
-    onPending({ page: number, rects: [rect], words: "" });
+    if (rect[2] < 6 || rect[3] < 6) return;
+    const made = { page: number, rects: [rect], words: "" };
+    if (tool === "area") onArea(made, event.clientX, event.clientY);
+    else onPending(made);
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed when the page is drawn at a new size.
@@ -308,27 +318,33 @@ export function PdfPage({
   }, [info, matches, scale, pageBox.width, pageBox.height]);
 
   const px = (value: number) => value * scale;
+  /** A mark is named by the words it is on; an area has none. */
   const label = (item: Annotation) =>
-    item.kind === "note"
-      ? `Note on page ${item.anchor.page}: ${excerpt(item.text, 60)}`
-      : `Highlight on page ${item.anchor.page}`;
+    quoteIn(item)?.trim() || t`Marked area on p. ${item.anchor.page}`;
 
   return (
     <div className="stage" style={{ width: pageBox.width }}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: the page is a selection surface; the notes list is its keyboard route */}
       <article
         ref={article}
-        className={`pdf-page rd-page${tool === "area" ? " is-area" : ""}${tool === "hand" ? " is-hand" : ""}${picksObjects && hover !== undefined ? " is-object" : ""}`}
-        aria-label={`Page ${number} of ${name}`}
+        className={`pdf-page rd-page is-${tool}${picksObjects && hover !== undefined ? " is-object" : ""}`}
+        aria-label={t`Page ${number} of ${name}`}
         aria-hidden={visible ? undefined : true}
         data-page={number}
         style={{ width: pageBox.width, height: pageBox.height }}
-        onMouseUp={reading ? undefined : readSelection}
-        onKeyUp={reading ? undefined : onKeyUp}
+        onMouseUp={tool === "hand" ? undefined : readSelection}
+        onKeyUp={tool === "hand" ? undefined : onKeyUp}
         onClick={onClick}
         onContextMenu={(event) => {
           event.preventDefault();
-          onMenu(selectedPassage(), event.clientX, event.clientY);
+          const at = pointOf(event.clientX, event.clientY);
+          const object = at === undefined ? undefined : objectAt(at);
+          onMenu({
+            x: event.clientX,
+            y: event.clientY,
+            made: selectedPassage(),
+            annotation: at === undefined ? undefined : annotationAt(at),
+            object: object === undefined ? undefined : passageOf(object),
+          });
         }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -351,21 +367,6 @@ export function PdfPage({
               />
             )),
           )}
-          {annotations.map((item) =>
-            item.anchor.rects.map((rect, line) => (
-              <mark
-                // biome-ignore lint/suspicious/noArrayIndexKey: a text line can repeat on a page
-                key={`${item.id}-${line}`}
-                className={`hl hl-person hl-${item.color ?? "yellow"}${item.id === activeId ? " is-active" : ""}${item.kind === "note" ? " is-note" : ""}`}
-                style={{
-                  left: px(rect[0] ?? 0),
-                  top: px(rect[1] ?? 0),
-                  width: px(rect[2] ?? 0),
-                  height: px(rect[3] ?? 0),
-                }}
-              />
-            )),
-          )}
           {pending?.page === number &&
             pending.rects.map(([x, y, w, h], line) => (
               <mark
@@ -375,6 +376,17 @@ export function PdfPage({
                 style={{ left: px(x), top: px(y), width: px(w), height: px(h) }}
               />
             ))}
+          {drag === undefined && drawn?.page === number && drawn.rects[0] !== undefined && (
+            <span
+              className="rd-drag"
+              style={{
+                left: px(drawn.rects[0][0]),
+                top: px(drawn.rects[0][1]),
+                width: px(drawn.rects[0][2]),
+                height: px(drawn.rects[0][3]),
+              }}
+            />
+          )}
           {drag !== undefined && (
             <span
               className="rd-drag"
@@ -387,35 +399,68 @@ export function PdfPage({
             />
           )}
         </div>
-        <div ref={layer} className="rd-text" lang="en" />
+        <div className="rd-marks">
+          {annotations.map((item) =>
+            item.anchor.rects.map((rect, line) => (
+              <mark
+                // biome-ignore lint/suspicious/noArrayIndexKey: a text line can repeat on a page
+                key={`${item.id}-${line}`}
+                className={`hl hl-person hl-${item.color ?? "yellow"}${item.id === activeId ? " is-active" : ""}`}
+                data-note={item.id}
+                {...(line === 0
+                  ? {
+                      // The click is the page's, which knows what is under the pointer; the keyboard's is here.
+                      role: "button",
+                      tabIndex: 0,
+                      "aria-label": label(item),
+                      onKeyDown: (event: ReactKeyboardEvent) => {
+                        if (event.key !== "Enter" && event.key !== " ") return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        onOpenAnnotation(item.id);
+                      },
+                    }
+                  : {})}
+                style={{
+                  left: px(rect[0] ?? 0),
+                  top: px(rect[1] ?? 0),
+                  width: px(rect[2] ?? 0),
+                  height: px(rect[3] ?? 0),
+                }}
+              />
+            )),
+          )}
+        </div>
         {annotations
           .filter((item) => item.kind === "note")
           .map((item) => {
+            // A passage that has a note carries its sign (ADR-0056 decision 4); the passage is what opens it.
             const last = item.anchor.rects.at(-1);
             if (last === undefined) return null;
             return (
-              <button
+              <span
                 key={`mark-${item.id}`}
                 className="rd-note-mark"
-                type="button"
-                aria-label={label(item)}
-                title={label(item)}
-                style={{ left: px((last[0] ?? 0) + (last[2] ?? 0)) + 2, top: px(last[1] ?? 0) }}
+                aria-hidden="true"
                 onClick={(event) => {
                   event.stopPropagation();
                   onOpenAnnotation(item.id);
                 }}
+                style={{ left: px((last[0] ?? 0) + (last[2] ?? 0)) + 2, top: px(last[1] ?? 0) }}
               >
                 <Icon name="sticky-note" />
-              </button>
+              </span>
             );
           })}
-        {noText && !failure && (
+        <div ref={layer} className="rd-text" lang="en" />
+        {noText && withText && !failure && (
           <p className="rd-no-text" role="status">
             <Icon name="info" />
             <span>
-              This page has no text layer, so text cannot be selected or searched. Draw a region to
-              annotate it.
+              <Trans>
+                This page has no text, so nothing on it can be selected or searched. You can still
+                mark an area and note it.
+              </Trans>
             </span>
           </p>
         )}
@@ -436,7 +481,7 @@ export function PdfPage({
               height: px(hover.height),
             }}
           >
-            <span className="rd-object-kind">{OBJECT_LABEL[hover.kind]}</span>
+            <span className="rd-object-kind">{objectName[hover.kind]}</span>
           </div>
         )}
         <div className="pdf-pageno">{number}</div>

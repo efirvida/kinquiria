@@ -59,6 +59,18 @@ export {
   resolveAffiliation,
   unbindKeywordConcept,
 } from "./curation-tools.js";
+export type { HelperHost } from "./delegation/helpers.js";
+export {
+  type AskModel,
+  type ModelAnswer,
+  type ModelRegistryLike,
+  modelCaller,
+  NestedRuntime,
+} from "./delegation/nested.js";
+export type { WorkRoute } from "./delegation/routes.js";
+export { childThinking, PANEL_MAX } from "./delegation/routes.js";
+export type { RunResult, SubagentRuntime, TaskUsage, Thinking } from "./delegation/runtime.js";
+export { DelegationService } from "./delegation/service.js";
 export * from "./discover-doi.js";
 export * from "./discover-expand.js";
 export * from "./discover-import.js";
@@ -232,7 +244,13 @@ export {
 } from "./project-migration.js";
 export * from "./project-selection.js";
 export type { ProposalStatus, ProposalView } from "./proposals.js";
-export { decideProposal, listProposals, PROPOSAL_ACTOR, proposeChange } from "./proposals.js";
+export {
+  decideProposal,
+  listProposals,
+  PROPOSAL_ACTOR,
+  proposeChange,
+  undoDecision,
+} from "./proposals.js";
 export type {
   LoadedProfiles,
   ProfileFolders,
@@ -268,11 +286,25 @@ export {
   rebuildLibraryIndex,
   retrievalIndexPath,
   retrieveFromLibraryIndexed,
+  type SourceText,
+  sourceTextHolds,
+  sourceTexts,
 } from "./retrieval-service.js";
 export type { RetrieveRequest } from "./retrieve-tool.js";
 export { retrieveFromLibrary } from "./retrieve-tool.js";
+export {
+  answerDraftTask,
+  type Briefing,
+  judgeTask,
+  panelProposalTask,
+  type ReviewTask,
+  refereeTask,
+  secondReportTask,
+} from "./review-panel.js";
+export { createReviewStore, type ReviewStore } from "./review-store.js";
 export type { CheckedFinding, RefStatus } from "./scout-check.js";
 export { checkScoutFindings } from "./scout-check.js";
+export { type ScriptPort, type ScriptRange, type ScriptRead, scriptTools } from "./script-tools.js";
 export type { BrowserSession, GateState, SiteProfile, WaitHooks } from "./site-gate.js";
 export { pausableLimit, SiteGate } from "./site-gate.js";
 export type { StructureResult } from "./structure-tool.js";

@@ -1,0 +1,432 @@
+import type { Methods, Task } from "@kinquiria/workbench-server/protocol";
+import { plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
+import { goFile, HREF, reviewHref, settingsAt, useRoute } from "../route";
+import type { IconName } from "../ui/Icon";
+import { isUnderWay, shortOf } from "../views/agent/review/review-model";
+import type { NoticeKind } from "./announce";
+
+type OpenDialog = Methods["agent.transcript"]["result"]["dialogs"][number];
+
+/** One row of the list. A row leads to its place; it answers here only when the question is small. */
+export interface ForYouItem {
+  key: string;
+  agent: boolean;
+  icon: IconName;
+  title: string;
+  meta?: string | undefined;
+  href?: string | undefined;
+  /** What to do before the page opens (choose the session that asks). */
+  open?: (() => void) | undefined;
+  failed?: boolean;
+  /** When it began to wait, began to run, or ended (milliseconds). */
+  since?: number | undefined;
+  /** What its end tells the person; nothing when they stopped it themselves. */
+  kind?: NoticeKind | undefined;
+  progress?: { label: string; percent?: number | undefined } | undefined;
+  answer?: ((allow: boolean) => void) | undefined;
+  cancel?: (() => void) | undefined;
+}
+export interface ForYou {
+  ask: ForYouItem[];
+  decide: ForYouItem[];
+  run: ForYouItem[];
+  /** What ended and is listed, as Settings › Notifications asks. */
+  earlier: ForYouItem[];
+  /** Everything that ended since the project was opened. */
+  ended: ForYouItem[];
+  /** Whether everything has been read once: what is there then is no news. */
+  ready: boolean;
+  /** What waits for the person: the number on the bell. */
+  waiting: number;
+  running: number;
+  /** What went wrong with an answer or a cancel given here. */
+  problem: string | undefined;
+}
+
+/** The session the Agent page shows; it is where the Agent page itself keeps its choice. */
+export const CHOSEN_SESSION = "workbench.agent.session";
+export function chooseSession(id: string): void {
+  sessionStorage.setItem(CHOSEN_SESSION, id);
+  window.dispatchEvent(new CustomEvent("kinquiria-session", { detail: id }));
+}
+
+/** What a session asks, and when it last did something: it has waited since then. */
+interface Asked {
+  readonly dialogs: readonly OpenDialog[];
+  readonly since: number | undefined;
+}
+
+/** The dialogs of the sessions that wait for the person. */
+function useDialogs(sessions: readonly string[]): ReadonlyMap<string, Asked> {
+  const bridge = useBridge();
+  const [dialogs, setDialogs] = useState<ReadonlyMap<string, Asked>>(new Map());
+  const [version, setVersion] = useState(0);
+  useEvent("agent.dialog", () => setVersion((value) => value + 1));
+  useEvent("agent.state", () => setVersion((value) => value + 1));
+  const key = sessions.join("\n");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` asks again when a dialog opens or closes.
+  useEffect(() => {
+    let current = true;
+    const ids = key === "" ? [] : key.split("\n");
+    void Promise.all(
+      ids.map(async (sessionId) => {
+        const answer = await bridge
+          .request("agent.transcript", { sessionId })
+          .catch(() => undefined);
+        const last = Date.parse(answer?.items.at(-1)?.ts ?? "");
+        return [
+          sessionId,
+          { dialogs: answer?.dialogs ?? [], since: Number.isNaN(last) ? undefined : last },
+        ] as const;
+      }),
+    ).then((entries) => {
+      if (current) setDialogs(new Map(entries));
+    });
+    return () => {
+      current = false;
+    };
+  }, [bridge, key, version]);
+  return dialogs;
+}
+
+const CANCEL = {
+  folder_import: "import.folder.cancel",
+  full_texts: "library.fullTexts.cancel",
+  enrichment: "library.enrichments.cancel",
+  embedding: "settings.index.embed.cancel",
+} as const;
+const CANCEL_TOOL = {
+  tectonic: "manuscript.tectonic.cancel",
+  "ltex-plus": "manuscript.ltex.cancel",
+  pixi: "environments.pixi.cancel",
+} as const;
+const cancelOf = (task: Task) =>
+  task.kind === "managed_tool" ? CANCEL_TOOL[task.tool] : CANCEL[task.kind];
+
+/** The newest of some times. */
+const latest = (times: readonly string[]): number | undefined => {
+  const known = times.map((time) => Date.parse(time)).filter((time) => !Number.isNaN(time));
+  return known.length === 0 ? undefined : Math.max(...known);
+};
+const live = (task: Task) => task.state === "running" || task.state === "queued";
+
+/** Everything that waits for the person, everything that runs, and what ended since the project was opened. */
+export function useForYou(): ForYou {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [problem, setProblem] = useState<string>();
+  const agent = useRequest("agent.status", {});
+  const sessions = useRequest("agent.sessions", agent.data?.available === true ? {} : null);
+  useEvent("agent.state", sessions.reload);
+  useEvent("agent.sessions.changed", sessions.reload);
+  const tasks = useRequest("tasks.list", {});
+  useEvent("task.updated", tasks.reload);
+  const suggestions = useRequest("manuscript.proposals", {});
+  useEvent("manuscript.changed", suggestions.reload);
+  const documents = useRequest("imports.list", {});
+  const keywords = useRequest("vocabulary.proposals.list", {});
+  const environments = useRequest("environments.status", {});
+  useEvent("environments.changed", environments.reload);
+  // An import and a decision reach these lists as a library or vocabulary change.
+  useEvent("library.changed", () => {
+    documents.reload();
+    keywords.reload();
+  });
+  useEvent("vocabulary.changed", keywords.reload);
+
+  // Some decisions (a document discarded) send no event: going to another page asks again.
+  const route = useRoute();
+  const reviews = useRequest("reviews.list", {});
+  useEvent("review.changed", reviews.reload);
+  const again = useRef<() => void>(undefined);
+  again.current = () => {
+    documents.reload();
+    keywords.reload();
+    suggestions.reload();
+  };
+  const first = useRef(true);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the route is the reason to ask.
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else again.current?.();
+  }, [route]);
+
+  const list = sessions.data?.sessions ?? [];
+  const asking = list.filter((session) => session.state === "needs_you");
+  const dialogs = useDialogs(asking.map((session) => session.id));
+
+  const act = useCallback((work: Promise<unknown>) => {
+    setProblem(undefined);
+    work.catch((error: unknown) => setProblem(messageOf(error)));
+  }, []);
+
+  const ask = asking.flatMap((session): ForYouItem[] => {
+    const asked = dialogs.get(session.id);
+    const base = {
+      since: asked?.since,
+      agent: true,
+      icon: "sparkle",
+      href: HREF.agent,
+      open: () => chooseSession(session.id),
+    } as const;
+    const open = asked?.dialogs ?? [];
+    if (open.length === 0)
+      return [
+        { ...base, key: session.id, title: t`The agent has a question`, meta: session.title },
+      ];
+    return open.map(({ dialogId, request }) => ({
+      ...base,
+      key: dialogId,
+      title: request.title,
+      meta: session.title,
+      // A question that shows code or offers "Don't ask again" is read where it is asked.
+      answer:
+        request.kind === "confirm" && request.remember === undefined
+          ? (allow: boolean) =>
+              act(
+                bridge.request("agent.dialog.answer", {
+                  sessionId: session.id,
+                  dialogId,
+                  answer: allow,
+                }),
+              )
+          : undefined,
+    }));
+  });
+
+  const decide: ForYouItem[] = [];
+  const byFile = new Map<string, string[]>();
+  for (const proposal of suggestions.data?.proposals ?? [])
+    if (proposal.status === "pending")
+      byFile.set(proposal.path, [...(byFile.get(proposal.path) ?? []), proposal.ts]);
+  for (const [path, times] of byFile) {
+    const count = times.length;
+    const file = path.split("/").at(-1) ?? path;
+    decide.push({
+      key: `suggestions ${path}`,
+      agent: true,
+      icon: "sparkle",
+      title: t`${plural(count, { one: "# suggestion", other: "# suggestions" })} in ${file}`,
+      href: HREF.files,
+      open: () => goFile(path),
+      since: latest(times),
+    });
+  }
+  const inbox = (documents.data?.documents ?? []).filter((d) => d.state === "waiting");
+  const toReview = inbox.length;
+  if (toReview > 0)
+    decide.push({
+      key: "imports",
+      agent: false,
+      icon: "library",
+      title: t`${plural(toReview, { one: "# document to review", other: "# documents to review" })}`,
+      href: HREF.imports,
+      since: latest(inbox.map((document) => document.importedAt)),
+    });
+  const pending = keywords.data?.counts.pending ?? 0;
+  if (pending > 0)
+    decide.push({
+      key: "keywords",
+      agent: true,
+      icon: "tag",
+      title: t`${plural(pending, { one: "# keyword to review", other: "# keywords to review" })}`,
+      href: HREF["review-queue"],
+    });
+
+  const panel = reviews.data?.reviews ?? [];
+  for (const review of panel.filter(({ step }) => step === "answers")) {
+    const what = shortOf(review.subject);
+    decide.push({
+      key: `review ${review.id} ${review.rounds}`,
+      agent: true,
+      icon: "check-circle",
+      title: t`The review of ${what} waits for your answers`,
+      href: reviewHref(review.id),
+      since: latest([review.updatedAt]),
+    });
+  }
+
+  const nameOf = (task: Task): Pick<ForYouItem, "title" | "icon" | "href"> => {
+    switch (task.kind) {
+      case "folder_import":
+        return { title: t`Importing a folder of PDFs`, icon: "library", href: HREF.import };
+      case "full_texts":
+        return { title: t`Getting the full texts`, icon: "download", href: HREF.library };
+      case "enrichment":
+        return { title: t`Completing the references`, icon: "library", href: HREF.library };
+      case "embedding":
+        return {
+          title:
+            task.phase === "downloading_model"
+              ? t`Downloading the search model`
+              : t`Preparing the library for search`,
+          icon: "search",
+          href: settingsAt("settings-sources", "index"),
+        };
+      case "managed_tool":
+        return {
+          title:
+            task.tool === "tectonic"
+              ? t`Installing Tectonic`
+              : task.tool === "pixi"
+                ? t`Installing pixi`
+                : t`Installing LTeX+`,
+          icon: "download",
+          href: task.tool === "pixi" ? HREF["settings-notebooks"] : HREF["settings-latex"],
+        };
+    }
+  };
+  const all = tasks.data?.tasks ?? [];
+  const run: ForYouItem[] = list
+    .filter((session) => session.state === "working")
+    .map((session) => ({
+      key: session.id,
+      agent: true,
+      icon: "sparkle",
+      title: session.title,
+      href: HREF.agent,
+      open: () => chooseSession(session.id),
+      progress: { label: session.title },
+      cancel: () => act(bridge.request("agent.abort", { sessionId: session.id })),
+    }));
+  for (const review of panel.filter(({ step }) => isUnderWay(step))) {
+    const what = shortOf(review.subject);
+    const { id } = review;
+    run.push({
+      key: `review ${id} ${review.step}`,
+      agent: true,
+      icon: "check-circle",
+      title: t`Review of ${what}`,
+      href: reviewHref(id),
+      progress: { label: t`Review of ${what}` },
+      cancel: () => act(bridge.request("reviews.cancel", { id })),
+    });
+  }
+  for (const task of all.filter(live)) {
+    const name = nameOf(task);
+    const total = task.progress?.total ?? 0;
+    run.push({
+      key: task.id,
+      agent: false,
+      ...name,
+      progress: {
+        label: name.title,
+        percent: total > 0 ? Math.round(((task.progress?.done ?? 0) / total) * 100) : undefined,
+      },
+      cancel: () => act(bridge.request(cancelOf(task), { taskId: task.id })),
+    });
+  }
+  const creating = environments.data?.creating?.name;
+  if (creating !== undefined)
+    run.push({
+      key: `environment ${creating}`,
+      agent: false,
+      icon: "box",
+      title: t`Installing environment ${creating}`,
+      href: HREF.environments,
+      progress: { label: t`Installing environment ${creating}` },
+    });
+
+  // Only what ended while this window was open: the server keeps older ones, and they are no news.
+  const seenRunning = useRef(new Set<string>());
+  for (const task of all) if (live(task)) seenRunning.current.add(task.id);
+  const endedTasks = all
+    .filter((task) => !live(task) && seenRunning.current.has(task.id))
+    .reverse()
+    .map((task): ForYouItem => {
+      const name = nameOf(task);
+      const failed = task.state === "failed";
+      const how =
+        task.state === "failed" ? t`Failed` : task.state === "cancelled" ? t`Cancelled` : t`Done`;
+      const error = "error" in task ? task.error : undefined;
+      return {
+        key: task.id,
+        agent: false,
+        ...name,
+        icon: failed ? "alert" : name.icon,
+        failed,
+        kind: failed ? "failed" : task.state === "done" ? "app_done" : undefined,
+        meta: failed && error !== undefined ? `${how}: ${error}` : how,
+      };
+    });
+
+  // A session that worked and is quiet again has finished; one that asks has not.
+  const working = useRef(new Set<string>());
+  const [finished, setFinished] = useState<readonly { id: string; at: number; failed: boolean }[]>(
+    [],
+  );
+  const states = list.map(({ id, state }) => `${id} ${state}`).join("\n");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the states are the reason; `list` is new at every draw.
+  useEffect(() => {
+    const over: { id: string; at: number; failed: boolean }[] = [];
+    for (const { id, state } of list)
+      if (state === "working") working.current.add(id);
+      else if (state !== "needs_you" && working.current.delete(id))
+        over.push({ id, at: Date.now(), failed: state === "error" });
+    if (over.length > 0) setFinished((known) => [...over, ...known]);
+  }, [states]);
+  const endedWork = finished.flatMap(({ id, at, failed }): ForYouItem[] => {
+    const session = list.find((one) => one.id === id);
+    if (session === undefined) return [];
+    return [
+      {
+        key: `${id} ${at}`,
+        agent: true,
+        icon: failed ? "alert" : "sparkle",
+        title: session.title,
+        meta: failed ? (session.message ?? t`Failed`) : t`The agent finished`,
+        href: HREF.agent,
+        open: () => chooseSession(id),
+        failed,
+        since: at,
+        kind: failed ? "failed" : "agent_done",
+      },
+    ];
+  });
+  const wasUnderWay = useRef(new Set<string>());
+  for (const { id, step } of panel) if (isUnderWay(step)) wasUnderWay.current.add(id);
+  const endedReviews = panel
+    .filter(({ id, step }) => step === "finished" && wasUnderWay.current.has(id))
+    .map((review): ForYouItem => {
+      const what = shortOf(review.subject);
+      const open = review.open ?? 0;
+      return {
+        key: `review ${review.id} ${review.updatedAt}`,
+        agent: true,
+        icon: "check-circle",
+        title: t`Review of ${what} finished`,
+        meta:
+          open === 0
+            ? t`Nothing open`
+            : t`${plural(open, { one: "# concern open", other: "# concerns open" })}`,
+        href: reviewHref(review.id),
+        since: latest([review.updatedAt]),
+        kind: "agent_done",
+      };
+    });
+  const ended = [...endedReviews, ...endedWork, ...endedTasks];
+  const settings = useRequest("settings.get", { scope: "project" });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the page of the settings is left by a change of route.
+  useEffect(settings.reload, [route]);
+  const listed = ({ kind }: ForYouItem) =>
+    kind === undefined || settings.data?.values[`notifications.${kind}.inApp`]?.value !== false;
+
+  const waiting = ask.length + decide.length;
+  const ready =
+    [agent, tasks, suggestions, documents, keywords].every(({ loading }) => !loading) &&
+    (agent.data?.available !== true || sessions.data !== undefined);
+  return {
+    ask,
+    decide,
+    run,
+    earlier: ended.filter(listed),
+    ended,
+    ready,
+    waiting,
+    running: run.length,
+    problem,
+  };
+}

@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { writeFile } from "node:fs/promises";
+import { access, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
@@ -22,6 +22,19 @@ export async function launchStartup(dir: string, registry: string, script?: stri
       KINQUIRIA_HOME: join(dir, "global"), WORKBENCH_REGISTRY: registry,
       WORKBENCH_TEST: "1", ELECTRON_DISABLE_SECURITY_WARNINGS: "1",
       ...(script ? { WORKBENCH_AGENT_SCRIPT: script } : {}), ...extra }, timeout: 60_000 });
+}
+
+/** A provider that is connected, with the models of the mockups. Nothing answers at its address. */
+export async function connectModels(global: string) {
+  const models = ["Sonnet 5.5", "Opus 5.5", "Fable 5.1", "Haiku 5.5"].map((name) => ({ id: name.toLowerCase().replace(/[ .]/g, "-"), name, family: "claude" }));
+  await writeFile(join(global, "providers.json"), JSON.stringify({ ollama: { id: "ollama", authMethod: "local", baseUrl: "http://127.0.0.1:9", connected: true, models } }));
+}
+
+/** Puts what isolating a command takes on a test's own PATH, when this computer has it. */
+export async function linkIsolation(bin: string) {
+  for (const name of ["bwrap", "socat", "rg", "which", "sh"])
+    for (const from of [`/usr/bin/${name}`, `/bin/${name}`])
+      if (await access(from).then(() => true, () => false)) { await symlink(from, join(bin, name)).catch(() => undefined); break; }
 }
 
 /** The native folder dialog answers with a folder: "Open project…" opens the project folder (ADR-0067 d.2). */
@@ -62,6 +75,8 @@ await import(process.argv[process.argv.indexOf('--startup-real-entry') + 1]);
   await app.evaluate(({ utilityProcess }, entry) => {
     const fork = utilityProcess.fork.bind(utilityProcess);
     utilityProcess.fork = ((real: string, args: string[] = [], options: any) => {
+      // The application's own server (no project) prepares nothing.
+      if (!args.includes("--project")) return fork(real, args, options);
       const child = fork(entry, [...args, "--startup-real-entry", real], options);
       (globalThis as any).startupCandidate = child;
       (globalThis as any).startupHeld = new Promise<void>((done) => {

@@ -4,26 +4,22 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Settings sections":
@@ -31,155 +27,87 @@
   - text: Search settings
   - searchbox "Search settings"
   - navigation "Settings sections":
-    - link "Models 2 connected":
-      - /url: settings-models.html
-    - link "Data sources 2 keys set":
-      - /url: settings-sources.html
-    - link "Tools and packages 1 installing":
-      - /url: settings-tools.html
-    - link "Environments":
-      - /url: environments.html
-    - link "Permissions and sandbox":
-      - /url: settings.html
-    - link "Editor and LaTeX":
-      - /url: "#"
+    - link "Agent and models":
+      - /url: settings-models.html?theme=dark
+    - link "Library and sources":
+      - /url: settings-sources.html?theme=dark
+    - link "Notebooks and environments":
+      - /url: settings-notebooks.html?theme=dark
+    - link "Writing":
+      - /url: settings-latex.html?theme=dark
     - link "Appearance":
-      - /url: settings-appearance.html
+      - /url: settings-appearance.html?theme=dark
     - link "Notifications":
-      - /url: settings-notifications.html
+      - /url: settings-notifications.html?theme=dark
+    - link "Permissions":
+      - /url: settings.html?theme=dark
     - link "About":
-      - /url: "#"
+      - /url: settings-about.html?theme=dark
+  - paragraph: Only you change these. The agent cannot.
 - main "Settings":
-  - tablist "Open views":
-    - tab "Settings" [selected]
-  - group "Scope of these settings":
-    - button "Defaults for all projects"
-    - button "This project (overrides)" [pressed]
-  - paragraph:
-    - text: Showing
-    - strong: Blade fatigue study
-    - text: . A row that differs from the defaults is tagged overridden .
-  - heading "Permissions and sandbox" [level=1]
-  - paragraph: What commands and kernels started by the agent can reach. Something you run by hand from the interface is not agent execution and is not limited here.
-  - region "Sandbox":
-    - heading "Sandbox" [level=2]
-    - paragraph: /Checked today at \d+:\d+, when the app started\./
-    - text: Sandboxed
-    - button "Check again"
-    - term: Backend
-    - definition: bubblewrap 0.9.0
-    - term: Network proxy
-    - definition: /On \d+\.\d+\.0\.1:\d+/
-    - term: Filesystem
-    - definition: Isolated, per grants
-    - term: Agent execution
-    - definition: Allowed
-  - region "Network allowlist":
-    - heading "Network allowlist" [level=2]
-    - paragraph: The only hosts sandboxed processes can reach. Everything else is blocked by the proxy. Calls to your model provider are made by the app itself and need no entry.
-    - button "Add host…"
-    - table "Network allowlist":
-      - rowgroup:
-        - row "Host Why Added by Remove":
-          - columnheader "Host"
-          - columnheader "Why"
-          - columnheader "Added by"
-          - columnheader "Remove"
-      - rowgroup:
-        - row "pypi.org Install Python packages into environments Built in Remove pypi.org":
-          - cell "pypi.org"
-          - cell "Install Python packages into environments"
-          - cell "Built in"
-          - cell "Remove pypi.org":
-            - button "Remove pypi.org" [disabled]
-        - row "conda.anaconda.org Install conda-forge packages Built in Remove conda.anaconda.org":
-          - cell "conda.anaconda.org"
-          - cell "Install conda-forge packages"
-          - cell "Built in"
-          - cell "Remove conda.anaconda.org":
-            - button "Remove conda.anaconda.org" [disabled]
-        - row "api.crossref.org Resolve DOIs and fetch reference metadata Built in Remove api.crossref.org":
-          - cell "api.crossref.org"
-          - cell "Resolve DOIs and fetch reference metadata"
-          - cell "Built in"
-          - cell "Remove api.crossref.org":
-            - button "Remove api.crossref.org" [disabled]
-        - row /arxiv\.org Download preprints for the library You · Oct \d+ Remove arxiv\.org/:
-          - cell "arxiv.org"
-          - cell "Download preprints for the library"
-          - cell /You · Oct \d+/
-          - cell "Remove arxiv.org":
-            - button "Remove arxiv.org"
-        - row /zenodo\.org Fetch the strain-gauge dataset cited in C-\d+ Agent request approved by you, Oct \d+ Remove zenodo\.org/:
-          - cell "zenodo.org"
-          - cell /Fetch the strain-gauge dataset cited in C-\d+/
-          - cell /Agent request approved by you, Oct \d+/
-          - cell "Remove zenodo.org":
-            - button "Remove zenodo.org"
-  - region "File access":
-    - heading "File access" [level=2]
-    - paragraph: Folders the sandbox can see. Anything not listed is not mounted at all.
-    - button "Add folder…"
-    - list "File access":
+  - group "Which projects these settings are for":
+    - button "This project" [pressed]
+    - button "All projects"
+  - status: What you change here is only for Blade fatigue study.
+  - heading "Permissions" [level=1]
+  - paragraph: What the agent may do on its own. What you run yourself is not limited here.
+  - region "Isolation":
+    - heading "Isolation" [level=2]
+    - list "Isolation":
       - listitem:
-        - paragraph: ~/research/blade-fatigue-study
-        - paragraph: Project folder
-        - text: Read and write
+        - paragraph: The agent’s commands run isolated
+        - paragraph: They reach only the folders and hosts below. Notebook cells run with your own rights, whoever wrote them.
+        - text: "On"
+  - region "The agent always asks before":
+    - heading "The agent always asks before" [level=2]
+    - list "The agent always asks before":
       - listitem:
-        - paragraph: ~/data/shared overridden
-        - paragraph: Added for this project by you, Oct 3. Not in the defaults.
-        - text: Read only
-        - button "Remove ~/data/shared"
+        - paragraph: Making a claim final
+        - paragraph: Others can then cite it.
+        - text: Always
       - listitem:
-        - paragraph: ~/.ssh
-        - paragraph: Keys and host files
-        - text: Denied
+        - paragraph: Marking a source as retracted
+        - paragraph: It warns about every claim that rests on it.
+        - text: Always
       - listitem:
-        - paragraph: ~/.aws
-        - paragraph: Cloud credentials
-        - text: Denied
-    - paragraph: Denied folders are always denied, even inside a granted folder.
-  - region "Confirmation required for":
-    - heading "Confirmation required for" [level=2]
+        - paragraph: Adding a reference to your library
+        - paragraph: What the agent finds waits until you accept it.
+        - text: Always
+      - listitem:
+        - paragraph: Joining a word to a concept of your vocabulary
+        - text: Always
+  - region "You decide":
+    - heading "You decide" [level=2]
+    - paragraph: Ask before running code outside a notebook
+    - paragraph: Scripts and commands the agent starts by itself.
+    - switch "Ask before running code outside a notebook" [checked]
+    - paragraph: Require a review of calculations
+    - paragraph: A calculated number enters a finished result only after a review. Nothing else is stopped.
     - paragraph:
-      - text: The agent stops and asks before it does any of these. Items marked
-      - emphasis: Always on
-      - text: protect the ledger and cannot be turned off.
-    - list:
+      - text: Changed for this project
+      - 'button "Go back to off: Require a review of calculations"'
+    - switch "Require a review of calculations" [checked]
+  - region "Answers you asked to remember":
+    - heading "Answers you asked to remember" [level=2]
+    - paragraph: Forget one, and the application asks again.
+    - button "Forget all"
+    - list "Answers you asked to remember":
       - listitem:
-        - paragraph: Promote a draft claim
-        - paragraph: A draft becomes a claim other work can cite. Only you can do this.
-        - text: Always on
-        - switch "Promote a draft claim" [checked] [disabled]
+        - paragraph: Run cells in fatigue-sn-fit.ipynb
+        - paragraph: Allowed without asking
+        - 'button "Forget: run cells in fatigue-sn-fit.ipynb"'
       - listitem:
-        - paragraph: Retract a source
-        - paragraph: Marks a source as retracted and flags every claim that relied on it.
-        - text: Always on
-        - switch "Retract a source" [checked] [disabled]
+        - paragraph: Edit cells in this project
+        - paragraph: Allowed without asking
+        - 'button "Forget: edit cells in this project"'
       - listitem:
-        - paragraph: Bind a concept
-        - paragraph: Links a term in the text to a concept in the ledger.
-        - text: Always on
-        - switch "Bind a concept" [checked] [disabled]
+        - paragraph: Run cells in all projects
+        - paragraph: Allowed without asking
+        - 'button "Forget: run cells in all projects"'
       - listitem:
-        - paragraph: Accept library candidates
-        - paragraph: Library records the agent finds stay candidates until you accept them.
-        - text: Always on
-        - switch "Accept library candidates" [checked] [disabled]
-      - listitem:
-        - paragraph: Run code outside a notebook
-        - paragraph: Scripts and shell commands the agent starts on its own. They still run in the sandbox.
-        - switch "Run code outside a notebook" [checked]
-  - complementary "Note for Windows":
-    - paragraph:
-      - strong: On Windows the sandbox is weaker.
-      - text: Commands run under a dedicated local account with an egress filter, not in an isolated namespace as with bubblewrap. File access is limited by that account’s permissions, and the network filter works by host, not by process. The status bar then shows Limited .
-      - link "Learn more":
-        - /url: "#"
+        - paragraph: Go to Analysis to open a notebook
+        - paragraph: Without asking
+        - 'button "Forget: go to Analysis to open a notebook"'
+  - group: Advanced Hosts, folders, how isolation works
 - contentinfo "Status bar":
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
-  - button "no kernel running"
   - button "2 running"
-  - button "Sandboxed"

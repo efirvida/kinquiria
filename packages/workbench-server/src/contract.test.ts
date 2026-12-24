@@ -17,15 +17,18 @@ import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
 import { seedLedger } from "./ledger-test-fixture.js";
-import { serveFakeLtexRelease } from "./managed-tool-fake.js";
+import { serveFakeLtexRelease, serveFakePixiRelease } from "./managed-tool-fake.js";
 import { EVENTS, METHODS } from "./methods.js";
+import type { Kernel } from "./notebook.js";
 import {
   type MethodName,
+  type Methods,
   PROTOCOL_VERSION,
   validateEvent,
   validateParams,
   validateResult,
 } from "./protocol.js";
+import { standInModels } from "./review-test-models.js";
 import { createWorkbenchServer } from "./server.js";
 import { serveFakeRelease } from "./tectonic-fake.js";
 import { errorOf, fakeEmbedding, importFolderPdfs, NOW, withHarness } from "./test-support.js";
@@ -71,6 +74,8 @@ const isAgent = (name: string) =>
   name === "taxonomy.themes.ask";
 // What only a kernel can produce: the first test has none, the notebook test below has one.
 const needsKernel = (name: string) =>
+  name.startsWith("scripts.") ||
+  name.startsWith("console.") ||
   [
     "notebook.cancel",
     "notebook.input",
@@ -84,7 +89,11 @@ const needsKernel = (name: string) =>
     "environments.add",
     "environments.setDefault",
     "environments.packages",
-    "environments.changed",
+    "environments.cancel",
+    "environments.manifest",
+    "notebook.kernel",
+    "notebook.shutdown",
+    "notebook.help",
   ].includes(name);
 // What only a refresh that reaches a provider writes: the contract run is offline, so citations.test.ts emits it
 // with a faked provider and checks it against validateEvent.
@@ -99,12 +108,16 @@ const readCalls: Calls = [
   ["project.bibliometrics", {}],
   ["project.bibliometrics.works", { limit: 5 }],
   ["project.network", { kind: "cocitation" }],
+  ["project.network.vosviewer", { kind: "cocitation" }],
   ["library.bibliometrics", { libraryId: "thesis" }],
   ["library.bibliometrics.works", { libraryId: "thesis", limit: 5 }],
   ["library.network", { libraryId: "thesis", kind: "cocitation" }],
   ["library.sources", { libraryId: "thesis", filter: "mesh", offset: 0, limit: 5 }],
   ["library.source", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.history", { qualifiedRef: "thesis:S-0001" }],
+  ["library.source.uses", { qualifiedRef: "thesis:S-0001" }],
+  ["library.source.citation", { qualifiedRef: "thesis:S-0001" }],
+  ["library.reference.find", { text: "10.5555/thesis.1" }],
   ["library.retrieve", { query: "wave" }],
   ["import.folder.preview", { folder: "papers", libraryId: "thesis" }],
   ["files.tree", { dir: "papers", includeHidden: true }],
@@ -118,6 +131,7 @@ const readCalls: Calls = [
   ["manuscript.references", { type: "value" }],
   ["manuscript.references", { type: "passage" }],
   ["manuscript.definitions", { path: "manuscript/main.tex" }],
+  ["manuscript.structure", { path: "manuscript/main.tex" }],
   ["manuscript.toolchain", {}],
   ["map.list", {}],
   ["map.read", { path: "maps/fatigue.canvas" }],
@@ -154,6 +168,7 @@ test("every method's real response and every emitted event pass the protocol val
   // The managed Tectonic is fetched from a stand-in release on 127.0.0.1: nothing here reaches a network.
   const fakeRelease = await serveFakeRelease("good");
   const fakeLtex = await serveFakeLtexRelease("good");
+  const fakePixi = await serveFakePixiRelease("good");
   try {
     await withHarness(
       async ({ raw, call, finished, events, fixture }) => {
@@ -227,6 +242,11 @@ test("every method's real response and every emitted event pass the protocol val
           normalForm: "contract inferred",
           decision: "reject",
         });
+        await exercise("keywords.infer.reopen", { normalForm: "contract inferred" });
+        await exercise("keywords.infer.decide", {
+          normalForm: "contract inferred",
+          decision: "reject",
+        });
         await exercise("vocabulary.concepts.list", {});
         const bound = (await exercise("vocabulary.concept.bind", {
           preferredLabel: "Contract concept",
@@ -279,6 +299,7 @@ test("every method's real response and every emitted event pass the protocol val
           proposalId: third.proposalId,
           preferredLabel: "T concept",
         });
+        await exercise("vocabulary.proposal.reopen", { proposalId: third.proposalId });
         await exercise("vocabulary.migration.plan", {});
         await exercise("vocabulary.migration.run", {});
         await exercise("vocabulary.migration.cleanup", {});
@@ -310,6 +331,8 @@ test("every method's real response and every emitted event pass the protocol val
           () => NOW,
         );
         await exercise("taxonomy.themes.reject", { id: "TP-0001" });
+        await exercise("taxonomy.themes.reopen", { id: "TP-0001" });
+        await exercise("taxonomy.themes.reject", { id: "TP-0001" });
         await exercise("taxonomy.themes.list", {});
         await exercise("taxonomy.assign.run", {});
         const savedTheme = (await exercise("taxonomy.theme.save", {
@@ -336,6 +359,7 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("taxonomy.theme.move", { themeId: savedTheme.themeId, direction: "down" });
         await exercise("taxonomy.theme.delete.preview", { themeId: "contract-second" });
         await exercise("taxonomy.theme.delete", { themeId: "contract-second" });
+        await exercise("taxonomy.undo", { changes: 1 });
         await exercise("taxonomy.assign.confirm", {
           sourceRef: "thesis#S-0001",
           themeId: savedTheme.themeId,
@@ -403,6 +427,15 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("manuscript.tectonic.clearCache", {});
         await exercise("manuscript.tectonic.remove", {});
         assert.equal((await call("manuscript.toolchain", {})).managed?.installed, false);
+        // The managed pixi: fetched with consent from the stand-in release, then removed.
+        const pixiFetch = (await exercise("environments.pixi.download", { consent: true })) as {
+          taskId: string;
+        };
+        const pixiTask = await finished(pixiFetch.taskId, "managed_tool");
+        assert.equal(pixiTask.state, "done", JSON.stringify(pixiTask));
+        assert.equal(pixiTask.tool, "pixi");
+        await exercise("environments.pixi.cancel", { taskId: pixiFetch.taskId });
+        await exercise("environments.pixi.remove", {});
         // The managed LTeX+: not installed, fetched with consent from the stand-in release, then removed.
         assert.equal(
           ((await exercise("manuscript.ltex.status", {})) as { installed: boolean }).installed,
@@ -473,6 +506,8 @@ test("every method's real response and every emitted event pass the protocol val
           ["MORFOLOGIK_RULE_EN_US", "SUBJECT_VERB_AGREEMENT"],
         );
         await exercise("manuscript.grammar.addWord", { word: "tset" });
+        await exercise("manuscript.grammar.words", {});
+        await exercise("manuscript.grammar.removeWord", { word: "absent" });
         await exercise("manuscript.grammar.ignoreRule", { rule: "SUBJECT_VERB_AGREEMENT" });
         assert.deepEqual(
           (
@@ -515,12 +550,16 @@ test("every method's real response and every emitted event pass the protocol val
         assert.equal(embed.status, "started");
         await exercise("settings.index.embed.cancel", { taskId: embed.taskId });
         await finished(embed.taskId, "embedding");
+        await exercise("startup.readiness", {});
+        await exercise("settings.index.model.remove", {});
         // Every kind of file.read result, and a write the watcher turns into files.changed.
         const root = fixture.projectDir;
         await writeFile(join(root, "table.csv"), "a,b\n1,x\n2,\n");
         await writeFile(join(root, "plot.png"), Buffer.from("89504e470d0a1a0a", "hex"));
         await writeFile(join(root, "blob.bin"), Buffer.from([0, 255]));
         await exercise("files.tree", {});
+        await exercise("files.find", { query: "table" });
+        await exercise("files.search", { query: "x" });
         await exercise("files.read", { path: "table.csv" });
         await exercise("files.read", { path: "plot.png" });
         await exercise("files.read", { path: "blob.bin" });
@@ -530,6 +569,8 @@ test("every method's real response and every emitted event pass the protocol val
           revision: string;
         };
         assert.equal(csvDoc.format, "csv");
+        await exercise("files.rows", { path: "table.csv", from: 0, count: 10 });
+        await exercise("files.copy", { path: "table.csv" });
         await exercise("files.read2", { path: "plot.png" });
         await exercise("files.read2", { path: "blob.bin" });
         await exercise("files.create", { path: "scratch/new.md", text: "# new\n" });
@@ -610,6 +651,9 @@ test("every method's real response and every emitted event pass the protocol val
           path: string;
         };
         assert.match(madeNote.path, /contract-free-note\.md$/);
+        await exercise("notes.rename", { path: madeNote.path, title: "Contract note" });
+        await exercise("notes.tag", { path: madeNote.path, tags: ["contract"] });
+        await exercise("notes.delete", { path: madeNote.path });
         const suggested = (await exercise("notes.tagSuggestions", {})) as {
           used: { label: string; count: number }[];
         };
@@ -735,6 +779,10 @@ test("every method's real response and every emitted event pass the protocol val
           proposals: { status: string }[];
         };
         assert.deepEqual(listed.proposals.map((p) => p.status).sort(), ["accepted", "rejected"]);
+        await exercise("manuscript.undoDecision", {
+          proposalId: fixture.freshProposalId,
+          confirmed: true,
+        });
         // A person's edit of a map, and a new one: each announces the file.
         const map = (await exercise("map.read", { path: "maps/fatigue.canvas" })) as {
           canvas: object;
@@ -746,6 +794,8 @@ test("every method's real response and every emitted event pass the protocol val
           baseRevision: map.revision,
         });
         await exercise("map.create", { path: "maps/blank.canvas" });
+        await exercise("map.rename", { path: "maps/blank.canvas", name: "Empty" });
+        await exercise("map.delete", { path: "maps/Empty.canvas" });
         // A person's edit of a notebook announces the file.
         const notebook = (await exercise("notebook.read", { path: fixture.notebook })) as {
           notebook: object;
@@ -764,6 +814,10 @@ test("every method's real response and every emitted event pass the protocol val
           fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url)),
           join(root, "refs.bib"),
         );
+        await exercise("library.reference.add", {
+          libraryId: "thesis",
+          fields: { title: "Added by hand", authors: [], keywords: [] },
+        });
         const inbox = (await exercise("library.importFile", {
           path: "refs.bib",
           libraryId: "thesis",
@@ -801,7 +855,67 @@ test("every method's real response and every emitted event pass the protocol val
         for (let i = 0; i < 100 && !events.some((e) => e.event === "ledger.changed"); i++)
           await new Promise((resolve) => setTimeout(resolve, 50));
         await exercise("ledger.claim", { id: "C-004" });
+        const full = (await exercise("reader.open", { qualifiedRef: "thesis:S-0001" })) as {
+          byteHash: string;
+        };
+        const mine = (await exercise("ledger.claim.save", { text: "A sentence" })) as {
+          id: string;
+        };
+        const marked = (await exercise("references.create", {
+          from: "pdf",
+          kind: "highlight",
+          qualifiedRef: "thesis:S-0001",
+          anchor: {
+            asset: full.byteHash,
+            page: 1,
+            selectors: [
+              {
+                type: "FragmentSelector",
+                conformsTo: "http://tools.ietf.org/rfc/rfc3778",
+                value: "page=1",
+              },
+              { type: "TextQuoteSelector", exact: "Adaptive mesh refinement" },
+            ],
+            rects: [[1, 2, 3, 4]],
+          },
+        })) as { id: string };
+        await exercise("ledger.passages", {});
+        await exercise("ledger.claim.evidence", {
+          ...mine,
+          evidence: { note: marked.id, relation: "supports" },
+        });
+        await exercise("ledger.claim.comment", { ...mine, text: "Which grid?" });
+        const { comments } = (await exercise("ledger.claim", mine)) as {
+          comments: { id: string }[];
+        };
+        await exercise("ledger.claim.comment.mark", {
+          ...mine,
+          comment: comments[0]?.id ?? "",
+          status: "answered",
+        });
+        await exercise("ledger.claim.discard", mine);
+        await exercise("ledger.claim.accept", { id: "C-019" });
+        await exercise("ledger.claim.check", {
+          id: "C-004",
+          dimension: "methodological-assessment",
+          outcome: "inconclusive",
+          reason: "One laminate.",
+        });
+        await exercise("ledger.claim.look", { id: "C-004" });
+        await exercise("ledger.claim.uses", { id: "C-004" });
+        const damaged = join(fixture.thesisRoot, "claims", "C-012.json");
+        writeFileSync(damaged, readFileSync(damaged, "utf8").replace("significant", "real"));
+        await exercise("ledger.claims", {});
+        await exercise("ledger.claim.settle", { id: "C-012", keep: true });
+        const { sources } = (await exercise("ledger.records", {})) as {
+          sources: { ref: string }[];
+        };
+        await exercise("ledger.source.retract", {
+          ref: sources[0]?.ref ?? "",
+          reason: "Withdrawn.",
+        });
         await exercise("library.fullText", { libraryId: "thesis", sourceId: "S-0002" });
+        await exercise("library.fullTexts.rules", {});
         await exercise("library.fullTexts.preview", { libraryId: "thesis" });
         const pass = (await exercise("library.fullTexts.start", { libraryId: "thesis" })) as {
           taskId: string;
@@ -833,6 +947,8 @@ test("every method's real response and every emitted event pass the protocol val
         });
         await exercise("library.create", { id: "scratch", name: "Scratch", root: "libs/scratch" });
         await exercise("library.register", { root: "libs/scratch" });
+        await exercise("library.inspect", { root: "libs/scratch" });
+        await exercise("library.uses", { libraryId: "thesis" });
         await exercise("library.copy", {
           qualifiedRef: "thesis:S-0001",
           targetLibraryId: "scratch",
@@ -904,10 +1020,13 @@ test("every method's real response and every emitted event pass the protocol val
           [...seen].sort(),
           Object.keys(METHODS)
             .filter(
-              (name) => (!isAgent(name) || name === "references.create") && !needsKernel(name),
+              (name) =>
+                (!isAgent(name) || name === "references.create") &&
+                !needsKernel(name) &&
+                !name.startsWith("reviews."),
             )
             .sort(),
-          "every method but the agent's and the kernel's is exercised",
+          "every method but the agent's, the kernel's and the reviews' is exercised",
         );
         const names = new Set(events.map((e) => e.event));
         for (const name of [
@@ -925,7 +1044,13 @@ test("every method's real response and every emitted event pass the protocol val
           assert.ok(names.has(name), `event ${name} emitted`);
         assert.deepEqual(
           Object.keys(EVENTS)
-            .filter((name) => !isAgent(name) && !needsKernel(name) && !needsProvider(name))
+            .filter(
+              (name) =>
+                !isAgent(name) &&
+                !needsKernel(name) &&
+                !needsProvider(name) &&
+                name !== "review.changed",
+            )
             .sort(),
           [...names].sort(),
         );
@@ -933,12 +1058,13 @@ test("every method's real response and every emitted event pass the protocol val
       },
       {
         embedding: { support: embedding.support, autoDelayMs: 60_000 },
-        env: { ...fakeRelease.env, ...fakeLtex.env },
+        env: { ...fakeRelease.env, ...fakeLtex.env, ...fakePixi.env },
       },
     );
   } finally {
     await fakeRelease.close();
     await fakeLtex.close();
+    await fakePixi.close();
   }
 });
 
@@ -1003,6 +1129,7 @@ test("every agent method's real response and every agent event pass the protocol
     await exercise("keywords.groupings.ask", {});
     await exercise("taxonomy.themes.ask", {});
     await exercise("agent.status", {});
+    await exercise("agent.looking", { view: "files", file: { path: "missing.tex" }, ids: [] });
     const { sessionId } = (await exercise("agent.session.create", { kind: "research" })) as {
       sessionId: string;
     };
@@ -1051,6 +1178,14 @@ test("every agent method's real response and every agent event pass the protocol
     await exercise("agent.sessions", {});
     await exercise("agent.abort", { sessionId });
     await exercise("agent.transcript", { sessionId });
+    await exercise("agent.session.rename", { sessionId, title: "Mesh" });
+    await exercise("agent.session.setModel", {
+      sessionId,
+      model: { provider: "local", id: "small", family: "small" },
+      thinking: "low",
+    });
+    await exercise("agent.session.about", { sessionId });
+    await exercise("agent.session.delete", { sessionId });
     assert.deepEqual(
       [...seen].sort(),
       Object.keys(METHODS).filter(isAgent).sort(),
@@ -1069,29 +1204,33 @@ test("every agent method's real response and every agent event pass the protocol
   }
 });
 
-test("every notebook method's real response and every notebook event pass the protocol validators", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "wb-notebook-contract-"));
+type Exercise = (method: MethodName, params: unknown) => Promise<Record<string, unknown>>;
+
+/** A server with this kernel, its events, and a call that checks what goes in and what comes out. */
+async function withKernelServer(
+  kernel: Kernel,
+  use: (at: {
+    fixture: Awaited<ReturnType<typeof createFixtureProject>>;
+    exercise: Exercise;
+    events: { event: string; data: unknown }[];
+    seen: ReadonlySet<string>;
+    until: (event: string) => Promise<void>;
+  }) => Promise<void>,
+): Promise<void> {
+  const dir = await mkdtemp(join(tmpdir(), "wb-kernel-contract-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     now: () => NOW,
     watch: false,
-    kernel: {
-      language: "python",
-      async *run(_source, signal, hooks) {
-        yield { output_type: "stream", name: "stdout", text: "start\n" };
-        hooks?.clear?.(false);
-        await hooks?.input?.("name? ", false);
-        await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
-      },
-    },
+    kernel,
   });
   const events: { event: string; data: unknown }[] = [];
   server.subscribe((event) => events.push(event));
   const seen = new Set<string>();
   let counter = 0;
-  const exercise = async (method: MethodName, params: unknown) => {
+  const exercise: Exercise = async (method, params) => {
     seen.add(method);
     assert.deepEqual(validateParams(method, params), [], method);
     const response = await server.handle({ id: `n${++counter}`, method, params });
@@ -1100,70 +1239,247 @@ test("every notebook method's real response and every notebook event pass the pr
     assert.deepEqual(validateResult(method, result), [], method);
     return result as Record<string, unknown>;
   };
+  const until = async (event: string) => {
+    for (let attempt = 0; attempt < 200 && !events.some((e) => e.event === event); attempt++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+  };
   try {
-    const read = await exercise("notebook.read", { path: fixture.notebook });
-    assert.deepEqual(read.kernel, { available: true, language: "python" });
-    await exercise("notebook.list", {});
-    const { runId } = (await exercise("notebook.run", {
-      path: fixture.notebook,
-      cellId: "load",
-    })) as { runId: string };
-    for (
-      let attempt = 0;
-      attempt < 200 && !events.some((e) => e.event === "notebook.output");
-      attempt++
-    )
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    for (
-      let attempt = 0;
-      attempt < 200 && !events.some((e) => e.event === "notebook.input.request");
-      attempt++
-    )
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    await exercise("notebook.input", { runId, value: "Ada" });
-    await exercise("notebook.cancel", { runId });
-    await exercise("notebook.restart", { path: fixture.notebook });
-    await exercise("notebook.complete", { path: fixture.notebook, source: "pri", cursor: 3 });
-    await exercise("notebook.variables", { path: fixture.notebook });
-    await exercise("notebook.variable", { path: fixture.notebook, name: "x" });
-    await exercise("notebook.keepOutput", { path: fixture.notebook, cellIndex: 1, output: 0 });
-    await exercise("notebook.artifacts", { path: fixture.notebook });
-    await exercise("notebook.create", {});
-    await exercise("notebook.permissions.list", {});
-    await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });
-    await exercise("notebook.permissions.grant", { kind: "restart" });
-    for (
-      let attempt = 0;
-      attempt < 200 && !events.some((e) => e.event === "notebook.run.done");
-      attempt++
-    )
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    await exercise("notebook.save", {
-      path: fixture.notebook,
-      notebook: read.notebook,
-      baseRevision: read.revision,
-    });
-    assert.deepEqual(
-      [...seen].sort(),
-      Object.keys(METHODS)
-        .filter((name) => name.startsWith("notebook."))
-        .sort(),
-      "every notebook method is exercised",
-    );
-    assert.deepEqual(
-      [...new Set(events.map((event) => event.event))].sort(),
-      // A save is also a `files.changed` with the new revision (ADR-0060: one place announces a change).
-      Object.keys(EVENTS)
-        .filter((name) => name.startsWith("notebook.") || name === "files.changed")
-        .sort(),
-      "every notebook event is emitted",
-    );
-    for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+    await use({ fixture, exercise, events, seen, until });
   } finally {
     await server.close();
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+test("every notebook method's real response and every notebook event pass the protocol validators", () =>
+  withKernelServer(
+    {
+      language: "python",
+      async *run(_source, signal, hooks) {
+        yield { output_type: "stream", name: "stdout", text: "start\n" };
+        hooks?.clear?.(false);
+        await hooks?.input?.("name? ", false);
+        await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+      },
+    },
+    async ({ fixture, exercise, events, seen, until }) => {
+      const read = await exercise("notebook.read", { path: fixture.notebook });
+      assert.deepEqual(read.kernel, { available: true, language: "python" });
+      await exercise("notebook.list", {});
+      const { runId } = (await exercise("notebook.run", {
+        path: fixture.notebook,
+        cellId: "load",
+      })) as { runId: string };
+      await until("notebook.output");
+      await until("notebook.input.request");
+      await exercise("notebook.input", { runId, value: "Ada" });
+      await exercise("notebook.cancel", { runId });
+      await exercise("notebook.restart", { path: fixture.notebook });
+      await exercise("notebook.shutdown", { path: fixture.notebook });
+      await exercise("notebook.help", { path: fixture.notebook, source: "print", cursor: 5 });
+      await exercise("notebook.complete", { path: fixture.notebook, source: "pri", cursor: 3 });
+      await exercise("notebook.variables", { path: fixture.notebook });
+      await exercise("notebook.variable", { path: fixture.notebook, name: "x" });
+      await exercise("notebook.keepOutput", { path: fixture.notebook, cellIndex: 1, output: 0 });
+      await exercise("notebook.artifacts", { path: fixture.notebook });
+      await exercise("notebook.create", {});
+      await exercise("notebook.permissions.list", {});
+      await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });
+      await exercise("notebook.permissions.grant", { kind: "restart" });
+      await until("notebook.run.done");
+      await exercise("notebook.save", {
+        path: fixture.notebook,
+        notebook: read.notebook,
+        baseRevision: read.revision,
+      });
+      assert.deepEqual(
+        [...seen].sort(),
+        Object.keys(METHODS)
+          .filter((name) => name.startsWith("notebook."))
+          .sort(),
+        "every notebook method is exercised",
+      );
+      assert.deepEqual(
+        [...new Set(events.map((event) => event.event))].sort(),
+        // A save is also a `files.changed` with the new revision (ADR-0060: one place announces a change).
+        Object.keys(EVENTS)
+          .filter(
+            (name) =>
+              // An injected kernel has no process to announce: environments.test.ts hears `notebook.kernel` from a real one.
+              (name.startsWith("notebook.") && name !== "notebook.kernel") ||
+              name === "files.changed",
+          )
+          .sort(),
+        "every notebook event is emitted",
+      );
+      for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+    },
+  ));
+
+test("every review method's real response and its event pass the protocol validators", async () => {
+  const models = standInModels("exceeds the baseline");
+  await withHarness(
+    async ({ call, fixture, events }) => {
+      await seedLedger(fixture.thesisRoot);
+      const seen = new Set<string>();
+      const exercise = <M extends MethodName>(method: M, params: Methods[M]["params"]) => {
+        seen.add(method);
+        return call(method, params);
+      };
+      const settled = async (id: string) => {
+        let review = await call("reviews.get", { id });
+        for (let i = 0; i < 400 && review.running; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          review = await call("reviews.get", { id });
+        }
+        return review;
+      };
+      const model = { provider: "p", id: "m", family: "f" };
+      await call("routing.set", { scope: "user", kind: "conversation", model });
+      const subject = { kind: "manuscript", id: "manuscript/main.tex" } as const;
+      const unused = await exercise("reviews.create", { subject, level: "second_look" });
+      await exercise("reviews.discard", { id: unused.id });
+
+      // Two people and a model on a panel: a person hands in one report and is left out of the next step.
+      const claim = { kind: "claim", id: "C-004" } as const;
+      const { id } = await exercise("reviews.create", { subject: claim, level: "panel" });
+      const proposed = await exercise("reviews.propose", { id });
+      const profile = { knows: "x", asks: ["x"], reads: [] };
+      const person = (name: string) => ({
+        ...profile,
+        name,
+        by: { kind: "person" as const, name },
+      });
+      await exercise("reviews.edit", {
+        id,
+        reviewers: [...proposed.reviewers.slice(0, 1), person("Ana"), person("Luis")],
+      });
+      await exercise("reviews.start", { id });
+      const holds = { holds: "yes" as const, text: "x" };
+      await exercise("reviews.report", {
+        id,
+        reviewer: "r4",
+        report: {
+          claimed: "x",
+          design: holds,
+          analysis: holds,
+          otherExplanations: "x",
+          missing: "x",
+          needed: "x",
+          concerns: [],
+          cannotJudge: [],
+        },
+      });
+      await settled(id);
+      await exercise("reviews.skip", { id, reviewer: "r5" });
+      await exercise("reviews.text", { id, item: "i1" });
+      await exercise("reviews.answers.draft", { id, concern: "r1-1" });
+      const answers = [{ concern: "r1-1", text: "x", accepted: false }];
+      await exercise("reviews.answers.save", { id, answers });
+      await exercise("reviews.answers.send", { id, answers });
+      await exercise("reviews.secondReport", {
+        id,
+        reviewer: "r4",
+        report: { decisions: [{ concern: "r1-1", stance: "resolved", reason: "x" }] },
+      });
+      assert.equal((await settled(id)).step, "finished");
+      await exercise("reviews.get", { id });
+      await exercise("reviews.record", { id });
+      await exercise("reviews.list", {});
+
+      // These three answer with a refusal here; reviews.test.ts follows them to their end.
+      for (const method of ["reviews.cancel", "reviews.resume", "reviews.revise"] as const) {
+        seen.add(method);
+        await assert.rejects(call(method, { id }), /rejected/);
+      }
+      const ours = (name: string) => name.startsWith("reviews.");
+      assert.deepEqual(
+        [...seen].sort(),
+        Object.keys(METHODS).filter(ours).sort(),
+        "every review method is exercised",
+      );
+      assert.ok(events.some((one) => one.event === "review.changed"));
+    },
+    { agent: models.agent },
+  );
 });
+
+test("every script and console method's real response and every console event pass the protocol validators", () =>
+  withKernelServer(
+    {
+      language: "python",
+      async *run(source, _signal, hooks) {
+        yield { output_type: "stream", name: "stdout", text: "start\n" };
+        if (source.startsWith("ask")) await hooks?.input?.("name? ", false);
+        hooks?.clear?.(false);
+        yield { output_type: "display_data", data: { "image/png": "iVBORw0KGgo=" }, metadata: {} };
+      },
+    },
+    async ({ exercise, events, seen, until }) => {
+      const { path } = (await exercise("scripts.create", {})) as { path: string };
+      await exercise("scripts.list", {});
+      await exercise("scripts.asNotebook", { path });
+      const { console } = (await exercise("console.create", {})) as { console: string };
+      await exercise("scripts.configure", { path, arguments: "--plot", folder: "", console });
+      await exercise("scripts.read", { path });
+      await exercise("scripts.run", { path });
+      const asked = (await exercise("console.run", { console, source: "ask()" })) as {
+        runId: string;
+      };
+      const question = () =>
+        events.some(
+          (e) => e.event === "console.entry" && JSON.stringify(e.data).includes("name? "),
+        );
+      for (let attempt = 0; attempt < 200 && !question(); attempt++)
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      await exercise("console.input", { runId: asked.runId, value: "Ada" });
+      await exercise("console.cancel", { runId: asked.runId });
+      const last = (await exercise("console.run", { console, source: "plot()" })) as { id: string };
+      const ended = () =>
+        events.some(
+          (e) =>
+            e.event === "console.entry" &&
+            (e.data as { entry: { id: string; status: string } }).entry.id === last.id &&
+            (e.data as { entry: { status: string } }).entry.status === "ok",
+        );
+      for (let attempt = 0; attempt < 200 && !ended(); attempt++)
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      const plot = { console, id: last.id, output: 0 };
+      await exercise("console.keepOutput", plot);
+      await exercise("references.create", {
+        from: "console",
+        ...plot,
+        title: "The plot",
+        text: "",
+        tags: [],
+      });
+      await exercise("scripts.runs", { path });
+      await exercise("console.read", { console });
+      await exercise("console.complete", { console, source: "pri", cursor: 3 });
+      await exercise("console.help", { console, source: "print", cursor: 5 });
+      await exercise("console.variables", { console });
+      await exercise("console.variable", { console, name: "x" });
+      await exercise("console.restart", { console });
+      await exercise("console.shutdown", { console });
+      await exercise("console.clear", { console });
+      await until("console.cleared");
+      const ours = (name: string) => name.startsWith("scripts.") || name.startsWith("console.");
+      assert.deepEqual(
+        [...seen].filter(ours).sort(),
+        Object.keys(METHODS).filter(ours).sort(),
+        "every script and console method is exercised",
+      );
+      assert.deepEqual(
+        [...new Set(events.map((event) => event.event))].filter(ours).sort(),
+        // An injected kernel has no process to announce, as for a notebook.
+        Object.keys(EVENTS)
+          .filter((name) => ours(name) && name !== "console.kernel")
+          .sort(),
+        "every console event is emitted",
+      );
+      for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+    },
+  ));
 
 test("unknown fields in a request are rejected, for every method", () =>
   withHarness(async ({ raw }) => {

@@ -11,5 +11,11 @@ export function formatBytes(bytes: number): string {
     value /= 1000;
     unit++;
   }
-  return `${unit === 0 ? value : value.toFixed(1)} ${UNITS[unit]}`;
+  return `${unit === 0 ? value : value.toFixed(1).replace(".0", "")} ${UNITS[unit]}`;
 }
+
+/** A folder of this computer as a person reads it: the home folder is `~`. */
+export const shortPath = (path: string, home: string | undefined): string =>
+  home !== undefined && (path === home || path.startsWith(`${home}/`))
+    ? `~${path.slice(home.length)}`
+    : path;

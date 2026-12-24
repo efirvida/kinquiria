@@ -1,0 +1,272 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { messageOf, useBridge, useRequest } from "../bridge/bridge";
+import { go, goFile, goReference, type Route } from "../route";
+import { togglePanel } from "../ui/panels";
+import { chooseSession } from "./useForYou";
+
+interface Hit {
+  key: string;
+  name: string;
+  kind: string;
+  keys?: string;
+  run(): void;
+}
+
+const LIMIT = 8;
+const includes = (text: string, query: string) => text.toLowerCase().includes(query);
+
+/** The references and the files that match, asked of the server a moment after the last key. */
+function useMatches(query: string): { hits: Hit[]; error: string | undefined } {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [found, setFound] = useState<{ hits: Hit[]; error: string | undefined }>({
+    hits: [],
+    error: undefined,
+  });
+  useEffect(() => {
+    if (query === "") return setFound({ hits: [], error: undefined });
+    let current = true;
+    const timer = setTimeout(() => {
+      void Promise.allSettled([
+        bridge.request("library.sources", { filter: query, limit: LIMIT }),
+        bridge.request("files.find", { query, limit: LIMIT }),
+      ]).then(([references, files]) => {
+        if (!current) return;
+        const failed = [references, files].find((answer) => answer.status === "rejected");
+        const rows = references.status === "fulfilled" ? references.value.rows : [];
+        const paths = files.status === "fulfilled" ? files.value.files : [];
+        setFound({
+          error: failed === undefined ? undefined : messageOf(failed.reason),
+          hits: [
+            ...rows.map((row) => ({
+              key: `reference ${row.qualifiedRef}`,
+              name: row.title,
+              kind: t`Reference`,
+              run: () => goReference(row.qualifiedRef),
+            })),
+            ...paths.map((file) => ({
+              key: `file ${file.path}`,
+              name: file.path,
+              kind: t`File`,
+              run: () => goFile(file.path),
+            })),
+          ],
+        });
+      });
+    }, 150);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [bridge, query, t]);
+  return found;
+}
+
+/**
+ * Search and commands (docs/design/mockups/palette.js): one box for going to a place, finding something of the project and
+ * doing something. Typing ">" keeps only the commands.
+ */
+export function Palette({ onClose }: { onClose(): void }) {
+  const { t } = useLingui();
+  const id = useId();
+  const [text, setText] = useState("");
+  const [at, setAt] = useState(0);
+  const list = useRef<HTMLDivElement>(null);
+  const raw = text.trim().toLowerCase();
+  const only = raw.startsWith(">");
+  const query = only ? raw.slice(1).trim() : raw;
+  const agent = useRequest("agent.status", {});
+  const sessions = useRequest("agent.sessions", agent.data?.available === true ? {} : null);
+  const found = useMatches(only ? "" : query);
+
+  const commands = useMemo((): Hit[] => {
+    const place = (name: string, kind: string, route: Route): Hit => ({
+      key: `place ${route}`,
+      name,
+      kind,
+      run: () => go(route),
+    });
+    return [
+      place(t`Go to Agent`, t`Place`, "agent"),
+      place(t`Go to Files`, t`Place`, "files"),
+      place(t`Go to Library`, t`Place`, "library"),
+      place(t`Go to Notes`, t`Place`, "map"),
+      place(t`Go to Analysis`, t`Place`, "notebook"),
+      place(t`Go to Claims`, t`Place`, "ledger"),
+      place(t`Search literature…`, t`Library`, "discover"),
+      place(t`Review imported documents`, t`Library`, "imports"),
+      place(t`Open the vocabulary`, t`Library`, "keywords"),
+      place(t`Manage environments`, t`Analysis`, "environments"),
+      place(t`Change the language…`, t`Settings`, "settings-appearance"),
+      place(t`Choose the models`, t`Settings`, "settings-models"),
+      {
+        key: "side",
+        name: t`Show or hide the side panel`,
+        kind: t`View`,
+        keys: "Ctrl+B",
+        run: () => togglePanel("side"),
+      },
+      {
+        key: "dock",
+        name: t`Show or hide the dock`,
+        kind: t`View`,
+        keys: "Ctrl+J",
+        run: () => togglePanel("dock"),
+      },
+    ];
+  }, [t]);
+
+  const groups = useMemo(() => {
+    const shownCommands = commands.filter((hit) => query === "" || includes(hit.name, query));
+    if (only) return [{ name: t`Commands`, hits: shownCommands }];
+    const project: Hit[] = [];
+    if (query !== "") project.push(...found.hits);
+    project.push(
+      ...(sessions.data?.sessions ?? [])
+        .filter((session) => query === "" || includes(session.title, query))
+        .slice(0, query === "" ? 3 : LIMIT)
+        .map((session) => ({
+          key: `session ${session.id}`,
+          name: session.title,
+          kind: t`Session`,
+          run: () => {
+            chooseSession(session.id);
+            go("agent");
+          },
+        })),
+    );
+    return [
+      { name: query === "" ? t`Recent` : t`In this project`, hits: project },
+      { name: t`Commands`, hits: shownCommands },
+    ];
+  }, [commands, found.hits, only, query, sessions.data, t]);
+
+  const hits = groups.flatMap((group) => group.hits);
+  const chosen = hits.length === 0 ? -1 : Math.min(at, hits.length - 1);
+  useEffect(() => {
+    list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  });
+
+  const run = (hit: Hit | undefined) => {
+    if (hit === undefined) return;
+    onClose();
+    hit.run();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (step !== 0 && hits.length > 0) setAt((chosen + step + hits.length) % hits.length);
+    else if (event.key === "Enter") run(hits[chosen]);
+    else if (event.key === "Escape") {
+      event.stopPropagation();
+      onClose();
+    } else if (event.key !== "Tab") return;
+    // Tab stays here: the box is a modal with one control.
+    event.preventDefault();
+  };
+
+  let index = -1;
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: a click beside the box closes it; the keyboard has Escape
+    <div
+      className="scrim palette-scrim"
+      onMouseDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <div className="palette" role="dialog" aria-modal="true" aria-label={t`Search and commands`}>
+        <input
+          className="palette-input"
+          type="text"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls={`${id}-list`}
+          aria-autocomplete="list"
+          aria-label={t`Search and commands`}
+          aria-activedescendant={chosen < 0 ? undefined : `${id}-${chosen}`}
+          placeholder={t`Search the project, or type > for commands`}
+          autoComplete="off"
+          spellCheck={false}
+          // biome-ignore lint/a11y/noAutofocus: the box was opened to type in it
+          autoFocus
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setAt(0);
+          }}
+          onKeyDown={onKeyDown}
+        />
+        <div
+          ref={list}
+          className="palette-list"
+          id={`${id}-list`}
+          role="listbox"
+          aria-label={t`Results`}
+          hidden={hits.length === 0}
+        >
+          {groups.map(
+            (group, place) =>
+              group.hits.length > 0 && (
+                // biome-ignore lint/a11y/useSemanticElements: a group of options inside a listbox
+                <div key={group.name} role="group" aria-labelledby={`${id}-group-${place}`}>
+                  <div className="palette-group" id={`${id}-group-${place}`}>
+                    {group.name}
+                  </div>
+                  {group.hits.map((hit) => {
+                    index += 1;
+                    return (
+                      // biome-ignore lint/a11y/useKeyWithClickEvents: the box above has the keyboard
+                      // biome-ignore lint/a11y/useFocusableInteractive: aria-activedescendant points here
+                      <div
+                        key={hit.key}
+                        className="palette-row"
+                        role="option"
+                        aria-selected={index === chosen}
+                        id={`${id}-${index}`}
+                        onClick={() => run(hit)}
+                      >
+                        <span className="palette-name">{hit.name}</span>
+                        <span className="palette-kind">{hit.kind}</span>
+                        {hit.keys !== undefined && <kbd>{hit.keys}</kbd>}
+                      </div>
+                    );
+                  })}
+                </div>
+              ),
+          )}
+        </div>
+        {hits.length === 0 && (
+          <p className="palette-empty" role="status">
+            <Trans>Nothing in this project matches “{text}”.</Trans>
+          </p>
+        )}
+        {found.error !== undefined && (
+          <p className="palette-empty" role="alert">
+            {found.error}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Ctrl+K or ⌘K opens it, and closes it again. */
+export function usePaletteKey(toggle: () => void): void {
+  const latest = useRef(toggle);
+  useEffect(() => {
+    latest.current = toggle;
+  });
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+      if (event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      event.stopPropagation();
+      latest.current();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+}

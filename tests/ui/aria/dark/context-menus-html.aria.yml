@@ -6,142 +6,169 @@
   - paragraph: Every object in the workbench answers a right-click, and the Menu key or Shift+F10. One card per surface, with the menu open next to the object it belongs to.
   - heading "Rules" [level=2]
   - list:
+    - listitem: One menu component, ours, with the look and the theme of the application. The same rows are in the … button of the place.
+    - listitem: At most 8 rows, and one level of submenus. What is used every day is in the first level.
+    - listitem: Only what works and applies here. A row that does not apply is not there.
+    - listitem: Shortcuts are on the right, and they work without the menu.
     - listitem:
-      - text: Native menus. The app opens them with Electron’s
-      - code: Menu.popup
-      - text: ", so they look, scroll and read like the platform’s own."
-    - listitem: Shortcuts are right-aligned and are the same as in the main menu.
-    - listitem: "Items that do not apply are hidden, not greyed, unless greying explains something: “Promote draft… — needs a person”."
-    - listitem:
-      - text: The agent’s items carry the sparkle icon and always sit under one
+      - text: The agent’s rows have the sparkle and are always together under
       - emphasis: Ask the agent
-      - text: submenu, never mixed with the person’s own actions.
-    - listitem: "Destructive actions come last, after a separator, and say what they do: “Remove from library…”, “Delete note…”. Changes to the record open the confirmation dialog, never act directly."
-    - listitem: "Multi-selection shows only the actions that apply to every selected item, with the count in the first one: “Open 3 references”."
-    - listitem: At most two levels of submenu.
-    - listitem: "Same order everywhere: primary action clipboard links to claims, sources, notes review and notes Ask the agent destructive"
+      - text: .
+    - listitem: What removes something comes last and says what it removes. It asks first when it cannot be undone.
+    - listitem: "Several things selected: only what works for all of them, with the number in the first row: “Open 3 references”."
+    - listitem: "Keys: arrows move, Right opens a submenu, Left closes it, Enter runs, Esc closes and gives the focus back."
+    - listitem: "The same order everywhere: primary action clipboard insert and link review and notes Ask the agent remove"
   - region "Menus by surface":
     - article:
-      - heading "LaTeX editor — on a selection" [level=2]
-      - paragraph: Right-click inside selected text. Selection items come after the always-present ones.
+      - heading "Text of the manuscript" [level=2]
+      - paragraph: Right-click selected text. Bold, emphasis, formulas, tidy and paste without format are in Format.
       - text: "/\\d+ \\\\section\\{Results\\}\\\\label\\{sec:results\\} \\d+ Strength rose by \\d+ % after heat treatment in the \\d+ treated group~\\\\cite\\{lee2021fatigue\\}\\./"
-      - menu "Editor, selection":
+      - menu "Text":
         - menuitem "Cut Ctrl+X"
         - menuitem "Copy Ctrl+C"
         - menuitem "Paste Ctrl+V"
-        - menuitem "Paste as plain text Ctrl+Shift+V"
-        - menuitem "Select all Ctrl+A"
         - separator
-        - menuitem "Toggle comment Ctrl+/"
-        - menuitem "Insert"
-        - menuitem "Format" [expanded]
-        - menu "Format":
-          - 'menuitem "Bold \\textbf{…} Ctrl+B"':
-            - text: ""
-            - code: "\\textbf{…}"
-            - text: ""
-          - 'menuitem "Emphasis \\emph{…} Ctrl+I"':
-            - text: ""
-            - code: "\\emph{…}"
-            - text: ""
-          - 'menuitem "Monospace \\texttt{…}"':
-            - text: ""
-            - code: "\\texttt{…}"
-          - separator
-          - menuitem "Inline math $…$":
-            - text: ""
-            - code: $…$
-          - menuitem "Display math \\[ … \\]":
-            - text: ""
-            - code: \[ … \]
+        - menuitem "Insert" [expanded]
+        - menu "Insert":
+          - menuitem "Citation… Ctrl+Alt+C"
+          - menuitem "Passage from a source…"
+          - menuitem "Reference to a label…"
+          - menuitem "Value…"
+          - menuitem "Figure…"
+          - menuitem "Table…"
+          - menuitem "Note, cell or link…"
+          - menuitem "Link to a claim…"
+        - menuitem "Format"
         - separator
-        - menuitem "Link to claim…"
-        - menuitem "Find evidence in library"
-        - menuitem "Show in PDF Ctrl+Alt+J"
-        - separator
-        - menuitem "Comment Ctrl+Alt+M"
-        - menuitem "Note"
-        - menuitem "Suggest edit"
-        - separator
+        - menuitem "Comment… Ctrl+Alt+M"
+        - menuitem "Show in the PDF Ctrl+Alt+J"
         - menuitem "Ask the agent"
-      - paragraph: Ask the agent ▸ Rewrite more clearly, Check against sources, Explain, Other…
     - article:
-      - heading "LaTeX editor — on a grammar finding" [level=2]
-      - paragraph: Right-click a word underlined by LTeX+. The suggestions come first, then the dictionary and the rule.
+      - heading "Text — on a finding of the spelling check" [level=2]
+      - paragraph: The corrections come first, then what to do with the rule.
       - text: "/\\d+ The measured values was consistent with \\d+ earlier work~\\\\cite\\{ortiz2019\\}\\./"
-      - menu "Editor, grammar finding":
-        - paragraph: Subject–verb agreement
+      - menu "Spelling and grammar":
         - menuitem "were"
         - menuitem "have been"
         - separator
-        - menuitem "Add to dictionary"
-        - menuitem "Ignore this rule"
+        - menuitem "Ignore it here"
+        - menuitem "Ignore this rule in the project"
+        - menuitem "Add to the dictionary"
         - separator
-        - menuitem "Cut Ctrl+X"
-        - menuitem "Copy Ctrl+C"
-        - menuitem "Paste Ctrl+V"
-        - menuitem "Paste as plain text Ctrl+Shift+V"
-        - menuitem "Select all Ctrl+A"
-        - separator
-        - menuitem "Toggle comment Ctrl+/"
-        - menuitem "Insert"
+        - menuitem "Comment… Ctrl+Alt+M"
+        - menuitem "Ask the agent" [expanded]
+        - menu "Ask the agent":
+          - menuitem "Make it clearer"
+          - menuitem "Put it in English"
+          - menuitem "Explain it"
+          - menuitem "Something else…"
     - article:
-      - heading "LaTeX editor — on a \\gsval value" [level=2]:
+      - heading "Text — on a \\kqvalue value" [level=2]:
         - text: ""
-        - code: \gsval
+        - code: \kqvalue
         - text: ""
-      - paragraph: Right-click a value that comes from the ledger. Insert is open here to show what can be inserted from the record.
-      - text: "/\\d+ Mean life to failure was \\\\gsval\\{C-\\d+\\/mean\\}\\\\,cycles\\./"
-      - menu "Editor, ledger value":
-        - menuitem "Show claim"
+      - paragraph: A value that comes from an accepted claim.
+      - text: "/\\d+ Mean life to failure was \\\\kqvalue\\{C-\\d+\\/mean\\}\\\\,cycles\\./"
+      - menu "Value":
+        - menuitem /Show claim C-\d+/
         - menuitem "Where this value comes from"
-        - menuitem "Refresh from the ledger"
+        - menuitem "Take the newest value"
+        - menuitem "Choose another value…"
+        - separator
+        - menuitem "Copy Ctrl+C"
+        - menuitem "Comment… Ctrl+Alt+M"
+        - menuitem "Show in the PDF Ctrl+Alt+J"
+        - menuitem "Ask the agent"
+    - article:
+      - heading "Text — on a citation" [level=2]
+      - paragraph:
+        - text: A key inside
+        - code: \cite
+        - text: .
+      - text: "/\\d+ over load blocks~\\\\cite\\{okonkwo2019\\}\\./"
+      - menu "Citation":
+        - menuitem "Show the reference"
+        - menuitem "Open its PDF"
+        - menuitem "Claims that rest on it"
+        - menuitem "Add another citation…"
+        - separator
+        - menuitem "Copy Ctrl+C"
+        - menuitem "Comment… Ctrl+Alt+M"
+        - menuitem "Ask the agent"
+    - article:
+      - heading "Text — on a label or a reference to it" [level=2]
+      - paragraph:
+        - code: \label
+        - text: ","
+        - code: \ref
+        - text: ","
+        - code: \eqref
+        - text: and a command you defined.
+      - text: "/\\d+ at that range \\(Figure~\\\\ref\\{fig:life\\}\\./"
+      - menu "Label":
+        - menuitem "Go to where it is defined F12"
+        - menuitem "Look at it here Alt+F12"
+        - menuitem "Find where it is used Shift+F12"
+        - menuitem "Rename the label… F2"
+        - separator
+        - menuitem "Copy Ctrl+C"
+        - menuitem "Comment… Ctrl+Alt+M"
+        - menuitem "Show in the PDF Ctrl+Alt+J"
+        - menuitem "Ask the agent"
+    - article:
+      - heading "Table — on a cell" [level=2]
+      - paragraph: A cell of a CSV. A row, a column and the corner have their own menu, made in the same way.
+      - table:
+        - rowgroup:
+          - row "batch cycles":
+            - columnheader "batch"
+            - columnheader "cycles"
+        - rowgroup:
+          - row /B2 \d+/:
+            - cell "B2"
+            - cell /\d+/
+      - menu "Cell":
+        - menuitem "Edit cell F2"
         - separator
         - menuitem "Cut Ctrl+X"
         - menuitem "Copy Ctrl+C"
         - menuitem "Paste Ctrl+V"
-        - menuitem "Paste as plain text Ctrl+Shift+V"
-        - menuitem "Select all Ctrl+A"
+        - menuitem "Clear Delete"
         - separator
-        - menuitem "Toggle comment Ctrl+/"
         - menuitem "Insert" [expanded]
         - menu "Insert":
-          - menuitem "Citation from the library… Ctrl+Alt+C"
-          - menuitem "Reference to a label…"
-          - menuitem "Value from the ledger…"
-          - menuitem "Figure from an artifact…"
-          - menuitem "Table from a run…"
+          - menuitem "Row above"
+          - menuitem "Row below"
+          - menuitem "Column to the left"
+          - menuitem "Column to the right"
+        - menuitem "Delete"
+        - separator
+        - menuitem "Ask the agent"
     - article:
-      - heading "File tree" [level=2]
-      - paragraph: Right-click a file. Data files also offer the notebook and the data viewer.
+      - heading "File in the tree" [level=2]
+      - paragraph: Right-click a file or a folder. New file and New folder are the + at the top.
       - tree "Files":
         - treeitem "data/" [expanded] [level=1]
         - treeitem "coupons.csv" [level=2] [selected]
         - treeitem "batch-notes.txt" [level=2]
-      - menu "File tree, data file":
+      - menu "File":
         - menuitem "Open Enter"
-        - menuitem "Open to the side Ctrl+Enter"
-        - menuitem "Reveal in file manager"
-        - menuitem "Copy path Ctrl+Alt+C"
-        - separator
-        - menuitem "New file…"
-        - menuitem "New folder…"
+        - menuitem "Open in" [expanded]
+        - menu "Open in":
+          - menuitem "A notebook"
+          - menuitem "A new script"
+          - menuitem "The application of your system"
+        - menuitem "Open as"
         - separator
         - menuitem "Rename… F2"
         - menuitem "Duplicate"
+        - menuitem "Copy path Ctrl+Alt+C"
         - separator
-        - menuitem "Add to notebook"
-        - menuitem "Open in data viewer"
-        - separator
-        - menuitem "Ask the agent" [expanded]
-        - menu "Ask the agent":
-          - menuitem "Summarise"
-          - menuitem "Profile data"
-        - separator
+        - menuitem "Ask the agent"
         - menuitem "Delete… Del"
     - article:
-      - heading "Library reference" [level=2]
-      - paragraph: Right-click a row in the library. Copy citation is open.
+      - heading "Reference in the library" [level=2]
+      - paragraph: "Right-click a row of the library. Show holds: claims that rest on it, what it cites, what cites it."
       - table "References":
         - rowgroup:
           - row "Authors Title Year":
@@ -161,32 +188,23 @@
             - cell "Marin"
             - cell "Porosity and crack initiation"
             - cell /\d+/
-      - menu "Library reference":
-        - menuitem "Open details Enter"
-        - menuitem "Open PDF Ctrl+Enter"
-        - menuitem "Open DOI"
-        - separator
+      - menu "Reference":
+        - menuitem "Open its PDF Ctrl+Enter"
         - menuitem "Copy citation" [expanded]
         - menu "Copy citation":
+          - menuitem "Formatted, APA 7"
           - menuitem "BibTeX"
-          - menuitem "Formatted (APA 7)"
-          - menuitem "Citation key lee2021fatigue":
-            - text: ""
-            - code: lee2021fatigue
-        - separator
-        - menuitem "Add to collection"
+          - menuitem "Its key lee2021fatigue"
+          - menuitem "Its DOI"
+        - menuitem "Add to"
         - menuitem "New note on it"
-        - menuitem "Find citing"
-        - menuitem "Find cited"
-        - menuitem "Claims using it"
+        - menuitem "Show"
         - separator
         - menuitem "Ask the agent"
-        - separator
-        - menuitem "Remove from library… Del"
-      - paragraph: Ask the agent ▸ Summarise, Check relevance, Find related
+        - menuitem "Remove from the library… Del"
     - article:
-      - heading "Multi-selection — “Open 3 references”" [level=2]
-      - paragraph: Right-click inside a selection of several rows. Only actions that apply to every item remain, with the count in the first one.
+      - heading "Several rows selected" [level=2]
+      - paragraph: Only what works for all of them, with the number in the first row.
       - table "References":
         - rowgroup:
           - row "Authors Title Year":
@@ -206,36 +224,33 @@
             - cell "Marin"
             - cell "Porosity and crack initiation"
             - cell /\d+/
-      - menu "Three references":
+      - menu "References":
         - menuitem "Open 3 references Enter"
-        - separator
         - menuitem "Copy citation"
-        - menuitem "Add to collection" [expanded]
-        - menu "Add to collection":
+        - menuitem "Add to" [expanded]
+        - menu "Add to":
           - menuitem "Fatigue"
           - menuitem "Methods"
           - menuitem "To read"
         - separator
         - menuitem "Ask the agent"
-        - separator
-        - menuitem "Remove 3 references from library… Del"
-      - paragraph: Per-reference items (Open DOI, New note on it, Claims using it) are hidden.
+        - menuitem "Remove 3 references from the library… Del"
     - article:
       - heading "PDF reader — on a selection" [level=2]
-      - paragraph: Right-click selected text in the PDF. “Extract table” is added when the selection is a table region.
+      - paragraph: “Extract the table” is added when the selection is a table.
       - text: /Across \d+ coupons the mean life to failure rose to \d+ \d+ cycles, markedly longer than the baseline layup \(Table 2\)\./
-      - menu "PDF selection":
+      - menu "Passage":
         - menuitem "Copy Ctrl+C"
-        - menuitem "Copy with locator Ctrl+Shift+C"
+        - menuitem "Copy with its source Ctrl+Shift+C"
         - separator
         - menuitem "Highlight H"
-        - menuitem "Add note N"
+        - menuitem "Add a note N"
         - menuitem "Use as evidence for…"
-        - separator
         - menuitem "Ask the agent" [expanded]
         - menu "Ask the agent":
-          - menuitem "Explain"
-          - menuitem "Check against claim"
+          - menuitem "Explain it"
+          - menuitem "Check it against a claim"
+          - menuitem "Something else…"
     - article:
       - heading "Note" [level=2]
       - paragraph: Right-click a note in a list, or inside an open note.
@@ -244,156 +259,144 @@
         - option "Coupon batch 3 anomalies edited 5 d ago"
       - menu "Note":
         - menuitem "Open Enter"
-        - menuitem "Open in map"
-        - separator
-        - menuitem "Copy link [[…]]":
-          - text: ""
-          - code: "[[…]]"
-        - separator
-        - menuitem "Show backlinks"
-        - menuitem "Turn into draft claim…"
+        - menuitem "Open in the map"
+        - menuitem "Copy its link"
+        - menuitem "Show what links to it"
+        - menuitem "Make a claim from it…"
         - separator
         - menuitem "Ask the agent" [expanded]
         - menu "Ask the agent":
-          - menuitem "Summarise"
-          - menuitem "Find related"
-        - separator
+          - menuitem "Summarise it"
+          - menuitem "Find related notes"
+          - menuitem "Something else…"
         - menuitem "Delete note… Del"
     - article:
-      - heading "Map — on a node" [level=2]
-      - paragraph: Right-click a node. Change kind is open.
+      - heading "Map — on a card" [level=2]
+      - paragraph: "Right-click a card. A line has its own menu: name, turn round, remove."
       - text: /Crack initiation sites Lee \d+/
-      - menu "Map node":
+      - menu "Card":
         - menuitem "Open Enter"
         - menuitem "Edit… F2"
-        - menuitem "Change kind" [expanded]
-        - menu "Change kind":
+        - menuitem "Kind" [expanded]
+        - menu "Kind":
           - menuitem "Note"
           - menuitem "Reference"
           - menuitem "Claim"
           - menuitem "Question"
-        - separator
         - menuitem "Group Ctrl+G"
         - menuitem "Bring forward Ctrl+]"
         - separator
         - menuitem "Ask the agent"
-      - paragraph: Ask the agent ▸ Suggest connections. An edge offers Label…, Reverse and Delete.
+        - menuitem "Remove from the map Del"
     - article:
-      - heading "Map — on the canvas background" [level=2]
-      - paragraph: Right-click empty space. New items land where the click was.
+      - heading "Map — on the empty space" [level=2]
+      - paragraph: What you add lands where you clicked.
       - text: Crack initiation sites
-      - menu "Map canvas":
-        - menuitem "Add note here"
-        - menuitem "Add reference…"
-        - menuitem "Add claim…"
-        - separator
+      - menu "Map":
+        - menuitem "Add a note here"
+        - menuitem "Add a reference…"
+        - menuitem "Add a claim…"
         - menuitem "Paste Ctrl+V"
         - separator
         - menuitem "Ask the agent" [expanded]
         - menu "Ask the agent":
           - menuitem "Suggest connections"
+          - menuitem "Something else…"
     - article:
-      - heading "Claim chip or ledger row" [level=2]
-      - paragraph: Right-click a claim chip. The record changes only through the confirmation dialog.
+      - heading "Claim" [level=2]
+      - paragraph: Right-click a claim in a list, or its chip in a text. Nothing in a claim changes without a question first.
       - text: /Mean life to failure rose after heat treatment C-\d+/
       - menu "Claim":
-        - menuitem "Open claim Enter"
+        - menuitem "Open the claim Enter"
+        - menuitem "Show its evidence"
+        - menuitem "Copy its name"
+        - menuitem "Check" [expanded]
+        - menu "Check":
+          - menuitem "The passage is in its source"
+          - menuitem "The passage supports it"
+          - menuitem "The result can be repeated"
+          - menuitem "The method"
+          - menuitem "All four"
+        - menuitem "Accept as a claim…"
         - separator
-        - menuitem "Copy id"
-        - separator
-        - menuitem "Show evidence"
-        - menuitem "Run checks" [expanded]
-        - menu "Run checks":
-          - menuitem "Locator"
-          - menuitem "Semantic support"
-          - menuitem "Execution"
-          - menuitem "Method"
-          - separator
-          - menuitem "All four dimensions"
-        - menuitem "Open review findings"
-        - separator
-        - menuitem "Promote draft…" [disabled]
-        - separator
-        - menuitem "Discard draft…"
-      - paragraph: Promote draft… — needs a person
+        - menuitem "Ask the agent"
+        - menuitem "Discard the draft…"
     - article:
-      - heading "Notebook cell and output" [level=2]
+      - heading "Notebook cell and its output" [level=2]
       - paragraph: Right-click a cell or its output.
       - text: /import pandas as pd df = pd\.read_csv\("data\/coupons\.csv"\) df\.groupby\("batch"\)\.life\.mean\(\) batch 1 \d+\.\d+ 2 \d+\.\d+/
-      - menu "Notebook cell":
+      - menu "Cell":
         - menuitem "Run Shift+Enter"
-        - menuitem "Run above"
-        - menuitem "Run below"
+        - menuitem "Run more"
+        - menuitem "Copy as"
+        - menuitem "Clear the output"
         - separator
-        - menuitem "Clear output"
-        - menuitem "Keep output as artifact"
-        - menuitem "Link output to claim…"
-        - separator
-        - menuitem "Copy as image"
-        - menuitem "Copy as data"
+        - menuitem "Keep the output…"
+        - menuitem "Link the output to a claim…"
         - separator
         - menuitem "Ask the agent" [expanded]
         - menu "Ask the agent":
-          - menuitem "Explain"
-          - menuitem "Fix error"
+          - menuitem "Explain it"
+          - menuitem "Fix the error"
+          - menuitem "Something else…"
     - article:
-      - heading "Agent message and tool call" [level=2]
-      - paragraph: Right-click a message or a tool call in the dock. The agent’s own message has no Ask the agent group.
+      - heading "Message of the agent" [level=2]
+      - paragraph: Right-click a message or what the agent did. There is no Ask the agent on its own message.
       - text: /Agent \d+:\d+/
       - paragraph: Three of the five sources report a longer life after heat treatment.
-      - menu "Agent message":
-        - menuitem "Copy text Ctrl+C"
+      - menu "Message":
+        - menuitem "Copy Ctrl+C"
         - menuitem "Copy as Markdown"
         - separator
-        - menuitem "Open result"
+        - menuitem "Open the result"
         - menuitem "Show what it read"
-        - separator
-        - menuitem "Retry from here"
+        - menuitem "Try again from here"
         - separator
         - menuitem "Report a problem…"
     - article:
-      - heading "Review card" [level=2]
-      - paragraph: Right-click a comment in the review panel. Re-anchor… appears only when the anchor is orphaned.
+      - heading "Comment in Review" [level=2]
+      - paragraph: “Choose its place…” is there only when the comment lost its place.
       - text: Ines Karlsson yesterday mean life to failure rose
       - paragraph: Say which layup this refers to.
-      - menu "Review card":
+      - menu "Comment":
         - menuitem "Reply R"
         - menuitem "Resolve Ctrl+Enter"
-        - menuitem "Go to anchor"
-        - separator
-        - menuitem "Copy link"
+        - menuitem "Go to its place"
+        - menuitem "Choose its place…"
+        - menuitem "Copy the text"
         - separator
         - menuitem "Delete comment… Del"
       - paragraph: Delete appears only on your own comments.
     - article:
-      - heading "Editor tab" [level=2]
+      - heading "Tab of an open file" [level=2]
       - paragraph: Right-click a tab.
       - tablist "Open files":
         - tab "intro.tex"
         - tab "results.tex"
         - tab "coupons.csv"
-      - menu "Editor tab":
+      - menu "Tab":
         - menuitem "Close Ctrl+W"
-        - menuitem "Close others"
+        - menuitem "Close the others"
         - menuitem "Close to the right"
         - separator
-        - menuitem "Split right Ctrl+\\"
-        - menuitem "Split down"
+        - menuitem "Split" [expanded]
+        - menu "Split":
+          - menuitem "To the right Ctrl+\\"
+          - menuitem "Down"
+        - menuitem "Open in"
+        - menuitem "Open as"
         - separator
-        - menuitem "Reveal in file tree"
-        - menuitem "Copy path"
+        - menuitem "Show in the tree"
+        - menuitem "Copy path Ctrl+Alt+C"
     - article:
       - heading "Reading a card" [level=2]
       - paragraph: What the marks in these catalogue cards mean.
       - menu "Legend":
         - menuitem "An item Shortcut"
-        - menuitem "Submenu, at most two levels deep"
+        - menuitem "Opens a submenu, one level"
         - menuitem "The agent’s items, always together"
-        - menuitem "Greyed, with the reason as a tooltip" [disabled]
+        - menuitem "A row with a check is on or off" [disabled]
         - separator
-        - menuitem "Destructive, last, says what it does…"
+        - 'menuitem "Removes something: last, and says what"'
       - paragraph: The pointer marks where the click happened. A card shows the menu open beside the object, with one submenu open at most.
-  - paragraph:
-    - text: In the app these are native Electron menus (
-    - code: Menu.popup
-    - text: ); these mockups imitate them.
+  - paragraph: "In the application these are the same component as in these pages: menu.js gives them their place and their keys."

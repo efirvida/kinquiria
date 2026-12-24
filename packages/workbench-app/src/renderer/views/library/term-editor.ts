@@ -1,6 +1,9 @@
 import { normalizeKeyword } from "@kinquiria/library/keywords";
+import { msg } from "@lingui/core/runtime-macro";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { messageOf } from "../../bridge/refusal.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { type ConceptView, conceptByForm } from "./keywords.ts";
 
@@ -71,13 +74,13 @@ export function termDraft(
 
 /** The message under the form, or nothing when the draft can be saved. */
 export function termProblem(draft: Pick<TermDraft, "name" | "variants">): string | undefined {
-  if (!draft.name.trim()) return "Enter the preferred term.";
+  if (!draft.name.trim()) return i18n._(msg`Enter the preferred term.`);
   const distinct = new Set(draft.variants.map(normalizeKeyword).filter(Boolean));
-  if (distinct.size < 2) return "A preferred term needs at least two variants.";
+  if (distinct.size < 2) return i18n._(msg`A preferred term needs at least two variants.`);
   if (distinct.size > MAX_VARIANTS)
-    return `A preferred term can have at most ${MAX_VARIANTS} variants.`;
+    return i18n._(msg`A preferred term can have at most ${{ MAX_VARIANTS }} variants.`);
   if ([...distinct].some((form) => form.length > 200))
-    return "Each variant can have at most 200 characters.";
+    return i18n._(msg`Each variant can have at most 200 characters.`);
   return undefined;
 }
 
@@ -100,10 +103,14 @@ export function termPlan(draft: TermDraft, concepts: readonly ConceptView[]): Te
   const id = draft.conceptId ?? (touched.size === 1 ? [...touched][0] : undefined);
   const existing = concepts.find((concept) => concept.id === id);
   if (draft.conceptId && !existing)
-    throw new Error("This preferred term is no longer available. Reopen the editor.");
+    throw new Error(
+      i18n._(msg`This preferred term is no longer available. Open the editor again.`),
+    );
   if (existing === undefined && touched.size > 1)
     throw new Error(
-      "These variants belong to several preferred terms. Edit one of them to merge the others into it.",
+      i18n._(
+        msg`These variants belong to several preferred terms. Edit one of them to join the others to it.`,
+      ),
     );
   return {
     ...(existing ? { conceptId: existing.id } : {}),
@@ -138,7 +145,9 @@ async function settle(
     for (const form of removed) await request("vocabulary.concept.unbind", { conceptId, form });
   } catch (error) {
     throw new Error(
-      `The preferred term was saved, but not completely: ${error instanceof Error ? error.message : String(error)}`,
+      i18n._(
+        msg`The preferred term was saved, but not completely: ${{ reason: messageOf(error) }}`,
+      ),
     );
   }
 }
@@ -195,7 +204,9 @@ export async function acceptTerm(
         });
     } catch (error) {
       throw new Error(
-        `The proposal was accepted, but these variants were not added: ${extra.join(", ")}. ${messageOf(error)}`,
+        i18n._(
+          msg`Accepted, but these variants were not added: ${{ forms: extra.join(", ") }}. ${{ reason: messageOf(error) }}`,
+        ),
       );
     }
     try {
@@ -208,7 +219,9 @@ export async function acceptTerm(
         await request("vocabulary.concept.unbind", { conceptId: accepted.conceptId, form });
     } catch (error) {
       throw new Error(
-        `The proposal was accepted, but the preferred term was not completed: ${messageOf(error)}`,
+        i18n._(
+          msg`Accepted, but the preferred term is not complete: ${{ reason: messageOf(error) }}`,
+        ),
       );
     }
     return;
@@ -230,7 +243,9 @@ export async function acceptTerm(
         await request("vocabulary.concept.unbind", { conceptId: existing.id, form });
   } catch (error) {
     throw new Error(
-      `The proposal was split, but the preferred term was not saved: ${messageOf(error)}`,
+      i18n._(
+        msg`Kept apart, but the preferred term was not saved: ${{ reason: messageOf(error) }}`,
+      ),
     );
   }
 }

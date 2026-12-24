@@ -23,6 +23,8 @@ export function MarkdownText({
   math = false,
   plain = false,
   wikilink,
+  image,
+  page = false,
 }: {
   text: string /** Draw `[[Target]]` as the mockup's chip (a note's link to a claim or a note). */;
   wikilinks?: boolean;
@@ -34,6 +36,10 @@ export function MarkdownText({
   plain?: boolean;
   /** Draw a `[[Target]]` as the caller's element in place of the chip (implies `wikilinks`). */
   wikilink?(target: string): ReactNode;
+  /** Draw an image of the text as the caller does (a file of the project is read through the bridge). */
+  image?(src: string, alt: string): ReactNode;
+  /** The text is a page under the page's own `h1`: its headings start one level lower. */
+  page?: boolean;
 }) {
   const body = (
     <>
@@ -57,6 +63,20 @@ export function MarkdownText({
                   if (cls.includes("math-inline")) return <Equation src={src} />;
                   return <code className={className}>{children}</code>;
                 },
+              }
+            : {}),
+          ...(image
+            ? {
+                img: ({ src, alt }) => <>{image(typeof src === "string" ? src : "", alt ?? "")}</>,
+              }
+            : {}),
+          ...(page
+            ? {
+                h1: ({ children }) => <h2>{children}</h2>,
+                h2: ({ children }) => <h3>{children}</h3>,
+                h3: ({ children }) => <h4>{children}</h4>,
+                h4: ({ children }) => <h5>{children}</h5>,
+                h5: ({ children }) => <h6>{children}</h6>,
               }
             : {}),
           a: ({ href, children }) => {

@@ -9,7 +9,8 @@ import {
 } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { fakeKernel, openApp, test, watch } from "./library-app.ts";
-import { HOST_ONLY } from "./host-only.ts";
+import { menu } from "./analysis-parity.ts";
+import { HOST_ONLY, OF_THE_FRAME } from "./host-only.ts";
 
 interface Exchange {
   method: string;
@@ -17,8 +18,11 @@ interface Exchange {
   response: unknown;
 }
 
-/** Every method the Notebook view is allowed to use. */
-const ALLOWED = /^(app|notebook|tasks|project|routing|vocabulary)\.|^settings\.get$/;
+/** What the bell reads of the agent on every screen. The notebook itself asks the agent nothing until the person does. */
+const SHELL_READS = new Set(["agent.status", "agent.sessions"]);
+
+/** Every method the Notebook view is allowed to use, with those the bell reads. */
+const ALLOWED = /^(agent|app|console|environments|notebook|notes|scripts|tasks|project|routing|vocabulary)\.|^(settings\.get|manuscript\.proposals|imports\.list)$/;
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
 async function record(page: Page) {
@@ -58,7 +62,7 @@ async function record(page: Page) {
 
 const conforms = (exchanges: Exchange[]) => {
   for (const { method, params, response } of exchanges) {
-    expect(method, "inside the allowed families").toMatch(ALLOWED);
+    if (!OF_THE_FRAME.has(method)) expect(method, "inside the allowed families").toMatch(ALLOWED);
     expect(validateParams(method, params), `params of ${method}`).toEqual([]);
     expect(isResponse(response), `envelope of ${method}`).toBe(true);
     const body = response as { ok: boolean; result?: unknown };
@@ -68,7 +72,7 @@ const conforms = (exchanges: Exchange[]) => {
 
 /** The mockup names a cell by its run, not its place: the nth region of the notebook. */
 const cellRegion = (page: Page, n: number) =>
-  page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(n - 1);
+  page.getByRole("region", { name: /^(Code|Text|Plain text) cell/ }).nth(n - 1);
 
 test("every request and event of a walk through the Notebook view with no kernel honours the protocol", async ({
   page,
@@ -79,7 +83,7 @@ test("every request and event of a walk through the Notebook view with no kernel
   await openApp(page, app, "#/notebook");
   await expect(cellRegion(page, 2)).toBeVisible();
   await cellRegion(page, 2).getByRole("button", { name: "Run cell" }).first().click();
-  await expect(cellRegion(page, 2).getByRole("status")).toContainText("No kernel:");
+  await expect(cellRegion(page, 2).getByRole("status")).toContainText("This cell did not run");
   await log.settle();
 
   const methods = new Set(log.exchanges.map((exchange) => exchange.method));
@@ -93,7 +97,7 @@ test("every request and event of a walk through the Notebook view with no kernel
   });
   // A refused run is not a failure and writes nothing: no save, no error.
   expect(methods.has("notebook.save")).toBe(false);
-  expect([...methods].filter((m) => /agent|driver|model|pi\./i.test(m))).toEqual([]);
+  expect([...methods].filter((m) => !SHELL_READS.has(m) && /agent|driver|model|pi\./i.test(m))).toEqual([]);
   expect(seen.errors, "console and uncaught errors").toEqual([]);
   expect(seen.forbidden, "requests outside the static server").toEqual([]);
   expect(seen.failed, "failed requests").toEqual([]);
@@ -124,23 +128,23 @@ test.describe("with a fake kernel", () => {
     await expect(cellRegion(page, 4)).toBeVisible();
 
     await cellRegion(page, 2).getByRole("button", { name: "Run cell" }).first().click();
-    await expect(cellRegion(page, 2).getByRole("status")).toContainText("Succeeded");
+    await expect(cellRegion(page, 2).getByLabel("Output of cell 2")).toContainText("reading coupons");
     await cellRegion(page, 4).getByRole("button", { name: "Run cell" }).first().click();
-    await expect(cellRegion(page, 4).getByRole("group", { name: "Output of cell 4" })).toContainText(
+    await expect(cellRegion(page, 4).getByLabel("Output of cell 4")).toContainText(
       "waiting",
     );
-    await cellRegion(page, 4).getByRole("button", { name: "Cancel run" }).click();
-    await expect(cellRegion(page, 4).getByRole("status")).toContainText("Cancelled");
+    await page.getByRole("button", { name: "Interrupt kernel" }).click();
+    await expect(cellRegion(page, 4)).not.toHaveAccessibleName(/running/);
 
     // Save the outputs; then an outside write and a second save, which conflicts; keep mine.
     await page.keyboard.press("ControlOrMeta+s");
-    await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
-    await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Clear outputs", exact: true }).click();
+    await expect(page.locator(".mod-dot")).toHaveCount(0);
+    await menu(page, "More", "Clear all outputs");
     const theirs = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
     theirs["x-theirs"] = true;
     writeFileSync(path, `${JSON.stringify(theirs, null, 1)}\n`);
     await page.keyboard.press("ControlOrMeta+s");
-    const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
+    const card = page.getByRole("alert").filter({ hasText: "The file changed outside the application" });
     await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
     await expect(card).toHaveCount(0);
     await log.settle();
@@ -183,7 +187,7 @@ test.describe("with a fake kernel", () => {
       .map((event) => (event.data as { status: string }).status);
     expect(statuses.sort()).toEqual(["cancelled", "ok"]);
 
-    expect([...methods].filter((m) => /agent|driver|model|pi\./i.test(m))).toEqual([]);
+    expect([...methods].filter((m) => !SHELL_READS.has(m) && /agent|driver|model|pi\./i.test(m))).toEqual([]);
     expect(seen.errors, "console and uncaught errors").toEqual([]);
     expect(seen.forbidden, "requests outside the static server").toEqual([]);
     expect(seen.failed, "failed requests").toEqual([]);

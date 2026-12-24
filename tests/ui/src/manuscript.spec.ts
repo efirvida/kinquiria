@@ -23,7 +23,7 @@ const FILE = "manuscript/main.tex";
 const source = (page: Page) => page.getByRole("textbox", { name: "main.tex source" });
 /** What the editor draws: its lines (Monaco only draws the lines in view, and the fixture files are short). */
 const shown = (page: Page) => page.locator(".monaco-editor .view-lines");
-const outline = (page: Page) => page.getByRole("list", { name: "Outline of main.tex" });
+const outline = (page: Page) => page.getByRole("list", { name: "Outline" });
 const review = (page: Page) => page.getByRole("complementary", { name: "Dock" });
 /** The dot that says a file has unsaved changes: the mockup draws it on the tab only (files-text.html), not in the pane's head or the tree. */
 const unsaved = (page: Page) => page.getByRole("tablist", { name: "Open files" }).locator(".mod-dot");
@@ -118,7 +118,7 @@ test("the editor with its outline and the proposals panel passes every check", a
   const seen = await watch(page, app.origin);
   await openManuscript(page, app);
   await expect(outline(page).getByRole("button")).toHaveCount(3);
-  await expect(review(page).getByRole("article", { name: "Agent proposal" })).toHaveCount(2);
+  await expect(review(page).getByRole("article")).toHaveCount(2);
   await checkScreen(page, seen, info, "manuscript-editor");
 });
 
@@ -131,10 +131,10 @@ test("a conflict shows the warning card and keeps the person's text, and passes 
   await typeAtEnd(page, " mine");
   writeDisk(app, `${disk(app)}% theirs\n`);
   await page.keyboard.press("Control+s");
-  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
+  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the application" });
   await expect(card).toBeVisible();
-  await expect(card.getByRole("button", { name: "Reload theirs" })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Keep mine (overwrite)" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Use the other version" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Keep mine" })).toBeVisible();
   expect((await lines(page)).join("\n")).toContain(" mine");
   await checkScreen(page, seen, info, "manuscript-conflict");
 });
@@ -218,10 +218,11 @@ test("the editor shows the file exactly as it is on disk, highlighted with the s
       const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
       return `rgb(${r}, ${g}, ${b})`;
     }, name);
-  expect(await colour(/^\\[a-zA-Z]+$/)).toBe(await token("--syn-cmd"));
+  // The text is drawn before its tokens are.
+  await expect.poll(() => colour(/^\\[a-zA-Z]+$/)).toBe(await token("--syn-cmd"));
   // A brace pair is drawn in the scheme's pair colours (ADR-0065 decision 4): the light scheme has one (the brace token), and
-  // the dark theme's default, high contrast dark, starts its six with gold (#ffd84a).
-  expect(await colour(/^[{}]$/)).toBe(test.info().project.name === "dark" ? "rgb(255, 216, 74)" : await token("--syn-brace"));
+  // the dark theme's default, the pure black one, starts its six with gold (#ffd700).
+  expect(await colour(/^[{}]$/)).toBe(test.info().project.name === "dark" ? "rgb(255, 215, 0)" : await token("--syn-brace"));
   await expect(page.locator(".monaco-editor .line-numbers").first()).toBeVisible();
   await expect(shown(page)).toHaveCSS("font-family", /Plex Mono|monospace/);
 });
@@ -266,11 +267,11 @@ test("an outside write and then a save asks what to do; Keep mine overwrites", a
   const theirs = `${disk(app)}% theirs\n`;
   writeDisk(app, theirs);
   await page.keyboard.press("Control+s");
-  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
+  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the application" });
   await expect(card).toBeVisible();
   expect(disk(app), "nothing is overwritten before the person chooses").toBe(theirs);
 
-  await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
+  await card.getByRole("button", { name: "Keep mine" }).click();
   await expect(card).toHaveCount(0);
   await expect(unsaved(page)).toHaveCount(0);
   expect(disk(app)).toContain("% mine");
@@ -286,8 +287,8 @@ test("an outside write and then a save asks what to do; Reload theirs replaces t
   const theirs = `${disk(app)}% theirs\n`;
   writeDisk(app, theirs);
   await page.keyboard.press("Control+s");
-  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
-  await card.getByRole("button", { name: "Reload theirs" }).click();
+  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the application" });
+  await card.getByRole("button", { name: "Use the other version" }).click();
   await expect(card).toHaveCount(0);
   await expect(shown(page)).toContainText("% theirs");
   await expect(shown(page)).not.toContainText("% mine");
@@ -305,69 +306,91 @@ test("an outside write while nothing is unsaved reloads the editor on its own", 
   await expect(page.getByRole("alert").filter({ hasText: "changed outside" })).toHaveCount(0);
 });
 
-const freshCard = (page: Page): Locator =>
-  review(page).getByRole("article", { name: "Agent proposal" }).filter({ hasText: "Bonded joints" });
-const staleCard = (page: Page): Locator =>
-  review(page).getByRole("article", { name: "Agent proposal" }).filter({ hasText: "Stale" });
+const freshCard = (page: Page): Locator => review(page).getByRole("article").filter({ hasText: "Bonded joints" });
+const staleCard = (page: Page): Locator => review(page).getByRole("article").filter({ hasText: "rose markedly" });
+const FAILS = "Bonded joints fail by cumulative damage";
 
-test("accepting the fresh proposal goes through a confirmation and the editor shows the change", async ({
-  page,
-  app,
-}) => {
+test("one press accepts a suggestion and the text has it; Undo takes it back, and it waits again", async ({ page, app }) => {
   await openManuscript(page, app);
-  await expect(shown(page)).not.toContainText("Bonded joints fail");
-  await expect(freshCard(page).getByText("Agent proposes")).toBeVisible();
-  expect(disk(app), "a proposal is not in the file until accepted").not.toContain("Bonded joints");
-
+  const before = disk(app);
+  expect(before, "a suggestion is not in the file until it is accepted").not.toContain(FAILS);
+  await freshCard(page).click();
   await freshCard(page).getByRole("button", { name: "Accept" }).click();
-  const dialog = page.getByRole("alertdialog", { name: "Accept this change?" });
-  await expect(dialog).toBeVisible();
-  expect(disk(app), "nothing is applied before the confirmation").not.toContain("Bonded joints");
-  await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(dialog).toHaveCount(0);
-  expect(disk(app)).not.toContain("Bonded joints");
-
-  await freshCard(page).getByRole("button", { name: "Accept" }).click();
-  await page
-    .getByRole("alertdialog", { name: "Accept this change?" })
-    .getByRole("button", { name: "Accept change" })
-    .click();
-  await expect(shown(page)).toContainText("Bonded joints fail by cumulative damage");
-  expect(disk(app)).toContain("Bonded joints fail by cumulative damage");
+  const done = review(page).getByRole("status").filter({ hasText: "Accepted. It is in the text now." });
+  await expect(done).toBeVisible();
   await expect(freshCard(page)).toHaveCount(0);
+  await expect(shown(page)).toContainText(FAILS);
+  expect(disk(app)).toContain(FAILS);
+
+  await done.getByRole("button", { name: "Undo" }).click();
+  await expect(done).toHaveCount(0);
+  await expect(freshCard(page)).toBeVisible();
+  await expect(shown(page)).not.toContainText(FAILS);
+  expect(disk(app)).toBe(before);
 });
 
-test("a stale proposal says so and cannot be accepted, only rejected", async ({ page, app }) => {
+test("what was typed and not saved is kept when a suggestion is decided", async ({ page, app }) => {
+  await openManuscript(page, app);
+  await typeAtEnd(page, "% mine");
+  await staleCard(page).click();
+  await staleCard(page).getByRole("button", { name: "Reject" }).click();
+  await expect(review(page).getByText("Rejected. The text did not change.")).toBeVisible();
+  await expect(shown(page)).toContainText("% mine");
+  expect(disk(app)).toContain("% mine");
+});
+
+test("the keyboard moves along the suggestions, and the right-click menu of one goes to its place", async ({ page, app }) => {
+  await openManuscript(page, app);
+  const cards = review(page).getByRole("article");
+  await cards.first().focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(cards.nth(1)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(cards.nth(1)).toHaveAttribute("aria-current", "true");
+  await freshCard(page).click({ button: "right" });
+  const menu = page.getByRole("menu", { name: "Review" });
+  await expect(menu.getByRole("menuitem")).toHaveText(["Accept", "Reject", "Go to its place", "Copy the text"]);
+  await menu.getByRole("menuitem", { name: "Go to its place" }).click();
+  await expect(source(page)).toBeFocused();
+});
+
+test("a suggestion for an older text says so and can only be rejected", async ({ page, app }) => {
   await openManuscript(page, app);
   const card = staleCard(page);
-  await expect(card).toBeVisible();
-  await expect(card.getByText("Stale: the file changed since it was proposed")).toBeVisible();
-  await expect(card.getByRole("button", { name: "Accept" })).toBeDisabled();
+  await card.click();
+  await expect(card.getByText("Out of date: the file changed after this suggestion")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Accept" })).toHaveCount(0);
   const before = disk(app);
-
   await card.getByRole("button", { name: "Reject" }).click();
-  const dialog = page.getByRole("alertdialog", { name: "Reject this proposal?" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Reject proposal" }).click();
   await expect(card).toHaveCount(0);
+  await expect(review(page).getByText("Rejected. The text did not change.")).toBeVisible();
   expect(disk(app), "rejecting changes no file").toBe(before);
 });
 
-test("with no LaTeX environment the Build panel and the PDF pane say so, and Set up LaTeX opens the Settings page (files-manuscript-build.html #unavailable)", async ({
-  page,
-  app,
-}) => {
+test("with no LaTeX the header and the pane say so, and Set up LaTeX opens the Settings page", async ({ page, app }) => {
   await openManuscript(page, app, false);
   const pane = page.getByRole("region", { name: "PDF preview" });
-  await expect(pane).not.toBeEmpty();
-  // The server's PATH has no LaTeX: the Build tab says so before anything is pressed, and has the link, not Build PDF.
-  await review(page).getByRole("tab", { name: "Build" }).click();
-  await expect(review(page).getByRole("alert").getByText("No LaTeX environment is set up")).toBeVisible();
-  await expect(review(page).getByRole("button", { name: "Build PDF", exact: true })).toHaveCount(0);
-  await expect(pane.getByRole("heading", { name: "No PDF yet" })).toBeVisible();
-  await expect(pane.getByText("A PDF needs a LaTeX environment, and none is set up. The build panel has the action.")).toBeVisible();
-  await review(page).getByRole("link", { name: "Set up LaTeX" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Editor and LaTeX" })).toBeVisible();
+  await expect(page.locator(".fx-head .fx-state")).toHaveText("No LaTeX");
+  await expect(pane.getByText("A PDF needs LaTeX, and none is set up on this computer.")).toBeVisible();
+  await pane.getByRole("link", { name: "Set up LaTeX…" }).or(pane.getByRole("button", { name: "Set up LaTeX…" })).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Writing" })).toBeVisible();
+});
+
+test("an open manuscript rests: with suggestions and Details on screen nothing is drawn again and again", async ({ page, app }) => {
+  await openManuscript(page, app);
+  const client = await page.context().newCDPSession(page);
+  await client.send("Performance.enable");
+  const busy = async () =>
+    (await client.send("Performance.getMetrics")).metrics.find((metric) => metric.name === "ScriptDuration")?.value ?? 0;
+  const inOneSecond = async () => {
+    const before = await busy();
+    await page.waitForTimeout(1000);
+    return (await busy()) - before;
+  };
+  await expect.poll(inOneSecond, { timeout: 10_000 }).toBeLessThan(0.1);
+  await page.locator(".ms-key").first().click();
+  await expect(review(page).getByRole("button", { name: "Show in Library" })).toBeVisible();
+  await expect.poll(inOneSecond, { timeout: 10_000 }).toBeLessThan(0.1);
 });
 
 test("the outline moves the editor by keyboard: arrows move along it, Enter goes to the section", async ({
@@ -389,7 +412,7 @@ test("the outline moves the editor by keyboard: arrows move along it, Enter goes
   // The caret is at the start of the line of `\section{Methods}`; the status bar says where it is.
   const row = disk(app).split("\n").indexOf("\\section{Methods}") + 1;
   expect(row).toBeGreaterThan(0);
-  await expect(page.getByRole("contentinfo", { name: "Status bar" }).getByRole("button", { name: `Ln ${row}, Col 1` })).toBeVisible();
+  await expect(page.getByRole("contentinfo", { name: "Status bar" }).getByText(`Ln ${row}, Col 1 · LaTeX`, { exact: true })).toBeVisible();
 });
 
 test("several files are open as tabs, each keeps its own text, and a bibliography opens as text", async ({
@@ -404,8 +427,8 @@ test("several files are open as tabs, each keeps its own text, and a bibliograph
   const tree = page.getByRole("tree", { name: "Project files" });
   await expect(tabs.getByRole("tab")).toHaveText([/main\.tex/]);
 
-  await tree.getByRole("treeitem", { name: /^manuscript\// }).click();
-  await tree.getByRole("treeitem", { name: /^sections\// }).click();
+  await tree.getByRole("treeitem", { name: /^manuscript( |$)/ }).click();
+  await tree.getByRole("treeitem", { name: /^sections( |$)/ }).click();
   await tree.getByRole("treeitem", { name: "results.tex" }).click();
   await expect(tabs.getByRole("tab")).toHaveText([/main\.tex/, /results\.tex/]);
   const results = page.getByRole("textbox", { name: "results.tex source" });
@@ -433,14 +456,12 @@ test("several files are open as tabs, each keeps its own text, and a bibliograph
 test("the status bar follows the cursor and says what has no data behind it", async ({ page, app }) => {
   await openManuscript(page, app);
   const bar = page.getByRole("contentinfo", { name: "Status bar" });
-  await expect(bar.getByRole("button", { name: "Ln 1, Col 1" })).toBeVisible();
+  await expect(bar.getByText("Ln 1, Col 1 · LaTeX", { exact: true })).toBeVisible();
   await source(page).focus();
   await page.keyboard.press("Control+End");
-  await expect(bar.getByRole("button", { name: /^Ln \d+, Col \d+$/ })).not.toHaveText("Ln 1, Col 1");
-  await expect(bar.getByRole("button", { name: "LaTeX" })).toBeVisible();
+  await expect(bar.getByText(/^Ln \d+, Col \d+ · LaTeX$/)).not.toHaveText("Ln 1, Col 1 · LaTeX");
   // No LTeX+ is installed in this project's computer: the item says so and leads to where it is set up (the states with it: manuscript-grammar.spec.ts).
-  await expect(bar.getByRole("link", { name: "grammar: not installed" })).toHaveAttribute("href", "#/settings/latex");
-  await expect(bar.getByRole("button", { name: /agent proposals? pending/ })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "No spelling check" })).toHaveAttribute("href", "#/settings/latex");
 });
 
 test("the activity bar has no Manuscripts entry, and #/manuscript opens the main manuscript in Files", async ({
@@ -537,8 +558,8 @@ test("in the real app a conflict reaches the renderer with its code and revision
       await page.keyboard.type("% mine");
       writeFileSync(join(fixture.projectDir, FILE), `${readFileSync(join(fixture.projectDir, FILE), "utf8")}% theirs\n`);
       await page.keyboard.press("Control+s");
-      const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
-      await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
+      const card = page.getByRole("alert").filter({ hasText: "The file changed outside the application" });
+      await card.getByRole("button", { name: "Keep mine" }).click();
       await expect(card).toHaveCount(0);
       expect(readFileSync(join(fixture.projectDir, FILE), "utf8")).toContain("% mine");
       expect(readFileSync(join(fixture.projectDir, FILE), "utf8")).not.toContain("% theirs");

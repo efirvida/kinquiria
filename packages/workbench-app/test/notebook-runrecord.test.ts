@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { FILES_SEEN, runOf, usageText, withRun } from "../src/renderer/views/notebook/runrecord.ts";
+import { duration, memory, runOf, withRun } from "../src/renderer/views/notebook/runrecord.ts";
 
 const code = (metadata: Record<string, unknown> = {}) =>
   ({
@@ -17,7 +17,7 @@ describe("what a run leaves in its cell", () => {
     const cell = withRun(
       code({ tags: ["x"], kinquiria: { origin: "agent" } }),
       { executionCount: 3, usage },
-      "host toolchain only",
+      { environment: "fatigue-fe", python: "3.12.4", lockfile: "e7f3a91c" },
     ) as unknown as {
       execution_count: number;
       metadata: { tags: string[]; kinquiria: { origin: string; run: unknown } };
@@ -25,7 +25,12 @@ describe("what a run leaves in its cell", () => {
     assert.equal(cell.execution_count, 3);
     assert.deepEqual(cell.metadata.tags, ["x"]);
     assert.equal(cell.metadata.kinquiria.origin, "agent");
-    assert.deepEqual(cell.metadata.kinquiria.run, { ...usage, environment: "host toolchain only" });
+    assert.deepEqual(cell.metadata.kinquiria.run, {
+      ...usage,
+      environment: "fatigue-fe",
+      python: "3.12.4",
+      lockfile: "e7f3a91c",
+    });
   });
 
   it("leaves the count alone when the kernel did not report one", () => {
@@ -41,8 +46,10 @@ describe("what a run leaves in its cell", () => {
   });
 
   it("reads back what it stored, and nothing for a cell that has none", () => {
-    const cell = withRun(code(), { executionCount: 1, usage }, "host toolchain only");
-    assert.deepEqual(runOf(cell), { ...usage, environment: "host toolchain only" });
+    const at = "2026-12-23T11:31:00Z";
+    const place = { environment: "fatigue-fe", python: "3.12.4", lockfile: "e7f3a91c" };
+    const cell = withRun(code(), { executionCount: 1, usage, at, source: "0badcafe" }, place);
+    assert.deepEqual(runOf(cell), { ...usage, ...place, at, source: "0badcafe" });
     assert.equal(runOf(code()), undefined);
     assert.equal(runOf(code({ kinquiria: { run: { wallSeconds: "x" } } })), undefined);
   });
@@ -77,20 +84,19 @@ describe("the files a run opened (ADR-0043)", () => {
     });
     assert.equal(runOf(broken)?.files, undefined);
   });
-
-  it("says what the way of seeing them cannot see", () => {
-    assert.match(FILES_SEEN[files.via], /subprocess or native code/);
-  });
 });
 
-describe("the words for a run's use", () => {
-  it("says time, CPU and peak memory", () => {
-    assert.equal(usageText(usage), "1.2 s · 0.5 s CPU · 212 MiB peak");
+describe("a run's use, as the mockup writes it", () => {
+  it("writes a duration with what a person needs of it", () => {
+    assert.equal(duration(0.04), "40 ms");
+    assert.equal(duration(1.234), "1.2 s");
+    assert.equal(duration(31.4), "31 s");
+    assert.equal(duration(125), "2 min 5 s");
+    assert.equal(duration(8040), "2 h 14 min");
   });
-  it("uses milliseconds under a tenth of a second and KiB under a mebibyte", () => {
-    assert.equal(
-      usageText({ wallSeconds: 0.04, cpuSeconds: 0.03, peakRssKb: 512 }),
-      "40 ms · 30 ms CPU · 512 KiB peak",
-    );
+  it("writes memory in megabytes, and in gigabytes from one", () => {
+    assert.equal(memory(93750), "96 MB");
+    assert.equal(memory(2_000_000), "2.0 GB");
+    assert.equal(memory(10), "1 MB");
   });
 });

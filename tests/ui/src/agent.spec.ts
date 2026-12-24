@@ -27,6 +27,7 @@ const stoppable: AgentScript = {
     { action: "prompt", text: "start" },
     { action: "event", event: { type: "turn_start" } },
     { action: "event", event: { type: "text", text: "Checking first. " } },
+    { action: "event", event: { type: "tool_start", id: "t", name: "library_retrieve", input: { query: "wake" } } },
     { action: "dialog", request: { kind: "confirm", title: "Go on", message: "Continue?" } },
     { action: "abort" },
   ],
@@ -35,19 +36,21 @@ const stoppable: AgentScript = {
 /** Names of internal agents and postures never reach the screen, the accessible names or a payload. */
 const FORBIDDEN = /gentle|\bpi\b|subagent|posture|scout|worker|verifier|critic|judge|writer/i;
 
-const convo = (page: Page) => page.getByRole("log", { name: "Conversation" });
+const convo = (page: Page) => page.getByRole("region", { name: "Conversation", exact: true });
 const composer = (page: Page) => page.getByRole("textbox", { name: "Message the agent" });
-const sessionState = (page: Page) => page.locator(".s-meta");
+const row = (page: Page) => page.getByRole("complementary", { name: "Agent side panel" }).getByRole("option");
+/** Nothing runs and nothing waits: the message box takes the next message. */
+const settled = (page: Page) => expect(page.getByRole("button", { name: "Send message" })).toBeEnabled();
 
-async function newSession(page: Page, kind: "Research" | "Code" = "Research"): Promise<void> {
-  await page.getByRole("button", { name: "Choose the kind of session" }).click();
-  await page.getByRole("menuitem", { name: `${kind} session`, exact: kind === "Research" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /session$/i })).toBeVisible();
+async function newSession(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "New session", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "What do you want to find out?" })).toBeVisible();
 }
 
 async function send(page: Page, text: string): Promise<void> {
-  await composer(page).fill(text);
-  await composer(page).press("Enter");
+  const box = page.getByRole("textbox", { name: /^(Ask|Message) the agent$/ });
+  await box.fill(text);
+  await box.press("Enter");
 }
 
 /** A session that has asked its question and waits for the person. */
@@ -139,9 +142,9 @@ test.describe("with a scripted agent", () => {
     const seen = await watch(page, app.origin);
     await openApp(page, app, "#/agent");
     const card = await openDialog(page);
-    await card.getByRole("button", { name: "Confirm" }).click();
+    await card.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(convo(page)).toContainText(FINAL);
-    await expect(sessionState(page).getByText("Idle", { exact: true })).toBeVisible();
+    await settled(page);
     await checkScreen(page, seen, info, "agent-run");
   });
 
@@ -149,7 +152,7 @@ test.describe("with a scripted agent", () => {
     const seen = await watch(page, app.origin);
     await openApp(page, app, "#/agent");
     await openDialog(page);
-    await expect(sessionState(page).getByText("Needs you", { exact: true })).toBeVisible();
+    await expect(row(page)).toContainText("Waiting for you");
     await checkScreen(page, seen, info, "agent-dialog");
   });
 
@@ -165,21 +168,47 @@ test.describe("with a scripted agent", () => {
     await expect(page.getByRole("complementary", { name: "Dock" })).toHaveCount(0);
   });
 
-  test("New session asks for the kind, and sessions are grouped by kind", async ({ page, app }) => {
+  test("New session opens a page to begin from; the menu beside it offers only the person's sources, and a review", async ({ page, app }) => {
     await openApp(page, app, "#/agent");
+    // With no session yet the page is the one of a new session, and the list says what it will hold.
+    await expect(page.getByRole("heading", { level: 1, name: "What do you want to find out?" })).toBeVisible();
+    await expect(page.getByText("Your conversations with the agent are listed here.")).toBeVisible();
     await page.getByRole("button", { name: "Choose the kind of session" }).click();
-    await expect(page.getByRole("menuitem")).toHaveText([/^Research session$/, /^Grounded research session$/, /^Code session…$/]);
+    await expect(page.getByRole("menuitem")).toHaveText(["Research session", "Only from my sources", "Have something reviewed…"]);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
-    await newSession(page, "Code");
-    const code = page.getByRole("listbox", { name: "Code sessions" });
-    await expect(code.getByRole("option")).toHaveCount(1);
-    await expect(page.getByRole("listbox", { name: "Research sessions" }).getByRole("option")).toHaveCount(0);
-    // The kind is a neutral badge in words, never a colour.
-    const badge = page.getByText("Code session", { exact: true }).first();
-    await expect(badge).toBeVisible();
-    await newSession(page, "Research");
+    // An example fills the box and sends nothing.
+    const box = page.getByRole("textbox", { name: "Ask the agent" });
+    await page.getByRole("button", { name: /^Collect the reported/ }).click();
+    await expect(box).toHaveValue("Collect the reported conductivities of sulfide electrolytes in a table.");
+    await expect(box).toBeFocused();
+    await expect(row(page)).toHaveCount(0);
+    await page.getByRole("link", { name: /^Write a section/ }).click();
+    await expect(box).toHaveValue(/^Draft a section from my claims and notes/);
+    for (const [name, hash] of [["Add your references", "library"], ["Search the literature", "discover"], ["Analyse data", "notebook"]])
+      await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveAttribute("href", `#/${hash}`);
+    await send(page, PROMPT);
+    await expect(page.getByRole("heading", { level: 1, name: PROMPT })).toBeVisible();
     await expect(page.getByRole("listbox", { name: "Research sessions" }).getByRole("option")).toHaveCount(1);
+  });
+
+  test("a session is renamed and deleted from its options, and F2 renames it", async ({ page, app }) => {
+    await openApp(page, app, "#/agent");
+    const card = await openDialog(page);
+    await card.getByRole("button", { name: "Allow", exact: true }).click();
+    await settled(page);
+    await composer(page).press("F2");
+    const rename = page.getByRole("dialog", { name: "Rename the session" });
+    await expect(rename.getByRole("textbox", { name: "Name" })).toHaveValue(PROMPT);
+    await rename.getByRole("textbox", { name: "Name" }).fill("Mesh refinement");
+    await rename.getByRole("button", { name: "Rename", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Mesh refinement" })).toBeVisible();
+    await expect(row(page)).toContainText("Mesh refinement");
+    await page.getByRole("button", { name: "Session options" }).click();
+    await page.getByRole("menuitem", { name: "Delete…" }).click();
+    await page.getByRole("alertdialog", { name: "Delete this session?" }).getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(row(page)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: "What do you want to find out?" })).toBeVisible();
   });
 
   test("Enter sends, Shift+Enter makes a new line, and the items stream in order", async ({
@@ -188,11 +217,12 @@ test.describe("with a scripted agent", () => {
   }) => {
     await openApp(page, app, "#/agent");
     await newSession(page);
-    await composer(page).fill("one");
-    await composer(page).press("Shift+Enter");
-    await composer(page).pressSequentially("two");
-    await expect(composer(page)).toHaveValue("one\ntwo");
-    await expect(convo(page).getByText("one")).toHaveCount(0);
+    const first = page.getByRole("textbox", { name: "Ask the agent" });
+    await first.fill("one");
+    await first.press("Shift+Enter");
+    await first.pressSequentially("two");
+    await expect(first).toHaveValue("one\ntwo");
+    await expect(row(page)).toHaveCount(0);
 
     await send(page, PROMPT);
     // agent.html groups a whole turn under one head: the person's message, one agent block, the dialog.
@@ -206,28 +236,28 @@ test.describe("with a scripted agent", () => {
     const turn = convo(page).locator(".msg-agent");
     await expect(turn).toHaveCount(1);
     await expect(turn.locator(".msg-head")).toHaveCount(1);
-    await expect(turn).toContainText("library_retrieve · 3 passages from 2 sources");
-    // The mockups draw a finished task as its name and how long it took; "background" belongs to a running one.
-    await expect(turn).toContainText(/Literature search\s*0:00/);
+    await expect(turn).toContainText("Looked in your library");
+    // A finished task is what it did and how long it took.
+    await expect(turn).toContainText(/Searched the literature\s*0:00/);
     await expect(composer(page)).toHaveValue("");
 
-    const tool = convo(page).locator("details.trace:not(.is-subagent)");
-    await expect(convo(page).locator("details.trace.is-subagent")).toHaveCount(1);
+    const tool = convo(page).locator("details.trace", { hasText: "Looked in your library" });
     await expect(tool).toHaveCount(1);
     await expect(tool).not.toHaveAttribute("open", "");
-    await expect(tool).toContainText("Done");
+    await expect(tool).toContainText("1 step");
     await tool.locator("summary").click();
     await expect(tool).toHaveAttribute("open", "");
+    await expect(tool).toContainText("3 passages from 2 sources");
 
-    await convo(page).getByRole("button", { name: "Confirm" }).click();
-    // The dialog is gone and the final text has taken its place.
-    await expect(items).toHaveCount(2);
-    await expect(items.last()).toContainText(FINAL);
+    await convo(page).getByRole("button", { name: "Allow", exact: true }).click();
+    // The dialog is gone; what was allowed is said where it was, and the answer goes on.
+    await expect(convo(page)).toContainText(FINAL);
+    await expect(convo(page)).toContainText("Allowed: Add papers");
     await expect(convo(page).getByRole("group", { name: "Add papers" })).toHaveCount(0);
-    await expect(sessionState(page).getByText("Idle", { exact: true })).toBeVisible();
+    await settled(page);
   });
 
-  test("the trace is a polite live log; agent content is indigo and the person's is teal", async ({
+  test("what the agent writes is announced politely; its content is indigo", async ({
     page,
     app,
   }) => {
@@ -235,7 +265,6 @@ test.describe("with a scripted agent", () => {
     const card = await openDialog(page);
     const log = convo(page);
     await expect(log).toHaveAttribute("aria-live", "polite");
-    await expect(log).toHaveAttribute("role", "log");
     const colour = (target: Locator) => target.evaluate((e) => getComputedStyle(e).color);
     const background = (target: Locator) =>
       target.evaluate((e) => getComputedStyle(e).backgroundColor);
@@ -252,19 +281,10 @@ test.describe("with a scripted agent", () => {
         [name, property] as const,
       );
     const agentColour = await token("--agent", "color");
-    const primary = await token("--primary", "color");
     await expect.poll(() => colour(log.locator(".msg-agent .msg-head").first())).toBe(agentColour);
-    expect(await colour(log.locator(".msg-user .msg-head .i"))).toBe(primary);
-    // Background work is a trace row with the agent's indigo bar, its text in ink.
-    expect(
-      await log.locator(".trace.is-subagent").evaluate((e) => getComputedStyle(e).borderLeftColor),
-    ).toBe(agentColour);
-    expect(await background(card.getByRole("button", { name: "Confirm" }))).toBe(
+    expect(await background(card.getByRole("button", { name: "Allow", exact: true }))).toBe(
       await token("--primary", "backgroundColor"),
     );
-    const badge = page.locator(".kind-badge");
-    expect(await colour(badge)).not.toBe(agentColour);
-    expect(await colour(badge)).not.toBe(primary);
   });
 
   test("a reload in the middle of a dialog restores the conversation and the dialog", async ({
@@ -278,17 +298,17 @@ test.describe("with a scripted agent", () => {
     const card = convo(page).getByRole("group", { name: "Add papers" });
     await expect(card).toBeVisible();
     await expect(convo(page)).toContainText(PROMPT);
-    await expect(convo(page)).toContainText("library_retrieve · 3 passages from 2 sources");
-    await expect(sessionState(page).getByText("Needs you", { exact: true })).toBeVisible();
-    await card.getByRole("button", { name: "Confirm" }).click();
+    await expect(convo(page)).toContainText("Looked in your library");
+    await expect(row(page)).toContainText("Waiting for you");
+    await card.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(convo(page)).toContainText(FINAL);
   });
 
   test("a wrong answer shows the error state", async ({ page, app }) => {
     await openApp(page, app, "#/agent");
     const card = await openDialog(page);
-    await card.getByRole("button", { name: "Cancel" }).click();
-    await expect(sessionState(page).getByText("Error", { exact: true })).toBeVisible();
+    await card.getByRole("button", { name: "Deny", exact: true }).click();
+    await expect(row(page)).toContainText("It stopped with an error");
     await expect(page.getByRole("alert")).toContainText("Script mismatch");
     await expect(convo(page).getByRole("group", { name: "Add papers" })).toHaveCount(0);
   });
@@ -300,9 +320,9 @@ test.describe("with a scripted agent", () => {
     const payloads = await recordPayloads(page);
     await openApp(page, app, "#/agent");
     const card = await openDialog(page);
-    await card.getByRole("button", { name: "Confirm" }).click();
+    await card.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(convo(page)).toContainText(FINAL);
-    await page.locator("details.trace:not(.is-subagent) summary").click();
+    await page.locator("details.trace summary").first().click();
     const text = await page.evaluate(() => document.body.innerText);
     expect(text).not.toMatch(FORBIDDEN);
     const names = await page.evaluate(() =>
@@ -313,7 +333,8 @@ test.describe("with a scripted agent", () => {
     expect(names.join("\n")).not.toMatch(FORBIDDEN);
     const received = await payloads();
     expect(received.length).toBeGreaterThan(5);
-    expect(received.join("\n")).not.toMatch(FORBIDDEN);
+    // The name of a provider is its own ("Cloudflare Workers AI").
+    expect(received.join("\n").replace(/cloudflare[ -]workers[ -]ai/gi, "")).not.toMatch(FORBIDDEN);
   });
 
   test("the renderer CSS, with the Agent styles, holds the static colours and tokens rules", async ({
@@ -335,7 +356,7 @@ test.describe("with a scripted agent", () => {
       expect(checkCss(css, defined), `built ${href}`).toEqual([]);
       built += css;
     }
-    expect(built, "the mockup's Agent rules are part of the built CSS").toContain(".kind-badge");
+    expect(built, "the mockup's Agent rules are part of the built CSS").toContain(".ag-ways");
     const sources = (
       await readdir(`${root}packages/workbench-app/src/renderer`, { recursive: true })
     )
@@ -351,18 +372,17 @@ test.describe("with a scripted agent", () => {
 test.describe("with a run that waits and is then stopped", () => {
   test.use({ agent: stoppable });
 
-  test("Stop ends the run and closes the dialog", async ({ page, app }) => {
+  test("Cancel, beside what runs, ends the run and closes the dialog", async ({ page, app }) => {
     await openApp(page, app, "#/agent");
     await newSession(page);
-    await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0);
     await send(page, "start");
     await expect(convo(page).getByRole("group", { name: "Go on" })).toBeVisible();
-    await expect(sessionState(page).getByText("Needs you", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Stop" }).click();
-    await expect(sessionState(page).getByText("Idle", { exact: true })).toBeVisible();
+    await expect(row(page)).toContainText("Waiting for you");
+    await convo(page).getByRole("button", { name: /^Cancel/ }).click();
+    await settled(page);
     await expect(convo(page).getByRole("group", { name: "Go on" })).toHaveCount(0);
     await expect(convo(page)).toContainText("Checking first.");
-    await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0);
+    await expect(convo(page).getByRole("button", { name: /^Cancel/ })).toHaveCount(0);
   });
 });
 
@@ -378,12 +398,12 @@ test.describe("with no agent", () => {
     await expect(reason).toHaveText(/\S/);
     const connect = page.getByText("Connect a provider to use the agent");
     await expect(connect).toBeVisible();
-    await expect(page.getByRole("link", { name: "Connect a provider to use the agent", exact: true })).toHaveAttribute("href", "#/settings/providers");
+    await expect(page.getByRole("link", { name: "Connect a provider to use the agent", exact: true })).toHaveAttribute("href", "#/settings/models/connect");
     const box = composer(page);
     await expect(box).toBeDisabled();
     const why = (await reason.textContent()) ?? "";
     await expect(box).toHaveAccessibleDescription(why);
-    await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
     await checkScreen(page, seen, info, "agent-unavailable");
 
     await page.getByRole("link", { name: "Library" }).click();

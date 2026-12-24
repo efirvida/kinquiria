@@ -561,6 +561,7 @@ export function dashboard(state: CatalogState, options: DashboardSelection = {})
             {
               sourceId: w.sourceId,
               title: w.title,
+              ...(w.year === undefined ? {} : { year: w.year }),
               count: d.fields.citations ?? 0,
               asOf: d.asOf,
               descriptorId: d.id,

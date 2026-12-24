@@ -1,50 +1,296 @@
-import type { WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
-import { useEffect, useRef, useState } from "react";
-
-// Native dialogs are preload-owned requests, not workspace RPCs (same contract as ImportContainer).
-export const chooseFolder = (bridge: WorkbenchBridge): Promise<string | null> =>
-  (
-    bridge as unknown as {
-      request(method: "dialog.chooseFolder", params: object): Promise<string | null>;
-    }
-  ).request("dialog.chooseFolder", {});
-
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { desktop } from "../../bridge/native";
 import { Icon } from "../../ui/Icon";
-import type { createStartup, Project, StartupState } from "./controller";
-import { MigrateCard, MigrateConfirm, migrateHeading } from "./Migrate";
+import { baseName, dirName, shortPath } from "../../ui/paths";
+import type { createStartup, Recent, StartupState } from "./controller";
+import { MigrateCard, MigrateConfirm, useMigrateHeading } from "./Migrate";
+import { holdsText, openedText } from "./recent";
 
 export type StartupController = ReturnType<typeof createStartup>;
+
+/** Asks for a folder with the system's dialog, and opens it as a project. */
+export function useOpenFolder(controller: StartupController, failed?: (reason: string) => void) {
+  const bridge = useBridge();
+  return () =>
+    void desktop(bridge)
+      .request("dialog.chooseFolder", {})
+      .then((path) => {
+        if (path) return controller.open({ path, name: baseName(path.replaceAll("\\", "/")) });
+      })
+      .catch((error: unknown) => failed?.(messageOf(error)));
+}
+
+/** The projects of before. Welcome says what each held and when it was open; the switcher only names them. */
 export function Recents({
   projects,
+  home,
+  full = false,
   open,
 }: {
-  projects: readonly Project[];
-  open(project: Project): void;
+  projects: readonly Recent[];
+  home: string | undefined;
+  full?: boolean;
+  open(project: Recent): void;
 }) {
+  const { t } = useLingui();
   return (
-    <ul className="recent card" aria-label="Recent projects">
-      {projects.map((project) => (
-        <li key={project.path}>
-          <button className="recent-row" type="button" onClick={() => open(project)}>
-            <Icon name="folder" size="lg" className="recent-ico" />
-            <span className="recent-main">
-              <span className="recent-name">{project.name}</span>
-              <span className="recent-path mono">{project.path}</span>
-            </span>
-          </button>
-        </li>
-      ))}
+    <ul className="recent card" aria-label={t`Recent projects`}>
+      {projects.map((project) => {
+        const holds = holdsText(project.holds);
+        return (
+          <li key={project.path}>
+            <button className="recent-row" type="button" onClick={() => open(project)}>
+              <Icon name="folder" size="lg" className="recent-ico" />
+              <span className="recent-main">
+                <span className="recent-name">{project.name}</span>
+                <span className="recent-path mono">{shortPath(project.path, home)}</span>
+              </span>
+              {full && (
+                <span className="recent-meta">
+                  {holds !== undefined && <span className="recent-sum">{holds}</span>}
+                  {project.openedAt !== undefined && (
+                    <span className="recent-when">{openedText(project.openedAt)}</span>
+                  )}
+                </span>
+              )}
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }
-const phases = [
-  ["libraries", "Libraries"],
-  ["saved-search-results", "Saved search results"],
-  ["comments", "Comments"],
-  ["keywords", "Keywords"],
-] as const;
 
+function NewProject({ state, controller }: { state: StartupState; controller: StartupController }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const { session, target } = state;
+  // The folder was taken: what was written is still here to be changed.
+  const again = state.code === "project_exists" ? target : undefined;
+  const [name, setName] = useState(again?.name ?? "");
+  // Beside the last project; the home folder when there is none.
+  const [folder, setFolder] = useState(
+    again
+      ? dirName(again.path)
+      : session?.recent[0]
+        ? dirName(session.recent[0].path)
+        : (session?.home ?? ""),
+  );
+  const [error, setError] = useState<{ at: "name" | "folder"; text: string } | undefined>(
+    again ? { at: "name", text: t`There is already a folder with this name there.` } : undefined,
+  );
+  const input = useRef<HTMLInputElement>(null);
+  const choose = async () => {
+    try {
+      const path = await desktop(bridge).request("dialog.chooseFolder", {});
+      if (path) setFolder(path);
+    } catch (failure) {
+      setError({ at: "folder", text: messageOf(failure) });
+    }
+  };
+  return (
+    <form
+      className="form-view"
+      id="new-project"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        const typed = name.trim();
+        const wrong =
+          typed === ""
+            ? t`Give the project a name.`
+            : typed === "." ||
+                typed === ".." ||
+                /[\\/:*?"<>|]/.test(typed) ||
+                [...typed].some((char) => char.charCodeAt(0) < 32)
+              ? t`Use a name without these characters: \\ / : * ? " < > |`
+              : undefined;
+        setError(wrong === undefined ? undefined : { at: "name", text: wrong });
+        if (wrong !== undefined) input.current?.focus();
+        else void controller.create(folder, typed);
+      }}
+    >
+      <label className="field-label" htmlFor="name">
+        <Trans>Name</Trans>
+      </label>
+      <input
+        className="input"
+        id="name"
+        ref={input}
+        maxLength={80}
+        autoComplete="off"
+        aria-describedby="form-error"
+        aria-invalid={error?.at === "name" || undefined}
+        data-first=""
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <label className="field-label" htmlFor="folder-path">
+        <Trans>Folder</Trans>
+      </label>
+      <div className="folder-line">
+        <input
+          className="input mono"
+          id="folder-path"
+          readOnly
+          value={shortPath(folder, session?.home)}
+          title={folder}
+        />
+        <button className="btn" type="button" onClick={() => void choose()}>
+          <Trans>Change…</Trans>
+        </button>
+      </div>
+      <p id="form-error" className="error" role="alert">
+        {error?.text}
+      </p>
+      <div className="card-actions">
+        <button className="btn" type="button" onClick={() => void controller.cancel()}>
+          <Trans>Cancel</Trans>
+        </button>
+        <button className="btn btn-primary" type="submit">
+          <Trans>Create project</Trans>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Selector({ state, controller }: { state: StartupState; controller: StartupController }) {
+  const [error, setError] = useState<string>();
+  const openFolder = useOpenFolder(controller, setError);
+  const { session } = state;
+  const others = (session?.recent ?? []).filter((p) => p.path !== session?.active?.path);
+  const wrong = state.error ?? error;
+  return (
+    <div className="form-view">
+      {others.length > 0 && (
+        <Recents
+          projects={others}
+          home={session?.home}
+          open={(project) => void controller.open(project)}
+        />
+      )}
+      {wrong !== undefined && (
+        <p className="error" role="alert">
+          {wrong}
+        </p>
+      )}
+      <div className="card-actions">
+        <button className="btn" type="button" onClick={() => controller.show("new")}>
+          <Icon name="plus" />
+          <Trans>New project…</Trans>
+        </button>
+        <button className="btn" type="button" onClick={openFolder}>
+          <Icon name="folder-open" />
+          <Trans>Open project…</Trans>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const DESCRIPTION = <span className="mono">.kinquiria/project.yaml</span>;
+
+/** Why a project did not open. An error in its description is said with the line, and the file can be opened. */
+function Reason({ error }: { error: string }) {
+  const line = /at line (\d+)/.exec(error)?.[1];
+  const detail = /^project\.yaml:? (.*)$/s.exec(error)?.[1];
+  if (line !== undefined)
+    return (
+      <Trans>
+        Its description, {DESCRIPTION}, has an error in line {line}. Nothing was changed.
+      </Trans>
+    );
+  if (detail !== undefined)
+    return (
+      <Trans>
+        Its description, {DESCRIPTION}, has an error: {detail}. Nothing was changed.
+      </Trans>
+    );
+  return error;
+}
+const inDescription = (state: StartupState) =>
+  state.code === "invalid_project" && /at line \d+|^project\.yaml/.test(state.error ?? "");
+
+function Opening({ state, controller }: { state: StartupState; controller: StartupController }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const name = state.target?.name ?? "";
+  const path = state.target?.path;
+  const stages = [t`Libraries`, t`Searches`, t`Comments`, t`Keywords`];
+  const done = state.stages.filter(
+    (stage) => stage.status === "loaded" || stage.status === "unavailable",
+  ).length;
+  const cancel = (className: string) => (
+    <button className={className} type="button" onClick={() => void controller.cancel()}>
+      <Trans>Cancel</Trans>
+    </button>
+  );
+  return (
+    <div className="load-view">
+      <h2 className="load-name" id="load-name">
+        {name}
+      </h2>
+      {state.error === undefined ? (
+        <>
+          <div
+            className="progress"
+            role="progressbar"
+            aria-label={t`Opening ${name}`}
+            aria-valuemin={0}
+            aria-valuemax={4}
+            aria-valuenow={done}
+            aria-valuetext={t`${done} of 4`}
+          >
+            <span style={{ width: `${done * 25}%` }} />
+          </div>
+          <p role="status" className="load-step">
+            <span>{stages[done] ?? t`Ready`}</span>
+            <span className="load-count">{done} / 4</span>
+          </p>
+          <div className="card-actions">{cancel("btn btn-ghost")}</div>
+        </>
+      ) : (
+        <>
+          <p role="alert" className="load-failed">
+            <Trans>This project could not be opened</Trans>
+          </p>
+          <p className="meta load-reason">
+            <Reason error={state.error} />
+          </p>
+          <div className="card-actions">
+            {cancel("btn")}
+            {inDescription(state) && path !== undefined && (
+              <button
+                className="btn"
+                type="button"
+                onClick={() =>
+                  void desktop(bridge)
+                    .request("shell.openDescription", { project: path })
+                    .catch(() => undefined)
+                }
+              >
+                <Trans>Open the file</Trans>
+              </button>
+            )}
+            <button
+              className="btn btn-primary"
+              type="button"
+              data-first=""
+              onClick={() => void controller.retry()}
+            >
+              <Trans>Try again</Trans>
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The dialogs of a project: new, switch, opening, could not open, and updating an earlier one (welcome.js of the mockups). */
 export function StartupDialog({
   state,
   controller,
@@ -52,277 +298,81 @@ export function StartupDialog({
   state: StartupState;
   controller: StartupController;
 }) {
-  const bridge = useBridge();
+  const { t } = useLingui();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [name, setName] = useState("");
-  const [folder, setFolder] = useState("");
-  const [error, setError] = useState("");
-  const current = state.session?.active;
+  const { view, migration, session } = state;
+  const migrate = useMigrateHeading(view === "migrate" ? migration : undefined);
+  const blocked = view === "migrate" && (migration?.blockers.length ?? 0) > 0;
+  const small = view === "loading" || view === "migrating" || blocked;
+  const here = session?.active?.name;
+  const head: { title: string; description?: string } | undefined = small
+    ? undefined
+    : view === "new"
+      ? {
+          title: t`New project`,
+          description: t`A project is a folder on this computer. Your files stay in it.`,
+        }
+      : view === "selector"
+        ? here === undefined
+          ? { title: t`Open project` }
+          : {
+              title: t`Switch project`,
+              description: t`${here} stays open until the next one is ready.`,
+            }
+        : migrate;
+  const failed = state.error !== undefined;
+  // Each view takes the focus as it is shown: its first field, or the answer that is expected.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a view, and its failure, are the reasons to move the focus.
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
-    if (state.view === "closed") {
+    if (view === "closed") {
       if (el.open) el.close();
-    } else if (!el.open) el.showModal();
-  }, [state.view]);
-  useEffect(() => {
-    if (state.view === "new") {
-      setName("");
-      setFolder("");
-      setError("");
+      return;
     }
-  }, [state.view]);
-  async function choose(create: boolean) {
-    try {
-      const path = await chooseFolder(bridge);
-      if (!path) return;
-      if (create) setFolder(path);
-      else await controller.open({ path, name: path.split(/[\\/]/).at(-1) ?? path });
-    } catch (e) {
-      setError(messageOf(e));
-    }
-  }
-  // The card is compact while a project opens or migrates, and when a migration cannot start or stopped.
-  const blocked = state.view === "migrate" && (state.migration?.blockers.length ?? 0) > 0;
-  const compact = state.view === "loading" || state.view === "migrating" || blocked;
-  const heading =
-    state.view === "migrate" && state.migration ? migrateHeading(state.migration) : undefined;
-  const completed = state.stages.filter(
-    (s) => s.status === "loaded" || s.status === "unavailable",
-  ).length;
+    if (!el.open) el.showModal();
+    const body = el.querySelector("#dialog-body");
+    (
+      body?.querySelector<HTMLElement>("[data-first]") ??
+      body?.querySelector<HTMLElement>("button, input")
+    )?.focus();
+  }, [view, failed]);
+  let body: ReactNode;
+  if (view === "new") body = <NewProject state={state} controller={controller} />;
+  else if (view === "selector") body = <Selector state={state} controller={controller} />;
+  else if (view === "loading") body = <Opening state={state} controller={controller} />;
+  else if (view === "migrating" || blocked)
+    body = <MigrateCard state={state} controller={controller} />;
+  else if (view === "migrate" && migration)
+    body = <MigrateConfirm migration={migration} controller={controller} />;
   return (
     <dialog
       ref={dialog}
-      className={`dialog startup-dialog${compact ? " is-loading" : ""}`}
+      className={`dialog startup-dialog${small ? " is-loading" : ""}`}
       id="startup"
-      aria-labelledby={compact ? "load-name" : "dialog-title"}
-      {...(compact ? {} : { "aria-describedby": "dialog-description" })}
-      onCancel={(e) => e.preventDefault()}
+      aria-labelledby={small ? "load-name" : "dialog-title"}
+      onCancel={(event) => event.preventDefault()}
     >
-      <section className="proposed-surface" aria-label="Proposed startup surface">
-        <button
-          className="btn btn-ghost btn-icon btn-sm dialog-close"
-          type="button"
-          aria-label="Close"
-          title="Close"
-          onClick={() => void controller.cancel()}
-        >
-          <Icon name="x" />
-        </button>
-        <header className="dialog-top">
-          <div className="grow">
-            <h2 className="dialog-title" id="dialog-title">
-              {state.view === "new"
-                ? "New project"
-                : state.view === "loading"
-                  ? "Loading project"
-                  : (heading?.title ?? "Choose a project")}
-            </h2>
-            <p className="meta" id="dialog-description">
-              {state.view === "selector"
-                ? current
-                  ? "Your last project is open. Continue or choose another project."
-                  : "Open or create a project to start working."
-                : state.view === "loading"
-                  ? "The workspace opens only after all four stages complete."
-                  : heading
-                    ? heading.description
-                    : "Choose the project name and location."}
-            </p>
-          </div>
-        </header>
-        <div id="dialog-body">
-          {state.view === "selector" && (
-            <>
-              <div className="selector-grid">
-                <section className="recent-section" aria-labelledby="selector-recents">
-                  <h3 className="block-title" id="selector-recents">
-                    Recent projects
-                  </h3>
-                  <div className="selector-actions">
-                    <button
-                      className="btn btn-primary"
-                      type="button"
-                      onClick={() => controller.show("new")}
-                    >
-                      <Icon name="plus" />
-                      New project…
-                    </button>
-                    <button className="btn" type="button" onClick={() => void choose(false)}>
-                      <Icon name="folder-open" />
-                      Open project…
-                    </button>
-                  </div>
-                  <Recents
-                    projects={state.session?.recent ?? []}
-                    open={(p) => void controller.open(p)}
-                  />
-                </section>
-                <section className="current-section">
-                  <span className="chip">{current ? "Restored project" : "No project open"}</span>
-                  <h3>{current?.name ?? "Start your research"}</h3>
-                  <p className="meta mono">
-                    {current?.path ?? "Create a project or open a folder."}
-                  </p>
-                  {current && (
-                    <button
-                      className="btn btn-primary"
-                      type="button"
-                      onClick={() => void controller.cancel()}
-                    >
-                      Continue current project
-                    </button>
-                  )}
-                  <p className="meta">
-                    Switching projects keeps the current workspace until the next project is ready.
-                  </p>
-                </section>
-              </div>
-              <footer className="dialog-bottom meta">
-                project.yaml describes metadata and locations. Research content stays in its
-                existing files.
-              </footer>
-            </>
-          )}
-          {state.view === "new" && (
-            <form
-              className="form-view"
-              id="new-project"
-              noValidate
-              onSubmit={(e) => {
-                e.preventDefault();
-                const trimmed = name.trim();
-                const invalid = !trimmed
-                  ? "Enter a project name."
-                  : trimmed === "." ||
-                      trimmed === ".." ||
-                      /[\\/:*?"<>|]/.test(trimmed) ||
-                      [...trimmed].some((c) => c.charCodeAt(0) < 32)
-                    ? "Use a project name without path separators or reserved filename characters."
-                    : state.session?.recent.some(
-                          (p) => p.name.toLowerCase() === trimmed.toLowerCase(),
-                        )
-                      ? "Choose a different name; this project is already listed."
-                      : !folder
-                        ? "Choose a parent folder."
-                        : "";
-                setError(invalid);
-                if (!invalid) void controller.create(folder, trimmed);
-              }}
-            >
-              <label className="field-label" htmlFor="name">
-                Project name
-              </label>
-              <input
-                className="input"
-                id="name"
-                name="name"
-                maxLength={80}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                aria-describedby="form-error"
-                aria-invalid={!!error && !error.includes("folder")}
-                autoComplete="off"
-              />
-              <label className="field-label" htmlFor="folder-path">
-                Parent folder
-              </label>
-              <input
-                className="input mono"
-                id="folder-path"
-                readOnly
-                value={folder}
-                placeholder="Choose a folder"
-                aria-describedby="form-error"
-              />
-              <div className="card-actions">
-                <button className="btn" type="button" onClick={() => void choose(true)}>
-                  Choose folder…
-                </button>
-              </div>
-              <p className="meta descriptor-note">
-                The project descriptor tracks metadata and locations; libraries, results, comments
-                and keywords stay in their existing files.
-              </p>
-              <p id="form-error" className="error" role="alert">
-                {error}
-              </p>
-              <div className="card-actions">
-                <button className="btn" type="button" onClick={() => controller.show("selector")}>
-                  Back
-                </button>
-                <button className="btn btn-primary" type="submit">
-                  Create project
-                </button>
-              </div>
-            </form>
-          )}
-          {state.view === "loading" && (
-            <div className="load-view">
-              <h2 className="load-name" id="load-name">
-                {state.target?.name}
-              </h2>
-              {state.error === undefined ? (
-                <>
-                  <div
-                    className="progress"
-                    role="progressbar"
-                    aria-label={`Opening ${state.target?.name ?? ""}`}
-                    aria-valuemin={0}
-                    aria-valuemax={4}
-                    aria-valuenow={completed}
-                    aria-valuetext={`${completed} of 4`}
-                  >
-                    <span style={{ width: `${completed * 25}%` }} />
-                  </div>
-                  <p role="status" className="load-step">
-                    <span>{completed === 4 ? "Ready" : phases[completed]?.[1]}</span>
-                    <span className="load-count">{completed} / 4</span>
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p role="alert" className="load-failed">
-                    Could not open this project
-                  </p>
-                  <p className="meta load-reason">{state.error}</p>
-                </>
-              )}
-              <div className="card-actions">
-                <button
-                  className="btn btn-ghost"
-                  type="button"
-                  onClick={() => void controller.cancel()}
-                >
-                  Cancel
-                </button>
-                {state.error !== undefined && (
-                  <button
-                    className="btn btn-primary"
-                    type="button"
-                    onClick={() => void controller.retry()}
-                  >
-                    Retry
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-          {state.view === "migrate" && state.migration && !blocked && (
-            <MigrateConfirm migration={state.migration} controller={controller} />
-          )}
-          {(state.view === "migrating" || blocked) && (
-            <MigrateCard state={state} controller={controller} />
-          )}
-          {state.view !== "loading" &&
-            state.view !== "migrating" &&
-            (state.error || (state.view !== "new" && error)) && (
-              <p className="error" role="alert">
-                {state.error ?? error}
-              </p>
-            )}
+      <button
+        className="btn btn-ghost btn-icon btn-sm dialog-close"
+        type="button"
+        aria-label={t`Close`}
+        title={t`Close`}
+        onClick={() => void controller.cancel()}
+      >
+        <Icon name="x" />
+      </button>
+      <header className="dialog-top">
+        <div className="grow">
+          <h2 className="dialog-title" id="dialog-title">
+            {head?.title}
+          </h2>
+          <p className="meta" id="dialog-description" hidden={head?.description === undefined}>
+            {head?.description}
+          </p>
         </div>
-      </section>
+      </header>
+      <div id="dialog-body">{body}</div>
     </dialog>
   );
 }

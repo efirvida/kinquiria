@@ -5,11 +5,12 @@
  * seed the same ledger.
  *
  * Differences from the mockup that the ledger's own model forces, each recorded in ADR-0056's note of 2026-12-23: a
- * draft is a staged file with one evidence link and one locator check, so it has no revisions beyond the first and no
- * findings; a claim is never "retracted" (only sources are).
+ * draft is a staged file, so it has no revisions beyond the first and no failed checks to answer; a claim is never
+ * "retracted" (only sources are).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { LOCATOR_PROCEDURES } from "@kinquiria/harness";
 import { FileLedger, revisionHash, sha256Hex } from "@kinquiria/ledger";
 
 type Dimension =
@@ -39,10 +40,22 @@ interface ClaimSpec {
   /** The relation of each evidence link, in order. */
   readonly links: readonly ("supports" | "refutes" | "mentions")[];
   readonly checks: readonly CheckSpec[];
+  /** Links that point at something else than the source, by their place. */
+  /** The source of each link, in order; Okonkwo's when it is not said. */
+  readonly from?: readonly SourceId[];
+  readonly own?: Readonly<
+    Record<number, { readonly kind: "run" | "artifact"; readonly id: string }>
+  >;
   /** A draft is a staged file, not an admitted claim. */
-  readonly draft?: { readonly locator: Outcome | undefined; readonly by?: string };
+  readonly draft?: {
+    /** What looking for each passage gave, in the order of the links; the last one goes for the rest. */
+    readonly locator: Outcome | readonly Outcome[] | undefined;
+    readonly by?: string;
+  };
 }
 
+/** The rule passages are looked for with today; C-012 was checked with an older one. */
+const LOOKED = LOCATOR_PROCEDURES.pdfjs;
 const SINGLE = "Single-lap joints";
 const DCB = "DCB and MMB coupons";
 const SCARF = "Scarf repair";
@@ -84,6 +97,7 @@ export const LEDGER_CLAIMS: readonly ClaimSpec[] = [
     revisions: 3,
     links: ["supports", "supports"],
     checks: [locator("pass"), semantic("inconclusive", 1 * DAY)],
+    own: { 1: { kind: "artifact", id: "A-0001" } },
   },
   {
     id: "C-007",
@@ -97,6 +111,7 @@ export const LEDGER_CLAIMS: readonly ClaimSpec[] = [
       execution("pass", 5 * DAY),
       method("inconclusive", 3 * DAY),
     ],
+    own: { 3: { kind: "run", id: "R-0001" } },
   },
   {
     id: "C-011",
@@ -104,6 +119,7 @@ export const LEDGER_CLAIMS: readonly ClaimSpec[] = [
     scope: SINGLE,
     revisions: 4,
     links: ["supports", "refutes", "refutes"],
+    from: ["S-0003", "S-0004", "S-0002"],
     checks: [
       locator("pass"),
       // Raised on r1, the claim is r4 now: addressed, nobody has re-checked it.
@@ -148,7 +164,8 @@ export const LEDGER_CLAIMS: readonly ClaimSpec[] = [
     text: "Humidity ageing shifts the S–N slope of the adhesive joint by less than 10 %",
     scope: SINGLE,
     revisions: 1,
-    links: ["supports"],
+    links: ["supports", "mentions"],
+    from: ["S-0002", "S-0001"],
     checks: [],
     draft: { locator: "pass", by: "locator-check 0.4" },
   },
@@ -202,14 +219,24 @@ export const LEDGER_CLAIMS: readonly ClaimSpec[] = [
   }),
 ];
 
-const SOURCE = { id: "S-0001", title: "Okonkwo 2019, humidity ageing of toughened adhesives" };
+const SOURCES = [
+  { id: "S-0001", title: "Okonkwo et al. 2019" },
+  { id: "S-0002", title: "Moreau et al. 2017" },
+  { id: "S-0003", title: "Haverkamp et al. 2018" },
+  { id: "S-0004", title: "Duarte et al. 2023" },
+] as const;
+type SourceId = (typeof SOURCES)[number]["id"];
 
 interface Admitted {
   readonly hashes: string[];
 }
 
 /** Commits the claims into the ledger kept at `root`, as of `now`: each change one transaction with one event. */
-export async function seedLedger(root: string, now: Date = new Date()): Promise<void> {
+export async function seedLedger(
+  root: string,
+  now: Date = new Date(),
+  claims: readonly ClaimSpec[] = LEDGER_CLAIMS,
+): Promise<void> {
   mkdirSync(join(root, "ledger"), { recursive: true });
   const ledger = new FileLedger(root);
   let serial = 0;
@@ -219,7 +246,12 @@ export async function seedLedger(root: string, now: Date = new Date()): Promise<
     dir: string,
     id: string,
     fields: Record<string, unknown>,
-    options: { base?: string; minutesAgo: number; author: string },
+    options: {
+      base?: string;
+      minutesAgo: number;
+      author: string;
+      used?: readonly { kind: "run" | "source"; id: string }[];
+    },
   ): Promise<string> => {
     const content = { schemaVersion: 1, kind, id, ...fields };
     const bytes = `${JSON.stringify(content, null, 2)}\n`;
@@ -253,7 +285,7 @@ export async function seedLedger(root: string, now: Date = new Date()): Promise<
         ts,
         type: "derivation",
         activity: { kind: "synthesis", instrument: "ledger-fixture@1", capabilityVersion: "1" },
-        used: [],
+        used: options.used ?? [],
         generated: [{ kind, id }],
         agent: { id: options.author },
         outcome: "success",
@@ -264,17 +296,45 @@ export async function seedLedger(root: string, now: Date = new Date()): Promise<
     return hash;
   };
 
-  const sourceHash = await commit(
-    "source",
-    "sources",
-    SOURCE.id,
-    { title: SOURCE.title },
-    { minutesAgo: 40 * DAY, author: "importer" },
+  const sourceHashes = new Map<string, string>();
+  for (const { id, title } of SOURCES)
+    sourceHashes.set(
+      id,
+      await commit(
+        "source",
+        "sources",
+        id,
+        { title },
+        { minutesAgo: 40 * DAY, author: "importer" },
+      ),
+    );
+  await commit(
+    "run",
+    "runs",
+    "R-0001",
+    { title: "fatigue-sn-fit" },
+    { minutesAgo: 39 * DAY, author: "agent" },
   );
-  const linkOf = (claimId: string, index: number, relation: string) => ({
+  await commit(
+    "artifact",
+    "artifacts",
+    "A-0001",
+    { title: "Life ratio against thickness" },
+    { minutesAgo: 38 * DAY, author: "agent", used: [{ kind: "run", id: "R-0001" }] },
+  );
+  const sourceOf = (spec: ClaimSpec, index: number) => ({
+    kind: "source",
+    id: spec.from?.[index] ?? SOURCES[0].id,
+  });
+  const linkOf = (
+    claimId: string,
+    index: number,
+    relation: string,
+    target: { kind: string; id: string },
+  ) => ({
     claimId,
     relation,
-    target: { kind: "source", id: SOURCE.id },
+    target,
     locator: {
       assetId: `sha256:${"a".repeat(64)}`,
       selectors: [
@@ -291,11 +351,55 @@ export async function seedLedger(root: string, now: Date = new Date()): Promise<
     },
   });
 
-  for (const spec of LEDGER_CLAIMS) {
+  for (const spec of claims) {
     if (spec.draft !== undefined) {
       const dir = join(root, "claims", "draft");
       mkdirSync(dir, { recursive: true });
-      const evidence = { id: `E-${spec.id}-1`, ...linkOf(spec.id, 0, "supports") };
+      const outcomes = [spec.draft.locator ?? []].flat();
+      const pieces = spec.links.map((relation, index) => {
+        const from = sourceOf(spec, index);
+        const evidence = {
+          id: `E-${spec.id}-${index + 1}`,
+          ...linkOf(spec.id, index, relation, from),
+        };
+        // The revisions a draft is staged with (`DraftClaims.stage`), so a person can accept it.
+        const subject = {
+          kind: "evidence-link",
+          id: evidence.id,
+          revision: sha256Hex(
+            `${JSON.stringify({ ...evidence, schemaVersion: 1, kind: "evidence-link" }, null, 2)}\n`,
+          ),
+        };
+        const target = { ...from, revision: sourceHashes.get(from.id) as string };
+        const outcome = outcomes[index] ?? outcomes.at(-1);
+        return {
+          evidence,
+          subject,
+          target,
+          ...(outcome === undefined
+            ? {}
+            : {
+                locatorCheck: {
+                  id: `K-${spec.id}-locator${index === 0 ? "" : `-${index + 1}`}`,
+                  dimension: "locator-validity",
+                  subject,
+                  inputs: [target],
+                  procedure: LOOKED,
+                  performedBy: {
+                    id: spec.draft?.by ?? "locator-check 0.4",
+                    exposure: "mechanical",
+                  },
+                  outcome,
+                  reason:
+                    outcome === "pass"
+                      ? "The quoted passage is on the page the locator names."
+                      : "The words are not on this page.",
+                  limitations: [],
+                },
+              }),
+        };
+      });
+      const [first, ...also] = pieces;
       writeFileSync(
         join(dir, `${spec.id}.json`),
         `${JSON.stringify(
@@ -303,28 +407,11 @@ export async function seedLedger(root: string, now: Date = new Date()): Promise<
             draftVersion: 1,
             path: `claims/draft/${spec.id}.json`,
             claim: { id: spec.id, text: spec.text, scope: spec.scope, questionIds: [] },
-            evidence,
-            subject: { kind: "evidence-link", id: evidence.id, revision: "sha256:draft" },
-            target: { kind: "source", id: SOURCE.id, revision: sourceHash },
             problems: ["draft only: promotion requires a current matching locator-validity pass"],
-            ...(spec.draft.locator === undefined
-              ? {}
-              : {
-                  locatorCheck: {
-                    id: `K-${spec.id}-locator`,
-                    dimension: "locator-validity",
-                    subject: { kind: "evidence-link", id: evidence.id, revision: "sha256:draft" },
-                    inputs: [],
-                    procedure: { id: "locator-check", version: "0.4" },
-                    performedBy: {
-                      id: spec.draft.by ?? "locator-check 0.4",
-                      exposure: "mechanical",
-                    },
-                    outcome: spec.draft.locator,
-                    reason: "The quoted passage is on the page the locator names.",
-                    limitations: [],
-                  },
-                }),
+            // The claim of a person has no evidence until some is found.
+            ...first,
+            ...(spec.draft.by === undefined ? { author: "person" } : {}),
+            ...(also.length === 0 ? {} : { also }),
           },
           null,
           2,
@@ -356,7 +443,7 @@ export async function seedLedger(root: string, now: Date = new Date()): Promise<
           "evidence-link",
           "evidence-links",
           `E-${spec.id}-${index + 1}`,
-          linkOf(spec.id, index, relation),
+          linkOf(spec.id, index, relation, spec.own?.[index] ?? sourceOf(spec, index)),
           {
             minutesAgo: 25 * DAY,
             author: "agent",
@@ -380,7 +467,10 @@ export async function seedLedger(root: string, now: Date = new Date()): Promise<
           dimension: check.dimension,
           subject,
           inputs: [],
-          procedure: { id: check.dimension, version: "1" },
+          procedure:
+            check.dimension === "locator-validity" && spec.id !== "C-012"
+              ? LOOKED
+              : { id: check.dimension, version: "1" },
           performedBy: {
             id: check.by,
             exposure: "mechanical",
