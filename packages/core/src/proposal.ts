@@ -73,8 +73,12 @@ export interface ProposalRecord {
   readonly card?: ProposalCard;
   /** The language the words were put into, as a code (`en`): the change says the same as its quote (ADR-0022 decision 1). */
   readonly language?: string;
+  /** The language the words were in, as it was read from them; absent when it could not be told. */
+  readonly sourceLanguage?: string;
   /** The model that wrote it, `provider/id`. */
   readonly model?: string;
+  /** The version of the instructions the model was given (ADR-0022 decision 7). */
+  readonly promptVersion?: string;
 }
 
 export interface ProposalDecisionRecord {
@@ -211,7 +215,11 @@ export function validateProposal(value: unknown): readonly ValidationProblem[] {
   if (value.asked !== undefined) text(value.asked, "$.asked", problems, false);
   if (value.language !== undefined && !isLanguageCode(value.language))
     problems.push({ path: "$.language", message: "must be a language code" });
+  if (value.sourceLanguage !== undefined && !isLanguageCode(value.sourceLanguage))
+    problems.push({ path: "$.sourceLanguage", message: "must be a language code" });
   if (value.model !== undefined) text(value.model, "$.model", problems, false);
+  if (value.promptVersion !== undefined)
+    text(value.promptVersion, "$.promptVersion", problems, false);
   if (value.card !== undefined) {
     const card = isObject(value.card) ? value.card : {};
     text(card.map, "$.card.map", problems);

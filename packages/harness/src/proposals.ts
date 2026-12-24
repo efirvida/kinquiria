@@ -38,6 +38,7 @@ import {
   type InvariantChange,
   invariantChanges,
   placeOfReplacement,
+  type Translated,
 } from "@kinquiria/formats";
 import { workspacePath } from "./pdf.js";
 import type { ConfirmUi } from "./write-tools.js";
@@ -188,7 +189,9 @@ export async function proposeChange(
     readonly asked?: string;
     readonly card?: ProposalCard;
     readonly language?: string;
+    readonly sourceLanguage?: string;
     readonly model?: string;
+    readonly promptVersion?: string;
   },
   context: { readonly now?: () => Date; readonly author?: ProposalRecord["author"] } = {},
 ): Promise<ProposalView> {
@@ -219,7 +222,9 @@ export async function proposeChange(
     ...(request.asked === undefined ? {} : { asked: request.asked }),
     ...(request.card === undefined ? {} : { card: request.card }),
     ...(request.language === undefined ? {} : { language: request.language }),
+    ...(request.sourceLanguage === undefined ? {} : { sourceLanguage: request.sourceLanguage }),
     ...(request.model === undefined ? {} : { model: request.model }),
+    ...(request.promptVersion === undefined ? {} : { promptVersion: request.promptVersion }),
   });
   writeOnce(fileOf(request, proposal.id), proposal);
   return viewOf(request, proposal);
@@ -238,7 +243,28 @@ function viewOf(location: Location, proposal: ProposalRecord): ProposalView {
     inputsChanged,
     ...(before === undefined
       ? {}
-      : { invariants: invariantChanges(before, apply(before, proposal)) }),
+      : {
+          invariants: invariantChanges(
+            before,
+            apply(before, proposal),
+            translatedIn(before, proposal),
+          ),
+        }),
+  };
+}
+
+/** The passage a proposal puts in another language, for the check of its numbers. */
+function translatedIn(
+  content: string,
+  { change, anchor, language, sourceLanguage }: ProposalRecord,
+): Translated | undefined {
+  if (language === undefined || change.type !== "replace") return undefined;
+  return {
+    from: sourceLanguage,
+    to: language,
+    start: locate(content, change, anchor),
+    before: change.quote.length,
+    after: change.replacement.length,
   };
 }
 
@@ -493,7 +519,9 @@ export async function undoDecision(
       ...(proposal.asked === undefined ? {} : { asked: proposal.asked }),
       ...(proposal.card === undefined ? {} : { card: proposal.card }),
       ...(proposal.language === undefined ? {} : { language: proposal.language }),
+      ...(proposal.sourceLanguage === undefined ? {} : { sourceLanguage: proposal.sourceLanguage }),
       ...(proposal.model === undefined ? {} : { model: proposal.model }),
+      ...(proposal.promptVersion === undefined ? {} : { promptVersion: proposal.promptVersion }),
     },
     { author: proposal.author, ...(context.now === undefined ? {} : { now: context.now }) },
   );

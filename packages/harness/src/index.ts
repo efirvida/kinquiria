@@ -157,7 +157,12 @@ export {
   WORKSPACE_CAPABILITIES,
   WRITE_CAPABILITIES,
 } from "./manifests.js";
-export { type ManuscriptPort, manuscriptExtension, manuscriptTools } from "./manuscript-tools.js";
+export {
+  MANUSCRIPT_PROMPT_VERSION,
+  type ManuscriptPort,
+  manuscriptExtension,
+  manuscriptTools,
+} from "./manuscript-tools.js";
 export type { MemoryHit, MemoryOptions, MemoryResult, MemoryType, Unavailable } from "./memory.js";
 export {
   EngramMemory,
