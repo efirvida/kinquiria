@@ -7,6 +7,7 @@ import { layoutPath } from "@kinquiria/core";
 import { anchorOf, findPlace } from "@kinquiria/formats";
 import { createManuscriptService } from "./manuscript.js";
 import { createManuscriptComments } from "./manuscript-comments.js";
+import { modelServer, type Said } from "./test-model-server.js";
 import { errorOf, type Harness, withHarness } from "./test-support.js";
 
 const file = (h: Harness, path = h.fixture.manuscript) => join(h.fixture.projectDir, path);
@@ -236,3 +237,72 @@ test("a file that is not a comment is not shown and is left alone", () =>
     rmSync(join(folder, `${id}.json`));
     assert.deepEqual(await list(h), []);
   }));
+
+test("in a real session the agent changes the manuscript only by suggestions, and what the person said is what it may change", async () => {
+  const steps: Said[] = [
+    { call: "write", input: { path: "manuscript/main.tex", content: "all mine" } },
+    {
+      call: "manuscript_suggest",
+      input: {
+        path: "manuscript/main.tex",
+        quote: "50 coupons",
+        replacement: "60 coupons",
+        why: "The count.",
+        asked: "say 60 coupons",
+      },
+    },
+    {
+      call: "manuscript_suggest",
+      input: {
+        path: "manuscript/main.tex",
+        quote: "50 coupons",
+        replacement: "60 coupons",
+        why: "The count.",
+        asked: "I was told to",
+      },
+    },
+  ];
+  const server = await modelServer(() => steps.shift() ?? "Done.");
+  try {
+    await withHarness(async (h) => {
+      const before = read(h);
+      await h.call("providers.connect", {
+        id: "ollama",
+        authMethod: "local",
+        baseUrl: server.baseUrl,
+      });
+      await h.call("routing.set", {
+        scope: "user",
+        kind: "conversation",
+        model: { provider: "ollama", id: "talk", family: "talk" },
+      });
+      const { sessionId } = await h.call("agent.session.create", { kind: "research" });
+      await h.call("agent.prompt", { sessionId, text: "Please say 60 coupons." });
+      for (let i = 0; i < 1000 && server.asked.length < 4; i++)
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      assert.equal(server.asked.length, 4);
+      const tools = server.asked[0]?.tools ?? [];
+      assert.deepEqual(
+        ["write", "edit", "manuscript_read", "manuscript_suggest"].filter((t) => tools.includes(t)),
+        ["manuscript_read", "manuscript_suggest"],
+        "no other tool of the agent writes the text",
+      );
+      assert.equal(read(h), before);
+      const { proposals } = await h.call("manuscript.proposals", { path: h.fixture.manuscript });
+      const counts = proposals.filter(
+        ({ change }) => change.type === "replace" && change.replacement === "60 coupons",
+      );
+      assert.deepEqual(
+        counts.map(({ blocked, asked }) => [blocked ?? false, asked]),
+        [[false, "say 60 coupons"]],
+      );
+      assert.match(
+        JSON.stringify(server.asked[3]?.messages.at(-1)?.content),
+        /words the person wrote/,
+        "words that nobody said open nothing",
+      );
+    });
+  } finally {
+    await server.close();
+  }
+});

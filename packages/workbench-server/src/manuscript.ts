@@ -717,6 +717,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     undoDecision: undo,
     suggest,
     comments: commenting((params: Methods["manuscript.comments"]["params"]) => ({
+      you: personOf(person()),
       comments: comments.list(confine(params.path).rel),
     })),
     comment: commenting((params: Methods["manuscript.comment"]["params"]) =>

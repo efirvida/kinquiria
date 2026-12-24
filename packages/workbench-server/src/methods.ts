@@ -2461,7 +2461,8 @@ export const METHODS = {
   // The comments on a manuscript, the resolved ones included (ADR-0034, amendment of 2026-12-24).
   "manuscript.comments": {
     params: object({ path: nonEmpty() }),
-    result: object({ comments: array(manuscriptComment) }),
+    /** `you`: the name of the person at the keyboard, as others see it on their comments. */
+    result: object({ you: nonEmpty(), comments: array(manuscriptComment) }),
   },
   "manuscript.comment": {
     params: object({ path: nonEmpty(), anchor: textAnchor, kind: commentKind, text: nonEmpty() }),
